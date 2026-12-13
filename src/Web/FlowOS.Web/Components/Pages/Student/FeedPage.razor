@@ -973,7 +973,7 @@
                                     </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Slot.Id == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
-                                    <FlowSwipeRow Keys="SlotSwipeKeys(item)"><FlowCard Item="@item" OnOpen="@(() => OpenSlot(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" ClassAlert="@ClassAlertFor(item)" ClassAlertKind="@ClassAlertKindFor(item)" /></FlowSwipeRow>
+                                    <FlowSwipeRow Keys="SlotSwipeKeys(item)"><FlowCard Item="@item" OnOpen="@(() => OpenSlot(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" ClassAlert="@ClassAlertFor(item)" ClassAlertKind="@ClassAlertKindFor(item)" ClassNote="@ClassNoteOf(item)" /></FlowSwipeRow>
                                 </div>
                             }
                             @PeriodLineAt(rows, end: true)
@@ -1301,7 +1301,7 @@
                         <div class="fd-item" data-fd-now="@(item.Id == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
                             <FlowSwipeRow Keys="SwipeKeysOf(item)">
                                 <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio"
-                                          ClassAlert="@ClassAlertFor(item)" ClassAlertKind="@ClassAlertKindFor(item)" />
+                                          ClassAlert="@ClassAlertFor(item)" ClassAlertKind="@ClassAlertKindFor(item)" ClassNote="@ClassNoteOf(item)" />
                             </FlowSwipeRow>
                         </div>
                     }
@@ -2475,11 +2475,19 @@
         }
 
         // The student's own row of a booking that still awaits payment: «Оплатіть до 09:00 · 350 ₴» (#8150). Once the class has ended the past state speaks, as the mark does.
-        if (item is { PaymentMark: BookingPaymentMark.AwaitingPayment, PaymentDueKopecks: > 0 } && item.EndUtc > DateTimeOffset.UtcNow)
+        // #12800: a booking paid at the place asks nothing of the student, so it has no alert; its quiet line is ClassNoteOf.
+        if (item is { PaymentMark: BookingPaymentMark.AwaitingPayment, PaymentDueKopecks: > 0, PayOnSiteOnly: false } && item.EndUtc > DateTimeOffset.UtcNow)
             return (ClassRowAlertKind.Unpaid, ClassMoneyText.PayBy(item.PaymentDueKopecks.Value, item.PayByUtc, StudioTime, Localizer, System.Globalization.CultureInfo.CurrentUICulture));
 
         return (ClassRowAlertKind.None, null);
     }
+
+    // #12800 (board ActualStudentOnSite): «Оплата на місці · 300 ₴» — a plain line of facts for a booking whose money is handed over at the place, in the quiet ink.
+    private string? ClassNoteOf(IEventFeedItem item) =>
+        item is { PayOnSiteOnly: true, PaymentMark: BookingPaymentMark.AwaitingPayment, PaymentDueKopecks: > 0 } && item.EndUtc > Clock.GetUtcNow()
+            ? string.Format(System.Globalization.CultureInfo.CurrentUICulture, Localizer["ClassRow.NoteOnSite"].Value,
+                ClassMoneyText.Sum(item.PaymentDueKopecks.Value, System.Globalization.CultureInfo.CurrentUICulture))
+            : null;
 
     private string? ClassAlertFor(IEventFeedItem item) => ClassAlertOf(item).Text;
 
@@ -2580,7 +2588,7 @@
             return [];
 
         var keys = new List<FlowSwipeKey>(2);
-        if (booked.PaymentMark == BookingPaymentMark.AwaitingPayment && ClassAlertKindFor(item) != ClassRowAlertKind.Unpaid)
+        if (booked.PaymentMark == BookingPaymentMark.AwaitingPayment && !booked.OnSiteOnly && ClassAlertKindFor(item) != ClassRowAlertKind.Unpaid)
             keys.Add(new FlowSwipeKey(Shared["Swipe.Pay"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => OpenClassFromDetail(booked.SlotId, EventDetailIntent.Pay))));
 
         keys.Add(new FlowSwipeKey(Shared["Swipe.CancelBooking"], FlowSwipeTone.Destructive, EventCallback.Factory.Create(this, () => OpenClassFromDetail(booked.SlotId, EventDetailIntent.Cancel))));

@@ -12,7 +12,7 @@
 @* #7315 — a timed class is drawn by the one-line class row (FlowClassRow); every other item is the card below. *@
 @if (_classRow)
 {
-    <FlowClassRow Item="@Item" OnOpen="@OnOpen" HideEyebrow="@(HideStudio ?? HideEyebrow)" Alert="@ClassAlert" AlertKind="@ClassAlertKind" />
+    <FlowClassRow Item="@Item" OnOpen="@OnOpen" HideEyebrow="@(HideStudio ?? HideEyebrow)" Alert="@ClassAlert" AlertKind="@ClassAlertKind" Note="@ClassNote" />
 }
 else if (Item.ListRow is not null)
 {
@@ -148,6 +148,9 @@ else
     [Parameter] public bool? HideStudio { get; set; }
 
     [Parameter] public FlowOS.Web.Feed.ClassRowAlertKind ClassAlertKind { get; set; } = FlowOS.Web.Feed.ClassRowAlertKind.MarkAttendance;
+
+    // #12800 — a quiet line of facts under a class row's title, see FlowClassRow.Note.
+    [Parameter] public string? ClassNote { get; set; }
 
     // #8239 — a person with an upcoming class is not a class: their card keeps the person's name and carries the class as one line (board ActualPractitioners).
     private bool _personRow => Item is FlowOS.Web.Feed.PractitionerFeedItemDto;

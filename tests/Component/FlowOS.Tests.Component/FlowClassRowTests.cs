@@ -243,6 +243,38 @@ public sealed class FlowClassRowTests : FlowOSTestContext
         Assert.DoesNotContain("ClassAlert", cut.Markup);
     }
 
+    // #12800 (board ActualStudentOnSite) — «Оплата на місці · 300 ₴» is a plain line of facts: it reaches the row from FlowCard, in its own quiet element and never in the alert's.
+    [Fact]
+    public void TheHostsNote_ReachesTheRow_AsAQuietLine_NotAnAlert()
+    {
+        var cut = Render<FlowCard>(p => p
+            .Add(x => x.Item, Item(startsIn: TimeSpan.FromHours(30)))
+            .Add(x => x.ClassNote, "Pay at the place · 300 ₴"));
+
+        Assert.Equal("Pay at the place · 300 ₴", cut.Find(".cr-nt").TextContent);
+        Assert.Empty(cut.FindAll(".cr-al"));
+        Assert.Contains("Pay at the place", cut.Find(".cr").GetAttribute("aria-label") ?? cut.Find(".cr").TextContent);
+    }
+
+    // #12800 (board ActualStudentOnSite) — the dashed ₴ means money to chase; a booking paid at the place has none, while the same booking payable on screen keeps it.
+    [Fact]
+    public void ABookingPaidAtThePlace_DrawsNoPendingMark_ButAnOnlineOneDoes()
+    {
+        var onlineItem = Item(bookingId: Guid.NewGuid(), payment: BookingPaymentMark.AwaitingPayment);
+        var onSiteItem = onlineItem with { OnSiteOnly = true };
+
+        Assert.Single(Render(onlineItem).FindAll(".cr-mk--pending"));
+        Assert.Empty(Render(onSiteItem).FindAll(".cr-mk--pending"));
+    }
+
+    [Fact]
+    public void WithNoNote_TheRowDrawsNoNoteElement()
+    {
+        var cut = Render<FlowCard>(p => p.Add(x => x.Item, Item(startsIn: TimeSpan.FromHours(30))));
+
+        Assert.Empty(cut.FindAll(".cr-nt"));
+    }
+
     // #8166 — the host decides over its loaded set whether a class row names its studio: HideStudio overrides the old card's HideEyebrow, and null follows it.
     [Fact]
     public void HideStudio_OverridesTheEyebrowRule_ForAClassRow_AndNullFollowsIt()

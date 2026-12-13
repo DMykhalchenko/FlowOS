@@ -28,6 +28,9 @@ else
     /// <summary>The text of the alert an open ActionItem asks for («Відмітьте присутніх»), read by the host from the row's subject — the row computes none (D14-H8).</summary>
     [Parameter] public string? Alert { get; set; }
 
+    /// <summary>A quiet line of facts under the title, not an ask («Оплата на місці · 300 ₴», #12800): the ordinary ink, no alert, and never a «Потребує дії» row.</summary>
+    [Parameter] public string? Note { get; set; }
+
     /// <summary>A plain word after the teacher («Індивідуальне», #6767 — the type is a word, the state slot belongs to the one state).</summary>
     [Parameter] public string? TypeWord { get; set; }
 
@@ -83,6 +86,10 @@ else
             {
                 <span class="cr-al">@_alert</span>
             }
+            @if (!string.IsNullOrWhiteSpace(Note))
+            {
+                <span class="cr-nt">@Note</span>
+            }
         </span>
         @* The hall column of the wide row (board DeskActual); an empty cell keeps the state in its column. Hidden below 1024 by the CSS. *@
         <span class="cr-h">@Item.Location</span>
@@ -134,7 +141,7 @@ else
         // payment must be read here — S1 has no payment alert line to repeat it in words (#8134).
         var marks = string.Join(", ", _facts.Marks.Select(MarkLabel));
         var format = Item.ClassFormat == ClassFormat.InPerson ? string.Empty : _formatLabel;
-        _name = string.Join(", ", new[] { _time, Item.Title, _teacher, TypeWord, ChipName, format, marks, _stateText, _alert }.Where(part => !string.IsNullOrWhiteSpace(part)));
+        _name = string.Join(", ", new[] { _time, Item.Title, _teacher, TypeWord, ChipName, format, marks, _stateText, _alert, Note }.Where(part => !string.IsNullOrWhiteSpace(part)));
     }
 
     private string StateText() => ClassRowStateText.For(_facts, Localizer);

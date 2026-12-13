@@ -93,6 +93,13 @@
     color: var(--ouchre-ink);
 }
 
+.cr-nt {
+    display: block;
+    margin-top: 2px;
+    font: 12px var(--sans);
+    color: var(--sumi-2);
+}
+
 .cr-sc {
     display: flex;
     flex-direction: column;

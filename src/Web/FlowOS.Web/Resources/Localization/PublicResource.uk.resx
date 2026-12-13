@@ -5919,6 +5919,15 @@
   <data name="ClassRow.AlertPay" xml:space="preserve">
     <value>Оплатіть · {0} ₴</value>
   </data>
+  <data name="ClassRow.NoteOnSite" xml:space="preserve">
+    <value>Оплата на місці · {0} ₴</value>
+  </data>
+  <data name="Detail.Booked.PayOnSite" xml:space="preserve">
+    <value>Ви записані · оплата на місці, {0} ₴</value>
+  </data>
+  <data name="Detail.Booked.PayOnSiteFirst" xml:space="preserve">
+    <value>Ви записані · оплата на місці, {0} ₴ — перше заняття</value>
+  </data>
   <data name="ClassRow.AlertRefundOne" xml:space="preserve">
     <value>Поверніть {0} оплату · {1} ₴</value>
   </data>
