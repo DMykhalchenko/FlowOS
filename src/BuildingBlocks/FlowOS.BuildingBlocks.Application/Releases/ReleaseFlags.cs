@@ -304,6 +304,14 @@ public static class ReleaseFlags
 
     /// <summary>Gift memberships (D52-X39, DEC-426, #11551): the plan's group «Подарунок», the purchase «У подарунок», the activation at <c>/gift/{Code}</c>, the expiry and refund, the seller's list. Built as a stack of
     /// layers and dark until all of them are merged and walked: a switch that puts a plan on gift sale means nothing while no one can buy the gift.</summary>
+    /// <summary>A gift of a teacher's own plan (#12603, D52-X88): the plan's «Подарунок» group, the order paid to the teacher directly, the confirmation, the activation. Its own flag, apart from
+    /// <see cref="MembershipsGift"/>, so the space's path can be enabled while this one is unfinished.</summary>
+    public static readonly ReleaseFlag MembershipsTeacherGift = new(
+        name: "Release.Memberships.TeacherGift",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "Gifts of a teacher's plan (#12603), built as a stack of layers; off everywhere until the whole path is walked.");
+
     public static readonly ReleaseFlag MembershipsGift = new(
         name: "Release.Memberships.Gift",
         owner: "DMykhalchenko",
@@ -391,5 +399,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The route that streams monobank's receipt of a payment (#11064). On at staging; dark in production until a live monobank payment is walked there; then the flag goes.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, SchedulingOwnDisciplineCheck, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, MembershipsTeacherSales, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity, PaymentsProviderReceipt];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, SchedulingOwnDisciplineCheck, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, MembershipsTeacherGift, MembershipsTeacherSales, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity, PaymentsProviderReceipt];
 }

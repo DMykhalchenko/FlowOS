@@ -5,10 +5,10 @@ using FlowOS.Modules.Memberships.Domain.ValueObjects;
 namespace FlowOS.Modules.Memberships.Application.Queries;
 
 public sealed record TeacherMembershipPlanDto(
-    Guid Id, string Name, int VisitCount, bool IsUnlimited, int ValidityDays, long PriceKopecks, bool IsActive, PlanScope Scope)
+    Guid Id, string Name, int VisitCount, bool IsUnlimited, int ValidityDays, long PriceKopecks, bool IsActive, PlanScope Scope, int? GiftValidMonths = null)
 {
     public static TeacherMembershipPlanDto From(TeacherMembershipPlan p) =>
-        new(p.Id.Value, p.Name, p.VisitCount, p.IsUnlimited, p.ValidityDays, p.PriceKopecks, p.IsActive, p.Scope);
+        new(p.Id.Value, p.Name, p.VisitCount, p.IsUnlimited, p.ValidityDays, p.PriceKopecks, p.IsActive, p.Scope, p.GiftValidMonths);
 }
 
 public sealed record TeacherMembershipDto(

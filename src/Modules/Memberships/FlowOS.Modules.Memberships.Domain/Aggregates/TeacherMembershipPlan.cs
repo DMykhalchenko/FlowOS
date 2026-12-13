@@ -95,7 +95,18 @@ public sealed class TeacherMembershipPlan : IPlatformOwned, IHasDomainEvents
         ValidityDays = validityDays;
         PriceKopecks = priceKopecks;
         Scope = PlanScopes.Ensure(scope);
-        _events.Add(new TeacherMembershipPlanUpdated(ActorId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, Scope, now));
+        _events.Add(new TeacherMembershipPlanUpdated(ActorId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, Scope, now, GiftValidMonths));
+    }
+
+    /// <inheritdoc cref="MembershipPlan.SetGiftOffer"/>
+    public void SetGiftOffer(int? validMonths, DateTimeOffset now)
+    {
+        MembershipPlan.EnsureGiftValidMonths(validMonths);
+        if (validMonths == GiftValidMonths)
+            return;
+
+        GiftValidMonths = validMonths;
+        _events.Add(new TeacherMembershipPlanUpdated(ActorId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, Scope, now, GiftValidMonths));
     }
 
     // Withdrawing an offer never touches what a student already holds: a TeacherMembership copies its terms at sale and

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Memberships.Application.Commands;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Web.Components.Pages.Practitioner;
@@ -69,6 +72,31 @@ public sealed class TeacherPackagesPageTests : FlowOSTestContext
         var (teacher, input) = _plans.Created[0];
         Assert.Equal(_teacher, teacher.Value);
         Assert.Equal(new TeacherPlanInput("Basic", 4, false, 30, 80000, PlanScopes.Default), input);
+    }
+
+    [Fact]
+    public void WithoutTheGiftFlag_TheFormDrawsNoGiftGroup_AndSaysNothingAboutGifts()
+    {
+        var cut = RenderForm(planId: null);
+
+        Assert.Empty(cut.FindAll("[data-testid=plan-gift-group]"));
+    }
+
+    [Fact]
+    public void WithTheGiftFlag_ASwitchedOnPlanIsSavedWithItsMonths()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.MembershipsTeacherGift));
+        var cut = RenderForm(planId: null);
+
+        cut.Find("input[name=plan-name]").Change("Basic");
+        cut.Find("input[name=plan-visits]").Change("4");
+        cut.Find("input[name=plan-validity-days-2]").Change("30");
+        cut.Find("input[name=plan-price]").Change("800");
+        cut.Find("[name=plan-gift]").Click();
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Single(_plans.Created));
+        Assert.Equal(new PlanGiftOfferEdit(MembershipGift.DefaultValidMonths), _plans.Created[0].Item2.GiftOffer);
     }
 
     [Fact]
