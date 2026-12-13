@@ -89,6 +89,8 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [BookingTransferProposedNotificationHandler.TemplateKey] = "Notifications.Type.TransferProposed",
             [BookingTransferDeclinedNotificationHandler.Key] = "Notifications.Type.TransferDeclined",
             [BookingTransferExpiredNotificationHandler.Key] = "Notifications.Type.TransferExpired",
+            // #7786 (D50-S2) — the queue is told quietly that the class was cancelled.
+            [WaitlistClassCancelledNotificationHandler.TemplateKey] = "Notifications.Type.WaitlistClassCancelled",
             [ConversationMessagePushHandler.Key] = "Notifications.Type.ConversationMessage",
             [TeamMentionPushHandler.Key] = "Notifications.Type.TeamMention",
             [TeamMessagePushHandler.Key] = "Notifications.Type.TeamMessage",
@@ -219,6 +221,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [BookingTransferProposedNotificationHandler.TemplateKey] = ["ClassName"],
             [BookingTransferDeclinedNotificationHandler.Key] = ["Name", "ClassName", "When"],
             [BookingTransferExpiredNotificationHandler.Key] = ["Name", "ClassName", "When"],
+            [WaitlistClassCancelledNotificationHandler.TemplateKey] = ["ClassName", "When"],
             [OwnDisciplineTakenDownNotificationHandler.TemplateKey] = ["Discipline", "Reason"],
             [NewSignInNotificationHandler.TemplateKey] = ["Device", "When"],
             [PaymentRefundOverpaidNotificationHandler.TemplateKey] = ["Returned", "Asked"],
