@@ -38,7 +38,7 @@ dropped at the weekly review.
 
 ### Guards refuse by command shape, as a whole — and the way round is not the override
 - **Symptom:** `grep … --include=*` and `sed 's/.*//' …` → «would read or send …, a credential or key file»; `… && git branch -D <current>` ran nothing; `rm -r $dir` refused though `$dir` was in the scratchpad; «auto mode classifier gave no verdict … without its leading cd».
-- **Cause / check:** a guard reads the literal command before it starts, so a chain with one refused part never ran — read the state before the next step. `git grep -n … -- <dir>`; a fresh directory from `mktemp -d` instead of `rm -r`; absolute paths, no leading `cd`; never name the current branch in `-D`; scratch probes in the scratchpad, never in `tests/` (`git clean -f -- <that path>`, flowos-ops#3115); never the override.
+- **Cause / check:** a guard reads the literal command before it starts, so a chain with one refused part never ran — read the state before the next step. `git grep -n … -- <dir>`; `mktemp -d` instead of `rm -r`; absolute paths, no leading `cd`; never name the current branch in `-D`; scratch probes in the scratchpad, never in `tests/` (`git clean -f -- <that path>`, flowos-ops#3115); never the override.
 - 2026-11-23 … 11-29 · Brushka, Tesseract, retro-improver
 
 ### A secret reaches a log, a test failure or a transcript through a place nobody thought of as output
@@ -66,7 +66,7 @@ dropped at the weekly review.
 
 ### Integration tests that use Testcontainers fail with `DockerUnavailableException` on a podman host
 - **Symptom:** every `RequiresContainer` test fails with `… /var/run/docker.sock`.
-- **Cause / check:** rootless podman; the socket comes from `~/.testcontainers.properties` (`docker.host=unix:///run/user/<uid>/podman/podman.sock`, `ryuk.disabled=true`); Bash never reads `~/.bashrc`, so without that file set `DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock` on the command line.
+- **Cause / check:** rootless podman; the socket comes from `~/.testcontainers.properties` (`docker.host=unix:///run/user/<uid>/podman/podman.sock`, `ryuk.disabled=true`); Bash never reads `~/.bashrc`, so without that file set `DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true` on the command line.
 - 2026-11-13 · Brushka
 
 ### A script that edits a file in place: validate before writing, and expect the text to have moved
