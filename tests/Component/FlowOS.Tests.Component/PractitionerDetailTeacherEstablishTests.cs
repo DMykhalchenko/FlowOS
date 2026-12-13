@@ -149,7 +149,7 @@ public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".prd-keys-solo"));
     }
 
-    // #7218 — one group: the page, the practitioner's networks, then the bell; the bell is pinned so it never folds.
+    // #7218 — one group: the page, the practitioner's networks, then the heart; the heart is pinned so it never folds.
     [Fact]
     public void ActorViewer_WithSocials_KeyGroupIsPageThenNetworksThenBell()
     {

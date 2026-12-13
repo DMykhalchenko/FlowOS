@@ -285,9 +285,9 @@
     }
 
     @* #7218 — ONE key group, owner ruling 2026-10-08 (supersedes #6839's two-key plate): «Сторінка» · the
-       practitioner's social networks · the bell (follow). N keys on a FlowPlate in the pub-ak language, folded by
+       practitioner's social networks · the heart (follow, D46-N3). N keys on a FlowPlate in the pub-ak language, folded by
        the shared key-row script when they do not fit (component-canon §3b, components/FlowKeyRow/spec.md). The
-       bell is pinned, so it never folds. A lone key is §3's solo action, never a plate of one. *@
+       heart is pinned, so it never folds. A lone key is §3's solo action, never a plate of one. *@
     @if (KeyCount > 0)
     {
         <hr class="prd-divider" aria-hidden="true" />
@@ -466,7 +466,7 @@
 
     private RenderFragment FollowKey => @<button type="button" class="prd-key prd-follow" data-key data-key-pinned aria-label="@(_isFollowing ? Localizer["Feed.Practitioner.Unfollow"] : Localizer["Feed.Practitioner.Follow"])" aria-pressed="@(_isFollowing ? "true" : "false")"
                                                   disabled="@_busy" @onclick="ToggleFollowAsync">
-        <FlowIcon Name="bell" Size="18" Decorative="true" />
+        <FlowIcon Name="heart" Size="18" Decorative="true" />
         <span class="prd-key-cap fkr-cap">@(_isFollowing ? Localizer["Feed.Practitioner.Unfollow"] : Localizer["Feed.Practitioner.Follow"])</span>
     </button>;
 
