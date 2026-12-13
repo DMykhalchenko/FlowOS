@@ -10807,4 +10807,40 @@
   <data name="Detail.MoveMessageOptional" xml:space="preserve">
     <value>· необовʼязково</value>
   </data>
+  <data name="Detail.HallRules" xml:space="preserve">
+    <value>Правила залу</value>
+  </data>
+  <data name="EventOwner.Rent.Caption" xml:space="preserve">
+    <value>оренда</value>
+  </data>
+  <data name="EventOwner.Rent.Paid" xml:space="preserve">
+    <value>оплачено</value>
+  </data>
+  <data name="EventOwner.Rent.Due" xml:space="preserve">
+    <value>до оплати</value>
+  </data>
+  <data name="EventOwner.Rent.Hours" xml:space="preserve">
+    <value>{0} год</value>
+  </data>
+  <data name="EventOwner.Rent.Minutes" xml:space="preserve">
+    <value>{0} хв</value>
+  </data>
+  <data name="EventOwner.Rent.Renter" xml:space="preserve">
+    <value>Хто орендує</value>
+  </data>
+  <data name="EventOwner.Rent.RenterRole" xml:space="preserve">
+    <value>викладачка · своє заняття</value>
+  </data>
+  <data name="EventOwner.Rent.Students" xml:space="preserve">
+    <value>Учні — орендаря: ви бачите лише, скільки людей прийде (для залу й безпеки). Імена, оплати учнів і черга — в орендаря.</value>
+  </data>
+  <data name="EventOwner.Rent.Alarm" xml:space="preserve">
+    <value>Під час тривоги</value>
+  </data>
+  <data name="EventOwner.Rent.ShelterAway" xml:space="preserve">
+    <value>Переходимо в укриття ({0} хв пішки)</value>
+  </data>
+  <data name="EventOwner.Rent.ShelterInside" xml:space="preserve">
+    <value>Переходимо в укриття (в будівлі)</value>
+  </data>
 </root>

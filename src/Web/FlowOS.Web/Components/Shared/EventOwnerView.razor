@@ -106,8 +106,17 @@
     }
     else
     {
-    <div class="eov-strip @(Roster.Concealed || Roster.HallCountOnly ? "eov-strip--one" : YouLead && !LeaderOnly && ShowSum ? "" : "eov-strip--three")" role="group" aria-label="@Localizer["EventOwner.StripAria"]">
-        <div class="eov-cell"><div class="eov-num" data-testid="eov-booked-num">@(Roster.FewerThanMinimum ? Localizer["EventOwner.FewerThanMinimum"].Value : $"{Roster.Registered} / {Roster.Capacity}")</div><div class="eov-cap">@Localizer["EventOwner.Booked"]</div></div>
+    <div class="eov-strip @(Roster.HallCountOnly && Roster.Rental is { } stripRental ? (stripRental.RentKopecks is null ? "eov-strip--two" : "eov-strip--three") : Roster.Concealed || Roster.HallCountOnly ? "eov-strip--one" : YouLead && !LeaderOnly && ShowSum ? "" : "eov-strip--three")" role="group" aria-label="@Localizer["EventOwner.StripAria"]">
+        @* #7680 layer 2 (board EventRentOwner) — the owner of a hall reads «1 год · оренда», the rent with its state, and the count. *@
+        @if (Roster.HallCountOnly && Roster.Rental is { } rentCells)
+        {
+            <div class="eov-cell"><div class="eov-num" data-testid="eov-rent-hours">@RentHours(rentCells.DurationMinutes)</div><div class="eov-cap">@Localizer["EventOwner.Rent.Caption"]</div></div>
+            @if (rentCells.RentKopecks is { } rentKopecks)
+            {
+                <div class="eov-cell"><div class="eov-num" data-testid="eov-rent-sum">@Money(rentKopecks)</div><div class="eov-cap" data-testid="eov-rent-state">@Localizer[rentCells.RentPaid ? "EventOwner.Rent.Paid" : "EventOwner.Rent.Due"]</div></div>
+            }
+        }
+        <div class="eov-cell"><div class="eov-num" data-testid="eov-booked-num">@(Roster.FewerThanMinimum ? Localizer["EventOwner.FewerThanMinimum"].Value : Roster.HallCountOnly ? Roster.Registered.ToString() : $"{Roster.Registered} / {Roster.Capacity}")</div><div class="eov-cap">@Localizer["EventOwner.Booked"]</div></div>
         @if (Roster.Concealed || Roster.HallCountOnly)
         {
             @* #7680: the hall owner of a rented class gets the same one number. #7673 (boards EventConfidential, EventConfidentialFew): the space sees the one number and nothing beside it — no queue, no money, no rows. *@
@@ -129,6 +138,23 @@
             <div class="eov-cell"><div class="eov-num">@Roster.Queued</div><div class="eov-cap">@Localizer["EventOwner.Queued"]</div></div>
         }
     </div>
+    }
+
+    @if (Roster.HallCountOnly && Roster.Rental is { } rental)
+    {
+        @* #7680 layer 2 (board EventRentOwner) — who rents, the one sentence about the students, and the alarm line built from the space's own shelter. *@
+        <h3 class="eov-label"><span>@Localizer["EventOwner.Rent.Renter"]</span></h3>
+        <div class="eov-renter" data-testid="eov-renter">
+            <span class="eov-renter-face" aria-hidden="true">@Initials(rental.RenterName)</span>
+            <span class="eov-renter-name">@(rental.RenterName ?? Localizer["Detail.UnnamedParticipant"].Value)<span class="eov-renter-role">@Localizer["EventOwner.Rent.RenterRole"]</span></span>
+            <button type="button" class="eov-write-key" data-testid="eov-renter-write" @onclick="() => OnWrite.InvokeAsync(rental.RenterActorId)">@Localizer["EventOwner.RowActions.Write"]</button>
+        </div>
+        <p class="eov-rent-note" data-testid="eov-rent-note">@Localizer["EventOwner.Rent.Students"]</p>
+        @if (rental.HasShelter)
+        {
+            <h3 class="eov-label"><span>@Localizer["EventOwner.Rent.Alarm"]</span></h3>
+            <p class="eov-rent-alarm" data-testid="eov-rent-alarm">@ShelterLine(rental.ShelterMinutes)</p>
+        }
     }
 
     @* Board EventTeacher / DeskEventTeacher: the leader's «Не зможете прийти?» is the row right under the numbers, before the list. *@
@@ -705,6 +731,22 @@
     private void Toggle() => _expanded = !_expanded;
 
     private string Named(string name) => string.IsNullOrWhiteSpace(name) ? Localizer["Detail.UnnamedParticipant"].Value : name;
+
+    private string RentHours(int minutes)
+        => minutes % 60 == 0 ? string.Format(Localizer["EventOwner.Rent.Hours"].Value, minutes / 60) : string.Format(Localizer["EventOwner.Rent.Minutes"].Value, minutes);
+
+    // «МБ» — the two first letters of the name, as the board's face; nothing to draw for a profile with no name.
+    private static string Initials(string? name)
+    {
+        var parts = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return string.Concat(parts.Take(2).Select(part => char.ToUpperInvariant(part[0])));
+    }
+
+    // DEC-359: the shelter's minutes are walking minutes, and 0 is a shelter inside the building.
+    private string ShelterLine(int? minutes)
+        => minutes is > 0
+            ? string.Format(Localizer["EventOwner.Rent.ShelterAway"].Value, minutes)
+            : Localizer["EventOwner.Rent.ShelterInside"].Value;
 
     private static string Money(long kopecks)
         => (kopecks / 100m).ToString("#,0.##", MoneyFormat) + " ₴";
