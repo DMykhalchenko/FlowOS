@@ -592,6 +592,7 @@ builder.Services.AddSingleton<FlowOS.Web.Relationships.TeacherInvitationRateLimi
 builder.Services.AddScoped<FlowOS.Web.Account.InvitationLandingResolver>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ITeacherStudentInvitationClient, FlowOS.Web.Relationships.TeacherStudentInvitationClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISessionInterestClient, FlowOS.Web.Relationships.SessionInterestClient>();
+builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceSessionRequestClient, FlowOS.Web.Relationships.SpaceSessionRequestClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceDemandClient, FlowOS.Web.Relationships.SpaceDemandClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceTeacherSeekClient, FlowOS.Web.Relationships.SpaceTeacherSeekClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ITeacherSeekInboxClient, FlowOS.Web.Relationships.TeacherSeekInboxClient>();
@@ -1015,6 +1016,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SessionRequestDeclinedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SessionRequestWithdrawnActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SessionRequestExpiredActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SessionRequestBookedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SeekMatchActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.TeacherSeekRespondedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.HallSeekOfferMadeActionItemHandler>();

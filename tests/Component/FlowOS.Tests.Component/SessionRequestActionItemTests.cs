@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -8,6 +9,8 @@ using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
+using FlowOS.Modules.Relationships.Application.Commands;
+using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.Events;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
@@ -123,6 +126,28 @@ public sealed class SessionRequestActionItemTests : IDisposable
 
         await SendAsync(new SessionRequestDeclinedActionItemHandler(new ResolveActionItemsHandler(Items()), _time), request.DomainEvents.OfType<SessionInterestDeclined>().Single());
 
+        Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
+    }
+
+    // #12806 — the whole path of a studio's row: the request names a space and no teacher, the space's owner declines it, the stored item closes.
+    [Fact]
+    public async Task ARequestToAStudio_DeclinedByItsOwner_ClosesTheStoredItem()
+    {
+        var studio = new TenantId(Guid.NewGuid());
+        var owner = PlatformActorId.New();
+        var request = SessionInterestRequest.Seek(
+            PlatformActorId.New(), null, new SeekWhen(SeekDays.Tuesday, PartsOfDay.Evening, null), SessionInterestRequest.DefaultFormat, null, studio, Now);
+        await OpenItemAsync(request);
+        var requests = Substitute.For<ISessionInterestRequestRepository>();
+        requests.FindAsync(request.Id, Arg.Any<CancellationToken>()).Returns(request);
+        var spaces = Substitute.For<ISpaceAuthority>();
+        spaces.IsOwnerOrAdminAsync(owner, studio, Arg.Any<CancellationToken>()).Returns(true);
+
+        await new DeclineSpaceSessionInterestHandler(requests, spaces, _time)
+            .HandleAsync(new DeclineSpaceSessionInterestCommand(owner, request.Id), CancellationToken.None);
+        await SendAsync(new SessionRequestDeclinedActionItemHandler(new ResolveActionItemsHandler(Items()), _time), request.DomainEvents.OfType<SessionInterestDeclined>().Single());
+
+        Assert.Equal(RequestStatus.Declined, request.Status);
         Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
     }
 

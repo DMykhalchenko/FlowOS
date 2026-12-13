@@ -1,0 +1,156 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-X63z (#12806, boards SpaceInterestSheet / SpaceInterestSheetDecline / DeskSpaceInterestSheet) — a request that names a space and no teacher, answered by the space:
+   «Створити заняття» opens the event wizard with what the request asks for (the person is told when a matching class is published, D52-X63q; nobody is booked here),
+   «Відхилити» asks once and closes it. Shown over a page only, so the keys stand over the page's dock and, from 768, in the sheet. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Relationships
+@using FlowOS.Web.Scheduling
+@inject ISpaceSessionRequestClient Requests
+@inject ShellDockState Dock
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject NavigationManager Navigation
+@inject StudioTime StudioTime
+@inject ILogger<SpaceSessionInterestDetail> Logger
+@implements IDisposable
+
+@if (_askingDecline)
+{
+    @* The confirmation is a step of the same sheet (D41-F6a, board SpaceInterestSheetDecline): it owns the dock while it is up. *@
+    <div class="ssi-shell">
+        <FlowConfirmStep Question="@AdminLocalizer["SessionInterest.DeclineAsk"].Value"
+                         ConfirmLabel="@Shared["Common.Confirm"].Value"
+                         Notice="@_notice"
+                         OnConfirm="DeclineAsync"
+                         OnBack="LeaveDecline"
+                         ShowBack="false">
+            <Facts><strong>@Request.StudentName</strong></Facts>
+        </FlowConfirmStep>
+    </div>
+}
+else
+{
+    <div class="ssi-shell">
+        <header class="ssi-hero">
+            <h1 class="ssi-title">@Request.StudentName</h1>
+            <p class="ssi-state" role="status">@SessionInterestFormatter.StateLabel()</p>
+        </header>
+    
+        <div class="ssi-rows">
+            <div class="ssi-row">
+                <span class="ssi-row-tx">@AdminLocalizer["SessionInterest.Fact.Window"]</span>
+                <span class="ssi-row-rt">@SessionInterestFormatter.When(Request.When)</span>
+            </div>
+            @if (Request.DisciplineName is { } discipline)
+            {
+                <div class="ssi-row">
+                    <span class="ssi-row-tx">@AdminLocalizer["SessionInterest.Fact.Discipline"]</span>
+                    <span class="ssi-row-rt">@discipline</span>
+                </div>
+            }
+            <div class="ssi-row">
+                <span class="ssi-row-tx">@AdminLocalizer["SessionInterest.Fact.Format"]</span>
+                <span class="ssi-row-rt">@SessionInterestFormatter.FormatLabel(Request.Format)</span>
+            </div>
+        </div>
+    
+        <p class="ssi-explain">@AdminLocalizer["SessionInterest.SpaceNote"]</p>
+    
+        @if (_notice is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+        }
+    
+    </div>
+}
+<FlowPanelActions />
+
+@code {
+    [Parameter, EditorRequired] public SpaceSessionRequest Request { get; set; } = default!;
+
+    [Parameter, EditorRequired] public PlatformActorId ActorId { get; set; }
+
+    // Raised once the request is declined: the row leaves «Потребує дії».
+    [Parameter] public EventCallback OnResolved { get; set; }
+
+    private bool _askingDecline;
+    private string? _notice;
+    private Guid _loadedId;
+    private int _dockToken;
+
+    protected override void OnParametersSet()
+    {
+        if (Request.Id == _loadedId)
+            return;
+
+        _loadedId = Request.Id;
+        _notice = null;
+        _askingDecline = false;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>
+        {
+            new(AdminLocalizer["SessionInterest.CreateSession"].Value, "plus", EventCallback.Factory.Create(this, CreateSession), DockKeyKind.Primary),
+            // Destructive: the key only opens the confirmation step (D52-K1).
+            new(AdminLocalizer["SessionInterest.Decline"].Value, "cancel", EventCallback.Factory.Create(this, AskDecline), DockKeyKind.Destructive),
+        };
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
+    private Task CreateSession()
+    {
+        Navigation.NavigateTo(EventCreateRoute.ForSpaceRequest(Request.When, Request.Format, Request.Discipline, StudioTime));
+        return Task.CompletedTask;
+    }
+
+    private void AskDecline()
+    {
+        _notice = null;
+        _askingDecline = true;
+        Dock.Exit(_dockToken);
+        _dockToken = 0;
+    }
+
+    private void LeaveDecline()
+    {
+        _notice = null;
+        _askingDecline = false;
+        RefreshDock();
+    }
+
+    // true = declined; false = the refusal is on the step and the step stays.
+    private async Task<bool> DeclineAsync()
+    {
+        try
+        {
+            await Requests.DeclineAsync(ActorId, Request.Id, CancellationToken.None);
+            await OnResolved.InvokeAsync();
+            return true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Declining the space's session request {RequestId} failed", Request.Id);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        StateHasChanged();
+        return false;
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

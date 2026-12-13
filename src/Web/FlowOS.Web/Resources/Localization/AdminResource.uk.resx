@@ -12269,4 +12269,16 @@
   <data name="PrivacyQueue.KindCorrection" xml:space="preserve">
     <value>Виправлення</value>
   </data>
+  <data name="SessionInterest.Fact.Discipline" xml:space="preserve">
+    <value>Напрям</value>
+  </data>
+  <data name="SessionInterest.SpaceNote" xml:space="preserve">
+    <value>Коли опублікуєте заняття, що збігається із запитом, учень отримає повідомлення.</value>
+  </data>
+  <data name="MySeek.SpaceDeclined" xml:space="preserve">
+    <value>Закрито · простір такого не веде</value>
+  </data>
+  <data name="MySeek.Declined" xml:space="preserve">
+    <value>відхилено</value>
+  </data>
 </root>

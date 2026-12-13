@@ -14,4 +14,7 @@ public enum MySeekRequestState
 
     // «згасло»: 30 days passed with no answer, swept or not yet.
     Faded,
+
+    // The space it named does not teach that (D52-X63z, board MySeekRequests).
+    DeclinedBySpace,
 }

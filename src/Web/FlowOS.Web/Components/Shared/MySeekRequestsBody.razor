@@ -197,6 +197,9 @@
     // «до 3 січня · вт, чт · вечір · Поділ» while it is live, «згасло 2 листопада · …» once it faded, the bare «ср · вечір · …» once a class appeared.
     private string RowSub(MySeekRequestRow row)
     {
+        if (row.State == MySeekRequestState.DeclinedBySpace)
+            return Localizer["MySeek.SpaceDeclined"].Value;
+
         var lead = row.State switch
         {
             MySeekRequestState.Live or MySeekRequestState.Ending => Localizer["MySeek.Until", Day(row.ExpiresAtUtc)].Value,
@@ -209,7 +212,7 @@
     private string SideTop(MySeekRequestRow row) => row.State switch
     {
         MySeekRequestState.SessionAppeared => "✓",
-        MySeekRequestState.Faded => "—",
+        MySeekRequestState.Faded or MySeekRequestState.DeclinedBySpace => "—",
         _ => row.TeacherName ?? Localizer["MySeek.ToAll"].Value,
     };
 
@@ -217,6 +220,7 @@
     {
         MySeekRequestState.SessionAppeared => Localizer["MySeek.Appeared"].Value,
         MySeekRequestState.Faded => Localizer["MySeek.Faded"].Value,
+        MySeekRequestState.DeclinedBySpace => Localizer["MySeek.Declined"].Value,
         MySeekRequestState.Ending => Localizer["MySeek.Ending"].Value,
         _ => row.TeacherName is null ? Localizer["MySeek.ToAllSub"].Value : Localizer["MySeek.To"].Value,
     };
@@ -224,6 +228,9 @@
     // «Усім викладачам · діє до 6 грудня» (MySeekRequestSheet); a finished request says how it ended instead.
     private string SheetSub(MySeekRequestRow row)
     {
+        if (row.State == MySeekRequestState.DeclinedBySpace)
+            return Localizer["MySeek.SpaceDeclined"].Value;
+
         var to = row.TeacherName ?? Localizer["MySeek.Sheet.ToAll"].Value;
         var end = row.State switch
         {

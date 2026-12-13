@@ -114,3 +114,9 @@ Owner decision 2 on #6763. «Підтвердити» keeps its meaning — it r
 - **Studio-hint resolution when the hinted tenant is gone or the practitioner has no visibility into it.** `StudioHintId` is a bare reference, not ownership (ADR-0016's `FollowedRef` precedent) — an unresolvable or inaccessible tenant should fall back to a generic label the same way an unresolvable counterparty name does, but no sibling sheet has had to resolve a *third-party* reference like this one before, so the exact fallback copy is left to the implementer rather than invented here. **As built (#6236): the hint line is omitted when the tenant does not resolve** — a muted context line carries no information worth a placeholder, and «Бажана студія: Студія» would say nothing.
 
 The sender writes the note in `ProposeSessionSheet` («Кілька слів викладачу · необовʼязково», 200, addressed requests only, D52-X63n); a repeat of an open request replaces it, a request to everyone stores none.
+
+## A request that names a space (D52-X63z, #12806)
+
+The same row of «Потребує дії» opens `SpaceSessionInterestDetail` when the request names a space and no teacher (boards `SpaceInterestSheet`, `SpaceInterestSheetDecline`, `DeskSpaceInterestSheet`).
+The space's owner or administrator has two keys: «Створити заняття» (the event wizard with the request's format, days, time and discipline; nobody is booked and nothing is linked — the person is told of a matching class, D52-X63q) and «Відхилити» (a confirmation step, `FlowConfirmStep`).
+A request that is no longer open closes its stored action item when the sheet reads it.

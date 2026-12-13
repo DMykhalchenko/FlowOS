@@ -2,6 +2,7 @@
 using System.Globalization;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Web.Relationships;
 using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Feed;
@@ -28,6 +29,18 @@ public static class EventCreateRoute
                 : "format=group")
             + (string.IsNullOrWhiteSpace(discipline) ? string.Empty : $"&discipline={Uri.EscapeDataString(discipline)}")
             + $"&interest={requestId}";
+        return $"{Studio}?{query}";
+    }
+
+    // D52-X63z (#12806) — «Створити заняття» on a request that names a space: the wizard with what the request asks for. Nobody is booked and nothing is linked:
+    // the person is told when a matching class is published (D52-X63q).
+    public static string ForSpaceRequest(SeekWhen when, SessionFormat format, string? discipline, StudioTime studioTime)
+    {
+        var days = string.Join(",", SeekFormState.Week.Where(d => when.Days.HasFlag(d)).Select(d => d.ToString()[..3].ToLowerInvariant()));
+        var query = $"format={(format == SessionFormat.Individual ? "individual" : "group")}"
+            + (days.Length > 0 ? $"&days={days}" : string.Empty)
+            + (when.Time is { } time ? $"&from={time.ToString("HH:mm", CultureInfo.InvariantCulture)}" : string.Empty)
+            + (string.IsNullOrWhiteSpace(discipline) ? string.Empty : $"&discipline={Uri.EscapeDataString(discipline)}");
         return $"{Studio}?{query}";
     }
 }
