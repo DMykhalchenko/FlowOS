@@ -451,6 +451,13 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 - Behaviors: create a plan; sell it to a student (`Sell`); redeem a visit on the owner's own class (`TryRedeemVisit`); withdraw / return a plan to sale
 - Events: TeacherMembershipPlanCreated, TeacherMembershipSold, TeacherMembershipVisitRedeemed (each carries the teacher's `PlatformActorId`)
 
+### Aggregate: TeacherMembershipGift
+- Purpose: a gift of a teacher's plan (#12603, DEC-426 item 3): `MembershipGift`'s twin, `IPlatformOwned` by the teacher's `PlatformActorId`, activated into a `TeacherMembership`. Shares `GiftCode`, `GiftState`, the buyer's texts and the last day with the space's gift.
+- Invariants: one activation per gift; a gift past its date is not activated; an activated gift is never expired or refunded; `Expire` and `Refund` are idempotent
+- Behaviors: issue after payment (`Issue`); activate; expire; refund; follow an account merge
+- Events: TeacherMembershipGiftIssued, TeacherMembershipGiftActivated, TeacherMembershipGiftExpired, TeacherMembershipGiftRefunded (none carries the code or the recipient's name)
+- Not yet built: the sale and payment that issue it, `/gift/{Code}` for it, the expiry sweep, the teacher's list, account-deletion erasure (later layers of #12603)
+
 ### Aggregate: MembershipPurchase
 - Purpose: one client's attempt to buy one `MembershipPlan` online, from request to completion or cancellation (#3733). A separate aggregate, not a state of `Membership` (owner ruling on #3642, 2026-08-06): a purchase that never completes leaves no membership behind, so an unpaid entitlement can never sit in the table the booking path reads.
 - Invariants:

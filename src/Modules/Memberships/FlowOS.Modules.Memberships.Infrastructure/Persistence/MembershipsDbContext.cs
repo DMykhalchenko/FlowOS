@@ -20,6 +20,7 @@ public sealed class MembershipsDbContext : DbContext
     public DbSet<TeacherMembershipSale> TeacherMembershipSales => Set<TeacherMembershipSale>();
     public DbSet<MembershipPurchase> MembershipPurchases => Set<MembershipPurchase>();
     public DbSet<MembershipGift> MembershipGifts => Set<MembershipGift>();
+    public DbSet<TeacherMembershipGift> TeacherMembershipGifts => Set<TeacherMembershipGift>();
     public DbSet<MembershipExtensionPayment> MembershipExtensionPayments => Set<MembershipExtensionPayment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -395,6 +396,58 @@ public sealed class MembershipsDbContext : DbContext
             b.HasIndex(g => g.Code).IsUnique().HasDatabaseName("ux_membership_gifts_code");
             b.HasIndex(g => g.PurchaseId).IsUnique().HasDatabaseName("ux_membership_gifts_purchase");
             b.HasIndex(nameof(MembershipGift.TenantId), nameof(MembershipGift.State)).HasDatabaseName("ix_membership_gifts_tenant_state");
+        });
+
+        // #12603 (DEC-426 item 3) — a gift of a teacher's plan. The code is unique in this table; 128 random bits keep it apart from a space gift's code too.
+        builder.Entity<TeacherMembershipGift>(b =>
+        {
+            b.ToTable("teacher_membership_gifts", "memberships");
+            b.HasKey(g => g.Id);
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.Property(g => g.Id)
+             .HasConversion(id => id.Value, raw => new TeacherMembershipGiftId(raw))
+             .HasColumnName("id");
+            b.Property(g => g.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(g => g.Code)
+             .HasConversion(code => code.Value, raw => GiftCode.Parse(raw))
+             .HasColumnName("code")
+             .HasMaxLength(GiftCode.Length);
+            b.Property(g => g.PlanId).HasConversion(id => id.Value, raw => new MembershipPlanId(raw)).HasColumnName("plan_id");
+            b.Property(g => g.PlanName).HasColumnName("plan_name").HasMaxLength(MembershipGift.PlanNameMaxLength);
+            b.Property(g => g.PurchaseId).HasColumnName("purchase_id");
+            b.Property(g => g.Buyer)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("buyer_actor_id");
+            b.Property(g => g.RecipientName).HasColumnName("recipient_name").HasMaxLength(MembershipGift.RecipientNameMaxLength);
+            b.Property(g => g.Wish).HasColumnName("wish").HasMaxLength(MembershipGift.WishMaxLength);
+            b.Property(g => g.State).HasColumnName("state").HasConversion<string>().HasMaxLength(16);
+            b.Property(g => g.IssuedAt).HasColumnName("issued_at");
+            b.Property(g => g.ValidUntil).HasColumnName("valid_until");
+            b.Property(g => g.ConfirmedBy)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new PlatformActorId(raw.Value) : null)
+             .HasColumnName("confirmed_by_actor_id");
+            b.Property(g => g.ActivatedBy)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new PlatformActorId(raw.Value) : null)
+             .HasColumnName("activated_by_actor_id");
+            b.Property(g => g.ActivatedMembershipId)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new MembershipId(raw.Value) : null)
+             .HasColumnName("activated_membership_id");
+            b.Property(g => g.ActivatedAt).HasColumnName("activated_at");
+            b.Property(g => g.ExpiredAt).HasColumnName("expired_at");
+            b.Property(g => g.RefundedAt).HasColumnName("refunded_at");
+            b.Ignore(g => g.DomainEvents);
+
+            b.HasIndex(g => g.Code).IsUnique().HasDatabaseName("ux_teacher_membership_gifts_code");
+            b.HasIndex(g => g.PurchaseId).IsUnique().HasDatabaseName("ux_teacher_membership_gifts_purchase");
+            b.HasIndex(nameof(TeacherMembershipGift.ActorId), nameof(TeacherMembershipGift.State)).HasDatabaseName("ix_teacher_membership_gifts_actor_state");
         });
 
         // #9826 — one row per paid extension, keyed by the extension id: the primary key is what makes a second confirmation of the same payment a no-op.
