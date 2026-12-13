@@ -14,4 +14,5 @@ public sealed record TeacherMembershipPlanUpdated(
     int ValidityDays,
     long PriceKopecks,
     PlanScope Scope,
-    DateTimeOffset OccurredAt);
+    DateTimeOffset OccurredAt,
+    int? GiftValidMonths = null);

@@ -15,7 +15,8 @@ public sealed record UpdateTeacherMembershipPlanCommand(
     int ValidityDays,
     long PriceKopecks,
     PlanScope Scope,
-    bool IsActive);
+    bool IsActive,
+    PlanGiftOfferEdit? GiftOffer = null);
 
 public sealed class UpdateTeacherMembershipPlanHandler
 {
@@ -33,6 +34,8 @@ public sealed class UpdateTeacherMembershipPlanHandler
         var plan = await _repository.FindPlanAsync(command.PlanId, command.TeacherId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("membership.plan_not_found");
         plan.UpdateDetails(command.Name, command.VisitCount, command.IsUnlimited, command.ValidityDays, command.PriceKopecks, command.Scope, _time.GetUtcNow());
+        if (command.GiftOffer is { } gift)
+            plan.SetGiftOffer(gift.ValidMonths, _time.GetUtcNow());
         if (command.IsActive)
             plan.Activate();
         else

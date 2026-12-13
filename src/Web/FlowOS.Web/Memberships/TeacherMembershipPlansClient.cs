@@ -23,7 +23,7 @@ public interface ITeacherMembershipPlansClient
     Task<IReadOnlyList<TeacherMembershipDto>> GetSoldToAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken);
 }
 
-public sealed record TeacherPlanInput(string Name, int VisitCount, bool IsUnlimited, int ValidityDays, long PriceKopecks, PlanScope Scope);
+public sealed record TeacherPlanInput(string Name, int VisitCount, bool IsUnlimited, int ValidityDays, long PriceKopecks, PlanScope Scope, PlanGiftOfferEdit? GiftOffer = null);
 
 // Resolved per operation from a fresh DI child scope (ADR-0014): the page and its form live on one circuit beside other components.
 public sealed class TeacherMembershipPlansClient : ITeacherMembershipPlansClient
@@ -43,7 +43,7 @@ public sealed class TeacherMembershipPlansClient : ITeacherMembershipPlansClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<CreateTeacherMembershipPlanHandler>()
-            .HandleAsync(new CreateTeacherMembershipPlanCommand(teacherId, input.Name, input.VisitCount, input.IsUnlimited, input.ValidityDays, input.PriceKopecks, input.Scope), cancellationToken)
+            .HandleAsync(new CreateTeacherMembershipPlanCommand(teacherId, input.Name, input.VisitCount, input.IsUnlimited, input.ValidityDays, input.PriceKopecks, input.Scope, input.GiftOffer?.ValidMonths), cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -51,7 +51,7 @@ public sealed class TeacherMembershipPlansClient : ITeacherMembershipPlansClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<UpdateTeacherMembershipPlanHandler>()
-            .HandleAsync(new UpdateTeacherMembershipPlanCommand(teacherId, new MembershipPlanId(planId), input.Name, input.VisitCount, input.IsUnlimited, input.ValidityDays, input.PriceKopecks, input.Scope, isActive), cancellationToken)
+            .HandleAsync(new UpdateTeacherMembershipPlanCommand(teacherId, new MembershipPlanId(planId), input.Name, input.VisitCount, input.IsUnlimited, input.ValidityDays, input.PriceKopecks, input.Scope, isActive, input.GiftOffer), cancellationToken)
             .ConfigureAwait(false);
     }
 

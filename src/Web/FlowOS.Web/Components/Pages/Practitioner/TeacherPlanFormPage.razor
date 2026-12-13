@@ -5,8 +5,10 @@
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Memberships.Application.Commands
 @using FlowOS.Modules.Memberships.Domain.Aggregates
 @using FlowOS.Modules.Memberships.Domain.ValueObjects
 @using FlowOS.Web.Memberships
@@ -16,10 +18,11 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<PublicResource> Public
 @inject ILogger<TeacherPlanFormPage> Logger
+@inject IReleaseFlagGate ReleaseGate
 
 @* The form of a teacher's own plan (#12666, DEC-417): the board TeacherPackages opens PlanNew, «ті самі поля, що в простору». It draws the fields a teacher plan carries —
-   name, type, classes, term, price, «Діє на», and «Стан» on an edit; the space's «Початок строку», «Пауза» and «Подарунок» belong to MembershipPlan only (DEC-418/419, the teacher's
-   gift is #12603). *@
+   name, type, classes, term, price, «Діє на», «Подарунок» (board PlanNewGift, D52-X88, #12603, behind its release flag), and «Стан» on an edit; the space's «Початок строку» and «Пауза» belong to
+   MembershipPlan only (DEC-418/419). *@
 
 <PageTitle>@PanelTitle — FlowOS</PageTitle>
 
@@ -99,6 +102,28 @@
                         }
                     </div>
 
+                    @if (GiftSale)
+                    {
+                        <div class="tpf-scope" role="group" aria-labelledby="tpf-gift-title" data-testid="plan-gift-group">
+                            <div class="tpf-scope__head">
+                                <span id="tpf-gift-title" class="tpf-scope__title">@Localizer["CreateMembershipPlan.Gift"]</span>
+                                <span class="tpf-scope__hint">@Localizer["CreateMembershipPlan.GiftHint"]</span>
+                            </div>
+                            <div class="tpf-scope__row">
+                                <span class="tpf-scope__label">@Localizer["CreateMembershipPlan.GiftOffer"]</span>
+                                <FlowSwitch Checked="_sellsAsGift"
+                                            name="plan-gift"
+                                            aria-label="@Localizer["CreateMembershipPlan.GiftOffer"]"
+                                            OnToggle="ToggleGiftSale" />
+                            </div>
+                            @if (_sellsAsGift)
+                            {
+                                <FlowLineField Label="@Localizer["CreateMembershipPlan.GiftMonths"]" Name="plan-gift-months" Type="number" @bind-Value="_model.GiftMonthsText" />
+                                <p class="tpf-gift__note">@Localizer["CreateMembershipPlan.GiftNote"]</p>
+                            }
+                        </div>
+                    }
+
                     @if (IsEdit)
                     {
                         <FlowSegmented Label="@Localizer["CreateMembershipPlan.Status"]"
@@ -138,6 +163,7 @@
     private PlanScope _scope = PlanScopes.Default;
     private bool _isUnlimited;
     private bool _isActive = true;
+    private bool _sellsAsGift;
     private bool _forbidden;
     private bool _editLoading;
     private bool _editLoaded;
@@ -146,6 +172,7 @@
     private string? _message;
 
     private bool IsEdit => PlanId != Guid.Empty;
+    private bool GiftSale => ReleaseGate.IsEnabled(ReleaseFlags.MembershipsTeacherGift);
     private string PanelTitle => IsEdit ? Localizer["EditMembershipPlan.Title"] : Localizer["CreateMembershipPlan.Title"];
     private string? PanelSubtitle => IsEdit ? Localizer["EditMembershipPlan.Subtitle"].Value : null;
     private string SaveLabel => IsEdit ? Localizer["EditMembershipPlan.Save"] : Localizer["CreateMembershipPlan.CreatePlan"];
@@ -161,6 +188,13 @@
         new(Localizer["CreateMembershipPlan.CardPrice"], decimal.TryParse(_model.PriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var price) && price > 0 ? $"{price.ToString("0.##", CultureInfo.CurrentCulture)} ₴" : null),
         new(Localizer["CreateMembershipPlan.CardFor"], string.Join(", ", ScopeAreas.Where(a => _scope.HasFlag(a.Flag)).Select(a => Localizer[a.LabelKey].Value)))
     ];
+
+    private void ToggleGiftSale()
+    {
+        _sellsAsGift = !_sellsAsGift;
+        if (_sellsAsGift && string.IsNullOrWhiteSpace(_model.GiftMonthsText))
+            _model.GiftMonthsText = MembershipGift.DefaultValidMonths.ToString(CultureInfo.InvariantCulture);
+    }
 
     protected override void OnInitialized()
     {
@@ -203,6 +237,8 @@
             _model.PriceText = Money.FromKopecks(plan.PriceKopecks).Uah.ToString(CultureInfo.InvariantCulture);
             _scope = plan.Scope;
             _isActive = plan.IsActive;
+            _sellsAsGift = plan.GiftValidMonths is not null;
+            _model.GiftMonthsText = plan.GiftValidMonths?.ToString(CultureInfo.InvariantCulture);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -241,6 +277,10 @@
             _serverErrors.Unmap(DomainErrorFields.Names.Visits);
         else
             _serverErrors.Map(DomainErrorFields.Names.Visits, _model, nameof(PlanModel.VisitsText));
+        if (GiftSale && _sellsAsGift)
+            _serverErrors.Map(DomainErrorFields.Names.GiftMonths, _model, nameof(PlanModel.GiftMonthsText));
+        else
+            _serverErrors.Unmap(DomainErrorFields.Names.GiftMonths);
         var message = DomainErrorLocalizer.Localize(code);
         _message = _serverErrors.TryPlace(code, message) ? null : message;
     }
@@ -271,7 +311,20 @@
             return;
         }
 
-        var input = new TeacherPlanInput(_model.Name!, visitCount, _isUnlimited, validityDays, Money.FromUah(priceUah).Kopecks, _scope);
+        int? giftMonths = null;
+        if (GiftSale && _sellsAsGift)
+        {
+            if (!int.TryParse(_model.GiftMonthsText, NumberStyles.None, CultureInfo.InvariantCulture, out var months) || months < 1 || months > MembershipGift.MaxValidMonths)
+            {
+                Reject(DomainErrorCodes.Membership.PlanGiftMonthsInvalid);
+                return;
+            }
+            giftMonths = months;
+        }
+
+        // Null while the group is not drawn: the stored offer stays.
+        var input = new TeacherPlanInput(_model.Name!, visitCount, _isUnlimited, validityDays, Money.FromUah(priceUah).Kopecks, _scope,
+            GiftSale ? new PlanGiftOfferEdit(giftMonths) : null);
         _saving = true;
         _message = null;
         try
@@ -319,5 +372,7 @@
 
         [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.PriceRequired))]
         public string? PriceText { get; set; }
+
+        public string? GiftMonthsText { get; set; }
     }
 }

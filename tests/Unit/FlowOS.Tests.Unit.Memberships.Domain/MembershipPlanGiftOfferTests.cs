@@ -95,4 +95,18 @@ public sealed class MembershipPlanGiftOfferTests
         var ex = Assert.Throws<InvalidOperationException>(() => TeacherMembershipPlan.Create(teacher, "Пакет", 4, false, 30, 190000, Now, giftValidMonths: 37));
         Assert.Equal("membership.plan_gift_months_invalid", ex.Message);
     }
+
+    [Fact]
+    public void TeacherPlan_ChangesItsGiftOfferOnce_AndRefusesMonthsOutOfRange()
+    {
+        var plan = TeacherMembershipPlan.Create(PlatformActorId.New(), "Базовий", 4, false, 30, 80000, Now);
+        plan.ClearDomainEvents();
+
+        plan.SetGiftOffer(6, Now);
+        plan.SetGiftOffer(6, Now);
+
+        Assert.Equal(6, plan.GiftValidMonths);
+        Assert.Equal(6, Assert.Single(plan.DomainEvents.OfType<TeacherMembershipPlanUpdated>()).GiftValidMonths);
+        Assert.Equal("membership.plan_gift_months_invalid", Assert.Throws<InvalidOperationException>(() => plan.SetGiftOffer(37, Now)).Message);
+    }
 }
