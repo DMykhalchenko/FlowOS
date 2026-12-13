@@ -82,7 +82,8 @@ internal sealed class MySeekRequestsClient : IMySeekRequestsClient
                 where!.Value.State,
                 request.ExpiresAtUtc,
                 where.Value.EndedAtUtc,
-                request.AcknowledgedAtUtc is not null));
+                request.AcknowledgedAtUtc is not null,
+                request.PractitionerId is null && request.StudioHintId is not null ? space : null));
         }
 
         return rows;

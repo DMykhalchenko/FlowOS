@@ -65,6 +65,7 @@ public sealed class SeekFormPageTests : FlowOSTestContext
         var cut = RenderAt("/s/dykhannia/шукаю");
 
         Assert.Equal("Простір Дихання", cut.Find(".skf-who-name").TextContent);
+        Assert.Contains("Простір Дихання will see your request and your name.", cut.Find(".skf-consent").TextContent);
         Assert.Single(Chips(cut, "Інь-йога"));
         Assert.True(cut.Find(".skf-key").HasAttribute("disabled"));
 

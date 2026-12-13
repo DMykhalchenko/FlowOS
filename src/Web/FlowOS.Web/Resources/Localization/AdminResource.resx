@@ -11399,6 +11399,9 @@
   <data name="MySeek.To" xml:space="preserve">
     <value>to</value>
   </data>
+  <data name="MySeek.ToSpace" xml:space="preserve">
+    <value>space</value>
+  </data>
   <data name="MySeek.Ending" xml:space="preserve">
     <value>ending</value>
   </data>
