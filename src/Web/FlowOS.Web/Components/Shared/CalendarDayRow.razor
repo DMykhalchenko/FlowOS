@@ -5,13 +5,16 @@
    label — all owner-confirmed drops (see docs/ui/components/CalendarDayRow/spec.md). *@
 
 @inject IStringLocalizer<PublicResource> Localizer
+@inject TimeProvider Clock
 
 @if (_classRow)
 {
     @* #8135 — the day list takes the one-line class row of the feed (CalendarDayRow spec → The D13 class row). The calendar keeps two things
        of its own: the source chip above the state, and «Індивідуальне» as a plain word after the teacher. The studio follows the teacher only on a day that mixes studios. *@
     <div class="cdr-cr">
+        @* #12800: the quiet line of a booking paid at the place — one FlowClassRow, so the day list says what the feed says. *@
         <FlowClassRow Item="@Item" OnOpen="@OnOpen" HideEyebrow="@(!MixedStudios)" TypeWord="@TypeLabel"
+                      Note="@FlowOS.Web.Feed.StudentOwnPayRow.OnSiteNote(Item!, Clock.GetUtcNow(), Localizer, System.Globalization.CultureInfo.CurrentUICulture)"
                       ChipName="@(ShowsSourceChip ? _sourceWord : null)"
                       Chip="@(ShowsSourceChip ? _chip : null)" />
     </div>

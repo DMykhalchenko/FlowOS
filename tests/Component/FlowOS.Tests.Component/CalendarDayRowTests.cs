@@ -19,6 +19,19 @@ public sealed class CalendarDayRowTests : FlowOSTestContext
     private static FeedEventItemDto ClassItem(bool individual = false) =>
         new(Guid.NewGuid(), "Вечірня віньяса", Start, Start.AddHours(1), "Простір Дихання", "Марія Бондар", CapacityTotal: 12, CapacityBooked: 5, IsIndividual: individual);
 
+    // #12800 — the day list is the same FlowClassRow as the feed, so a booking paid at the place says so there too, and one payable on screen does not.
+    [Fact]
+    public void ABookingPaidAtThePlace_CarriesTheQuietLine_AndAnOnlineOneDoesNot()
+    {
+        var owed = ClassItem() with { BookingId = Guid.NewGuid(), PaymentMark = BookingPaymentMark.AwaitingPayment, DueKopecks = 30000 };
+
+        var onSite = Render<CalendarDayRow>(p => p.Add(c => c.Item, owed with { OnSiteOnly = true }).Add(c => c.Title, "Вечірня віньяса").Add(c => c.OnOpen, EventCallback.Empty));
+        var online = Render<CalendarDayRow>(p => p.Add(c => c.Item, owed).Add(c => c.Title, "Вечірня віньяса").Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Contains("300", onSite.Find(".cr-nt").TextContent);
+        Assert.Empty(online.FindAll(".cr-nt"));
+    }
+
     private IRenderedComponent<CalendarDayRow> RenderHosted(
         bool mixedStudios = false, CalendarEventSource source = CalendarEventSource.Own, bool showSource = false, string? typeLabel = null)
     {
