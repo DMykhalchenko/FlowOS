@@ -24,6 +24,11 @@ dropped at the weekly review.
 
 ## Entries
 
+### Renaming a glyph or word in code leaves it in the specs: grep `docs/ui` for the old name before the PR opens
+- **Symptom:** #12774 (bell → heart on the follow key) came back «request changes»: `PractitionerDetail/spec.md` (six lines) and `FlowKeyRow/spec.md` still said «the bell»; code and tests were green.
+- **Cause / check:** nothing in CI reads spec prose. `grep -rn -i "<old>" docs/ui/components/<Name> docs/ui/components/FlowKeyRow docs/ui/icon-system-spec.md` and `board-index.md` rows are huge: `cut -c1-300` every grep of them.
+- 2026-12-13 · Brushka (review), Tesseract
+
 ### A class in a rented hall carries the HALL's tenant, so «is it mine / who owns / who is paid» answers wrong
 - **Cause / check:** the slot has the hall studio's `TenantId`, its booking is actor-keyed and its money the teacher's, so `TenantId is null` and `FindByLinkedActorAsync` mislead (#11704, #11737, #11718). Check each such branch with a fixture: tenant + `SlotOwnerKind.Practitioner` + `Booking.CreateForActorOnTenantSlot`.
 - 2026-11-29 · Brushka, Tesseract
