@@ -114,6 +114,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Tenant.GalleryItemExists] = Names.Gallery,
         [DomainErrorCodes.Tenant.GalleryItemNotFound] = Names.General,
         [DomainErrorCodes.Tenant.InvalidCancellationWindow] = Names.CancellationWindow,
+        [DomainErrorCodes.Tenant.InvalidLowAttendanceHours] = Names.General,
 
         // Place
         [DomainErrorCodes.Place.DisciplineUnknown] = Names.Disciplines,

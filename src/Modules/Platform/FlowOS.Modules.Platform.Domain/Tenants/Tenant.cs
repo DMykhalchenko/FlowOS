@@ -127,6 +127,14 @@ public sealed class Tenant : IHasDomainEvents
 
     public const int DefaultCancellationWindowHours = 4;
 
+    // D52-X90 / #7677 — how many hours before a class that is below its own minimum this space's people are warned («мало записаних»). One value per space; a
+    // space that never chose has the default, so nothing changes for it. Its screen is a later layer.
+    public int LowAttendanceWarningHours { get; private set; } = DefaultLowAttendanceWarningHours;
+
+    public const int DefaultLowAttendanceWarningHours = 6;
+
+    public static readonly IReadOnlyList<int> LowAttendanceWarningAllowedHours = [3, 6, 12, 24];
+
     // DEC-229 item 1 / D16-M1, D16-M2 — what this space is and how it is used. Both have a default rather
     // than a null, so every tenant created before this existed reads as a hoteling studio (Rental) without
     // a backfill that would have to guess; the migration's column defaults carry the same two values.
@@ -431,6 +439,14 @@ public sealed class Tenant : IHasDomainEvents
     public void SetBookingOpensAt(DateTimeOffset? bookingOpensAtUtc)
     {
         BookingOpensAtUtc = bookingOpensAtUtc;
+    }
+
+    public void SetLowAttendanceWarningHours(int hours)
+    {
+        if (!LowAttendanceWarningAllowedHours.Contains(hours))
+            throw new InvalidOperationException("tenant.invalid_low_attendance_hours");
+
+        LowAttendanceWarningHours = hours;
     }
 
     public void SetCancellationWindowHours(int hours)

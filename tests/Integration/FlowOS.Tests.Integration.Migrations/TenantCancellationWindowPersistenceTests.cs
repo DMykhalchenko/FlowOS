@@ -110,4 +110,27 @@ public sealed class TenantCancellationWindowPersistenceTests(SharedPostgresConta
             Assert.Equal(0, reloaded.CancellationWindowHours);
         }
     }
+
+    // D52-X90 / #7677 — the space's low-attendance reminder hours: a NEWLY MIGRATED row gets six, and a chosen value comes back as chosen.
+    [Fact]
+    public async Task LowAttendanceWarningHours_DefaultsToSix_AndARoundTripKeepsTheChoice()
+    {
+        await using (var ctx = new PlatformDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var plain = new TenantId(Guid.NewGuid());
+        var chosen = new TenantId(Guid.NewGuid());
+        await using (var ctx = new PlatformDbContext(Options()))
+        {
+            ctx.Tenants.Add(NewTenant(plain, "warning-default"));
+            var tenant = NewTenant(chosen, "warning-twelve");
+            tenant.SetLowAttendanceWarningHours(12);
+            ctx.Tenants.Add(tenant);
+            await ctx.SaveChangesAsync();
+        }
+
+        await using var read = new PlatformDbContext(Options());
+        Assert.Equal(6, (await read.Tenants.AsNoTracking().FirstAsync(t => t.Id == plain)).LowAttendanceWarningHours);
+        Assert.Equal(12, (await read.Tenants.AsNoTracking().FirstAsync(t => t.Id == chosen)).LowAttendanceWarningHours);
+    }
 }
