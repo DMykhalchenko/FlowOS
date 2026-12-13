@@ -46,6 +46,9 @@ public static class PushEventCatalog
         // The «мало записів» rule tells the teacher and the space (MinBookingsCancelledNotificationHandler); the student hears it as booking.participant_cancelled.
         ["class.cancelled_min_bookings"] = new(PushEventType.Cancellation, LeaderAndHost),
 
+        // Six hours before a class below its own minimum (#7677, board ScnWarn): the leader and the space are asked to decide; a push only within 24 h of the class, which it always is.
+        ["class.low_attendance"] = new(PushEventType.Cancellation, LeaderAndHost),
+
         // Only the payment reminder and the one abandoned-checkout reminder push (DEC-339); «оплата пройшла» is «Інфо».
         ["payment.client_payment_reminder"] = new(PushEventType.StudentPayment, StudentOnly),
         ["payment.client_checkout_abandoned"] = new(PushEventType.StudentPayment, StudentOnly),

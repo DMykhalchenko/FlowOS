@@ -3,6 +3,8 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Modules.Notifications.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -23,9 +25,19 @@ public sealed class LowAttendanceWarningSweeperTests
     // ScheduleSlot.Create reads the real clock, so the class is built far ahead; every other instant is an offset of this one anchor.
     private static readonly DateTimeOffset Start = new(2100, 1, 1, 10, 0, 0, TimeSpan.Zero);
 
-    private readonly List<NotificationRequest> _sent = [];
+    private readonly List<NotificationRequest> _all = [];
 
-    private LowAttendanceWarningSweeper Build(ScheduleSlot slot, int booked, bool flagOn = true, bool duplicate = false, PlatformActorId? leader = null, StudioInstructor? instructor = null)
+    // The in-app notices only: the push is a second request of the same template, asserted by the tests that name it.
+    private IEnumerable<NotificationRequest> _sent => _all.Where(row => row.Channel == NotificationChannel.InApp);
+    private readonly List<ActionItem> _items = [];
+
+    // The push asks PushEventCatalog.Urgency against the clock: a class is pushed only within 24 h of its start, and the class here is in 2100.
+    private sealed class ClockAt(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private LowAttendanceWarningSweeper Build(ScheduleSlot slot, int booked, bool flagOn = true, bool duplicate = false, bool device = true, PlatformActorId? leader = null, StudioInstructor? instructor = null)
     {
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.GetAllBookingOpenByDateRangeAsync(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
@@ -50,18 +62,29 @@ public sealed class LowAttendanceWarningSweeperTests
         notifications.TryAddAsync(Arg.Any<NotificationRequest>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
-                _sent.Add(call.ArgAt<NotificationRequest>(0));
+                _all.Add(call.ArgAt<NotificationRequest>(0));
                 return Task.FromResult(!duplicate);
             });
         var request = new RequestNotificationHandler(
             notifications, ExplicitEmailOptIn.Preferences(), ExplicitEmailOptIn.PlatformPreferences(), Substitute.For<IQuietHoursRepository>(),
             Substitute.For<IDigestPreferenceRepository>(), Substitute.For<ITenantNotificationDefaultsRepository>(), TimeProvider.System);
 
+        var subscriptions = Substitute.For<IPushSubscriptionRepository>();
+        subscriptions.GetByActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(call =>
+            Task.FromResult<IReadOnlyList<PushSubscription>>(device ? [PushSubscription.Register(call.ArgAt<PlatformActorId>(0), "https://push.example.net/a", "key", "auth", "phone", Start)] : []));
+        var actionItems = Substitute.For<IActionItemRepository>();
+        actionItems.TryAddAsync(Arg.Any<ActionItem>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            _items.Add(call.ArgAt<ActionItem>(0));
+            return Task.FromResult(true);
+        });
+
         var flags = Substitute.For<IReleaseFlagGate>();
         flags.IsEnabled(ReleaseFlags.SchedulingMinBookingsCancel).Returns(flagOn);
 
         return new LowAttendanceWarningSweeper(
             slots, count, new BookingHostRecipientResolver(slots, instructors, hosts), hosts, request,
+            new HostPushRequester(request, subscriptions, new ClockAt(Start.AddHours(-5)), NullLogger<HostPushRequester>.Instance), new CreateActionItemHandler(actionItems),
             new StudioTime(new ConfigurationBuilder().Build()), flags, NullLogger<LowAttendanceWarningSweeper>.Instance);
     }
 
@@ -129,6 +152,52 @@ public sealed class LowAttendanceWarningSweeperTests
 
         var row = Assert.Single(_sent);
         Assert.Equal(RecipientRef.ForActor(renter.Value).ToString(), row.RecipientRef);
+    }
+
+    [Fact]
+    public async Task ThePersonWarned_GetsAPush_AndARowOfNeedsAction_ForTheClass()
+    {
+        var host = PlatformActorId.New();
+        var slot = AClass(minimum: 4);
+        var sweeper = Build(slot, booked: 2, leader: host);
+
+        await sweeper.SweepAsync(Start.AddHours(-5), CancellationToken.None);
+
+        var push = Assert.Single(_all, row => row.Channel == NotificationChannel.WebPush);
+        Assert.Equal(RecipientRef.ForActor(host.Value).ToString(), push.RecipientRef);
+        Assert.Equal(slot.Id.Value.ToString(), push.CorrelationKey);
+        Assert.DoesNotContain(NotificationParameterKeys.SubjectClientId, push.Parameters.Keys);
+        var item = Assert.Single(_items);
+        Assert.Equal(ActionItemType.LowAttendance, item.Type);
+        Assert.Equal(ActionItemSubjectKind.Slot, item.SubjectKind);
+        Assert.Equal(slot.Id.Value, item.SubjectId);
+        Assert.Equal(RecipientRef.ForActor(host.Value).ToString(), item.RecipientRef);
+        Assert.Equal(slot.ScheduledRange.StartUtc, item.DeadlineUtc);
+    }
+
+    [Fact]
+    public async Task ARepeatedSweep_AsksTheItemStoreAgain_SoASweepThatStoppedHalfwayFinishes()
+    {
+        var slot = AClass(minimum: 4);
+        var sweeper = Build(slot, booked: 2, leader: PlatformActorId.New());
+
+        await sweeper.SweepAsync(Start.AddHours(-5), CancellationToken.None);
+        await sweeper.SweepAsync(Start.AddHours(-4), CancellationToken.None);
+
+        Assert.Equal(2, _items.Count);
+        Assert.All(_items, item => Assert.Equal(slot.Id.Value, item.SubjectId));
+    }
+
+    [Fact]
+    public async Task APersonWithNoDevice_StillGetsTheRowAndTheInAppNotice_ButNoPush()
+    {
+        var sweeper = Build(AClass(minimum: 4), booked: 2, device: false, leader: PlatformActorId.New());
+
+        await sweeper.SweepAsync(Start.AddHours(-5), CancellationToken.None);
+
+        Assert.DoesNotContain(_all, row => row.Channel == NotificationChannel.WebPush);
+        Assert.NotEmpty(_sent);
+        Assert.Single(_items);
     }
 
     [Fact]

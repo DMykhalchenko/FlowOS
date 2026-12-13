@@ -141,6 +141,7 @@ public sealed class ActionItemsClient : IActionItemsClient
         var leaderNeededOf = await ResolveLeaderNeededTitlesAsync(sp, items, slotOf, cancellationToken).ConfigureAwait(false);
         var spaceNameOf = await ResolveAlarmSpaceNamesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var alarmSinceOf = await ResolveAlarmSinceAsync(sp, items, cancellationToken).ConfigureAwait(false);
+        var lowAttendanceOf = await ResolveLowAttendanceCountsAsync(sp, items, cancellationToken).ConfigureAwait(false);
 
         // «Марія Б.» is what the row of an invitation names (board ActualStudentInvite) — who invites, not the class (the sheet names the class).
         return [.. items.Select(item =>
@@ -224,6 +225,18 @@ public sealed class ActionItemsClient : IActionItemsClient
             }
 
             // DEC-255 D21-S5 (#7432, board SubstStudent) — «Вечірня віньяса · заміна»: the booked person's row names the class and says it changed leader.
+            // D50-S4 (#7677, board ScnWarn) — «Вечірня віньяса · записано 2 з 12 · провести / перенести / скасувати»: the count is read now, not when the row was opened.
+            if (lowAttendanceOf.TryGetValue(item.Id, out var lowAttendance) && row.Title is { Length: > 0 } lowTitle)
+            {
+                var shared = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
+                return row with
+                {
+                    Title = lowAttendance is { } counts
+                        ? string.Format(shared["Actual.Actions.LowAttendance"].Value, lowTitle, counts.Booked, counts.Capacity)
+                        : string.Format(shared["Actual.Actions.LowAttendanceNoCount"].Value, lowTitle),
+                };
+            }
+
             if (item.Type == ActionItemType.LeaderChanged && row.Title is { Length: > 0 } classTitle)
                 return row with { Title = string.Format(sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>()["Actual.Actions.LeaderChanged"].Value, classTitle) };
 
@@ -836,6 +849,32 @@ public sealed class ActionItemsClient : IActionItemsClient
             var tenant = await tenants.FindAsync(new TenantId(item.TenantId!.Value), cancellationToken).ConfigureAwait(false);
             if (tenant is not null)
                 result[item.Id] = tenant.Name;
+        }
+
+        return result;
+    }
+
+    // The registered and the seats of a low-attendance item's class, read when the row is drawn. A null value is a class the space may not see counted: the space gets no count of a confidential class
+    // (the same rule the notice keeps), so its row says «мало записаних» alone. A class that is gone is left out and its row keeps the class name.
+    private static async Task<Dictionary<Guid, (int Booked, int Capacity)?>> ResolveLowAttendanceCountsAsync(
+        IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<Guid, (int Booked, int Capacity)?>();
+        var low = items.Where(i => i is { Type: ActionItemType.LowAttendance, SubjectKind: ActionItemSubjectKind.Slot }).ToList();
+        if (low.Count == 0)
+            return result;
+
+        var slots = sp.GetRequiredService<IScheduleSlotRepository>();
+        var booked = sp.GetRequiredService<ISlotBookedCountReader>();
+        foreach (var item in low)
+        {
+            var slotId = new ScheduleSlotId(item.SubjectId);
+            if (await slots.FindByIdAsync(slotId, cancellationToken).ConfigureAwait(false) is not { } slot)
+                continue;
+
+            result[item.Id] = item.ForSpace && slot.IsConfidential
+                ? null
+                : (await booked.CountAsync(slotId, cancellationToken).ConfigureAwait(false), slot.Capacity ?? 0);
         }
 
         return result;

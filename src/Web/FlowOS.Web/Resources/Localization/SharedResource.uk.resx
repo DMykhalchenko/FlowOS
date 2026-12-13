@@ -5271,6 +5271,9 @@ Email: {Email}
   <data name="MyNotifications.Action.DoneLeaderChanged" xml:space="preserve">
     <value>розглянуто</value>
   </data>
+  <data name="MyNotifications.Action.DoneLowAttendance" xml:space="preserve">
+    <value>закрито</value>
+  </data>
   <data name="MyNotifications.Action.DoneSeekMatch" xml:space="preserve">
     <value>записано</value>
   </data>
@@ -5528,6 +5531,12 @@ Email: {Email}
   </data>
   <data name="Actual.Actions.LeaderChanged" xml:space="preserve">
     <value>{0} · заміна</value>
+  </data>
+  <data name="Actual.Actions.LowAttendance" xml:space="preserve">
+    <value>{0} · записано {1} з {2} · провести / перенести / скасувати</value>
+  </data>
+  <data name="Actual.Actions.LowAttendanceNoCount" xml:space="preserve">
+    <value>{0} · мало записаних · провести / перенести / скасувати</value>
   </data>
   <data name="Wizard.Where.ZoomUnavailable" xml:space="preserve">
     <value>Щоб створювати зустрічі Zoom, підключіть Zoom у налаштуваннях.</value>

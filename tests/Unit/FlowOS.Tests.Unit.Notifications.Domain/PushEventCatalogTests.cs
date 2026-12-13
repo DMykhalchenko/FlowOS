@@ -44,6 +44,8 @@ public sealed class PushEventCatalogTests
     [Theory]
     [InlineData("booking.participant_cancelled", EventRelation.Attends)]
     [InlineData("class.cancelled_min_bookings", EventRelation.Leads)]
+    [InlineData("class.low_attendance", EventRelation.Leads)]
+    [InlineData("class.low_attendance", EventRelation.Hosts)]
     public void BothCancellationCauses_AreOneType_DeadlineWithin24h_InfoOtherwise(string key, EventRelation relation)
     {
         Assert.Equal(PushEventType.Cancellation, PushEventCatalog.TypeOf(key));

@@ -53,7 +53,7 @@ public static class PushSettingsCatalog
         new("lead.bookings", PushSettingsGroup.Lead, ["booking.host_notified", "interest.requested"]),
         new("lead.roster", PushSettingsGroup.Lead,
         [
-            "booking.host_cancelled", "booking.host_seat_released", "class.cancelled_min_bookings", "attendance.host_registered_participant",
+            "booking.host_cancelled", "booking.host_seat_released", "class.cancelled_min_bookings", "class.low_attendance", "attendance.host_registered_participant",
         ]),
 
         new("space.bookingsPayments", PushSettingsGroup.Space, ["booking.host_notified", "payment.host_received"]),

@@ -4,6 +4,8 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -31,6 +33,8 @@ public sealed class LowAttendanceWarningSweeper
     private readonly BookingHostRecipientResolver _recipients;
     private readonly ITenantHostResolver _hosts;
     private readonly RequestNotificationHandler _requestNotification;
+    private readonly HostPushRequester _push;
+    private readonly CreateActionItemHandler _createItem;
     private readonly StudioTime _studioTime;
     private readonly IReleaseFlagGate _flags;
     private readonly ILogger<LowAttendanceWarningSweeper> _logger;
@@ -41,6 +45,8 @@ public sealed class LowAttendanceWarningSweeper
         BookingHostRecipientResolver recipients,
         ITenantHostResolver hosts,
         RequestNotificationHandler requestNotification,
+        HostPushRequester push,
+        CreateActionItemHandler createItem,
         StudioTime studioTime,
         IReleaseFlagGate flags,
         ILogger<LowAttendanceWarningSweeper> logger)
@@ -50,6 +56,8 @@ public sealed class LowAttendanceWarningSweeper
         _recipients = recipients;
         _hosts = hosts;
         _requestNotification = requestNotification;
+        _push = push;
+        _createItem = createItem;
         _studioTime = studioTime;
         _flags = flags;
         _logger = logger;
@@ -69,7 +77,7 @@ public sealed class LowAttendanceWarningSweeper
             // One class's failure must not starve the ones behind it: it is tried again on the next sweep.
             try
             {
-                if (await WarnAsync(slot, cancellationToken).ConfigureAwait(false))
+                if (await WarnAsync(slot, now, cancellationToken).ConfigureAwait(false))
                     warned++;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -81,7 +89,7 @@ public sealed class LowAttendanceWarningSweeper
         return warned;
     }
 
-    private async Task<bool> WarnAsync(ScheduleSlot slot, CancellationToken cancellationToken)
+    private async Task<bool> WarnAsync(ScheduleSlot slot, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var booked = await _booked.CountAsync(slot.Id, cancellationToken).ConfigureAwait(false);
         if (booked >= slot.MinBookingsCount)
@@ -123,12 +131,12 @@ public sealed class LowAttendanceWarningSweeper
             spaceParameters.Remove("Capacity");
         }
 
-        var recipients = leaders.Distinct().Select(actor => (actor, leaderParameters))
-            .Concat(space.Distinct().Except(leaders).Select(actor => (actor, spaceParameters)))
+        var recipients = leaders.Distinct().Select(actor => (actor, leaderParameters, EventRelation.Leads))
+            .Concat(space.Distinct().Except(leaders).Select(actor => (actor, spaceParameters, EventRelation.Hosts)))
             .ToList();
 
         var first = false;
-        foreach (var (actor, parameters) in recipients)
+        foreach (var (actor, parameters, relation) in recipients)
         {
             try
             {
@@ -146,6 +154,23 @@ public sealed class LowAttendanceWarningSweeper
             {
                 _logger.LogWarning("Domain refused the {TemplateKey} notice for class {SlotId}: {Code}. Not retried.", TemplateKey, slot.Id.Value, ex.Message);
             }
+
+            // The push and the row of «Потребує дії» are asked every sweep too, and each is refused as a duplicate once it stands, so a sweep that failed halfway finishes on the next.
+            await _push.RequestAsync(
+                slot.TenantId, TemplateKey, relation, actor, slot.Id.Value.ToString(), HostPushRequester.WithoutPersonNames(parameters), isRequeue: false,
+                slot.ScheduledRange.StartUtc, cancellationToken).ConfigureAwait(false);
+            await _createItem.HandleAsync(
+                new CreateActionItemCommand(
+                    slot.TenantId,
+                    ActionItemRecipient.From(RecipientRef.ForActor(actor.Value)),
+                    ActionItemType.LowAttendance,
+                    ActionItemSubjectKind.Slot,
+                    slot.Id.Value,
+                    VisibleFromUtc: now,
+                    DeadlineUtc: slot.ScheduledRange.StartUtc,
+                    ClassStartsAtUtc: slot.ScheduledRange.StartUtc,
+                    Now: now),
+                cancellationToken).ConfigureAwait(false);
         }
 
         return first;

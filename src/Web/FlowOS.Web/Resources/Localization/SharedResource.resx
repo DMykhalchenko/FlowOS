@@ -5298,6 +5298,9 @@ Submitted: {SubmittedAt}</value>
   <data name="MyNotifications.Action.DoneLeaderChanged" xml:space="preserve">
     <value>reviewed</value>
   </data>
+  <data name="MyNotifications.Action.DoneLowAttendance" xml:space="preserve">
+    <value>closed</value>
+  </data>
   <data name="MyNotifications.Action.DoneSeekMatch" xml:space="preserve">
     <value>booked</value>
   </data>
@@ -5555,6 +5558,12 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Actual.Actions.LeaderChanged" xml:space="preserve">
     <value>{0} · replacement</value>
+  </data>
+  <data name="Actual.Actions.LowAttendance" xml:space="preserve">
+    <value>{0} · {1} of {2} booked · go ahead / move / cancel</value>
+  </data>
+  <data name="Actual.Actions.LowAttendanceNoCount" xml:space="preserve">
+    <value>{0} · few booked · go ahead / move / cancel</value>
   </data>
   <data name="Wizard.Where.ZoomUnavailable" xml:space="preserve">
     <value>To create Zoom meetings, connect Zoom in settings.</value>
