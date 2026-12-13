@@ -6498,4 +6498,16 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Payment.ReceiptNotReady" xml:space="preserve">
     <value>Чек поки недоступний</value>
   </data>
+  <data name="Wizard.Who.Audience" xml:space="preserve">
+    <value>Для кого</value>
+  </data>
+  <data name="Wizard.Who.AudienceNone" xml:space="preserve">
+    <value>не вказано</value>
+  </data>
+  <data name="Wizard.Who.AudienceConfidential" xml:space="preserve">
+    <value>Заняття для вагітних конфіденційне. Імена записаних бачите лише ви, і після збереження це не вимикається.</value>
+  </data>
+  <data name="Wizard.Who.AudienceDone" xml:space="preserve">
+    <value>Готово</value>
+  </data>
 </root>

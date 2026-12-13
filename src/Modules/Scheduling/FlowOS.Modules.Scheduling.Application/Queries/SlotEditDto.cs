@@ -49,7 +49,8 @@ public sealed record SlotEditDto(
     bool Confidential = false,
     // #11698 — the hall a practitioner's own class rents, and its studio: the one it is held in, or the one a draft plans (#11695). Both null for every other class.
     Guid? RentedStudioId = null,
-    Guid? RentedHallId = null)
+    Guid? RentedHallId = null,
+    IReadOnlyList<string>? Audiences = null)
 {
     public static SlotEditDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -74,6 +75,7 @@ public sealed record SlotEditDto(
         MinBookingsCount: slot.MinBookingsCount,
         MinBookingsHoursBefore: slot.MinBookingsHoursBefore,
         Confidential: slot.Confidential,
+        Audiences: slot.Audiences,
         RentedStudioId: Rented(slot)?.Studio.Value,
         RentedHallId: Rented(slot)?.Hall.Value);
 

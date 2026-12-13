@@ -47,6 +47,11 @@
         </div>
     }
 
+    @if (!Model.IsRequest)
+    {
+        <EventWizardAudienceRow Model="Model" OnChanged="OnChanged" />
+    }
+
     @* «Індивідуальне» is one-on-one: seats are fixed at 1 and the «Місць» control is hidden (owner Q5). *@
     @if (!Model.IsIndividual)
     {

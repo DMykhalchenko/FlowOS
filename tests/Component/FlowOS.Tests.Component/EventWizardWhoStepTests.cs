@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using Bunit;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -443,4 +444,60 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
         Assert.True(_model.ConfidentialForCreate);
         Assert.Equal(1, _changes);
     }
+
+    // #7671 — «Для кого» (boards EventWho, EventWhoAudience, DeskWizAudience).
+    private static void Open(IRenderedComponent<EventWizardWhoStep> cut) => cut.Find(".wzau-row").Click();
+
+
+    [Fact]
+    public void TheAudienceRow_SaysNotSet_AndOffersTheFiveNeutralAudiences_AndNoSensitiveOne()
+    {
+        var cut = RenderStep();
+
+        Assert.Equal("not set", cut.Find(".wzau-value").TextContent);
+        Open(cut);
+        Assert.Equal(AudienceCatalogue.Neutral.Count, cut.FindAll(".wzau-chip").Count);
+    }
+
+    [Fact]
+    public void ATapOnAChip_WritesTheModel_AndTheRowNamesIt_AndASecondTapTakesItOff()
+    {
+        var cut = RenderStep();
+        Open(cut);
+
+        cut.Find(".wzau-chip").Click();
+
+        var chosen = Assert.Single(_model.Audiences);
+        Assert.Equal(cut.Find(".wzau-chip").TextContent.Trim(), cut.Find(".wzau-value").TextContent);
+        Assert.Contains(chosen, _model.AudiencesForSave!);
+        cut.Find(".wzau-chip").Click();
+        Assert.Empty(_model.Audiences);
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void ThePregnantMark_SaysTheClassIsConfidential_OnlyForTheLeadersOwnClass_WithTheFlagOn(bool flagOn, bool self, bool says)
+    {
+        var cut = RenderConfidential(flagOn, self);
+        Open(cut);
+
+        _model.Audiences = ["audience.pregnant"];
+        cut.Render();
+
+        Assert.Equal(says, cut.FindAll(".wzau-note").Count == 1);
+    }
+
+    [Fact]
+    public void ARequestToAStudio_HasNoAudienceRow_AndSendsNone()
+    {
+        _model.SetRequestedStudio(Guid.NewGuid(), "Studio");
+
+        var cut = RenderStep();
+
+        Assert.Empty(cut.FindAll(".wzau-row"));
+        Assert.Null(_model.AudiencesForSave);
+    }
 }
+

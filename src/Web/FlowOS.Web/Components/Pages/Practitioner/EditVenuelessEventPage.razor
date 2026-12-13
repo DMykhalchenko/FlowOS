@@ -213,7 +213,7 @@ else if (_model is not null && _wizardModel is not null)
                 wizard.PriceKopecksForSave(),
                 string.IsNullOrWhiteSpace(wizard.Description) ? null : wizard.Description.Trim(),
                 CancellationToken.None,
-                confidential: wizard.ConfidentialForEdit);
+                confidential: wizard.ConfidentialForEdit, audiences: wizard.AudiencesForSave);
 
             Navigation.NavigateTo("/calendar");
         }

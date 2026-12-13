@@ -6525,4 +6525,16 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Payment.ReceiptNotReady" xml:space="preserve">
     <value>The receipt is not available yet</value>
   </data>
+  <data name="Wizard.Who.Audience" xml:space="preserve">
+    <value>Who it is for</value>
+  </data>
+  <data name="Wizard.Who.AudienceNone" xml:space="preserve">
+    <value>not set</value>
+  </data>
+  <data name="Wizard.Who.AudienceConfidential" xml:space="preserve">
+    <value>A class for pregnant people is confidential. Only you see the names of those booked, and after saving this cannot be turned off.</value>
+  </data>
+  <data name="Wizard.Who.AudienceDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
 </root>
