@@ -351,6 +351,40 @@ public sealed class EventDetailClientTests
         Assert.Equal(plannedOnly ? owner.Value : null, detail.OwnerActorId);
     }
 
+    // #12796 — the sheet offers «Записатися» on an open flag: for a class with no studio it is the slot's own status.
+    [Theory]
+    [InlineData("open", true)]
+    [InlineData("draft", false)]
+    [InlineData("cancelled", false)]
+    public async Task GetAsync_AClassWithNoStudio_IsOpenForBookingOnlyWhileItsStatusSaysSo(string state, bool expected)
+    {
+        var owner = PlatformActorId.New();
+        var start = new DateTimeOffset(2099, 1, 7, 10, 0, 0, TimeSpan.Zero);
+        var slot = ScheduleSlot.CreateDraft(null, "Ранкова йога", SlotOwner.Practitioner(owner), new TimeRange(start, start.AddHours(1)), 10, "Hatha");
+        slot.SetPlace("Київ, парк", null, start.AddDays(-2));
+        if (state != "draft") slot.OpenBooking(nowUtc: start.AddDays(-2));
+        if (state == "cancelled") slot.Cancel("host_cancelled", start.AddDays(-1));
+
+        var slots = new FakeScheduleSlotRepository(slot);
+        var bookings = Substitute.For<IBookingRepository>();
+        bookings.CountConfirmedForSlotsAsync(Arg.Any<IReadOnlyCollection<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyDictionary<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId, int>>(new Dictionary<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId, int>()));
+        var halls = Substitute.For<IHallRepository>();
+        var client = BuildClient(slots, new FakeClientRepository(), bookings, new FakeNotificationRepository(), practitionerProfileRepository: Substitute.For<IPractitionerProfileRepository>(),
+            extraServices: services =>
+            {
+                services.AddScoped<IScheduleSlotRepository>(_ => slots);
+                services.AddScoped(_ => halls);
+                services.AddScoped(_ => new GetEventDetailHandler(slots, new ThrowingStudioInstructorRepository(), halls));
+            });
+
+        var detail = await client.GetAsync(slot.Id.Value, CancellationToken.None);
+
+        Assert.NotNull(detail);
+        Assert.Null(detail.TenantId);
+        Assert.Equal(expected, detail.IsBookingOpen);
+    }
+
     // DEC-282 (#8781) — a practitioner's FULL class in this studio's hall (flag on): the person queues as their own actor under the hall's tenant,
     // the studio's CRM is never touched, and the entry names no client. Before this the call answered Failed.
     [Fact]
@@ -1038,7 +1072,7 @@ public sealed class EventDetailClientTests
         Assert.Null(detail!.TenantId);
         Assert.Equal(string.Empty, detail.StudioName);
         Assert.Null(detail.StudioSlug);
-        Assert.False(detail.IsBookingOpen);
+        Assert.True(detail.IsBookingOpen);
         Assert.Null(detail.BookingOpensAtUtc);
         // #7475 — the window is the OWNER's even with no studio: the practitioner's, here the default (the fake profile stores none).
         Assert.Equal(TimeSpan.FromHours(FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile.DefaultCancellationWindowHours), detail.CancellationWindow);
