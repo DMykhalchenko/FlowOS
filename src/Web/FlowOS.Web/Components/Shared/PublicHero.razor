@@ -77,7 +77,11 @@
         <h1 class="pub-name">@Title</h1>
         @if (!string.IsNullOrEmpty(Meta))
         {
-            <p class="pub-hero-meta">@Meta</p>
+            @* D52-X75a (board SpacePublicShortLow): a low phone screen drops the about paragraph and ends this line with «Докладніше ›». *@
+            <p class="pub-hero-meta">@Meta@if (!string.IsNullOrWhiteSpace(About))
+            {
+                <a class="pub-hero-meta-more" href="@AboutHref">@AboutMoreLabel</a>
+            }</p>
         }
         @* #7415 (board SpaceFollow): the entry to «Запит на заняття», drawn only for a viewer who already has the space «В обраному». *@
         @if (!string.IsNullOrEmpty(ProposeHref))

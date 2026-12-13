@@ -28,8 +28,13 @@ public sealed class HeroFoldScriptTests
         => Assert.Equal((6, false), Fit(foot: 519, barBottom: 60, screen: 844, keyHeight: 48, gap: 10, total: 6));
 
     [Fact]
-    public void TheBoardAt375x667_KeepsTheFirstThreeAndFoldsTheRest()
-        => Assert.Equal((3, true), Fit(foot: 382, barBottom: 60, screen: 667, keyHeight: 48, gap: 10, total: 6));
+    public void SixKeysAt375x667_KeepFourAndFoldTheRest()
+        => Assert.Equal((4, true), Fit(foot: 382, barBottom: 60, screen: 667, keyHeight: 48, gap: 10, total: 6));
+
+    // #12673, D52-X75a: the in-app browser the owner reported — without the about paragraph the four keys of a space stand whole.
+    [Fact]
+    public void TheBoardAt360x588_KeepsAllFourKeys()
+        => Assert.Equal((4, false), Fit(foot: 303, barBottom: 56, screen: 588, keyHeight: 48, gap: 10, total: 4));
 
     [Fact]
     public void ThreeKeysOnAShortScreen_AreNotFolded_BecauseTheyFit()
