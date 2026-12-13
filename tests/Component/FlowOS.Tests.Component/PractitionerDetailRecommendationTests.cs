@@ -120,14 +120,15 @@ public sealed class PractitionerDetailRecommendationTests : FlowOSTestContext
 
     // #6887 — the key that unfollows wears the action (minus), never «check», which is the «subscribed» state mark.
     [Theory]
-    [InlineData(true, "bell")]
-    [InlineData(false, "bell")]
-    public void FollowKey_IsTheBell_InBothStates(bool following, string glyph)
+    [InlineData(true, "heart")]
+    [InlineData(false, "heart")]
+    public void FollowKey_IsTheHeart_NeverTheBell_InBothStates(bool following, string glyph)
     {
         var cut = RenderDetail(Row(Guid.NewGuid()), new RecordingClient(OneStudio()), following: following);
 
         var shown = cut.Find(".prd-follow svg").InnerHtml;
         Assert.Equal(Render<FlowIcon>(p => p.Add(c => c.Name, glyph).Add(c => c.Size, 18).Add(c => c.Decorative, true)).Find("svg").InnerHtml, shown);
+        Assert.NotEqual(Render<FlowIcon>(p => p.Add(c => c.Name, "bell").Add(c => c.Size, 18).Add(c => c.Decorative, true)).Find("svg").InnerHtml, shown);
         Assert.NotEqual(Render<FlowIcon>(p => p.Add(c => c.Name, "plus").Add(c => c.Size, 18).Add(c => c.Decorative, true)).Find("svg").InnerHtml, shown);
     }
 
