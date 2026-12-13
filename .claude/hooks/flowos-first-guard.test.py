@@ -21,6 +21,8 @@ import sys
 import tempfile
 
 _HOOK = pathlib.Path(__file__).with_name("flowos-first-guard.py")
+# The CI runner has no `flowos` CLI, where the guard stands down (#12826): every case below states the host it means.
+os.environ["FLOWOS_CLI_PRESENT"] = "1"
 _spec = importlib.util.spec_from_file_location("flowos_first_guard", _HOOK)
 guard = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(guard)
@@ -617,6 +619,25 @@ def run():
 
     total = len(CASES) + len(sub_cases) + 4 + len(msg_cases) + len(stale_cases)
     print(f"\n{total - len(failures)}/{total} passed")
+    # #12826: no `flowos` CLI (a contributor's clone) → the gh rules stand down, `--no-verify` does not.
+    os.environ["FLOWOS_CLI_PRESENT"] = "0"
+    for command, expected_code in [
+        ("gh pr create --fill", 0),
+        ("gh issue create --title x --body y", 0),
+        ("gh pr edit 1 --body x", 0),
+        ("echo --no-verify", 0),
+        ("git commit --no-verify -m x", 2),
+        ("gh pr create --fill && git push --no-verify", 2),
+    ]:
+        code = _run_subprocess(command)
+        mark = "✓" if code == expected_code else "✗"
+        print(f"  {mark} no-cli exit={code} (want {expected_code})  {command}")
+        if code != expected_code:
+            failures.append(
+                (command, f"exit {expected_code} without the CLI", f"exit {code}")
+            )
+    os.environ["FLOWOS_CLI_PRESENT"] = "1"
+
     if failures:
         for command, expected, actual in failures:
             print(f"  FAIL: {command!r} expected {expected} got {actual}")

@@ -22,6 +22,7 @@ Design choices:
     field, or unbalanced quoting → exit 0. It errs toward allowing, never toward a
     wrong block. (Consequence: heavily obfuscated violations may slip; acceptable —
     the agent is not adversarial, it just needs guidance on the common case.)
+  • No `flowos` CLI, no flowos-first (#12826): in a contributor's clone only the `--no-verify` rule applies.
   • Escape hatch. Prefix a command with `FLOWOS_GUARD_OFF=1` (a real leading env
     assignment, not the token appearing anywhere as data) to override the gh rules —
     for the documented daemon-down fallbacks (AGENTS.md → Daemon unavailable fallback)
@@ -51,6 +52,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 
@@ -753,6 +755,21 @@ def _unparseable_verdict(command):
     return 0
 
 
+def flowos_cli_absent():
+    """True for a contributor's clone: no `flowos` to send them to (#12826), so only the `--no-verify` rule stays.
+
+    A cloud session has no CLI either but keeps every rule (docs/process/cloud-agents.md forbids `gh pr` there), and a host where the tool is
+    installed but not on PATH is not a contributor. `FLOWOS_CLI_PRESENT=1|0` in the hook's environment is the test's injection.
+    """
+    injected = os.environ.get("FLOWOS_CLI_PRESENT", "").strip()
+    if injected in ("0", "1"):
+        return injected == "0"
+    if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+        return False
+    tools = os.path.join(os.path.expanduser("~"), ".dotnet", "tools")
+    return shutil.which("flowos") is None and shutil.which("flowos", path=tools) is None
+
+
 def main():
     try:
         payload = json.loads(sys.stdin.read())
@@ -762,6 +779,18 @@ def main():
         return 0
     if not command.strip():
         return 0
+
+    if flowos_cli_absent():
+        if "--no-verify" not in command:
+            return 0
+        try:
+            if not any(
+                "--no-verify" in (check(argv) or "")
+                for argv in split_subcommands(command)
+            ):
+                return 0
+        except ValueError:
+            pass
 
     try:
         subcmds = split_subcommands(command)
