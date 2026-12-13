@@ -33,6 +33,7 @@ public sealed class RentedClassFactsReaderTests
         public required ScheduleSlot Slot { get; init; }
         public required PlatformActorId Renter { get; init; }
         public required IRentChargeRepository Charges { get; init; }
+        public required HallRentalRequest Request { get; init; }
     }
 
     private static Fixture Setup(
@@ -75,7 +76,7 @@ public sealed class RentedClassFactsReaderTests
         var services = new ServiceCollection()
             .AddSingleton(requests).AddSingleton(charges).AddSingleton(profiles).AddSingleton(places)
             .BuildServiceProvider();
-        return new Fixture { Services = services, Slot = slot, Renter = renter, Charges = charges };
+        return new Fixture { Services = services, Slot = slot, Renter = renter, Charges = charges, Request = request };
     }
 
     private static Task<RentedClassFacts?> Read(Fixture f) => RentedClassFactsReader.ReadAsync(f.Services, f.Slot, Studio, CancellationToken.None);
@@ -120,6 +121,21 @@ public sealed class RentedClassFactsReaderTests
 
         Assert.NotNull(facts);
         Assert.Null(facts.RentKopecks);
+    }
+
+    // #7680 layer 3 — «Скасувати оренду» names no rental on the page: the facts carry the one the class sits in, found by hall, renter and window, and none when no confirmed one holds it.
+    [Fact]
+    public async Task TheFacts_CarryTheRequestOfTheRentalThatHoldsTheClass_AndNoneForAnotherTeacherOrWindow()
+    {
+        var mine = Setup();
+        var another = await Read(Setup(otherRenter: true));
+        var elsewhere = await Read(Setup(windowMissesClass: true));
+
+        Assert.Equal(mine.Request.Id.Value, (await Read(mine))?.RequestId);
+        Assert.NotNull(another);
+        Assert.Null(another.RequestId);
+        Assert.NotNull(elsewhere);
+        Assert.Null(elsewhere.RequestId);
     }
 
     [Fact]

@@ -9429,6 +9429,126 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-hero, .ev-signup-row, .ev-signup-head"));
     }
 
+    // #7680 layer 3 (board RentCancel) — the hall owner looking at a practitioner's rented class: «Правила залу» and «Скасувати оренду», nothing of the renter's.
+    private static FlowOS.Web.Booking.ClassRosterView HallOwnerRoster(Guid? requestId, bool rentPaid = true) => new(
+        FlowOS.Web.Booking.ClassRosterRole.Space, 12, 4, 0, 0, 0, 0, 0L, [], [], HallCountOnly: true,
+        Rental: new FlowOS.Web.Booking.RentedClassFacts("Марія Бондар", Guid.NewGuid(), 40000, RentPaid: rentPaid, ShelterMinutes: null, HasShelter: false, DurationMinutes: 60, RequestId: requestId));
+
+    private static readonly EventAccessResult OwnsSpaceOnly = AccessFor(
+        PersonOccurrenceRoles.OwnSpace, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.None, inOwnSpace: true);
+
+    [Fact]
+    public void TheHallOwnersDock_OfARentedClass_HasTheRulesAndTheRentalCancel_AndNoBroadcastOrEdit()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        UseOwnerLeadsDetail(OwnsSpaceOnly, HallOwnerRoster(Guid.NewGuid()));
+
+        var cut = RenderAsHost(id, tenantId);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Equal(["Hall rules", "Cancel the rental"], dock.AllKeys().Select(k => k.Label).ToArray());
+    }
+
+    [Fact]
+    public void TheHallOwnersDock_OfARentedClassWhoseRentalIsNotFound_HasNoRentalCancel()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        UseOwnerLeadsDetail(OwnsSpaceOnly, HallOwnerRoster(requestId: null));
+
+        var cut = RenderAsHost(id, tenantId);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Equal(["Hall rules"], dock.AllKeys().Select(k => k.Label).ToArray());
+    }
+
+    [Fact]
+    public async Task TheRentalCancelKey_OnlyAsks_AndTheStepsConfirmCancelsTheRentalOfThatClass()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        var (_, roster) = UseOwnerLeadsDetail(OwnsSpaceOnly, HallOwnerRoster(Guid.NewGuid()));
+        var cut = RenderAsHost(id, tenantId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Cancel the rental").OnClick.InvokeAsync());
+
+        Assert.Empty(roster.RentalsCancelled);
+        cut.WaitForAssertion(() => Assert.Contains("Cancel the rental?", cut.Markup));
+        Assert.Contains("Марія Бондар", cut.Markup);
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Cancel the rental").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal([id], roster.RentalsCancelled));
+    }
+
+    // Brushka's review of #12815: the cancel takes every live class of the teacher in the rented window, and a paid rent is not given back by it.
+    [Theory]
+    [InlineData(1, true, "The class of this date is cancelled", "The rent already paid is not returned automatically.")]
+    [InlineData(2, false, "2 classes in this rental window are cancelled", "The renter is not charged for a rental you cancel.")]
+    public async Task TheRentalCancelStep_SaysHowManyClassesGo_AndWhetherThePaidRentComesBack(int classes, bool rentPaid, string classesLine, string moneyLine)
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        var (_, roster) = UseOwnerLeadsDetail(OwnsSpaceOnly, HallOwnerRoster(Guid.NewGuid(), rentPaid));
+        roster.RentalCancelClassCount = classes;
+        var cut = RenderAsHost(id, tenantId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Cancel the rental").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains(classesLine, cut.Markup));
+        Assert.Contains(moneyLine, cut.Markup);
+        Assert.DoesNotContain(rentPaid ? "is not charged" : "already paid", cut.Markup);
+    }
+
+    [Fact]
+    public async Task ARentalCancelTheServerWouldRefuse_OpensNoStep_AndSaysSo()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        var (_, roster) = UseOwnerLeadsDetail(OwnsSpaceOnly, HallOwnerRoster(Guid.NewGuid()));
+        roster.RentalCancelClassCount = null;
+        var cut = RenderAsHost(id, tenantId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Cancel the rental").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains("The rental could not be cancelled", cut.Markup));
+        Assert.DoesNotContain("Cancel the rental?", cut.Markup);
+    }
+
+    [Fact]
+    public async Task ARentalTheServerRefuses_StaysOnItsStep_WithTheRefusalSaid()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        var (_, roster) = UseOwnerLeadsDetail(OwnsSpaceOnly, HallOwnerRoster(Guid.NewGuid()));
+        roster.RentalCancelAnswer = false;
+        var cut = RenderAsHost(id, tenantId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Cancel the rental").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.Contains("Cancel the rental?", cut.Markup));
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Cancel the rental").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains("The rental could not be cancelled", cut.Markup));
+        Assert.Contains("Cancel the rental?", cut.Markup);
+    }
+
     [Fact]
     public void TheOwnerLeadsDock_IsTheBoardsThreeKeys_WithNoBack()
     {
