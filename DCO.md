@@ -5,33 +5,16 @@ Developer Certificate of Origin 1.1 as published, in English only; the Ukrainian
 
 ## Why this exists
 
-Epic [#1080](https://github.com/DMykhalchenko/FlowOS/issues/1080) commits FlowOS to a
-**constitutional CLA (variant В)** before the project can accept external contributions at
-scale: rights are collected from contributors, but bound so they can only ever be used within
-[the constitution](docs/product/product-constitution.md) and transferred only to the future
-community civic organisation — never sold, never used to make the kernel proprietary
-(Article II.5). That CLA is lawyer-drafted and is not ready yet.
+FlowOS takes contributions under the **Developer Certificate of Origin**, a sign-off used by the
+Linux kernel and many other open-source projects. There is no Contributor License Agreement and
+none is planned (DEC-437, the owner's ruling of 2026-12-13).
 
-The **DCO (Developer Certificate of Origin)** below is the bridge. It is a standard,
-no-drafting-required sign-off — the same mechanism used by the Linux kernel and many other
-open-source projects — that lets external contributions start now instead of waiting on the
-lawyer. It is deliberately lighter than the constitutional CLA: a DCO sign-off certifies that
-you have the right to contribute your code under the project's license (Apache 2.0 for the
-kernel); it does **not** collect the transferable rights the constitutional CLA exists to
-secure (`docs/product/licensing-and-monetization.md` §17 says this explicitly: *"DCO ... does
-NOT collect rights, so the governance transfer remains impossible"*).
+A DCO sign-off certifies that you have the right to contribute your code under the project's
+license (Apache 2.0 for the kernel). It does **not** hand anyone further rights: your
+contribution stays yours, under Apache 2.0, open for good (constitution Article II.5).
 
-**What this means in practice, today:** every kernel contribution is, and remains, Apache 2.0 —
-open forever, per constitution Article II.5, regardless of which instrument covers it. What the
-DCO does *not* yet secure is the collective right to transfer governance of those contributions
-to the civic organisation once it is registered.
-
-**What happens to DCO-signed contributions when the civic organisation is registered:** this is
-recorded as an operational plan, not a legal conclusion — see DEC-104 in
-[`docs/domain/decision-log.md`](docs/domain/decision-log.md). The choice between adopting the
-constitutional CLA now (naming a future entity) versus continuing the DCO bridge until
-registration is explicitly a **lawyer call**, tracked in Epic #1080, and this document does not
-make that choice.
+The future civic organisation receives the founder's rights and the trademark; outside
+contributions remain under Apache 2.0 and are not transferred.
 
 ## How to sign off
 

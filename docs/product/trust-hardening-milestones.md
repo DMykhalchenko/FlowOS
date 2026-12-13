@@ -57,7 +57,7 @@ flowchart TD
 
     M6["M6 — Довіра Foundation<br/>GAP-1 + GAP-2<br/>TrustLedger aggregate · immutable ledger · derived balance<br/>neutral M=1.0 delta engine · versioned weight config"]
     M7["M7 — Acts & Proof of Participation<br/>GAP-3 + Epic #452 + Teacher↔Student<br/>slot-as-contract · IPresenceProof · role-in-act · group class<br/>per-role projection · platform-scoped relationship graph"]
-    M8["M8 — Open Core & Legal Contour<br/>GAP-6<br/>pro/ directory + LICENSE · kernel-standalone arch test<br/>constitutional CLA (lawyer) · civic-org entity prep"]
+    M8["M8 — Open Core & Legal Contour<br/>GAP-6<br/>pro/ directory + LICENSE · kernel-standalone arch test<br/>DCO, no CLA · civic-org entity prep"]
     M9["M9 — Governance Transfer (deferred node)<br/>replacement maturity trigger (NO Щаблі) · quorum amendment<br/>founder→community"]
 
     G0 -. gates go-live .-> M6
@@ -168,11 +168,7 @@ commit, not implementation start.
 **Example tasks (leaf issues, to be drafted on approval):**
 - Define `pro/` directory structure + its `LICENSE`.
 - Architecture test enforcing **kernel-runs-without-pro** (no kernel→pro reference).
-- **Constitutional CLA, variant В** — lawyer engagement (open-source + UA civic-org law). External /
-  non-code task; necessary from the first external contribution (rights collected but bound: stays
-  open, transfers only to the community civic org, never sold).
-- Civic-org **future-entity sub-question**: (a) CLA now naming "a civic organisation to be
-  established" vs (b) DCO bridge → constitutional CLA on registration. Lawyer call.
+- Contributions under DCO, no CLA; the `dco` check required on `main` (DEC-437).
 - Reconcile licensing §3–5 (studio-centric) with §16 (practitioner-first, canonical) — mostly cleanup.
 
 ---

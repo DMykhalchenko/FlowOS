@@ -138,45 +138,20 @@ Rejected alternatives:
 Guard against scope-creep: the more is hidden in the Pro directory, the less power is
 returned (market-thesis). The "what is in the kernel" line does not move.
 
-### Constitutional CLA — variant В (rights collected, bound by the constitution)
+### Contributions: DCO, no CLA (DEC-437)
 
-A Contributor License Agreement is adopted, in the **constitutional variant (В)**:
-contributors grant rights, BUT the agreement binds those rights to the constitution.
+Contributions are accepted under the Developer Certificate of Origin (`DCO.md`) for good. There is
+no Contributor License Agreement, and the `dco` check is a condition of merging into `main`.
 
-The CLA must guarantee:
-- A contribution to the kernel stays open forever (Apache 2.0, constitution II.5) —
-  the contributor's open code can never be closed or made proprietary.
-- Collected rights may be used only within the constitution, and **transferred only to
-  the community civic organisation** (the deferred governance transfer) — never sold to
-  a corporation, never used to betray Article II.
-- Contributor retains attribution; the grant is to "the project that is bound to pass
-  to the community," not to an owner who may capture it.
-
-Rejected alternatives:
-- Classic corporate CLA (broad grant incl. right to relicense proprietary): rejected —
-  toxic for a trust/return-power project.
-- DCO (Developer Certificate of Origin): rejected as sufficient — respectful and light,
-  but does NOT collect rights, so the governance transfer remains impossible.
-
-**Why the CLA must be adopted before the first external contribution:** rights must be
-collected from the start. With hundreds of contributors under no CLA, relicensing or
-transfer later becomes physically impossible (some unreachable, some refuse). "CLA later"
-(former §13 original text, superseded/moved #4873) conflicts with the intent to transfer power. Even though the
-governance transfer is deferred, the right to make it must be secured from day one.
-
-**Open sub-question (lawyer required before first external contribution):**
-The civic-organisation recipient of the rights transfer is deferred (post-MVP). Two options:
-- (a) Constitutional CLA now, naming "a civic organisation to be established" —
-  safer if a future-entity clause is enforceable under Ukrainian law.
-- (b) DCO bridge now → constitutional CLA when the entity is registered — reopens the
-  irreversibility risk for contributions made during the bridge period.
-This is a lawyer call (open-source + Ukrainian civic-organisation law — не стандартний
-шаблон, потрібен юрист).
+- A contribution to the kernel stays Apache 2.0, open forever (constitution II.5). Nobody, the
+  project included, receives further rights to it.
+- The future community civic organisation receives the founder's rights and the trademark. Outside
+  contributions are not transferred to it and do not need to be: they are already open.
+- Replaces the earlier plan of a constitutional CLA (variant В) and its open sub-question on the
+  recipient entity.
 
 ### Status
-Both decisions are **Decided in principle**. CLA instrument requires lawyer drafting
-before being put into effect. Open sub-question above deferred to lawyer.
-
+The kernel/Pro boundary and the contribution rule are **Decided**.
 ---
 
 ## 18. Free/Pro boundary — two axes: function ("right to gather") and capacity
