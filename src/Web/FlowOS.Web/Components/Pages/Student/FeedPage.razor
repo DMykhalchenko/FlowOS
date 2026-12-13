@@ -2476,18 +2476,15 @@
 
         // The student's own row of a booking that still awaits payment: «Оплатіть до 09:00 · 350 ₴» (#8150). Once the class has ended the past state speaks, as the mark does.
         // #12800: a booking paid at the place asks nothing of the student, so it has no alert; its quiet line is ClassNoteOf.
-        if (item is { PaymentMark: BookingPaymentMark.AwaitingPayment, PaymentDueKopecks: > 0, PayOnSiteOnly: false } && item.EndUtc > DateTimeOffset.UtcNow)
-            return (ClassRowAlertKind.Unpaid, ClassMoneyText.PayBy(item.PaymentDueKopecks.Value, item.PayByUtc, StudioTime, Localizer, System.Globalization.CultureInfo.CurrentUICulture));
+        if (StudentOwnPayRow.AsksForPayment(item, DateTimeOffset.UtcNow))
+            return (ClassRowAlertKind.Unpaid, ClassMoneyText.PayBy(item.PaymentDueKopecks!.Value, item.PayByUtc, StudioTime, Localizer, System.Globalization.CultureInfo.CurrentUICulture));
 
         return (ClassRowAlertKind.None, null);
     }
 
     // #12800 (board ActualStudentOnSite): «Оплата на місці · 300 ₴» — a plain line of facts for a booking whose money is handed over at the place, in the quiet ink.
     private string? ClassNoteOf(IEventFeedItem item) =>
-        item is { PayOnSiteOnly: true, PaymentMark: BookingPaymentMark.AwaitingPayment, PaymentDueKopecks: > 0 } && item.EndUtc > Clock.GetUtcNow()
-            ? string.Format(System.Globalization.CultureInfo.CurrentUICulture, Localizer["ClassRow.NoteOnSite"].Value,
-                ClassMoneyText.Sum(item.PaymentDueKopecks.Value, System.Globalization.CultureInfo.CurrentUICulture))
-            : null;
+        StudentOwnPayRow.OnSiteNote(item, Clock.GetUtcNow(), Localizer, System.Globalization.CultureInfo.CurrentUICulture);
 
     private string? ClassAlertFor(IEventFeedItem item) => ClassAlertOf(item).Text;
 
@@ -2588,7 +2585,7 @@
             return [];
 
         var keys = new List<FlowSwipeKey>(2);
-        if (booked.PaymentMark == BookingPaymentMark.AwaitingPayment && !booked.OnSiteOnly && ClassAlertKindFor(item) != ClassRowAlertKind.Unpaid)
+        if (StudentOwnPayRow.OffersPaySwipe(booked) && ClassAlertKindFor(item) != ClassRowAlertKind.Unpaid)
             keys.Add(new FlowSwipeKey(Shared["Swipe.Pay"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => OpenClassFromDetail(booked.SlotId, EventDetailIntent.Pay))));
 
         keys.Add(new FlowSwipeKey(Shared["Swipe.CancelBooking"], FlowSwipeTone.Destructive, EventCallback.Factory.Create(this, () => OpenClassFromDetail(booked.SlotId, EventDetailIntent.Cancel))));
