@@ -284,6 +284,14 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The leader's «Конфіденційне заняття» switch (#7673, D49-D12). Dark in production until the privacy-policy paragraph (D52-X10 Q7) is through the lawyer; then the flag goes.");
 
+    /// <summary>A class takes its discipline from its leader's own list (#7669, D49-D8, DEC-353 item 7): the check in the create, edit and open handlers, refused with <c>schedule.discipline_not_own</c>. Dark everywhere until the wizard
+    /// offers the leader's pills (layer 4): until then a teacher has no way to add the discipline they teach to their profile from the class form, and a class would be refused.</summary>
+    public static readonly ReleaseFlag SchedulingOwnDisciplineCheck = new(
+        name: "Release.Scheduling.OwnDisciplineCheck",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "A class takes its discipline from its leader's own list (#7669, D49-D8). Dark until the wizard shows the leader's pills and «+ інша» (layer 4 of the stack).");
+
     /// <summary>ADR-0031 (#11319, D29-K1): the person's own upcoming schedule kept on this device in IndexedDB so the installed app can show it with no connection. It stores personal data on a device that
     /// may be shared, so it merges dark: the setting «Зберігати розклад на цьому пристрої», the writer and every cleaning event are layer 1, the offline page is layer 2. The owner flips it after the
     /// cleaning events are read on a real phone.</summary>
