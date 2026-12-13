@@ -18,7 +18,7 @@
 .pocs-btn:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 
 /* D48-A4 (board AmenCustom): «Схоже на системне» — the system pills the typed name reads like, under a quiet plate. */
-.pocs-similar { margin-top: 0.5rem; padding: 0.625rem 0.75rem; border-radius: 12px; background: var(--sumi-wash, rgba(42, 38, 32, 0.05)); font-size: 0.8125rem; line-height: 1.45; }
+.pocs-similar { margin-top: 0.5rem; padding: 0.625rem 0.75rem; border-radius: 12px; background: var(--line-soft); font-size: 0.8125rem; line-height: 1.45; }
 .pocs-similar-pill {
     min-height: 44px;
     margin-left: 0.25rem;

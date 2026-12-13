@@ -1158,6 +1158,24 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task StepThree_ASimilarSystemOneOutsideTheTopEight_BecomesAChosenPill_AndATapTakesItOff()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+        Assert.DoesNotContain(Pills(cut), p => p.Contains("Towels"));
+
+        await cut.InvokeAsync(() => cut.Find(".premises-cond-add").Click());
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-own-name]").Input("Towels for guests"));
+        await cut.InvokeAsync(() => cut.Find(".pocs-similar-pill").Click());
+
+        var pill = cut.FindAll(".premises-cond-pill").Single(e => e.TextContent.Contains("Towels"));
+        Assert.Equal("true", pill.GetAttribute("aria-pressed"));
+
+        await cut.InvokeAsync(() => pill.Click());
+        Assert.DoesNotContain(Pills(cut), p => p.Contains("Towels"));
+    }
+
+    [Fact]
     public async Task StepThree_TenOwnConditionsIsTheLimit_TheAddKeyGoesAway()
     {
         var cut = RenderHost();

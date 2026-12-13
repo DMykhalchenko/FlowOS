@@ -15,7 +15,7 @@
 <fieldset class="premises-cond">
     <legend class="premises-cond-legend">@Shared["Wizard.Premises.InPlace"].Value</legend>
     <div class="premises-cond-pills">
-        @foreach (var entry in _entries)
+        @foreach (var entry in Shown)
         {
             var on = Chosen.ContainsKey(entry.Key);
             <button type="button" class="premises-cond-pill @(on ? "premises-cond-pill--on" : null)"
@@ -166,6 +166,10 @@
     }
 
     protected override void OnParametersSet() => _underNameOptions = BuildUnderNameOptions();
+
+    // A system condition picked from «Схоже на системне» may lie outside the pinned top; while chosen it is a pill too, so it can be seen and taken off.
+    private IEnumerable<CatalogueEntry> Shown => _entries.Concat(_allEntries.Where(e =>
+        Chosen.ContainsKey(e.Key) && e.Detail is CatalogueDetailKind.None or CatalogueDetailKind.Hours && _entries.All(t => t.Key != e.Key)));
 
     private string? UnderNameText => UnderName.Count == 0
         ? null
