@@ -137,7 +137,7 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
         var (studentActor, studentClient) = await EnsureStudentBookingsAsync(context, host.Id, slotFor, cancellationToken).ConfigureAwait(false);
 
         await EnsureMessagesAsync(context, studentActor, cancellationToken).ConfigureAwait(false);
-        await EnsureFeedEventsAsync(context, new PlatformActorId(host.Id), instructor, cancellationToken).ConfigureAwait(false);
+        await EnsureFeedEventsAsync(context, new PlatformActorId(host.Id), defaultHall, instructor, cancellationToken).ConfigureAwait(false);
         await EnsureMovedClassAsync(context, slotFor[Moved], studentClient, cancellationToken).ConfigureAwait(false);
 
         var teacher = await users.FindByEmailAsync(VerificationStandScenario.ActiveTeacherEmail).ConfigureAwait(false);
@@ -145,7 +145,7 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
             return;
 
         var crowd = await EnsureCrowdAsync(context, cancellationToken).ConfigureAwait(false);
-        await EnsureVisitsAsync(context, new PlatformActorId(host.Id), new PlatformActorId(teacher.Id), instructor, crowd, cancellationToken).ConfigureAwait(false);
+        await EnsureVisitsAsync(context, new PlatformActorId(host.Id), new PlatformActorId(teacher.Id), defaultHall, instructor, crowd, cancellationToken).ConfigureAwait(false);
         await EnsureDemandAsync(context, new PlatformActorId(host.Id), new PlatformActorId(teacher.Id), crowd, cancellationToken).ConfigureAwait(false);
         await EnsureRentAsync(context, cancellationToken).ConfigureAwait(false);
         await EnsurePhotosAsync(context, teacher, cancellationToken).ConfigureAwait(false);
@@ -351,7 +351,8 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
     // State 2 — the rows of «Події» that are typed. «Надійшла оплата за ваше заняття» (payment.host_received) needs no step of its own: the cash payment recorded for the
     // paid booking (state 3) is a settlement, and PaymentHostNotificationHandler addresses the studio's host with it. «Відмітьте» is an open action item of a class that has
     // ended and was not marked: an occurrence opened and NOT sealed, which reaches the space's staff through the outbox.
-    private static async Task EnsureFeedEventsAsync(Context context, PlatformActorId host, StudioInstructorId instructor, CancellationToken cancellationToken)
+    private static async Task EnsureFeedEventsAsync(
+        Context context, PlatformActorId host, HallId hallId, StudioInstructorId instructor, CancellationToken cancellationToken)
     {
         var services = context.Services;
         var slots = services.GetRequiredService<IScheduleSlotRepository>();
@@ -360,11 +361,7 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
             return;
 
         var watermark = await DemoPeople.OutboxWatermarkAsync(services, cancellationToken).ConfigureAwait(false);
-        var ended = await services.GetRequiredService<CreateHistoricalScheduleSlotHandler>()
-            .HandleAsync(
-                new CreateHistoricalScheduleSlotCommand(
-                    context.TenantId, MarkTitle, context.Now.AddHours(-2), context.Now.AddHours(-1), 10, Discipline, InstructorId: instructor),
-                cancellationToken)
+        var ended = await CreateEndedClassAsync(services, context.TenantId, MarkTitle, context.Now.AddHours(-2), hallId, instructor, cancellationToken)
             .ConfigureAwait(false);
         await services.GetRequiredService<OpenActOccurrenceHandler>()
             .HandleAsync(
@@ -372,6 +369,29 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
                 cancellationToken)
             .ConfigureAwait(false);
         await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
+    }
+
+    // #12792 — the historical create asks no availability guard and these times follow the clock, so the hour may hold a class of an earlier boot: step back to a free one, or the database
+    // refuses the row and the rest of the scenario is skipped.
+    internal static async Task<ScheduleSlotDto> CreateEndedClassAsync(
+        IServiceProvider services, TenantId tenantId, string title, DateTimeOffset latestStartUtc, HallId hallId, StudioInstructorId instructor,
+        CancellationToken cancellationToken)
+    {
+        var slots = services.GetRequiredService<IScheduleSlotRepository>();
+        var length = TimeSpan.FromHours(1);
+        var startUtc = latestStartUtc;
+        while (await slots.GetOverlappingAsync(tenantId, startUtc, startUtc + length, hallId, instructor, excludeSlotId: null, cancellationToken)
+                   .ConfigureAwait(false) is { Count: > 0 } taken)
+        {
+            startUtc = taken.Min(s => s.TimeRange!.Value.StartUtc) - length;
+        }
+
+        return await services.GetRequiredService<CreateHistoricalScheduleSlotHandler>()
+            .HandleAsync(
+                new CreateHistoricalScheduleSlotCommand(
+                    tenantId, title, startUtc, startUtc + length, 10, Discipline, HallId: hallId, InstructorId: instructor),
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     // State 4 — a class moved after an alarm and waiting for a new time (ActualMovedPending). The class is booked first (a booking on a started class is
@@ -417,7 +437,7 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
     // two classes that already happened are conducted the real way (open → present → seal): the first with all three, the second with two (visits 2, 2, 1; last visit
     // «вчора» or earlier). The studio's host conducts and the teacher is the expected teacher. No plan «3 з 8»: it needs the teacher's own learning plan, which is not a visit.
     private static async Task EnsureVisitsAsync(
-        Context context, PlatformActorId host, PlatformActorId teacher, StudioInstructorId instructor, IReadOnlyList<PlatformActorId> crowd,
+        Context context, PlatformActorId host, PlatformActorId teacher, HallId hallId, StudioInstructorId instructor, IReadOnlyList<PlatformActorId> crowd,
         CancellationToken cancellationToken)
     {
         var services = context.Services;
@@ -431,10 +451,7 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
                 continue;
 
             var startUtc = context.StudioTime.StartOfDay(context.StudioTime.Today.AddDays(dayOffset)).AddHours(9);
-            var slot = await services.GetRequiredService<CreateHistoricalScheduleSlotHandler>()
-                .HandleAsync(
-                    new CreateHistoricalScheduleSlotCommand(context.TenantId, title, startUtc, startUtc.AddHours(1), 10, Discipline, InstructorId: instructor),
-                    cancellationToken)
+            var slot = await CreateEndedClassAsync(services, context.TenantId, title, startUtc, hallId, instructor, cancellationToken)
                 .ConfigureAwait(false);
 
             var hostSubject = ActSubject.From(host);
