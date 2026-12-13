@@ -277,7 +277,7 @@ public sealed class ClassRosterClient : IClassRosterClient
     }
 
     // A practitioner's class held in a studio's hall whose students book through their own route: they are the renter's, not the hall's (DEC-355 item 6, DEC-362 B-5).
-    private static bool IsRentedClass(ScheduleSlot slot, IServiceProvider sp) =>
+    internal static bool IsRentedClass(ScheduleSlot slot, IServiceProvider sp) =>
         slot.TenantId is not null
         && ActorSlotBooker.IsActorRouteOfHallClass(slot.Owner.Kind == SlotOwnerKind.Practitioner, slot.IsConfidential, sp.GetRequiredService<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>());
 
