@@ -6797,6 +6797,9 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="PractitionerPublic.SectionGallery" xml:space="preserve">
     <value>Gallery</value>
   </data>
+  <data name="PractitionerPublic.SectionGift" xml:space="preserve">
+    <value>Gift</value>
+  </data>
   <data name="PractitionerPublic.SectionContact" xml:space="preserve">
     <value>Contact</value>
   </data>

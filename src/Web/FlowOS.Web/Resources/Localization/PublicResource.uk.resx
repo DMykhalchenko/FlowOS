@@ -6800,6 +6800,9 @@
   <data name="PractitionerPublic.SectionGallery" xml:space="preserve">
     <value>Галерея</value>
   </data>
+  <data name="PractitionerPublic.SectionGift" xml:space="preserve">
+    <value>Подарунок</value>
+  </data>
   <data name="PractitionerPublic.SectionContact" xml:space="preserve">
     <value>Зв'язок</value>
   </data>

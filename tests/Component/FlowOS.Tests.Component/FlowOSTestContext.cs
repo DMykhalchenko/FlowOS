@@ -565,6 +565,7 @@ public abstract class FlowOSTestContext : BunitContext
         Services.TryAddScoped<FlowOS.Web.Practitioner.IConductedClassesClient, NullConductedClassesClient>();
         // #12528 — the published learning plans of /p and /s: none unless a test says so, so no page draws a «Плани» key.
         Services.TryAddScoped<FlowOS.Web.LearningPaths.IPlanStartClient, NullPlanStartClient>();
+        Services.TryAddScoped<FlowOS.Web.Memberships.ITeacherGiftClient, NullTeacherGiftClient>();
         // #8317 — «Із ваших занять» on the space's disciplines; no classes unless a test says so.
         Services.TryAddScoped<FlowOS.Web.Scheduling.ISpaceTaughtDisciplinesClient, NullSpaceTaughtDisciplinesClient>();
         // «Для кого» on /p (#9311) names the audiences through the catalogue; the real document, as in production.
@@ -1906,6 +1907,20 @@ public abstract class FlowOSTestContext : BunitContext
     private sealed class NullClassCataloguePeers : FlowOS.Web.ClassCatalogue.IClassCataloguePeers
     {
         public Task<FlowOS.Web.ClassCatalogue.ClassCataloguePeers?> ForTeacherAsync(string teacherSlug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCataloguePeers?>(null);
+    }
+
+    // #12603 — a teacher's page asks which plans are sold as a gift; by default none, so no key and no tab.
+    private sealed class NullTeacherGiftClient : FlowOS.Web.Memberships.ITeacherGiftClient
+    {
+        public Task<IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipPlanDto>> GetGiftablePlansAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId teacherId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipPlanDto>>([]);
+
+        public Task<FlowOS.Modules.Memberships.Application.Queries.TeacherGiftOrderDto> OrderAsync(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId teacherId, Guid planId, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId buyer, string? recipientName, string? wish, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<FlowOS.Modules.Memberships.Application.Queries.TeacherGiftOrderDto?> GetOrderAsync(Guid orderId, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId buyer, CancellationToken cancellationToken) =>
+            Task.FromResult<FlowOS.Modules.Memberships.Application.Queries.TeacherGiftOrderDto?>(null);
     }
 
     private sealed class NullPlanStartClient : FlowOS.Web.LearningPaths.IPlanStartClient

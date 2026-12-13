@@ -2,6 +2,9 @@
 /* #12603, board PublicProfileGiftPlans. */
 .tg { display: flex; flex-direction: column; padding: 0 20px 24px; }
 
+/* The desktop tab (board DeskPublicGift): the panel already has its own padding. */
+.tg--inline { padding: 0; }
+
 .tg-title { margin: 0; font-family: var(--display); font-weight: 600; font-size: 26px; line-height: 1.1; color: var(--sumi); }
 
 .tg-sub { margin: 2px 0 0; font-family: var(--sans); font-size: 15px; color: var(--sumi-2); }

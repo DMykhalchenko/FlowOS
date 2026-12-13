@@ -1,54 +1,52 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* #12603 (D52-X88; board PublicProfileGiftPlans) — «Абонементи в подарунок», the sheet over a teacher's page (`?sheet=gifts`): the plans sold as a gift, and that the money goes to the
-   teacher directly. A row opens the gift of that plan. No key on the page opens it yet: none is drawn on an approved board. *@
-@using FlowOS.BuildingBlocks.Domain.Platform
+@* #12603 (D52-X88; boards PublicProfileGiftPlans, DeskPublicGift) — the teacher's plans sold as a gift, and that the money goes to the teacher directly: a sheet over the page on the phone
+   (`?sheet=gifts`), the «Подарунок» tab's panel from 48rem (`Inline`). A row opens the gift of that plan. Nothing at all without a plan. *@
 @using FlowOS.Modules.Memberships.Application.Queries
-@using FlowOS.Web.Memberships
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Profile
-@inject ITeacherGiftClient Gifts
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 
-@if (Open && _plans.Count > 0)
+@if (Plans.Count > 0)
 {
-    <FlowSheet Label="@Localizer["TeacherGift.SheetTitle"].Value" LabelledBy="tg-sheet-title" OnClose="Close" CssClass="tg-sheet" HidesDock="true">
-        <div class="tg" data-testid="teacher-gift-plans">
-            <h2 class="tg-title" id="tg-sheet-title">@Localizer["TeacherGift.SheetTitle"]</h2>
-            <p class="tg-sub">@OwnerName</p>
-            <p class="tg-note">@Localizer["TeacherGift.SheetNote"]</p>
-            @foreach (var plan in _plans)
-            {
-                <a class="tg-row" href="@($"{BasePath}/buy/{plan.Id}")">
-                    <span class="tg-row-dot" aria-hidden="true"></span>
-                    <span class="tg-row-text">
-                        <span class="tg-row-name">@(plan.IsUnlimited || plan.VisitCount <= 0 ? plan.Name : ProfileMetaFormatter.Plural(Localizer, "StudioHome.PlanVisits", plan.VisitCount))</span>
-                        <span class="tg-row-terms">@PublicPriceDisplay.Format(plan.PriceKopecks) · @Localizer["Purchase.Gift.Validity", plan.ValidityDays]</span>
-                    </span>
-                    <span aria-hidden="true">›</span>
-                </a>
-            }
+    if (Inline)
+    {
+        <div class="tg tg--inline" data-testid="teacher-gift-tab">
+            @Body
         </div>
-    </FlowSheet>
+    }
+    else
+    {
+        <FlowSheet Label="@Localizer["TeacherGift.SheetTitle"].Value" LabelledBy="tg-sheet-title" OnClose="Close" CssClass="tg-sheet" HidesDock="true">
+            <div class="tg" data-testid="teacher-gift-plans">
+                <h2 class="tg-title" id="tg-sheet-title">@Localizer["TeacherGift.SheetTitle"]</h2>
+                <p class="tg-sub">@OwnerName</p>
+                @Body
+            </div>
+        </FlowSheet>
+    }
 }
 
 @code {
-    [Parameter, EditorRequired] public PlatformActorId TeacherId { get; set; }
-    [Parameter, EditorRequired] public string OwnerName { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public IReadOnlyList<TeacherMembershipPlanDto> Plans { get; set; } = [];
+    [Parameter] public string OwnerName { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string BasePath { get; set; } = string.Empty;
-    [Parameter] public bool Open { get; set; }
-
-    private IReadOnlyList<TeacherMembershipPlanDto> _plans = [];
-    private PlatformActorId _loadedFor;
-
-    protected override async Task OnParametersSetAsync()
-    {
-        if (!Open || _loadedFor == TeacherId)
-            return;
-
-        _loadedFor = TeacherId;
-        _plans = await Gifts.GetGiftablePlansAsync(TeacherId, CancellationToken.None);
-    }
+    [Parameter] public bool Inline { get; set; }
 
     private void Close() => Nav.NavigateTo(BasePath);
+
+    private RenderFragment Body => @<text>
+        <p class="tg-note">@Localizer["TeacherGift.SheetNote"]</p>
+        @foreach (var plan in Plans)
+        {
+            <a class="tg-row" href="@($"{BasePath}/buy/{plan.Id}")">
+                <span class="tg-row-dot" aria-hidden="true"></span>
+                <span class="tg-row-text">
+                    <span class="tg-row-name">@(plan.IsUnlimited || plan.VisitCount <= 0 ? plan.Name : ProfileMetaFormatter.Plural(Localizer, "StudioHome.PlanVisits", plan.VisitCount))</span>
+                    <span class="tg-row-terms">@PublicPriceDisplay.Format(plan.PriceKopecks) · @Localizer["Purchase.Gift.Validity", plan.ValidityDays]</span>
+                </span>
+                <span aria-hidden="true">›</span>
+            </a>
+        }
+    </text>;
 }
