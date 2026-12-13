@@ -535,7 +535,8 @@ public sealed class EventDetailClient : IEventDetailClient
                 Description: detail.Description,
                 CoverImageUrl: detail.CoverImageUrl,
                 HallPhotoUrl: detail.HallPhotoUrl,
-                IsBookingOpen: false,
+                // #12796 — no studio, so no studio gate: the slot's own status is what CreateVenuelessBookingCommand reads.
+                IsBookingOpen: detail.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen),
                 BookingOpensAtUtc: null,
                 StudioSlug: null,
                 InstructorProfileSlug: venuelessInstructorProfileSlug,
