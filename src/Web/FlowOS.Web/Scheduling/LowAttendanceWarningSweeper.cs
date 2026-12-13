@@ -162,7 +162,11 @@ public sealed class LowAttendanceWarningSweeper
             await _createItem.HandleAsync(
                 new CreateActionItemCommand(
                     slot.TenantId,
-                    ActionItemRecipient.From(RecipientRef.ForActor(actor.Value)),
+                    // The space's people share ONE row addressed to the space (so the row knows it is the space's and a confidential class shows it no count);
+                    // the leader's row is the leader's own.
+                    relation == EventRelation.Hosts && slot.TenantId is { } hostSpace
+                        ? ActionItemRecipient.ForSpace(hostSpace)
+                        : ActionItemRecipient.From(RecipientRef.ForActor(actor.Value)),
                     ActionItemType.LowAttendance,
                     ActionItemSubjectKind.Slot,
                     slot.Id.Value,

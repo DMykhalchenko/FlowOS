@@ -171,8 +171,27 @@ public sealed class LowAttendanceWarningSweeperTests
         Assert.Equal(ActionItemType.LowAttendance, item.Type);
         Assert.Equal(ActionItemSubjectKind.Slot, item.SubjectKind);
         Assert.Equal(slot.Id.Value, item.SubjectId);
-        Assert.Equal(RecipientRef.ForActor(host.Value).ToString(), item.RecipientRef);
+        Assert.Equal(ActionItemRecipient.ForSpace(slot.TenantId!.Value).Value, item.RecipientRef);
         Assert.Equal(slot.ScheduledRange.StartUtc, item.DeadlineUtc);
+    }
+
+    [Fact]
+    public async Task TheSpacesPeople_ShareOneRowAddressedToTheSpace_AndTheLeaderKeepsHisOwn()
+    {
+        var host = PlatformActorId.New();
+        var teacher = PlatformActorId.New();
+        var instructor = StudioInstructor.Create(TenantId.New(), "Марія");
+        instructor.LinkActor(teacher);
+        var slot = AClass(minimum: 4, instructor);
+        slot.SetConfidentialByDefault(true);
+        var sweeper = Build(slot, booked: 1, leader: host, instructor: instructor);
+
+        await sweeper.SweepAsync(Start.AddHours(-5), CancellationToken.None);
+
+        Assert.Equal(2, _items.Count);
+        Assert.Single(_items, item => item.RecipientRef == RecipientRef.ForActor(teacher.Value).ToString());
+        var spaceRow = Assert.Single(_items, item => item.RecipientRef != RecipientRef.ForActor(teacher.Value).ToString());
+        Assert.Equal(ActionItemRecipient.ForSpace(slot.TenantId!.Value).Value, spaceRow.RecipientRef);
     }
 
     [Fact]
