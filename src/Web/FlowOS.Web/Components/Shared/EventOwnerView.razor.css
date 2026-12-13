@@ -362,6 +362,10 @@
     grid-template-columns: repeat(3, 1fr);
 }
 
+.eov-strip--two {
+    grid-template-columns: repeat(2, 1fr);
+}
+
 /* #7673 (boards EventConfidential, EventConfidentialFew) — the space's view of a confidential class: one number or «менше 3», and the sentence that says why. */
 .eov-strip--one {
     grid-template-columns: 1fr;
@@ -640,4 +644,54 @@
     .eov-acts--menu .eov-act:hover {
         background: var(--paper-2);
     }
+}
+
+/* #7680 layer 2 (board EventRentOwner) — the renter's row under «Хто орендує», the one sentence about her students, the alarm line. */
+.eov-renter {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.eov-renter-face {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--take-lo);
+    font: 700 12px/1 var(--sans);
+    color: var(--take-ink);
+}
+
+.eov-renter-name {
+    flex: 1 1 0;
+    min-width: 0;
+    font: var(--text-md)/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.eov-renter-role {
+    display: block;
+    font: 12px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.eov-rent-note {
+    margin: 14px 0 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px dashed var(--line-1);
+    font: var(--text-sm)/1.45 var(--sans);
+    color: var(--sumi-2);
+}
+
+.eov-rent-alarm {
+    margin: 8px 0 0;
+    font: var(--text-md)/1.4 var(--sans);
+    color: var(--sumi);
 }

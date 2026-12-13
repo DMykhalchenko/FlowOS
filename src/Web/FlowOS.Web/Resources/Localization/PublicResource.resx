@@ -10801,4 +10801,46 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Detail.MoveMessageOptional" xml:space="preserve">
     <value>· optional</value>
   </data>
+  <data name="Detail.HallRules" xml:space="preserve">
+    <value>Hall rules</value>
+  </data>
+  <data name="EventOwner.Rent.Caption" xml:space="preserve">
+    <value>rental</value>
+  </data>
+  <data name="EventOwner.Rent.Paid" xml:space="preserve">
+    <value>paid</value>
+  </data>
+  <data name="EventOwner.Rent.Due" xml:space="preserve">
+    <value>to pay</value>
+  </data>
+  <data name="EventOwner.Rent.Hours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="EventOwner.Rent.Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="EventOwner.Rent.Renter" xml:space="preserve">
+    <value>Who rents</value>
+  </data>
+  <data name="EventOwner.Rent.RenterRole" xml:space="preserve">
+    <value>teacher · her own class</value>
+  </data>
+  <data name="EventOwner.Rent.Students" xml:space="preserve">
+    <value>The students are the renter's: you see only how many people will come (for the hall and for safety). Names, the students' payments and the queue are with the renter.</value>
+  </data>
+  <data name="EventOwner.Rent.Alarm" xml:space="preserve">
+    <value>During an alarm</value>
+  </data>
+  <data name="EventOwner.Rent.ShelterAway" xml:space="preserve">
+    <value>We go to the shelter ({0} min on foot)</value>
+  </data>
+  <data name="EventOwner.Rent.ShelterInside" xml:space="preserve">
+    <value>We go to the shelter (inside the building)</value>
+  </data>
+  <data name="EventOwner.Rent.AlarmContinue" xml:space="preserve">
+    <value>The class continues on site</value>
+  </data>
+  <data name="EventOwner.Rent.AlarmCancel" xml:space="preserve">
+    <value>The class is cancelled</value>
+  </data>
 </root>

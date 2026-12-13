@@ -296,18 +296,34 @@ public sealed class ClassRosterClientTests
     public async Task ARentedClass_GivesTheOwnerOfTheHallTheCountOnly_NoRowsNoQueueNoMoney()
     {
         var f = Setup(routeByOwner: true);
-        BookByActor(f, people: 1);
+        BookByActor(f, people: 2);
 
         var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None);
 
         Assert.NotNull(view);
         Assert.True(view.HallCountOnly);
         Assert.False(view.Concealed);
-        Assert.Equal(2, view.Registered);
+        Assert.False(view.FewerThanMinimum);
+        Assert.Equal(3, view.Registered);
         Assert.Empty(view.Rows);
         Assert.Empty(view.Queue);
         Assert.Null(view.PaidKopecks);
         Assert.Equal(0, view.Paid + view.Awaiting + view.OnMembership);
+    }
+
+    // D52-X85 (INV-PRIV-003) — below three the hall's owner reads «менше 3», never the 2 that a number would give away.
+    [Fact]
+    public async Task ARentedClass_HidesTheNumberFromTheOwnerOfTheHall_BelowThree()
+    {
+        var f = Setup(routeByOwner: true);
+        BookByActor(f, people: 1);
+
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None);
+
+        Assert.NotNull(view);
+        Assert.True(view.HallCountOnly);
+        Assert.True(view.FewerThanMinimum);
+        Assert.Equal(0, view.Registered);
     }
 
     [Fact]
