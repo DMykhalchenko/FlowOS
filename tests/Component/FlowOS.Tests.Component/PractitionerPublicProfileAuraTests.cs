@@ -242,6 +242,65 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         });
     }
 
+    // #12603 (boards PublicProfileGift, DeskPublicGift) — the key «Подарунок» and the tab stand only for a teacher with a plan sold as a gift; the key opens the sheet, the tab holds the same rows.
+    private static readonly FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipPlanDto GiftPlan =
+        new(Guid.NewGuid(), "Basic", 4, false, 30, 80000, true, FlowOS.Modules.Memberships.Domain.ValueObjects.PlanScope.Group, GiftValidMonths: 6);
+
+    private void SellsAsGift(Guid teacher)
+    {
+        var gifts = NSubstitute.Substitute.For<FlowOS.Web.Memberships.ITeacherGiftClient>();
+        NSubstitute.SubstituteExtensions.Returns(
+            gifts.GetGiftablePlansAsync(new PlatformActorId(teacher), NSubstitute.Arg.Any<CancellationToken>()),
+            Task.FromResult<IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipPlanDto>>([GiftPlan]));
+        Services.AddSingleton(gifts);
+    }
+
+    [Fact]
+    public void GiftKeyAndTab_StandBeforeContact_AndOpenTheTeachersGiftPlans()
+    {
+        var profile = MakeProfile("slug", "Vinyasa", "wood") with { SocialLinks = [new SocialLinkDto("Telegram", "https://t.me/teacher")] };
+        _client.Profile = profile;
+        SellsAsGift(profile.ActorId);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/p/slug?tab=gift");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a[href='/p/slug?sheet=gifts']")));
+        var html = cut.Markup;
+        Assert.True(html.IndexOf("/p/slug?sheet=gifts", StringComparison.Ordinal) < html.IndexOf("/p/slug#pub-contact", StringComparison.Ordinal));
+        Assert.True(html.IndexOf("/p/slug?tab=gift", StringComparison.Ordinal) < html.IndexOf("/p/slug?tab=contact", StringComparison.Ordinal));
+        Assert.Equal($"/p/slug/buy/{GiftPlan.Id}", Assert.Single(cut.FindAll("[data-testid='teacher-gift-tab'] .tg-row")).GetAttribute("href"));
+        Assert.Empty(cut.FindAll("[data-testid='teacher-gift-plans']"));
+    }
+
+    [Fact]
+    public void GiftSheet_OpensAtItsAddress()
+    {
+        var profile = MakeProfile("slug", "Vinyasa", "wood");
+        _client.Profile = profile;
+        SellsAsGift(profile.ActorId);
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/p/slug?sheet=gifts");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='teacher-gift-plans'] .tg-row")));
+    }
+
+    [Fact]
+    public void GiftKeyAndTab_AreAbsent_WhenNothingIsSoldAsAGift()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/p/slug?tab=gift");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-hero-screen")));
+        Assert.Empty(cut.FindAll("a[href='/p/slug?sheet=gifts']"));
+        Assert.Empty(cut.FindAll("a[href='/p/slug?tab=gift']"));
+        Assert.Empty(cut.FindAll("[data-testid='teacher-gift-tab']"));
+    }
+
     private IRenderedComponent<PractitionerPublicProfilePage> RenderAs(ClaimsPrincipal viewer, string query = "")
     {
         Services.GetRequiredService<NavigationManager>().NavigateTo($"http://localhost/p/slug{query}");
