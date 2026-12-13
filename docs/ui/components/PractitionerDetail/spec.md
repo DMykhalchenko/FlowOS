@@ -339,13 +339,13 @@ The dock key formerly labelled «Запросити на заняття» (`Feed
 
 **`PractitionerDetail` is out of scope for [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) — decided, not omitted.** The grammar is for *record sheets* (one record, its state, its facts). This is a public-profile sheet: a person's identity, offerings and relationship actions, with no single record state to put in a badge and no fact rows to caption. If its relationship state («Ви навчаєтесь у …», «Запит надіслано») is ever wanted as a badge, that is a fresh design decision for this sheet, not a borrow.
 
-## The key group — «Сторінка», social networks, the bell (#7218, supersedes #6839)
+## The key group — «Сторінка», social networks, the heart (#7218, supersedes #6839)
 
-Owner ruling 2026-10-08: ONE group of keys below the bio, in this order — **«Переглянути»** (the profile page; `Slug` present) · **the practitioner's social networks** (`PractitionerFeedItemDto.SocialLinks`, one key per network, glyph over caption, opens in a new tab with `rel="me"`) · **the bell** (follow / stop following; the non-studio viewer's key, `!IsStudio && _actor is not null`, icon `bell` — #7218 item 7, one subscription icon everywhere). This reverses #6839, which had moved the social row out and left two keys on their own plate.
+Owner ruling 2026-10-08: ONE group of keys below the bio, in this order — **«Переглянути»** (the profile page; `Slug` present) · **the practitioner's social networks** (`PractitionerFeedItemDto.SocialLinks`, one key per network, glyph over caption, opens in a new tab with `rel="me"`) · **the heart** (D46-N3: never the bell, #7656; follow / stop following; the non-studio viewer's key, `!IsStudio && _actor is not null`, icon `bell` — #7218 item 7, one subscription icon everywhere). This reverses #6839, which had moved the social row out and left two keys on their own plate.
 
-- **N keys on a `FlowPlate` with `data-key-row`**, the pub-ak language (glyph over caption, equal width, a hairline between), max 420px, centred. The shared key-row script folds the keys that do not fit behind a «…» toggle (`FlowKeyRowToggle`, [`FlowKeyRow`](../FlowKeyRow/spec.md)); the **bell is `data-key-pinned`**, so it never folds. The toggle sits between the networks and the bell.
-- **No socials:** page + bell (the two-key plate of #6839, unchanged). **A single key** (no slug, no networks, or a studio viewer with no networks) is §3's solo action, never a plate of one.
-- **Gating unchanged.** «Переглянути» needs a `Slug`; the bell is withheld from a studio viewer; networks are the practitioner's public ones and show for every viewer.
+- **N keys on a `FlowPlate` with `data-key-row`**, the pub-ak language (glyph over caption, equal width, a hairline between), max 420px, centred. The shared key-row script folds the keys that do not fit behind a «…» toggle (`FlowKeyRowToggle`, [`FlowKeyRow`](../FlowKeyRow/spec.md)); the **heart is `data-key-pinned`**, so it never folds. The toggle sits between the networks and the heart.
+- **No socials:** page + heart (the two-key plate of #6839, unchanged). **A single key** (no slug, no networks, or a studio viewer with no networks) is §3's solo action, never a plate of one.
+- **Gating unchanged.** «Переглянути» needs a `Slug`; the heart is withheld from a studio viewer; networks are the practitioner's public ones and show for every viewer.
 - Heading history (#6839's own text, superseded): the two keys «Переглянути» · «В обране» on a 300px plate.
 
 ## Dividers — every block is divided from the next (#6891)
@@ -358,7 +358,7 @@ Owner request (2026-10-02). The blocks below the hero read as one run of text an
 
 ## Resolved — social-network buttons beside the keys (#6891 → #7218)
 
-The open question is answered by the owner (2026-10-08): the networks return, inside the key group above, together with «Переглянути» and the bell.
+The open question is answered by the owner (2026-10-08): the networks return, inside the key group above, together with «Переглянути» and the heart.
 
 ## Resolved — what «Веде заняття» shows for a teacher who organises on their own (#7221)
 
