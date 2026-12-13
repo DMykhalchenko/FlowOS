@@ -48,5 +48,13 @@ public interface ITeacherMembershipRepository
     // Gifts the person sells, bought or activated: the account merge's read. Not for a screen.
     Task<IReadOnlyList<TeacherMembershipGift>> GetGiftsInvolvingAsync(PlatformActorId actor, CancellationToken cancellationToken);
 
+    // #12603 (D52-X88) — a gift order waiting for the money. Found by its buyer, so another person's order is not found.
+    Task AddGiftOrderAsync(TeacherGiftOrder order, CancellationToken cancellationToken);
+
+    Task<TeacherGiftOrder?> FindGiftOrderAsync(TeacherGiftOrderId id, PlatformActorId buyer, CancellationToken cancellationToken);
+
+    // Orders the person received as a teacher or placed as a buyer: the account merge's read.
+    Task<IReadOnlyList<TeacherGiftOrder>> GetGiftOrdersInvolvingAsync(PlatformActorId actor, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

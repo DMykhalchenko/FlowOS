@@ -10873,4 +10873,43 @@
   <data name="EventOwner.Rent.AlarmCancel" xml:space="preserve">
     <value>Заняття скасовуємо</value>
   </data>
+  <data name="TeacherGift.SheetTitle" xml:space="preserve">
+    <value>Абонементи в подарунок</value>
+  </data>
+  <data name="TeacherGift.SheetNote" xml:space="preserve">
+    <value>Ви платите викладачу напряму. Код подарунка з’явиться, коли викладач підтвердить оплату.</value>
+  </data>
+  <data name="TeacherGift.PageTitle" xml:space="preserve">
+    <value>Подарунок від викладача</value>
+  </data>
+  <data name="TeacherGift.Way.Title" xml:space="preserve">
+    <value>Напряму викладачу</value>
+  </data>
+  <data name="TeacherGift.Way.Hint" xml:space="preserve">
+    <value>Переказ або готівка · {0} підтвердить отримання</value>
+  </data>
+  <data name="TeacherGift.Consent.Refund" xml:space="preserve">
+    <value>правилами повернення викладача</value>
+  </data>
+  <data name="TeacherGift.Order" xml:space="preserve">
+    <value>Оформити подарунок · {0}</value>
+  </data>
+  <data name="TeacherGift.Ordered" xml:space="preserve">
+    <value>Замовлено · {0}</value>
+  </data>
+  <data name="TeacherGift.AwaitingTitle" xml:space="preserve">
+    <value>Чекаємо, поки викладач підтвердить оплату</value>
+  </data>
+  <data name="TeacherGift.AwaitingBody" xml:space="preserve">
+    <value>Передайте {0} напряму: {1}. Після підтвердження тут з’явиться посилання на подарунок.</value>
+  </data>
+  <data name="TeacherGift.AwaitingNote" xml:space="preserve">
+    <value>{0} для {1}. Якщо оплату не підтвердять до {2}, замовлення скасується.</value>
+  </data>
+  <data name="TeacherGift.Write" xml:space="preserve">
+    <value>Написати</value>
+  </data>
+  <data name="TeacherGift.WriteTeacher" xml:space="preserve">
+    <value>Написати викладачу</value>
+  </data>
 </root>

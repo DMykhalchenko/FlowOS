@@ -72,6 +72,7 @@ with no generator is a second source of truth that only ever gets less true.
 | `/data-deletion` | `Public/DataDeletionPage.razor` | `page` | LandingLayout | anon |
 | `/s/{Slug}/shop` | `Public/StudioShopPage.razor` | `page` | LandingLayout | anon |
 | `/s/{Slug}/buy/{PlanId:guid}` | `Public/MembershipPurchasePage.razor` | `drill-in` | LandingLayout | anon — deliberately not in `/sitemap.xml` (page-canon §6) |
+| `/p/{Slug}/buy/{PlanId:guid}` | `Public/TeacherGiftBuyPage.razor` | `drill-in` | ReadingLayout | anon — a gift of a teacher's plan (#12603); not in `/sitemap.xml` |
 | `/s/{Slug}/шукаю` | `Public/SeekFormPage.razor` | `page` | LandingLayout | anon — «Шукаю» from a space's link (D52-X63, #12147): the chips, then the phone only at «Надіслати запит»; dark behind `Release.Relationships.Seek`; not in `/sitemap.xml` |
 | `/embed/s/{Slug}` | `Embed/BookingWidgetPage.razor` | `drill-in` | EmbedLayout | anon — the booking widget's framed page, shown inside a studio's own site (ADR-0024, #7250); dark behind `Release.Booking.EmbedWidget`; not in `/sitemap.xml` |
 | `/b/{Token}` | `Public/BookingLinkPage.razor` | `drill-in` | LandingLayout | anon — a guest's personal booking link (BookingLink board, #9046): shows the booking, the calendar and a one-tap cancel; the token is a bearer secret, noindex, `robots.txt` disallows `/b/` |

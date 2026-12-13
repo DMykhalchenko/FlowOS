@@ -124,6 +124,17 @@ public sealed class TeacherMembershipPlan : IPlatformOwned, IHasDomainEvents
         return TeacherMembershipSale.Start(this, studentId, firstDay, now);
     }
 
+    // #12603 (D52-X88) — a person orders this plan as a gift; the code comes only when the teacher confirms the money.
+    public TeacherGiftOrder OrderGift(PlatformActorId buyer, string? recipientName, string? wish, DateTimeOffset now)
+    {
+        if (!IsActive)
+            throw new InvalidOperationException("membership.plan_not_offered");
+        if (GiftValidMonths is null)
+            throw new InvalidOperationException("membership.plan_not_giftable");
+
+        return TeacherGiftOrder.Place(this, buyer, recipientName, wish, now);
+    }
+
     // Sells the plan to a student: the membership carries the plan's visits and window, never its price (payment-patterns.md
     // §Entitlement Mapping — the amount stays on the Payments record of the purchase).
     public TeacherMembership Sell(PlatformActorId studentId, DateOnly firstDay, DateTimeOffset now)

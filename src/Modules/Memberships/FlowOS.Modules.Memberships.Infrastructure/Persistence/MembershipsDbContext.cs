@@ -18,6 +18,7 @@ public sealed class MembershipsDbContext : DbContext
     public DbSet<TeacherMembershipPlan> TeacherMembershipPlans => Set<TeacherMembershipPlan>();
     public DbSet<TeacherMembership> TeacherMemberships => Set<TeacherMembership>();
     public DbSet<TeacherMembershipSale> TeacherMembershipSales => Set<TeacherMembershipSale>();
+    public DbSet<TeacherGiftOrder> TeacherGiftOrders => Set<TeacherGiftOrder>();
     public DbSet<MembershipPurchase> MembershipPurchases => Set<MembershipPurchase>();
     public DbSet<MembershipGift> MembershipGifts => Set<MembershipGift>();
     public DbSet<TeacherMembershipGift> TeacherMembershipGifts => Set<TeacherMembershipGift>();
@@ -396,6 +397,33 @@ public sealed class MembershipsDbContext : DbContext
             b.HasIndex(g => g.Code).IsUnique().HasDatabaseName("ux_membership_gifts_code");
             b.HasIndex(g => g.PurchaseId).IsUnique().HasDatabaseName("ux_membership_gifts_purchase");
             b.HasIndex(nameof(MembershipGift.TenantId), nameof(MembershipGift.State)).HasDatabaseName("ix_membership_gifts_tenant_state");
+        });
+
+        // #12603 (D52-X88) — a teacher gift waiting for the money: no tenant, no Order, the plan's terms snapshotted as a sale's are.
+        builder.Entity<TeacherGiftOrder>(b =>
+        {
+            b.ToTable("teacher_gift_orders", "memberships");
+            b.HasKey(o => o.Id);
+            b.Property(o => o.Id).HasConversion(id => id.Value, raw => new TeacherGiftOrderId(raw)).HasColumnName("id");
+            b.Property(o => o.ActorId).HasConversion(id => id.Value, raw => new PlatformActorId(raw)).HasColumnName("actor_id");
+            b.Property(o => o.Buyer).HasConversion(id => id.Value, raw => new PlatformActorId(raw)).HasColumnName("buyer_actor_id");
+            b.Property(o => o.PlanId).HasConversion(id => id.Value, raw => new MembershipPlanId(raw)).HasColumnName("plan_id");
+            b.Property(o => o.PlanName).HasColumnName("plan_name").HasMaxLength(MembershipGift.PlanNameMaxLength);
+            b.Property(o => o.VisitCount).HasColumnName("visit_count");
+            b.Property(o => o.IsUnlimited).HasColumnName("is_unlimited");
+            b.Property(o => o.ValidityDays).HasColumnName("validity_days");
+            b.Property(o => o.Scope).HasColumnName("scope").HasConversion<int>();
+            b.Property(o => o.PriceKopecks).HasColumnName("price_kopecks");
+            b.Property(o => o.ValidMonths).HasColumnName("valid_months");
+            b.Property(o => o.RecipientName).HasColumnName("recipient_name").HasMaxLength(MembershipGift.RecipientNameMaxLength);
+            b.Property(o => o.Wish).HasColumnName("wish").HasMaxLength(MembershipGift.WishMaxLength);
+            b.Property(o => o.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32);
+            b.Property(o => o.OrderedAt).HasColumnName("ordered_at");
+            b.Ignore(o => o.ConfirmBy);
+            b.Ignore(o => o.DomainEvents);
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.HasIndex(nameof(TeacherGiftOrder.ActorId), nameof(TeacherGiftOrder.Status)).HasDatabaseName("ix_teacher_gift_orders_actor_status");
+            b.HasIndex(nameof(TeacherGiftOrder.Buyer)).HasDatabaseName("ix_teacher_gift_orders_buyer");
         });
 
         // #12603 (DEC-426 item 3) — a gift of a teacher's plan. The code is unique in this table; 128 random bits keep it apart from a space gift's code too.
