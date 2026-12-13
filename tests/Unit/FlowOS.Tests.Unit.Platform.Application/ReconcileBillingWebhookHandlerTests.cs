@@ -519,6 +519,21 @@ public sealed class ReconcileBillingWebhookHandlerTests
         Assert.Empty(sub.Charges);
     }
 
+    // LiqPay sends hryvnias with a fraction; what is not a positive number is «no sum», never zero.
+    [Theory]
+    [InlineData("\"refund_amount\":0.015", 2L)]
+    [InlineData("\"refund_amount\":199.99", 19999L)]
+    [InlineData("\"refund_amount\":0", null)]
+    [InlineData("\"refund_amount\":\"10\"", null)]
+    public void LiqPayRefundAmount_IsReadInKopecks(string field, long? kopecks)
+    {
+        var payload = Convert.ToBase64String(Encoding.UTF8.GetBytes($$"""{"order_id":"o-1","status":"reversed",{{field}}}"""));
+
+        var result = new LiqPayBillingCallbackTranslator(new BillingReconcileOptions(false)).Translate(payload);
+
+        Assert.Equal(kopecks, result.RefundedKopecks);
+    }
+
     private static ReconcileBillingWebhookCommand Money(
         BillingOrderReference order, string status, decimal amount, decimal? refunded = null, string? token = null)
     {

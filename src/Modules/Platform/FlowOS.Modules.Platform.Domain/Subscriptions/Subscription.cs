@@ -991,10 +991,6 @@ public sealed class Subscription : IHasDomainEvents
         }
     }
 
-    // Resolves the in-flight-charge marker. Called by every terminal transition (Renew/Activate/
-    // RecordChargeFailure/ExpireTrial, and Cancel/Suspend) so the row becomes sweep-eligible again once its
-    // charge is done. Exactly-once application is guaranteed by the (order_id,status) dedup log, NOT by this
-    // flag, so clearing is unconditional — the marker only governs sweep-eligibility.
     /// <summary>#12828 — money the acquirer took under <paramref name="orderId"/>. Saying it twice records one charge.</summary>
     public void RecordCharge(string orderId, BillingChargePurpose purpose, long? amountKopecks, DateTimeOffset now)
         => ChargeOf(orderId, purpose, amountKopecks, now);
@@ -1019,6 +1015,10 @@ public sealed class Subscription : IHasDomainEvents
         return charge;
     }
 
+    // Resolves the in-flight-charge marker. Called by every terminal transition (Renew/Activate/
+    // RecordChargeFailure/ExpireTrial, and Cancel/Suspend) so the row becomes sweep-eligible again once its
+    // charge is done. Exactly-once application is guaranteed by the (order_id,status) dedup log, NOT by this
+    // flag, so clearing is unconditional — the marker only governs sweep-eligibility.
     private void ClearInFlightCharge()
     {
         ChargeInitiatedAt = null;
