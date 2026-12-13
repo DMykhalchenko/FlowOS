@@ -102,6 +102,7 @@
     private bool _loaded;
     private bool _busy;
     private bool _restoreDraft;
+    private Guid _draftReadFor;
     private string? _error;
     private string _teacherName = string.Empty;
     private PlatformActorId _teacherId;
@@ -169,7 +170,8 @@
             {
                 var plans = await Gifts.GetGiftablePlansAsync(_teacherId, CancellationToken.None);
                 _plan = plans.FirstOrDefault(p => p.Id == PlanId);
-                _restoreDraft = _plan is not null;
+                // Once a plan: the trip to sign-in changes the address, which sets the parameters of this page again, and a second read would take the words just saved.
+                _restoreDraft = _plan is not null && _draftReadFor != PlanId;
             }
         }
 
@@ -183,6 +185,7 @@
             return;
 
         _restoreDraft = false;
+        _draftReadFor = PlanId;
         if (await Drafts.LoadAsync(Guid.Empty, DraftScreen, PlanId.ToString()) is not { } saved)
             return;
 

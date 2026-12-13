@@ -200,10 +200,13 @@ else
                          Resume="@(Start == "1")" />
 
     @* #12603 (board PublicProfileGiftPlans, D52-X88) — the teacher's plans sold as a gift. *@
-    <PublicTeacherGiftPlans TeacherId="@(new PlatformActorId(Profile.ActorId))"
-                            OwnerName="@Profile.DisplayName"
-                            BasePath="@($"/p/{Uri.EscapeDataString(Slug)}")"
-                            Open="@(Sheet == "gifts")" />
+    @if (Sheet == "gifts")
+    {
+        <PublicTeacherGiftPlans TeacherId="@(new PlatformActorId(Profile.ActorId))"
+                                OwnerName="@Profile.DisplayName"
+                                BasePath="@($"/p/{Uri.EscapeDataString(Slug)}")"
+                                Open="true" />
+    }
 
     @* #7319 3a-2 (board PublicLoginFollow, D52-S10; the pattern of D19-R4, purchase → sign-in → payment): a guest's «В обране» opens the sheet of ways to sign in,
        titled by the action; the person is a card under the title, not a declined name in it (D52-E5). Every way comes

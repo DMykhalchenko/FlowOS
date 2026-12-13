@@ -85,6 +85,34 @@ public sealed class TeacherMembershipPersistenceTests
         Assert.Equal(ProbeAnswer.Zero, await probe.ProbeAsync(PlatformActorId.New(), default));
     }
 
+    // #12603 — a gift order round-trips with the buyer's words and its plan's terms; only its buyer reads it, and the merge probe sees both sides.
+    [Fact]
+    public async Task GiftOrder_IsReadByItsBuyer_AndProbedForBothSides()
+    {
+        var name = Guid.NewGuid().ToString();
+        var teacher = PlatformActorId.New();
+        var buyer = PlatformActorId.New();
+        TeacherGiftOrderId id;
+        await using (var db = NewContext(name))
+        {
+            var plan = TeacherMembershipPlan.Create(teacher, "Пакет", 4, false, 30, 80000, Now);
+            plan.SetGiftOffer(6, Now);
+            var order = plan.OrderGift(buyer, "Марія", "Більше руху", Now);
+            id = order.Id;
+            db.AddRange(plan, order);
+            await db.SaveChangesAsync();
+        }
+
+        await using var read = NewContext(name);
+        var repository = new TeacherMembershipRepository(read);
+        var held = await repository.FindGiftOrderAsync(id, buyer, default);
+        Assert.Equal(("Марія", "Більше руху", 80000L, 6), (held!.RecipientName, held.Wish, held.PriceKopecks, held.ValidMonths));
+        Assert.Null(await repository.FindGiftOrderAsync(id, teacher, default));
+        Assert.Single(await repository.GetGiftOrdersInvolvingAsync(teacher, default));
+        var probe = new TeacherMembershipsEmptinessProbe(read);
+        Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(buyer, default));
+    }
+
     [Fact]
     public async Task Probe_IsNotAnsweredByAStudiosMembershipSharingTheActorsGuid()
     {
