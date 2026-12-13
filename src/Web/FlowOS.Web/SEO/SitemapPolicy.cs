@@ -82,6 +82,8 @@ internal static class SitemapPolicy
             ["/s/{Slug}/book/{SlotId:guid}"] =
                 "A conversion point for one slot. The address is ephemeral (the slot passes), and "
                 + "confirming needs an account.",
+            ["/p/{Slug}/buy/{PlanId:guid}"] =
+                "A conversion point for one gift of a teacher's plan; sign-in walled at the order.",
             ["/s/{Slug}/buy/{PlanId:guid}"] =
                 "A conversion point for one plan. Same shape as booking: reachable to read, "
                 + "sign-in walled at purchase.",

@@ -46,3 +46,24 @@ public sealed record TeacherMembershipSaleDto(
         new(s.Id.Value, s.StudentId.Value, s.PlanName, s.VisitCount, s.IsUnlimited, s.ValidityDays, s.PriceKopecks, s.FirstDay, s.Status, s.PaidWith,
             s.SoldAt, s.MembershipId?.Value);
 }
+
+// #12603 — a gift order as its buyer reads it.
+public sealed record TeacherGiftOrderDto(
+    Guid Id,
+    Guid TeacherId,
+    Guid PlanId,
+    int VisitCount,
+    bool IsUnlimited,
+    string PlanName,
+    long PriceKopecks,
+    int ValidMonths,
+    string RecipientName,
+    string? Wish,
+    TeacherGiftOrderStatus Status,
+    DateTimeOffset OrderedAt,
+    DateTimeOffset ConfirmBy)
+{
+    public static TeacherGiftOrderDto From(TeacherGiftOrder o) =>
+        new(o.Id.Value, o.ActorId.Value, o.PlanId.Value, o.VisitCount, o.IsUnlimited, o.PlanName, o.PriceKopecks, o.ValidMonths,
+            o.RecipientName, o.Wish, o.Status, o.OrderedAt, o.ConfirmBy);
+}

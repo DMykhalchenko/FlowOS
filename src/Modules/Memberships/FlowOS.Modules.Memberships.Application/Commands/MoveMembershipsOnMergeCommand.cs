@@ -37,6 +37,9 @@ public sealed class MoveMembershipsOnMergeHandler
         foreach (var sale in await _teacher.GetSalesInvolvingAsync(retired, cancellationToken).ConfigureAwait(false))
             sale.MoveActorOnMerge(retired, survivor);
 
+        foreach (var order in await _teacher.GetGiftOrdersInvolvingAsync(retired, cancellationToken).ConfigureAwait(false))
+            order.MoveActorOnMerge(retired, survivor);
+
         foreach (var teacherGift in await _teacher.GetGiftsInvolvingAsync(retired, cancellationToken).ConfigureAwait(false))
             teacherGift.MoveActorOnMerge(retired, survivor);
 
@@ -46,7 +49,7 @@ public sealed class MoveMembershipsOnMergeHandler
         foreach (var purchase in await _purchases.GetByGiftBuyerAsync(retired, cancellationToken).ConfigureAwait(false))
             purchase.MoveGiftBuyerOnMerge(retired, survivor);
 
-        // One DbContext carries all six reads, so one save writes the person's rows together or not at all.
+        // One DbContext carries all these reads, so one save writes the person's rows together or not at all.
         await _teacher.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

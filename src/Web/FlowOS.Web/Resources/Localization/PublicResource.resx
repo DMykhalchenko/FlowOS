@@ -10867,4 +10867,46 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="EventOwner.Rent.AlarmCancel" xml:space="preserve">
     <value>The class is cancelled</value>
   </data>
+  <data name="TeacherGift.SheetTitle" xml:space="preserve">
+    <value>Gift memberships</value>
+  </data>
+  <data name="TeacherGift.SheetNote" xml:space="preserve">
+    <value>You pay the teacher directly. The gift code appears once the teacher confirms the payment.</value>
+  </data>
+  <data name="TeacherGift.PageTitle" xml:space="preserve">
+    <value>A gift from a teacher</value>
+  </data>
+  <data name="TeacherGift.Way.Title" xml:space="preserve">
+    <value>Directly to the teacher</value>
+  </data>
+  <data name="TeacherGift.Way.Hint" xml:space="preserve">
+    <value>Transfer or cash · {0} will confirm receiving it</value>
+  </data>
+  <data name="TeacherGift.Consent.Before" xml:space="preserve">
+    <value>By ordering you agree to the </value>
+  </data>
+  <data name="TeacherGift.Consent.Refund" xml:space="preserve">
+    <value>the teacher’s refund rules</value>
+  </data>
+  <data name="TeacherGift.Order" xml:space="preserve">
+    <value>Place the gift order · {0}</value>
+  </data>
+  <data name="TeacherGift.Ordered" xml:space="preserve">
+    <value>Ordered · {0}</value>
+  </data>
+  <data name="TeacherGift.AwaitingTitle" xml:space="preserve">
+    <value>Waiting for the teacher to confirm the payment</value>
+  </data>
+  <data name="TeacherGift.AwaitingBody" xml:space="preserve">
+    <value>Hand {0} to {1} directly. The link to the gift appears here after the confirmation.</value>
+  </data>
+  <data name="TeacherGift.AwaitingNote" xml:space="preserve">
+    <value>{0} for {1}. If the payment is not confirmed by {2}, the order is cancelled.</value>
+  </data>
+  <data name="TeacherGift.Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
+  <data name="TeacherGift.WriteTeacher" xml:space="preserve">
+    <value>Write to the teacher</value>
+  </data>
 </root>
