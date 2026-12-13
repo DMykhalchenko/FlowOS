@@ -1803,7 +1803,7 @@
             var now = DateTimeOffset.UtcNow;
             var culture = System.Globalization.CultureInfo.CurrentUICulture;
             var own = _items
-                .Where(i => i.BookingId.HasValue && i.PaymentMark == BookingPaymentMark.AwaitingPayment && i.PaymentDueKopecks is > 0 && i.EndUtc > now)
+                .Where(i => FlowOS.Web.Feed.StudentOwnPayRow.IsOwed(i, now))
                 .Where(i => !_actionRows.Any(r => r.SlotId == i.Id && r.Item.Type == FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.PaymentAwaiting))
                 .DistinctBy(i => i.Id)
                 .Select(i => new FlowOS.Web.Notifications.ActionItems.ActionItemRow(

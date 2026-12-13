@@ -14,6 +14,11 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 
 ## Entries
 
+### A scripted block replacement that ends at «the first `    }`» ends inside a deeper `        }`, and a filtered run does not show it
+- **Symptom:** #12797 merged with one stray `}` in `EventOwnerView.razor`: a cancelled class with no studio drew its roster, two Component tests failed on `main` (the PR's CI had been cancelled).
+- **Cause / check:** `s.index("    }\n", start)` matches the tail of `        }\n`, so the cut stopped a level early. After a scripted edit of a block read `git diff` around both ends, then run the WHOLE Component project, not the three classes touched, before the push.
+- 2026-12-13 · Tesseract
+
 ### `build | grep … && dotnet test --no-build` tests the OLD binary when the build fails
 - **Symptom:** a changed interface left a fake in another test file unimplemented (CS0535), yet the same command printed «Passed! 318» (#7558 layer 4).
 - **Cause / check:** a pipeline's exit status is its LAST command's, so `&&` after `… | grep | sort | head` runs on a failed build. Read `Build succeeded` before the count, or `set -o pipefail`; after changing an interface, `git grep -nE "[:,.] *IThatInterface\b" -- tests` for every fake — a fake may name it fully qualified (`: FlowOS.Web.Attendance.IWalkInPaymentClient`, missed by `": I…"` on 12-03, #12056).

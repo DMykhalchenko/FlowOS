@@ -91,6 +91,9 @@ public interface IEventFeedItem : IFeedItem
     // StudentCommitmentFeedSource fills them; null on every other projection.
     long? PaymentDueKopecks => null;
 
+    // #12800 — the awaiting payment is handed over at the place: the payee has no online rail that can charge, so «Потребує дії» offers no «оплатити» for it.
+    bool PayOnSiteOnly => false;
+
     // #8147 — the viewer's OWN place in the line for a class they wait for (1 = next), null = they do not wait for it. A person waiting has no booking, so this is what
     // makes the row theirs: the class row says «у черзі · N». Not QueueCount — that is how many wait in all, for the host's «+N».
     int? ViewerQueuePlace => null;

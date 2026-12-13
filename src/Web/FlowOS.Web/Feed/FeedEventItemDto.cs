@@ -58,6 +58,8 @@ public sealed record FeedEventItemDto(
     CalendarEventRole? Role = null,
     // #7347 — see IEventFeedItem.IsMovedPending.
     bool MovedPending = false,
+    // #12800 — see IEventFeedItem.PayOnSiteOnly.
+    bool OnSiteOnly = false,
     // #8762 — the class is in an alarm now (ScheduleSlotStatus.Alarm); the strip of board ActualAlarm reads it. No row state of its own.
     bool InAlarm = false,
     // #8762 — the studio's address as one line (the student's own booking only), the destination of the strip's and the card's «Маршрут».
@@ -92,6 +94,7 @@ public sealed record FeedEventItemDto(
     bool IEventFeedItem.IsDraft => Draft;
     int? IEventFeedItem.QueueCount => QueueCount;
     long? IEventFeedItem.PaymentDueKopecks => DueKopecks;
+    bool IEventFeedItem.PayOnSiteOnly => OnSiteOnly;
     DateTimeOffset? IEventFeedItem.PayByUtc => PayBy;
     int? IEventFeedItem.ViewerQueuePlace => QueuePlace;
     Guid? IEventFeedItem.ViewerQueueEntryId => QueueEntryId;
