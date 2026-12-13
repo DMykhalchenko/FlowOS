@@ -81,7 +81,7 @@ public sealed class SlotLeaderWindowsTests : IAsyncLifetime
         var third = StudioInstructorId.New();
         var slot = Slot(
             tenant, Start, 90, first,
-            [new SlotPart(0, "yoga", first, 30), new SlotPart(1, "breathwork", null, 20), new SlotPart(2, "meditation", third, 40)]);
+            [new SlotPart(0, "yoga", first, 30), new SlotPart(1, "breathwork", null, 20), new SlotPart(2, "yoga", third, 40)]);
 
         await SaveAsync(slot);
 
@@ -204,7 +204,7 @@ public sealed class SlotLeaderWindowsTests : IAsyncLifetime
         var b = StudioInstructorId.New();
         await SaveAsync(
             Slot(tenant, Start, 60, a),
-            Slot(tenant, Start.AddDays(1), 90, a, [new SlotPart(0, "yoga", a, 30), new SlotPart(1, "breathwork", null, 20), new SlotPart(2, "meditation", b, 40)]),
+            Slot(tenant, Start.AddDays(1), 90, a, [new SlotPart(0, "yoga", a, 30), new SlotPart(1, "breathwork", null, 20), new SlotPart(2, "yoga", b, 40)]),
             Slot(tenant, Start.AddDays(2), 60, null),
             Slot(null, Start.AddDays(3), 60, null));
         var projected = await WindowsAsync();
