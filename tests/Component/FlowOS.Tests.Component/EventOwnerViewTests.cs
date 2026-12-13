@@ -94,6 +94,17 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".eov-cell"));
     }
 
+    // #7680 — the owner of a hall sees a renter's class as one number: no confidential note (it is not a confidential class), no rows, no money, no «+ Додати».
+    [Fact]
+    public void ARentedClassForTheHallOwner_ShowsTheCountAlone()
+    {
+        var cut = Draw(new ClassRosterView(ClassRosterRole.Space, 12, 1, 0, 0, 0, 0, null, [], [], HallCountOnly: true));
+
+        Assert.Equal("1 / 12", cut.Find("[data-testid=eov-booked-num]").TextContent.Trim());
+        Assert.Single(cut.FindAll(".eov-cell"));
+        Assert.Empty(cut.FindAll("[data-testid=eov-concealed]"));
+    }
+
     [Fact]
     public void AnOrdinaryRoster_HasNoConcealedNote()
     {
