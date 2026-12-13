@@ -123,14 +123,6 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // Set once, when the provider confirms the charge; null for a cash, terminal-by-staff, membership or old row. Never logged and never longer than four digits.
     public string? CardLastDigits { get; private set; }
 
-    // #12752 — rows written before 12.12.2026 hold the analytics visitor of a consented checkout. Nothing writes or reads them now; Erase clears them,
-    // and the columns go in a later release.
-    public string? ConversionClientId { get; private set; }
-
-    public string? ConversionSessionId { get; private set; }
-
-    public bool ConversionAdConsent { get; private set; }
-
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
 
@@ -1162,7 +1154,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     {
         var placeholder = ClientId.AnonymisedFor(Id.Value);
         if (ClientId == placeholder && ClientDisplayName is null && Description.Length == 0
-            && CallbackData is null && RefundReason is null && CardLastDigits is null && ConversionClientId is null)
+            && CallbackData is null && RefundReason is null && CardLastDigits is null)
             return false;
 
         ClientId = placeholder;
@@ -1171,9 +1163,6 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         CallbackData = null;
         RefundReason = null;
         CardLastDigits = null;
-        ConversionClientId = null;
-        ConversionSessionId = null;
-        ConversionAdConsent = false;
         _events.Add(new PaymentClientErased(TenantId, Id, now));
         return true;
     }
