@@ -295,9 +295,9 @@
         _ => "mp-status",
     };
 
-    // #11064 (D52-X1, board MyPaymentDetail) — only a settled card payment through monobank acquiring has a receipt, and only the paid state is drawn with it.
+    // #11064 (D52-X1, boards MyPaymentDetail, …RefundReceipt) — only a card payment settled through monobank acquiring has a receipt, a refunded one too.
     private string? ReceiptHref(StudentPaymentRowDto row) =>
-        row is { Kind: StudentPaymentRowKind.Payment, Status: PersonPaymentStatus.Paid, AcceptedMethod: null, TenantId: { } space }
+        row is { Kind: StudentPaymentRowKind.Payment, Status: PersonPaymentStatus.Paid or PersonPaymentStatus.BeingRefunded or PersonPaymentStatus.Refunded, AcceptedMethod: null, TenantId: { } space }
         && row.Provider == nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)
         && Releases.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PaymentsProviderReceipt)
             ? PaymentReceiptEndpoints.PathOf(space, row.Id)

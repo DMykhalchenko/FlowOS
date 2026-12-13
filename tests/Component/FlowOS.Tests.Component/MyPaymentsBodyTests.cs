@@ -323,15 +323,16 @@ public sealed class MyPaymentsBodyTests : FlowOSTestContext
         });
     }
 
-    // #11064 — the receipt row (board MyPaymentDetail): a paid monobank card payment with the release flag on, and nothing else.
+    // #11064 — the receipt row (board MyPaymentDetail): a monobank card payment, refunded or not, with the release flag on, and nothing else.
     [Theory]
     [InlineData("Monobank", null, PersonPaymentStatus.Paid, true, true)]
     [InlineData("Monobank", null, PersonPaymentStatus.Paid, false, false)]
     [InlineData("LiqPay", null, PersonPaymentStatus.Paid, true, false)]
     [InlineData("MonobankTerminal", null, PersonPaymentStatus.Paid, true, false)]
     [InlineData("Monobank", "cash", PersonPaymentStatus.Paid, true, false)]
-    [InlineData("Monobank", null, PersonPaymentStatus.Refunded, true, false)]
-    public void TheReceiptRow_IsForAPaidMonobankCardPayment(string provider, string? method, PersonPaymentStatus status, bool flagOn, bool shown)
+    [InlineData("Monobank", null, PersonPaymentStatus.Refunded, true, true)]
+    [InlineData("Monobank", null, PersonPaymentStatus.BeingRefunded, true, true)]
+    public void TheReceiptRow_IsForAMonobankCardPayment(string provider, string? method, PersonPaymentStatus status, bool flagOn, bool shown)
     {
         if (flagOn)
             Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.PaymentsProviderReceipt));

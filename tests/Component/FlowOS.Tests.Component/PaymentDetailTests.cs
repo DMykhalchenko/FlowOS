@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Bunit;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -974,6 +975,43 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         var badge = Assert.Single(cut.FindAll(".pd-badge"));
         Assert.Contains("pd-badge--ok", badge.ClassList);
         Assert.Equal(AdminText.Get("Payments.Badge.Completed"), badge.TextContent.Trim());
+    }
+
+    // #11064 — the receipt row (boards PaymentDetailSettledReceipt / …RefundReceipt): a card payment settled through monobank acquiring with the release flag on, and nothing else.
+    [Theory]
+    [InlineData("Monobank", "Completed", false, true, true)]
+    [InlineData("Monobank", "RefundOwed", false, true, true)]
+    [InlineData("Monobank", "Refunded", false, true, true)]
+    [InlineData("Monobank", "Completed", false, false, false)]
+    [InlineData("LiqPay", "Completed", false, true, false)]
+    [InlineData("MonobankTerminal", "Completed", false, true, false)]
+    [InlineData("Monobank", "Completed", true, true, false)]
+    [InlineData("Monobank", "Failed", false, true, false)]
+    public void TheReceiptRow_IsForAMonobankCardPayment(string provider, string status, bool acceptedByHand, bool flagOn, bool shown)
+    {
+        if (flagOn)
+            Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.PaymentsProviderReceipt));
+        var studio = Guid.NewGuid();
+        var item = With(CompletedOnlineItem(), p => p with
+        {
+            Provider = provider,
+            Status = status,
+            TenantId = studio,
+            CompletedAt = Anchor,
+            AcceptedAt = acceptedByHand ? Anchor : null,
+        });
+
+        var cut = RenderDetail(new FakePaymentClient(), item: item);
+
+        var links = cut.FindAll("a[data-action='receipt']");
+        if (!shown)
+        {
+            Assert.Empty(links);
+            return;
+        }
+
+        // The studio is the payment's own, not the one on screen: a teacher's «Оплати» spans studios.
+        Assert.Equal($"/payments/receipt/{studio}/{item.Payment.Id}", Assert.Single(links).GetAttribute("href"));
     }
 
     private static PaymentFeedItem Item() => new(

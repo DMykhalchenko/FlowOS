@@ -11,6 +11,7 @@
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Presentation
+@using FlowOS.Modules.Payments.Domain.Aggregates
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Modules.Payments.Application.Queries
 @inject IHostPaymentClient PaymentClient
@@ -22,13 +23,14 @@
 @inject ILogger<PaymentDetail> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject NavigationManager Nav
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate Releases
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @implements IDisposable
 
 <div class="pd-shell @(_unconfirmed is null ? null : "pd-shell--unconfirmed")">
     @* Boards PaymentDetail / …Online / …Settled / …Refund / …Terminal / PaymentLateAfterFailure and their Desk twins (D52-D1, layer 4f of #10828): the payer's initials and name with ONE state under the name,
        the reach, the amount with ONE outlined state on its line, the facts as hairline rows, then what the state needs in the body — the way of payment, the wait, or the note of a late payment. The keys live
-       on the dock. «Чек · Відкрити чек <провайдер>» of the boards is #11064 (the host holds no receipt reference yet). *@
+       on the dock. Boards …SettledReceipt / …RefundReceipt: a monobank card payment also has the row «Чек» (#11064). *@
     <header class="pd-head">
         <span class="pd-av" aria-hidden="true">@Initials</span>
         <span class="pd-head-tx">
@@ -401,12 +403,28 @@
                 <span class="pd-row-rt">@method</span>
             </div>
         }
+        @if (ReceiptHref is { } receipt)
+        {
+            <div class="pd-row">
+                <span class="pd-row-tx">@AdminLocalizer["MyPayments.Sheet.Receipt"]</span>
+                <span class="pd-row-rt"><a data-action="receipt" href="@receipt" target="_blank" rel="noopener">@AdminLocalizer["MyPayments.Sheet.ReceiptOpen"]</a></span>
+            </div>
+        }
     </text>;
 
     // Board DeskRefundUnconfirmedTerminal: the panel's row says the refund went through a terminal.
     private string? MethodLabel => UnconfirmedRefundText.IsTerminal(_unconfirmed?.Provider)
         ? AdminLocalizer["Payments.UnconfirmedRefund.TerminalMethod"].Value
         : PaymentRecordFormatter.Method(Payment.Payment.AcceptedMethod, Payment.Payment.Provider);
+    // #11064 (D52-X1, D52-X12) — only a card payment settled through monobank acquiring has a receipt: completed without a host accepting it. The route checks who may read it.
+    private string? ReceiptHref =>
+        _unconfirmed is null
+        && Payment.Payment is { Kind: nameof(SettlementKind.Charge), Provider: nameof(PaymentProvider.Monobank), AcceptedAt: null, CompletedAt: not null } paid
+        && paid.Status is nameof(PaymentStatus.Completed) or nameof(PaymentStatus.RefundOwed) or nameof(PaymentStatus.Refunded)
+        && Releases.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PaymentsProviderReceipt)
+            ? PaymentReceiptEndpoints.PathOf(paid.TenantId ?? TenantId, paid.Id)
+            : null;
+
     private string? RefundReasonLabel => PaymentRecordFormatter.RefundReason(Payment.Payment.RefundReason);
     private string FormatWhen(DateTimeOffset at) => StudioTime.ToDisplay(at).ToString("d MMM, HH:mm");
 

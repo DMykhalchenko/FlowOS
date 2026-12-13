@@ -104,7 +104,9 @@ public sealed record HostPaymentView(
     // viewer's own studio, and a constant label on every row is noise.
     string? StudioName = null,
     // #11682 — what went back on this payment already, for a row that is owed back (PaymentDto.FigureKopecks).
-    long ReturnedKopecks = 0);
+    long ReturnedKopecks = 0,
+    // #11064 — the studio the payment belongs to, where the read spans studios (a teacher's «Оплати»): the receipt's address names it.
+    Guid? TenantId = null);
 
 public interface IHostPaymentClient
 {
