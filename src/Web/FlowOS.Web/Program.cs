@@ -1185,6 +1185,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ClassMo
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.BookingInvitationDeclinedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.BookingInvitationExpiredNotificationHandler>();
 // D52-X69 item 5 (#12188) — the space that proposed to move a person is told once when the person kept the booking or did not answer.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.BookingTransferProposedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.BookingTransferDeclinedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.BookingTransferExpiredNotificationHandler>();
 // D52-X39e (#11551) — the buyer of a gift is told in the app that it was activated.

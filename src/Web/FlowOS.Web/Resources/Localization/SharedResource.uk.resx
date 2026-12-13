@@ -6510,4 +6510,16 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Wizard.Who.AudienceDone" xml:space="preserve">
     <value>Готово</value>
   </data>
+  <data name="Email.booking.transfer_proposed.Subject" xml:space="preserve">
+    <value>Перенести заняття?</value>
+  </data>
+  <data name="Email.booking.transfer_proposed.Body" xml:space="preserve">
+    <value>Вам пропонують перенести запис на інший час. Відповідь — у FlowOS.</value>
+  </data>
+  <data name="Email.booking.transfer_proposed.Body.Templated" xml:space="preserve">
+    <value>{ClassName}: {Proposer} пропонує перенести: {From} → {To}</value>
+  </data>
+  <data name="Notifications.Type.TransferProposed" xml:space="preserve">
+    <value>Пропонують перенести заняття</value>
+  </data>
 </root>

@@ -86,6 +86,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // #9279 / DEC-394 — the teacher's two quiet rows when an invitation is declined or lapses.
             [BookingInvitationDeclinedNotificationHandler.Key] = "Notifications.Type.InvitationDeclined",
             // D52-X69 item 5 (#12188) — the space that proposed a move: the person kept the booking, or did not answer.
+            [BookingTransferProposedNotificationHandler.TemplateKey] = "Notifications.Type.TransferProposed",
             [BookingTransferDeclinedNotificationHandler.Key] = "Notifications.Type.TransferDeclined",
             [BookingTransferExpiredNotificationHandler.Key] = "Notifications.Type.TransferExpired",
             [ConversationMessagePushHandler.Key] = "Notifications.Type.ConversationMessage",
@@ -215,6 +216,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // #9279 / DEC-394 — the teacher's row names who did not take the seat and which class: «Марія Б. відхилила запрошення · …».
             [BookingInvitationDeclinedNotificationHandler.Key] = ["Name", "ClassName", "When"],
             [BookingInvitationExpiredNotificationHandler.Key] = ["Name", "ClassName", "When"],
+            [BookingTransferProposedNotificationHandler.TemplateKey] = ["ClassName"],
             [BookingTransferDeclinedNotificationHandler.Key] = ["Name", "ClassName", "When"],
             [BookingTransferExpiredNotificationHandler.Key] = ["Name", "ClassName", "When"],
             [OwnDisciplineTakenDownNotificationHandler.TemplateKey] = ["Discipline", "Reason"],

@@ -62,6 +62,7 @@ internal static class EmailLetterMoodMap
         [ClassMovedOnlineNotificationHandler.TemplateKey] = EmailLetterMood.Movement,
         [SlotLeaderReplacedNotificationHandler.TemplateKey] = EmailLetterMood.Movement,
         [ClassMovedPendingNotificationHandler.TemplateKey] = EmailLetterMood.Movement,
+        [BookingTransferProposedNotificationHandler.TemplateKey] = EmailLetterMood.Movement,
         [ClassNewTimeChosenNotificationHandler.TemplateKey] = EmailLetterMood.Movement,
         [ClassTermsChangedNotificationHandler.TemplateKey] = EmailLetterMood.Movement,
         [ConversionNotificationTemplateKeys.LeadCaptured] = EmailLetterMood.Movement,
@@ -202,6 +203,7 @@ internal static class EmailLetterMoodMap
         ["booking.reminder.upcoming"] = [new("ClassName"), new("When")],
         ["booking.reminder.leader"] = [new("ClassName"), new("When")],
         ["booking.class_moved_online"] = [new("ClassName"), new("When")],
+        ["booking.transfer_proposed"] = [new("ClassName"), new("From"), new("To"), new("Proposer")],
         ["booking.class_moved_pending"] = [new("ClassName"), new("When")],
         ["booking.class_new_time"] = [new("ClassName"), new("When")],
 
