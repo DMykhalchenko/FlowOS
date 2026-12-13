@@ -259,6 +259,10 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(t => t.CancellationWindowHours).HasColumnName("cancellation_window_hours")
              .HasDefaultValue(Tenant.DefaultCancellationWindowHours)
              .ValueGeneratedNever();
+            // D52-X90 / #7677 — same trap as above for a value that is never 0 here, but the column keeps the SQL default for rows raw SQL inserts.
+            b.Property(t => t.LowAttendanceWarningHours).HasColumnName("low_attendance_warning_hours")
+             .HasDefaultValue(Tenant.DefaultLowAttendanceWarningHours)
+             .ValueGeneratedNever();
             // #6957 / DEC-165 — format persisted as a string, like ScheduleSlot.Format.
             b.Property(t => t.DefaultClassFormat).HasColumnName("default_class_format").HasMaxLength(16).HasConversion<string>();
             // DEC-229 item 1 — persisted by ordinal (explicit values on the enums). ValueGeneratedNever for the

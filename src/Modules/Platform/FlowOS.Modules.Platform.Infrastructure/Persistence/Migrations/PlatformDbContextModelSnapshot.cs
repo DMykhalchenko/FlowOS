@@ -1670,6 +1670,11 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(512)")
                         .HasColumnName("logo_ref");
 
+                    b.Property<int>("LowAttendanceWarningHours")
+                        .HasColumnType("integer")
+                        .HasDefaultValue(6)
+                        .HasColumnName("low_attendance_warning_hours");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)

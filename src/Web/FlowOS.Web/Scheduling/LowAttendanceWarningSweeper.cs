@@ -3,10 +3,13 @@ using System.Globalization;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -25,8 +28,8 @@ public sealed class LowAttendanceWarningSweeper
 {
     public const string TemplateKey = "class.low_attendance";
 
-    // Fixed by the owner on the first step; a setting only if the owner asks for one.
-    internal static readonly TimeSpan Threshold = TimeSpan.FromHours(6);
+    // The widest reminder a space can choose (Tenant.LowAttendanceWarningAllowedHours): every class inside it is a candidate, and each is then judged against its own space's hours.
+    private static readonly TimeSpan WidestThreshold = TimeSpan.FromHours(Tenant.LowAttendanceWarningAllowedHours.Max());
 
     private readonly IScheduleSlotRepository _slots;
     private readonly ISlotBookedCountReader _booked;
@@ -35,6 +38,7 @@ public sealed class LowAttendanceWarningSweeper
     private readonly RequestNotificationHandler _requestNotification;
     private readonly HostPushRequester _push;
     private readonly CreateActionItemHandler _createItem;
+    private readonly ITenantRepository _tenants;
     private readonly StudioTime _studioTime;
     private readonly IReleaseFlagGate _flags;
     private readonly ILogger<LowAttendanceWarningSweeper> _logger;
@@ -47,6 +51,7 @@ public sealed class LowAttendanceWarningSweeper
         RequestNotificationHandler requestNotification,
         HostPushRequester push,
         CreateActionItemHandler createItem,
+        ITenantRepository tenants,
         StudioTime studioTime,
         IReleaseFlagGate flags,
         ILogger<LowAttendanceWarningSweeper> logger)
@@ -58,6 +63,7 @@ public sealed class LowAttendanceWarningSweeper
         _requestNotification = requestNotification;
         _push = push;
         _createItem = createItem;
+        _tenants = tenants;
         _studioTime = studioTime;
         _flags = flags;
         _logger = logger;
@@ -69,14 +75,20 @@ public sealed class LowAttendanceWarningSweeper
         if (!_flags.IsEnabled(ReleaseFlags.SchedulingMinBookingsCancel))
             return 0;
 
-        var candidates = await _slots.GetAllBookingOpenByDateRangeAsync(now, now + Threshold, cancellationToken).ConfigureAwait(false);
+        var candidates = await _slots.GetAllBookingOpenByDateRangeAsync(now, now + WidestThreshold, cancellationToken).ConfigureAwait(false);
 
         var warned = 0;
+        var hoursOf = new Dictionary<TenantId, int>();
         foreach (var slot in candidates.Where(slot => slot.MinBookingsCount is not null))
         {
             // One class's failure must not starve the ones behind it: it is tried again on the next sweep.
             try
             {
+                // A class with no space (a teacher's own) has the default; a space that never chose has it too.
+                var hours = slot.TenantId is { } space ? await HoursOfAsync(space, hoursOf, cancellationToken).ConfigureAwait(false) : Tenant.DefaultLowAttendanceWarningHours;
+                if (slot.ScheduledRange.StartUtc - now > TimeSpan.FromHours(hours))
+                    continue;
+
                 if (await WarnAsync(slot, now, cancellationToken).ConfigureAwait(false))
                     warned++;
             }
@@ -87,6 +99,16 @@ public sealed class LowAttendanceWarningSweeper
         }
 
         return warned;
+    }
+
+    private async Task<int> HoursOfAsync(TenantId space, Dictionary<TenantId, int> known, CancellationToken cancellationToken)
+    {
+        if (known.TryGetValue(space, out var hours))
+            return hours;
+
+        hours = (await _tenants.FindAsync(space, cancellationToken).ConfigureAwait(false))?.LowAttendanceWarningHours ?? Tenant.DefaultLowAttendanceWarningHours;
+        known[space] = hours;
+        return hours;
     }
 
     private async Task<bool> WarnAsync(ScheduleSlot slot, DateTimeOffset now, CancellationToken cancellationToken)
