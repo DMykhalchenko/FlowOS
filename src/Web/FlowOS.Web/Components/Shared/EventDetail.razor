@@ -3312,7 +3312,8 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             // was honoured: a booking on a class that already happened was created AND confirmed.
             // Booking.Create/WaitlistEntry.Join now refuse it, and this stops offering what they refuse —
             // that order matters, because the surface is not what makes it true.
-            else if (_model.StartUtc <= DateTimeOffset.UtcNow)
+            // #12812 — nor does a cancelled one (board EventStudentCancelled): the class is off, and the booking would be refused.
+            else if (_model.StartUtc <= DateTimeOffset.UtcNow || IsCancelledClass)
             {
                 // no booking key on a class that has started — the sheet says why (below), so the absence
                 // reads as a rule rather than as a bug.
@@ -3362,6 +3363,10 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             // The note takes the place of the key it explains, so «Назад» is no longer the dock's only key: the sheet closes by swipe or scrim (D52-E2), as with any other student sheet.
             if ((FollowerViewShown || StudentViewShown) && !AsPage && (keys.Count > 1 || gateNote is not null))
                 keys.RemoveAt(0);
+
+            // #12812 (boards EventStudentOngoing / Past / Cancelled, D52-E2) — the read-only sheet has no «Назад» even when nothing stands beside it.
+            if (ClosedViewShown && !AsPage)
+                keys.RemoveAll(k => k.Role == DockRoles.Exit);
         }
 
         _dockToken = Dock.Enter(new DockContext(
