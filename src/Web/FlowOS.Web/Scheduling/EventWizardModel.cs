@@ -255,6 +255,11 @@ public sealed class EventWizardModel
 
     public bool? ConfidentialForEdit => IsSelf ? Confidential : null;
 
+    // #7671 (boards EventWho, EventWhoAudience, DeskWizAudience) — «Для кого»: the audiences of this class. A request to a studio has no such row (the hosted class is built from the request, which holds none), so it sends nothing.
+    public IReadOnlyList<string> Audiences { get; set; } = [];
+
+    public IReadOnlyList<string>? AudiencesForSave => IsRequest ? null : Audiences;
+
     public Guid? HallId { get; set; }
     // The chosen hall's capacity travels with its id so the seat ceiling is a MODEL bound every path sees — the stepper,
     // a progress-jump and the save — not a UI-only clamp that holds solely while step 4 is on screen (code review #7317 S4a).
@@ -634,6 +639,7 @@ public sealed class EventWizardModel
             IncludeInPublicFeed = slot.IncludeInPublicFeed,
             OriginalIncludeInPublicFeed = slot.IncludeInPublicFeed,
             Confidential = slot.Confidential,
+            Audiences = slot.Audiences ?? [],
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
         model.ReadMinBookings(slot.MinBookingsCount, slot.MinBookingsHoursBefore);
@@ -715,6 +721,7 @@ public sealed class EventWizardModel
             DurationMinutes = (int)Math.Round((slot.EndUtc - slot.StartUtc).TotalMinutes),
             IncludeInPublicFeed = slot.IncludeInPublicFeed,
             Confidential = slot.Confidential,
+            Audiences = slot.Audiences ?? [],
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
         model.ReadMinBookings(slot.MinBookingsCount, slot.MinBookingsHoursBefore);

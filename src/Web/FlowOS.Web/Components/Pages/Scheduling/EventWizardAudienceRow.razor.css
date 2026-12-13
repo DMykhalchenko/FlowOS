@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #7671 — boards EventWho, EventWhoAudience, DeskWizAudience. Tokens only. */
+.wzau-row {
+    display: flex; flex-direction: column; gap: 2px; justify-content: center; width: 100%; min-height: 56px; padding: 0; border: 0; border-bottom: 1px solid var(--line-1);
+    background: none; font: inherit; text-align: left; color: var(--sumi); cursor: pointer;
+}
+.wzau-row:focus-visible, .wzau-chip:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.wzau-label { font-size: 12px; color: var(--sumi-2); }
+.wzau-value { font-size: 16px; }
+.wzau-value--none { color: var(--sumi-2); }
+.wzau-sheet { padding: 0 4px 96px; }
+.wzau-title { margin: 0; text-align: center; font: 600 22px/1.2 var(--display); color: var(--sumi); }
+.wzau-pop { position: fixed; inset: auto; margin: 0; box-sizing: border-box; padding: 16px 20px; border-radius: 16px; background: var(--paper-1); border: 1px solid var(--line-1); box-shadow: var(--shadow-lg); color: var(--sumi); }
+.wzau-sheet .wzau-chips { margin-top: 14px; }
+.wzau-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.wzau-chip {
+    display: inline-flex; align-items: center; height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--line-1); background: transparent;
+    font: inherit; font-size: 14.5px; font-weight: 500; color: var(--sumi); cursor: pointer;
+}
+.wzau-chip--on { background: var(--take-lo); border-color: color-mix(in srgb, var(--take) 60%, transparent); color: var(--take-ink); font-weight: 700; }
+.wzau-note { margin: 14px 0 0; font-size: 13px; line-height: 1.45; color: var(--sumi-2); }

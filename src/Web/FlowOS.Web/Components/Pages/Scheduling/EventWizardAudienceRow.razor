@@ -1,0 +1,200 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@implements IAsyncDisposable
+@inject ICatalogueReader Catalogue
+@inject IReleaseFlagGate ReleaseGate
+@inject ShellDockState Dock
+@inject ILogger<EventWizardAudienceRow> Logger
+@inject IStringLocalizer<SharedResource> Shared
+@inject IJSRuntime JS
+
+@* #7671 — step 4's «Для кого» (boards EventWho, EventWhoAudience, DeskWizAudience): a row that names the class's audiences, or «не вказано». The choice is a set of chips: a bottom sheet with «Готово» on a phone,
+   from 1024px a panel under the row (D52-D1: no window opens a window). A tap on a chip is the choice; neither has a confirm step. A sensitive audience is not offered on a class. Where the class is the leader's own
+   and an audience makes it confidential by default (D52-X78), the sheet says so before the save. *@
+<div class="wzau">
+    <button type="button" class="wzau-row" aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")" @ref="_button" @onclick="Toggle">
+        <span class="wzau-label">@Shared["Wizard.Who.Audience"]</span>
+        <span class="wzau-value@(Model.Audiences.Count == 0 ? " wzau-value--none" : string.Empty)">@Summary</span>
+    </button>
+</div>
+
+@if (_open && _wide is true)
+{
+    <div class="wzau-pop" @ref="_pop" popover="manual" role="dialog" tabindex="-1" aria-label="@Shared["Wizard.Who.Audience"]" @onkeydown="OnPopKeyDown" @onkeydown:stopPropagation="true">
+        @Chips
+    </div>
+}
+else if (_open && _wide is false)
+{
+    <FlowSheet Centered="true" OnClose="CloseAsync" Label="@Shared["Wizard.Who.Audience"].Value">
+        <div class="wzau-sheet">
+            <p class="wzau-title">@Shared["Wizard.Who.Audience"]</p>
+            @Chips
+            @* From 768 px the dock is not drawn: «Готово» is the foot of the panel. *@
+            <FlowPanelActions />
+        </div>
+    </FlowSheet>
+}
+
+@code {
+    [Parameter, EditorRequired] public EventWizardModel Model { get; set; } = default!;
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private readonly string _token = Guid.NewGuid().ToString("N");
+    private bool _open;
+    private bool? _wide;
+    private bool _placed;
+    private int _dockToken;
+    private ElementReference _button;
+    private ElementReference _pop;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<EventWizardAudienceRow>? _self;
+
+    private IEnumerable<CatalogueEntry> Offered =>
+        Catalogue.GetAll(CatalogueKind.Audience).Where(e => AudienceCatalogue.Neutral.Contains(e.Key));
+
+    private static string Name(CatalogueEntry entry) =>
+        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk" ? entry.NameUk : entry.NameEn;
+
+    private string Summary
+    {
+        get
+        {
+            var names = Offered.Where(e => Model.Audiences.Contains(e.Key)).Select(Name).ToList();
+            return names.Count == 0 ? Shared["Wizard.Who.AudienceNone"].Value : string.Join(", ", names);
+        }
+    }
+
+    private bool SaysConfidential =>
+        Model.IsSelf && ReleaseGate.IsEnabled(ReleaseFlags.SchedulingConfidentialClass) && Model.Audiences.Any(AudienceCatalogue.ConfidentialByDefault.Contains);
+
+    private RenderFragment Chips => __builder =>
+    {
+        <div class="wzau-chips">
+            @foreach (var entry in Offered)
+            {
+                var key = entry.Key;
+                var on = Model.Audiences.Contains(key);
+                <button type="button" role="checkbox" aria-checked="@(on ? "true" : "false")" class="wzau-chip@(on ? " wzau-chip--on" : string.Empty)" @onclick="@(() => FlipAsync(key))">@Name(entry)</button>
+            }
+        </div>
+        @if (SaysConfidential)
+        {
+            <p class="wzau-note">@Shared["Wizard.Who.AudienceConfidential"]</p>
+        }
+    };
+
+    private async Task FlipAsync(string key)
+    {
+        Model.Audiences = Model.Audiences.Contains(key)
+            ? [.. Model.Audiences.Where(k => k != key)]
+            : [.. Model.Audiences, key];
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task Toggle()
+    {
+        if (_open)
+        {
+            await CloseAsync();
+            return;
+        }
+
+        _wide = await IsWideAsync();
+        _open = true;
+        if (_wide is false)
+        {
+            // Over the wizard's own keys, which ShellDockState hands back when the sheet exits.
+            var keys = new List<DockKey> { new(Shared["Wizard.Who.AudienceDone"].Value, "check", EventCallback.Factory.Create(this, CloseAsync), DockKeyKind.Primary) };
+            _dockToken = Dock.EnterOver(new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_open || _wide is not true || _placed || _module is null)
+            return;
+
+        _placed = true;
+        _self = DotNetObjectReference.Create(this);
+        await _module.InvokeVoidAsync("place", _token, _pop, _button);
+        await _module.InvokeVoidAsync("watchOutside", _token, _pop, _self, _button);
+        await _pop.FocusAsync(preventScroll: true);
+    }
+
+    private async Task<bool> IsWideAsync()
+    {
+        _module ??= await OptionalJsModule.ImportAsync(JS, "option-popover", Logger);
+        return await OptionalJsModule.InvokeAsync<bool>(_module, Logger, "isWide");
+    }
+
+    [JSInvokable]
+    public Task CloseFromOutside() => InvokeAsync(async () =>
+    {
+        await CloseAsync();
+        StateHasChanged();
+    });
+
+    private async Task OnPopKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            await CloseAsync();
+            await _button.FocusAsync();
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        _open = false;
+        ExitDock();
+        await UnplaceAsync();
+    }
+
+    private void ExitDock()
+    {
+        if (_dockToken != 0)
+            Dock.Exit(_dockToken);
+        _dockToken = 0;
+    }
+
+    private async Task UnplaceAsync()
+    {
+        if (!_placed || _module is null)
+            return;
+
+        _placed = false;
+        try
+        {
+            await _module.InvokeVoidAsync("unwatchOutside", _token);
+            await _module.InvokeVoidAsync("unplace", _token);
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        ExitDock();
+        await UnplaceAsync();
+        _self?.Dispose();
+        if (_module is null)
+            return;
+
+        try
+        {
+            await _module.DisposeAsync();
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+        {
+        }
+    }
+}
