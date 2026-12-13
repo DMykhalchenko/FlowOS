@@ -1176,6 +1176,18 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task StepThree_TheSimilarHint_NeverOffersAConditionWithADetailThatStepThreeCannotShow()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+
+        await cut.InvokeAsync(() => cut.Find(".premises-cond-add").Click());
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-own-name]").Input("Shelter"));
+
+        Assert.Empty(cut.FindAll(".pocs-similar"));
+    }
+
+    [Fact]
     public async Task StepThree_TenOwnConditionsIsTheLimit_TheAddKeyGoesAway()
     {
         var cut = RenderHost();

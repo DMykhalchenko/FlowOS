@@ -161,7 +161,7 @@
             .OrderBy(e => e.Pinned)
             .Take(TopCount)
             .Where(e => e.Detail is CatalogueDetailKind.None or CatalogueDetailKind.Hours)];
-        _allEntries = Catalogue.GetAll(CatalogueKind.Amenity);
+        _allEntries = [.. Catalogue.GetAll(CatalogueKind.Amenity).Where(e => e.Detail is CatalogueDetailKind.None or CatalogueDetailKind.Hours && e.Key != ShelterKey)];
         _groups = [.. Catalogue.GetGroups(CatalogueKind.Amenity).Select(g => (g.Key, NameOf(g.NameUk, g.NameEn)))];
     }
 
