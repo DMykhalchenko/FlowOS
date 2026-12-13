@@ -40,5 +40,13 @@ public interface ITeacherMembershipRepository
 
     Task AddSaleAsync(TeacherMembershipSale sale, CancellationToken cancellationToken);
 
+    // #12603 — gifts of a teacher's plan. The code is global and is the whole credential (D52-X39a), so this read takes no owner.
+    Task AddGiftAsync(TeacherMembershipGift gift, CancellationToken cancellationToken);
+
+    Task<TeacherMembershipGift?> FindGiftByCodeAsync(GiftCode code, CancellationToken cancellationToken);
+
+    // Gifts the person sells, bought or activated: the account merge's read. Not for a screen.
+    Task<IReadOnlyList<TeacherMembershipGift>> GetGiftsInvolvingAsync(PlatformActorId actor, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

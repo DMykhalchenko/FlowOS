@@ -63,6 +63,7 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Memberships.Domain.Aggregates.TeacherMembership"] = "Memberships.TeacherMembership",
         // #12666 — a teacher's sale awaiting payment (no Order, owner 11.12), by its teacher and its student.
         ["FlowOS.Modules.Memberships.Domain.Aggregates.TeacherMembershipSale"] = "Memberships.TeacherMembership",
+        ["FlowOS.Modules.Memberships.Domain.Aggregates.TeacherMembershipGift"] = "Memberships.TeacherMembership",
         // #11551 (D52-X39) — a gift by its buyer and by whoever activated it, and the gift purchase that has not settled yet.
         ["FlowOS.Modules.Memberships.Domain.Aggregates.MembershipGift"] = "Memberships.MembershipGift",
         ["FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPurchase"] = "Memberships.MembershipGift",

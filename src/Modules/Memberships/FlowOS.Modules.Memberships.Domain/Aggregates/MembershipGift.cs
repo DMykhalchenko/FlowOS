@@ -170,7 +170,7 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
     public static DateOnly LastDay(DateOnly issuedDay, int validMonths) => issuedDay.AddMonths(validMonths);
 
     // D52-X39d: the offer says «дійсний до дати X, після неї договір припиняється», so the date X — the issue's day in the seller's calendar plus the months — is a day the gift still works, to its last second.
-    private static DateTimeOffset LastMoment(DateTimeOffset issuedAt, int validMonths, TimeZoneInfo sellerZone)
+    internal static DateTimeOffset LastMoment(DateTimeOffset issuedAt, int validMonths, TimeZoneInfo sellerZone)
     {
         var lastDay = LastDay(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(issuedAt, sellerZone).DateTime), validMonths);
         var nextMidnight = lastDay.AddDays(1).ToDateTime(TimeOnly.MinValue);

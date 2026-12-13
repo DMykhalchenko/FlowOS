@@ -97,4 +97,29 @@ public sealed class TeacherMembershipPersistenceTests
 
         Assert.Equal(ProbeAnswer.Zero, await new TeacherMembershipsEmptinessProbe(db).ProbeAsync(actor, default));
     }
+
+    [Fact]
+    public async Task Gift_RoundTripsByItsCode_AndTheProbeAndTheMergeReadSeeItsParties()
+    {
+        var name = Guid.NewGuid().ToString();
+        var teacher = PlatformActorId.New();
+        var buyer = PlatformActorId.New();
+        var code = GiftCode.New();
+        await using (var db = NewContext(name))
+        {
+            var repository = new TeacherMembershipRepository(db);
+            await repository.AddGiftAsync(
+                TeacherMembershipGift.Issue(teacher, MembershipPlanId.New(), "Пакет", Guid.NewGuid(), buyer, "Марія", null, 6, code, Now, TimeZoneInfo.Utc), default);
+            await repository.SaveChangesAsync(default);
+        }
+
+        await using var read = NewContext(name);
+        var found = await new TeacherMembershipRepository(read).FindGiftByCodeAsync(code, default);
+        Assert.Equal((teacher, buyer, GiftState.Issued), (found!.ActorId, found.Buyer, found.State));
+        Assert.Single(await new TeacherMembershipRepository(read).GetGiftsInvolvingAsync(buyer, default));
+        var probe = new TeacherMembershipsEmptinessProbe(read);
+        Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(buyer, default));
+        Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(teacher, default));
+        Assert.Equal(ProbeAnswer.Zero, await probe.ProbeAsync(PlatformActorId.New(), default));
+    }
 }

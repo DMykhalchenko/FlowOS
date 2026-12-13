@@ -91,5 +91,21 @@ public sealed class TeacherMembershipRepository : ITeacherMembershipRepository
         return Task.CompletedTask;
     }
 
+    public Task AddGiftAsync(TeacherMembershipGift gift, CancellationToken cancellationToken)
+    {
+        _db.TeacherMembershipGifts.Add(gift);
+        return Task.CompletedTask;
+    }
+
+    public Task<TeacherMembershipGift?> FindGiftByCodeAsync(GiftCode code, CancellationToken cancellationToken) =>
+        _db.TeacherMembershipGifts.FirstOrDefaultAsync(g => g.Code == code, cancellationToken);
+
+    public async Task<IReadOnlyList<TeacherMembershipGift>> GetGiftsInvolvingAsync(PlatformActorId actor, CancellationToken cancellationToken) =>
+        await _db.TeacherMembershipGifts
+            .Where(g => g.ActorId == actor || g.Buyer == actor || g.ActivatedBy == actor)
+            .OrderBy(g => g.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
 }

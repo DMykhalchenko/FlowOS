@@ -26,6 +26,9 @@ public sealed class TeacherMembershipsEmptinessProbe : IEmptinessProbe
                 .ConfigureAwait(false)
             || await _db.TeacherMembershipSales   // #12666 — a sale awaiting payment is the person's data too
                 .AnyAsync(x => x.ActorId == actorId || x.StudentId == actorId, cancellationToken)
+                .ConfigureAwait(false)
+            || await _db.TeacherMembershipGifts   // #12603 — a gift of the person's plan, or one they bought or activated
+                .AnyAsync(g => g.ActorId == actorId || g.Buyer == actorId || g.ActivatedBy == actorId, cancellationToken)
                 .ConfigureAwait(false);
 
         return held ? ProbeAnswer.NonZero : ProbeAnswer.Zero;
