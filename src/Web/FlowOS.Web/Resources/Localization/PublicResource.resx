@@ -10795,4 +10795,10 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="TeacherSale.Cancel" xml:space="preserve">
     <value>Cancel the sale</value>
   </data>
+  <data name="Detail.MoveMessageLabel" xml:space="preserve">
+    <value>Message: {0}</value>
+  </data>
+  <data name="Detail.MoveMessageOptional" xml:space="preserve">
+    <value>· optional</value>
+  </data>
 </root>

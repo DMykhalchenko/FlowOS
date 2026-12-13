@@ -397,6 +397,8 @@
 /* #2847 — reschedule candidate rows. Same "the chosen row reads chosen, the dock confirms" law as the
    pay-timing options above; a two-line row (class · when) so the picker names a real slot, not a GUID. */
 .ev-resched-list { display: flex; flex-direction: column; max-height: 320px; overflow-y: auto; overflow-x: hidden; }
+.ev-move-label { display: block; margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--sumi-2); }
+.ev-move-label span { font-weight: 400; color: var(--sumi-3); }
 .ev-resched-opt {
     width: 100%; appearance: none; background: none; border: 0; cursor: pointer;
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px;

@@ -134,6 +134,7 @@ public sealed class BookingDbContext : DbContext
             // genuinely had none. Personal data — carried by BookingStudentNoteSet into the export, cleared by
             // the erasure handlers, and read by no query the space or another student reaches.
             b.Property(x => x.StudentNote).HasColumnName("student_note").HasMaxLength(BookingAggregate.MaxStudentNoteLength);
+            b.Property(x => x.TransferMessage).HasColumnName("transfer_message").HasMaxLength(BookingAggregate.MaxTransferMessageLength);
             // #9046 layer 3 — SHA-256 hex of the personal link token; unique so a lookup by token finds one booking.
             b.Property(x => x.PersonalLinkHash).HasColumnName("personal_link_hash").HasMaxLength(BookingAggregate.PersonalLinkHashLength);
             b.HasIndex(x => x.PersonalLinkHash)

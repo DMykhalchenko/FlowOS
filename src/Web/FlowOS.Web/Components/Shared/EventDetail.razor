@@ -1201,6 +1201,12 @@
                                 </button>
                             }
                         </div>
+                        @if (ProposingMove)
+                        {
+                            <label class="ev-move-label" for="ev-move-message">@Localizer["Detail.MoveMessageLabel", MoveName] <span>@Localizer["Detail.MoveMessageOptional"]</span></label>
+                            <input class="ev-reason" id="ev-move-message" type="text" maxlength="@FlowOS.Modules.Booking.Domain.Entities.Booking.MaxTransferMessageLength"
+                                   data-testid="move-message" @bind="_moveMessage" @bind:event="oninput" />
+                        }
                     }
                 }
             </div>
@@ -2343,6 +2349,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     // row has no BookingId.
     private readonly HashSet<Guid> _selectedForTransfer = [];
     private Guid? _selectedTransferSlotId;
+    private string? _moveMessage;
     // Null = still picking a target; non-null = the per-participant outcome of a confirmed transfer,
     // keyed by BookingId, shown in place of the picker (never both at once — the picker's job is done
     // once a transfer has actually run).
@@ -4258,6 +4265,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _selectedForTransfer.Clear();
         _selectedForTransfer.Add(bookingId);
         _selectedTransferSlotId = null;
+        _moveMessage = null;
         _transferResults = null;
         _rescheduleCandidates = [];
         _rescheduleLoading = true;
@@ -4348,7 +4356,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _busy = true;
         RefreshDock();
         StateHasChanged();
-        var outcome = await Reschedule.ProposeTransferAsync(host, answer, row.BookingId, newSlot, CancellationToken.None);
+        var outcome = await Reschedule.ProposeTransferAsync(host, answer, row.BookingId, newSlot, CancellationToken.None, _moveMessage);
         _busy = false;
         _notice = outcome switch
         {

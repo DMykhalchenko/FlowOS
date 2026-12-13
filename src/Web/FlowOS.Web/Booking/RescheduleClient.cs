@@ -105,7 +105,7 @@ public interface IRescheduleClient
     // D52-X69 (#12188; board EventMoveStudent) — «Запропонувати»: the space offers a booked person with an account a seat in another class and holds it until they answer.
     // Rescheduled = proposed; NewSlotFull, AlreadyBooked (already on the new class or already proposed), ProposalExpired (less than two hours to the original class) and NotFound say why not.
     // The money and the original booking are not touched here: they follow the person's «Погодитись».
-    Task<RescheduleOutcome> ProposeTransferAsync(PlatformActorId hostActor, PlatformActorId answerActor, Guid originalBookingId, Guid newSlotId, CancellationToken cancellationToken) =>
+    Task<RescheduleOutcome> ProposeTransferAsync(PlatformActorId hostActor, PlatformActorId answerActor, Guid originalBookingId, Guid newSlotId, CancellationToken cancellationToken, string? message = null) =>
         throw new NotSupportedException();
 }
 
@@ -261,7 +261,7 @@ public sealed class RescheduleClient : IRescheduleClient
         return await CancelOriginalAsync(original.SlotId.Value, original.Id.Value, HostTransferReasonCode, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<RescheduleOutcome> ProposeTransferAsync(PlatformActorId hostActor, PlatformActorId answerActor, Guid originalBookingId, Guid newSlotId, CancellationToken cancellationToken)
+    public async Task<RescheduleOutcome> ProposeTransferAsync(PlatformActorId hostActor, PlatformActorId answerActor, Guid originalBookingId, Guid newSlotId, CancellationToken cancellationToken, string? message = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -281,7 +281,8 @@ public sealed class RescheduleClient : IRescheduleClient
                     AnswerIsNewSlotInstructor: to.InstructorActorId == answerActor.Value,
                     NewSlotStatusIsBookingOpen: to.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen),
                     NewSlotStartUtc: to.StartUtc,
-                    NewSlotFormat: FlowOS.Web.Booking.AttendanceModeDefaults.Parse(to.Format)),
+                    NewSlotFormat: FlowOS.Web.Booking.AttendanceModeDefaults.Parse(to.Format),
+                    Message: message),
                 cancellationToken).ConfigureAwait(false);
             return RescheduleOutcome.Rescheduled;
         }

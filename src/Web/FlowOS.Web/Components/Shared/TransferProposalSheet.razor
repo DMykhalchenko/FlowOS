@@ -14,8 +14,8 @@
 @inject ILogger<TransferProposalSheet> Logger
 
 @* «Перенести заняття?» (board EventMoveReceive, D52-X69, #12188): the person's answer to a space's proposal to move their booking — who proposes, the class it was and the class it would be, what
-   happens to the money, and the text dock «Залишити як є · Погодитись». The seat in the new class is held until the answer; an answer that is no longer possible (answered, withdrawn, lapsed)
-   says so and offers nothing. The host's optional message of the board is not part of the proposal yet: nothing stores it. *@
+   happens to the money, the host's message when there is one, and the text dock «Залишити як є · Погодитись». The seat in the new class is held until the answer; an answer that is no longer possible (answered, withdrawn, lapsed)
+   says so and offers nothing. *@
 <FlowSheet Label="@Shared["TransferProposal.Title"].Value" OnClose="CloseAsync">
     <div class="tps">
         @if (_loading)
@@ -47,6 +47,10 @@
                     </dd>
                 </div>
             </dl>
+            @if (!string.IsNullOrWhiteSpace(view.Message))
+            {
+                <p class="tps-message" data-testid="transfer-proposal-message">«@view.Message» — @HostName(view).Split(' ')[0]</p>
+            }
             <p class="tps-hold" data-testid="transfer-proposal-money">@MoneyText(view)</p>
             <p class="tps-hold" data-testid="transfer-proposal-hold">@string.Format(Shared["TransferProposal.Hold"].Value, DeadlineText(view))</p>
             @if (_failed)

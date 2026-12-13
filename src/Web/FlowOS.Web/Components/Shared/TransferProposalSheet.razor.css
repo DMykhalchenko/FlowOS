@@ -11,4 +11,5 @@
 .tps-row dd { flex: 1 1 0; min-width: 0; margin: 0; }
 .tps-when { display: block; font-size: 15.5px; font-weight: 700; color: var(--sumi); }
 .tps-sub { display: block; font-size: 12.5px; color: var(--sumi-3); }
+.tps-message { margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: var(--sumi); white-space: pre-line; overflow-wrap: anywhere; }
 .tps-hold { margin: 12px 0 0; font-size: 13px; line-height: 1.45; color: var(--sumi-2); }

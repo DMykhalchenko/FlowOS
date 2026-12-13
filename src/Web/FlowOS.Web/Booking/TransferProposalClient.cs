@@ -23,7 +23,7 @@ public enum TransferPriceChange
 
 public sealed record TransferProposalView(
     Guid ProposalId, string HostName, TransferProposalClassView From, TransferProposalClassView To, int SeatsTaken, int Capacity,
-    TransferPriceChange PriceChange, long DifferenceKopecks, DateTimeOffset ExpiresAtUtc);
+    TransferPriceChange PriceChange, long DifferenceKopecks, DateTimeOffset ExpiresAtUtc, string? Message = null);
 
 public interface ITransferProposalClient
 {
@@ -77,6 +77,6 @@ public sealed class TransferProposalClient : ITransferProposalClient
             new TransferProposalClassView(toSlot.Title, toSlot.ScheduledRange.StartUtc, PlaceOf(toSlot.HallId)),
             held.TryGetValue(proposal.SlotId, out var taken) ? taken : 0, toSlot.Capacity ?? 0,
             difference == 0 ? TransferPriceChange.Same : difference > 0 ? TransferPriceChange.Dearer : TransferPriceChange.Cheaper,
-            Math.Abs(difference), expires);
+            Math.Abs(difference), expires, proposal.TransferMessage);
     }
 }
