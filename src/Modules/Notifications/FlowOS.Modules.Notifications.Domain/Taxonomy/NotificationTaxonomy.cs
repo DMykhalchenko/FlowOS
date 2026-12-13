@@ -51,6 +51,8 @@ public static class NotificationTaxonomy
         ["booking.host_seat_released"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         // D52-B1 (#10300) — the teacher and the space are told a class was cancelled by the «мало записів» rule, with the numbers. Operational/Normal like the host pair above.
         ["class.cancelled_min_bookings"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // #7677 (D50-S4) — six hours before a class that is below its own minimum, the leader and the owner of the space are told: a quiet in-app row (push and «Потребує дії» are the next layer).
+        ["class.low_attendance"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #6553 — the participant's own half of BookingCancelled: someone ELSE removed a booking that was
         // theirs. Transactional like booking.confirmed above rather than Operational like the host pair:

@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Attendance;
+using FlowOS.Web.Localization;
+using FlowOS.Web.Notifications;
+
+namespace FlowOS.Web.Scheduling;
+
+// #7677 (D50-S4, DEC-356 item 4; owner D52-X85) — «Мало записаних»: six hours before a class whose own minimum («Скасувати, якщо мало записів», D52-B1) is not met, the leader and
+// the owner of the space are told «записано N з M · провести / перенести / скасувати». Opened by the clock, as MinBookingsCancelSweeper is: the moment is a time and nothing announces
+// a time. There is no setting: «мало» is the class's own minimum and the six hours are fixed (owner); a class with no minimum is never warned. «Once per class» is the notification's
+// correlation key (the class), so a second sweep, or a count that moves, asks again and is refused as a duplicate by the database — no column on the slot. Dark behind the same flag as the
+// rule it reads (Release.Scheduling.MinBookingsCancel): no class has a minimum until the screens that set it exist.
+public sealed class LowAttendanceWarningSweeper
+{
+    public const string TemplateKey = "class.low_attendance";
+
+    // Fixed by the owner on the first step; a setting only if the owner asks for one.
+    internal static readonly TimeSpan Threshold = TimeSpan.FromHours(6);
+
+    private readonly IScheduleSlotRepository _slots;
+    private readonly ISlotBookedCountReader _booked;
+    private readonly BookingHostRecipientResolver _recipients;
+    private readonly ITenantHostResolver _hosts;
+    private readonly RequestNotificationHandler _requestNotification;
+    private readonly StudioTime _studioTime;
+    private readonly IReleaseFlagGate _flags;
+    private readonly ILogger<LowAttendanceWarningSweeper> _logger;
+
+    public LowAttendanceWarningSweeper(
+        IScheduleSlotRepository slots,
+        ISlotBookedCountReader booked,
+        BookingHostRecipientResolver recipients,
+        ITenantHostResolver hosts,
+        RequestNotificationHandler requestNotification,
+        StudioTime studioTime,
+        IReleaseFlagGate flags,
+        ILogger<LowAttendanceWarningSweeper> logger)
+    {
+        _slots = slots;
+        _booked = booked;
+        _recipients = recipients;
+        _hosts = hosts;
+        _requestNotification = requestNotification;
+        _studioTime = studioTime;
+        _flags = flags;
+        _logger = logger;
+    }
+
+    // Returns how many classes were warned for the first time. `now` is passed in so the moment is testable.
+    public async Task<int> SweepAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (!_flags.IsEnabled(ReleaseFlags.SchedulingMinBookingsCancel))
+            return 0;
+
+        var candidates = await _slots.GetAllBookingOpenByDateRangeAsync(now, now + Threshold, cancellationToken).ConfigureAwait(false);
+
+        var warned = 0;
+        foreach (var slot in candidates.Where(slot => slot.MinBookingsCount is not null))
+        {
+            // One class's failure must not starve the ones behind it: it is tried again on the next sweep.
+            try
+            {
+                if (await WarnAsync(slot, cancellationToken).ConfigureAwait(false))
+                    warned++;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "LowAttendance: class {SlotId} skipped this sweep.", slot.Id.Value);
+            }
+        }
+
+        return warned;
+    }
+
+    private async Task<bool> WarnAsync(ScheduleSlot slot, CancellationToken cancellationToken)
+    {
+        var booked = await _booked.CountAsync(slot.Id, cancellationToken).ConfigureAwait(false);
+        if (booked >= slot.MinBookingsCount)
+            return false;
+
+        var actors = new List<PlatformActorId>();
+        if (slot.TenantId is { } studio)
+        {
+            if (await _recipients.ResolveAsync(studio, slot.Id, cancellationToken).ConfigureAwait(false) is { } resolved)
+                actors.Add(resolved.ActorId);
+            if (await _hosts.ResolveHostActorAsync(studio, cancellationToken).ConfigureAwait(false) is { } host)
+                actors.Add(host);
+        }
+
+        if (slot.Owner.Kind == SlotOwnerKind.Practitioner)
+            actors.Add(new PlatformActorId(slot.Owner.Id));
+
+        var parameters = new Dictionary<string, string>
+        {
+            [NotificationParameterKeys.TargetRoute] = NotificationTarget.ForEvent(slot.Id.Value),
+            ["ClassName"] = slot.Title,
+            ["When"] = _studioTime.ToDisplay(slot.ScheduledRange.StartUtc).ToString("HH:mm", NotificationCulture.Of()),
+            ["Booked"] = booked.ToString(CultureInfo.InvariantCulture),
+            ["Capacity"] = (slot.Capacity ?? 0).ToString(CultureInfo.InvariantCulture),
+        };
+
+        var first = false;
+        foreach (var actor in actors.Distinct())
+        {
+            try
+            {
+                await _requestNotification.HandleAsync(
+                    new RequestNotificationCommand(
+                        slot.TenantId, NotificationChannel.InApp, TemplateKey, RecipientRef.ForActor(actor.Value).ToString(), slot.Id.Value.ToString(), parameters),
+                    cancellationToken).ConfigureAwait(false);
+                first = true;
+            }
+            catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
+            {
+                // Already warned on an earlier sweep: the person has the row.
+            }
+            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+            {
+                _logger.LogWarning("Domain refused the {TemplateKey} notice for class {SlotId}: {Code}. Not retried.", TemplateKey, slot.Id.Value, ex.Message);
+            }
+        }
+
+        return first;
+    }
+}

@@ -48,6 +48,8 @@ public sealed class EmailLetterComposerTests
                // D52-X69 item 5 (#12188) — the space's two quiet rows about a proposal to move a person are in-app only, like the invitation's.
                or BookingTransferDeclinedNotificationHandler.Key
                or BookingTransferExpiredNotificationHandler.Key
+               // #7677 (D50-S4) — the low-attendance warning is in-app only on this layer.
+               or FlowOS.Web.Scheduling.LowAttendanceWarningSweeper.TemplateKey
                // #9400 — the message push is Web Push only (D22-M1: a message is not one of the mandatory letters). Its Email.* resx is the push's own title and line,
                // read through the shared template resolver, never an email.
                or ConversationMessagePushHandler.Key
