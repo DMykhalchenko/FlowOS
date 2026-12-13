@@ -121,6 +121,24 @@ public sealed class StudentCommitmentFeedSourceTests
         Assert.Equal(booked.BookingId, Assert.Single(items).BookingId);
     }
 
+    // #12800 — a booking the payments read says is paid at the place carries that on its row; one the read does not name does not.
+    [Fact]
+    public async Task Commitment_CarriesThatItIsPaidAtThePlaceOnly()
+    {
+        var onSite = Booking("Paid at the place", Now.AddDays(1), "Confirmed");
+        var online = Booking("Paid on screen", Now.AddDays(2), "Confirmed");
+        var client = Substitute.For<IBookingPaymentMarkClient>();
+        client
+            .ReadManyAsync(Arg.Any<IReadOnlyList<(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId TenantId, Guid BookingId, bool IsFromMembership)>>(), Arg.Any<CancellationToken>())
+            .Returns(new BookingPaymentRead(new Dictionary<Guid, BookingPaymentMark>(), new Dictionary<Guid, BookingPaymentDue>(), new HashSet<Guid> { onSite.BookingId }));
+        var source = new StudentCommitmentFeedSource(new FakeBookingClient { Upcoming = [onSite, online] }, new FakeAttendanceProjectionClient(), Avatars(), client);
+
+        var items = await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7));
+
+        Assert.True(items.Single(i => i.BookingId == onSite.BookingId).PayOnSiteOnly);
+        Assert.False(items.Single(i => i.BookingId == online.BookingId).PayOnSiteOnly);
+    }
+
     [Fact]
     public async Task DuplicateBooking_AcrossUpcomingAndHistory_IsDeduped()
     {
