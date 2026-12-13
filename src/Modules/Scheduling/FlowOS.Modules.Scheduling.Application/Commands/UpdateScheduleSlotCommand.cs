@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -82,6 +84,8 @@ public sealed class UpdateScheduleSlotHandler
     private readonly ISlotBookedCountReader? _bookedCounts;
     private readonly ILeasedHostGrantRepository? _leases;
     private readonly INewPrepayClassGate? _prepayGate;
+    private readonly ITeacherOwnDisciplinesReader? _ownDisciplines;
+    private readonly IReleaseFlagGate? _flags;
 
     public UpdateScheduleSlotHandler(
         IScheduleSlotRepository repository,
@@ -94,8 +98,12 @@ public sealed class UpdateScheduleSlotHandler
         ISlotBookedCountReader? bookedCounts = null,
         IConfidentialClassDefaults? confidentialDefaults = null,
         ILeasedHostGrantRepository? leases = null,
-        INewPrepayClassGate? prepayGate = null)
+        INewPrepayClassGate? prepayGate = null,
+        ITeacherOwnDisciplinesReader? ownDisciplines = null,
+        IReleaseFlagGate? flags = null)
     {
+        _ownDisciplines = ownDisciplines;
+        _flags = flags;
         _prepayGate = prepayGate;
         _leases = leases;
         _confidentialDefaults = confidentialDefaults;
@@ -208,6 +216,13 @@ public sealed class UpdateScheduleSlotHandler
             await NewPrepayClassCheck
                 .EnsureAllowedAsync(_prepayGate, slot.Owner.Kind == SlotOwnerKind.Practitioner ? new PlatformActorId(slot.Owner.Id) : null, prepayEdit.Terms, cancellationToken)
                 .ConfigureAwait(false);
+
+        // D49-D8 (#7669) — only a CHANGED discipline or a CHANGED leader is asked of the leader's list, so the time of an old class can still be corrected. The list asked is the one of the leader the class
+        // will HAVE after this save (a named instructor replaces the current one, null leaves it), and the class's discipline is part 0's, whose leader is the class's.
+        var leaderAfter = command.InstructorId ?? slot.InstructorId;
+        if (!string.Equals(command.Discipline.Trim(), slot.Discipline, StringComparison.Ordinal) || leaderAfter != slot.InstructorId)
+            await TeacherOwnDisciplineGuard.EnsureAsync(
+                _flags, _ownDisciplines, _instructors, slot.Owner, slot.TenantId, [(command.Discipline, leaderAfter)], cancellationToken).ConfigureAwait(false);
 
         // #3067 — the aggregate refuses a MOVE of a class that has begun; an unchanged range passes through
         // untouched, so the details below can still be corrected on a past class.

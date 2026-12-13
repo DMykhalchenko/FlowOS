@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Application.Errors;
@@ -105,6 +107,8 @@ public sealed class CreateScheduleSlotHandler
     private readonly IScheduleTimeZone? _zone;
     private readonly IHallRentalClosure? _closure;
     private readonly IStudioInstructorRepository? _roster;
+    private readonly ITeacherOwnDisciplinesReader? _ownDisciplines;
+    private readonly IReleaseFlagGate? _flags;
 
     // `pro` is optional only so the ~35 existing construction sites keep compiling; DI always supplies it.
     // An online create with no query FAILS CLOSED (platform.pro_required) rather than skipping the gate.
@@ -119,8 +123,12 @@ public sealed class CreateScheduleSlotHandler
         IHallRentalClosure? closure = null,
         IStudioInstructorRepository? roster = null,
         IConfidentialClassDefaults? confidentialDefaults = null,
-        INewPrepayClassGate? prepayGate = null)
+        INewPrepayClassGate? prepayGate = null,
+        ITeacherOwnDisciplinesReader? ownDisciplines = null,
+        IReleaseFlagGate? flags = null)
     {
+        _ownDisciplines = ownDisciplines;
+        _flags = flags;
         _prepayGate = prepayGate;
         _confidentialDefaults = confidentialDefaults;
         _roster = roster;
@@ -243,6 +251,12 @@ public sealed class CreateScheduleSlotHandler
             // already named the owner via the organiser or CreatedByActorId (checked above).
             owner ??= SlotOwner.Practitioner(command.CreatedByActorId!.Value);
         }
+
+        // D49-D8 (#7669) — the discipline of each part, or of the class with none, is one of its leader's own; asked of the class's OWNER now that it is known.
+        await TeacherOwnDisciplineGuard.EnsureAsync(
+            _flags, _ownDisciplines, _roster, owner ?? SlotOwner.Studio(command.TenantId!.Value), command.TenantId,
+            parts is { Count: > 0 } ? parts.Select(p => ((string?)p.Discipline, p.LeaderId)) : [(command.Discipline, command.InstructorId)],
+            cancellationToken).ConfigureAwait(false);
 
         // DEC-229 item 3 (owner 2026-10-28) — a leader is committed for the window of THEIR part, not for the whole class: someone who leads only the
         // last half hour is free before it. The hall was checked for the whole class above, so the window check names the person alone.

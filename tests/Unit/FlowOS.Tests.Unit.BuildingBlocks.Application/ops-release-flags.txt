@@ -21,6 +21,7 @@ Release.Account.ReviewAccount
 Release.Account.SpaceContactSharing
 Release.Account.ContactOfferOnce
 Release.Scheduling.ConfidentialClass
+Release.Scheduling.OwnDisciplineCheck
 Release.Integrations.GoogleBusinessProfile
 Release.Integrations.GoogleMeetLink
 Release.Integrations.PowerSchedule

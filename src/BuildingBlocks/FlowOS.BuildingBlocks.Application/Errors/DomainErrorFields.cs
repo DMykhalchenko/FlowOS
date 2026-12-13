@@ -228,6 +228,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Schedule.DisciplineRequired] = Names.Disciplines,
         [DomainErrorCodes.Schedule.AudienceUnknown] = Names.General,
         [DomainErrorCodes.Schedule.AudienceNotYetAvailable] = Names.General,
+        [DomainErrorCodes.Schedule.DisciplineNotOwn] = Names.Disciplines,
         [DomainErrorCodes.Schedule.RecurrenceFrequencyInvalid] = Names.Recurrence,
         [DomainErrorCodes.Schedule.RecurrenceEndRequired] = Names.Recurrence,
         [DomainErrorCodes.Schedule.RecurrenceCountInvalid] = Names.Recurrence,

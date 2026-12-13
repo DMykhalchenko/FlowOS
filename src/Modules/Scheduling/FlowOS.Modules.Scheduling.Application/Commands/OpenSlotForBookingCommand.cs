@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Online;
@@ -25,6 +27,9 @@ public sealed class OpenSlotForBookingHandler
     private readonly IHallRentalClosure? _closure;
     private readonly IConfidentialClassDefaults? _confidentialDefaults;
     private readonly ILeasedHostGrantRepository? _leases;
+    private readonly ITeacherOwnDisciplinesReader? _ownDisciplines;
+    private readonly IStudioInstructorRepository? _roster;
+    private readonly IReleaseFlagGate? _flags;
 
     // `halls`, `taxonomy`, `quota` and `zone` are optional so a caller that only ever opens slots created whole (the seed
     // scenarios, which never pass through a draft) needs nothing more; the container supplies them. For a slot
@@ -38,8 +43,14 @@ public sealed class OpenSlotForBookingHandler
         IScheduleTimeZone? zone = null,
         IHallRentalClosure? closure = null,
         IConfidentialClassDefaults? confidentialDefaults = null,
-        ILeasedHostGrantRepository? leases = null)
+        ILeasedHostGrantRepository? leases = null,
+        ITeacherOwnDisciplinesReader? ownDisciplines = null,
+        IStudioInstructorRepository? roster = null,
+        IReleaseFlagGate? flags = null)
     {
+        _ownDisciplines = ownDisciplines;
+        _roster = roster;
+        _flags = flags;
         _leases = leases;
         _confidentialDefaults = confidentialDefaults;
         _closure = closure;
@@ -157,6 +168,10 @@ public sealed class OpenSlotForBookingHandler
             if (!taxonomy.TryGetElement(slot.Discipline, out _))
                 throw new InvalidOperationException("schedule.discipline_unknown");
         }
+
+        // D49-D8 (#7669) — a draft is a NEW discipline: each part's, or the class's with none, is one of its leader's own.
+        await TeacherOwnDisciplineGuard.EnsureAsync(
+            _flags, _ownDisciplines, _roster, slot.Owner, slot.TenantId, slot.EffectiveParts.Select(p => ((string?)p.Discipline, p.LeaderId)), cancellationToken).ConfigureAwait(false);
 
         // Create resolves the studio's own space for an in-person class named without one (#2534) and compares against
         // THAT hall; a draft opened without a hall is given the same space first, so the capacity and overlap checks

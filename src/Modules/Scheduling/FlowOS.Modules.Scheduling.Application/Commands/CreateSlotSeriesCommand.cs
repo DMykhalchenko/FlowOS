@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Application.Errors;
@@ -84,6 +86,9 @@ public sealed class CreateSlotSeriesHandler
     private readonly ILeasedHostGrantRepository _grants;
     private readonly IPlanQuotaQuery? _quota;
     private readonly INewPrepayClassGate? _prepayGate;
+    private readonly ITeacherOwnDisciplinesReader? _ownDisciplines;
+    private readonly IStudioInstructorRepository? _roster;
+    private readonly IReleaseFlagGate? _flags;
     private readonly IScheduleTimeZone? _zone;
     private readonly IHallRentalClosure? _closure;
 
@@ -98,8 +103,14 @@ public sealed class CreateSlotSeriesHandler
         IScheduleTimeZone? zone = null,
         IHallRentalClosure? closure = null,
         IConfidentialClassDefaults? confidentialDefaults = null,
-        INewPrepayClassGate? prepayGate = null)
+        INewPrepayClassGate? prepayGate = null,
+        ITeacherOwnDisciplinesReader? ownDisciplines = null,
+        IStudioInstructorRepository? roster = null,
+        IReleaseFlagGate? flags = null)
     {
+        _ownDisciplines = ownDisciplines;
+        _roster = roster;
+        _flags = flags;
         _prepayGate = prepayGate;
         _confidentialDefaults = confidentialDefaults;
         _closure = closure;
@@ -200,6 +211,10 @@ public sealed class CreateSlotSeriesHandler
             // grant to look up. The caller already named the owner via CreatedByActorId (checked above).
             owner = SlotOwner.Practitioner(command.CreatedByActorId!.Value);
         }
+
+        // D49-D8 (#7669) — once for the whole series, before the loop writes anything: the discipline is one of the leader's own.
+        await TeacherOwnDisciplineGuard.EnsureAsync(
+            _flags, _ownDisciplines, _roster, owner ?? SlotOwner.Studio(command.TenantId!.Value), command.TenantId, [(command.Discipline, command.InstructorId)], cancellationToken).ConfigureAwait(false);
 
         var groupId = Guid.NewGuid();
         var duration = command.EndUtc - command.StartUtc;
