@@ -3077,6 +3077,10 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
                     keys.Add(CancelBookingDockKey()!);
                 }
 
+                // #12762 (board EventStudentSolo, D52-X76) — a person with no seat on an open class with no studio has «Записатися» too.
+                if (_model.TenantId is null && !OwnsAsPerson && SeatOpenToViewer)
+                    keys.Add(new DockKey(Localizer["Detail.Book"].Value, "check", EventCallback.Factory.Create(this, OpenVenuelessBooking), DockKeyKind.Primary, Enabled: !_busy));
+
                 // The board draws this dock without «Назад»: the sheet closes by swipe or a tap on the scrim (21f §2).
                 if ((OwnsAsPerson || holdsVenuelessBooking) && keys.Count > 1)
                     keys.RemoveAt(0);
@@ -3418,9 +3422,14 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
     // The conditions under which RefreshDock ends in the «Записатися» key (the final else of its chain) — which,
     // like that chain, does not itself ask who is signed in: a viewer with no actor who taps it is told to sign in.
-    private bool CanBookNow =>
-        _model is { TenantId: not null } m && _myBookingId is null && !_ownsThisClass
+    private bool CanBookNow => _model is { TenantId: not null } && SeatOpenToViewer;
+
+    private bool SeatOpenToViewer =>
+        _model is { } m && _myBookingId is null && !_ownsThisClass
         && m.StartUtc > DateTimeOffset.UtcNow && m.IsBookingOpen && !m.IsFull;
+
+    // A class with no studio is booked on its own public page, which is the one door for it (board EventStudentSolo).
+    private void OpenVenuelessBooking() => Nav.NavigateTo($"/events/{SlotId}/book");
 
     // What the student has picked — or, until they pick, a MEANINGFUL default rather than «the first in the list»:
     // «зараз» whenever it is on offer (`OnlineRequired` — its only option; `Choice` — the resolver returns it
