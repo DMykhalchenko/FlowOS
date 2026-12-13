@@ -391,8 +391,8 @@
 
     // ── What is taken in the hall on the chosen day or days (D47-P3, #10828 layer 3d-3) ──
 
-    // Asked on step 2 only, and only for what the time is for: a class in a hall of this studio. A class that is being edited is left out of its own hall's busy stretches. A day the hall has
-    // already answered for is not asked again, and more days than the read takes are not asked at all (the save still refuses a busy hall). The marks are advice: a failed read draws none.
+    // Asked on step 2 only, and only for what the time is for: a class in a hall of this studio. A class that is being edited is left out of its own hall's busy stretches. The hall is read a month at a time,
+    // and a month already answered for is not asked again; more chosen days than GetHallOccupancyHandler.MaxDays are not asked at all (the save still refuses a busy hall). The marks are advice: a failed read draws none.
     private async Task RefreshBusyAsync()
     {
         var days = _model.Days;
@@ -404,8 +404,11 @@
 
         try
         {
-            foreach (var day in days.Where(d => !_busyByDay.ContainsKey((hall, d))))
-                _busyByDay[(hall, day)] = await HallBusy.ForDayAsync(tenant, hall, day, EditedSlotId, CancellationToken.None);
+            foreach (var month in days.Where(d => !_busyByDay.ContainsKey((hall, d))).Select(d => new DateOnly(d.Year, d.Month, 1)).Distinct().ToList())
+            {
+                foreach (var (day, spans) in await HallBusy.ForMonthAsync(tenant, hall, month, EditedSlotId, CancellationToken.None))
+                    _busyByDay[(hall, day)] = spans;
+            }
         }
         catch (Exception ex)
         {

@@ -34,16 +34,22 @@ internal sealed class FakeHallBusyClient : IHallBusyClient
         return Task.FromResult(EveningFrom);
     }
 
-    public Task<IReadOnlyList<HallBusySpan>> ForDayAsync(TenantId tenant, Guid hallId, DateOnly date, Guid? excludeSlotId, CancellationToken cancellationToken)
+    // One entry per read: Day is the first day of the month asked for.
+    public Task<IReadOnlyDictionary<DateOnly, IReadOnlyList<HallBusySpan>>> ForMonthAsync(TenantId tenant, Guid hallId, DateOnly month, Guid? excludeSlotId, CancellationToken cancellationToken)
     {
-        Asked.Add((hallId, date, excludeSlotId));
+        var first = new DateOnly(month.Year, month.Month, 1);
+        Asked.Add((hallId, first, excludeSlotId));
         if (Throws)
             throw new InvalidOperationException("schedule.hall_not_found");
 
-        if (_byDay.TryGetValue(date, out var spans))
-            return Task.FromResult(spans);
-
-        IReadOnlyList<HallBusySpan> everyDay = [.. _everyDay.Select(s => new HallBusySpan(date.ToDateTime(s.From), date.ToDateTime(s.To), FlowOS.Modules.Scheduling.Application.Queries.HallBusyKind.OwnSchedule, s.Title))];
-        return Task.FromResult(everyDay);
+        IReadOnlyDictionary<DateOnly, IReadOnlyList<HallBusySpan>> days = Enumerable.Range(0, DateTime.DaysInMonth(first.Year, first.Month))
+            .Select(first.AddDays)
+            .ToDictionary(date => date, SpansOf);
+        return Task.FromResult(days);
     }
+
+    private IReadOnlyList<HallBusySpan> SpansOf(DateOnly date) =>
+        _byDay.TryGetValue(date, out var spans)
+            ? spans
+            : [.. _everyDay.Select(s => new HallBusySpan(date.ToDateTime(s.From), date.ToDateTime(s.To), FlowOS.Modules.Scheduling.Application.Queries.HallBusyKind.OwnSchedule, s.Title))];
 }

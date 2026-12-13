@@ -16,7 +16,7 @@ public sealed class HallBusyClient : IHallBusyClient
 
     public HallBusyClient(IServiceScopeFactory scopes) => _scopes = scopes;
 
-    public async Task<IReadOnlyList<HallBusySpan>> ForDayAsync(TenantId tenant, Guid hallId, DateOnly date, Guid? excludeSlotId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<DateOnly, IReadOnlyList<HallBusySpan>>> ForMonthAsync(TenantId tenant, Guid hallId, DateOnly month, Guid? excludeSlotId, CancellationToken cancellationToken)
     {
         using var scope = _scopes.CreateScope();
         var services = scope.ServiceProvider;
@@ -26,14 +26,17 @@ public sealed class HallBusyClient : IHallBusyClient
         var zone = TimeZoneInfo.FindSystemTimeZoneById(studio.TimeZoneId);
 
         var days = await services.GetRequiredService<GetHallBusyIntervalsHandler>()
-            .HandleAsync(new GetHallBusyIntervalsQuery(tenant, new HallId(hallId), date, 1, studio.TimeZoneId, excludeSlotId), cancellationToken)
+            .HandleAsync(new GetHallBusyIntervalsQuery(
+                tenant, new HallId(hallId), new DateOnly(month.Year, month.Month, 1), DateTime.DaysInMonth(month.Year, month.Month), studio.TimeZoneId, excludeSlotId), cancellationToken)
             .ConfigureAwait(false);
 
-        return
-        [
-            .. days[0].Intervals.Select(i => new HallBusySpan(
-                TimeZoneInfo.ConvertTime(i.StartUtc, zone).DateTime, TimeZoneInfo.ConvertTime(i.EndUtc, zone).DateTime, i.Kind, i.Title)),
-        ];
+        return days.ToDictionary(
+            day => day.Date,
+            day => (IReadOnlyList<HallBusySpan>)
+            [
+                .. day.Intervals.Select(i => new HallBusySpan(
+                    TimeZoneInfo.ConvertTime(i.StartUtc, zone).DateTime, TimeZoneInfo.ConvertTime(i.EndUtc, zone).DateTime, i.Kind, i.Title)),
+            ]);
     }
 
     public async Task<int?> EveningFromMinutesAsync(TenantId tenant, Guid hallId, CancellationToken cancellationToken)

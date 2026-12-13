@@ -638,7 +638,10 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         await cut.InvokeAsync(() => cut.FindAll(".wzdy-pill")[0].Click());
         await cut.InvokeAsync(() => cut.FindAll(".wzdy-chip").Single(c => c.TextContent == "4 weeks").Click());
 
-        Assert.True(HallBusy.Asked.Select(a => a.Day).Distinct().Count() > 1);
+        // One read per month the four weeks touch, never one per day (#7661).
+        Assert.InRange(HallBusy.Asked.Count, 1, 2);
+        Assert.Equal(HallBusy.Asked.Count, HallBusy.Asked.Select(a => a.Day).Distinct().Count());
+        Assert.All(HallBusy.Asked, a => Assert.Equal(1, a.Day.Day));
         cut.Find(".ftf-trigger").Click();
         cut.FindAll(".ftf-period")[2].Click();
         cut.FindAll(".ftf-chip").First(c => c.TextContent == "18:15").Click();

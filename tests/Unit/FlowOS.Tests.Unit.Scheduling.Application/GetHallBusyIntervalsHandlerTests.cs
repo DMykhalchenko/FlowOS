@@ -223,7 +223,7 @@ public sealed class GetHallBusyIntervalsHandlerTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(GetHallOccupancyHandler.MaxDays + 1)]
+    [InlineData(GetHallBusyIntervalsHandler.MaxDays + 1)]
     public async Task ARangeOfNoDaysOrTooManyDays_IsRefused(int days)
     {
         var handler = await HandlerAsync();
