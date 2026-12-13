@@ -56,7 +56,9 @@ public sealed record BillingCallbackResult(
     BillingChargeOutcome Outcome,
     string? CardToken = null,
     string? CardLast = null,
-    string? CardBrand = null);
+    string? CardBrand = null,
+    long? AmountKopecks = null,
+    long? RefundedKopecks = null);
 
 // How the acquirer's status maps onto the only three answers the reconcile core acts on. Pending is not
 // "unknown to us" — it is "not terminal", and it is deliberately neither applied nor deduped so the
@@ -67,4 +69,7 @@ public enum BillingChargeOutcome
     Pending,
     Success,
     Failure,
+
+    // #12828 — the money went back. Not a failed charge: nothing about the subscription's state follows from it.
+    Refunded,
 }

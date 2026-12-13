@@ -431,6 +431,103 @@ public sealed class ReconcileBillingWebhookHandlerTests
         return sub;
     }
 
+    // --- #12828: the money taken, and the money returned ---
+
+    [Theory]
+    [InlineData(BillingChargePurpose.Capture)]
+    [InlineData(BillingChargePurpose.Extension)]
+    [InlineData(BillingChargePurpose.Renewal)]
+    [InlineData(BillingChargePurpose.Conversion)]
+    public async Task EverySuccessfulCharge_KeepsItsAmount_Once(BillingChargePurpose purpose)
+    {
+        var sub = purpose == BillingChargePurpose.Renewal ? ActiveSubscription() : TrialEndedSubscription();
+        var env = Env(sub);
+        var order = BillingOrderReference.New(purpose, Subject, BillingPeriod.Month);
+        var command = Money(order, "success", amount: 499.50m, token: "card_tok_1");
+
+        await env.Handler.HandleAsync(command, CancellationToken.None);
+        await env.Handler.HandleAsync(command, CancellationToken.None);
+
+        var charge = Assert.Single(sub.Charges);
+        Assert.Equal(order.ToOrderId(), charge.OrderId);
+        Assert.Equal(purpose, charge.Purpose);
+        Assert.Equal(49950, charge.AmountKopecks);
+        Assert.Null(charge.RefundedAt);
+    }
+
+    [Fact]
+    public async Task Reversal_IsARefundOfTheCharge_AndNotAFailedCharge()
+    {
+        var sub = ActiveSubscription();
+        var env = Env(sub);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
+        await env.Handler.HandleAsync(Money(order, "success", amount: 500m), CancellationToken.None);
+        var periodEnd = sub.CurrentPeriodEndsAt;
+
+        await env.Handler.HandleAsync(Money(order, "reversed", amount: 500m), CancellationToken.None);
+        await env.Handler.HandleAsync(Money(order, "reversed", amount: 500m), CancellationToken.None);
+
+        var charge = Assert.Single(sub.Charges);
+        Assert.Equal(50000, charge.RefundedKopecks);
+        Assert.NotNull(charge.RefundedAt);
+        Assert.Equal(SubscriptionStatus.Active, sub.Status);
+        Assert.Equal(periodEnd, sub.CurrentPeriodEndsAt);
+        Assert.Equal(0, sub.DunningAttempt);
+    }
+
+    [Fact]
+    public async Task PartRefunds_RaiseTheReturnedSum_AndAnOlderReportNeverLowersIt()
+    {
+        var sub = ActiveSubscription();
+        var env = Env(sub);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
+        await env.Handler.HandleAsync(Money(order, "success", amount: 500m), CancellationToken.None);
+
+        await env.Handler.HandleAsync(Money(order, "reversed", amount: 500m, refunded: 100m), CancellationToken.None);
+        Assert.Equal(10000, Assert.Single(sub.Charges).RefundedKopecks);
+        await env.Handler.HandleAsync(Money(order, "reversed", amount: 500m, refunded: 300m), CancellationToken.None);
+        await env.Handler.HandleAsync(Money(order, "success", amount: 500m, refunded: 200m), CancellationToken.None);
+
+        var charge = Assert.Single(sub.Charges);
+        Assert.Equal(30000, charge.RefundedKopecks);
+        Assert.Equal(50000, charge.AmountKopecks);
+    }
+
+    [Fact]
+    public async Task ReversalThatArrivesFirst_StillRecordsTheCharge()
+    {
+        var sub = ActiveSubscription();
+        var env = Env(sub);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
+
+        await env.Handler.HandleAsync(Money(order, "reversed", amount: 500m), CancellationToken.None);
+
+        var charge = Assert.Single(sub.Charges);
+        Assert.Equal(50000, charge.AmountKopecks);
+        Assert.Equal(50000, charge.RefundedKopecks);
+    }
+
+    [Fact]
+    public async Task FailedCharge_RecordsNoCharge()
+    {
+        var sub = ActiveSubscription();
+        var env = Env(sub);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
+
+        await env.Handler.HandleAsync(Money(order, "failure", amount: 500m), CancellationToken.None);
+
+        Assert.Empty(sub.Charges);
+    }
+
+    private static ReconcileBillingWebhookCommand Money(
+        BillingOrderReference order, string status, decimal amount, decimal? refunded = null, string? token = null)
+    {
+        var obj = new Dictionary<string, object?> { ["order_id"] = order.ToOrderId(), ["status"] = status, ["amount"] = amount };
+        if (refunded is not null) obj["refund_amount"] = refunded;
+        if (token is not null) obj["token"] = token;
+        return new(Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(obj))), "sig");
+    }
+
     // #12370 — the loser of a concurrent write applies the paid callback to the row the winner committed.
     [Fact]
     public async Task ACallbackThatLosesTheRow_IsAppliedToTheWinnersState()

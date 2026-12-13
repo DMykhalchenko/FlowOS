@@ -114,7 +114,7 @@ public sealed class MonobankBillingCallbackTests
     [Theory]
     [InlineData("success", BillingChargeOutcome.Success)]
     [InlineData("failure", BillingChargeOutcome.Failure)]
-    [InlineData("reversed", BillingChargeOutcome.Failure)]
+    [InlineData("reversed", BillingChargeOutcome.Refunded)]
     [InlineData("expired", BillingChargeOutcome.Failure)]
     [InlineData("created", BillingChargeOutcome.Pending)]
     [InlineData("processing", BillingChargeOutcome.Pending)]
@@ -186,6 +186,20 @@ public sealed class MonobankBillingCallbackTests
     }
 
     // --- helpers ---
+
+    // #12828 — the charge's amount, and what went back: the accepted entries of cancelList only.
+    [Theory]
+    [InlineData("""{"status":"success","reference":"o-1","amount":50000}""", 50000L, null)]
+    [InlineData("""{"status":"reversed","reference":"o-1","amount":50000}""", 50000L, null)]
+    [InlineData("""{"status":"reversed","reference":"o-1","amount":50000,"cancelList":[{"status":"success","amount":10000},{"status":"failure","amount":40000},{"status":"success","amount":5000}]}""", 50000L, 15000L)]
+    [InlineData("""{"status":"success","reference":"o-1","cancelList":[{"status":"processing","amount":100}]}""", null, null)]
+    public void Translate_ReadsTheChargedAndTheReturnedKopecks(string payload, long? amount, long? refunded)
+    {
+        var result = new MonobankBillingCallbackTranslator().Translate(payload);
+
+        Assert.Equal(amount, result.AmountKopecks);
+        Assert.Equal(refunded, result.RefundedKopecks);
+    }
 
     private static MonobankBillingSignatureVerifier Verifier(ECDsa key, out RotatingKeyCache cache)
     {

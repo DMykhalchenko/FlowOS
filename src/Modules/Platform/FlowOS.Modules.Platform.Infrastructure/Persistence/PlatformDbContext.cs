@@ -1003,6 +1003,22 @@ public sealed class PlatformDbContext : IdentityDbContext<
                 ib.Property(x => x.ConfirmedAt).HasColumnName("confirmed_at");
             });
             b.Navigation(s => s.Invoices).HasField("_invoices").UsePropertyAccessMode(PropertyAccessMode.Field);
+            // #12828 — one row per charge the acquirer took; the unique index is the backstop against two deliveries of one order.
+            b.OwnsMany(s => s.Charges, cb =>
+            {
+                cb.ToTable("subscription_charges", "platform");
+                cb.WithOwner().HasForeignKey("subscription_id");
+                cb.HasKey(x => x.Id);
+                cb.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+                cb.Property(x => x.OrderId).HasColumnName("order_id").HasMaxLength(200);
+                cb.Property(x => x.Purpose).HasColumnName("purpose").HasConversion<string>().HasMaxLength(20);
+                cb.Property(x => x.AmountKopecks).HasColumnName("amount_kopecks");
+                cb.Property(x => x.RecordedAt).HasColumnName("recorded_at");
+                cb.Property(x => x.RefundedKopecks).HasColumnName("refunded_kopecks");
+                cb.Property(x => x.RefundedAt).HasColumnName("refunded_at");
+                cb.HasIndex("subscription_id", nameof(SubscriptionCharge.OrderId)).IsUnique();
+            });
+            b.Navigation(s => s.Charges).HasField("_charges").UsePropertyAccessMode(PropertyAccessMode.Field);
             // #6036 — who signs, captured once per subscription and snapshotted into each
             // DocumentSigningRequest.Signer at request time. Nullable complex property, same shape as
             // Discount above: absent means "not collected yet", never a blank-string row.
