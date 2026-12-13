@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Web.Scheduling;
 using FlowOS.Web.Components.Shared;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,7 +19,8 @@ namespace FlowOS.Web.Payments;
 public readonly record struct BookingPaymentDue(long OutstandingKopecks, DateTimeOffset? PayByUtc);
 
 // The marks and, for the bookings that await payment, what they owe — one Payments read per booking serves both.
-public sealed record BookingPaymentRead(IReadOnlyDictionary<Guid, BookingPaymentMark> Marks, IReadOnlyDictionary<Guid, BookingPaymentDue> Dues);
+// #12800 — OnSiteOnly: the awaiting bookings whose payee has no online rail that can charge (the flow resolves to StudioOnly), so the money is handed over at the place and nothing can be paid on screen.
+public sealed record BookingPaymentRead(IReadOnlyDictionary<Guid, BookingPaymentMark> Marks, IReadOnlyDictionary<Guid, BookingPaymentDue> Dues, IReadOnlySet<Guid>? OnSiteOnly = null);
 
 public interface IBookingPaymentMarkClient
 {
@@ -46,7 +50,8 @@ public sealed class BookingPaymentMarkClient : IBookingPaymentMarkClient
     {
         var result = new Dictionary<Guid, BookingPaymentMark>();
         var dues = new Dictionary<Guid, BookingPaymentDue>();
-        if (bookings.Count == 0) return new BookingPaymentRead(result, dues);
+        var onSiteOnly = new HashSet<Guid>();
+        if (bookings.Count == 0) return new BookingPaymentRead(result, dues, onSiteOnly);
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>();
@@ -67,10 +72,27 @@ public sealed class BookingPaymentMarkClient : IBookingPaymentMarkClient
 
             result[bookingId] = Resolve(status);
             if (result[bookingId] == BookingPaymentMark.AwaitingPayment && status.OutstandingKopecks is > 0 and var owed)
+            {
                 dues[bookingId] = new BookingPaymentDue(owed, status.PayByUtc);
+                if (await IsOnSiteOnlyAsync(scope.ServiceProvider, tenantId, bookingId, cancellationToken).ConfigureAwait(false))
+                    onSiteOnly.Add(bookingId);
+            }
         }
 
-        return new BookingPaymentRead(result, dues);
+        return new BookingPaymentRead(result, dues, onSiteOnly);
+    }
+
+    // #12800 — the detail sheet's own answer to «can this booking be paid online», so the feed and the sheet cannot disagree: StudioOnly = no rail that can charge (or the owner chose no online payment).
+    private static async Task<bool> IsOnSiteOnlyAsync(IServiceProvider sp, TenantId tenantId, Guid bookingId, CancellationToken cancellationToken)
+    {
+        var booking = await sp.GetRequiredService<IBookingRepository>()
+            .FindAsync(new BookingId(bookingId), tenantId, cancellationToken).ConfigureAwait(false);
+        if (booking is null)
+            return false;
+
+        var state = await sp.GetRequiredService<IEventDetailClient>()
+            .GetBookingPaymentStateAsync(booking.SlotId.Value, bookingId, cancellationToken).ConfigureAwait(false);
+        return state is { Flow: BookingPayFlow.StudioOnly };
     }
 
     // #11736 (D52-X48: a seat can be paid in parts) — what a roster says of one seat. `Resolve` reads a settled row as Paid whatever is still outstanding, which is right for the payer's own card and wrong for

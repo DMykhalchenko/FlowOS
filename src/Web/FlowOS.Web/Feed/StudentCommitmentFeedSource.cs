@@ -125,6 +125,7 @@ internal sealed class StudentCommitmentFeedSource
             PaymentMark: payments.Marks.GetValueOrDefault(b.BookingId, BookingPaymentMark.None),
             DueKopecks: payments.Dues.TryGetValue(b.BookingId, out var due) ? due.OutstandingKopecks : null,
             PayBy: payments.Dues.TryGetValue(b.BookingId, out var dueBy) ? dueBy.PayByUtc : null,
+            OnSiteOnly: payments.OnSiteOnly?.Contains(b.BookingId) ?? false,
             IsIndividual: b.IsIndividual,
             Format: FeedSlotMapper.ParseFormat(b.Format),
             OriginalStart: b.OriginalStart,
