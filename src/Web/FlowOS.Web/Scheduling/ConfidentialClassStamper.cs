@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
@@ -43,6 +44,35 @@ internal sealed class ConfidentialClassStamper(SchedulingDbContext db, IConfiden
 
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    // Every unstamped class marked for an audience that makes it confidential (#7671). The audiences are one converted column EF cannot compare, so the database picks in SQL the rows marked for one of those audiences; a neutral mark is never read.
+    public async Task<int> StampClassAudiencesAsync(CancellationToken cancellationToken)
+    {
+        var marked = (await db.Database
+                .SqlQueryRaw<Guid>("SELECT id AS \"Value\" FROM scheduling.schedule_slots WHERE audiences ?| {0} AND NOT confidential_by_default", [AudienceCatalogue.ConfidentialByDefault.ToArray()])
+                .OrderBy(id => id)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false))
+            .Select(id => new ScheduleSlotId(id))
+            .ToList();
+        if (marked.Count == 0)
+            return 0;
+
+        var slots = await db.ScheduleSlots
+            .Where(s => marked.Contains(s.Id) && s.Owner.Kind == SlotOwnerKind.Practitioner)
+            .OrderBy(s => s.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var slot in slots)
+            await ConfidentialDefaultStamp.ApplyAsync(slot, defaults, cancellationToken).ConfigureAwait(false);
+
+        var stamped = slots.Count(s => s.ConfidentialByDefault);
+        if (stamped > 0)
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return stamped;
     }
 
     // Every unstamped class this person owns and leads: the audience they declared is what the answer reads.

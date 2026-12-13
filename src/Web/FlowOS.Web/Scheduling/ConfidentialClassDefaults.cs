@@ -12,10 +12,13 @@ namespace FlowOS.Web.Scheduling;
 // the owner named (D52-X10 Q1: veterans, military families, displaced, pregnant). The whole rule is dark until Release.Scheduling.ConfidentialClass is on, so nothing is stamped and nothing changes for anyone before the owner says so.
 internal sealed class ConfidentialClassDefaults(IDisciplineTaxonomyReader taxonomy, IReleaseFlagGate flags, IPractitionerProfileRepository profiles) : IConfidentialClassDefaults
 {
-    public async Task<bool> ForClassAsync(string? discipline, Guid leaderActorId, CancellationToken cancellationToken)
+    public async Task<bool> ForClassAsync(string? discipline, IReadOnlyList<string> classAudiences, Guid leaderActorId, CancellationToken cancellationToken)
     {
         if (!flags.IsEnabled(ReleaseFlags.SchedulingConfidentialClass))
             return false;
+
+        if (HasConfidentialAudience(classAudiences))
+            return true;
 
         if (!string.IsNullOrWhiteSpace(discipline)
             && taxonomy.GetAll().Any(e => e.Confidential && string.Equals(e.Name, discipline.Trim(), StringComparison.OrdinalIgnoreCase)))
@@ -26,5 +29,5 @@ internal sealed class ConfidentialClassDefaults(IDisciplineTaxonomyReader taxono
     }
 
     internal static bool HasConfidentialAudience(IEnumerable<string>? audiences)
-        => audiences is not null && audiences.Any(a => PractitionerAudiences.ConfidentialByDefault.Contains(a, StringComparer.OrdinalIgnoreCase));
+        => audiences is not null && audiences.Any(a => AudienceCatalogue.ConfidentialByDefault.Contains(a, StringComparer.OrdinalIgnoreCase));
 }

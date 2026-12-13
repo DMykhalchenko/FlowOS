@@ -57,7 +57,7 @@ public sealed class ConfidentialClassDefaultsTests
     private static ScheduleSlot Slot(string discipline, SlotOwner owner) => ScheduleSlot.CreateHistoricalFixture(
         Hall, discipline, new TimeRange(Start, Start.AddHours(1)), 10, discipline, HallId.New(), ownedBy: owner);
 
-    private static Task<bool> For(ConfidentialClassDefaults defaults, string? discipline) => defaults.ForClassAsync(discipline, Leader.Value, CancellationToken.None);
+    private static Task<bool> For(ConfidentialClassDefaults defaults, string? discipline) => defaults.ForClassAsync(discipline, [], Leader.Value, CancellationToken.None);
 
     [Fact]
     public async Task ADisciplineThatIsConfidential_IsConfidentialByDefault_OnlyWhileTheFlagIsOn()
@@ -81,6 +81,20 @@ public sealed class ConfidentialClassDefaultsTests
     {
         Assert.Equal(expected, await For(Defaults(flagOn: true, audience), "Hatha"));
         Assert.False(await For(Defaults(flagOn: false, audience), "Hatha"));
+    }
+
+    // #7671 (owner, 2026-12-13) — a class marked «Вагітні» is confidential by default, the same rule as for a leader who declares the audience.
+    [Theory]
+    [InlineData("audience.pregnant", true)]
+    [InlineData("audience.children", false)]
+    public async Task AClassesOwnAudience_MakesItConfidentialByDefault_ByTheSameList(string audience, bool expected)
+    {
+        var slot = Slot("Hatha", SlotOwner.Practitioner(Leader));
+        slot.SetAudiences([audience]);
+
+        await ConfidentialDefaultStamp.ApplyAsync(slot, Defaults(flagOn: true), CancellationToken.None);
+
+        Assert.Equal(expected, slot.IsConfidential);
     }
 
     [Fact]
@@ -124,6 +138,6 @@ public sealed class ConfidentialClassDefaultsTests
 
     private sealed class Always(bool answer) : IConfidentialClassDefaults
     {
-        public Task<bool> ForClassAsync(string? discipline, Guid leaderActorId, CancellationToken cancellationToken) => Task.FromResult(answer);
+        public Task<bool> ForClassAsync(string? discipline, IReadOnlyList<string> classAudiences, Guid leaderActorId, CancellationToken cancellationToken) => Task.FromResult(answer);
     }
 }

@@ -333,7 +333,7 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     }
 
     // Replaces the whole set (the editor saves it as one). The four sensitive audiences are refused until the privacy review of
-    // DEC-354 is recorded (PractitionerAudiences.Sensitive → Neutral); anything else unknown is refused too.
+    // DEC-354 is recorded (AudienceCatalogue.Sensitive → Neutral); anything else unknown is refused too.
     public void SetAudiences(IReadOnlyCollection<string> audienceKeys, DateTimeOffset now, bool allowSensitive = false)
     {
         EnsureNotDeleted();
@@ -341,15 +341,15 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
         var keys = audienceKeys.Select(k => k?.Trim() ?? string.Empty).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         foreach (var key in keys)
         {
-            if (!allowSensitive && PractitionerAudiences.Sensitive.Contains(key, StringComparer.OrdinalIgnoreCase))
+            if (!allowSensitive && AudienceCatalogue.Sensitive.Contains(key, StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException("practitioner.audience_not_yet_available");
 
-            if (!PractitionerAudiences.All.Contains(key, StringComparer.OrdinalIgnoreCase))
+            if (!AudienceCatalogue.All.Contains(key, StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException("practitioner.audience_unknown");
         }
 
         // Stored in the catalogue's own order, so the editor and /p read one order.
-        var ordered = PractitionerAudiences.All.Where(n => keys.Contains(n, StringComparer.OrdinalIgnoreCase)).ToList();
+        var ordered = AudienceCatalogue.All.Where(n => keys.Contains(n, StringComparer.OrdinalIgnoreCase)).ToList();
         _audiences.Clear();
         _audiences.AddRange(ordered);
         AddDomainEvent(new PractitionerAudiencesSet(ActorId, Id, ordered, now));

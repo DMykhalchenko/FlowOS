@@ -8,9 +8,9 @@ namespace FlowOS.Modules.Scheduling.Application.Commands;
 // audiences are): the composition root answers. Scheduling asks once per class and writes the answer on the slot, so every reader asks the slot and none asks the taxonomy.
 public interface IConfidentialClassDefaults
 {
-    // True when a class of this discipline, led by this person, is confidential by default: its discipline is a confidential one, or the leader declared one of the audiences that are (D52-X10 Q1). False while
+    // True when a class of this discipline and audience, led by this person, is confidential by default: its discipline is a confidential one, or the class is for one of the audiences that are (#7671), or the leader declared one (D52-X10 Q1). False while
     // Release.Scheduling.ConfidentialClass is off, so nothing changes for anyone until the owner turns it on.
-    Task<bool> ForClassAsync(string? discipline, Guid leaderActorId, CancellationToken cancellationToken);
+    Task<bool> ForClassAsync(string? discipline, IReadOnlyList<string> classAudiences, Guid leaderActorId, CancellationToken cancellationToken);
 }
 
 public static class ConfidentialDefaultStamp
@@ -20,7 +20,7 @@ public static class ConfidentialDefaultStamp
     public static async Task ApplyAsync(ScheduleSlot slot, IConfidentialClassDefaults? defaults, CancellationToken cancellationToken)
     {
         if (defaults is not null && slot.Owner.Kind == SlotOwnerKind.Practitioner
-            && await defaults.ForClassAsync(slot.Discipline, slot.Owner.Id, cancellationToken).ConfigureAwait(false))
+            && await defaults.ForClassAsync(slot.Discipline, slot.Audiences, slot.Owner.Id, cancellationToken).ConfigureAwait(false))
             slot.SetConfidentialByDefault(true);
     }
 }

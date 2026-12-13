@@ -70,7 +70,9 @@ public sealed record CreateSlotSeriesCommand(
     // D52-B1 (#10300) — copied unchanged onto every occurrence; each is checked on its own. Null = off.
     MinBookingsRule? MinBookings = null,
     // #7673 — see CreateScheduleSlotCommand.Confidential; every class of the series gets it.
-    bool Confidential = false);
+    bool Confidential = false,
+    // «Для кого» (#7671): the audiences the class is for. Null is none.
+    IReadOnlyList<string>? Audiences = null);
 
 public sealed class CreateSlotSeriesHandler
 {
@@ -264,6 +266,7 @@ public sealed class CreateSlotSeriesHandler
 
             slot.SetWhatToBring(command.WhatToBring);
             slot.SetMinBookingsRule(command.MinBookings);
+            slot.SetAudiences(command.Audiences ?? []);
             if (command.Confidential)
                 slot.SetConfidential(true, leaderOwnsTheData: slot.Owner.Kind == SlotOwnerKind.Practitioner, hasBookings: false);
             await ConfidentialDefaultStamp.ApplyAsync(slot, _confidentialDefaults, cancellationToken).ConfigureAwait(false);

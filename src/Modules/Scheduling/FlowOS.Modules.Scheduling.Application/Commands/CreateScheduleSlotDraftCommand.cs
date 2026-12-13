@@ -39,7 +39,9 @@ public sealed record CreateScheduleSlotDraftCommand(
     // DEC-406 (#10259) — the id the draft is born with, when its Google event was made first under the same id.
     Guid? SlotId = null,
     // #11695 — the rented hall chosen in step «Де» of a practitioner's own draft: remembered, not placed.
-    PlannedLeasedHall? RentedHall = null);
+    PlannedLeasedHall? RentedHall = null,
+    // «Для кого» (#7671): the audiences the class is for. Null is none.
+    IReadOnlyList<string>? Audiences = null);
 
 public sealed class CreateScheduleSlotDraftHandler
 {
@@ -106,6 +108,7 @@ public sealed class CreateScheduleSlotDraftHandler
             slotId: command.SlotId is { } named ? new ScheduleSlotId(named) : null);
         slot.SetWhatToBring(command.WhatToBring);
         slot.SetMinBookingsRule(command.MinBookings);
+        slot.SetAudiences(command.Audiences ?? []);
         if (command.Confidential)
             slot.SetConfidential(true, leaderOwnsTheData: slot.Owner.Kind == SlotOwnerKind.Practitioner, hasBookings: false);
         if (command.RentedHall is { } rented)

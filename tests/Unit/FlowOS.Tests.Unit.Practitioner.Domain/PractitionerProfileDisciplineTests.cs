@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using Xunit;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
@@ -205,9 +206,9 @@ public sealed class PractitionerProfileDisciplineTests
     [Fact]
     public void AnAudienceThatIsConfidentialByDefault_IsAKnownOne_AndPostInjuryIsNot()
     {
-        Assert.All(PractitionerAudiences.ConfidentialByDefault, k => Assert.Contains(k, PractitionerAudiences.All));
-        Assert.Equal(["audience.veterans", "audience.military-families", "audience.displaced", "audience.pregnant"], PractitionerAudiences.ConfidentialByDefault);
-        Assert.DoesNotContain("audience.post-injury", PractitionerAudiences.ConfidentialByDefault);
+        Assert.All(AudienceCatalogue.ConfidentialByDefault, k => Assert.Contains(k, AudienceCatalogue.All));
+        Assert.Equal(["audience.veterans", "audience.military-families", "audience.displaced", "audience.pregnant"], AudienceCatalogue.ConfidentialByDefault);
+        Assert.DoesNotContain("audience.post-injury", AudienceCatalogue.ConfidentialByDefault);
     }
 
     [Fact]

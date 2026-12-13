@@ -88,7 +88,9 @@ public sealed record CreateScheduleSlotCommand(
     // #7673 (D49-D12) — the leader's confidentiality switch from the wizard's step 4; true only where the class's data is its leader's (a practitioner-owned class), else the aggregate refuses.
     bool Confidential = false,
     // DEC-406 (#10259) — the id the class is born with, when its Google event was made first under the same id.
-    Guid? SlotId = null);
+    Guid? SlotId = null,
+    // «Для кого» (#7671): the audiences the class is for. Null is none.
+    IReadOnlyList<string>? Audiences = null);
 
 // One part of a class as the caller states it; the place in the list is its order.
 public sealed record SlotPartInput(string Discipline, StudioInstructorId? LeaderId, int Minutes);
@@ -299,6 +301,7 @@ public sealed class CreateScheduleSlotHandler
 
         slot.SetWhatToBring(command.WhatToBring);
         slot.SetMinBookingsRule(command.MinBookings);
+        slot.SetAudiences(command.Audiences ?? []);
         if (command.Confidential)
             slot.SetConfidential(true, leaderOwnsTheData: slot.Owner.Kind == SlotOwnerKind.Practitioner, hasBookings: false);
         await ConfidentialDefaultStamp.ApplyAsync(slot, _confidentialDefaults, cancellationToken).ConfigureAwait(false);

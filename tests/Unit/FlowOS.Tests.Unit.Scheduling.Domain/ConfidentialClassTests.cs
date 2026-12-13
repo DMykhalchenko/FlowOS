@@ -14,6 +14,32 @@ public sealed class ConfidentialClassTests
     private static ScheduleSlot ASlot() =>
         ScheduleSlot.Create(TenantId.New(), "Group", new TimeRange(Start, Start.AddHours(1)), 10, "Hatha", HallId.New());
 
+    // «Для кого» on a class (#7671): the catalogue's keys only, in its order, and no sensitive one until it is allowed.
+    [Fact]
+    public void Audiences_AreKeptOnce_InTheCataloguesOrder()
+    {
+        var slot = ASlot();
+
+        slot.SetAudiences(["audience.seniors", " audience.beginners ", "audience.seniors"]);
+
+        Assert.Equal(["audience.beginners", "audience.seniors"], slot.Audiences);
+        slot.SetAudiences([]);
+        Assert.Empty(slot.Audiences);
+    }
+
+    [Theory]
+    [InlineData("audience.veterans", "schedule.audience_not_yet_available")]
+    [InlineData("audience.everyone", "schedule.audience_unknown")]
+    public void Audiences_TheSensitiveAndTheUnknown_AreRefused(string audience, string key)
+    {
+        var slot = ASlot();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.SetAudiences([audience]));
+
+        Assert.Equal(key, ex.Message);
+        Assert.Empty(slot.Audiences);
+    }
+
     [Fact]
     public void ANewSlot_IsNotConfidential() => Assert.False(ASlot().Confidential);
 

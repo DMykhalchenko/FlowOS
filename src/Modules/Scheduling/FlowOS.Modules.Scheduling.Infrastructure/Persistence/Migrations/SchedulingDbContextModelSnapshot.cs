@@ -381,6 +381,13 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("alarm_since_utc");
 
+                    b.Property<string>("Audiences")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("audiences")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
                     b.Property<DateTimeOffset?>("BookingOpenedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("booking_opened_at_utc");

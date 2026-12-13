@@ -41,6 +41,7 @@ internal sealed class ConfidentialDefaultBackfillWorker : PeriodicWorker
             .Where(e => e.Confidential).Select(e => e.Name.ToLowerInvariant()).ToList();
 
         var stamped = await stamper.StampDisciplinesAsync(names, cancellationToken).ConfigureAwait(false);
+        stamped += await stamper.StampClassAudiencesAsync(cancellationToken).ConfigureAwait(false);
 
         // The leaders who declared one of the audiences that make a class confidential: a two-column read of the profiles, narrowed in memory (the audiences are one converted column).
         var practitioners = scope.ServiceProvider.GetRequiredService<PractitionerDbContext>();
