@@ -139,6 +139,19 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ARequestToASpace_NamesTheSpace_NotEveryTeacher()
+    {
+        var row = Row(MySeekRequestState.Live) with { ToSpace = "Простір Дихання" };
+        _client.Rows = [row];
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/requests?request=" + row.Id);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Equal("space|to", Side(cut.Find("button.msr-row"))));
+        Assert.StartsWith("Простір Дихання · ", cut.Find(".msr-sheet-sub").TextContent);
+    }
+
+    [Fact]
     public void TheSheetOfAFinishedRequest_SaysHowItEnded_AndOffersNoKey()
     {
         var row = Row(MySeekRequestState.Faded, teacher: "Марія Б.", ended: new DateTimeOffset(2026, 11, 2, 12, 0, 0, TimeSpan.Zero), level: null);

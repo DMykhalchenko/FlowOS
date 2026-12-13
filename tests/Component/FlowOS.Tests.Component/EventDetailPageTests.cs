@@ -3926,6 +3926,30 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(["Back"], dock.AllKeys().Select(k => k.Label).ToArray());
     }
 
+    // #12812 (boards EventStudentOngoing / Past / Cancelled, D52-E2) — the read-only sheet has no key; the page opened by a link keeps «Назад».
+    [Theory]
+    [InlineData("BookingOpen", "ongoing", false, false)]
+    [InlineData("BookingOpen", "ongoing", true, false)]
+    [InlineData("BookingOpen", "past", false, false)]
+    [InlineData("Cancelled", "ahead", false, false)]
+    [InlineData("BookingOpen", "ongoing", false, true)]
+    public void ClosedView_HasNoKeyInASheet_AndKeepsBackOnAPage(string status, string when, bool booked, bool asPage)
+    {
+        // Ongoing is a class begun long ago that has not ended yet, so no case reads the clock.
+        var start = when == "ahead" ? Upcoming : StartedClass;
+        var end = when == "past" ? StartedClass.AddHours(1) : Upcoming.AddHours(1);
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", start, end, "My Studio", Guid.Empty, "Олена", null, 8, 4, status, null, null), booked ? Guid.NewGuid() : null);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, asPage)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=esv-state]")));
+        cut.WaitForAssertion(() => Assert.Equal(asPage ? ["Back"] : [], dock.AllKeys().Select(k => k.Label).ToArray()));
+    }
+
     // The same class as a SHEET (opened over the feed or the calendar): it closes by swipe or scrim, so the note stands alone where the keys were — no key at all, «Назад» included (D52-E2).
     [Fact]
     public void BookingGate_Closed_InASheet_LeavesTheNoteAsTheOnlyThingInTheDock()

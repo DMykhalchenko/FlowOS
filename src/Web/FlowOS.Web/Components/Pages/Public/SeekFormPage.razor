@@ -494,7 +494,7 @@ else if (_target is { } target)
     {
         SeekTargetKind.Teacher => Localizer["Seek.PrivacyTeacher", target.Name],
         SeekTargetKind.General => Localizer["Seek.PrivacyGeneral"],
-        _ => Localizer["Seek.Privacy"],
+        _ => Localizer["Seek.Privacy", target.Name],
     };
 
     private IEnumerable<DisciplineTaxonomyEntry> Offered => Taxonomy.GetAll().Where(e => !e.Confidential);

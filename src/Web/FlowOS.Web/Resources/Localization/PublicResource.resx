@@ -10065,7 +10065,7 @@ If you did not add this address, you can ignore this letter.</value>
     <value>By sending, you agree to the &lt;a href="{0}"&gt;FlowOS terms&lt;/a&gt; and the &lt;a href="{1}"&gt;privacy policy&lt;/a&gt;.</value>
   </data>
   <data name="Seek.Privacy" xml:space="preserve">
-    <value>The space and teachers see only how many people want such a class — not your name or phone. The request is valid for 30 days.</value>
+    <value>{0} will see your request and your name. The request is valid for 30 days.</value>
   </data>
   <data name="Seek.PrivacyTeacher" xml:space="preserve">
     <value>{0} will see your request and your name. The request is valid for 30 days.</value>
