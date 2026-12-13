@@ -210,6 +210,17 @@ public sealed class SchedulingDbContext : DbContext
                 (a, c) => a != null && c != null && a.SequenceEqual(c),
                 v => v.Aggregate(0, (h2, p2) => HashCode.Combine(h2, p2.GetHashCode())),
                 v => (IReadOnlyList<SlotPart>)v.ToList()));
+            var audiences = b.Property(s => s.Audiences)
+             .HasColumnName("audiences")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 list => JsonSerializer.Serialize(list, (JsonSerializerOptions?)null),
+                 json => DeserializeDisciplines(json))
+             .HasDefaultValueSql("'[]'::jsonb");
+            audiences.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<string>>(
+                (a, c) => a != null && c != null && a.SequenceEqual(c),
+                v => v.Aggregate(0, (h3, a3) => HashCode.Combine(h3, a3.GetHashCode())),
+                v => (IReadOnlyList<string>)v.ToList()));
             b.Property(s => s.PriceKopecks).HasColumnName("price_kopecks");
             b.Property(s => s.Description).HasColumnName("description").HasMaxLength(2000);
             b.Property(s => s.CoverImageUrl).HasColumnName("cover_image_url").HasMaxLength(2048);

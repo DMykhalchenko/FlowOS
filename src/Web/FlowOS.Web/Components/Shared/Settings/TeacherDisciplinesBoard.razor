@@ -1,3 +1,4 @@
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* «Що викладаю» by the boards TeachDisc / TeachDiscDetail / DiscTaxonomy (#9311, D49): the teacher's own on top («Мої», ★ and
    «з 2012»), the nine directions as folds with their chips, «Для кого», «Своя». A tap on a chosen one opens the detail sheet
@@ -6,7 +7,6 @@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Catalogue
 @using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
 @using FlowOS.Web.Practitioner
@@ -129,8 +129,8 @@ else
                 @foreach (var audience in Catalogue.GetAll(CatalogueKind.Audience))
                 {
                     @* #7673 (R11) — the four sensitive audiences open together with the confidential-class rule: declaring one is what makes the leader's classes confidential by default, so it cannot be possible while that rule is dark. *@
-                    var neutral = PractitionerAudiences.Neutral.Contains(audience.Key)
-                        || (PractitionerAudiences.Sensitive.Contains(audience.Key) && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingConfidentialClass));
+                    var neutral = AudienceCatalogue.Neutral.Contains(audience.Key)
+                        || (AudienceCatalogue.Sensitive.Contains(audience.Key) && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingConfidentialClass));
                     var on = _profile!.Audiences?.Contains(audience.Key) == true;
                     <button type="button" role="checkbox" aria-checked="@(on ? "true" : "false")" disabled="@(!neutral || _busy)"
                             class="tdb-chip @(on ? "tdb-chip--on" : "") @(neutral ? "" : "tdb-chip--soon")" @onclick="() => ToggleAudience(audience.Key)">

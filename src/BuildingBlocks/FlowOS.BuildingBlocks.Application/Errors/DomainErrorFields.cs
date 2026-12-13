@@ -226,6 +226,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.Schedule.ConfidentialLocked] = Names.General,
         [DomainErrorCodes.Schedule.PriceNegative] = Names.Price,
         [DomainErrorCodes.Schedule.DisciplineRequired] = Names.Disciplines,
+        [DomainErrorCodes.Schedule.AudienceUnknown] = Names.General,
+        [DomainErrorCodes.Schedule.AudienceNotYetAvailable] = Names.General,
         [DomainErrorCodes.Schedule.RecurrenceFrequencyInvalid] = Names.Recurrence,
         [DomainErrorCodes.Schedule.RecurrenceEndRequired] = Names.Recurrence,
         [DomainErrorCodes.Schedule.RecurrenceCountInvalid] = Names.Recurrence,

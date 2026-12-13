@@ -19,7 +19,7 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.8")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
@@ -380,6 +380,13 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("AlarmSinceUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("alarm_since_utc");
+
+                    b.Property<string>("Audiences")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("audiences")
+                        .HasDefaultValueSql("'[]'::jsonb");
 
                     b.Property<DateTimeOffset?>("BookingOpenedAtUtc")
                         .HasColumnType("timestamp with time zone")

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using Xunit;
@@ -129,8 +130,8 @@ public sealed class SetPractitionerDisciplineDetailHandlerTests
         using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(dir!, "config", "disciplines", "taxonomy.json")));
         var shipped = doc.RootElement.GetProperty("audiences").EnumerateArray().Select(a => a.GetProperty("key").GetString()!).Order().ToList();
 
-        var domain = FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerAudiences.Neutral
-            .Concat(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerAudiences.Sensitive).Order().ToList();
+        var domain = FlowOS.BuildingBlocks.Domain.Taxonomy.AudienceCatalogue.Neutral
+            .Concat(FlowOS.BuildingBlocks.Domain.Taxonomy.AudienceCatalogue.Sensitive).Order().ToList();
 
         Assert.Equal(shipped, domain);
     }

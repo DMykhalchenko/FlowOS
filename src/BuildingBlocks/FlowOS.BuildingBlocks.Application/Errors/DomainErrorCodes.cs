@@ -118,6 +118,8 @@ public static class DomainErrorCodes
         public const string ConfidentialLocked = "schedule.confidential_locked";
         public const string PriceNegative = "schedule.price_negative";
         public const string DisciplineRequired = "schedule.discipline_required";
+        public const string AudienceUnknown = "schedule.audience_unknown";
+        public const string AudienceNotYetAvailable = "schedule.audience_not_yet_available";
         public const string RecurrenceFrequencyInvalid = "schedule.recurrence_frequency_invalid";
         public const string RecurrenceEndRequired = "schedule.recurrence_end_required";
         public const string RecurrenceCountInvalid = "schedule.recurrence_count_invalid";

@@ -37,7 +37,9 @@ public sealed record CreateSlotSeriesDraftCommand(
     // D52-B1 (#10300) — copied into every occurrence; each is checked on its own.
     MinBookingsRule? MinBookings = null,
     // #7673 — see CreateScheduleSlotCommand.Confidential.
-    bool Confidential = false);
+    bool Confidential = false,
+    // «Для кого» (#7671): the audiences the class is for. Null is none.
+    IReadOnlyList<string>? Audiences = null);
 
 public sealed class CreateSlotSeriesDraftHandler
 {
@@ -103,6 +105,7 @@ public sealed class CreateSlotSeriesDraftHandler
                 paymentTerms: command.PaymentTerms, recurrenceGroupId: groupId);
             draft.SetWhatToBring(command.WhatToBring);
             draft.SetMinBookingsRule(command.MinBookings);
+            draft.SetAudiences(command.Audiences ?? []);
             if (command.Confidential)
                 draft.SetConfidential(true, leaderOwnsTheData: draft.Owner.Kind == SlotOwnerKind.Practitioner, hasBookings: false);
             slots.Add(draft);

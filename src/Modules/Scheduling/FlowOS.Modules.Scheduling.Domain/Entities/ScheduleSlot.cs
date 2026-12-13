@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -168,6 +169,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // D52-X10b (#7673, layer 8) — «confidential by default»: stamped by the host from what the class is (its discipline today, the leader's audiences from layer 9), and the leader cannot take it off. Together with the
     // switch it is what every reader asks, through IsConfidential; none reads either alone. Maintained by the creation and the edit, and by a one-time backfill.
     public bool ConfidentialByDefault { get; private set; }
+
+    // «Для кого» (D49-D6, #7671): the audiences the class is for, catalogue keys in the catalogue's order; empty says nothing about who may come.
+    public IReadOnlyList<string> Audiences { get; private set; } = [];
 
     // The ONE answer to «is this class confidential» (R4): the default OR the leader's switch. The stored default stands for the discipline default and, from layer 9, the audience default.
     public bool IsConfidential => ClassConfidentiality.IsConfidential(disciplineDefault: ConfidentialByDefault, audienceDefault: false, leaderSwitch: Confidential);
@@ -1580,6 +1584,28 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 
     // D52-X10b — no leader's word, no booking state: the host says what the class is. A repeat of the current value is a silent no-op. Raises no event; readers poll the slot. Not refused on a cancelled class: the backfill
     // stamps every class that is still read, and a cancelled one is never booked.
+    // Replaces the whole set. The sensitive audiences are refused until the privacy review of DEC-354 is recorded for a class (#7671); an unknown key is refused too. Raises no event; readers poll the slot.
+    public void SetAudiences(IReadOnlyCollection<string> audienceKeys, bool allowSensitive = false)
+    {
+        var keys = audienceKeys.Select(k => k?.Trim() ?? string.Empty).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        foreach (var key in keys)
+        {
+            if (!allowSensitive && AudienceCatalogue.Sensitive.Contains(key, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException("schedule.audience_not_yet_available");
+
+            if (!AudienceCatalogue.All.Contains(key, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException("schedule.audience_unknown");
+        }
+
+        var ordered = AudienceCatalogue.All.Where(n => keys.Contains(n, StringComparer.OrdinalIgnoreCase)).ToList();
+        if (ordered.SequenceEqual(Audiences))
+            return;
+
+        EnsureNotCancelled();
+        Audiences = ordered;
+        Touch();
+    }
+
     public void SetConfidentialByDefault(bool byDefault)
     {
         if (byDefault == ConfidentialByDefault)

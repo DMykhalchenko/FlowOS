@@ -63,7 +63,9 @@ public sealed record UpdateScheduleSlotCommand(
     MinBookingsEdit? MinBookings = null,
     // #7673 (D49-D12, D52-X10) — the leader's confidentiality switch: null = leave it; true/false sets it. Unlike the payment terms the booking fact is NOT the caller's: the handler reads it (ISlotBookedCountReader) and the
     // owner fact from the slot itself, so neither can be stated wrongly from a form. On a series edit every later repeat gets it; a repeat that has bookings refuses the switching off and is listed as a conflict of the series result, the others change.
-    bool? Confidential = null);
+    bool? Confidential = null,
+    // «Для кого» (#7671): the audiences the class is for. Null leaves what the class has.
+    IReadOnlyList<string>? Audiences = null);
 
 public sealed record MinBookingsEdit(MinBookingsRule? Rule);
 
@@ -255,7 +257,10 @@ public sealed class UpdateScheduleSlotHandler
             slot.SetConfidential(confidential, leaderOwnsTheData: slot.Owner.Kind == SlotOwnerKind.Practitioner, hasBookings);
         }
 
-        // D52-X10b — an edit can change what the class is (its discipline); the default only ever turns on here, never off.
+        if (command.Audiences is { } audiences)
+            slot.SetAudiences(audiences);
+
+        // D52-X10b — an edit can change what the class is (its discipline, who it is for); the default only ever turns on here, never off.
         await ConfidentialDefaultStamp.ApplyAsync(slot, _confidentialDefaults, cancellationToken).ConfigureAwait(false);
 
         // #3261 — reassign the instructor only when one is named AND it actually changed, so an ordinary edit does not raise a spurious SlotInstructorAssigned event on

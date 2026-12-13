@@ -161,7 +161,7 @@ public sealed class OpenPractitionerDraftTests
     {
         public int Asked { get; private set; }
 
-        public Task<bool> ForClassAsync(string? discipline, Guid leaderActorId, CancellationToken cancellationToken)
+        public Task<bool> ForClassAsync(string? discipline, IReadOnlyList<string> classAudiences, Guid leaderActorId, CancellationToken cancellationToken)
         {
             Asked++;
             return Task.FromResult(true);
