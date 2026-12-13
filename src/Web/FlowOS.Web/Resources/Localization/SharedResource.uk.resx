@@ -3323,6 +3323,12 @@ Email: {Email}
   <data name="Wizard.Premises.OwnAdd" xml:space="preserve">
     <value>Додати</value>
   </data>
+  <data name="Wizard.Premises.OwnSimilar" xml:space="preserve">
+    <value>Схоже на системне:</value>
+  </data>
+  <data name="Wizard.Premises.OwnSimilarNote" xml:space="preserve">
+    <value>Системне видно в пошуку й перекладено англійською. Своє — лише на вашій сторінці.</value>
+  </data>
   <data name="Wizard.Premises.OwnDuplicate" xml:space="preserve">
     <value>Таке вже є в списку</value>
   </data>

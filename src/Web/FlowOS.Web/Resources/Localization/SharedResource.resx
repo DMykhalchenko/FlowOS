@@ -3350,6 +3350,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.OwnAdd" xml:space="preserve">
     <value>Add</value>
   </data>
+  <data name="Wizard.Premises.OwnSimilar" xml:space="preserve">
+    <value>Looks like a system one:</value>
+  </data>
+  <data name="Wizard.Premises.OwnSimilarNote" xml:space="preserve">
+    <value>A system one is found in search and translated. An own one shows only on your page.</value>
+  </data>
   <data name="Wizard.Premises.OwnDuplicate" xml:space="preserve">
     <value>This is already in the list</value>
   </data>

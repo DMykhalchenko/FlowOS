@@ -1137,6 +1137,57 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task StepThree_AnOwnName_ThatReadsLikeASystemOne_OffersItAndATapPicksTheSystemOne()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+
+        await cut.InvokeAsync(() => cut.Find(".premises-cond-add").Click());
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-own-name]").Input("Mats for shavasana"));
+        Assert.Equal("Mats", cut.Find(".pocs-similar-pill").TextContent.Trim());
+
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-own-name]").Input("Sauna"));
+        Assert.Empty(cut.FindAll(".pocs-similar"));
+
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-own-name]").Input("Mats for shavasana"));
+        await cut.InvokeAsync(() => cut.Find(".pocs-similar-pill").Click());
+
+        Assert.Empty(cut.FindAll(".pocs-sheet"));
+        Assert.Empty(cut.FindAll(".premises-cond-own"));
+        Assert.Equal("true", cut.FindAll(".premises-cond-pill").Single(e => e.TextContent.Contains("Mats")).GetAttribute("aria-pressed"));
+    }
+
+    [Fact]
+    public async Task StepThree_ASimilarSystemOneOutsideTheTopEight_BecomesAChosenPill_AndATapTakesItOff()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+        Assert.DoesNotContain(Pills(cut), p => p.Contains("Towels"));
+
+        await cut.InvokeAsync(() => cut.Find(".premises-cond-add").Click());
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-own-name]").Input("Towels for guests"));
+        await cut.InvokeAsync(() => cut.Find(".pocs-similar-pill").Click());
+
+        var pill = cut.FindAll(".premises-cond-pill").Single(e => e.TextContent.Contains("Towels"));
+        Assert.Equal("true", pill.GetAttribute("aria-pressed"));
+
+        await cut.InvokeAsync(() => pill.Click());
+        Assert.DoesNotContain(Pills(cut), p => p.Contains("Towels"));
+    }
+
+    [Fact]
+    public async Task StepThree_TheSimilarHint_NeverOffersAConditionWithADetailThatStepThreeCannotShow()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+
+        await cut.InvokeAsync(() => cut.Find(".premises-cond-add").Click());
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-own-name]").Input("Shelter"));
+
+        Assert.Empty(cut.FindAll(".pocs-similar"));
+    }
+
+    [Fact]
     public async Task StepThree_TenOwnConditionsIsTheLimit_TheAddKeyGoesAway()
     {
         var cut = RenderHost();

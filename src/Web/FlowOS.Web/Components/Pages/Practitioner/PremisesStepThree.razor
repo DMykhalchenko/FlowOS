@@ -15,7 +15,7 @@
 <fieldset class="premises-cond">
     <legend class="premises-cond-legend">@Shared["Wizard.Premises.InPlace"].Value</legend>
     <div class="premises-cond-pills">
-        @foreach (var entry in _entries)
+        @foreach (var entry in Shown)
         {
             var on = Chosen.ContainsKey(entry.Key);
             <button type="button" class="premises-cond-pill @(on ? "premises-cond-pill--on" : null)"
@@ -112,7 +112,8 @@
 
 @if (_addingOwn)
 {
-    <PremisesOwnConditionSheet Groups="_groups" Taken="Own.Select(o => o.Text).ToList()" OnAdd="AddOwnAsync" OnClose="() => _addingOwn = false" />
+    <PremisesOwnConditionSheet Groups="_groups" Taken="Own.Select(o => o.Text).ToList()"
+                               SystemEntries="_allEntries" ChosenKeys="Chosen.Keys.ToList()" OnPickSystem="PickSimilarAsync" OnAdd="AddOwnAsync" OnClose="() => _addingOwn = false" />
 }
 
 @code {
@@ -142,6 +143,7 @@
     [Parameter] public int? ShelterMinutes { get; set; }
 
     private IReadOnlyList<CatalogueEntry> _entries = [];
+    private IReadOnlyList<CatalogueEntry> _allEntries = [];
     private IReadOnlyList<(string Key, string Name)> _groups = [];
     private CatalogueEntry? _hoursFor;
     private bool _addingOwn;
@@ -159,10 +161,15 @@
             .OrderBy(e => e.Pinned)
             .Take(TopCount)
             .Where(e => e.Detail is CatalogueDetailKind.None or CatalogueDetailKind.Hours)];
+        _allEntries = [.. Catalogue.GetAll(CatalogueKind.Amenity).Where(e => e.Detail is CatalogueDetailKind.None or CatalogueDetailKind.Hours && e.Key != ShelterKey)];
         _groups = [.. Catalogue.GetGroups(CatalogueKind.Amenity).Select(g => (g.Key, NameOf(g.NameUk, g.NameEn)))];
     }
 
     protected override void OnParametersSet() => _underNameOptions = BuildUnderNameOptions();
+
+    // A system condition picked from «Схоже на системне» may lie outside the pinned top; while chosen it is a pill too, so it can be seen and taken off.
+    private IEnumerable<CatalogueEntry> Shown => _entries.Concat(_allEntries.Where(e =>
+        Chosen.ContainsKey(e.Key) && e.Detail is CatalogueDetailKind.None or CatalogueDetailKind.Hours && _entries.All(t => t.Key != e.Key)));
 
     private string? UnderNameText => UnderName.Count == 0
         ? null
@@ -240,6 +247,12 @@
     private string NearbyText(PlaceNearbyKind kind) => Nearby.TryGetValue(kind, out var value)
         ? Shared["Wizard.Premises.Nearby.Metres", value.Metres.ToString("N0", CultureInfo.CurrentUICulture)].Value
         : Shared["Wizard.Premises.Nearby.Empty"].Value;
+
+    private Task PickSimilarAsync(CatalogueEntry entry)
+    {
+        _addingOwn = false;
+        return TapAsync(entry);
+    }
 
     private async Task AddOwnAsync(PremisesOwnCondition own)
     {

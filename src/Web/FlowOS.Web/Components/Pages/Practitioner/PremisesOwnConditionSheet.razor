@@ -1,10 +1,13 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Catalogue
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<SharedResource> Shared
 
 @* #7359 (D48-A4) — «+ Додати своє»: a name of up to 30 characters and a group of the catalogue or «Інше». The own condition has no key and is not searched;
-   a name already in the list is refused. «Додати» stays off until the name is a fresh, non-blank one. *@
+   a name already in the list is refused. «Додати» stays off until the name is a fresh, non-blank one. A name that reads like a system condition shows it under the group
+   («Схоже на системне», board AmenCustom): the system one is searched and translated, the own one is not, so a tap picks the system one instead. *@
 <FlowSheet Label="@Shared["Wizard.Premises.AddOwn"].Value" OnClose="OnClose">
     <div class="pocs-sheet">
         <div class="pocs-title">@Shared["Wizard.Premises.AddOwn"].Value</div>
@@ -29,6 +32,20 @@
             <p class="pocs-note" role="alert">@Shared["Wizard.Premises.OwnDuplicate"].Value</p>
         }
 
+        @if (Similar.Count > 0)
+        {
+            <div class="pocs-similar">
+                <span>@Shared["Wizard.Premises.OwnSimilar"].Value</span>
+                @foreach (var entry in Similar)
+                {
+                    var on = ChosenKeys.Contains(entry.Key);
+                    <button type="button" class="pocs-similar-pill @(on ? "pocs-similar-pill--on" : null)" aria-pressed="@(on ? "true" : "false")"
+                            disabled="@on" @onclick="() => OnPickSystem.InvokeAsync(entry)">@(on ? "✓ " : null)@NameOf(entry)</button>
+                }
+                <p class="pocs-similar-note">@Shared["Wizard.Premises.OwnSimilarNote"].Value</p>
+            </div>
+        }
+
         <div class="pocs-dock">
             <button type="button" class="pocs-btn" disabled="@(!CanAdd)" @onclick="AddAsync">@Shared["Wizard.Premises.OwnAdd"].Value</button>
         </div>
@@ -40,6 +57,9 @@
 
     [Parameter, EditorRequired] public IReadOnlyList<(string Key, string Name)> Groups { get; set; } = [];
     [Parameter] public IReadOnlyList<string> Taken { get; set; } = [];
+    [Parameter] public IReadOnlyList<CatalogueEntry> SystemEntries { get; set; } = [];
+    [Parameter] public IReadOnlyCollection<string> ChosenKeys { get; set; } = [];
+    [Parameter] public EventCallback<CatalogueEntry> OnPickSystem { get; set; }
     [Parameter] public EventCallback<PremisesOwnCondition> OnAdd { get; set; }
     [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
 
@@ -54,6 +74,20 @@
     private string Trimmed => _name.Trim();
 
     private bool Duplicate => Taken.Any(t => string.Equals(t, Trimmed, StringComparison.OrdinalIgnoreCase));
+
+    private const int MinSimilar = 3;
+    private const int MaxSimilar = 3;
+
+    // The typed text contains a system name or synonym, or is a part (3+ letters) of one — «Пледи для шавасани» → «Пледи».
+    private IReadOnlyList<CatalogueEntry> Similar => Trimmed.Length < MinSimilar
+        ? []
+        : [.. SystemEntries.Where(e => Names(e).Any(n => Trimmed.Contains(n, StringComparison.CurrentCultureIgnoreCase) || n.Contains(Trimmed, StringComparison.CurrentCultureIgnoreCase))).Take(MaxSimilar)];
+
+    private static IEnumerable<string> Names(CatalogueEntry entry) =>
+        new[] { entry.NameUk, entry.NameEn }.Concat(entry.Synonyms ?? []).Where(n => n.Length >= MinSimilar);
+
+    private static string NameOf(CatalogueEntry entry) =>
+        string.Equals(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, "uk", StringComparison.OrdinalIgnoreCase) ? entry.NameUk : entry.NameEn;
 
     private bool CanAdd => Trimmed.Length is > 0 and <= MaxName && !Duplicate;
 

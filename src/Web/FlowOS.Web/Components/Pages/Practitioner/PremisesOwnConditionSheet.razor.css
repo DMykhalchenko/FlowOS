@@ -16,3 +16,21 @@
 .pocs-btn:disabled { color: var(--sumi-3); cursor: default; }
 .pocs-btn--quiet { color: var(--sumi-2); font-weight: 400; }
 .pocs-btn:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+
+/* D48-A4 (board AmenCustom): «Схоже на системне» — the system pills the typed name reads like, under a quiet plate. */
+.pocs-similar { margin-top: 0.5rem; padding: 0.625rem 0.75rem; border-radius: 12px; background: var(--line-soft); font-size: 0.8125rem; line-height: 1.45; }
+.pocs-similar-pill {
+    min-height: 44px;
+    margin-left: 0.25rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.pocs-similar-pill--on { background: var(--take-lo); border-color: var(--take); color: var(--take-ink); cursor: default; }
+.pocs-similar-pill:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.pocs-similar-note { margin: 0.25rem 0 0; font-size: 0.78rem; color: var(--sumi-2); }
