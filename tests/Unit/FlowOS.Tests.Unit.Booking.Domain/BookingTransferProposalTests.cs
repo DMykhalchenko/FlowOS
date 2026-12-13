@@ -36,6 +36,44 @@ public sealed class BookingTransferProposalTests
     private static (Modules.Booking.Domain.Entities.Booking Original, Modules.Booking.Domain.Entities.Booking Proposal) ProposeFrom(Modules.Booking.Domain.Entities.Booking original) =>
         (original, Propose(from: original.Id));
 
+    private static Modules.Booking.Domain.Entities.Booking ProposeWith(string? message)
+    {
+        var answer = PlatformActorId.New();
+        return Modules.Booking.Domain.Entities.Booking.ProposeTransfer(
+            PlatformActorId.New(), answer, BookingSubject.OfActor(answer), BookingId.New(), OriginalStart, tenantOfPlace: null, SlotId.New(), false, true, NewStart, Now, message: message);
+    }
+
+    [Theory]
+    [InlineData("  Заміна залу  ", "Заміна залу")]
+    [InlineData("   ", null)]
+    [InlineData(null, null)]
+    public void TheHostsMessageIsKeptTrimmed_AndAnEmptyOneIsNone(string? written, string? kept) =>
+        Assert.Equal(kept, ProposeWith(written).TransferMessage);
+
+    [Fact]
+    public void AMessageOverTheLimitIsRefused()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => ProposeWith(new string('а', Modules.Booking.Domain.Entities.Booking.MaxTransferMessageLength + 1)));
+
+        Assert.Equal("booking.transfer_message_too_long", error.Message);
+    }
+
+    [Fact]
+    public void TheMessageIsGoneOnceAnswered_WithdrawnLapsedOrErased()
+    {
+        var declined = ProposeWith("текст");
+        declined.DeclineTransferProposal(Now.AddHours(1));
+        var withdrawn = ProposeWith("текст");
+        withdrawn.WithdrawTransferProposal(Now.AddHours(1));
+        var lapsed = ProposeWith("текст");
+        Assert.True(lapsed.ExpireTransferProposal(OriginalStart));
+        var erased = ProposeWith("текст");
+        Assert.True(erased.HoldsPersonalText);
+        erased.ErasePersonalNote();
+
+        Assert.All([declined, withdrawn, lapsed, erased], p => Assert.Null(p.TransferMessage));
+    }
+
     [Fact]
     public void AProposalIsARequestedHeldSeat_DueTwoHoursBeforeTheOriginalClass_AndRaisesOnlyBookingTransferProposed()
     {

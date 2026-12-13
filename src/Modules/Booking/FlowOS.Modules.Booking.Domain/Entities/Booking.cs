@@ -229,6 +229,12 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
     public bool IsTransferProposal => TransferFromBookingId is not null;
 
+    // D52-X69 (#7678; board EventMoveStudent) — what the host wrote to the person beside the proposal. Personal text: it lives only while the proposal waits for
+    // an answer, and goes with the person's erasure as the student's note does.
+    public const int MaxTransferMessageLength = 500;
+
+    public string? TransferMessage { get; private set; }
+
     public bool IsOpenTransferProposal => IsTransferProposal && Status == BookingStatus.Requested;
 
     // The person answers at least this long before the original class begins (D52-X69 item 1); with less left, nothing is proposed.
@@ -536,9 +542,15 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // new class is held (Requested) until the deadline, 2 h before the original class; the original booking is not touched here. `subject` is the original booking's
     // subject, so the new booking belongs to the same person or client; `answerActorId` is the account that answers — a client with no account cannot, and is moved
     // at once by the old path, so it never reaches this factory. Raises BookingTransferProposed only.
-    public static Booking ProposeTransfer(PlatformActorId hostActorId, PlatformActorId answerActorId, BookingSubject subject, BookingId fromBookingId, DateTimeOffset originalStartUtc, TenantId? tenantOfPlace, SlotId slotId, bool studentIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, ClassFormat slotFormat = ClassFormat.InPerson)
+    public static Booking ProposeTransfer(PlatformActorId hostActorId, PlatformActorId answerActorId, BookingSubject subject, BookingId fromBookingId, DateTimeOffset originalStartUtc, TenantId? tenantOfPlace, SlotId slotId, bool studentIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, ClassFormat slotFormat = ClassFormat.InPerson, string? message = null)
     {
         SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(studentIsSlotInstructor);
+
+        var text = string.IsNullOrWhiteSpace(message) ? null : message.Trim();
+        if (text is { Length: > MaxTransferMessageLength })
+        {
+            throw new InvalidOperationException("booking.transfer_message_too_long");
+        }
 
         if (!slotStatusIsBookingOpen)
         {
@@ -562,6 +574,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             InviteExpiresAtUtc = expiresAtUtc,
             TransferFromBookingId = fromBookingId.Value,
             TransferAnswerActorId = answerActorId.Value,
+            TransferMessage = text,
             AttendanceMode = ResolveAttendanceMode(slotFormat, requested: null, hybridFallback: AttendanceMode.InPerson),
         };
         booking.AddEvent(new BookingTransferProposed(tenantOfPlace, booking.Id, slotId, fromBookingId, subject, answerActorId, hostActorId, expiresAtUtc, nowUtc));
@@ -586,6 +599,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
         // A move is the same booking at another time: it keeps the membership it was made against, a trial stays the trial it was (no second «перше заняття», no list price
         // in place of the discounted one), and where the person came from. The trial's own event is not raised again — it was claimed once, on the original.
+        TransferMessage = null;
         MembershipId = original.MembershipId;
         IsTrial = original.IsTrial;
         IsDiscountedTrial = original.IsDiscountedTrial;
@@ -600,6 +614,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     {
         EnsureOpenTransferProposal();
         EndInvitation(nowUtc, "transfer_declined");
+        TransferMessage = null;
         AddEvent(new BookingTransferDeclined(TenantIdOrNull, Id, SlotId, new BookingId(TransferFromBookingId!.Value), Subject, new PlatformActorId(TransferAnswerActorId!.Value), new PlatformActorId(InvitedByActorId!.Value), nowUtc));
     }
 
@@ -608,6 +623,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     {
         EnsureOpenTransferProposal();
         EndInvitation(nowUtc, "transfer_withdrawn");
+        TransferMessage = null;
         AddEvent(new BookingTransferWithdrawn(TenantIdOrNull, Id, SlotId, new BookingId(TransferFromBookingId!.Value), Subject, new PlatformActorId(TransferAnswerActorId!.Value), new PlatformActorId(InvitedByActorId!.Value), nowUtc));
     }
 
@@ -620,6 +636,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         }
 
         EndInvitation(nowUtc, "transfer_expired");
+        TransferMessage = null;
         AddEvent(new BookingTransferExpired(TenantIdOrNull, Id, SlotId, new BookingId(TransferFromBookingId!.Value), Subject, new PlatformActorId(TransferAnswerActorId!.Value), new PlatformActorId(InvitedByActorId!.Value), nowUtc));
         return true;
     }
@@ -846,11 +863,12 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // describing «the note is now gone» would be recording data about the thing being destroyed.
     // #8669: the typed cancellation reason is personal text too, and goes the same way; a system code is kept.
     public bool HoldsPersonalText =>
-        StudentNote is not null || (CancellationReasonCode is not null && !BookingCancellationReasons.IsSystemCode(CancellationReasonCode));
+        StudentNote is not null || TransferMessage is not null || (CancellationReasonCode is not null && !BookingCancellationReasons.IsSystemCode(CancellationReasonCode));
 
     public void ErasePersonalNote()
     {
         StudentNote = null;
+        TransferMessage = null;
         if (CancellationReasonCode is not null && !BookingCancellationReasons.IsSystemCode(CancellationReasonCode))
         {
             CancellationReasonCode = null;

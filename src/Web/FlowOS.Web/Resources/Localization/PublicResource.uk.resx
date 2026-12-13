@@ -10801,4 +10801,10 @@
   <data name="TeacherSale.Cancel" xml:space="preserve">
     <value>Скасувати продаж</value>
   </data>
+  <data name="Detail.MoveMessageLabel" xml:space="preserve">
+    <value>Повідомлення: {0}</value>
+  </data>
+  <data name="Detail.MoveMessageOptional" xml:space="preserve">
+    <value>· необовʼязково</value>
+  </data>
 </root>

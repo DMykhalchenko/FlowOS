@@ -54,6 +54,23 @@ public sealed class TransferProposalSheetTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TheHostsMessageIsQuoted_WithTheFirstName_AndAbsentWithoutOne()
+    {
+        var cut = RenderSheet(View(_proposal) with { Message = "У пт буде заміна залу" });
+
+        Assert.Equal("«У пт буде заміна залу» — Марія", cut.WaitForElement("[data-testid=transfer-proposal-message]").TextContent.Trim());
+    }
+
+    [Fact]
+    public void WithoutAMessage_ThereIsNoQuote()
+    {
+        var cut = RenderSheet(View(_proposal));
+
+        cut.WaitForElement("[data-testid=transfer-proposal-money]");
+        Assert.Empty(cut.FindAll("[data-testid=transfer-proposal-message]"));
+    }
+
+    [Fact]
     public void TheMoneyLineSaysWhatTheListPricesSay()
     {
         Assert.Contains("50", RenderSheet(View(_proposal, TransferPriceChange.Dearer, 5_000)).WaitForElement("[data-testid=transfer-proposal-money]").TextContent);

@@ -25,7 +25,8 @@ public sealed record ProposeBookingTransferCommand(
     bool AnswerIsNewSlotInstructor,
     bool NewSlotStatusIsBookingOpen,
     DateTimeOffset NewSlotStartUtc,
-    ClassFormat NewSlotFormat = ClassFormat.InPerson);
+    ClassFormat NewSlotFormat = ClassFormat.InPerson,
+    string? Message = null);
 
 public sealed class ProposeBookingTransferHandler
 {
@@ -75,7 +76,7 @@ public sealed class ProposeBookingTransferHandler
 
             var proposal = BookingAggregate.ProposeTransfer(
                 command.HostActorId, command.AnswerActorId, original.Subject, command.FromBookingId, command.OriginalSlotStartUtc, command.TenantOfPlace, command.NewSlotId,
-                command.AnswerIsNewSlotInstructor, command.NewSlotStatusIsBookingOpen, command.NewSlotStartUtc, now, command.NewSlotFormat);
+                command.AnswerIsNewSlotInstructor, command.NewSlotStatusIsBookingOpen, command.NewSlotStartUtc, now, command.NewSlotFormat, command.Message);
 
             await _repository.AddAsync(proposal, ct).ConfigureAwait(false);
             await _repository.SaveChangesAsync(ct).ConfigureAwait(false);

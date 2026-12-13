@@ -4358,11 +4358,13 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     {
         public List<(Guid OriginalSlotId, Guid NewSlotId, IReadOnlyList<(Guid BookingId, Guid ClientId)> Participants)> TransferCalls { get; } = [];
         public List<(Guid Answer, Guid BookingId, Guid NewSlotId)> ProposeCalls { get; } = [];
+        public List<string?> ProposeMessages { get; } = [];
 
         public Task<FlowOS.Web.Booking.RescheduleOutcome> ProposeTransferAsync(
-            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId hostActor, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId answerActor, Guid originalBookingId, Guid newSlotId, CancellationToken cancellationToken)
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId hostActor, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId answerActor, Guid originalBookingId, Guid newSlotId, CancellationToken cancellationToken, string? message = null)
         {
             ProposeCalls.Add((answerActor.Value, originalBookingId, newSlotId));
+            ProposeMessages.Add(message);
             return Task.FromResult(FlowOS.Web.Booking.RescheduleOutcome.Rescheduled);
         }
 
@@ -9572,6 +9574,24 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(_rescheduleClient!.ProposeCalls));
         Assert.Equal(account, _rescheduleClient!.ProposeCalls[0].Answer);
         Assert.Empty(_rescheduleClient.TransferCalls);
+    }
+
+    [Fact]
+    public async Task TheMessageTheHostTyped_GoesWithTheProposal()
+    {
+        var (cut, _, _) = RenderMoveHost(flagOn: true);
+
+        cut.FindAll("[data-testid=eov-row-open]")[0].Click();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=eov-act-move]"));
+        cut.Find("[data-testid=eov-act-move]").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-resched-opt")));
+        Assert.Contains("Message:", cut.Find("label[for=ev-move-message]").TextContent);
+        Assert.Contains("optional", cut.Find("label[for=ev-move-message]").TextContent);
+        cut.Find("[data-testid=move-message]").Input("Заміна залу");
+        cut.Find(".ev-resched-opt").Click();
+        await PressDockKeyAsync(cut, "Propose");
+
+        cut.WaitForAssertion(() => Assert.Equal("Заміна залу", Assert.Single(_rescheduleClient!.ProposeMessages)));
     }
 
     [Fact]
