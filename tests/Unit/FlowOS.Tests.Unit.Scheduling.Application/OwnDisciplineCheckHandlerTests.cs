@@ -169,4 +169,30 @@ public sealed class OwnDisciplineCheckHandlerTests
         await handler.HandleAsync(new UpdateScheduleSlotCommand(Studio, slot.Id, "Нова", Start, End, 10, "yoga", HallId: hall.Id), CancellationToken.None);
         Assert.Equal("yoga", (await _repo.FindAsync(slot.Id, Studio, CancellationToken.None))!.Discipline);
     }
+
+    [Fact]
+    public async Task AnEditThatNamesANewLeader_IsCheckedAgainstTheNewLeadersList_NotTheOldOne()
+    {
+        var (_, oldLeader) = await HandlerAsync();
+        var hall = (await _halls.GetByTenantAsync(Studio, CancellationToken.None))[0];
+        var other = PlatformActorId.New();
+        var newLeader = StudioInstructor.Create(Studio, "Олена");
+        newLeader.LinkActor(other);
+        await _roster.AddAsync(newLeader, CancellationToken.None);
+        _reader.GetAsync(other, Arg.Any<CancellationToken>()).Returns(["pilates"]);
+        var slot = ScheduleSlot.Create(Studio, "Стара", new TimeRange(Start, End), 10, "yoga", hall.Id, oldLeader.Id);
+        await _repo.AddAsync(slot, CancellationToken.None);
+        var handler = new UpdateScheduleSlotHandler(
+            _repo, _halls, _roster, new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader(), ownDisciplines: _reader, flags: Flag(true));
+
+        // «yoga» is on the old leader's list, not on the new one's: a new leader with the same discipline is asked too.
+        Assert.Equal(
+            "schedule.discipline_not_own",
+            await KeyOfAsync(() => handler.HandleAsync(
+                new UpdateScheduleSlotCommand(Studio, slot.Id, "Стара", Start, End, 10, "yoga", HallId: hall.Id, InstructorId: newLeader.Id), CancellationToken.None)));
+
+        await handler.HandleAsync(
+            new UpdateScheduleSlotCommand(Studio, slot.Id, "Стара", Start, End, 10, "pilates", HallId: hall.Id, InstructorId: newLeader.Id), CancellationToken.None);
+        Assert.Equal("pilates", (await _repo.FindAsync(slot.Id, Studio, CancellationToken.None))!.Discipline);
+    }
 }

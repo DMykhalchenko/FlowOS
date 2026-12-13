@@ -215,10 +215,12 @@ public sealed class UpdateScheduleSlotHandler
                 .EnsureAllowedAsync(_prepayGate, slot.Owner.Kind == SlotOwnerKind.Practitioner ? new PlatformActorId(slot.Owner.Id) : null, prepayEdit.Terms, cancellationToken)
                 .ConfigureAwait(false);
 
-        // D49-D8 (#7669) — only a CHANGED discipline is asked of the leader's list, so the time of an old class can still be corrected; the class's discipline is part 0's, whose leader is the class's.
-        if (!string.Equals(command.Discipline.Trim(), slot.Discipline, StringComparison.Ordinal))
+        // D49-D8 (#7669) — only a CHANGED discipline or a CHANGED leader is asked of the leader's list, so the time of an old class can still be corrected. The list asked is the one of the leader the class
+        // will HAVE after this save (a named instructor replaces the current one, null leaves it), and the class's discipline is part 0's, whose leader is the class's.
+        var leaderAfter = command.InstructorId ?? slot.InstructorId;
+        if (!string.Equals(command.Discipline.Trim(), slot.Discipline, StringComparison.Ordinal) || leaderAfter != slot.InstructorId)
             await TeacherOwnDisciplineGuard.EnsureAsync(
-                _flags, _ownDisciplines, _instructors, slot.Owner, slot.TenantId, [(command.Discipline, slot.InstructorId)], cancellationToken).ConfigureAwait(false);
+                _flags, _ownDisciplines, _instructors, slot.Owner, slot.TenantId, [(command.Discipline, leaderAfter)], cancellationToken).ConfigureAwait(false);
 
         // #3067 — the aggregate refuses a MOVE of a class that has begun; an unchanged range passes through
         // untouched, so the details below can still be corrected on a past class.
