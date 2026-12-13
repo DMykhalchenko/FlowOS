@@ -8,6 +8,9 @@ namespace FlowOS.Modules.Scheduling.Application.Queries;
 // the intervals themselves, not hour buckets.
 public sealed class GetHallBusyIntervalsHandler
 {
+    // The longest month: the pickers ask for a month at once, never a day at a time (#7661, D47 §2a).
+    public const int MaxDays = 31;
+
     private readonly IHallRepository _halls;
     private readonly IScheduleSlotRepository _slots;
     private readonly ILeasedHostGrantRepository _grants;
@@ -21,7 +24,7 @@ public sealed class GetHallBusyIntervalsHandler
 
     public async Task<IReadOnlyList<HallDayBusy>> HandleAsync(GetHallBusyIntervalsQuery query, CancellationToken cancellationToken)
     {
-        if (query.Days is < 1 or > GetHallOccupancyHandler.MaxDays)
+        if (query.Days is < 1 or > MaxDays)
             throw new InvalidOperationException("schedule.occupancy_days_invalid");
 
         var zone = TimeZoneInfo.FindSystemTimeZoneById(query.TimeZoneId);

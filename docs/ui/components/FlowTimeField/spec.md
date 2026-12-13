@@ -2,7 +2,7 @@
 
 > **D47 (DEC-351, owner 2026-10-13):** chips by 15 minutes in ранок · день · вечір; the busy by the hall struck through, the crossing the duration toned; the duration as chips; typing by digits (1900 → 19:00); the end moves with the start.
 >
-> **Built in layers 3d-1…3d-3 of #10828 (this spec):** the chips, the three parts of the day, the typed entry, the sheet below 1024 px and the popover from 1024 px (3d-1); the hall at minute precision, `GetHallBusyIntervalsQuery` in Scheduling and `IHallBusyClient` in the Web layer (3d-2); and the taken and toned chips from `Busy` and `DurationMinutes` (3d-3), asked by the create-class wizard's step «Коли» when the class has a hall of this studio. **Not built, and named so it is not read as done:** the duration chips *inside* the sheet — **decided against (D52-X42): the length stays a row beside the start**, and «the end moves with the start» is the wizard's own (a duration, not an end).
+> **Built in layers 3d-1…3d-3 of #10828 (this spec):** the chips, the three parts of the day, the typed entry, the sheet below 1024 px and the popover from 1024 px (3d-1); the hall at minute precision, `GetHallBusyIntervalsQuery` in Scheduling and `IHallBusyClient` in the Web layer (3d-2; the client reads a whole month at once since #7661, never a day at a time); and the taken and toned chips from `Busy` and `DurationMinutes` (3d-3), asked by the create-class wizard's step «Коли» when the class has a hall of this studio. **Not built, and named so it is not read as done:** the duration chips *inside* the sheet — **decided against (D52-X42): the length stays a row beside the start**, and «the end moves with the start» is the wizard's own (a duration, not an end).
 
 | field | value |
 |---|---|
