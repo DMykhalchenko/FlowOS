@@ -4586,6 +4586,7 @@ broken one (#4788).
 - Status: Decided
 - Priority: P2
 - Owner: Tesseract (#4855, under Epic #1080)
+- Superseded by: DEC-437 (2026-12-13) — DCO is not a bridge and there is no CLA.
 - Supersedes: nothing. It implements the "prepare the bridge" instruction in Epic #1080 and does not
   reopen the a-versus-b choice `docs/product/licensing-and-monetization.md` §17 defers to a lawyer.
 - Related: #1080 (Epic), #4855, §17 (Open Core Architecture — Constitutional CLA), constitution
@@ -12718,3 +12719,25 @@ broken one (#4788).
   6. **The table serves the list of devices** (D33-K5) without a new column: `platform.known_devices`, one row per person and device, `IPlatformOwned` (a person has no tenant, DEC-011).
 - Consequences: the privacy policy names the cookie and the 90-day record as a new version with its «Що змінилося». A browser that clears its cookies reads as a new device once. A new door of signing in must be added to `KnownDeviceSignIn.WayOf`, or its sign-ins are recorded as the phone's.
 - Impacted Docs: the privacy policy (uk, en); `docs/domain/decision-log.md` (this entry).
+
+## DEC-437
+- Title: Contributions come under DCO for good, with no CLA
+- Status: Decided (owner, 2026-12-13)
+- Priority: P2
+- Owner: Danylo
+- Supersedes: DEC-104 (the DCO as an interim bridge and its conversion path); the constitutional CLA of
+  `docs/product/licensing-and-monetization.md` §17 (variant В) and its open sub-question.
+- Related: #12825, #12822, #1080, constitution Article II.5
+- Context: §17 planned a lawyer-drafted CLA that would collect a transferable right from each contributor.
+  It was never drafted, and it would be one more thing an outside contributor has to sign before a first
+  pull request.
+- Decision:
+  1. Contributions are accepted under the Developer Certificate of Origin only. No CLA is collected.
+  2. Outside contributions stay under Apache 2.0 and belong to their authors. The future civic
+     organisation receives the founder's rights and the trademark.
+  3. The DCO sign-off check is required for merging into `main`.
+- Consequences: rights in outside contributions cannot later be transferred or relicensed by the project.
+  That is accepted: the kernel is open forever either way. The required check is a branch-protection
+  setting the owner changes; its context name is the job name, `check-signoff`.
+- Impacted Docs: `CONTRIBUTING.md`, `CONTRIBUTING.uk.md`, `DCO.md`, `DCO.uk.md`,
+  `docs/product/licensing-and-monetization.md` §17, this entry.

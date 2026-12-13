@@ -287,7 +287,7 @@ cases in the same item are still open and are decided by the same test.
   architecture test (this blueprint defines the rule the test enforces: §3, §5).
 
 **Explicitly deferred (separate nodes):**
-- #1308 — constitutional CLA (the governance-transfer predicate).
+- #1308 — constitutional CLA: dropped, contributions come under DCO with no CLA (DEC-437).
 - #1307 — governance-transfer maturity trigger.
 - Licensing-doc cleanup pass (§15/§5/§8 stale tables) — a docs task, not architecture.
 - Promotion to separate Pro repos (option B) — only IF/WHEN a fork threat materializes;

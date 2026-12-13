@@ -151,17 +151,11 @@ The gap is between *declaration* ("Довіра is non-convertible") and *mechan
   Resolved:
   - Kernel/Pro boundary = GitLab-style mono-repo, directory-scoped Pro license, Apache
     kernel runnable standalone.
-  - Constitutional CLA (variant В) adopted in principle: rights collected, bound to
-    stay open + transfer only to community + never sold.
-  Open (lawyer required before first external contribution):
-  - CLA legal instrument must be drafted (open-source + Ukrainian civic-org law).
-  - Sub-question: future-entity clause now vs DCO bridge — lawyer call.
+  - Contributions under DCO, no CLA; outside contributions stay Apache 2.0 (DEC-437).
 - **Load-bearing: MED.** Affects licensing from the first commit of trust machinery.
 - **Irreversible: HIGH.** Licensing/CLA decisions are very hard to reverse once code
   and contributors exist.
-- Next action: engage lawyer to draft the constitutional CLA; define the `pro/` directory
-  structure and its LICENSE file before any external contributions or trust-machinery
-  commits.
+- Next action: make the `dco` check required on `main`.
 
 ---
 
