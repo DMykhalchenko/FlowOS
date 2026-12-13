@@ -90,6 +90,17 @@ public sealed class ReconcileBillingWebhookHandler
         if (result.Outcome == BillingChargeOutcome.Pending)
             return; // a non-terminal notification — nothing to apply, nothing to dedup.
 
+        var now = DateTimeOffset.UtcNow;
+
+        // #12828 — a refund is its own fact with its own key (the sum, so a second part refund is not a replay of the first).
+        var refunded = result.Outcome == BillingChargeOutcome.Refunded || result.RefundedKopecks > 0;
+        var refundKey = result.RefundedKopecks is { } sum ? $"refunded:{sum}" : "refunded";
+        if (refunded && !await _callbackLog.IsProcessedAsync(result.OrderId, refundKey, cancellationToken).ConfigureAwait(false))
+            await RecordRefundAsync(order, result, refundKey, now, cancellationToken).ConfigureAwait(false);
+
+        if (result.Outcome == BillingChargeOutcome.Refunded)
+            return;
+
         // Idempotency: a replay of the same (order_id, status) is a no-op; the unique index backs this up for
         // a replay that races past the check.
         if (await _callbackLog.IsProcessedAsync(result.OrderId, result.StatusKey, cancellationToken).ConfigureAwait(false))
@@ -99,9 +110,11 @@ public sealed class ReconcileBillingWebhookHandler
         // second one. After «did not go through» a late success is still applied, because the money was taken.
         if (operatorStep is null && result.Outcome == BillingChargeOutcome.Success
             && await _callbackLog.IsProcessedAsync(result.OrderId, ResolveUnansweredChargeHandler.WentThroughKey, cancellationToken).ConfigureAwait(false))
+        {
+            // #12828 — the operator's word carried no sum; the bank's late one does.
+            await RecordLateAmountAsync(order, result, now, cancellationToken).ConfigureAwait(false);
             return;
-
-        var now = DateTimeOffset.UtcNow;
+        }
 
         var subscription = await _subscriptions.FindBySubjectAsync(order.Subject, cancellationToken).ConfigureAwait(false);
         if (subscription is null)
@@ -133,6 +146,32 @@ public sealed class ReconcileBillingWebhookHandler
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    // #12828 — recorded and committed on its own: the success it may come with can be a replay that applies nothing.
+    private async Task RecordRefundAsync(
+        BillingOrderReference order, BillingCallbackResult result, string refundKey, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var subscription = await _subscriptions.FindBySubjectAsync(order.Subject, cancellationToken).ConfigureAwait(false);
+        if (subscription is null)
+            _logger.LogError("Billing order {OrderId} was refunded but no subscription exists for its subject.", result.OrderId);
+        else
+            subscription.RecordChargeRefund(result.OrderId, order.Purpose, result.AmountKopecks, result.RefundedKopecks, now);
+
+        await _callbackLog.RecordAsync(result.OrderId, refundKey, now, cancellationToken).ConfigureAwait(false);
+        await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task RecordLateAmountAsync(
+        BillingOrderReference order, BillingCallbackResult result, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var subscription = await _subscriptions.FindBySubjectAsync(order.Subject, cancellationToken).ConfigureAwait(false);
+        if (subscription is null || result.AmountKopecks is null)
+            return;
+
+        subscription.RecordCharge(result.OrderId, order.Purpose, result.AmountKopecks, now);
+        await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     // Applies the transition the callback dictates, but NEVER lets an aggregate reject one: a callback that
     // arrives for a subscription that has since moved to an incompatible state (a Cancelled subject's
     // in-flight capture, a renewal for a no-longer-Active subject) is ACKNOWLEDGED — deduped and 200'd by
@@ -155,6 +194,10 @@ public sealed class ReconcileBillingWebhookHandler
         // #12369 — a failure speaks only about the charge now in flight: the late word of an older order must not clear a newer
         // charge's marker or count against it.
         var isPendingCharge = result.OrderId == subscription.PendingChargeOrderId;
+
+        // #12828 — every success is money taken, whether or not it grants anything below.
+        if (result.Outcome == BillingChargeOutcome.Success)
+            subscription.RecordCharge(result.OrderId, order.Purpose, result.AmountKopecks, now);
 
         switch (order.Purpose)
         {

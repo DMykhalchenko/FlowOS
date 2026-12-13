@@ -54,6 +54,7 @@ public sealed class SubscriptionRepositoryQuerySplittingTests(SharedPostgresCont
             ],
             "order-1", now);
         subscription.IssueInvoice("INV-1", 150_00, now);
+        subscription.RecordCharge("order-1", BillingChargePurpose.Capture, 150_00, now);
 
         await using (var db = Db())
         {
@@ -63,6 +64,17 @@ public sealed class SubscriptionRepositoryQuerySplittingTests(SharedPostgresCont
 
         await using (var db = Db())
             AssertWhole(await new SubscriptionRepository(db).FindBySubjectAsync(subject, default));
+
+        // #12828 — a refund of a charge already stored is an update of its row, not a second one.
+        await using (var db = Db())
+        {
+            var loaded = await new SubscriptionRepository(db).FindBySubjectAsync(subject, default);
+            loaded!.RecordChargeRefund("order-1", BillingChargePurpose.Capture, null, null, now);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = Db())
+            Assert.Equal(150_00, Assert.Single((await new SubscriptionRepository(db).FindBySubjectAsync(subject, default))!.Charges).RefundedKopecks);
 
         await using (var db = Db())
             AssertWhole(Assert.Single(await new SubscriptionRepository(db).ListAllAsync(10, default)));
@@ -86,5 +98,6 @@ public sealed class SubscriptionRepositoryQuerySplittingTests(SharedPostgresCont
         Assert.NotNull(subscription);
         Assert.Equal(2, subscription!.AcceptedTerms.Count);
         Assert.Single(subscription.Invoices);
+        Assert.Single(subscription.Charges);
     }
 }

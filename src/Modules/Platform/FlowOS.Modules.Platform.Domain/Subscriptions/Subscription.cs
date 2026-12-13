@@ -22,6 +22,7 @@ public sealed class Subscription : IHasDomainEvents
     private readonly List<object> _domainEvents = [];
     private readonly List<AcceptedLegalDocument> _acceptedTerms = [];
     private readonly List<SubscriptionInvoice> _invoices = [];
+    private readonly List<SubscriptionCharge> _charges = [];
 
     public SubscriptionId Id { get; private set; }
     public SubscriptionSubject Subject { get; private set; }
@@ -167,6 +168,8 @@ public sealed class Subscription : IHasDomainEvents
     // the acquirer's ChargeInitiatedAt/PendingChargeOrderId markers: an invoice has no signature and no
     // callback, only a later human-attested ConfirmInvoiceSettlement.
     public IReadOnlyList<SubscriptionInvoice> Invoices => _invoices.AsReadOnly();
+
+    public IReadOnlyList<SubscriptionCharge> Charges => _charges.AsReadOnly();
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -992,6 +995,30 @@ public sealed class Subscription : IHasDomainEvents
     // RecordChargeFailure/ExpireTrial, and Cancel/Suspend) so the row becomes sweep-eligible again once its
     // charge is done. Exactly-once application is guaranteed by the (order_id,status) dedup log, NOT by this
     // flag, so clearing is unconditional — the marker only governs sweep-eligibility.
+    /// <summary>#12828 — money the acquirer took under <paramref name="orderId"/>. Saying it twice records one charge.</summary>
+    public void RecordCharge(string orderId, BillingChargePurpose purpose, long? amountKopecks, DateTimeOffset now)
+        => ChargeOf(orderId, purpose, amountKopecks, now);
+
+    /// <summary>#12828 — the acquirer returned money of that charge. A refund changes neither the status nor the period.</summary>
+    public void RecordChargeRefund(string orderId, BillingChargePurpose purpose, long? amountKopecks, long? returnedKopecks, DateTimeOffset now)
+        => ChargeOf(orderId, purpose, amountKopecks, now).Refund(returnedKopecks, now);
+
+    private SubscriptionCharge ChargeOf(string orderId, BillingChargePurpose purpose, long? amountKopecks, DateTimeOffset now)
+    {
+        if (string.IsNullOrWhiteSpace(orderId))
+            throw new InvalidOperationException("platform.subscription.charge_order_required");
+
+        if (_charges.Find(c => c.OrderId == orderId) is { } known)
+        {
+            known.KnowAmount(amountKopecks);
+            return known;
+        }
+
+        var charge = new SubscriptionCharge(orderId, purpose, amountKopecks, now);
+        _charges.Add(charge);
+        return charge;
+    }
+
     private void ClearInFlightCharge()
     {
         ChargeInitiatedAt = null;

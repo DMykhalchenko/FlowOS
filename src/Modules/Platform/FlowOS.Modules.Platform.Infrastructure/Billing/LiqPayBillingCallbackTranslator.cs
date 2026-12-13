@@ -13,9 +13,8 @@ namespace FlowOS.Modules.Platform.Infrastructure.Billing;
 public sealed class LiqPayBillingCallbackTranslator : IBillingCallbackTranslator
 {
     // The terminal FAILURE words. Everything not named here or below is non-final — "processing",
-    // "wait_secure", "hold_wait", and post-success events like "reversed"/"expired", which this slice does
-    // NOT yet handle. Treating them as pending is what keeps a reversal from being mis-read as a renewal
-    // charge-failure that would wrongly start dunning.
+    // "wait_secure", "hold_wait", and post-success events like "expired", which this
+    // does NOT yet handle. "reversed" is its own outcome (#12828).
     private static readonly HashSet<string> FailureStatuses = new(StringComparer.OrdinalIgnoreCase) { "failure", "error" };
 
     private readonly BillingReconcileOptions _options;
@@ -36,7 +35,9 @@ public sealed class LiqPayBillingCallbackTranslator : IBillingCallbackTranslator
             Outcome: Classify(status),
             CardToken: GetOptional(root, "token"),
             CardLast: DisclosedTail(GetOptional(root, "sender_card_mask2")),
-            CardBrand: GetOptional(root, "sender_card_type"));
+            CardBrand: GetOptional(root, "sender_card_type"),
+            AmountKopecks: Kopecks(root, "amount"),
+            RefundedKopecks: Kopecks(root, "refund_amount"));
     }
 
     // The LiqPay server-API status response is plain JSON (not base64) carrying the same status vocabulary
@@ -50,7 +51,10 @@ public sealed class LiqPayBillingCallbackTranslator : IBillingCallbackTranslator
             if (!doc.RootElement.TryGetProperty("status", out var status) || status.GetString() is not { } word)
                 return null;
 
-            return new BillingCallbackResult(orderId, word, Classify(word));
+            return new BillingCallbackResult(
+                orderId, word, Classify(word),
+                AmountKopecks: Kopecks(doc.RootElement, "amount"),
+                RefundedKopecks: Kopecks(doc.RootElement, "refund_amount"));
         }
         catch (JsonException)
         {
@@ -69,11 +73,22 @@ public sealed class LiqPayBillingCallbackTranslator : IBillingCallbackTranslator
         if (string.Equals(status, "sandbox", StringComparison.OrdinalIgnoreCase))
             return _options.AllowSandboxSuccess ? BillingChargeOutcome.Success : BillingChargeOutcome.Pending;
 
+        // #12828 — a reversal is neither a failed charge (that would start dunning) nor a non-final word.
+        if (string.Equals(status, "reversed", StringComparison.OrdinalIgnoreCase))
+            return BillingChargeOutcome.Refunded;
+
         if (FailureStatuses.Contains(status))
             return BillingChargeOutcome.Failure;
 
         return BillingChargeOutcome.Pending;
     }
+
+    // LiqPay sends hryvnias with a fraction. Anything that is not a positive number is «no sum», never zero.
+    private static long? Kopecks(JsonElement root, string name)
+        => root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number
+           && value.TryGetDecimal(out var hryvnias) && hryvnias > 0
+            ? (long)Math.Round(hryvnias * 100m, MidpointRounding.AwayFromZero)
+            : null;
 
     // sender_card_mask2 is "473118*50" — six BIN digits, a "*", then only the last TWO digits, which is all
     // LiqPay discloses (the mirrored Payments callback reads the same two). So the tail is the trailing two

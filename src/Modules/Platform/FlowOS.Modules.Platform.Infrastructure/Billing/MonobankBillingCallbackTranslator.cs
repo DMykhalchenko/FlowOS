@@ -10,12 +10,12 @@ namespace FlowOS.Modules.Platform.Infrastructure.Billing;
 // reconcile core, which works only on BillingCallbackResult.
 public sealed class MonobankBillingCallbackTranslator : IBillingCallbackTranslator
 {
-    // The TERMINAL failure words. `reversed` and `expired` are terminal for the charge this callback is
+    // The TERMINAL failure words. `reversed` is not one: it is money returned (#12828). `expired` is terminal for the charge this callback is
     // about, so they belong here rather than with the non-final ones — a charge that expired is not one
     // still in flight. `created`, `processing` and `hold` fall through to Pending: neither applied nor
     // deduped, so the eventual terminal notification still lands.
     private static readonly HashSet<string> FailureStatuses =
-        new(StringComparer.OrdinalIgnoreCase) { "failure", "reversed", "expired" };
+        new(StringComparer.OrdinalIgnoreCase) { "failure", "expired" };
 
     public BillingProvider Provider => BillingProvider.Monobank;
 
@@ -63,7 +63,9 @@ public sealed class MonobankBillingCallbackTranslator : IBillingCallbackTranslat
             Outcome: Classify(status),
             CardToken: GetOptional(root, "walletData", "cardToken"),
             CardLast: DisclosedTail(GetOptional(root, "paymentInfo", "maskedPan")),
-            CardBrand: GetOptional(root, "paymentInfo", "paymentSystem"));
+            CardBrand: GetOptional(root, "paymentInfo", "paymentSystem"),
+            AmountKopecks: Kopecks(root, "amount"),
+            RefundedKopecks: ReturnedKopecks(root));
     }
 
     private static BillingChargeOutcome Classify(string status)
@@ -71,7 +73,30 @@ public sealed class MonobankBillingCallbackTranslator : IBillingCallbackTranslat
         if (string.Equals(status, "success", StringComparison.OrdinalIgnoreCase))
             return BillingChargeOutcome.Success;
 
+        if (string.Equals(status, "reversed", StringComparison.OrdinalIgnoreCase))
+            return BillingChargeOutcome.Refunded;
+
         return FailureStatuses.Contains(status) ? BillingChargeOutcome.Failure : BillingChargeOutcome.Pending;
+    }
+
+    // Monobank's minor units are kopecks already.
+    private static long? Kopecks(JsonElement element, string name)
+        => element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value)
+           && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var kopecks) && kopecks > 0
+            ? kopecks
+            : null;
+
+    // The returned sum is the sum of the accepted entries of cancelList (DEC-434, the same reading Payments makes).
+    private static long? ReturnedKopecks(JsonElement root)
+    {
+        if (!root.TryGetProperty("cancelList", out var list) || list.ValueKind != JsonValueKind.Array)
+            return null;
+
+        var sum = list.EnumerateArray()
+            .Where(e => e.ValueKind == JsonValueKind.Object && e.TryGetProperty("status", out var s)
+                && s.ValueKind == JsonValueKind.String && s.GetString() is "success")
+            .Sum(e => Kopecks(e, "amount") ?? 0);
+        return sum > 0 ? sum : null;
     }
 
     // maskedPan is "444444******4444" — Monobank discloses the last FOUR, where LiqPay's mask2 discloses

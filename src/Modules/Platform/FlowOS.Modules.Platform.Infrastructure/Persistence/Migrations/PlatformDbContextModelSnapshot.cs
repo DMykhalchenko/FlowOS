@@ -2238,6 +2238,54 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("subscription_id");
                         });
 
+                    b.OwnsMany("FlowOS.Modules.Platform.Domain.Subscriptions.SubscriptionCharge", "Charges", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<long?>("AmountKopecks")
+                                .HasColumnType("bigint")
+                                .HasColumnName("amount_kopecks");
+
+                            b1.Property<string>("OrderId")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("order_id");
+
+                            b1.Property<string>("Purpose")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("purpose");
+
+                            b1.Property<DateTimeOffset>("RecordedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("recorded_at");
+
+                            b1.Property<DateTimeOffset?>("RefundedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("refunded_at");
+
+                            b1.Property<long?>("RefundedKopecks")
+                                .HasColumnType("bigint")
+                                .HasColumnName("refunded_kopecks");
+
+                            b1.Property<Guid>("subscription_id")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("subscription_id", "OrderId")
+                                .IsUnique();
+
+                            b1.ToTable("subscription_charges", "platform");
+
+                            b1.WithOwner()
+                                .HasForeignKey("subscription_id");
+                        });
+
                     b.OwnsMany("FlowOS.Modules.Platform.Domain.Subscriptions.SubscriptionInvoice", "Invoices", b1 =>
                         {
                             b1.Property<Guid>("Id")
@@ -2289,6 +2337,8 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("AcceptedTerms");
+
+                    b.Navigation("Charges");
 
                     b.Navigation("Invoices");
                 });
