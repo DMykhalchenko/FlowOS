@@ -77,6 +77,8 @@ public static class NotificationTaxonomy
         // D52-X69 item 5 (#12188) — the space that proposed to move a person is told the person kept the booking or did not answer: a quiet fact, never urgent.
         ["booking.transfer_declined"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         ["booking.transfer_expired"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // #7786 (D50-S2) — the class a person queued for was cancelled: a quiet in-app row, never a push; the booked get the loud notice from the booking side.
+        ["booking.waitlist_class_cancelled"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         // #7427 / DEC-255 D21-S5 — the leader of a class a person booked was replaced: who they will practise with is part of what they booked, and the notice is what lets them
         // leave free, so it cannot be opted out of.
         ["booking.leader_replaced"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),

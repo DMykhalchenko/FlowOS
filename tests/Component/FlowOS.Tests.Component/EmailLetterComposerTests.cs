@@ -50,6 +50,8 @@ public sealed class EmailLetterComposerTests
                or BookingTransferExpiredNotificationHandler.Key
                // #7677 (D50-S4) — the low-attendance warning is in-app only on this layer.
                or FlowOS.Web.Scheduling.LowAttendanceWarningSweeper.TemplateKey
+               // #7786 (D50-S2) — the queue of a cancelled class is told in the app only.
+               or WaitlistClassCancelledNotificationHandler.TemplateKey
                // #9400 — the message push is Web Push only (D22-M1: a message is not one of the mandatory letters). Its Email.* resx is the push's own title and line,
                // read through the shared template resolver, never an email.
                or ConversationMessagePushHandler.Key
