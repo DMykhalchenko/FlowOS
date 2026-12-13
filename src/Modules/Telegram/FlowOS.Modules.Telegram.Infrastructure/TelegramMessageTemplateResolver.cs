@@ -19,6 +19,7 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.BookingConfirmed] = ["ClassName", "When", "Where"],
         [TelegramTemplateKeys.BookingReminderUpcoming] = ["ClassName", "When", "Where"],
         [TelegramTemplateKeys.ClassMovedOnline] = ["ClassName", "When"],
+        [TelegramTemplateKeys.BookingTransferProposed] = ["ClassName", "From", "To", "Proposer"],
         [TelegramTemplateKeys.LeaderReplaced] = ["ClassName", "When", "Leader", "PreviousLeader"],
         [TelegramTemplateKeys.AttendanceHostRegisteredParticipant] = ["Name", "ClassName"],
         [TelegramTemplateKeys.PaymentHostReceived] = ["Name", "Price"],
@@ -182,6 +183,12 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk-UA"] = "Ваш запис скасовано.",
         },
         // #7902 — the class a person booked in a hall is now online (the plain form, when the request lacks the class).
+        [TelegramTemplateKeys.BookingTransferProposed] = new()
+        {
+            ["en"] = "You are asked to move your booking to another time. Answer in FlowOS.",
+            ["uk"] = "Вам пропонують перенести запис на інший час. Відповідь — у FlowOS.",
+            ["uk-UA"] = "Вам пропонують перенести запис на інший час. Відповідь — у FlowOS.",
+        },
         [TelegramTemplateKeys.ClassMovedOnline] = new()
         {
             ["en"] = "A class you booked is now online. You can leave it before it starts.",
@@ -411,6 +418,12 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["en"] = "Your booking for {ClassName} was cancelled.",
             ["uk"] = "Скасовано ваш запис на «{ClassName}».",
             ["uk-UA"] = "Скасовано ваш запис на «{ClassName}».",
+        },
+        [TelegramTemplateKeys.BookingTransferProposed] = new()
+        {
+            ["en"] = "{Proposer} suggests moving {ClassName}: {From} → {To}. Answer in FlowOS.",
+            ["uk"] = "{Proposer} пропонує перенести «{ClassName}»: {From} → {To}. Відповідь — у FlowOS.",
+            ["uk-UA"] = "{Proposer} пропонує перенести «{ClassName}»: {From} → {To}. Відповідь — у FlowOS.",
         },
         [TelegramTemplateKeys.ClassMovedOnline] = new()
         {
