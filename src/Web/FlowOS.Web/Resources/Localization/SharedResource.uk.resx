@@ -4956,6 +4956,12 @@ Email: {Email}
   <data name="Notifications.Type.TransferExpired.Templated" xml:space="preserve">
     <value>Перенесення без відповіді · {Name} · {ClassName}, {When}</value>
   </data>
+  <data name="Notifications.Type.LowAttendance" xml:space="preserve">
+    <value>Мало записаних</value>
+  </data>
+  <data name="Notifications.Type.LowAttendance.Templated" xml:space="preserve">
+    <value>{ClassName}, {When}: записано {Booked} з {Capacity} · провести / перенести / скасувати</value>
+  </data>
   <data name="Notifications.Type.WaitlistClassCancelled" xml:space="preserve">
     <value>Заняття скасовано</value>
   </data>

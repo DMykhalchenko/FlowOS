@@ -70,6 +70,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             ["booking.host_notified"] = "Notifications.Type.BookingHostNotified",
             ["booking.host_cancelled"] = "Notifications.Type.BookingHostCancelled",
             ["class.cancelled_min_bookings"] = "Notifications.Type.ClassCancelledMinBookings",
+            [FlowOS.Web.Scheduling.LowAttendanceWarningSweeper.TemplateKey] = "Notifications.Type.LowAttendance",
             // #6126 — the roster analogue of the two booking-host keys above, registered with the handler
             // that dispatches it for the same reason every entry here is.
             [AttendanceHostRegisteredParticipantNotificationHandler.TemplateKey] = "Notifications.Type.AttendanceHostRegisteredParticipant",
@@ -206,6 +207,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [CollaborationRecommendedNotificationHandler.TemplateKey] = ["Name", "Subject"],
             ["booking.host_cancelled"] = ["Name", "ClassName"],
             ["class.cancelled_min_bookings"] = ["ClassName", "Booked", "Min"],
+            [FlowOS.Web.Scheduling.LowAttendanceWarningSweeper.TemplateKey] = ["ClassName", "When", "Booked", "Capacity"],
             [AttendanceHostRegisteredParticipantNotificationHandler.TemplateKey] = ["Name", "ClassName"],
             // #5729 — BookingConfirmedNotificationHandler has carried ClassName/When since #5599, but this
             // resolver never listed the key, so the in-app card fell straight through to the static
