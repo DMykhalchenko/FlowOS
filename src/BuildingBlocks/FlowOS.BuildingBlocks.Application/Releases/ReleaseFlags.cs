@@ -302,8 +302,6 @@ public static class ReleaseFlags
         purpose: "The offline snapshot of the person's own schedule in IndexedDB: the setting, the writer and its cleaning (layer 1), the offline page and its band (layer 2). Dark until the cleaning "
             + "events are read on a real phone; then the flag goes.");
 
-    /// <summary>Gift memberships (D52-X39, DEC-426, #11551): the plan's group «Подарунок», the purchase «У подарунок», the activation at <c>/gift/{Code}</c>, the expiry and refund, the seller's list. Built as a stack of
-    /// layers and dark until all of them are merged and walked: a switch that puts a plan on gift sale means nothing while no one can buy the gift.</summary>
     /// <summary>A gift of a teacher's own plan (#12603, D52-X88): the plan's «Подарунок» group, the order paid to the teacher directly, the confirmation, the activation. Its own flag, apart from
     /// <see cref="MembershipsGift"/>, so the space's path can be enabled while this one is unfinished.</summary>
     public static readonly ReleaseFlag MembershipsTeacherGift = new(
@@ -312,6 +310,8 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "Gifts of a teacher's plan (#12603), built as a stack of layers; off everywhere until the whole path is walked.");
 
+    /// <summary>Gift memberships (D52-X39, DEC-426, #11551): the plan's group «Подарунок», the purchase «У подарунок», the activation at <c>/gift/{Code}</c>, the expiry and refund, the seller's list. Built as a stack of
+    /// layers and dark until all of them are merged and walked: a switch that puts a plan on gift sale means nothing while no one can buy the gift.</summary>
     public static readonly ReleaseFlag MembershipsGift = new(
         name: "Release.Memberships.Gift",
         owner: "DMykhalchenko",
