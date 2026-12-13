@@ -3019,6 +3019,18 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         // is close-only (no booking key that would act on stale/unknown slot state).
         if (_state == ViewState.Loaded && _model is not null)
         {
+            // #7680 layer 2 (board EventRentOwner) — the owner of a hall, looking at a practitioner's rented class, has «Правила залу» and nothing of the renter's: no broadcast, no edit, no cancel of her class.
+            // «Скасувати оренду» is the board's second key and joins it in the next layer.
+            if (_ownerRoster is { HallCountOnly: true })
+            {
+                keys.Add(new DockKey(Localizer["Detail.HallRules"].Value, "info", EventCallback.Factory.Create(this, OpenHallRules), Enabled: !_busy));
+                keys.RemoveAt(0);
+                _dockToken = Dock.Enter(new DockContext(
+                    OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+                    OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+                return;
+            }
+
             // #6523 — a venue-less slot (DEC-107/109) has no tenant, so none of the machinery below
             // (booking, waitlist, attendance/conduct, add-participant, reschedule, payment) applies —
             // none of it is wired for venue-less yet, and offering it would offer what nothing has
@@ -3905,6 +3917,9 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             : null;
 
     // D24-K3 — the conversation is opened with the account, as the space.
+    // The rules of the rental live in the space's «Зали» (HallRulesSheet), reached the way the rent requests are.
+    private void OpenHallRules() => Nav.NavigateTo($"/me/feed?group={FlowOS.Web.Feed.FeedGroupPolicy.StudioId}&view={FlowOS.Web.Feed.FeedGroupPolicy.ViewHalls}");
+
     private void WriteToRow(Guid actorId) => Nav.NavigateTo($"/me/messages/c/new?with={actorId}&as={_model!.TenantId}");
 
     private async Task CancelSeatAsync(FlowOS.Web.Booking.ClassRosterRow row)
