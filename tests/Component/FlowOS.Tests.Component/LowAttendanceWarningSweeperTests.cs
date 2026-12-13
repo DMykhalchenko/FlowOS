@@ -5,6 +5,8 @@ using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Notifications.Domain.Aggregates;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -37,7 +39,7 @@ public sealed class LowAttendanceWarningSweeperTests
         public override DateTimeOffset GetUtcNow() => now;
     }
 
-    private LowAttendanceWarningSweeper Build(ScheduleSlot slot, int booked, bool flagOn = true, bool duplicate = false, bool device = true, PlatformActorId? leader = null, StudioInstructor? instructor = null)
+    private LowAttendanceWarningSweeper Build(ScheduleSlot slot, int booked, bool flagOn = true, bool duplicate = false, bool device = true, int? spaceHours = null, PlatformActorId? leader = null, StudioInstructor? instructor = null)
     {
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.GetAllBookingOpenByDateRangeAsync(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
@@ -79,12 +81,21 @@ public sealed class LowAttendanceWarningSweeperTests
             return Task.FromResult(true);
         });
 
+        var tenants = Substitute.For<ITenantRepository>();
+        tenants.FindAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            var space = Tenant.Create(call.ArgAt<TenantId>(0), "Studio", "studio");
+            if (spaceHours is { } hours)
+                space.SetLowAttendanceWarningHours(hours);
+            return Task.FromResult<Tenant?>(space);
+        });
+
         var flags = Substitute.For<IReleaseFlagGate>();
         flags.IsEnabled(ReleaseFlags.SchedulingMinBookingsCancel).Returns(flagOn);
 
         return new LowAttendanceWarningSweeper(
             slots, count, new BookingHostRecipientResolver(slots, instructors, hosts), hosts, request,
-            new HostPushRequester(request, subscriptions, new ClockAt(Start.AddHours(-5)), NullLogger<HostPushRequester>.Instance), new CreateActionItemHandler(actionItems),
+            new HostPushRequester(request, subscriptions, new ClockAt(Start.AddHours(-5)), NullLogger<HostPushRequester>.Instance), new CreateActionItemHandler(actionItems), tenants,
             new StudioTime(new ConfigurationBuilder().Build()), flags, NullLogger<LowAttendanceWarningSweeper>.Instance);
     }
 
@@ -217,6 +228,21 @@ public sealed class LowAttendanceWarningSweeperTests
         Assert.DoesNotContain(_all, row => row.Channel == NotificationChannel.WebPush);
         Assert.NotEmpty(_sent);
         Assert.Single(_items);
+    }
+
+    [Theory]
+    [InlineData(12, 10, 1)]
+    [InlineData(12, 13, 0)]
+    [InlineData(3, 5, 0)]
+    [InlineData(3, 2, 1)]
+    [InlineData(24, 20, 1)]
+    [InlineData(null, 5, 1)]
+    [InlineData(null, 7, 0)]
+    public async Task TheSpacesOwnHours_DecideWhenItsClassIsWarned(int? spaceHours, int hoursBefore, int warned)
+    {
+        var sweeper = Build(AClass(minimum: 4), booked: 1, spaceHours: spaceHours, leader: PlatformActorId.New());
+
+        Assert.Equal(warned, await sweeper.SweepAsync(Start.AddHours(-hoursBefore), CancellationToken.None));
     }
 
     [Fact]

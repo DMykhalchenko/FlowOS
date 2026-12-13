@@ -30,6 +30,9 @@ public static class DomainErrorCodes
 
         // #5621 — the studio's booking-cancellation deadline. Negative refused; zero is legitimate.
         public const string InvalidCancellationWindow = "tenant.invalid_cancellation_window";
+
+        // D52-X90 / #7677 — the hours before a class at which a space is warned of low attendance: only 3, 6, 12 or 24.
+        public const string InvalidLowAttendanceHours = "tenant.invalid_low_attendance_hours";
     }
 
     public static class Place

@@ -564,6 +564,41 @@ public sealed class TenantTests
     }
 
     [Fact]
+    public void ANewSpace_IsWarnedOfLowAttendanceSixHoursBefore()
+    {
+        Assert.Equal(6, Tenant.Create(Id, "Studio A", "studio-a").LowAttendanceWarningHours);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(6)]
+    [InlineData(12)]
+    [InlineData(24)]
+    public void SetLowAttendanceWarningHours_AcceptsTheFourChoices(int hours)
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        tenant.SetLowAttendanceWarningHours(hours);
+
+        Assert.Equal(hours, tenant.LowAttendanceWarningHours);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    [InlineData(48)]
+    [InlineData(-6)]
+    public void SetLowAttendanceWarningHours_RefusesAnythingElse(int hours)
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => tenant.SetLowAttendanceWarningHours(hours));
+
+        Assert.Equal("tenant.invalid_low_attendance_hours", ex.Message);
+        Assert.Equal(6, tenant.LowAttendanceWarningHours);
+    }
+
+    [Fact]
     public void ChangeSlug_NormalizesLikeCreate()
     {
         var tenant = Tenant.Create(Id, "Синтез", "sintez");
