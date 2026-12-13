@@ -112,4 +112,9 @@ public enum ActionItemType
     // «Камерний зал · Переглянути» (D52-X63x (4), #12375, board ActualHallSeekMatch): a hall that fits the teacher's request for one exists. Addressed to the person, no tenant; the subject is the HALL SEEK NOTICE
     // (one per request). No deadline: it closes with the request (withdrawn, expired, booked through an offer). Opened by HallSeekHallAvailable. Appended — the type is persisted.
     HallSeekMatch,
+
+    // «Вечірня віньяса · записано 2 з 12 · провести / перенести / скасувати» (D50-S4, DEC-356 item 4, #7677, board ScnWarn): six hours before a class whose own minimum is not met, the leader and the
+    // space are asked to decide. Addressed to each of them (a person; a class with no studio has only its owner); the subject is the CLASS. Opened by the low-attendance sweep, closed by the class
+    // being cancelled, by the registered reaching the minimum, and by the lapse of its deadline (the class start). No dismissal of its own: the class sheet carries the three answers. Appended — the type is persisted.
+    LowAttendance,
 }

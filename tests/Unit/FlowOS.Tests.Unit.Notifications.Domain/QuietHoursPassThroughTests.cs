@@ -23,6 +23,7 @@ public sealed class QuietHoursPassThroughTests
     [InlineData("booking.class_new_time", QuietHoursPassThrough.ClassChange)]
     [InlineData("booking.participant_cancelled", QuietHoursPassThrough.ClassChange)]
     [InlineData("class.cancelled_min_bookings", QuietHoursPassThrough.ClassChange)]
+    [InlineData("class.low_attendance", QuietHoursPassThrough.ClassChange)]
     [InlineData("lease.proposed", QuietHoursPassThrough.DeadlineReply)]
     [InlineData("collaboration.invited", QuietHoursPassThrough.DeadlineReply)]
     [InlineData("conversations.message_received", QuietHoursPassThrough.Message)]

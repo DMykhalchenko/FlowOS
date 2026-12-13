@@ -19,6 +19,7 @@ public static class QuietHoursPassThroughMap
         ["booking.participant_cancelled"] = QuietHoursPassThrough.ClassChange,
         ["booking.host_cancelled"] = QuietHoursPassThrough.ClassChange,
         ["class.cancelled_min_bookings"] = QuietHoursPassThrough.ClassChange,
+        ["class.low_attendance"] = QuietHoursPassThrough.ClassChange,
 
         ["collaboration.invited"] = QuietHoursPassThrough.DeadlineReply,
         ["lease.proposed"] = QuietHoursPassThrough.DeadlineReply,

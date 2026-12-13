@@ -40,6 +40,7 @@ public sealed class EventSoundCatalogTests
     [InlineData("booking.leader_replaced")]
     [InlineData("booking.participant_cancelled")]
     [InlineData("class.cancelled_min_bookings")]
+    [InlineData("class.low_attendance")]
     public void AChangeOrCancellation_IsAttention_OnlyWhenItHasAChannelBeyondTheApp(string key)
     {
         Assert.Equal(EventSound.Attention, EventSoundCatalog.SoundOf(key, NotificationChannel.WebPush));
