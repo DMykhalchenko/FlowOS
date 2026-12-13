@@ -1582,8 +1582,6 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         Touch();
     }
 
-    // D52-X10b — no leader's word, no booking state: the host says what the class is. A repeat of the current value is a silent no-op. Raises no event; readers poll the slot. Not refused on a cancelled class: the backfill
-    // stamps every class that is still read, and a cancelled one is never booked.
     // Replaces the whole set. The sensitive audiences are refused until the privacy review of DEC-354 is recorded for a class (#7671); an unknown key is refused too. Raises no event; readers poll the slot.
     public void SetAudiences(IReadOnlyCollection<string> audienceKeys, bool allowSensitive = false)
     {
@@ -1606,6 +1604,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         Touch();
     }
 
+    // D52-X10b — no leader's word, no booking state: the host says what the class is. A repeat of the current value is a silent no-op. Raises no event; readers poll the slot. Not refused on a cancelled class: the backfill
+    // stamps every class that is still read, and a cancelled one is never booked.
     public void SetConfidentialByDefault(bool byDefault)
     {
         if (byDefault == ConfidentialByDefault)

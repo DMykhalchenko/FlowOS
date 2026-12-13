@@ -46,7 +46,12 @@ public sealed class ConfidentialClassAudienceSweepTests : IAsyncLifetime
         }
 
         await using (var db = new SchedulingDbContext(_options))
-            Assert.Equal(1, await new ConfidentialClassStamper(db, new ByAudience()).StampClassAudiencesAsync(CancellationToken.None));
+        {
+            var defaults = new ByAudience();
+            Assert.Equal(1, await new ConfidentialClassStamper(db, defaults).StampClassAudiencesAsync(CancellationToken.None));
+            // the neutral mark is not even read: the hourly sweep loads only what it can change
+            Assert.Equal(1, defaults.Asked);
+        }
 
         await using var read = new SchedulingDbContext(_options);
         var slots = await read.ScheduleSlots.AsNoTracking().ToDictionaryAsync(s => s.Id);
@@ -66,7 +71,12 @@ public sealed class ConfidentialClassAudienceSweepTests : IAsyncLifetime
 
     private sealed class ByAudience : IConfidentialClassDefaults
     {
+        public int Asked { get; private set; }
+
         public Task<bool> ForClassAsync(string? discipline, IReadOnlyList<string> classAudiences, Guid leaderActorId, CancellationToken cancellationToken)
-            => Task.FromResult(classAudiences.Contains("audience.pregnant"));
+        {
+            Asked++;
+            return Task.FromResult(classAudiences.Contains("audience.pregnant"));
+        }
     }
 }
