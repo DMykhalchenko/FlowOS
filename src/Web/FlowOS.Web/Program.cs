@@ -1078,8 +1078,11 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.WalkInU
     "notifications-walk-in-unmarked-item", FlowOS.Web.Notifications.ActionItems.WalkInUnmarkedItemService.SweepInterval);
 // D52-B1 / #10300 — «Скасувати, якщо мало записів»: the clock that checks a class at its moment, behind Release.Scheduling.MinBookingsCancel.
 builder.Services.AddScoped<FlowOS.Web.Scheduling.MinBookingsCancelSweeper>();
+builder.Services.AddScoped<FlowOS.Web.Scheduling.LowAttendanceWarningSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.MinBookingsCancelService>(
     "scheduling-min-bookings-cancel", FlowOS.Web.Scheduling.MinBookingsCancelService.SweepInterval);
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.LowAttendanceWarningService>(
+    "scheduling-low-attendance-warning", FlowOS.Web.Scheduling.LowAttendanceWarningService.SweepInterval);
 builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.PaymentAwaitingPastClassSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.PaymentAwaitingPastClassService>(
     "notifications-payment-awaiting-past-class", FlowOS.Web.Notifications.ActionItems.PaymentAwaitingPastClassService.SweepInterval);

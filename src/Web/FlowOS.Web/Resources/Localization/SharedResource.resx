@@ -4983,6 +4983,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.Type.TransferExpired.Templated" xml:space="preserve">
     <value>Move unanswered · {Name} did not reply · {ClassName}, {When}</value>
   </data>
+  <data name="Notifications.Type.LowAttendance" xml:space="preserve">
+    <value>Low attendance</value>
+  </data>
+  <data name="Notifications.Type.LowAttendance.Templated" xml:space="preserve">
+    <value>{ClassName}, {When}: {Booked} of {Capacity} booked · go ahead / move / cancel</value>
+  </data>
   <data name="Notifications.Type.WaitlistClassCancelled" xml:space="preserve">
     <value>Class cancelled</value>
   </data>

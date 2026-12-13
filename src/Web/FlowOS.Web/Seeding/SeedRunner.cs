@@ -66,9 +66,11 @@ internal sealed class SeedRunner
             }
 
             _logger.LogInformation("Seeding scenario '{Scenario}' (profile '{Profile}').", name, profile);
+            // #12792 — a scope of its own: a save that failed leaves its row tracked on the scope's context, and the next save of a later scenario would write it again and fail too.
+            await using var scope = services.CreateAsyncScope();
             try
             {
-                await scenario.SeedAsync(services, cancellationToken).ConfigureAwait(false);
+                await scenario.SeedAsync(scope.ServiceProvider, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (!scenario.FailFast)
             {

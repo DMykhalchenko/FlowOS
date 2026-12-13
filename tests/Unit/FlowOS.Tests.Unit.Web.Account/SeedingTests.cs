@@ -353,6 +353,22 @@ public class SeedingTests
         Assert.Null(ex);
     }
 
+    // #12792 — a failed save leaves its row tracked on a scoped context, so a shared scope let one scenario's refusal fail the ones after it.
+    [Fact]
+    public async Task SeedRunner_EachScenario_GetsAScopeOfItsOwn()
+    {
+        var first = new ScopeProbeScenario("reference-syntez");
+        var second = new ScopeProbeScenario("demo-bookable-stand");
+        var services = new ServiceCollection().AddScoped<ScopeMarker>().BuildServiceProvider();
+
+        await new SeedRunner([first, second], NullLogger<SeedRunner>.Instance)
+            .RunAsync("Staging", "reference", services, CancellationToken.None);
+
+        Assert.NotNull(first.Seen);
+        Assert.NotNull(second.Seen);
+        Assert.NotSame(first.Seen, second.Seen);
+    }
+
     // Review of #6784: the top-up counted from today every time, so a boot on the second day asked for a slot
     // the first seed had already placed there and the availability guard refused it. These pin the placement
     // for the states a repeat boot can find.
@@ -393,6 +409,20 @@ public class SeedingTests
     {
         var latest = SeedDay.AddDays(6).AddHours(9);
         Assert.DoesNotContain(latest, DemoHotelingScenario.NextClassStarts(SeedDay.AddDays(6), latest, 3));
+    }
+
+    private sealed class ScopeMarker;
+
+    private sealed class ScopeProbeScenario(string name) : ISeedScenario
+    {
+        public string Name { get; } = name;
+        public ScopeMarker? Seen { get; private set; }
+
+        public Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            Seen = services.GetRequiredService<ScopeMarker>();
+            return Task.CompletedTask;
+        }
     }
 
     private static IServiceProvider EmptyProvider() => new ServiceCollection().BuildServiceProvider();
