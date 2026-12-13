@@ -3,6 +3,7 @@ using System.Globalization;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
+using FlowOS.Modules.Platform.Domain.Places;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -147,6 +148,34 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
         Assert.Equal("fewer than 3", due.Find("[data-testid=eov-booked-num]").TextContent.Trim());
         Assert.Empty(free.FindAll("[data-testid=eov-rent-sum]"));
         Assert.Contains("inside the building", free.Find("[data-testid=eov-rent-alarm]").TextContent);
+    }
+
+    // Review of #12797 — the alarm line is the space's own rule: a space that continues on site or cancels must not read «Переходимо в укриття», and a shelter with no minutes declared draws no line.
+    [Theory]
+    [InlineData(ShelterAlarmOutcome.PauseAndShelter, 3, "3 min on foot")]
+    [InlineData(ShelterAlarmOutcome.PauseAndShelter, 0, "inside the building")]
+    [InlineData(ShelterAlarmOutcome.ContinueOnSite, 3, "continues on site")]
+    [InlineData(ShelterAlarmOutcome.Cancel, 3, "is cancelled")]
+    public void TheAlarmLine_FollowsTheSpacesRule(ShelterAlarmOutcome rule, int minutes, string expected)
+    {
+        var cut = Draw(new ClassRosterView(
+            ClassRosterRole.Space, 12, 5, 0, 0, 0, 0, null, [], [], HallCountOnly: true,
+            Rental: new RentedClassFacts("Марія Бондар", Guid.NewGuid(), null, RentPaid: false, ShelterMinutes: minutes, HasShelter: true, DurationMinutes: 60, AlarmRule: rule)));
+
+        var line = cut.Find("[data-testid=eov-rent-alarm]").TextContent;
+        Assert.Contains(expected, line);
+        if (rule != ShelterAlarmOutcome.PauseAndShelter)
+            Assert.DoesNotContain("shelter", line);
+    }
+
+    [Fact]
+    public void AShelterWithNoMinutesDeclared_DrawsNoAlarmLine()
+    {
+        var cut = Draw(new ClassRosterView(
+            ClassRosterRole.Space, 12, 5, 0, 0, 0, 0, null, [], [], HallCountOnly: true,
+            Rental: new RentedClassFacts("Марія Бондар", Guid.NewGuid(), null, RentPaid: false, ShelterMinutes: null, HasShelter: true, DurationMinutes: 60)));
+
+        Assert.Empty(cut.FindAll("[data-testid=eov-rent-alarm]"));
     }
 
     [Fact]

@@ -150,11 +150,12 @@
             <button type="button" class="eov-write-key" data-testid="eov-renter-write" @onclick="() => OnWrite.InvokeAsync(rental.RenterActorId)">@Localizer["EventOwner.RowActions.Write"]</button>
         </div>
         <p class="eov-rent-note" data-testid="eov-rent-note">@Localizer["EventOwner.Rent.Students"]</p>
-        @if (rental.HasShelter)
+        @if (ShelterLine(rental) is { } alarmLine)
         {
             <h3 class="eov-label"><span>@Localizer["EventOwner.Rent.Alarm"]</span></h3>
-            <p class="eov-rent-alarm" data-testid="eov-rent-alarm">@ShelterLine(rental.ShelterMinutes)</p>
+            <p class="eov-rent-alarm" data-testid="eov-rent-alarm">@alarmLine</p>
         }
+    }
     }
 
     @* Board EventTeacher / DeskEventTeacher: the leader's «Не зможете прийти?» is the row right under the numbers, before the list. *@
@@ -742,11 +743,21 @@
         return string.Concat(parts.Take(2).Select(part => char.ToUpperInvariant(part[0])));
     }
 
-    // DEC-359: the shelter's minutes are walking minutes, and 0 is a shelter inside the building.
-    private string ShelterLine(int? minutes)
-        => minutes is > 0
-            ? string.Format(Localizer["EventOwner.Rent.ShelterAway"].Value, minutes)
-            : Localizer["EventOwner.Rent.ShelterInside"].Value;
+    // The space's own alarm rule (D16-S4, DEC-359), never a default said for it: «Пауза й укриття» names the shelter (its walking minutes, 0 = inside the building; none declared, no line),
+    // «Продовжуємо на місці» and «Скасовуємо» say what they say.
+    private string? ShelterLine(RentedClassFacts rental) => rental.HasShelter
+        ? (rental.AlarmRule ?? FlowOS.Modules.Platform.Domain.Places.ShelterAlarmOutcome.PauseAndShelter) switch
+        {
+            FlowOS.Modules.Platform.Domain.Places.ShelterAlarmOutcome.ContinueOnSite => Localizer["EventOwner.Rent.AlarmContinue"].Value,
+            FlowOS.Modules.Platform.Domain.Places.ShelterAlarmOutcome.Cancel => Localizer["EventOwner.Rent.AlarmCancel"].Value,
+            _ => rental.ShelterMinutes switch
+            {
+                null => null,
+                0 => Localizer["EventOwner.Rent.ShelterInside"].Value,
+                var minutes => string.Format(Localizer["EventOwner.Rent.ShelterAway"].Value, minutes),
+            },
+        }
+        : null;
 
     private static string Money(long kopecks)
         => (kopecks / 100m).ToString("#,0.##", MoneyFormat) + " ₴";

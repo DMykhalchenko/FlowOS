@@ -135,12 +135,13 @@ public sealed class RentedClassFactsReaderTests
     [Fact]
     public async Task TheShelterComesFromTheSpacesOwnAmenity_AndNoAmenityMeansNoLine()
     {
-        var withShelter = await Read(Setup(shelter: PlaceAmenity.Shelter(PlaceAmenity.ShelterKey, "підвал", 3)));
+        var withShelter = await Read(Setup(shelter: PlaceAmenity.Shelter(PlaceAmenity.ShelterKey, "підвал", 3, ShelterAlarmOutcome.Cancel)));
         var without = await Read(Setup());
 
         Assert.NotNull(withShelter);
         Assert.True(withShelter.HasShelter);
         Assert.Equal(3, withShelter.ShelterMinutes);
+        Assert.Equal(ShelterAlarmOutcome.Cancel, withShelter.AlarmRule);
         Assert.NotNull(without);
         Assert.False(without.HasShelter);
     }

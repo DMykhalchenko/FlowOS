@@ -10843,4 +10843,10 @@
   <data name="EventOwner.Rent.ShelterInside" xml:space="preserve">
     <value>Переходимо в укриття (в будівлі)</value>
   </data>
+  <data name="EventOwner.Rent.AlarmContinue" xml:space="preserve">
+    <value>Заняття триває на місці</value>
+  </data>
+  <data name="EventOwner.Rent.AlarmCancel" xml:space="preserve">
+    <value>Заняття скасовуємо</value>
+  </data>
 </root>

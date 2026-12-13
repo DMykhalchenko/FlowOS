@@ -20,7 +20,7 @@ namespace FlowOS.Web.Booking;
 /// is null for a rental with nothing owed (a free window, a forgiven or cancelled charge), and then the screen draws no rent line.
 /// </summary>
 public sealed record RentedClassFacts(
-    string? RenterName, Guid RenterActorId, long? RentKopecks, bool RentPaid, int? ShelterMinutes, bool HasShelter, int DurationMinutes);
+    string? RenterName, Guid RenterActorId, long? RentKopecks, bool RentPaid, int? ShelterMinutes, bool HasShelter, int DurationMinutes, ShelterAlarmOutcome? AlarmRule = null);
 
 internal static class RentedClassFactsReader
 {
@@ -66,6 +66,6 @@ internal static class RentedClassFactsReader
 
         return new RentedClassFacts(
             string.IsNullOrWhiteSpace(name) ? null : name, renter.Value, rent, paid, shelter?.ShelterMinutes, shelter is not null,
-            (int)Math.Round((range.EndUtc - range.StartUtc).TotalMinutes));
+            (int)Math.Round((range.EndUtc - range.StartUtc).TotalMinutes), shelter?.ShelterOutcome);
     }
 }

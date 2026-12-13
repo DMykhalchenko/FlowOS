@@ -10837,4 +10837,10 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="EventOwner.Rent.ShelterInside" xml:space="preserve">
     <value>We go to the shelter (inside the building)</value>
   </data>
+  <data name="EventOwner.Rent.AlarmContinue" xml:space="preserve">
+    <value>The class continues on site</value>
+  </data>
+  <data name="EventOwner.Rent.AlarmCancel" xml:space="preserve">
+    <value>The class is cancelled</value>
+  </data>
 </root>
