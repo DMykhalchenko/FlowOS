@@ -112,7 +112,8 @@
 
 @if (_addingOwn)
 {
-    <PremisesOwnConditionSheet Groups="_groups" Taken="Own.Select(o => o.Text).ToList()" OnAdd="AddOwnAsync" OnClose="() => _addingOwn = false" />
+    <PremisesOwnConditionSheet Groups="_groups" Taken="Own.Select(o => o.Text).ToList()"
+                               SystemEntries="_allEntries" ChosenKeys="Chosen.Keys.ToList()" OnPickSystem="PickSimilarAsync" OnAdd="AddOwnAsync" OnClose="() => _addingOwn = false" />
 }
 
 @code {
@@ -142,6 +143,7 @@
     [Parameter] public int? ShelterMinutes { get; set; }
 
     private IReadOnlyList<CatalogueEntry> _entries = [];
+    private IReadOnlyList<CatalogueEntry> _allEntries = [];
     private IReadOnlyList<(string Key, string Name)> _groups = [];
     private CatalogueEntry? _hoursFor;
     private bool _addingOwn;
@@ -159,6 +161,7 @@
             .OrderBy(e => e.Pinned)
             .Take(TopCount)
             .Where(e => e.Detail is CatalogueDetailKind.None or CatalogueDetailKind.Hours)];
+        _allEntries = Catalogue.GetAll(CatalogueKind.Amenity);
         _groups = [.. Catalogue.GetGroups(CatalogueKind.Amenity).Select(g => (g.Key, NameOf(g.NameUk, g.NameEn)))];
     }
 
@@ -240,6 +243,12 @@
     private string NearbyText(PlaceNearbyKind kind) => Nearby.TryGetValue(kind, out var value)
         ? Shared["Wizard.Premises.Nearby.Metres", value.Metres.ToString("N0", CultureInfo.CurrentUICulture)].Value
         : Shared["Wizard.Premises.Nearby.Empty"].Value;
+
+    private Task PickSimilarAsync(CatalogueEntry entry)
+    {
+        _addingOwn = false;
+        return TapAsync(entry);
+    }
 
     private async Task AddOwnAsync(PremisesOwnCondition own)
     {
