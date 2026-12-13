@@ -225,6 +225,45 @@ public sealed class SendToBookedClientTests(ScenarioWorld world) : IClassFixture
         Assert.Equal(["Ірина Мороз"], leaderPreview.Value!.Recipients.Select(r => r.Name));
     }
 
+    // #7680 (DEC-355 item 6) — the students of a renter's class in the hall are the renter's: the owner of the hall has no list to write to and no names, the renter still does.
+    [Fact]
+    public async Task ARentedClass_IsNotFoundForTheOwnerOfTheHall_AndStillWorksForTheRenter()
+    {
+        using var factory = new PublicRoutesWebFactory(world.ConnectionString)
+            .WithWebHostBuilder(b => b.UseSetting("Release:Booking:RouteByOwner", "true"));
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<ConversationsDbContext>().Database.MigrateAsync();
+            await scope.ServiceProvider.GetRequiredService<RelationshipsDbContext>().Database.MigrateAsync();
+        }
+
+        var studio = TenantId.New();
+        var host = await SeedHostAsync(factory.Services, studio);
+        var renter = PlatformActorId.New();
+        Guid rented;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
+            var start = new DateTimeOffset(2030, 1, 14, 9, 0, 0, TimeSpan.Zero);
+            var slot = ScheduleSlot.Create(studio, "Віньяса орендарки", new TimeRange(start, start.AddHours(1)), 12, "Yoga", HallId.New(), ownedBy: SlotOwner.Practitioner(renter));
+            slot.OpenBooking();
+            db.ScheduleSlots.Add(slot);
+            await db.SaveChangesAsync();
+            rented = slot.Id.Value;
+        }
+
+        await BookAsync(factory.Services, studio, rented, "Ірина Мороз", withAccount: true);
+        var client = factory.Services.GetRequiredService<ISendToBookedClient>();
+
+        var hallPreview = await client.PreviewAsync(host.Value, studio.Value, rented, default);
+        var hallSend = await client.SendAsync(host.Value, studio.Value, rented, "Привіт", default);
+        var renterPreview = await client.PreviewAsync(renter.Value, studio.Value, rented, default);
+
+        Assert.Equal(ConversationsResultKind.NotFound, hallPreview.Kind);
+        Assert.Equal(ConversationsResultKind.NotFound, hallSend.Kind);
+        Assert.Equal(["Ірина Мороз"], renterPreview.Value!.Recipients.Select(r => r.Name));
+    }
+
     [Fact]
     public async Task ABookedStudent_AndTheLeaderOfAClassOfAnotherStudio_AreNotFound()
     {

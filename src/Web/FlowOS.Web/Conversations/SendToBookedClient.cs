@@ -147,6 +147,10 @@ public sealed class SendToBookedClient : ISendToBookedClient
         if (slot.IsConfidential && !leadsThisClass)
             return null;
 
+        // #7680 (DEC-355 item 6) — a renter's class in the hall: its students are the renter's, so the owner of the hall has no list to write to and no names (the same NotFound).
+        if (!leadsThisClass && FlowOS.Web.Booking.ClassRosterClient.IsRentedClass(slot, sp))
+            return null;
+
         // Only people who HOLD a seat: a confirmed booking by a CRM client. A requested or cancelled one is not «записаний».
         var bookings = await sp.GetRequiredService<IBookingRepository>()
             .GetBySlotAsync(tenant, new BookingSlotId(slotId), cancellationToken).ConfigureAwait(false);
