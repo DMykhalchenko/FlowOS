@@ -23,6 +23,15 @@ public sealed class DisciplineTaxonomyReaderTests
     }
 
     [Fact]
+    public void GetAll_CarriesTheSynonyms()
+    {
+        var reader = BuildReader("""{"version":"v4","disciplines":[{"name":"Vinyasa","element":"Wood","synonyms":["Power yoga"]},{"name":"Yin","element":"Water"}]}""");
+
+        Assert.Equal(["Power yoga"], reader.GetAll()[0].Synonyms);
+        Assert.Null(reader.GetAll()[1].Synonyms);
+    }
+
+    [Fact]
     public void GetElement_KnownDiscipline_ReturnsCorrectElement()
     {
         var reader = BuildReader(ValidJson);
