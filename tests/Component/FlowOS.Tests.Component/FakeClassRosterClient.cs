@@ -25,6 +25,9 @@ internal sealed class FakeClassRosterClient(ClassRosterView? answer = null, Clas
     public List<Guid> RentalsCancelled { get; } = [];
 
     public bool RentalCancelAnswer { get; set; } = true;
+    public int? RentalCancelClassCount { get; set; } = 1;
+
+    public Task<int?> CountRentalCancelClassesAsync(Guid tenantId, Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken) => Task.FromResult(RentalCancelClassCount);
 
     public Task<ClassRosterContact?> GetContactAsync(Guid tenantId, Guid slotId, Guid bookingId, PlatformActorId viewer, bool asTeacher, CancellationToken cancellationToken)
     {

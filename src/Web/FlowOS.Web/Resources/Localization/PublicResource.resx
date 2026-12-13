@@ -10811,7 +10811,16 @@ If you did not add this address, you can ignore this letter.</value>
     <value>Rental cancelled</value>
   </data>
   <data name="Detail.RentCancel.Consequences" xml:space="preserve">
-    <value>The class of this date is cancelled and the people booked are told. The renter is not charged for a rental you cancel.</value>
+    <value>The class of this date is cancelled and the people booked are told.</value>
+  </data>
+  <data name="Detail.RentCancel.ConsequencesMany" xml:space="preserve">
+    <value>{0} classes in this rental window are cancelled and the people booked are told.</value>
+  </data>
+  <data name="Detail.RentCancel.NotCharged" xml:space="preserve">
+    <value>The renter is not charged for a rental you cancel.</value>
+  </data>
+  <data name="Detail.RentCancel.PaidKept" xml:space="preserve">
+    <value>The rent already paid is not returned automatically.</value>
   </data>
   <data name="Detail.RentCancel.Refused" xml:space="preserve">
     <value>The rental could not be cancelled. It may have begun or already been cancelled.</value>

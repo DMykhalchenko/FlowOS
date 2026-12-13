@@ -118,6 +118,9 @@ public interface IClassRosterClient
     /// ordinary cancellation of the class, and the rental it sits in. The rental is found HERE from the class, never taken from the page. False for anyone but the space's host, a class that
     /// is not a rented one, a rental that is not confirmed, and a class that has begun. A default so a test double that does not care stays valid.</summary>
     Task<bool> CancelRentalAsync(Guid tenantId, Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken) => Task.FromResult(false);
+
+    /// <summary>How many classes the cancel of the rental that holds this class takes with it (DEC-237: shown before choosing). The same guards as <see cref="CancelRentalAsync"/>; null when the cancel would be refused.</summary>
+    Task<int?> CountRentalCancelClassesAsync(Guid tenantId, Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken) => Task.FromResult<int?>(null);
 }
 
 public sealed class ClassRosterClient : IClassRosterClient
@@ -371,21 +374,47 @@ public sealed class ClassRosterClient : IClassRosterClient
         return true;
     }
 
+    public async Task<int?> CountRentalCancelClassesAsync(Guid tenantId, Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var tenant = new TenantId(tenantId);
+
+        if (await RentalToCancelAsync(sp, tenant, slotId, viewer, cancellationToken).ConfigureAwait(false) is not { } requestId)
+            return null;
+
+        try
+        {
+            var preview = await sp.GetRequiredService<FlowOS.Web.Leasing.CancelHallRentalOperation>().PreviewAsync(
+                tenant, new FlowOS.Modules.Leasing.Domain.Rentals.HallRentalRequestId(requestId), FlowOS.Modules.Leasing.Domain.Rentals.RentalParty.Landlord, viewer, cancellationToken).ConfigureAwait(false);
+            return preview.ClassCount;
+        }
+        catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return null;
+        }
+    }
+
+    // The guards of «Скасувати оренду», in one place for the count and the cancel: the host of the hall's studio, a rented class that has not begun, and the rental found from the class.
+    private async Task<Guid?> RentalToCancelAsync(IServiceProvider sp, TenantId tenant, Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken)
+    {
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
+            .FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
+        if (slot is null || slot.TenantId != tenant || slot.IsConfidential || !IsRentedClass(slot, sp) || slot.ScheduledRange.StartUtc <= _clock.GetUtcNow())
+            return null;
+        if (!await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(tenant, viewer, cancellationToken).ConfigureAwait(false))
+            return null;
+
+        return (await RentedClassFactsReader.ReadAsync(sp, slot, tenant, cancellationToken).ConfigureAwait(false))?.RequestId;
+    }
+
     public async Task<bool> CancelRentalAsync(Guid tenantId, Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
         var tenant = new TenantId(tenantId);
 
-        var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
-            .FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
-        if (slot is null || slot.TenantId != tenant || slot.IsConfidential || !IsRentedClass(slot, sp) || slot.ScheduledRange.StartUtc <= _clock.GetUtcNow())
-            return false;
-        if (!await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(tenant, viewer, cancellationToken).ConfigureAwait(false))
-            return false;
-
-        var facts = await RentedClassFactsReader.ReadAsync(sp, slot, tenant, cancellationToken).ConfigureAwait(false);
-        if (facts?.RequestId is not { } requestId)
+        if (await RentalToCancelAsync(sp, tenant, slotId, viewer, cancellationToken).ConfigureAwait(false) is not { } requestId)
             return false;
 
         try

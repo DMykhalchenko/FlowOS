@@ -593,7 +593,10 @@
                             <div>@renter</div>
                         }
                     </Facts>
-                    <Consequences>@Localizer["Detail.RentCancel.Consequences"]</Consequences>
+                    <Consequences>
+                        @(_rentalClassCount > 1 ? string.Format(Localizer["Detail.RentCancel.ConsequencesMany"].Value, _rentalClassCount) : Localizer["Detail.RentCancel.Consequences"].Value)
+                        @(_ownerRoster?.Rental?.RentPaid == true ? Localizer["Detail.RentCancel.PaidKept"].Value : Localizer["Detail.RentCancel.NotCharged"].Value)
+                    </Consequences>
                 </FlowConfirmStep>
             </div>
         }
@@ -3524,11 +3527,22 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     // #7680 layer 3 — the hall owner can cancel the rental that holds a class not yet begun and not already cancelled; the server re-checks all of it and who the viewer is.
     private bool CanCancelRental => _ownerRoster is { HallCountOnly: true, Rental.RequestId: not null } && CanCancelHostedClass;
 
-    private Task OpenCancelRental()
+    // The cancel takes EVERY live class of that teacher in that hall inside the rented window (DEC-237), so the step opens only with that count read, and says it when it is more than one.
+    private int _rentalClassCount = 1;
+
+    private async Task OpenCancelRental()
     {
-        if (_busy || !CanCancelRental) return Task.CompletedTask;
+        if (_busy || _model?.TenantId is not { } tenantId || !CanCancelRental) return;
+
+        if (await RosterClient.CountRentalCancelClassesAsync(tenantId, SlotId, _actor.GetValueOrDefault(), CancellationToken.None) is not { } count)
+        {
+            _notice = Localizer["Detail.RentCancel.Refused"];
+            StateHasChanged();
+            return;
+        }
+
+        _rentalClassCount = count;
         EnterStep(Step.CancelRental);
-        return Task.CompletedTask;
     }
 
     // The step's confirm: true = the rental and the class are cancelled (the step closes and the detail re-reads); false = the notice says the server refused, and the step stays.
