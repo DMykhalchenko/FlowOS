@@ -1188,6 +1188,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.Booking
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.BookingTransferProposedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.BookingTransferDeclinedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.BookingTransferExpiredNotificationHandler>();
+// #7786 (D50-S2) — a class cancelled tells its queue quietly, in the app only.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.WaitlistClassCancelledNotificationHandler>();
 // D52-X39e (#11551) — the buyer of a gift is told in the app that it was activated.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.MembershipGiftActivatedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.MembershipGiftIssuedNotificationHandler>();
