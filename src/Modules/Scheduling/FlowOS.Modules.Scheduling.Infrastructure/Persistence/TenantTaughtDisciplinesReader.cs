@@ -14,15 +14,19 @@ public sealed class TenantTaughtDisciplinesReader : ITenantTaughtDisciplinesRead
 
     public async Task<IReadOnlyList<string>> GetAsync(TenantId tenantId, CancellationToken cancellationToken)
     {
-        var names = await _db.ScheduleSlots
+        // A class of two disciplines is two parts (D49-D8, DEC-229): both are taught. An old row has no parts and reads as its one discipline.
+        var rows = await _db.ScheduleSlots
             .AsNoTracking()
             .Where(s => s.TenantId == tenantId
-                && s.Status != ScheduleSlotStatus.Draft && s.Status != ScheduleSlotStatus.Cancelled
-                && s.Discipline != null && s.Discipline != string.Empty)
-            .Select(s => s.Discipline!)
-            .Distinct()
+                && s.Status != ScheduleSlotStatus.Draft && s.Status != ScheduleSlotStatus.Cancelled)
+            .Select(s => new { s.Discipline, s.Parts })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+
+        var names = rows
+            .SelectMany(r => r.Parts.Select(p => p.Discipline).Append(r.Discipline))
+            .Where(n => !string.IsNullOrEmpty(n))
+            .Select(n => n!);
 
         return [.. names.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase)];
     }

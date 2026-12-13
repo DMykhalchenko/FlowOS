@@ -90,6 +90,7 @@ internal static class FeedSlotMapper
                     AttendedCount: attended,
                     DisciplineElement: element,
                     DisciplineKey: s.Discipline is { Length: > 0 } key ? key : null,
+                    SecondDisciplineKey: s.SecondDiscipline is { Length: > 0 } second ? second : null,
                     Format: ParseFormat(s.Format),
                     OriginalStart: s.OriginalStart,
                     ResumeAt: s.ResumeAtUtc,
