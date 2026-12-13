@@ -29,6 +29,16 @@
     }
     <h2 class="esv-title" data-testid="esv-title">@Title</h2>
     <p class="esv-when" data-testid="esv-when">@WhenLine</p>
+    @if (IsBooked && Tags.Count > 0)
+    {
+        @* #12799 (D52-X86, boards EventStudentBookedOffer, DeskEventStudentBookedOffer). *@
+        <div class="esv-tags" data-testid="esv-tags">
+            @foreach (var tag in Tags)
+            {
+                <span class="esv-tag">@tag</span>
+            }
+        </div>
+    }
     @if (!string.IsNullOrWhiteSpace(MarkLine))
     {
         @* D52-X68 (boards EventStudentBookedPast, …PastNoMark): the viewer's own mark under the date, the same on 390 and 1440. *@
@@ -279,6 +289,7 @@
 
     // D52-X76 — the sheet of a class nobody can book any more (cancelled, begun, over): read-only, the state in the eyebrow, only «Де» and «Веде» below the date. Nothing in it asks for an answer.
     [Parameter] public bool ReadOnly { get; set; }
+    [Parameter] public IReadOnlyList<string> Tags { get; set; } = [];
     [Parameter] public string? StateEyebrow { get; set; }
     [Parameter] public string? MarkLine { get; set; }
     [Parameter] public string? MarkValue { get; set; }

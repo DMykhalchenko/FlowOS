@@ -8871,6 +8871,40 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.False(client.PaymentInitiated);
     }
 
+    private static IReadOnlyList<string> BookedTags(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        cut.FindAll("[data-testid='esv-tags'] .esv-tag").Select(e => e.TextContent.Trim()).ToList();
+
+    // #12799 (D52-X86, board EventStudentBookedOffer) — the offer and the payment mark are one row under the date; the old badge row under the sheet is gone.
+    [Theory]
+    [InlineData(FlowOS.Web.Components.Shared.BookingPaymentMark.Paid, false, new[] { "Offer", "Paid" })]
+    [InlineData(FlowOS.Web.Components.Shared.BookingPaymentMark.Refunded, false, new[] { "Offer", "Refunded" })]
+    [InlineData(FlowOS.Web.Components.Shared.BookingPaymentMark.AwaitingPayment, true, new[] { "Offer" })]
+    public void BookedSheet_DrawsOfferAndPaymentMarkUnderTheDate_NotInABadgeRow(
+        FlowOS.Web.Components.Shared.BookingPaymentMark mark, bool owes, string[] expected)
+    {
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid(), myBookingIsTrial: true, trialIsDiscounted: true)
+        {
+            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(
+                FlowOS.Web.Payments.BookingPayFlow.StudioOnly, 25000, CanPay: owes, HasOutstandingDebt: owes, Mark: mark),
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+
+        string Text(string e) => e == "Offer" ? "Discounted first class" : e;
+        cut.WaitForAssertion(() => Assert.Equal(expected.Select(Text), BookedTags(cut)));
+        Assert.Empty(cut.FindAll(".ev-badges, .ev-trial-badge, .ev-payment-label"));
+    }
+
     // #5745 — the status line (revision 2; it was the price row) states how the viewer's OWN booking is covered, in the same terms the feed
     // card already uses (#5622): found on staging showing the bare amount with no status at all for a
     // membership-covered booking, while the card for that same booking said «Абонемент».
@@ -8896,7 +8930,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
-        cut.WaitForAssertion(() => Assert.Contains("ev-payment-label--membership", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Equal(["Membership"], BookedTags(cut)));
         // #5803 — PublicPriceDisplay's shape ("250 ₴"), not the internal "250.00 UAH" this row
         // regressed to: found live next to this exact «Абонемент» mark.
         Assert.DoesNotContain("250\u00A0₴", cut.Markup);   // #8301 — the booked sheet (BookedSheet) draws no price; only a debt shows one

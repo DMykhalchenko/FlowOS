@@ -298,6 +298,7 @@
                               SeriesLinkLabel="@(SeriesLinkShown ? Localizer["Detail.SeriesAllDates"].Value : null)" OnSeriesDates="OpenSeriesDates"
                               SpaceName="@_model.StudioName" HallName="@_model.HallName" Address="@BookedAddress" RouteHref="@BookedRouteHref" Conditions="@_model.ConditionBadges"
                               BringLine="@_model.WhatToBring"
+                              Tags="@BookedTags"
                               TeacherName="@(BookedTeacherName ?? string.Empty)" TeacherAvatarRef="@_model.TeacherAvatarRef" WriteHref="@BookedWriteHref"
                               OthersLine="@(!_model.IsIndividual && _model.Capacity > 0 && _bookedCountVisible ? BookedOthersLine : null)"
                               CancelLine="@BookedCancelLine" CancelSub="@BookedCancelSub" CancelLate="@CancelIsBarredByLateMove"
@@ -318,7 +319,7 @@
         var payOptions = _step == Step.None && CanBookNow ? PayTimings : [];
         var selectedTiming = SelectedPayTiming;
         @* #12490 (EventStudentBooked, DeskEventStudentBooked) — the booked head draws no payment pill; only a membership booking keeps its mark until EventStudentBookedMembership is redrawn. *@
-        var showStatus = _myBookingId is not null && _step != Step.Pay && (!BookedHeadShown || (_paymentState is { Mark: BookingPaymentMark.Membership } && !UnpaidBannerShown));
+        var showStatus = _myBookingId is not null && _step != Step.Pay && !BookedHeadShown;
         @if (!StepSheetShown && ((_model.PriceKopecks is { } && !BookedHeadShown) || showStatus || payOptions.Length > 0 || ShowCancelTerms || JoinOpensLineShown || JoinLinkRevealed || BookedFactsShown))
         {
             @if (!BookedHeadShown)
@@ -373,7 +374,7 @@
            label and the separate status line. Symmetric spacing so a lone «Заняття вже відбулося» has equal space
            above and below. On the pay step (#6655) the step's own line says the standing. *@
         @{
-            var trialBadge = (_trialEligible || _myBookingIsTrial) && _model.PriceKopecks is > 0;
+            var trialBadge = TrialBadgeShown && !BookedHeadShown;
             var stateInRow = TimeStateShown && _model.PriceKopecks is not null;
         }
         @if (trialBadge || stateInRow || showStatus)
@@ -5051,6 +5052,20 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     // The deadline row exists only when the booking carries one (#7323): «до пт», or the time when it falls today.
     // #10175 — the booked panel of a booking that owes payment: «Оплатіть до чт 15:00 · 300 ₴» (the time alone when the deadline falls today), «Оплатіть · 300 ₴» when the booking carries no deadline.
     private bool BookedViewShown => BookedHeadShown;
+
+    private bool TrialBadgeShown => (_trialEligible || _myBookingIsTrial) && _model?.PriceKopecks is > 0;
+
+    // #12799 (D52-X86, EventStudentBookedOffer) — offers, then the payment mark, in one row under the date. A debt has its own block there, so «awaiting» is not repeated.
+    private IReadOnlyList<string> BookedTags
+    {
+        get
+        {
+            var tags = new List<string>(2);
+            if (TrialBadgeShown) tags.Add(Localizer[_trialIsDiscounted ? "Detail.DiscountedTrialBadge" : "Detail.TrialBadge"].Value);
+            if (_paymentState is { Mark: not (BookingPaymentMark.None or BookingPaymentMark.AwaitingPayment) } paid) tags.Add(PaymentMarkLabel(paid.Mark));
+            return tags;
+        }
+    }
 
     private string? BookedCancelLine => CancelIsBarredByLateMove ? Localizer["Detail.Booked.CancelMovedLate"].Value
         : CancelIsWithoutRefund ? Localizer["Detail.Booked.CancelNoRefund", CancelWindowClosedAt].Value
