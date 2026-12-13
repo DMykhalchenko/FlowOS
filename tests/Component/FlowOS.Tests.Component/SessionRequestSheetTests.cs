@@ -71,9 +71,28 @@ public sealed class SessionRequestSheetTests : FlowOSTestContext
         Assert.Equal((Answered: 0, Closed: 1), (outcome.Answered, outcome.Closed));
     }
 
-    private (IRenderedComponent<SessionRequestSheet> Cut, Outcome Outcome) RenderSheet(InboxClient client, Guid requestId)
+    // #12806 — a request that names a space is not in anyone's inbox: the space's own sheet offers the two answers, and «Відхилити» asks once.
+    [Fact]
+    public async Task ASpaceRequest_IsDeclinedAfterOneQuestion()
+    {
+        var space = new SpaceClient(new SpaceSessionRequest(
+            Guid.NewGuid(), PlatformActorId.New(), "Ірина", SessionFormat.Group, "yoga", "Йога",
+            new SeekWhen(SeekDays.Tuesday, PartsOfDay.Evening, null)));
+        var (cut, outcome) = RenderSheet(new InboxClient([]), space.Request!.Id, space);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Equal(2, dock.Current!.Keys!.Count);
+
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Destructive).OnClick.InvokeAsync());
+        Assert.Equal(0, space.Declined);
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!).OnClick.InvokeAsync());
+
+        Assert.Equal((1, 1), (space.Declined, outcome.Answered));
+    }
+
+    private (IRenderedComponent<SessionRequestSheet> Cut, Outcome Outcome) RenderSheet(InboxClient client, Guid requestId, SpaceClient? space = null)
     {
         Services.AddScoped<ISessionInterestClient>(_ => client);
+        Services.AddScoped<ISpaceSessionRequestClient>(_ => space ?? new SpaceClient(null));
         Services.AddSingleton(Studio);
         var outcome = new Outcome();
 
@@ -99,6 +118,21 @@ public sealed class SessionRequestSheetTests : FlowOSTestContext
         public int Answered { get; set; }
 
         public int Closed { get; set; }
+    }
+
+    private sealed class SpaceClient(SpaceSessionRequest? request) : ISpaceSessionRequestClient
+    {
+        public SpaceSessionRequest? Request => request;
+
+        public int Declined { get; private set; }
+
+        public Task<SpaceSessionRequest?> GetAsync(PlatformActorId actor, Guid requestId, CancellationToken cancellationToken) => Task.FromResult(request);
+
+        public Task DeclineAsync(PlatformActorId actor, Guid requestId, CancellationToken cancellationToken)
+        {
+            Declined++;
+            return Task.CompletedTask;
+        }
     }
 
     // `rows` null makes the read fail, as an unreachable inbox would.

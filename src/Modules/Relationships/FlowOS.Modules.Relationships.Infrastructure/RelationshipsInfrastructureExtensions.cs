@@ -81,10 +81,12 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<AcknowledgeSessionInterestHandler>();
         services.AddScoped<LinkSessionInterestToSessionHandler>();
         services.AddScoped<DeclineSessionInterestHandler>();
+        services.AddScoped<DeclineSpaceSessionInterestHandler>();
         services.AddScoped<WithdrawSessionInterestHandler>();
         // #12147 «Мої запити»: «Подовжити на 30 днів» and the student's own «Шукаю» list.
         services.AddScoped<RenewSessionInterestHandler>();
         services.AddScoped<GetStudentSeekRequestsHandler>();
+        services.AddScoped<GetSessionRequestAnswerableHandler>();
         services.AddScoped<ExpireSessionInterestRequestsHandler>();
         // «Шукаю», kind 2 (#12156): a space looks for a teacher.
         services.AddScoped<PublishTeacherSeekRequestHandler>();

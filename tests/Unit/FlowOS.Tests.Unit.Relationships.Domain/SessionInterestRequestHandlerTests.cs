@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -213,6 +214,29 @@ public sealed class SessionInterestRequestHandlerTests
         Assert.Equal(RequestStatus.Declined, Assert.Single(_requests.Requests).Status);
     }
 
+    // #12806 — a request that names a space and no teacher is answered by that space's owner or administrator, and by nobody else.
+    [Theory]
+    [InlineData("stranger")]
+    [InlineData("addressed-to-teacher")]
+    public async Task DeclineBySpace_OutsideItsOwnOpenRequest_IsRefusedAsNotFound(string shape)
+    {
+        var space = new TenantId(Guid.NewGuid());
+        var admin = PlatformActorId.New();
+        var request = SessionInterestRequest.Seek(
+            _student, shape == "addressed-to-teacher" ? _practitioner : null, new SeekWhen(SeekDays.Tuesday, PartsOfDay.Evening, null),
+            SessionInterestRequest.DefaultFormat, null, space, Now);
+        await _requests.AddAsync(request, default);
+        var spaces = new FakeSpaceAuthority(admin, space);
+        var actor = shape == "stranger" ? PlatformActorId.New() : admin;
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new DeclineSpaceSessionInterestHandler(_requests, spaces, new FixedClock(Now))
+                .HandleAsync(new DeclineSpaceSessionInterestCommand(actor, request.Id), default));
+
+        Assert.Equal("relationships.interest_request_not_found", ex.Message);
+        Assert.Equal(RequestStatus.Open, request.Status);
+    }
+
     [Fact]
     public async Task Withdraw_ByTheRequestingStudent_ResolvesTheRequest()
     {
@@ -374,6 +398,18 @@ public sealed class SessionInterestRequestHandlerTests
 
         public Task<bool> IsPractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(Practitioners.Contains(actorId));
+    }
+
+    private sealed class FakeSpaceAuthority(PlatformActorId admin, TenantId space) : ISpaceAuthority
+    {
+        public Task<bool> IsOwnerOrAdminAsync(PlatformActorId actor, TenantId asked, CancellationToken cancellationToken)
+            => Task.FromResult(actor == admin && asked == space);
+
+        public Task<IReadOnlyList<PlatformActorId>> GetOwnersAndAdminsAsync(TenantId asked, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PlatformActorId>>(asked == space ? [admin] : []);
+
+        public Task<IReadOnlyList<TenantId>> GetSpacesOfAsync(PlatformActorId actor, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<TenantId>>(actor == admin ? [space] : []);
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

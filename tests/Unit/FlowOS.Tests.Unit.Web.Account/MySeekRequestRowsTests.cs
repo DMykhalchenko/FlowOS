@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
@@ -75,6 +76,17 @@ public sealed class MySeekRequestRowsTests
         request.Decline(Sent.AddDays(1));
 
         Assert.Null(MySeekRequestRows.Classify(request, Sent.AddDays(2)));
+    }
+
+    // D52-X63z (#12806) — a space that declined is named among the finished; a teacher's decline has no board and stays unlisted (above).
+    [Fact]
+    public void ARequestASpaceDeclined_IsAmongTheFinished()
+    {
+        var request = SessionInterestRequest.Seek(
+            PlatformActorId.New(), null, new SeekWhen(SeekDays.Tuesday, PartsOfDay.Evening, null), SessionInterestRequest.DefaultFormat, null, new TenantId(Guid.NewGuid()), Sent);
+        request.DeclineBySpace(Sent.AddDays(1));
+
+        Assert.Equal(MySeekRequestState.DeclinedBySpace, MySeekRequestRows.Classify(request, Sent.AddDays(2))!.Value.State);
     }
 
     [Theory]

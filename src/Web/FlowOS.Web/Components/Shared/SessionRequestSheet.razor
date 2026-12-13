@@ -4,18 +4,23 @@
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Localization
 @inject ISessionInterestClient Interest
+@inject ISpaceSessionRequestClient SpaceRequests
 @inject FlowOS.Web.Feed.IFeedReadState ReadState
 @inject StudioTime StudioTime
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<SessionRequestSheet> Logger
 
-@* D52-X63l (#12147, boards ActualSeekRequest → FeedInterestSheet) — the sheet a «… · запит» row of «Потребує дії» opens: the teacher's own SessionInterestDetail over the page. The row holds
-   only the request's id, so the sheet reads the open inbox for it. Opening it marks its notification read, so the one e-mail after 48 hours is not sent for a request already looked at. *@
+@* D52-X63l (#12147, boards ActualSeekRequest → FeedInterestSheet) — the sheet a «… · запит» row of «Потребує дії» opens: the teacher's own SessionInterestDetail over the page, or the space's
+   SpaceSessionInterestDetail for a request that names the space (D52-X63z, #12806). The row holds only the request's id, so the sheet reads the open inbox for it, then the space's. Opening it marks its notification read, so the one e-mail after 48 hours is not sent for a request already looked at. *@
 <FlowSheet Label="@AdminLocalizer["SessionInterest.SheetLabel"].Value" OnClose="CloseAsync">
     @if (_loading)
     {
         <p role="status">@Shared["Common.Loading"]</p>
+    }
+    else if (_space is not null)
+    {
+        <SpaceSessionInterestDetail Request="_space" ActorId="Actor" OnResolved="OnAnswered" />
     }
     else if (_request is null)
     {
@@ -37,6 +42,7 @@
     [Parameter] public EventCallback OnAnswered { get; set; }
 
     private SessionInterestFeedItem? _request;
+    private SpaceSessionRequest? _space;
     private bool _loading = true;
     private Guid _loadedId;
     // #12537 — the request was confirmed here, or the open inbox no longer holds it: either way the row is answered, and closing the sheet drops it.
@@ -51,11 +57,13 @@
         _loadedId = RequestId;
         _loading = true;
         _answered = false;
+        _space = null;
         try
         {
             var row = (await Interest.GetInboxAsync(Actor, CancellationToken.None)).FirstOrDefault(r => r.Request.Id == RequestId);
             _request = row is null ? null : new SessionInterestFeedItem(row, StudioTime);
-            _answered = row is null;
+            _space = row is null ? await SpaceRequests.GetAsync(Actor, RequestId, CancellationToken.None) : null;
+            _answered = row is null && _space is null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

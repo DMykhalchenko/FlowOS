@@ -10,7 +10,7 @@ public static class MySeekRequestRows
     // «закінчується» (MySeekRequests): the board marks a request in its last days; three is the window the issue's stack plan names.
     public static readonly TimeSpan EndingWithin = TimeSpan.FromDays(3);
 
-    // Null: the request is not listed. A declined request, or an acknowledged one with no session yet, has no line on the board.
+    // Null: the request is not listed. A request a teacher declined, or an acknowledged one with no session yet, has no line on the board.
     public static (MySeekRequestState State, DateTimeOffset? EndedAtUtc)? Classify(SessionInterestRequest request, DateTimeOffset now) => request.Status switch
     {
         // Past its 30 days but not swept yet: it is as good as faded (Renew refuses it too), and it fades on the day it ran out.
@@ -20,6 +20,7 @@ public static class MySeekRequestRows
         RequestStatus.Expired => (MySeekRequestState.Faded, request.ResolvedAtUtc ?? request.ExpiresAtUtc),
         RequestStatus.Acknowledged when request.LinkedSessionId is not null => (MySeekRequestState.SessionAppeared, request.ResolvedAtUtc),
         RequestStatus.ClassBooked => (MySeekRequestState.SessionAppeared, request.ResolvedAtUtc),
+        RequestStatus.Declined when request.PractitionerId is null => (MySeekRequestState.DeclinedBySpace, request.ResolvedAtUtc),
         _ => null,
     };
 

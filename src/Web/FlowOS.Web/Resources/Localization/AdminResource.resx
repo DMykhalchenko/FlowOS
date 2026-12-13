@@ -12269,4 +12269,16 @@
   <data name="PrivacyQueue.KindCorrection" xml:space="preserve">
     <value>Correction</value>
   </data>
+  <data name="SessionInterest.Fact.Discipline" xml:space="preserve">
+    <value>Discipline</value>
+  </data>
+  <data name="SessionInterest.SpaceNote" xml:space="preserve">
+    <value>When you publish a class that matches the request, the student gets a notification.</value>
+  </data>
+  <data name="MySeek.SpaceDeclined" xml:space="preserve">
+    <value>Closed · the space does not teach this</value>
+  </data>
+  <data name="MySeek.Declined" xml:space="preserve">
+    <value>declined</value>
+  </data>
 </root>

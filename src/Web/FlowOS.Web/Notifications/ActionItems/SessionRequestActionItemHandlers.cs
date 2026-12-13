@@ -97,3 +97,12 @@ internal sealed class SessionRequestExpiredActionItemHandler(ResolveActionItemsH
 
     protected override Guid RequestOf(SessionInterestExpired domainEvent) => domainEvent.RequestId.Value;
 }
+
+// A «Шукаю» request ends with a booking on a class it was told about (D52-X63q): answered, so the row is done.
+internal sealed class SessionRequestBookedActionItemHandler(ResolveActionItemsHandler resolve, TimeProvider time)
+    : SessionRequestClosedActionItemHandler<SessionInterestBooked>(resolve, time)
+{
+    public override string EventType => typeof(SessionInterestBooked).FullName!;
+
+    protected override Guid RequestOf(SessionInterestBooked domainEvent) => domainEvent.RequestId.Value;
+}

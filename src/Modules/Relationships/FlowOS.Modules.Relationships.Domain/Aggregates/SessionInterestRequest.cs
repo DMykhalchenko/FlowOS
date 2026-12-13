@@ -296,6 +296,16 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         _domainEvents.Add(new SessionInterestDeclined(Id, StudentId, practitioner, now));
     }
 
+    // #12806 (D52-X63z) — a request that names a space and no teacher is that space's to decline. Who may act for the space is the handler's question.
+    public void DeclineBySpace(DateTimeOffset now)
+    {
+        if (PractitionerId is not null || StudioHintId is null)
+            throw new InvalidOperationException("relationships.interest_request_not_addressed");
+
+        Resolve(RequestStatus.Declined, now);
+        _domainEvents.Add(new SessionInterestDeclined(Id, StudentId, null, now));
+    }
+
     public void Withdraw(DateTimeOffset now)
     {
         Resolve(RequestStatus.Withdrawn, now);
