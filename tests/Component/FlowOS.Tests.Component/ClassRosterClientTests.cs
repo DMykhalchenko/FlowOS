@@ -53,14 +53,14 @@ public sealed class ClassRosterClientTests
 
     private static Fixture Setup(
         IReadOnlyList<ScheduleSlot>? annasOtherSlots = null, TenantId? slotTenant = null, bool olhaCancelled = false,
-        bool annaPaidInCash = false, bool olhaOnMembership = false, bool teacherIsHost = false, long? annaOwesUnpaid = null, bool routeByOwner = false)
+        bool annaPaidInCash = false, bool olhaOnMembership = false, bool teacherIsHost = false, long? annaOwesUnpaid = null, bool routeByOwner = false, bool slotInHall = false)
     {
         var teacher = PlatformActorId.New();
         var host = PlatformActorId.New();
         var start = Now.AddDays(1);
         var slot = ScheduleSlot.Create(
             slotTenant ?? Studio, "Hatha", new TimeRange(start, start.AddHours(1)), 10, "Hatha",
-            hallId: null, ownedBy: SlotOwner.Practitioner(teacher));
+            hallId: slotInHall ? new HallId(Guid.NewGuid()) : null, ownedBy: SlotOwner.Practitioner(teacher));
         var slotId = new BookingSlotId(slot.Id.Value);
 
         var anna = Client.Create(Studio, "Анна", "Коваль", gdprConsentGiven: true);
@@ -340,6 +340,36 @@ public sealed class ClassRosterClientTests
         Assert.Equal(2, leader.Rows.Count);
         Assert.Null(contact);
         Assert.False(cancelled);
+    }
+
+    // #7680 layer 3 — «Скасувати оренду» is the hall owner's alone. Every refusal below stops BEFORE the operation is asked for (it is not registered here, so reaching it would throw).
+    [Fact]
+    public async Task TheRentalCancel_IsRefusedToTheLeaderAndToAStranger_BeforeAnyRentalIsRead()
+    {
+        // The slot is in a hall and the leasing stores are not registered: a refusal that came AFTER the host check would reach the rental read and throw instead of answering false.
+        var f = Setup(routeByOwner: true, slotInHall: true);
+
+        var byLeader = await f.Client.CancelRentalAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
+        var byStranger = await f.Client.CancelRentalAsync(Studio.Value, f.Slot.Id.Value, PlatformActorId.New(), CancellationToken.None);
+
+        Assert.False(byLeader);
+        Assert.False(byStranger);
+    }
+
+    [Fact]
+    public async Task TheRentalCancel_IsRefusedToTheHost_ForAClassWhoseRentalIsNotFound()
+    {
+        var f = Setup(routeByOwner: true);
+
+        Assert.False(await f.Client.CancelRentalAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task TheRentalCancel_IsRefusedForAClassThatIsNotARentedOne()
+    {
+        var f = Setup(routeByOwner: false);
+
+        Assert.False(await f.Client.CancelRentalAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None));
     }
 
     [Fact]

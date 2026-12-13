@@ -113,6 +113,11 @@ public interface IClassRosterClient
     /// <summary>«Скасувати її запис» (D52-X65 item 2): the space cancels one booking of this class, window-free, with a full refund. False for anyone but the space's host,
     /// a booking not on this class, a confidential class, and a class that has begun.</summary>
     Task<bool> CancelBySpaceAsync(Guid tenantId, Guid slotId, Guid bookingId, PlatformActorId viewer, CancellationToken cancellationToken);
+
+    /// <summary>«Скасувати оренду» (#7680 layer 3, board RentCancel): the host of the hall cancels the rental that holds a practitioner's rented class — the class of this date, with the
+    /// ordinary cancellation of the class, and the rental it sits in. The rental is found HERE from the class, never taken from the page. False for anyone but the space's host, a class that
+    /// is not a rented one, a rental that is not confirmed, and a class that has begun. A default so a test double that does not care stays valid.</summary>
+    Task<bool> CancelRentalAsync(Guid tenantId, Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken) => Task.FromResult(false);
 }
 
 public sealed class ClassRosterClient : IClassRosterClient
@@ -360,6 +365,40 @@ public sealed class ClassRosterClient : IClassRosterClient
         catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
             // Any other refusal of the domain (the class began between the check above and the save, e.g.): nothing was cancelled, and the sheet says so.
+            return false;
+        }
+
+        return true;
+    }
+
+    public async Task<bool> CancelRentalAsync(Guid tenantId, Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var tenant = new TenantId(tenantId);
+
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
+            .FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
+        if (slot is null || slot.TenantId != tenant || slot.IsConfidential || !IsRentedClass(slot, sp) || slot.ScheduledRange.StartUtc <= _clock.GetUtcNow())
+            return false;
+        if (!await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(tenant, viewer, cancellationToken).ConfigureAwait(false))
+            return false;
+
+        var facts = await RentedClassFactsReader.ReadAsync(sp, slot, tenant, cancellationToken).ConfigureAwait(false);
+        if (facts?.RequestId is not { } requestId)
+            return false;
+
+        try
+        {
+            // A landlord who cancels is never charged for it (D18), and cannot move the teacher's class online (it has no link of hers): only the ordinary cancellation is the hall's to give.
+            await sp.GetRequiredService<FlowOS.Web.Leasing.CancelHallRentalOperation>().HandleAsync(
+                new FlowOS.Web.Leasing.CancelHallRentalOperationCommand(
+                    tenant, new FlowOS.Modules.Leasing.Domain.Rentals.HallRentalRequestId(requestId), FlowOS.Modules.Leasing.Domain.Rentals.RentalParty.Landlord, viewer,
+                    FlowOS.Web.Leasing.RentalCancellationClassChoice.CancelClasses),
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
             return false;
         }
 

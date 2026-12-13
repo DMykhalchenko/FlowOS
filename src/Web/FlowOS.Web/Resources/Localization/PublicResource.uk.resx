@@ -10807,6 +10807,21 @@
   <data name="Detail.MoveMessageOptional" xml:space="preserve">
     <value>· необовʼязково</value>
   </data>
+  <data name="Detail.RentCancel" xml:space="preserve">
+    <value>Скасувати оренду</value>
+  </data>
+  <data name="Detail.RentCancel.Question" xml:space="preserve">
+    <value>Скасувати оренду?</value>
+  </data>
+  <data name="Detail.RentCancel.Done" xml:space="preserve">
+    <value>Оренду скасовано</value>
+  </data>
+  <data name="Detail.RentCancel.Consequences" xml:space="preserve">
+    <value>Заняття цієї дати буде скасовано, а записані отримають повідомлення. Орендар не платитиме за оренду, яку скасовуєте ви.</value>
+  </data>
+  <data name="Detail.RentCancel.Refused" xml:space="preserve">
+    <value>Оренду не вдалося скасувати. Можливо, вона вже почалася або скасована.</value>
+  </data>
   <data name="Detail.HallRules" xml:space="preserve">
     <value>Правила залу</value>
   </data>
