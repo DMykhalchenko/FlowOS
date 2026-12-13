@@ -55,6 +55,8 @@ public static class PractitionerInfrastructureExtensions
             FlowOS.Modules.Practitioner.Infrastructure.Persistence.PractitionerExistenceProbe>();
         services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IStudioCollaborationProbe,
             FlowOS.Modules.Practitioner.Infrastructure.Persistence.StudioCollaborationProbe>();
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.ITeacherOwnDisciplinesReader,
+            FlowOS.Modules.Practitioner.Infrastructure.Persistence.TeacherOwnDisciplinesReader>();
         services.AddScoped<ITrustLedgerRepository, EfTrustLedgerRepository>();
         services.AddScoped<IDisciplineMasteryRepository, EfDisciplineMasteryRepository>();
         services.AddScoped<IStudioCollaborationRepository, EfStudioCollaborationRepository>();
