@@ -10888,6 +10888,9 @@
   <data name="TeacherGift.Way.Hint" xml:space="preserve">
     <value>Переказ або готівка · {0} підтвердить отримання</value>
   </data>
+  <data name="TeacherGift.Consent.Before" xml:space="preserve">
+    <value>Оформлюючи, ви погоджуєтесь з </value>
+  </data>
   <data name="TeacherGift.Consent.Refund" xml:space="preserve">
     <value>правилами повернення викладача</value>
   </data>

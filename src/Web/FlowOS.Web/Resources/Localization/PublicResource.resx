@@ -10882,6 +10882,9 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="TeacherGift.Way.Hint" xml:space="preserve">
     <value>Transfer or cash · {0} will confirm receiving it</value>
   </data>
+  <data name="TeacherGift.Consent.Before" xml:space="preserve">
+    <value>By ordering you agree to the </value>
+  </data>
   <data name="TeacherGift.Consent.Refund" xml:space="preserve">
     <value>the teacher’s refund rules</value>
   </data>

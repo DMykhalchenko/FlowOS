@@ -70,15 +70,18 @@
         <GiftFields @key="_form" Context="_form" ValidUntil="@ProspectiveValidUntil(plan)" />
         <div class="tgb-section">@Localizer["Purchase.HowToPay"]</div>
         <div class="tgb-way">
-            <span class="tgb-way-title">@Localizer["TeacherGift.Way.Title"]</span>
-            <span class="tgb-way-hint">@Localizer["TeacherGift.Way.Hint", _teacherName]</span>
+            <span class="tgb-mark" aria-hidden="true"></span>
+            <span class="tgb-way-text">
+                <span class="tgb-way-title">@Localizer["TeacherGift.Way.Title"]</span>
+                <span class="tgb-way-hint">@Localizer["TeacherGift.Way.Hint", _teacherName]</span>
+            </span>
         </div>
         @if (_error is not null)
         {
             <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="teacher-gift-error">@_error</p>
         }
         <div class="tgb-foot">
-            <p class="tgb-consent">@Localizer["Purchase.Consent.Before"]<a href="/terms">@Localizer["Purchase.Consent.Terms"]</a>@Localizer["Purchase.Consent.Between"]<a href="/refund-policy">@Localizer["TeacherGift.Consent.Refund"]</a>@Localizer["Purchase.Consent.After"]</p>
+            <p class="tgb-consent">@Localizer["TeacherGift.Consent.Before"]<a href="/terms">@Localizer["Purchase.Consent.Terms"]</a>@Localizer["Purchase.Consent.Between"]<a href="/refund-policy">@Localizer["TeacherGift.Consent.Refund"]</a>@Localizer["Purchase.Consent.After"]</p>
             <button type="button" class="tgb-key" disabled="@_busy" @onclick="OrderAsync" data-testid="teacher-gift-order">@Localizer["TeacherGift.Order", Money(plan.PriceKopecks)]</button>
         </div>
     }

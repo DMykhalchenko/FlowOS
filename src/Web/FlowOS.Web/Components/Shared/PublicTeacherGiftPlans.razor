@@ -20,6 +20,7 @@
             @foreach (var plan in _plans)
             {
                 <a class="tg-row" href="@($"{BasePath}/buy/{plan.Id}")">
+                    <span class="tg-row-dot" aria-hidden="true"></span>
                     <span class="tg-row-text">
                         <span class="tg-row-name">@(plan.IsUnlimited || plan.VisitCount <= 0 ? plan.Name : ProfileMetaFormatter.Plural(Localizer, "StudioHome.PlanVisits", plan.VisitCount))</span>
                         <span class="tg-row-terms">@PublicPriceDisplay.Format(plan.PriceKopecks) · @Localizer["Purchase.Gift.Validity", plan.ValidityDays]</span>

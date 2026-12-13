@@ -68,7 +68,23 @@
     border-bottom: 1px solid var(--line-1);
 }
 
-.tgb-way { flex-direction: column; justify-content: center; }
+.tgb-way { align-items: center; gap: 12px; }
+
+/* The one way there is, drawn as chosen: the board's flat 22px ring with its dot. */
+.tgb-mark {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    box-sizing: border-box;
+    border: 2px solid var(--cta-fill);
+    border-radius: 50%;
+}
+
+.tgb-mark::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--cta-fill); }
+
+.tgb-way-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
 .tgb-teacher { align-items: center; justify-content: space-between; }
 
