@@ -166,12 +166,14 @@
     // FlowOS#4118 — matches the RESOLVED (localized) display name, not just the raw taxonomy Name: the
     // row shows DisciplineDisplayName.Resolve(entry), so a uk-UA visitor must be able to search for
     // exactly the text they see on screen (e.g. "Цигун"), not only its English taxonomy key "Qigong".
+    // D49-D10 (#7670): a synonym finds it too ("Power yoga" → Vinyasa).
     private IEnumerable<DisciplineTaxonomyEntry> Filtered =>
         string.IsNullOrWhiteSpace(_search)
             ? Entries
             : Entries.Where(e =>
                 e.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase) ||
-                DisciplineDisplayName.Resolve(e).Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase));
+                DisciplineDisplayName.Resolve(e).Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                (e.Synonyms ?? []).Any(s => s.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase)));
 
     private bool AllSelected => Entries.Count > 0 && Entries.All(e => Selected.Contains(e.Name));
 
