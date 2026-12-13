@@ -131,6 +131,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
                 : [];
     // DEC-229 item 3 — the owner's bounds (2026-10-28): a class has at most six parts and no part is shorter than five minutes.
     public const int MaxParts = 6;
+
+    // D49-D8 (DEC-353 item 7, #7669) — a compound class (yoga + sound healing) names at most two DIFFERENT disciplines across its parts; two parts of one discipline are still one.
+    public const int MaxDisciplines = 2;
     public const int MinPartMinutes = 5;
     // Studio drop-in price for this class, in raw kopecks (the platform's Money storage convention);
     // null = no price set, 0 = free class. Money is used only at the Web boundary for UAH conversion.
@@ -574,7 +577,15 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (resolved[0].Discipline != discipline || resolved[0].LeaderId != instructorId)
             throw new InvalidOperationException("schedule.parts_disagree_with_slot");
 
+        EnsureDisciplineCap(resolved);
+
         return resolved;
+    }
+
+    private static void EnsureDisciplineCap(IEnumerable<SlotPart> parts)
+    {
+        if (parts.Select(p => p.Discipline).Distinct().Count() > MaxDisciplines)
+            throw new InvalidOperationException("schedule.too_many_disciplines");
     }
 
     // Owner 2026-10-28 (DEC-229 item 3): naming a leader fills EVERY part that has none; a part that already has one is left alone. Part 0's leader is the slot's
@@ -1224,13 +1235,21 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             || priceKopecks != PriceKopecks
             || normalizedDescription != Description;
 
+        // The class's discipline is part 0's, so a change of it is a change of part 0 (a blank one was refused above, for every slot). Checked before anything is written:
+        // renaming part 0 of «A, B, C-less» to a third discipline would make a class of three.
+        IReadOnlyList<SlotPart>? renamedParts = null;
+        if (Parts.Count > 0 && normalizedDiscipline != Parts[0].Discipline)
+        {
+            renamedParts = [Parts[0] with { Discipline = normalizedDiscipline! }, .. Parts.Skip(1)];
+            EnsureDisciplineCap(renamedParts);
+        }
+
         CaptureTermsBaseline();
 
         Title = normalizedTitle;
         Discipline = normalizedDiscipline;
-        // The class's discipline is part 0's, so a change of it is a change of part 0 (a blank one was refused above, for every slot).
-        if (Parts.Count > 0 && normalizedDiscipline != Parts[0].Discipline)
-            Parts = [Parts[0] with { Discipline = normalizedDiscipline! }, .. Parts.Skip(1)];
+        if (renamedParts is not null)
+            Parts = renamedParts;
         HallId = hallId;
         Capacity = capacity;
         PriceKopecks = priceKopecks;
