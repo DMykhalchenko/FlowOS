@@ -101,6 +101,9 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // way to read it.
         [FeedbackNotificationTemplateKeys.SubmissionCaptured] = ["Name", "Email", "Message", "SubmittedAt"],
 
+        // #7677 — the space of a confidential class is told without the counts and gets the plain body.
+        ["class.low_attendance"] = ["ClassName", "When", "Booked", "Capacity"],
+
         // #7586 — the text and the error number reach the space's hosts; the sender's contact never does (DEC-322).
         [FeedbackNotificationTemplateKeys.HandedOver] = ["Number", "Message", "Screen", "TraceId"],
 

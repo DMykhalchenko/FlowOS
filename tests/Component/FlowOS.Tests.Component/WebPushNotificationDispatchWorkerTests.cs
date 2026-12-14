@@ -77,6 +77,23 @@ public sealed class WebPushNotificationDispatchWorkerTests
     private static Task<bool> Run(IServiceProvider services, NotificationRequest n, IWebPushSender sender)
         => WebPushNotificationDispatchWorker.ProcessOneAsync(n, services, sender, NullLogger.Instance, CancellationToken.None);
 
+    // flowos-ops#3376 — a row that cannot be worded spends an attempt; thrown past the worker it stayed due and logged the same error on every tick.
+    [Fact]
+    public async Task ANotificationWithoutText_IsMarkedFailed_AndSentNowhere()
+    {
+        var push = new FakePushRepo();
+        push.Store.Add(Device("https://push.example/ep-live"));
+        var (services, _, n) = Harness(push);
+        services.GetRequiredService<IWebPushPayloadResolver>().Resolve(n).Returns(_ => throw new InvalidOperationException("notification.email_template_missing"));
+        var sender = new ScriptedSender(WebPushOutcome.Sent);
+
+        var delivered = await Run(services, n, sender);
+
+        Assert.False(delivered);
+        Assert.Equal(0, sender.Calls);
+        Assert.Equal(1, n.RetryCount);
+    }
+
     [Fact]
     public async Task AGoneDevice_IsRemoved()
     {

@@ -6549,4 +6549,13 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Notifications.Type.TransferProposed" xml:space="preserve">
     <value>Пропонують перенести заняття</value>
   </data>
+  <data name="Email.class.low_attendance.Subject" xml:space="preserve">
+    <value>Мало записаних</value>
+  </data>
+  <data name="Email.class.low_attendance.Body" xml:space="preserve">
+    <value>На заняття записалося мало людей. Провести, перенести чи скасувати — вирішіть у FlowOS.</value>
+  </data>
+  <data name="Email.class.low_attendance.Body.Templated" xml:space="preserve">
+    <value>{ClassName}, {When}: записано {Booked} з {Capacity}. Провести, перенести чи скасувати — вирішіть у FlowOS.</value>
+  </data>
 </root>
