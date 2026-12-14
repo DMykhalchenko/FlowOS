@@ -8,6 +8,12 @@ public static class DomainErrorCodes
 {
     public static class DeveloperPlatform
     {
+        public const string WebhookUrlInvalid = "developer_platform.webhook_url_invalid";
+        public const string DeliveryFinished = "developer_platform.delivery_finished";
+        public const string WebhookKeyMissing = "developer_platform.webhook_key_missing";
+        public const string AppPrivate = "developer_platform.app_private";
+        public const string ConsentInvalid = "developer_platform.consent_invalid";
+        public const string InstallationRevoked = "developer_platform.installation_revoked";
         public const string ReviewRequired = "developer_platform.review_required";
         public const string AppNameInvalid = "developer_platform.app_name_invalid";
         public const string AppNotOwned = "developer_platform.app_not_owned";

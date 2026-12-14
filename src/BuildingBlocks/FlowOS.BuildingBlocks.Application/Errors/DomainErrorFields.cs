@@ -73,6 +73,9 @@ public static class DomainErrorFields
     {
         // Tenant
         [DomainErrorCodes.Tenant.Suspended] = Names.General,
+        [DomainErrorCodes.DeveloperPlatform.AppPrivate] = Names.General,
+        [DomainErrorCodes.DeveloperPlatform.ConsentInvalid] = Names.General,
+        [DomainErrorCodes.DeveloperPlatform.InstallationRevoked] = Names.General,
         [DomainErrorCodes.Content.ClosingActionRequired] = Names.General,
         [DomainErrorCodes.Content.BlocksRequired] = Names.General,
         [DomainErrorCodes.Content.TitleRequired] = Names.General,
@@ -105,6 +108,9 @@ public static class DomainErrorFields
         [DomainErrorCodes.Content.BlockUrlTooLong] = Names.General,
         [DomainErrorCodes.Content.BlockCtaLiteralTelForbidden] = Names.General,
         [DomainErrorCodes.LeaderAdd.NotLeader] = Names.General,
+        [DomainErrorCodes.DeveloperPlatform.WebhookUrlInvalid] = Names.General,
+        [DomainErrorCodes.DeveloperPlatform.DeliveryFinished] = Names.General,
+        [DomainErrorCodes.DeveloperPlatform.WebhookKeyMissing] = Names.General,
         [DomainErrorCodes.LeaderAdd.ClassStarted] = Names.General,
         [DomainErrorCodes.LeaderAdd.ClassCancelled] = Names.General,
         [DomainErrorCodes.LeaderAdd.StudentNotInList] = Names.General,

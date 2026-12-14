@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Net;
-using System.Net.Sockets;
-using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Infrastructure.Net;
 
 namespace FlowOS.Modules.Notifications.Infrastructure.WebPush;
 
@@ -17,7 +16,7 @@ public sealed class PushConnectionGuard
     private readonly Func<IPAddress, int, CancellationToken, ValueTask<Stream>> _connect;
 
     public PushConnectionGuard()
-        : this(static (host, ct) => Dns.GetHostAddressesAsync(host, ct), ConnectSocketAsync)
+        : this(static (host, ct) => Dns.GetHostAddressesAsync(host, ct), PublicAddressConnection.ConnectSocketAsync)
     {
     }
 
@@ -32,44 +31,7 @@ public sealed class PushConnectionGuard
     public ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken)
         => ConnectAsync(context.DnsEndPoint.Host, context.DnsEndPoint.Port, cancellationToken);
 
-    public async ValueTask<Stream> ConnectAsync(string host, int port, CancellationToken cancellationToken)
-    {
-        var addresses = IPAddress.TryParse(host, out var literal)
-            ? [literal]
-            : await _resolve(host, cancellationToken).ConfigureAwait(false);
-
-        // One non-public answer refuses the host: a name that is only SOMETIMES private is exactly what rebinding is.
-        if (addresses.Length == 0 || addresses.Any(a => !PushEndpointPolicy.IsPublicAddress(a)))
-            throw new PushEndpointRefusedException(host);
-
-        SocketException? last = null;
-        foreach (var address in addresses)
-        {
-            try
-            {
-                return await _connect(address, port, cancellationToken).ConfigureAwait(false);
-            }
-            catch (SocketException ex)
-            {
-                last = ex;
-            }
-        }
-
-        throw last!;
-    }
-
-    private static async ValueTask<Stream> ConnectSocketAsync(IPAddress address, int port, CancellationToken cancellationToken)
-    {
-        var socket = new Socket(address.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-        try
-        {
-            await socket.ConnectAsync(new IPEndPoint(address, port), cancellationToken).ConfigureAwait(false);
-            return new NetworkStream(socket, ownsSocket: true);
-        }
-        catch
-        {
-            socket.Dispose();
-            throw;
-        }
-    }
+    public ValueTask<Stream> ConnectAsync(string host, int port, CancellationToken cancellationToken)
+        => PublicAddressConnection.ConnectAsync(
+            host, port, _resolve, _connect, static h => new PushEndpointRefusedException(h), cancellationToken);
 }

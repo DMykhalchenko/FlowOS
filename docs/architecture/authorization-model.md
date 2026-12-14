@@ -206,7 +206,7 @@ concrete command list; this table fixes the *permission* granularity, not the en
 | `Client.ReadBasic` | Client — Basic | Name and contact status only |
 | `Client.ReadFull` | Client — Full | Full client profile |
 | `Shop.Read` | Operational | `OrderPlaced`/`Cancelled`, `ProductCreated` — non-payment only |
-| `Leasing.Read` | Operational | `HostLeaseProposed`/`Activated`/`Ended`, `RentChargeRecorded`/`Settled` — non-payment only |
+| `Leasing.Read` | Operational | `HostLeaseProposed`/`Activated`/`Ended` — no rent events (DEC-367) |
 
 No scope exists for Payments, the Trust ledger, ContentHub/LearningPaths, Relationships core, or
 Gamification — matching the blueprint's hard excludes exactly, because a scope that doesn't exist

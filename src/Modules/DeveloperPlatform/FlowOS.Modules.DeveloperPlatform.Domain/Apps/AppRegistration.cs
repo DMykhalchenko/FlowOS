@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Events;
+using FlowOS.BuildingBlocks.Domain.Net;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.DeveloperPlatform.Domain.Accounts;
 using FlowOS.Modules.DeveloperPlatform.Domain.Events;
@@ -11,6 +12,7 @@ public sealed class AppRegistration : IPlatformOwned, IHasDomainEvents
 {
     public const int NameMaxLength = 80;
     public const int ReasonMaxLength = 500;
+    public const int WebhookUrlMaxLength = 500;
 
     private readonly List<AppVersion> _versions = [];
     private readonly List<object> _domainEvents = [];
@@ -21,6 +23,9 @@ public sealed class AppRegistration : IPlatformOwned, IHasDomainEvents
     public string Name { get; private set; } = string.Empty;
     public AppVisibility Visibility { get; private set; }
     public DateTimeOffset RegisteredAt { get; private set; }
+
+    // One address for every studio (owner ruling 2026-12-14). Null: the app takes no webhooks.
+    public string? WebhookUrl { get; private set; }
 
     // Moves on every change, so the row version also guards a change that only touches a version row.
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -115,6 +120,19 @@ public sealed class AppRegistration : IPlatformOwned, IHasDomainEvents
         Visibility = visibility;
         UpdatedAt = now;
         _domainEvents.Add(new AppVisibilityChanged(Id, ActorId, visibility, now));
+    }
+
+    public void SetWebhookUrl(DeveloperAccount developer, string? url, DateTimeOffset now)
+    {
+        if (developer.Id != DeveloperId)
+            throw new InvalidOperationException("developer_platform.app_not_owned");
+        RefuseSuspended(developer);
+        var text = string.IsNullOrWhiteSpace(url) ? null : url.Trim();
+        if (text is not null && (text.Length > WebhookUrlMaxLength || !PublicEndpointPolicy.IsAcceptableEndpoint(text)))
+            throw new InvalidOperationException("developer_platform.webhook_url_invalid");
+
+        WebhookUrl = text;
+        UpdatedAt = now;
     }
 
     private int AddVersion(

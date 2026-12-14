@@ -126,3 +126,4 @@ GetFeedbackForSupportThreadHandler	id-addressed
 ListOpenHallSeekRequestsInCitiesHandler	platform-scope
 TellHallSeekHallAvailableHandler	id-addressed
 CheckProviderConnectionHandler	platform-scope
+DispatchDueWebhooksHandler	platform-scope
