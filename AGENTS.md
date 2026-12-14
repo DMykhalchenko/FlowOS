@@ -29,6 +29,8 @@ Finding a doc: the generated, always-fresh, ranked per-file index at `.tmp/flowo
 
 ## How to Start Any Task
 
+**Working from a fork (no `flowos` CLI)** — follow [`CONTRIBUTING.md`](CONTRIBUTING.md): pull request with `gh pr create` and the template, `git commit -s`, the `Board:` / `Table:` lines for UI changes. The steps of this file that need `flowos`, the team chat or an access grant are for maintainers; the architecture, code and test rules apply to everyone.
+
 **Operating procedure (not optional).** The tool-first workflow — session start, `flowos msg watch` subscription, `flowos issue get --context`, the planning loop, community-bug intake, and flowos-first-vs-raw-`gh` — is the shared **FlowOS Operating Procedure**: synced copy at [`docs/process/flowos-operating-procedure.md`](docs/process/flowos-operating-procedure.md) (canonical in `flowos-ops`; do **not** edit the copy — reconcile to source). It is enforced, not advisory. The mandatory session-start block (verbatim, FOP §1):
 
 > **Before any non-trivial work, in order:**
