@@ -12284,4 +12284,10 @@
   <data name="MySeek.Declined" xml:space="preserve">
     <value>declined</value>
   </data>
+  <data name="Demand.LeadNote" xml:space="preserve">
+    <value>upcoming classes and those of the last 8 weeks</value>
+  </data>
+  <data name="Demand.LeadLastClass" xml:space="preserve">
+    <value>Last class — {0}</value>
+  </data>
 </root>

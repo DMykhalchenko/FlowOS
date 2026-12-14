@@ -598,6 +598,7 @@ builder.Services.AddScoped<FlowOS.Web.Relationships.ISessionInterestClient, Flow
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceSessionRequestClient, FlowOS.Web.Relationships.SpaceSessionRequestClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceDemandClient, FlowOS.Web.Relationships.SpaceDemandClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceTeacherSeekClient, FlowOS.Web.Relationships.SpaceTeacherSeekClient>();
+builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceLeadClient, FlowOS.Web.Relationships.SpaceLeadClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ITeacherSeekInboxClient, FlowOS.Web.Relationships.TeacherSeekInboxClient>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IHallSeekOfferClient, FlowOS.Web.Leasing.HallSeekOfferClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.TeacherSeekReach>();

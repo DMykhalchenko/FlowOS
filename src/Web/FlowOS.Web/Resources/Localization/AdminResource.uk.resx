@@ -12284,4 +12284,10 @@
   <data name="MySeek.Declined" xml:space="preserve">
     <value>відхилено</value>
   </data>
+  <data name="Demand.LeadNote" xml:space="preserve">
+    <value>майбутні заняття й за останні 8 тижнів</value>
+  </data>
+  <data name="Demand.LeadLastClass" xml:space="preserve">
+    <value>Останнє заняття — {0}</value>
+  </data>
 </root>

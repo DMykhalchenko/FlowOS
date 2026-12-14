@@ -19,20 +19,24 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
+// D52-X91: Pilates is the unled one beside Hatha because the two families differ; two yoga styles would cover each other.
 // D52-X63c (#12156, boards DemandSeekTeacher / SeekTeacherSheet / DeskDemandSeekTeacher): a discipline nobody in the space leads offers «Шукати викладача» instead of «Створити»;
 // the sheet publishes one request; an open request replaces the key with its date. Each assertion of presence is paired with the control where the same page, flag or data says the opposite.
 public sealed class SeekTeacherDemandTests : FlowOSTestContext
 {
-    private static readonly SpaceDemandDto Demand = new([], [new DisciplineInterestRow("Vinyasa", 7), new DisciplineInterestRow("Hatha", 4)]);
+    private static readonly SpaceDemandDto Demand = new([], [new DisciplineInterestRow("Pilates", 7), new DisciplineInterestRow("Hatha", 4)]);
+
+    private static readonly DateTimeOffset Now = new(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
 
     private readonly ISpaceTeacherSeekClient _seek = Substitute.For<ISpaceTeacherSeekClient>();
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(
-        bool flagOn = true, string[]? ledDisciplines = null, IReadOnlyList<TeacherSeekRequestDto>? open = null)
+        bool flagOn = true, string[]? ledDisciplines = null, IReadOnlyList<TeacherSeekRequestDto>? open = null, DemandLeadClass[]? classes = null)
     {
         Services.AddSingleton<ISpaceDemandClient>(new FakeDemandClient());
+        Services.AddSingleton<TimeProvider>(new FixedClock(Now));
         Services.AddSingleton<IReleaseFlagGate>(flagOn ? new OnlyReleaseFlagGate(ReleaseFlags.RelationshipsSeekTeacher) : new OffReleaseFlagGate());
-        Services.AddScoped<IStudioInstructorClient>(_ => new LeadersClient(ledDisciplines ?? []));
+        Services.AddSingleton<ISpaceLeadClient>(new FakeSpaceLeadClient(classes ?? [.. (ledDisciplines ?? []).Select(d => new DemandLeadClass(d, Now.AddDays(2), Guid.NewGuid(), "Leader"))]));
         _seek.GetOpenAsync(Arg.Any<PlatformActorId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(open ?? []);
         Services.AddScoped(_ => _seek);
 
@@ -64,12 +68,12 @@ public sealed class SeekTeacherDemandTests : FlowOSTestContext
         {
             var cut = RenderPage(ledDisciplines: ["Hatha"]);
 
-            cut.WaitForAssertion(() => Assert.Equal(["Віньяса", "Хатха"], cut.FindAll(".dem-name").Select(e => e.TextContent.Trim())));
-            Assert.Equal("Віньяса", cut.Find(".dgp-title").TextContent.Trim());
+            cut.WaitForAssertion(() => Assert.Equal(["Пілатес", "Хатха"], cut.FindAll(".dem-name").Select(e => e.TextContent.Trim())));
+            Assert.Equal("Пілатес", cut.Find(".dgp-title").TextContent.Trim());
             Assert.Contains("discipline=Hatha", cut.Find("a[data-testid=demand-create]").GetAttribute("href"));
 
             cut.Find("button[data-testid=demand-seek-teacher]").Click();
-            cut.WaitForAssertion(() => Assert.Contains("Віньяса", cut.Find("[data-testid=seek-teacher-discipline]").TextContent));
+            cut.WaitForAssertion(() => Assert.Contains("Пілатес", cut.Find("[data-testid=seek-teacher-discipline]").TextContent));
         }
         finally
         {
@@ -92,13 +96,14 @@ public sealed class SeekTeacherDemandTests : FlowOSTestContext
             Assert.Equal(["Хто веде", "Напрям", "Скільки"], cut.FindAll(".dgp-k").Select(e => e.TextContent.Trim()));
             Assert.Contains("ніхто в просторі", cut.Find(".dgp-facts").TextContent);
             Assert.Contains("серед ведучих і інструкторів", cut.Find(".dgp-facts").TextContent);
-            Assert.Contains("віньяса", cut.Find(".dgp-facts").TextContent);
+            Assert.Contains("пілатес", cut.Find(".dgp-facts").TextContent);
             Assert.Equal("Запит побачать викладачі цього напряму у вашому місті й на публічній сторінці. Напрям уже заповнено.", cut.Find(".dgp-note-body").TextContent.Trim());
 
             cut.FindAll("button[name=demand-choose]")[1].Click();
 
             Assert.Equal("Інтерес до дисципліни", cut.Find(".dgp-kicker").TextContent.Trim());
-            Assert.Equal(["Дисципліна", "Скільки"], cut.FindAll(".dgp-k").Select(e => e.TextContent.Trim()));
+            Assert.Equal(["Хто веде", "Скільки"], cut.FindAll(".dgp-k").Select(e => e.TextContent.Trim()));
+            Assert.Equal("Leader · хатха", cut.Find("[data-testid=demand-leader]").TextContent.Trim());
         }
         finally
         {
@@ -120,7 +125,7 @@ public sealed class SeekTeacherDemandTests : FlowOSTestContext
     public void AnOpenRequest_ReplacesTheKeyWithItsDate()
     {
         var open = new TeacherSeekRequestDto(
-            TeacherSeekRequestId.New(), "Vinyasa", new SeekWhen(SeekDays.Tuesday, PartsOfDay.Evening, null), SessionFormat.Group, TeacherSeekArrangement.InSchedule, 7,
+            TeacherSeekRequestId.New(), "Pilates", new SeekWhen(SeekDays.Tuesday, PartsOfDay.Evening, null), SessionFormat.Group, TeacherSeekArrangement.InSchedule, 7,
             new DateTimeOffset(2027, 1, 3, 9, 0, 0, TimeSpan.Zero));
 
         var cut = RenderPage(open: [open]);
@@ -128,7 +133,7 @@ public sealed class SeekTeacherDemandTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=demand-seek-open]")));
         Assert.Single(cut.FindAll("button[data-testid=demand-seek-teacher]"));
         Assert.Contains("3", cut.Find("[data-testid=demand-seek-open]").TextContent);
-        // The panel of the selected row (the first, Vinyasa) says the same and offers no key; its control is the row still offering one.
+        // The panel of the selected row (the first, Pilates) says the same and offers no key; its control is the row still offering one.
         Assert.Single(cut.FindAll("[data-testid=demand-seek-panel-open]"));
         Assert.Empty(cut.FindAll(".dgp-key"));
     }
@@ -141,7 +146,7 @@ public sealed class SeekTeacherDemandTests : FlowOSTestContext
 
         cut.FindAll("button[data-testid=demand-seek-teacher]")[0].Click();
 
-        cut.WaitForAssertion(() => Assert.Contains("Vinyasa", cut.Find("[data-testid=seek-teacher-discipline]").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains("Pilates", cut.Find("[data-testid=seek-teacher-discipline]").TextContent));
         var chips = cut.FindAll(".whc-chip");
         chips.First(c => c.ClassList.Contains("whc-day")).Click();
         cut.FindAll(".whc-chip").First(c => c.ClassList.Contains("whc-part")).Click();
@@ -154,7 +159,7 @@ public sealed class SeekTeacherDemandTests : FlowOSTestContext
         cut.InvokeAsync(() => publish.OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => _seek.Received(1).PublishAsync(
-            Arg.Any<PlatformActorId>(), Arg.Any<TenantId>(), "Vinyasa", Arg.Is<SeekWhen>(w => w.Days != SeekDays.None && w.Parts != PartsOfDay.None), SessionFormat.Group,
+            Arg.Any<PlatformActorId>(), Arg.Any<TenantId>(), "Pilates", Arg.Is<SeekWhen>(w => w.Days != SeekDays.None && w.Parts != PartsOfDay.None), SessionFormat.Group,
             TeacherSeekArrangement.HallRent, 7, Arg.Any<CancellationToken>()));
         Assert.Empty(cut.FindAll("[data-testid=seek-teacher-discipline]"));
     }
@@ -171,24 +176,58 @@ public sealed class SeekTeacherDemandTests : FlowOSTestContext
         _seek.DidNotReceiveWithAnyArgs().PublishAsync(default, default, default!, default!, default, default, default, default);
     }
 
+    // D52-X91 (boards DeskDemandLed, DeskDemandLedPast): the sheet names who leads a discipline and the discipline of their classes; the keys of the taxonomy are compared with their family.
+    [Fact]
+    public void ASlotOfTheFamilyLeadsAnInterestInItsStyle_AndTheSheetNamesTheLeaderWithTheDiscipline()
+    {
+        InUkrainianTest(() =>
+        {
+            var cut = RenderPage(classes: [new DemandLeadClass("Yoga", Now.AddDays(3), Guid.NewGuid(), "Марія")]);
+
+            cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=demand-row]").Count));
+            Assert.Single(cut.FindAll("button[data-testid=demand-seek-teacher]"));
+            cut.FindAll("button[name=demand-choose]")[1].Click();
+            Assert.Equal("Марія · yoga", cut.Find("[data-testid=demand-leader]").TextContent.Trim());
+            Assert.Contains("майбутні заняття й за останні 8 тижнів", cut.Find(".dgp-facts").TextContent);
+        });
+    }
+
+    [Fact]
+    public void OnlyPastClassesNameTheLeaderAndSayWhenTheLastOneWas()
+    {
+        InUkrainianTest(() =>
+        {
+            var past = Now.AddDays(-11);
+            var cut = RenderPage(classes: [new DemandLeadClass("Hatha", past, Guid.NewGuid(), "Олена")]);
+
+            cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=demand-row]").Count));
+            cut.FindAll("button[name=demand-choose]")[1].Click();
+            Assert.Matches(@"Останнє заняття — \d{1,2} \p{L}+", cut.Find(".dgp-facts").TextContent.Replace("\u00A0", " "));
+        });
+    }
+
+    [Fact]
+    public void AClassOlderThanEightWeeksLeavesTheDisciplineUnled()
+    {
+        InUkrainianTest(() =>
+        {
+            var cut = RenderPage(classes: [new DemandLeadClass("Hatha", Now.AddDays(-60), Guid.NewGuid(), "Олена")]);
+
+            cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=demand-row]").Count));
+            Assert.Equal(2, cut.FindAll("button[data-testid=demand-seek-teacher]").Count);
+        });
+    }
+
+    private static void InUkrainianTest(Action act)
+    {
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("uk");
+        try { act(); }
+        finally { System.Globalization.CultureInfo.CurrentUICulture = before; }
+    }
+
     private sealed class FakeDemandClient : ISpaceDemandClient
     {
         public Task<SpaceDemandDto> GetAsync(PlatformActorId actor, TenantId space, string timeZoneId, CancellationToken cancellationToken) => Task.FromResult(Demand);
-    }
-
-    private sealed class LeadersClient(string[] disciplines) : IStudioInstructorClient
-    {
-        public Task<IReadOnlyList<StudioLeaderDto>> GetLeadersAsync(TenantId tenantId, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<StudioLeaderDto>>([new StudioLeaderDto(Guid.NewGuid(), "Leader", Guid.NewGuid(), null, null, true, 0, disciplines)]);
-
-        public Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, string? avatarUrl, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<StudioInstructorDto> CreateWithPhoneAsync(TenantId tenantId, string displayName, string? phone, CancellationToken ct) => throw new NotSupportedException();
-        public Task UpdateAsync(TenantId tenantId, Guid instructorId, string displayName, string? phone, CancellationToken ct) => throw new NotSupportedException();
-        public Task SetShowOnPublicPageAsync(TenantId tenantId, Guid instructorId, bool show, CancellationToken ct) => throw new NotSupportedException();
-        public Task ArchiveAsync(TenantId tenantId, Guid instructorId, CancellationToken ct) => throw new NotSupportedException();
-        public Task<int> ReplaceFutureClassesAsync(TenantId tenantId, Guid fromInstructorId, Guid toInstructorId, CancellationToken ct) => throw new NotSupportedException();
-        public Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StudioInstructorDto>>([]);
-        public Task<string> UploadInstructorAvatarAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task DeleteAsync(TenantId tenantId, Guid instructorId, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

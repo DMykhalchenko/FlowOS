@@ -72,3 +72,5 @@
 }
 
 .dgp-foot ::deep .ar { justify-content: center; }
+
+.dgp-led { display: block; font: 600 15px/1.3 var(--sans); }

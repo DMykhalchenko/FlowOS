@@ -570,6 +570,7 @@ public abstract class FlowOSTestContext : BunitContext
         // #8317 — «Із ваших занять» on the space's disciplines; no classes unless a test says so.
         Services.TryAddScoped<FlowOS.Web.Scheduling.ISpaceTaughtDisciplinesClient, NullSpaceTaughtDisciplinesClient>();
         // «Для кого» on /p (#9311) names the audiences through the catalogue; the real document, as in production.
+        Services.TryAddSingleton<FlowOS.Web.Relationships.ISpaceLeadClient>(new FakeSpaceLeadClient());
         Services.TryAddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(_ =>
             FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson([File.ReadAllText(CatalogueDocument())]));
         // #6257 — the feed marks notifications read through this, and the bell listens on the signal.
@@ -1172,6 +1173,7 @@ public abstract class FlowOSTestContext : BunitContext
             new("Hatha", "Earth", "Хатха"),
             new("Vinyasa", "Wood", "Віньяса"),
             new("Yin", "Metal", "Інь-йога"),
+            new("Pilates", "Earth", "Пілатес"),
         ];
 
         public bool TryGetElement(string disciplineName, out string element)
