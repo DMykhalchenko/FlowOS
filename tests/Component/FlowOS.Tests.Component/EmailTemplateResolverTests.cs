@@ -72,6 +72,34 @@ public sealed class EmailTemplateResolverTests
         }
     }
 
+    // flowos-ops#3376 — a pushed key with no text failed every tick on production. Each key of the push catalogue either has its own words here or is worded by its handler.
+    [Theory]
+    [InlineData("uk")]
+    [InlineData("en")]
+    public void EveryPushedKey_HasItsWords(string culture)
+    {
+        var factory = new ResourceManagerStringLocalizerFactory(
+            Microsoft.Extensions.Options.Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }), NullLoggerFactory.Instance);
+        var resolver = new EmailTemplateResolver(new StringLocalizer<SharedResource>(factory), NullLogger<EmailTemplateResolver>.Instance);
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo(culture);
+
+            // The space's search for a teacher is a row of «Потребує дії» only: its key is the switch a person holds it by, and nothing requests a push of it.
+            var unworded = FlowOS.Modules.Notifications.Domain.Taxonomy.PushEventCatalog.PushedKeys
+                .Where(key => key != FlowOS.Modules.Notifications.Domain.Taxonomy.PushSettingsCatalog.SpaceSeekKey)
+                .Where(key => Record.Exception(() => resolver.Resolve(key)) is not null)
+                .ToList();
+
+            Assert.Empty(unworded);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = before;
+        }
+    }
+
     // A required parameter missing must degrade to the static Body — never leak a raw {Token}.
     [Fact]
     public void Resolve_MissingRequiredParameter_DegradesToStaticBody_WithNoRawPlaceholder()
