@@ -7,6 +7,7 @@ using FlowOS.Modules.DeveloperPlatform.Application.Webhooks;
 using FlowOS.Modules.DeveloperPlatform.Infrastructure.Webhooks;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.DeveloperPlatform.Application.Access;
 using FlowOS.Modules.DeveloperPlatform.Application.Installations;
 using FlowOS.Modules.DeveloperPlatform.Application.Accounts;
 using FlowOS.Modules.DeveloperPlatform.Application.Apps;
@@ -34,6 +35,9 @@ public static class DeveloperPlatformInfrastructureExtensions
         services.AddScoped<IDeveloperAccountRepository, EfDeveloperAccountRepository>();
         services.AddScoped<IAppRegistrationRepository, EfAppRegistrationRepository>();
         services.AddScoped<ITenantAppInstallationRepository, EfTenantAppInstallationRepository>();
+        services.AddScoped<IApiAccessStore, EfApiAccessStore>();
+        services.AddScoped<IssueApiTokensHandler>();
+        services.AddScoped<ResolveApiCallerHandler>();
         services.AddScoped<IOutboxEventHandler, ForceRevokeOnDeveloperSuspendedHandler>();
         services.AddScoped<IOutboxEventHandler, ForceRevokeOnSecurityReportHandler>();
         services.AddScoped<IOutboxEventHandler, ForceRevokeOnRevocationDecidedHandler>();
