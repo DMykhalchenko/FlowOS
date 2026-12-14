@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Net.Http.Headers;
 using System.Text;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.DeveloperPlatform.Application.Access;
 using FlowOS.Modules.DeveloperPlatform.Domain.Access;
 using FlowOS.Modules.DeveloperPlatform.Domain.Apps;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Security;
 
 namespace FlowOS.Web.DeveloperPlatform;
@@ -34,6 +36,8 @@ public static class PublicApiEndpoints
     {
         app.MapPost("/api/oauth/token", IssueTokenAsync).AllowAnonymous().DisableAntiforgery();
         app.MapGet("/api/v1/installation", ReadInstallationAsync).AllowAnonymous();
+        app.MapGet("/api/v1/classes", ReadClassesAsync).AllowAnonymous();
+        app.MapGet("/api/v1/classes/{classId:guid}/bookings", ReadBookingsAsync).AllowAnonymous();
         return app;
     }
 
@@ -95,10 +99,30 @@ public static class PublicApiEndpoints
         });
     }
 
+    private static async Task<IResult> ReadClassesAsync(
+        HttpContext http, string? from, string? to, ResolveApiCallerHandler callers, PublicApiLimits limits,
+        IScheduleSlotRepository slots, IHallRepository halls, IStudioInstructorRepository instructors)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, limits, AppScope.SchedulingRead);
+        return caller is null
+            ? refusal!
+            : await PublicApiReads.ClassesAsync(caller.TenantId, from, to, slots, halls, instructors, http.RequestAborted);
+    }
+
+    private static async Task<IResult> ReadBookingsAsync(
+        HttpContext http, Guid classId, ResolveApiCallerHandler callers, PublicApiLimits limits,
+        IScheduleSlotRepository slots, IBookingRepository bookings)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, limits, AppScope.BookingRead);
+        return caller is null
+            ? refusal!
+            : await PublicApiReads.BookingsAsync(caller.TenantId, classId, slots, bookings, http.RequestAborted);
+    }
+
     // Every API route goes through here: an unknown token is throttled by address before the database is read again,
     // a known one by its (studio, app) pair.
     private static async Task<(ApiCaller? Caller, IResult? Refusal)> AuthorizeAsync(
-        HttpContext http, ResolveApiCallerHandler callers, PublicApiLimits limits)
+        HttpContext http, ResolveApiCallerHandler callers, PublicApiLimits limits, AppScope? required = null)
     {
         var address = SecurityExtensions.ResolveClientIp(http);
         if (!limits.TakeForAddress(address, 0))
@@ -115,7 +139,15 @@ public static class PublicApiEndpoints
             return (null, Refused("invalid_token", StatusCodes.Status401Unauthorized));
         }
 
-        return limits.TakeForPair(caller.TenantId.Value, caller.AppId.Value) ? (caller, null) : (null, TooMany(http));
+        if (!limits.TakeForPair(caller.TenantId.Value, caller.AppId.Value))
+            return (null, TooMany(http));
+        if (required is { } scope && !caller.Scopes.Contains(scope))
+        {
+            http.Response.Headers.WWWAuthenticate = $"Bearer error=\"insufficient_scope\", scope=\"{NameOf(scope)}\"";
+            return (null, Refused("insufficient_scope", StatusCodes.Status403Forbidden));
+        }
+
+        return (caller, null);
     }
 
     // RFC 6749 §2.3.1: the secret may come in the Basic header or in the form.
