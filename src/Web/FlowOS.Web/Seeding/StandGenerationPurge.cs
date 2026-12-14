@@ -2,6 +2,7 @@
 using System.Text.RegularExpressions;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Erasure;
+using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -91,15 +92,24 @@ internal sealed partial class StandGenerationPurge
         foreach (var account in accounts)
         {
             rows += await EraseEverywhereAsync(OwnerKind.Person, account.Id, cancellationToken).ConfigureAwait(false);
+            rows += await UnlinkClientsAsync(account.Id, cancellationToken).ConfigureAwait(false);
             var deleted = await users.DeleteAsync(account).ConfigureAwait(false);
             if (!deleted.Succeeded)
                 throw new InvalidOperationException("stand.account_not_purged");
             rows++;
         }
 
-        _logger.LogInformation("Stand purge: {Spaces} archived space(s) and {Accounts} archived account(s) older than {Cutoff:o} erased, {Rows} row(s) in all", tenantIds.Count, accounts.Count, cutoff, rows);
+        // The worker asks every hour (#12864); a run that found nothing is not worth a line an hour.
+        _logger.Log(tenantIds.Count + accounts.Count == 0 ? LogLevel.Debug : LogLevel.Information,
+            "Stand purge: {Spaces} archived space(s) and {Accounts} archived account(s) older than {Cutoff:o} erased, {Rows} row(s) in all", tenantIds.Count, accounts.Count, cutoff, rows);
         return new StandPurgeResult(tenantIds.Count, accounts.Count, rows);
     }
+
+    // #12864 — a studio's client is a studio's record, not the person's, so the person's erasure leaves it linked to an actor that no longer exists, and that link refuses the same e-mail under a new account (#12862).
+    // The record stays (name, history, consents); only the link to the purged actor goes, and it is made again by the next booking.
+    private async Task<int> UnlinkClientsAsync(Guid actorId, CancellationToken cancellationToken) =>
+        await _services.GetRequiredService<CrmDbContext>().Database
+            .ExecuteSqlInterpolatedAsync($"UPDATE crm.clients SET linked_actor_id = NULL WHERE linked_actor_id = {actorId}", cancellationToken).ConfigureAwait(false);
 
     private async Task<int> EraseEverywhereAsync(OwnerKind kind, Guid owner, CancellationToken cancellationToken)
     {
