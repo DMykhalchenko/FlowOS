@@ -247,7 +247,7 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
 
         try
         {
-            var booking = await booker.BookAsync(slot, person, detail.InstructorActorId == person.Value, cancellationToken).ConfigureAwait(false);
+            var booking = await booker.BookAsync(slot, person, BookingAuthor.Host, detail.InstructorActorId == person.Value, cancellationToken).ConfigureAwait(false);
             return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AsBooking: true, BookingId: booking.Id);
         }
         catch (InvalidOperationException ex) when (ex.Message == "booking.duplicate_active_booking")

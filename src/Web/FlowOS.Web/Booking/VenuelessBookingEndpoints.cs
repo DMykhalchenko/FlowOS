@@ -59,7 +59,7 @@ internal static class VenuelessBookingEndpoints
 
             try
             {
-                var booking = await booker.BookAsync(slot, actorId, bookerIsSlotInstructor, ct).ConfigureAwait(false);
+                var booking = await booker.BookAsync(slot, actorId, BookingAuthor.Person, bookerIsSlotInstructor, ct).ConfigureAwait(false);
 
                 return Results.Ok(new VenuelessBookingConfirmedResponse(booking.Id, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc));
             }

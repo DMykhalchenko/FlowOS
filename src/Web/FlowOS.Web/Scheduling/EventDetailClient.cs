@@ -891,7 +891,8 @@ public sealed class EventDetailClient : IEventDetailClient
                     // A hybrid class asks; a class that does not offer a choice takes none (the domain fixes it), and a door that sent nothing books the hall.
                     AttendanceMode: AttendanceModeDefaults.Parse(detail.Format) == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Hybrid
                         ? attendanceMode ?? AttendanceMode.InPerson
-                        : null),
+                        : null)
+                { Author = BookingAuthor.Person },
                 cancellationToken).ConfigureAwait(false);
 
             // The booking.confirmed notification USED to be requested here, by hand, in a try/catch
@@ -978,7 +979,7 @@ public sealed class EventDetailClient : IEventDetailClient
         try
         {
             booking = await sp.GetRequiredService<ActorSlotBooker>()
-                .BookAsync(slot, actor, bookerIsSlotInstructor: detail.InstructorActorId == actor.Value, attendanceMode, cancellationToken)
+                .BookAsync(slot, actor, BookingAuthor.Person, bookerIsSlotInstructor: detail.InstructorActorId == actor.Value, attendanceMode, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (InvalidOperationException)

@@ -2317,7 +2317,7 @@ else
             // #7558 — only when the sheet showed the line: then booking is the act of agreeing to the edition in force.
             Consent: _asksConsentAgain
                 ? await ConsentResolver.ResolveAsync(FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, Time.GetUtcNow(), CancellationToken.None)
-                : null), CancellationToken.None);
+                : null) { Author = BookingAuthor.Person }, CancellationToken.None);
 
         return (booking.Id, trial);
     }
@@ -2329,7 +2329,7 @@ else
         var consent = _asksConsentAgain
             ? await ConsentResolver.ResolveAsync(FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, Time.GetUtcNow(), CancellationToken.None)
             : null;
-        var booking = await ActorBooking.BookAsync(SlotId, actor, await ReadAttributionAsync(), CancellationToken.None, consent, await ReadLastTouchAsync());
+        var booking = await ActorBooking.BookAsync(SlotId, actor, BookingAuthor.Person, await ReadAttributionAsync(), CancellationToken.None, consent, await ReadLastTouchAsync());
         await DrainOutboxNowAsync();
         return (booking.Id, FlowOS.Web.Booking.TrialEligibility.None);
     }
@@ -2637,7 +2637,7 @@ else
                 BookedThrough: FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.PublicPage,
                 // DEC-281 / D28-B4 — this path shows the consent line too, so the booking names the versions in force now.
                 Consent: await ConsentResolver.ResolveAsync(
-                    FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, Time.GetUtcNow(), CancellationToken.None)), CancellationToken.None);
+                    FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, Time.GetUtcNow(), CancellationToken.None)) { Author = BookingAuthor.Person }, CancellationToken.None);
 
             _guestLinkToken = await IssueGuestLinkAsync(guestBooking.Id);
 

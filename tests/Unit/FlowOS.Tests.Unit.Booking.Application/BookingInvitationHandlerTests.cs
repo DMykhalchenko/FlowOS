@@ -50,7 +50,7 @@ public sealed class BookingInvitationHandlerTests
         await new InviteStudentToClassHandler(repo, clock).HandleAsync(Invite(teacher, PlatformActorId.New(), slot, capacity: 1), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new CreateVenuelessBookingHandler(repo, clock).HandleAsync(
-            new CreateVenuelessBookingCommand(PlatformActorId.New(), slot, SlotCapacity: 1, BookerIsSlotInstructor: false, Start, SlotStatusIsBookingOpen: true), CancellationToken.None));
+            new CreateVenuelessBookingCommand(PlatformActorId.New(), slot, SlotCapacity: 1, BookerIsSlotInstructor: false, Start, SlotStatusIsBookingOpen: true) { Author = BookingAuthor.Person }, CancellationToken.None));
 
         Assert.Equal("booking.class_is_full", ex.Message);
     }

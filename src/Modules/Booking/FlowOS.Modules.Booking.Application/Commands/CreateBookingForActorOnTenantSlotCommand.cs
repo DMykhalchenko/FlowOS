@@ -34,7 +34,11 @@ public sealed record CreateBookingForActorOnTenantSlotCommand(
     // #12666 — the student's valid abonement from this class's teacher, resolved by the caller (Booking cannot see Memberships); null = pay-per-class.
     Guid? TeacherMembershipId = null,
     // #12748 — the visitor's last non-direct touch, stored beside the first one.
-    AttributionInfo? LastTouch = null);
+    AttributionInfo? LastTouch = null)
+{
+    // #12829 — every door says who is booking; there is no default.
+    public required BookingAuthor Author { get; init; }
+}
 
 public sealed class CreateBookingForActorOnTenantSlotHandler
 {
@@ -68,7 +72,7 @@ public sealed class CreateBookingForActorOnTenantSlotHandler
             var booking = BookingAggregate.CreateForActorOnTenantSlot(
                 command.ParticipantActorId, command.TenantOfPlace, command.SlotId, command.SlotOwnerIsPractitioner,
                 command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, command.SlotStartUtc,
-                now, command.Attribution, command.SlotFormat, command.AttendanceMode, command.TeacherMembershipId);
+                now, command.Attribution, command.SlotFormat, command.AttendanceMode, command.TeacherMembershipId, author: command.Author);
             if (command.Consent is { } consent)
                 booking.RecordConsent(consent);
             booking.RecordLastTouch(command.LastTouch);

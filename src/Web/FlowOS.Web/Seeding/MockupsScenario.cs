@@ -666,7 +666,8 @@ internal sealed class MockupsScenario : ISeedScenario
         Guid? membershipId, CancellationToken cancellationToken) =>
         book.HandleAsync(new CreateBookingCommand(
                 tenantId, client, new SlotId(slotId), capacity, TenantSuspended: false, BookerIsSlotInstructor: false,
-                SlotStartUtc: start, SlotStatusIsBookingOpen: true, MembershipId: membershipId),
+                SlotStartUtc: start, SlotStatusIsBookingOpen: true, MembershipId: membershipId)
+        { Author = BookingAuthor.Person },
             cancellationToken);
 
     // Conducted through the real domain path the host's roster screen uses (Open → each part present → Seal).

@@ -101,7 +101,8 @@ internal static class BookingEndpoints
                     HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
                     TrialIsDiscounted: trial.IsDiscounted,
                     SlotFormat: slotFacts.Value.Format,
-                    AttendanceMode: AttendanceModeDefaults.For(slotFacts.Value.Format)), ct);
+                    AttendanceMode: AttendanceModeDefaults.For(slotFacts.Value.Format))
+                { Author = BookingAuthor.Host }, ct);
 
             await gamification.OnBookingCreatedAsync(tenantId, booking.ClientId, booking.Id, ct);
             return Results.Created($"/bookings/{booking.Id}", booking);
