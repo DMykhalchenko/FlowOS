@@ -97,6 +97,28 @@
     color: var(--sumi-2);
 }
 
+/* Gift rows (board TeacherPackagesGifts): the plan row's shape; on the phone and the desk alike. */
+.tpk-wrap {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.tpk-state {
+    flex: none;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.tpk-row--press {
+    width: 100%;
+    padding: 0;
+    border-width: 0 0 1px;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
 .tpk-empty {
     margin: 14px 0 0;
     font-size: 13px;

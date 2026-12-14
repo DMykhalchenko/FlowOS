@@ -1,4 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Components.Pages.Practitioner.ContentHub;
+using FlowOS.Web.Components;
+using FlowOS.Web.ContentHub;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Contact;
+using FlowOS.Modules.Practitioner.Domain.TrustLedger;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Application.Commands;
+using FlowOS.Media;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
+using FlowOS.BuildingBlocks.Application.Pagination;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -139,6 +152,59 @@ public sealed class TeacherPackagesPageTests : FlowOSTestContext
     {
         Services.AddSingleton<ITeacherMembershipPlansClient>(_plans);
         Services.AddSingleton(Substitute.For<IPractitionerClient>());
+        _gifts.GetOpenGiftsAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<IReadOnlyList<TeacherOpenGiftRow>>([.. _openGifts]));
+        _gifts.GetBuyerReachAsync(Arg.Any<PlatformActorId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(TeacherGiftBuyerReach.None);
+        Services.AddSingleton(_gifts);
+    }
+
+    private readonly ITeacherGiftSalesClient _gifts = Substitute.For<ITeacherGiftSalesClient>();
+    private readonly List<TeacherOpenGiftRow> _openGifts = [];
+
+    private static TeacherOpenGiftRow Gift(string recipient, bool returnDue) => new(
+        new TeacherOpenGiftDto(Guid.NewGuid(), Guid.NewGuid(), "Базовий", 4, false, 30, 80000, recipient, new DateTimeOffset(2099, 6, 13, 12, 0, 0, TimeSpan.Zero), returnDue),
+        "Анна Шевчук");
+
+    [Fact]
+    public void Gifts_AreListedByWhetherTheirMoneyIsToGoBack()
+    {
+        _openGifts.Add(Gift("Марія", returnDue: false));
+        _openGifts.Add(Gift("Андрій", returnDue: true));
+
+        var cut = RenderList();
+
+        cut.WaitForAssertion(() => Assert.Contains("Марія", cut.Find("[data-testid=teacher-gift-waiting-row]").TextContent));
+        Assert.Contains("Андрій", cut.Find("[data-testid=teacher-gift-return-row]").TextContent);
+        Assert.Contains("800", cut.Find("[data-testid=teacher-gift-return-row]").TextContent);
+    }
+
+    [Fact]
+    public void WithoutGifts_NoGiftSectionIsDrawn()
+    {
+        var cut = RenderList();
+
+        Assert.Empty(cut.FindAll("[data-testid=teacher-gifts-waiting], [data-testid=teacher-gifts-return]"));
+    }
+
+    [Fact]
+    public async Task TheReturnSheet_RecordsHowTheMoneyWentBack()
+    {
+        var owed = Gift("Андрій", returnDue: true);
+        _openGifts.Add(owed);
+        var cut = RenderList();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=teacher-gift-return-row]"));
+        cut.Find("[data-testid=teacher-gift-return-row]").Click();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        DockKey Done() => dock.Current!.Keys!.Single(k => k.IconName == "check");
+        Assert.False(Done().Enabled);
+
+        cut.FindAll("[data-testid=teacher-gift-return-method]")[2].Click();
+        Assert.True(Done().Enabled);
+        _openGifts.Clear();
+        await cut.InvokeAsync(() => Done().OnClick.InvokeAsync());
+
+        await _gifts.Received(1).RefundGiftAsync(
+            Arg.Is<PlatformActorId>(t => t.Value == _teacher), owed.Gift.Id, TeacherSalePaymentMethod.Transfer, Arg.Any<CancellationToken>());
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=teacher-gift-return-row]")));
     }
 
     private ClaimsPrincipal User() =>

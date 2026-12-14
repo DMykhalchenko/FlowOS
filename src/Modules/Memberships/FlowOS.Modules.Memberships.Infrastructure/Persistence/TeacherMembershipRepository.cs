@@ -91,6 +91,27 @@ public sealed class TeacherMembershipRepository : ITeacherMembershipRepository
         return Task.CompletedTask;
     }
 
+    public async Task<IReadOnlyList<TeacherMembershipGift>> GetIssuedGiftsPastDateAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken) =>
+        await _db.TeacherMembershipGifts
+            .Where(g => g.State == GiftState.Issued && g.ValidUntil < now)
+            .OrderBy(g => g.ValidUntil)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<TeacherMembershipGift>> GetOpenGiftsOfTeacherAsync(PlatformActorId teacherId, CancellationToken cancellationToken) =>
+        await _db.TeacherMembershipGifts
+            .Where(g => g.ActorId == teacherId && (g.State == GiftState.Issued || g.State == GiftState.Expired))
+            .OrderBy(g => g.ValidUntil)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public Task<TeacherMembershipGift?> FindGiftOfTeacherAsync(TeacherMembershipGiftId id, PlatformActorId teacherId, CancellationToken cancellationToken) =>
+        _db.TeacherMembershipGifts.FirstOrDefaultAsync(g => g.Id == id && g.ActorId == teacherId, cancellationToken);
+
+    public async Task<IReadOnlyList<TeacherGiftOrder>> GetGiftOrdersByIdsAsync(IReadOnlyList<TeacherGiftOrderId> ids, CancellationToken cancellationToken) =>
+        await _db.TeacherGiftOrders.Where(o => ids.Contains(o.Id)).OrderBy(o => o.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public Task AddGiftAsync(TeacherMembershipGift gift, CancellationToken cancellationToken)
     {
         _db.TeacherMembershipGifts.Add(gift);
@@ -172,8 +193,11 @@ public sealed class TeacherMembershipRepository : ITeacherMembershipRepository
         }
         catch (DbUpdateConcurrencyException)
         {
-            // The whole save rolled back; clear the context so the refused membership is not saved by a later call.
-            _db.ChangeTracker.Clear();
+            // The whole save rolled back. Drop this gift and whatever was added with it (a refused membership, outbox rows), so a later call does not save them;
+            // the other rows of a sweep stay tracked.
+            _db.Entry(gift).State = EntityState.Detached;
+            foreach (var added in _db.ChangeTracker.Entries().Where(e => e.State == EntityState.Added).ToList())
+                added.State = EntityState.Detached;
             return false;
         }
     }

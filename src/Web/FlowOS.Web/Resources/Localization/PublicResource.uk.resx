@@ -11131,4 +11131,46 @@
   <data name="SignInWays.CodeSend" xml:space="preserve">
     <value>Надіслати запит</value>
   </data>
+  <data name="TeacherGiftList.Waiting" xml:space="preserve">
+    <value>Подарунки · не активовані</value>
+  </data>
+  <data name="TeacherGiftList.Return" xml:space="preserve">
+    <value>Подарунки · повернути гроші</value>
+  </data>
+  <data name="TeacherGiftList.Title" xml:space="preserve">
+    <value>{0} · подарунок від: {1}</value>
+  </data>
+  <data name="TeacherGiftList.BuyerFallback" xml:space="preserve">
+    <value>покупець</value>
+  </data>
+  <data name="TeacherGiftList.ValidUntil" xml:space="preserve">
+    <value>дійсний до {0}</value>
+  </data>
+  <data name="TeacherGiftList.NotActivated" xml:space="preserve">
+    <value>не активовано</value>
+  </data>
+  <data name="TeacherGiftList.Lapsed" xml:space="preserve">
+    <value>строк минув {0}</value>
+  </data>
+  <data name="TeacherGiftReturn.Title" xml:space="preserve">
+    <value>Повернення за подарунок</value>
+  </data>
+  <data name="TeacherGiftReturn.HeadState" xml:space="preserve">
+    <value>подарунок не активовано</value>
+  </data>
+  <data name="TeacherGiftReturn.Due" xml:space="preserve">
+    <value>повернути</value>
+  </data>
+  <data name="TeacherGiftReturn.LapsedOn" xml:space="preserve">
+    <value>Строк минув</value>
+  </data>
+  <data name="TeacherGiftReturn.How" xml:space="preserve">
+    <value>Як повернули</value>
+  </data>
+  <data name="TeacherGiftReturn.Note" xml:space="preserve">
+    <value>Поверніть {0} покупцю напряму й відмітьте це тут.</value>
+  </data>
+  <data name="TeacherGiftReturn.Done" xml:space="preserve">
+    <value>Повернуто</value>
+  </data>
 </root>

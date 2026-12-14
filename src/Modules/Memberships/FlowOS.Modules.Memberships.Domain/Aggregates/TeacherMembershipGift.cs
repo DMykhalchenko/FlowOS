@@ -59,6 +59,9 @@ public sealed class TeacherMembershipGift : IPlatformOwned, IHasDomainEvents
 
     public DateTimeOffset? RefundedAt { get; private set; }
 
+    /// <summary>How the teacher says the money went back (board TeacherGiftReturn); null until then.</summary>
+    public TeacherSalePaymentMethod? RefundedWith { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
     public void ClearDomainEvents() => _events.Clear();
@@ -192,7 +195,7 @@ public sealed class TeacherMembershipGift : IPlatformOwned, IHasDomainEvents
     /// The buyer is paid back an unactivated gift as an ordinary prepayment (пп. 5 п. 292.11). An Issued gift may be returned before its date (the seller cancels), an Expired one after it; a spent gift
     /// cannot be. Idempotent for a gift already Refunded, so a retried refund does nothing the second time.
     /// </summary>
-    public void Refund(DateTimeOffset now)
+    public void Refund(DateTimeOffset now, TeacherSalePaymentMethod? method = null)
     {
         if (State == GiftState.Refunded)
             return;
@@ -201,6 +204,7 @@ public sealed class TeacherMembershipGift : IPlatformOwned, IHasDomainEvents
 
         State = GiftState.Refunded;
         RefundedAt = now;
+        RefundedWith = method;
         _events.Add(new TeacherMembershipGiftRefunded(ActorId, Id, Buyer, now));
     }
 }

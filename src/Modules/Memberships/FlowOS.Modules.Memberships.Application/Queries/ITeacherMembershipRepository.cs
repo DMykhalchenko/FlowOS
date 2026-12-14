@@ -41,6 +41,17 @@ public interface ITeacherMembershipRepository
     Task AddSaleAsync(TeacherMembershipSale sale, CancellationToken cancellationToken);
 
     // #12603 — gifts of a teacher's plan. The code is global and is the whole credential (D52-X39a), so this read takes no owner.
+    /// <summary>Issued gifts past their date, oldest first — what the expiry sweep takes.</summary>
+    Task<IReadOnlyList<TeacherMembershipGift>> GetIssuedGiftsPastDateAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
+
+    /// <summary>The teacher's gifts that are not activated and not returned: Issued or Expired.</summary>
+    Task<IReadOnlyList<TeacherMembershipGift>> GetOpenGiftsOfTeacherAsync(PlatformActorId teacherId, CancellationToken cancellationToken);
+
+    Task<TeacherMembershipGift?> FindGiftOfTeacherAsync(TeacherMembershipGiftId id, PlatformActorId teacherId, CancellationToken cancellationToken);
+
+    /// <summary>The orders that paid for gifts: a gift keeps no price or visit count, its order (<see cref="TeacherMembershipGift.PurchaseId"/>) does.</summary>
+    Task<IReadOnlyList<TeacherGiftOrder>> GetGiftOrdersByIdsAsync(IReadOnlyList<TeacherGiftOrderId> ids, CancellationToken cancellationToken);
+
     Task AddGiftAsync(TeacherMembershipGift gift, CancellationToken cancellationToken);
 
     Task<TeacherMembershipGift?> FindGiftByCodeAsync(GiftCode code, CancellationToken cancellationToken);

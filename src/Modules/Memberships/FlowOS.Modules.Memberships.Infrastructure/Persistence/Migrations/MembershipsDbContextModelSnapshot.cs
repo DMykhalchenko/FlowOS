@@ -866,6 +866,11 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("refunded_at");
 
+                    b.Property<string>("RefundedWith")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("refunded_with");
+
                     b.Property<string>("State")
                         .IsRequired()
                         .HasMaxLength(16)

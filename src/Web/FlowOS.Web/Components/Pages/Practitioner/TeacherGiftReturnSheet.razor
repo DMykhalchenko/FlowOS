@@ -1,0 +1,216 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* TeacherGiftReturnSheet — a teacher's gift past its date: record that the money went back (#12603; boards TeacherGiftReturn, DeskTeacherGiftReturn). *@
+@using System.Globalization
+@using Microsoft.EntityFrameworkCore
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Memberships.Domain.ValueObjects
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Scheduling
+@inject ITeacherGiftSalesClient Sales
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject StudioTime StudioTime
+@inject ILogger<TeacherGiftReturnSheet> Logger
+@implements IDisposable
+
+<FlowSheet Label="@Localizer["TeacherGiftReturn.Title"].Value" OnClose="CloseAsync">
+    <div class="tgr-shell">
+        <header class="tgr-head">
+            <span class="tgr-av" aria-hidden="true">@Initials</span>
+            <span class="tgr-head-tx">
+                <h2 class="tgr-name">@BuyerName</h2>
+                <span class="tgr-head-state">@Localizer["TeacherGiftReturn.HeadState"]</span>
+            </span>
+        </header>
+
+        @if (!_reach.IsEmpty)
+        {
+            <div class="tgr-contact" data-testid="teacher-gift-return-reach">
+                <span class="tgr-contact-lbl">@AdminLocalizer["Payments.Reach"]</span>
+                @if (_reach.Phone is { } phone)
+                {
+                    <a class="tgr-contact-btn" href="@($"tel:{phone}")" aria-label="@AdminLocalizer["Payments.CallClient", BuyerName]"><FlowIcon Name="phone" Size="18" /></a>
+                }
+                @if (_reach.Email is { } email)
+                {
+                    <a class="tgr-contact-btn" href="@($"mailto:{email}")" aria-label="@AdminLocalizer["Payments.MailClient", BuyerName]"><FlowIcon Name="mail" Size="18" /></a>
+                }
+                @if (_reach.HasCard)
+                {
+                    <a class="tgr-contact-btn" href="@($"/practitioner/students/{Row.Gift.BuyerId}")" aria-label="@AdminLocalizer["Payments.OpenClientCard", BuyerName]"><FlowIcon Name="profile" Size="18" /></a>
+                }
+            </div>
+        }
+
+        <div class="tgr-amount">
+            <span class="tgr-amount-n">@PublicPriceDisplay.Format(Row.Gift.PriceKopecks)</span>
+            <span class="tgr-badge">@Localizer["TeacherGiftReturn.Due"]</span>
+        </div>
+
+        <div class="tgr-facts">
+            <div class="tgr-fact">
+                <span class="tgr-fact-tx">@Localizer["TeacherSell.Plan"]</span>
+                <span class="tgr-fact-rt" data-testid="teacher-gift-return-plan">@PlanText</span>
+            </div>
+            <div class="tgr-fact">
+                <span class="tgr-fact-tx">@Localizer["TeacherGiftSale.Recipient"]</span>
+                <span class="tgr-fact-rt">@Row.Gift.RecipientName</span>
+            </div>
+            <div class="tgr-fact">
+                <span class="tgr-fact-tx">@Localizer["TeacherGiftReturn.LapsedOn"]</span>
+                <span class="tgr-fact-rt">@StudioTime.ToDisplay(Row.Gift.ValidUntil).ToString("d MMMM", CultureInfo.CurrentCulture)</span>
+            </div>
+        </div>
+
+        <div class="tgr-methods" role="radiogroup" aria-label="@Localizer["TeacherGiftReturn.How"]">
+            <span class="tgr-methods-cap">@Localizer["TeacherGiftReturn.How"]</span>
+            @foreach (var (method, label) in Methods)
+            {
+                var chosen = method;
+                <button type="button" class="tgr-opt" role="radio" aria-checked="@(_method == chosen ? "true" : "false")" disabled="@_busy"
+                        @onclick="@(() => SelectMethod(chosen))" data-testid="teacher-gift-return-method">
+                    <span class="flow-radio-mark" aria-hidden="true"></span>
+                    <span class="tgr-opt-label">@label</span>
+                </button>
+            }
+        </div>
+
+        <p class="tgr-note">@string.Format(CultureInfo.CurrentCulture, Localizer["TeacherGiftReturn.Note"].Value, PublicPriceDisplay.Format(Row.Gift.PriceKopecks))</p>
+
+        @if (_notice is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+        }
+    </div>
+    @* From 768 px the dock is not drawn, so «Скасувати» · «Повернуто» are the foot of the panel. *@
+    <FlowPanelActions />
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public TeacherOpenGiftRow Row { get; set; } = default!;
+
+    [Parameter, EditorRequired] public PlatformActorId TeacherId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [Parameter] public EventCallback OnReturned { get; set; }
+
+    private int _dockToken;
+    private bool _disposed;
+    private bool _busy;
+    private string? _notice;
+    private TeacherSalePaymentMethod? _method;
+    private TeacherGiftBuyerReach _reach = TeacherGiftBuyerReach.None;
+
+    private (TeacherSalePaymentMethod Method, string Label)[] Methods =>
+    [
+        (TeacherSalePaymentMethod.Cash, AdminLocalizer["Payments.MethodCash"].Value),
+        (TeacherSalePaymentMethod.Terminal, AdminLocalizer["Payments.MethodPos"].Value),
+        (TeacherSalePaymentMethod.Transfer, Localizer["TeacherGiftSale.Transfer"].Value),
+    ];
+
+    private string BuyerName => string.IsNullOrWhiteSpace(Row.BuyerName) ? Localizer["TeacherGiftList.BuyerFallback"].Value : Row.BuyerName;
+
+    private string Initials => string.Concat(BuyerName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+
+    // «Базовий · 4 заняття · 30 днів».
+    private string PlanText
+    {
+        get
+        {
+            var visits = Row.Gift.IsUnlimited ? Localizer["TeacherPlans.Unlimited"].Value : ProfileMetaFormatter.Plural(Localizer, "TeacherPlans.Visits", Row.Gift.VisitCount);
+            return $"{Row.Gift.PlanName} · {visits} · {string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Issue.Term"].Value, Row.Gift.ValidityDays)}";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        RefreshDock();
+        try
+        {
+            _reach = await Sales.GetBuyerReachAsync(TeacherId, Row.Gift.BuyerId, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The sheet still records the return; only the contact keys are absent.
+            Logger.LogWarning(ex, "Reading the buyer's contacts for gift {GiftId} failed", Row.Gift.Id);
+        }
+    }
+
+    private void RefreshDock()
+    {
+        if (_disposed)
+            return;
+
+        var keys = new List<DockKey>
+        {
+            new(Shared["Common.Cancel"].Value, "close", EventCallback.Factory.Create(this, CloseAsync), Enabled: !_busy),
+            new(Localizer["TeacherGiftReturn.Done"].Value, "check", EventCallback.Factory.Create(this, ReturnAsync), DockKeyKind.Primary, Enabled: _method is not null && !_busy),
+        };
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
+    private void SelectMethod(TeacherSalePaymentMethod method)
+    {
+        _method = method;
+        _notice = null;
+        RefreshDock();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    // Invoked from the dock, outside this component's event context: StateHasChanged is explicit.
+    private async Task ReturnAsync()
+    {
+        if (_busy || _method is not { } method)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+        try
+        {
+            if (await DomainAction.TryAsync(() => Sales.RefundGiftAsync(TeacherId, Row.Gift.Id, method, CancellationToken.None)) is { } refused)
+            {
+                Logger.LogWarning("Returning a teacher gift was refused: {Code}", refused.Code);
+                _notice = refused.IsKnown ? refused.Message : Shared["Common.UnexpectedError"].Value;
+                return;
+            }
+
+            await OnReturned.InvokeAsync();
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            Logger.LogInformation(ex, "Gift {GiftId} was changed while its return was recorded", Row.Gift.Id);
+            _notice = Localizer["TeacherGiftSale.Closed"].Value;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Recording the return of teacher gift {GiftId} failed", Row.Gift.Id);
+            _notice = Shared["Common.UnexpectedError"].Value;
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Dock.Exit(_dockToken);
+    }
+}

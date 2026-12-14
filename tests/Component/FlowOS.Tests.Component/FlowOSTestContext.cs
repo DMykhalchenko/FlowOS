@@ -1939,6 +1939,11 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task AcceptAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId teacherId, Guid orderId, FlowOS.Modules.Memberships.Domain.ValueObjects.TeacherSalePaymentMethod method, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+        public Task<IReadOnlyList<FlowOS.Web.Memberships.TeacherOpenGiftRow>> GetOpenGiftsAsync(PlatformActorId teacherId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<FlowOS.Web.Memberships.TeacherOpenGiftRow>>([]);
+
+        public Task RefundGiftAsync(PlatformActorId teacherId, Guid giftId, FlowOS.Modules.Memberships.Domain.ValueObjects.TeacherSalePaymentMethod method, CancellationToken cancellationToken) => Task.CompletedTask;
+
         public Task CancelAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId teacherId, Guid orderId, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 

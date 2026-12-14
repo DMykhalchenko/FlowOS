@@ -11125,4 +11125,46 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="SignInWays.CodeSend" xml:space="preserve">
     <value>Send request</value>
   </data>
+  <data name="TeacherGiftList.Waiting" xml:space="preserve">
+    <value>Gifts · not activated</value>
+  </data>
+  <data name="TeacherGiftList.Return" xml:space="preserve">
+    <value>Gifts · return the money</value>
+  </data>
+  <data name="TeacherGiftList.Title" xml:space="preserve">
+    <value>{0} · a gift from {1}</value>
+  </data>
+  <data name="TeacherGiftList.BuyerFallback" xml:space="preserve">
+    <value>buyer</value>
+  </data>
+  <data name="TeacherGiftList.ValidUntil" xml:space="preserve">
+    <value>valid until {0}</value>
+  </data>
+  <data name="TeacherGiftList.NotActivated" xml:space="preserve">
+    <value>not activated</value>
+  </data>
+  <data name="TeacherGiftList.Lapsed" xml:space="preserve">
+    <value>expired on {0}</value>
+  </data>
+  <data name="TeacherGiftReturn.Title" xml:space="preserve">
+    <value>Return for a gift</value>
+  </data>
+  <data name="TeacherGiftReturn.HeadState" xml:space="preserve">
+    <value>gift not activated</value>
+  </data>
+  <data name="TeacherGiftReturn.Due" xml:space="preserve">
+    <value>to return</value>
+  </data>
+  <data name="TeacherGiftReturn.LapsedOn" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="TeacherGiftReturn.How" xml:space="preserve">
+    <value>How you returned it</value>
+  </data>
+  <data name="TeacherGiftReturn.Note" xml:space="preserve">
+    <value>Return {0} to the buyer directly and mark it here.</value>
+  </data>
+  <data name="TeacherGiftReturn.Done" xml:space="preserve">
+    <value>Returned</value>
+  </data>
 </root>

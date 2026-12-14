@@ -1,0 +1,97 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards TeacherGiftReturn / DeskTeacherGiftReturn: TeacherSaleDetail's rhythm under this component's own prefix (a scoped stylesheet matches only its own component). */
+.tgr-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+/* Boards DebtDetail / DeskDebtDetail: the avatar (a plain initials circle) and the name with the state under it. */
+.tgr-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+
+.tgr-av {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--paper-1);
+    border: 1px solid var(--line-1);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+.tgr-head-tx { display: flex; flex-direction: column; min-width: 0; }
+.tgr-name { margin: 0; font-family: var(--display); font-weight: 600; font-size: 28px; line-height: 1.1; color: var(--sumi); overflow-wrap: anywhere; }
+.tgr-head-state { font-size: 14px; color: var(--sumi-2); }
+
+/* FOCUS = the amount still owed, with «борг» at the end of the line. */
+.tgr-amount {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 14px 0;
+    border-top: 1px solid var(--line-1);
+    border-bottom: 1px solid var(--line-1);
+}
+
+.tgr-amount-n { font-family: var(--display); font-size: 36px; font-weight: 600; line-height: 1; color: var(--sumi); }
+
+/* The facts: label left (15 px), value right in the muted tone (14 px), a hairline under each. */
+.tgr-facts { display: flex; flex-direction: column; }
+
+.tgr-fact {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 50px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.tgr-fact-tx { flex: 1; min-width: 0; font-size: 15px; color: var(--sumi); overflow-wrap: anywhere; }
+.tgr-fact-rt { flex: none; max-width: 60%; font-size: 14px; color: var(--sumi-2); text-align: right; overflow-wrap: anywhere; }
+
+.tgr-methods { margin-top: 16px; }
+.tgr-methods-cap { display: block; padding: 4px 0 2px; font-size: 13px; color: var(--sumi-2); }
+
+.tgr-methods { display: flex; flex-direction: column; }
+
+.tgr-opt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 4px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    position: relative;
+    width: 100%;
+}
+
+.tgr-opt::after {
+    content: ''; position: absolute; left: 4px; right: 4px; bottom: 0;
+    height: 1px; background: var(--line);
+}
+
+.tgr-opt:last-of-type::after { display: none; }
+
+.tgr-opt:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); border-radius: 4px; }
+
+.tgr-opt-label { flex: 1; display: block; font-size: 17px; color: var(--sumi); }
+
+.tgr-note { margin: 12px 0 0; font-size: 13px; color: var(--sumi-2); }
+
+/* Board TeacherGiftSaleDetail: «Зв’язатися» with its round keys, PaymentDetail's measures. */
+.tgr-contact { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line-1); }
+.tgr-contact-lbl { margin-right: auto; font-size: 13px; color: var(--sumi-2); }
+.tgr-contact-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-1); color: var(--sumi); }
+
+/* Board TeacherGiftReturn: the state is one dashed badge at the end of the amount line (PaymentDetail's). */
+.tgr-badge { margin-inline-start: auto; display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border: 1px dashed currentColor; border-radius: 12px; font-size: 12.5px; font-weight: 700; color: var(--ouchre-ink); }
