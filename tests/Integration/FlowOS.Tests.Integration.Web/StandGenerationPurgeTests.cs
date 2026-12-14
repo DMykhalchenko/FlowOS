@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -92,6 +94,96 @@ public sealed class StandGenerationPurgeTests : IClassFixture<StandStateArchiveW
         Assert.True(await platform.Tenants.AnyAsync(t => t.Id == liveSpace));
         Assert.NotNull(await users.FindByEmailAsync($"live.{suffix}@demo.flowos.ua"));
         Assert.NotNull(await users.FindByIdAsync(liveUser.Id.ToString()));
+    }
+
+    // #12864 — a studio's client linked to a purged account kept pointing at an actor that no longer exists, and that link refuses the same e-mail under a new account (#12862). The client stays; the link goes.
+    // The control is the same studio's client linked to a LIVE account, which must keep its link.
+    [Fact]
+    public async Task PurgingAnAccount_ReleasesTheClientsLinkedToIt_AndKeepsTheRest()
+    {
+        await using var scope = _world.Provider.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var suffix = Unique();
+        var crm = sp.GetRequiredService<CrmDbContext>();
+        var studio = TenantId.New();
+
+        var (_, oldUser) = await AddAsync(sp, "old-" + suffix, "+380991120011", $"old.{suffix}@demo.flowos.ua");
+        await Reset(sp).ArchiveAsync(StateOf("old-" + suffix, $"old.{suffix}@demo.flowos.ua"), OldGeneration, CancellationToken.None);
+        var (_, liveUser) = await AddAsync(sp, "live-" + suffix, "+380991120012", $"live.{suffix}@demo.flowos.ua");
+        var linkedToPurged = Client.CreateLinked(studio, new PlatformActorId(oldUser.Id), $"person.{suffix}@example.com");
+        var linkedToLive = Client.CreateLinked(studio, new PlatformActorId(liveUser.Id), $"other.{suffix}@example.com");
+        crm.Clients.AddRange(linkedToPurged, linkedToLive);
+        await crm.SaveChangesAsync();
+        Assert.Equal(oldUser.Id, (await crm.Clients.AsNoTracking().SingleAsync(c => c.Id == linkedToPurged.Id)).LinkedActorId!.Value.Value);
+
+        await Purge(sp).PurgeAsync(CancellationToken.None);
+
+        Assert.Null(await sp.GetRequiredService<UserManager<FlowOSUser>>().FindByIdAsync(oldUser.Id.ToString()));
+        Assert.Null((await crm.Clients.AsNoTracking().SingleAsync(c => c.Id == linkedToPurged.Id)).LinkedActorId);
+        Assert.Equal(liveUser.Id, (await crm.Clients.AsNoTracking().SingleAsync(c => c.Id == linkedToLive.Id)).LinkedActorId!.Value.Value);
+    }
+
+    // #12864 — the worker used to erase only on a Sunday 03:00–04:00 UTC tick and remember the day in memory, so a host that restarts on every merge never got there. It now asks at start: a NEW instance, as after a
+    // restart, finds a generation that is already old enough and erases it, whatever day or hour it is, and a second new instance does the same for the next one.
+    [Fact]
+    public async Task AFreshlyStartedWorker_ErasesWhatIsDue_AfterEveryRestart()
+    {
+        await using var scope = _world.Provider.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var users = sp.GetRequiredService<UserManager<FlowOSUser>>();
+        var first = Unique();
+        var second = Unique();
+        var (_, firstUser) = await AddAsync(sp, "old-" + first, "+380991120021", $"old.{first}@demo.flowos.ua");
+        await Reset(sp).ArchiveAsync(StateOf("old-" + first, $"old.{first}@demo.flowos.ua"), OldGeneration, CancellationToken.None);
+
+        await RunWorkerOnceAsync(() => IsGoneAsync(firstUser.Id));
+
+        var (_, secondUser) = await AddAsync(sp, "old-" + second, "+380991120022", $"old.{second}@demo.flowos.ua");
+        await Reset(sp).ArchiveAsync(StateOf("old-" + second, $"old.{second}@demo.flowos.ua"), OldGeneration, CancellationToken.None);
+        Assert.NotNull(await users.FindByIdAsync(secondUser.Id.ToString()));
+
+        await RunWorkerOnceAsync(() => IsGoneAsync(secondUser.Id));
+    }
+
+    // A fresh scope per read: the test's own scope tracks the user, and a find by key answers from the tracker without asking the database.
+    private async Task<bool> IsGoneAsync(Guid userId)
+    {
+        await using var scope = _world.Provider.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>().FindByIdAsync(userId.ToString()) is null;
+    }
+
+    private async Task RunWorkerOnceAsync(Func<Task<bool>> erased)
+    {
+        var heartbeat = new FlowOS.BuildingBlocks.Infrastructure.Workers.WorkerHeartbeatContext(
+            new NoOpHeartbeatRegistry(),
+            [new FlowOS.BuildingBlocks.Infrastructure.Workers.WorkerHeartbeatRegistration(
+                typeof(StandGenerationPurgeService), "stand-generation-purge", StandGenerationPurgeService.CheckInterval, TimeSpan.FromHours(3))]);
+        var worker = new StandGenerationPurgeService(
+            heartbeat, _world.Provider.GetRequiredService<IServiceScopeFactory>(),
+            Microsoft.Extensions.Options.Options.Create(new FlowOS.Web.Account.VerificationStandOptions { Enabled = true }),
+            new Env("Staging"), NullLogger<StandGenerationPurgeService>.Instance);
+
+        await worker.StartAsync(CancellationToken.None);
+        try
+        {
+            var waited = System.Diagnostics.Stopwatch.StartNew();
+            while (!await erased() && waited.Elapsed < TimeSpan.FromSeconds(30))
+                await Task.Delay(100);
+            Assert.True(await erased(), "the worker did not erase the due generation within 30 s of starting");
+        }
+        finally
+        {
+            await worker.StopAsync(CancellationToken.None);
+        }
+    }
+
+    private sealed class NoOpHeartbeatRegistry : FlowOS.BuildingBlocks.Infrastructure.Workers.IWorkerHeartbeatRegistry
+    {
+        public void Start(FlowOS.BuildingBlocks.Infrastructure.Workers.WorkerHeartbeatRegistration registration) { }
+        public void RecordSuccess(string name) { }
+        public void RecordFailure(string name, string error) { }
+        public FlowOS.BuildingBlocks.Infrastructure.Workers.WorkerHeartbeat? Get(string name) => null;
+        public IReadOnlyList<FlowOS.BuildingBlocks.Infrastructure.Workers.WorkerHeartbeat> Snapshot() => [];
     }
 
     [Fact]

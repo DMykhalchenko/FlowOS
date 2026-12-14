@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -25,6 +26,14 @@ namespace FlowOS.Tests.Integration.Web;
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA1001", Justification = "Disposable fields are released via xUnit's IAsyncLifetime.DisposeAsync.")]
 public sealed class StandStateArchiveWorld : IAsyncLifetime
 {
+    private sealed class WorldEnvironment : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = "Staging";
+        public string ApplicationName { get; set; } = "test";
+        public string ContentRootPath { get; set; } = "/";
+        public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = null!;
+    }
+
     private readonly SharedPostgresContainer _postgres = new();
     private readonly string _databaseName = "flowos_stand_archive_" + Guid.NewGuid().ToString("N");
 
@@ -53,10 +62,14 @@ public sealed class StandStateArchiveWorld : IAsyncLifetime
             .AddEntityFrameworkStores<PlatformDbContext>()
             .AddDefaultTokenProviders();
         services.AddScoped<ITenantRepository, TenantRepository>();
+        services.AddSingleton<IHostEnvironment>(new WorldEnvironment());
+        services.AddScoped<StandGenerationPurge>();
+        services.AddDbContext<CrmDbContext>(options => options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "crm")));
         Provider = services.BuildServiceProvider();
 
         await using var scope = Provider.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().Database.MigrateAsync();
+        await scope.ServiceProvider.GetRequiredService<CrmDbContext>().Database.MigrateAsync();
     }
 
     public async Task DisposeAsync()
