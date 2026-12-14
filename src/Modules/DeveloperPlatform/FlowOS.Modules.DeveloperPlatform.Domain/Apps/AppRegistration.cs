@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Text;
+using System.Security.Cryptography;
 using FlowOS.BuildingBlocks.Domain.Events;
 using FlowOS.BuildingBlocks.Domain.Net;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -188,7 +190,7 @@ public sealed class AppRegistration : IPlatformOwned, IHasDomainEvents
     public bool AcceptsSecret(string value)
     {
         var hash = OpaqueSecret.HashOf(value ?? string.Empty);
-        return _secrets.Exists(s => s.RetiredAt is null && string.Equals(s.Hash, hash, StringComparison.Ordinal));
+        return _secrets.Exists(s => s.RetiredAt is null && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(s.Hash), Encoding.ASCII.GetBytes(hash)));
     }
 
     private void RequireOwner(DeveloperAccount developer)

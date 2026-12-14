@@ -36,6 +36,7 @@ public sealed class HandlerScopeGuardTests
         ["platform-scope"] = "platform-scoped (DEC-011): no tenant exists for the caller; the role or the actor is gated where it enters — the operator console, the privacy and feedback flows",
         ["person-addressed"] = "addressed to a person (PlatformActorId aggregate): the caller supplies the person it acts as, the page or endpoint binds it to the signed-in actor",
         ["public-read"] = "a public read: what is published is meant for anyone, and the query returns only the published projection",
+        ["bearer-token"] = "a third-party app call: the token is the whole identity, and the handler reads the studio from the installation it belongs to (ADR-0028)",
         ["inbound-webhook"] = "an inbound provider call: authenticated by the provider's signature at the endpoint, not by a signed-in user",
         ["id-addressed"] = "addressed by an id whose tenant is read from the loaded aggregate, not from the request — the audit of these is the open part of OWASP A01 (docs/security/owasp-review-m4.md)",
     };
