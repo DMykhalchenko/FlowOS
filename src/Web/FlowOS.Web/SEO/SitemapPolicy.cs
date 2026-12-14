@@ -122,6 +122,7 @@ internal static class SitemapPolicy
         "/",
         "/practitioners",
         "/pricing",
+        "/partners",
         "/bring-flowos",
         "/feedback",
         "/contacts",

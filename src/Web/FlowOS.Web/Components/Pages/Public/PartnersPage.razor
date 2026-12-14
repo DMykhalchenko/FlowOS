@@ -1,0 +1,76 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Boards PartnersPhone (390), Partners (1440); #12823. The text is PartnersCopy (the owner's, verbatim). Public, Ukrainian only. *@
+@page "/partners"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using FlowOS.Web.Partners
+@using FlowOS.Web.SEO
+
+<PageTitle>@PartnersCopy.Title — FlowOS</PageTitle>
+<PublicPageMeta Title="@($"{PartnersCopy.Title} — FlowOS")" Description="@PartnersCopy.Intro" />
+
+<article class="pt" lang="uk" aria-labelledby="pt-title">
+    <header class="pt-head">
+        <h1 id="pt-title" class="pt-title">@PartnersCopy.Title</h1>
+        <p class="pt-intro">@PartnersCopy.Intro</p>
+        <p class="pt-intro">@PartnersCopy.Pilot</p>
+    </header>
+
+    <section class="pt-section pt-section-wide">
+        <h2 class="pt-h2">@PartnersCopy.RolesTitle</h2>
+        <ul class="pt-roles">
+            @foreach (var role in PartnersCopy.Roles)
+            {
+                <li class="pt-role">
+                    <h3 class="pt-role-name">@role.Name</h3>
+                    <p class="pt-role-label">@PartnersCopy.MeaningLabel</p>
+                    <p class="pt-role-meaning">@role.Meaning</p>
+                    <p class="pt-role-label">@PartnersCopy.ShareLabel</p>
+                    <p class="pt-role-share">@role.Share</p>
+                </li>
+            }
+        </ul>
+        <p class="pt-text">@PartnersCopy.ShareBase</p>
+        <p class="pt-text">@PartnersCopy.WithoutPro</p>
+    </section>
+
+    <section class="pt-section">
+        <h2 class="pt-h2">@PartnersCopy.ClientTitle</h2>
+        <p class="pt-text">@PartnersCopy.ClientConfirms</p>
+        <blockquote class="pt-quote">@PartnersCopy.ClientQuote</blockquote>
+        <p class="pt-text">@PartnersCopy.ClientAfterQuote</p>
+    </section>
+
+    <section class="pt-section">
+        <h2 class="pt-h2">@PartnersCopy.OwnWorkTitle</h2>
+        <p class="pt-text">@PartnersCopy.OwnWork</p>
+        <p class="pt-text">@PartnersCopy.Name</p>
+    </section>
+
+    <section class="pt-section">
+        <h2 class="pt-h2">@PartnersCopy.TermsTitle</h2>
+        <ul class="pt-list">
+            @foreach (var term in PartnersCopy.Terms)
+            {
+                <li>@term</li>
+            }
+        </ul>
+    </section>
+
+    <section class="pt-section">
+        <h2 class="pt-h2">@PartnersCopy.ExampleTitle</h2>
+        <p class="pt-text">@PartnersCopy.ExampleWho</p>
+        <p class="pt-sum">@PartnersCopy.ExampleSum</p>
+        <p class="pt-text">@PartnersCopy.ExampleNote</p>
+    </section>
+
+    <section class="pt-section">
+        <h2 class="pt-h2">@PartnersCopy.NextTitle</h2>
+        <ol class="pt-list">
+            <li>@PartnersCopy.NextPilot</li>
+            <li>@PartnersCopy.NextSection</li>
+            <li>@PartnersCopy.NextCoreBefore<a class="pt-link" href="@PartnersCopy.RepositoryUrl">@PartnersCopy.NextCoreLink</a>@PartnersCopy.NextCoreAfter</li>
+        </ol>
+        <p class="pt-join">@PartnersCopy.JoinBefore<a class="pt-link" href="@($"mailto:{PartnersCopy.JoinEmail}")">@PartnersCopy.JoinEmail</a>@PartnersCopy.JoinAfter</p>
+    </section>
+</article>

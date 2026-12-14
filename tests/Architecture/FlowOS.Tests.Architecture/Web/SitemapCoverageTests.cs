@@ -53,6 +53,9 @@ public sealed class SitemapCoverageTests
         // acquirer reviewing the site is expected to find it.
         ["/pricing"] = "static — the platform's own subscription pricing",
 
+        // #12823 — the terms of the partner role: a public page linked from the landing footer.
+        ["/partners"] = "static — the partner role's terms",
+
         // #4161 — the seller-requisites page the acquirer review expects at its own address, the same
         // requisites /pricing's disclosure block already renders.
         ["/contacts"] = "static — seller legal entity, registration, address, email, phone, support hours",

@@ -39,6 +39,7 @@ public static class AnalyticsRoutes
     {
         "/",
         "/pricing",
+        "/partners",
         "/practitioners",
         "/bring-flowos",
         "/privacy",

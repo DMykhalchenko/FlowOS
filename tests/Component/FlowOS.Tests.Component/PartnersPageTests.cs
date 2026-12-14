@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Domain.Subscriptions;
+using FlowOS.Web.Components.Pages.Public;
+using FlowOS.Web.Partners;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #12823 — /partners (boards PartnersPhone, Partners): the owner's terms of the partner role.
+public sealed class PartnersPageTests : FlowOSTestContext
+{
+    [Fact]
+    public void ShowsBothRoles_TheSharesAndWhatTheClientSees()
+    {
+        var cut = Render<PartnersPage>();
+
+        var roles = cut.FindAll(".pt-role");
+        Assert.Equal(["Порадив", "Супроводжує"], roles.Select(r => r.QuerySelector("h3")!.TextContent).ToArray());
+        Assert.Equal(PartnersCopy.Roles.Select(r => r.Share), roles.Select(r => r.QuerySelector(".pt-role-share")!.TextContent));
+        Assert.Equal(PartnersCopy.ClientQuote, cut.Find(".pt-quote").TextContent);
+    }
+
+    [Fact]
+    public void LinksTheRepositoryAndTheContactAddress()
+    {
+        var cut = Render<PartnersPage>();
+
+        Assert.Equal(["https://github.com/DMykhalchenko/FlowOS", "mailto:contacts@flowos.in.ua"], cut.FindAll("a.pt-link").Select(a => a.GetAttribute("href")!).ToArray());
+    }
+
+    [Fact]
+    public void KeepsTheExampleAnExample()
+    {
+        var cut = Render<PartnersPage>();
+
+        Assert.Contains("Це приклад розрахунку, а не обіцянка доходу.", cut.Markup);
+    }
+
+    // The example is worked from the Pro month prices: a price change makes the page wrong until the owner gives a new example.
+    [Fact]
+    public void TheExample_IsHalfOfTheProMonthPrices()
+    {
+        var studio = SubscriptionPlanPricing.PriceFor(SubscriptionSubjectKind.Studio, BillingPeriod.Month).Uah / 2;
+        var practitioner = SubscriptionPlanPricing.PriceFor(SubscriptionSubjectKind.Practitioner, BillingPeriod.Month).Uah / 2;
+
+        Assert.Equal(750m, studio);
+        Assert.Equal(250m, practitioner);
+        Assert.Equal(3500m, 3 * studio + 5 * practitioner);
+    }
+}
