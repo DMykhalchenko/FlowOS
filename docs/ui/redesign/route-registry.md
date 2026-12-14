@@ -2,11 +2,15 @@
 
 Trace ID: TRC-UI-ROUTE-REGISTRY-001 · #10623 · владелец 2026-11-17 (пункт 6). **Файл сгенерирован** `pwsh scripts/tooling/route-registry.ps1`; руками правится только `route-registry-verdicts.tsv` (вердикты маршрутов, которых нет в board-index).
 
-Маршрутов: **184**. Колонки: маршрут · доски телефона · десктопа · состояний (из [oard-index.md](board-index.md)) · release-флаги страницы (`ReleaseFlags.*` в .razor) · статья справки (oute: в docs/help/articles) · нужна ли доска · срок снятия редиректа (oute-registry-sunset.tsv) · соответствие живого экрана доске (oute-registry-conformance.tsv, #10655; «не проверено», пока нет строки) · файл страницы.
+Маршрутов: **184**. Колонки: маршрут · доски телефона · десктопа · состояний (из [oard-index.md](board-index.md)) · release-флаги страницы (`ReleaseFlags.*` в .razor) · статья справки (
+oute: в docs/help/articles) · нужна ли доска · срок снятия редиректа (
+oute-registry-sunset.tsv) · соответствие живого экрана доске (
+oute-registry-conformance.tsv, #10655; «не проверено», пока нет строки) · файл страницы.
 
 `ПОТРІБНА / вирішити` — у маршрута нет ни доски, ни исключения, ни вердикта: пустое место не заполняется догадкой.
 
-Флаги — только те, что названы в самом .razor страницы (ReleaseFlags.*); флаг внутри общего компонента страницы здесь не виден. Справка — по oute: статьи: сейчас статей **20** из **184** маршрутов (см. #10626).
+Флаги — только те, что названы в самом .razor страницы (ReleaseFlags.*); флаг внутри общего компонента страницы здесь не виден. Справка — по 
+oute: статьи: сейчас статей **20** из **184** маршрутов (см. #10626).
 
 | Маршрут | Телефон | Десктоп | Состояния | Флаги | Справка | Доска нужна? | Снятие | Соответствие | Страница |
 |---|---|---|---|---|---|---|---|---|---|
@@ -112,7 +116,7 @@ Trace ID: TRC-UI-ROUTE-REGISTRY-001 · #10623 · владелец 2026-11-17 (п
 | `/me/settings` | — | — | — | — | — | нет, по решению: сторінка-перенаправлення без власного екрану; переходить у таблицю редиректів (DEC-186 (I9)) | — | не проверено | `Settings/LegacySettingsRoutes.razor` |
 | `/me/settings/disciplines` | `SettingsDiscLearn`, `SettingsDiscLearnDark`, `DeskSettingsDiscLearn`, `DeskSettingsDiscLearnDark` | — | — | — | — | нет, по решению: сторінка-перенаправлення без власного екрану; переходить у таблицю редиректів (DEC-186 (I9)) | — | не проверено | `Student/DisciplinesSettingsPage.razor` |
 | `/me/settings/profile` | `SettingsProfile`, `SettingsAvatar`, `SettingsAvatarEmpty` | — | — | — | — | нет, по решению: сторінка-перенаправлення без власного екрану; переходить у таблицю редиректів (DEC-186 (I9)) | — | не проверено | `Student/NewAccountProfilePage.razor` |
-| `/me/teachers` | `MyTeachers` | `DeskMyTeachers` | `MyTeachersEmpty`, `DeskMyTeachersEmpty` | — | — | нет, доска есть | — | не проверено | `Student/MyTeachersPage.razor` |
+| `/me/teachers` | `MyTeachers` | `DeskMyTeachers` | `MyTeachersEmpty`, `MyTeachersNearby`, `MyTeacherCard` | — | — | нет, доска есть | — | не проверено | `Student/MyTeachersPage.razor` |
 | `/me/whats-new` | `WhatsNew` | — | — | — | — | нет, доска есть | — | не проверено | `WhatsNew/WhatsNewPage.razor` |
 | `/offer` | `LegalDoc`, `PrivacyNext`, `LegalDocOld` | `LegalDesk`, `LegalDeskOld`, `LegalDeskNext`, `LegalDocNextOpen`, `LegalDeskNextOpen` | — | — | — | нет, доска есть | — | не проверено | `Public/LegalDocumentPage.razor` |
 | `/onboarding/host` | `FirstRun`, `NewSpace` | `DeskWizard` | — | — | — | нет, по решению: остаётся без змін — поза межами редизайну фази 1 (route-map #79 «остаётся») (route-map.md; власник 2026-10-19 (#7700)) | — | не проверено | `Onboarding/HostOnboardingPage.razor` |
@@ -186,7 +190,7 @@ Trace ID: TRC-UI-ROUTE-REGISTRY-001 · #10623 · владелец 2026-11-17 (п
 | `/s/{Slug}/classes` | `SpaceClasses`, `SpaceClassesBack`, `SpaceClassesFilter`, `SpaceSched` | `DeskSpaceClasses`, `DeskSpaceClassesMonth`, `DeskSpaceClassesBack` | — | — | `book-a-class` | нет, доска есть | — | не проверено | `Public/StudioClassesPage.razor` |
 | `/s/{Slug}/shop` | `SpaceShop`, `SpaceShopItem` | — | — | — | — | нет, доска есть | — | не проверено | `Public/StudioShopPage.razor` |
 | `/s/{Slug}/шукаю` | `SeekForm`, `SeekFormSent`, `SeekFormGuestSheet`, `SeekFormTeacher`, `SeekFormTeacherSent` | `DeskSeekForm` | — | `RelationshipsSeek` | — | нет, доска есть | — | не проверено | `Public/SeekFormPage.razor` |
-| `/settings` | `MyTeachers` | `DeskMyTeachers` | `MyTeachersEmpty`, `DeskMyTeachersEmpty` | — | `student-contacts` | нет, доска есть | — | не проверено | `Settings/SettingsPage.razor` |
+| `/settings` | `MyTeachers` | `DeskMyTeachers` | `MyTeachersEmpty`, `MyTeachersNearby`, `MyTeacherCard` | — | `student-contacts` | нет, доска есть | — | не проверено | `Settings/SettingsPage.razor` |
 | `/settings/poster` | — | — | — | — | — | ПОТРІБНА / вирішити | — | не проверено | `Settings/PosterPage.razor` |
 | `/terms` | `LegalDoc`, `PrivacyNext`, `LegalDocOld` | `LegalDesk`, `LegalDeskOld`, `LegalDeskNext`, `LegalDocNextOpen`, `LegalDeskNextOpen` | — | — | — | нет, доска есть | — | не проверено | `Public/LegalDocumentPage.razor` |
 | `/попит` | `DemandPublicCities`, `DemandPublicEmpty`, `DemandPublicCityEmpty` | `DeskDemandPublicCities`, `DeskDemandPublicEmpty`, `DeskDemandPublicCityEmpty` | — | `RelationshipsSeek` | — | нет, доска есть | — | не проверено | `Public/DemandPublicPage.razor` |

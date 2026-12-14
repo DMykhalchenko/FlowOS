@@ -37,7 +37,7 @@ Board `SignUpName`. On the name step (`NewAccountGateBody`): «Викладач�
 
 The student's global choice (above) is what a teacher the student has not yet decided about inherits. DEC-283 adds the place where the student decides **per teacher**, and DEC-283 moved the student's list of teachers out of «Люди» (its student lens is gone; «Люди» stays for a teacher and a space).
 
-**Boards** (the only visual source; index: `board-index.md` → `TeacherContactConsent`): list `MyTeachers` / `DeskMyTeachers`; empty `MyTeachersEmpty` / `DeskMyTeachersEmpty`; the sheet `TeacherShare` / `DeskTeacherShare`; the confirmation `TeacherShareRemove` / `DeskTeacherShareRemove`. On 1440 the list is on the left and the sheet's content is a panel on the right; on 390 it is a sheet. A sheet is a URL place (R5) and has no «Назад» key (D52-E2).
+**Boards** (the only visual source; index: `board-index.md` → `TeacherContactConsent`): list `MyTeachers` / `DeskMyTeachers`; empty `MyTeachersEmpty` (opens on «Поруч», D52-X93); the sheet `TeacherShare` / `DeskTeacherShare`; the confirmation `TeacherShareRemove` / `DeskTeacherShareRemove`. On 1440 the list is on the left and the sheet's content is a panel on the right; on 390 it is a sheet. A sheet is a URL place (R5) and has no «Назад» key (D52-E2).
 
 **Reached at** Меню → Моє → «Мої викладачі».
 
