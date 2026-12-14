@@ -29,6 +29,16 @@ public static class DomainErrorCodes
         public const string SuspensionReasonInvalid = "developer_platform.suspension_reason_invalid";
         public const string ReinstatementNeedsOperator = "developer_platform.reinstatement_needs_operator";
         public const string ReinstatementNeedsDeveloper = "developer_platform.reinstatement_needs_developer";
+        public const string AppHeld = "developer_platform.app_held";
+        public const string ReportNotAParty = "developer_platform.report_not_a_party";
+        public const string ReportCategoryInvalid = "developer_platform.report_category_invalid";
+        public const string ReportDescriptionInvalid = "developer_platform.report_description_invalid";
+        public const string ResponseInvalid = "developer_platform.response_invalid";
+        public const string ReviewerInvalid = "developer_platform.reviewer_invalid";
+        public const string DecisionInvalid = "developer_platform.decision_invalid";
+        public const string ReportNotFound = "developer_platform.report_not_found";
+        public const string DecisionNoteInvalid = "developer_platform.decision_note_invalid";
+        public const string DeveloperResponseMissing = "developer_platform.developer_response_missing";
     }
 
     public static class Tenant

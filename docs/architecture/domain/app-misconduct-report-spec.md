@@ -110,7 +110,11 @@ reports is signal for a human to look at, not a number that decides anything by 
   computes a "risk score" from scope grants in this design — that would reintroduce automated
   subjectivity through the back door (invariant 3, restated above).
 
-## 5. Aggregate shape (indicative — not a domain class diagram; no module exists for this yet)
+## 5. Aggregate shape
+
+Built in #12885 (`DeveloperPlatform.Domain/Misconduct`): `AppMisconductReport`, `AppMisconductResponse` (the developer's answer, required before a complaint takes anything), `AppMisconductReviewOutcome` (dismissed, cleared, revoked), and a hold on the app that refuses new installs while a security report is open or a revocation stands. Not built, because no value is ratified: permanent delisting and its appeal window (§4a).
+
+The shape as it was first sketched:
 
 - **`AppMisconductReport`** (immutable, append-only fact): who filed it (tenant or platform reviewer),
   against which `AppRegistration`/`TenantAppInstallation`, the category (security-class vs

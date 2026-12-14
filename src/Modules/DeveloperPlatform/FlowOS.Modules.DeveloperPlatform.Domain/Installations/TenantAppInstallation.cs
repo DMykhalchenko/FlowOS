@@ -99,6 +99,8 @@ public sealed class TenantAppInstallation : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("developer_platform.app_not_owned");
         if (developer.IsSuspended)
             throw new InvalidOperationException("developer_platform.account_suspended");
+        if (app.HeldAt is not null)
+            throw new InvalidOperationException("developer_platform.app_held");
         // Owner ruling 2026-12-14: a private app is installed only by a studio its developer manages.
         if (app.Visibility == AppVisibility.Private && !developerManagesStudio)
             throw new InvalidOperationException("developer_platform.app_private");

@@ -23,6 +23,13 @@ internal sealed class EfTenantAppInstallationRepository(DeveloperPlatformDbConte
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<TenantAppInstallation>> GetLiveOfAppAsync(AppRegistrationId appId, CancellationToken cancellationToken) =>
+        await db.TenantAppInstallations
+            .Where(i => i.AppId == appId && i.RevokedAt == null)
+            .OrderBy(i => i.InstalledAt)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task<TenantAppInstallation?> FindAsync(AppInstallationId id, CancellationToken cancellationToken) =>
         db.TenantAppInstallations.FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
 

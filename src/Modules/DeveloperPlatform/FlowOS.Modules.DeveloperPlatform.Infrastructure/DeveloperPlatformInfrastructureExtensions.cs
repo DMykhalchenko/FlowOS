@@ -35,6 +35,8 @@ public static class DeveloperPlatformInfrastructureExtensions
         services.AddScoped<IAppRegistrationRepository, EfAppRegistrationRepository>();
         services.AddScoped<ITenantAppInstallationRepository, EfTenantAppInstallationRepository>();
         services.AddScoped<IOutboxEventHandler, ForceRevokeOnDeveloperSuspendedHandler>();
+        services.AddScoped<IOutboxEventHandler, ForceRevokeOnSecurityReportHandler>();
+        services.AddScoped<IOutboxEventHandler, ForceRevokeOnRevocationDecidedHandler>();
         services.AddScoped<IWebhookDeliveryRepository, EfWebhookDeliveryRepository>();
         services.AddScoped<DispatchDueWebhooksHandler>();
         services.TryAddSingleton(TimeProvider.System);

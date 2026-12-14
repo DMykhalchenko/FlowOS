@@ -30,6 +30,9 @@ public sealed class AppRegistration : IPlatformOwned, IHasDomainEvents
     // Moves on every change, so the row version also guards a change that only touches a version row.
     public DateTimeOffset UpdatedAt { get; private set; }
 
+    // Set by a security report or an upheld review (misconduct spec §4): while set, no studio installs the app.
+    public DateTimeOffset? HeldAt { get; private set; }
+
     public IReadOnlyList<AppVersion> Versions => _versions.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
     public void ClearDomainEvents() => _domainEvents.Clear();
@@ -132,6 +135,19 @@ public sealed class AppRegistration : IPlatformOwned, IHasDomainEvents
             throw new InvalidOperationException("developer_platform.webhook_url_invalid");
 
         WebhookUrl = text;
+        UpdatedAt = now;
+    }
+
+    // Both write the app even when the hold does not change: its row version is what stops a release racing a new security report or another decision.
+    internal void Hold(DateTimeOffset now)
+    {
+        HeldAt ??= now;
+        UpdatedAt = now;
+    }
+
+    internal void ReleaseHold(DateTimeOffset now)
+    {
+        HeldAt = null;
         UpdatedAt = now;
     }
 
