@@ -62,6 +62,7 @@ with no generator is a second source of truth that only ever gets less true.
 | `/s/{Slug}/book/{SlotId:guid}` | `Public/BookingPage.razor` | `drill-in` | LandingLayout | **auth** |
 | `/bring-flowos` | `Public/ConversionFormPage.razor` | `page` | LandingLayout | anon |
 | `/privacy` · `/terms` · `/offer` · `/refund-policy` | `Public/LegalDocumentPage.razor` | `page` | LandingLayout | anon |
+| `/partners` | `Public/PartnersPage.razor` | `page` | LandingLayout | anon — the partner role's terms, Ukrainian only (#12823, boards `PartnersPhone`, `Partners`) |
 | `/pricing` | `Public/PricingPage.razor` | `page` | LandingLayout | anon |
 | `/contacts` | `Public/ContactsPage.razor` | `page` | LandingLayout | anon |
 | `/help` | `Public/HelpIndexPage.razor` | `page` | ReadingLayout | anon — the help centre's list (D52-H3, #9893); no site header or footer, the page draws its own list column |

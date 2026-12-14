@@ -71,6 +71,7 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         ["HelpIndexPage.razor"] = "/help — the platform's help list, owned by no studio or practitioner; its onward edges are the articles themselves",
         ["HelpArticlePage.razor"] = "/help/{slug} — one platform help article, owned by no studio or practitioner; its onward edges are «Далі» and the list column (HelpPagesTests)",
 
+        ["PartnersPage.razor"] = "/partners — the platform's own terms of the partner role (#12823), owned by no studio or practitioner; its onward edges are the repository and the contact address (PartnersPageTests)",
         ["LegalDocumentPage.razor"] = "/privacy — a platform instrument, not a storefront page: it belongs to no studio or practitioner, so there is no 'back' that is anywhere in particular",
 
         // #3855 — same shape as its sibling above: a platform compliance instrument, owned by no studio or

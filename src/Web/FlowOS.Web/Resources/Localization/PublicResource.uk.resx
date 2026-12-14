@@ -4900,6 +4900,9 @@
   <data name="Home.FooterGuides" xml:space="preserve">
     <value>Гіди</value>
   </data>
+  <data name="Home.FooterPartners" xml:space="preserve">
+    <value>Партнерам</value>
+  </data>
   <data name="Home.FooterLinksLabel" xml:space="preserve">
     <value>Посилання підвалу</value>
   </data>
