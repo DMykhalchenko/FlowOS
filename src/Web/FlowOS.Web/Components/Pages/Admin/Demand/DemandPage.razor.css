@@ -236,3 +236,14 @@ button.dem-pill { cursor: pointer; }
 .dem-head ::deep .fhk-head {
     margin-left: auto;
 }
+
+/* D52-X91 (boards DeskDemand*): wide shows the panel beside the list from the first paint, as before the sheet; the primitive hides a closed detail at every width, and a phone keeps that (the sheet opens by a tap on a row). */
+@media (min-width: 768px) {
+    .dem-page ::deep .fmd:not(.fmd-detail-open) > .fmd-detail {
+        display: block;
+    }
+
+    .dem-page ::deep .fmd:not(.fmd-detail-open) > .fmd-detail:has(> .fpa) {
+        display: flex;
+    }
+}
