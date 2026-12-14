@@ -61,7 +61,7 @@ public sealed class SeekSessionHandler
 
         var open = await _requests.GetOpenOfStudentAsync(command.StudentId, cancellationToken).ConfigureAwait(false);
         var duplicate = open.FirstOrDefault(r =>
-            r.Duplicates(command.PractitionerId, discipline, command.Format, command.Place, command.When, now));
+            r.Duplicates(command.PractitionerId, command.StudioHint, discipline, command.Format, command.Place, command.When, now));
         if (duplicate is not null)
         {
             duplicate.MergeDuplicate(command.When, now, command.Note);
@@ -69,8 +69,9 @@ public sealed class SeekSessionHandler
             return duplicate.Id;
         }
 
+        // The limit counts what «Мої запити» lists (#12891): a dated request from a teacher's sheet is not a «Шукаю» request, has its own cap per teacher below, and is not in that list.
         var live = open.Where(r => !r.IsDue(now)).ToList();
-        if (live.Count >= SessionInterestRequest.MaxLivePerStudent)
+        if (live.Count(r => r.Window is null) >= SessionInterestRequest.MaxLivePerStudent)
             throw new InvalidOperationException(DomainErrorCodes.Relationships.SeekRequestLimit);
 
         // INV-REL-010 still holds for an addressed request: three unanswered ones to the same teacher is already a lot to ask.

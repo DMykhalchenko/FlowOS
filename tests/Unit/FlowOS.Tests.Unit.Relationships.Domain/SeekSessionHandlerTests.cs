@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.Events;
@@ -32,8 +33,8 @@ public sealed class SeekSessionHandlerTests
 
     private Task<SessionInterestRequestId> SeekAsync(
         SeekWhen when, PlatformActorId? practitioner = null, SeekPlace? place = null, string? discipline = "Yin",
-        SessionFormat format = SessionFormat.Group) =>
-        Handler().HandleAsync(new SeekSessionCommand(_student, practitioner, when, format, null, null, discipline, place ?? Podil), default);
+        SessionFormat format = SessionFormat.Group, TenantId? studio = null) =>
+        Handler().HandleAsync(new SeekSessionCommand(_student, practitioner, when, format, null, studio, discipline, place ?? Podil), default);
 
     [Fact]
     public async Task Seek_WithNoAddressee_StoresAnOpenRequestWithNoDate()
@@ -184,6 +185,45 @@ public sealed class SeekSessionHandlerTests
 
         Assert.Equal(2, _requests.Requests.Count);
         Assert.Equal(SeekDays.Monday, sheet.WhenDays);
+    }
+
+    // #12891 — the same wishes to a space after «Усім» were merged into the open one, so the space was never told while the page said «Запит надіслано».
+    [Fact]
+    public async Task Seek_ToASpace_IsNotMergedIntoTheSameRequestToEveryone()
+    {
+        var space = new TenantId(Guid.NewGuid());
+        await SeekAsync(MonEvening);
+
+        var id = await SeekAsync(MonEvening, studio: space);
+
+        Assert.Equal(2, _requests.Requests.Count);
+        var told = _requests.Requests.Single(r => r.Id == id).DomainEvents.OfType<SessionInterestRequested>().Single();
+        Assert.Equal(space.Value, told.StudioHintId);
+    }
+
+    [Fact]
+    public async Task Seek_ToTwoSpaces_AreTwoRequests_AndTheSameSpaceTwiceIsOne()
+    {
+        var first = new TenantId(Guid.NewGuid());
+        var second = new TenantId(Guid.NewGuid());
+        await SeekAsync(MonEvening, studio: first);
+        await SeekAsync(MonEvening, studio: second);
+        await SeekAsync(MonEvening, studio: first);
+
+        Assert.Equal(2, _requests.Requests.Count);
+    }
+
+    // #12891 — the limit counts what «Мої запити» lists: five dated requests from teachers' sheets are in another list and do not use up the «Шукаю» five.
+    [Fact]
+    public async Task Seek_DatedRequestsFromTheSheet_DoNotCountTowardTheLimit()
+    {
+        for (var i = 0; i < SessionInterestRequest.MaxLivePerStudent; i++)
+            _requests.Seed(SessionInterestRequest.Request(
+                _student, PlatformActorId.New(), new RequestedWindow(Now.AddDays(3 + i)), MonEvening, SessionFormat.Group, null, null, Now, "Yin", Podil));
+
+        await SeekAsync(MonEvening);
+
+        Assert.Equal(SessionInterestRequest.MaxLivePerStudent + 1, _requests.Requests.Count);
     }
 
     // INV-REL-010: at most three open requests to one teacher, whatever the total.
