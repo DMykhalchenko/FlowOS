@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.DeveloperPlatform.Application.Accounts;
+using FlowOS.Modules.DeveloperPlatform.Application.Apps;
 using FlowOS.Modules.DeveloperPlatform.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -23,6 +24,7 @@ public static class DeveloperPlatformInfrastructureExtensions
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         services.AddScoped<IDeveloperAccountRepository, EfDeveloperAccountRepository>();
+        services.AddScoped<IAppRegistrationRepository, EfAppRegistrationRepository>();
         services.AddScoped<IEmptinessProbe, DeveloperAccountEmptinessProbe>();
 
         return services;
