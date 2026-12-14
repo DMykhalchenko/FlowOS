@@ -5367,6 +5367,12 @@ Email: {Email}
   <data name="SpaceSettings.MinBookings.Note" xml:space="preserve">
     <value>Діє для нових занять. У кожному занятті ці значення можна змінити.</value>
   </data>
+  <data name="SpaceSettings.LowAttendance.Label" xml:space="preserve">
+    <value>Нагадувати, що записів мало, за, год до початку</value>
+  </data>
+  <data name="SpaceSettings.LowAttendance.Note" xml:space="preserve">
+    <value>Якщо записаних менше мінімуму, нагадаємо керівнику й господарям простору за цей час до початку.</value>
+  </data>
   <data name="SpaceInvitation.Title" xml:space="preserve">
     <value>Запрошення до адміністрування</value>
   </data>

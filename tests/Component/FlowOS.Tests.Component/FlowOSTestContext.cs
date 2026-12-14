@@ -1289,6 +1289,9 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task SetMinBookingsForStudioAsync(TenantId tenantId, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? rule, CancellationToken cancellationToken)
             => Task.CompletedTask;
+
+        public Task SetLowAttendanceHoursForStudioAsync(TenantId tenantId, int hours, CancellationToken cancellationToken)
+            => Task.CompletedTask;
     }
 
     private sealed class NullCollaborationClient : ICollaborationClient

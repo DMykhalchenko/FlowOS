@@ -151,6 +151,17 @@
                 </div>
             }
             <p class="sbk-mb-note">@Shared["SpaceSettings.MinBookings.Note"]</p>
+            @* #7677, D52-X90 (board PoliciesLowAttendance) — the space's own hours for «few are booked»; drawn with the group because the same sweep gates both. *@
+            <div class="sbk-mb-group" data-testid="low-attendance-hours">
+                <div class="sbk-mb-label">@Shared["SpaceSettings.LowAttendance.Label"]</div>
+                <FlowSegmented Filled="true" Items="_lowAttendanceLabels" AriaLabel="@Shared["SpaceSettings.LowAttendance.Label"].Value"
+                               ActiveIndex="LowAttendanceIndex" ActiveIndexChanged="OnLowAttendanceChangedAsync" />
+            </div>
+            @if (!string.IsNullOrWhiteSpace(_lowAttendanceMessage))
+            {
+                <p class="flow-inline-message @(_lowAttendanceError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_lowAttendanceMessage</p>
+            }
+            <p class="sbk-mb-note">@Shared["SpaceSettings.LowAttendance.Note"]</p>
         </section>
     }
 }
@@ -229,6 +240,15 @@
     private string? _minBookingsMessage;
     private string[] _minBookingsHoursLabels = [];
 
+    // #7677 — the hours the space reminds «few are booked» before a class; the stored one is read with the defaults.
+    private int _lowAttendanceHours = FlowOS.Modules.Platform.Domain.Tenants.Tenant.DefaultLowAttendanceWarningHours;
+    private bool _lowAttendanceError;
+    private string? _lowAttendanceMessage;
+    private readonly string[] _lowAttendanceLabels =
+        [.. FlowOS.Modules.Platform.Domain.Tenants.Tenant.LowAttendanceWarningAllowedHours.Select(hours => hours.ToString(CultureInfo.InvariantCulture))];
+
+    private int LowAttendanceIndex => FlowOS.Modules.Platform.Domain.Tenants.Tenant.LowAttendanceWarningAllowedHours.ToList().IndexOf(_lowAttendanceHours);
+
     private int MinBookingsHoursIndex => MinBookingsRule.AllowedHours.ToList().IndexOf(_minBookingsHours);
 
     private TenantId? _loadedFor;
@@ -261,6 +281,7 @@
         var defaults = await DefaultsClient.GetForStudioAsync(tenant, CancellationToken.None);
         _defaultFormat = defaults.Format == ClassFormat.Online ? FormatOnline : FormatInPerson;
         _defaultLink = defaults.MeetingLink ?? string.Empty;
+        _lowAttendanceHours = defaults.LowAttendanceWarningHours;
         _minBookingsHoursLabels = [.. MinBookingsRule.AllowedHours.Select(hours => hours.ToString(CultureInfo.InvariantCulture))];
         if (defaults.MinBookings is { } rule)
         {
@@ -270,6 +291,26 @@
         }
 
         _loading = false;
+    }
+
+    private async Task OnLowAttendanceChangedAsync(int index)
+    {
+        var allowed = FlowOS.Modules.Platform.Domain.Tenants.Tenant.LowAttendanceWarningAllowedHours;
+        if (Tenant is not { } tenant || index < 0 || index >= allowed.Count || allowed[index] == _lowAttendanceHours)
+            return;
+
+        var was = _lowAttendanceHours;
+        _lowAttendanceHours = allowed[index];
+        _lowAttendanceMessage = null;
+        var rejection = await DomainAction.TryAsync(
+            () => DefaultsClient.SetLowAttendanceHoursForStudioAsync(tenant, allowed[index], CancellationToken.None));
+
+        _lowAttendanceError = rejection is not null;
+        if (rejection is not null)
+            _lowAttendanceHours = was;
+        _lowAttendanceMessage = rejection is null
+            ? Localizer["StudioSettings.Saved"].Value
+            : rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value;
     }
 
     private async Task ToggleMinBookingsAsync()
