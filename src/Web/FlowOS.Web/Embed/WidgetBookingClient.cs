@@ -317,7 +317,8 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
                 AttendanceMode: FlowOS.Web.Booking.AttendanceModeDefaults.For(FlowOS.Web.Booking.AttendanceModeDefaults.Parse(slot.Format)),
                 // DEC-281 / DEC-298 — consent by the act of booking, at the widget: the platform terms and policy in force now.
                 Consent: await services.GetRequiredService<FlowOS.Web.Booking.IPlatformConsentResolver>()
-                    .ResolveAsync(FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.Widget, _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
+                    .ResolveAsync(FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.Widget, _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false))
+            { Author = BookingAuthor.Person }, cancellationToken).ConfigureAwait(false);
 
             return membershipId is not null
                 ? new WidgetBookingResult(true, null, WidgetSettlement.Membership, null)

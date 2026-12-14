@@ -121,6 +121,8 @@ public sealed class BookingDbContext : DbContext
             // #7328 — how the booking came to exist, by ordinal (BookingSource is append-only). Non-nullable, default 0 =
             // SelfService: every existing row was made by the person or booked ahead by a host, which is what 0 states.
             b.Property(x => x.Source).HasColumnName("source").HasDefaultValue(BookingSource.SelfService);
+            // #12829 — by ordinal; 0 = unknown, so every earlier row reads as unknown.
+            b.Property(x => x.Author).HasColumnName("author").HasDefaultValue(BookingAuthor.Unknown);
             // #7370 / DEC-233 — how the person attends, by ordinal (AttendanceMode is append-only). Non-nullable, default 0 =
             // InPerson, as the issue fixes it for the rows that predate the column.
             b.Property(x => x.AttendanceMode).HasColumnName("attendance_mode").HasDefaultValue(AttendanceMode.InPerson);

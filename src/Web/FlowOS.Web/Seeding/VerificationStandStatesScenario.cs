@@ -624,7 +624,8 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
             .HandleAsync(
                 new CreateBookingCommand(
                     context.TenantId, client, new BookingSlotId(slot.Id), slot.Capacity, TenantSuspended: false,
-                    BookerIsSlotInstructor: false, SlotStartUtc: slot.StartUtc, SlotStatusIsBookingOpen: true),
+                    BookerIsSlotInstructor: false, SlotStartUtc: slot.StartUtc, SlotStatusIsBookingOpen: true)
+                { Author = BookingAuthor.Person },
                 cancellationToken)
             .ConfigureAwait(false);
         return booking.Id;

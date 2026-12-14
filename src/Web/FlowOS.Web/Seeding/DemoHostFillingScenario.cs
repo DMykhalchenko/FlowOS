@@ -182,7 +182,8 @@ internal sealed class DemoHostFillingScenario : ISeedScenario
                         // this slot is BookingOpen by construction.
                         SlotStatusIsBookingOpen: true,
                         // #3096 — stated, not omitted: the seed holds no memberships, so it books pay-per-class.
-                        MembershipId: null),
+                        MembershipId: null)
+                    { Author = BookingAuthor.Person },
                     cancellationToken).ConfigureAwait(false);
             }
         }

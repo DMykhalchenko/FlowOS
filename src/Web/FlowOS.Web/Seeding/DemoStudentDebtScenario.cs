@@ -90,7 +90,8 @@ internal sealed class DemoStudentDebtScenario : ISeedScenario
             new CreateBookingCommand(
                 tenantId, new ClientId(clientId.Value), new SlotId(slot.Id), 8,
                 TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: slotStart,
-                SlotStatusIsBookingOpen: true, MembershipId: null),
+                SlotStatusIsBookingOpen: true, MembershipId: null)
+            { Author = BookingAuthor.Person },
             cancellationToken).ConfigureAwait(false);
     }
 

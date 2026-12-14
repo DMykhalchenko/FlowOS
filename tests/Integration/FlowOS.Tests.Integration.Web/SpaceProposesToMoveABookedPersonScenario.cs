@@ -39,7 +39,7 @@ public sealed class SpaceProposesToMoveABookedPersonScenario
     {
         var repo = Repo(db);
         await new CreateVenuelessBookingHandler(repo, clock).HandleAsync(
-            new CreateVenuelessBookingCommand(person, originalSlot, SlotCapacity: 5, BookerIsSlotInstructor: false, OriginalStart, SlotStatusIsBookingOpen: true), CancellationToken.None);
+            new CreateVenuelessBookingCommand(person, originalSlot, SlotCapacity: 5, BookerIsSlotInstructor: false, OriginalStart, SlotStatusIsBookingOpen: true) { Author = BookingAuthor.Person }, CancellationToken.None);
         var original = (await repo.GetBySlotIdsAsync([originalSlot], CancellationToken.None)).Single().Id;
         var proposal = await new ProposeBookingTransferHandler(repo, clock).HandleAsync(
             new ProposeBookingTransferCommand(host, person, original, OriginalStart, TenantOfPlace: null, newSlot, newCapacity, AnswerIsNewSlotInstructor: false, NewSlotStatusIsBookingOpen: true, NewStart),

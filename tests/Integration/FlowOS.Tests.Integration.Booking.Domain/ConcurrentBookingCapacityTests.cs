@@ -52,7 +52,8 @@ public sealed class ConcurrentBookingCapacityTests(SharedPostgresContainer postg
                 new CreateBookingCommand(
                     tenantId, ClientId.New(), slotId, Capacity,
                     TenantSuspended: false, BookerIsSlotInstructor: false,
-                    SlotStartUtc: slotStartUtc, SlotStatusIsBookingOpen: true),
+                    SlotStartUtc: slotStartUtc, SlotStatusIsBookingOpen: true)
+                { Author = BookingAuthor.Person },
                 CancellationToken.None);
         });
 
@@ -70,7 +71,8 @@ public sealed class ConcurrentBookingCapacityTests(SharedPostgresContainer postg
             await new CreateVenuelessBookingHandler(new BookingRepository(ctx)).HandleAsync(
                 new CreateVenuelessBookingCommand(
                     PlatformActorId.From(Guid.NewGuid()), slotId, Capacity,
-                    BookerIsSlotInstructor: false, SlotStartUtc: slotStartUtc, SlotStatusIsBookingOpen: true),
+                    BookerIsSlotInstructor: false, SlotStartUtc: slotStartUtc, SlotStatusIsBookingOpen: true)
+                { Author = BookingAuthor.Person },
                 CancellationToken.None);
         });
 

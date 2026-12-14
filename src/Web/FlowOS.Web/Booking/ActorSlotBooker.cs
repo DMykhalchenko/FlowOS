@@ -57,22 +57,22 @@ public sealed class ActorSlotBooker
 
     // A door with no choice books a hybrid class in the hall (AttendanceModeDefaults).
     public Task<VenuelessBookingDto> BookAsync(
-        ScheduleSlot slot, PlatformActorId actorId, bool bookerIsSlotInstructor, CancellationToken cancellationToken)
-        => BookAsync(slot, actorId, bookerIsSlotInstructor, AttendanceModeDefaults.For(slot.Format), cancellationToken);
+        ScheduleSlot slot, PlatformActorId actorId, BookingAuthor author, bool bookerIsSlotInstructor, CancellationToken cancellationToken)
+        => BookAsync(slot, actorId, author, bookerIsSlotInstructor, AttendanceModeDefaults.For(slot.Format), cancellationToken);
 
     // #7558 — a guest door that shows the consent line: the booking records the editions in force (DEC-281).
     public Task<VenuelessBookingDto> BookWithConsentAsync(
-        ScheduleSlot slot, PlatformActorId actorId, bool bookerIsSlotInstructor, ConsentRecord? consent, CancellationToken cancellationToken)
-        => BookAsync(slot, actorId, bookerIsSlotInstructor, AttendanceModeDefaults.For(slot.Format), attribution: null, cancellationToken, consent);
+        ScheduleSlot slot, PlatformActorId actorId, BookingAuthor author, bool bookerIsSlotInstructor, ConsentRecord? consent, CancellationToken cancellationToken)
+        => BookAsync(slot, actorId, author, bookerIsSlotInstructor, AttendanceModeDefaults.For(slot.Format), attribution: null, cancellationToken, consent);
 
     // #7377 — the student's own choice, from the booking sheet of a hybrid class.
     public Task<VenuelessBookingDto> BookAsync(
-        ScheduleSlot slot, PlatformActorId actorId, bool bookerIsSlotInstructor, AttendanceMode? attendanceMode, CancellationToken cancellationToken)
-        => BookAsync(slot, actorId, bookerIsSlotInstructor, attendanceMode, attribution: null, cancellationToken);
+        ScheduleSlot slot, PlatformActorId actorId, BookingAuthor author, bool bookerIsSlotInstructor, AttendanceMode? attendanceMode, CancellationToken cancellationToken)
+        => BookAsync(slot, actorId, author, bookerIsSlotInstructor, attendanceMode, attribution: null, cancellationToken);
 
     // #11751 — a door that read the visitor's first touch keeps it on the booking, as the studio route does.
     public async Task<VenuelessBookingDto> BookAsync(
-        ScheduleSlot slot, PlatformActorId actorId, bool bookerIsSlotInstructor, AttendanceMode? attendanceMode, AttributionInfo? attribution,
+        ScheduleSlot slot, PlatformActorId actorId, BookingAuthor author, bool bookerIsSlotInstructor, AttendanceMode? attendanceMode, AttributionInfo? attribution,
         CancellationToken cancellationToken, ConsentRecord? consent = null, AttributionInfo? lastTouch = null)
     {
         var slotId = new SlotId(slot.Id.Value);
@@ -87,11 +87,12 @@ public sealed class ActorSlotBooker
                 new CreateBookingForActorOnTenantSlotCommand(
                     actorId, hall, slotId, capacity, SlotOwnerIsPractitioner: true, bookerIsSlotInstructor,
                     slot.ScheduledRange.StartUtc, isOpen, attribution, SlotFormat: slot.Format, AttendanceMode: attendanceMode, Consent: consent,
-                    TeacherMembershipId: teacherMembershipId, LastTouch: lastTouch),
+                    TeacherMembershipId: teacherMembershipId, LastTouch: lastTouch)
+                { Author = author },
                 cancellationToken).ConfigureAwait(false);
 
         return await _venueless.HandleAsync(
-            new CreateVenuelessBookingCommand(actorId, slotId, capacity, bookerIsSlotInstructor, slot.ScheduledRange.StartUtc, isOpen, attribution, SlotFormat: slot.Format, AttendanceMode: attendanceMode, Consent: consent, TeacherMembershipId: teacherMembershipId, LastTouch: lastTouch),
+            new CreateVenuelessBookingCommand(actorId, slotId, capacity, bookerIsSlotInstructor, slot.ScheduledRange.StartUtc, isOpen, attribution, SlotFormat: slot.Format, AttendanceMode: attendanceMode, Consent: consent, TeacherMembershipId: teacherMembershipId, LastTouch: lastTouch) { Author = author },
             cancellationToken).ConfigureAwait(false);
     }
 }

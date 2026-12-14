@@ -161,7 +161,8 @@ public sealed class CrossRoleConvergenceScenario
                 tenant, new ClientId(crmClientId.Value), new SlotId(Guid.NewGuid()),
                 SlotCapacity: 12, TenantSuspended: false, BookerIsSlotInstructor: false,
                 SlotStatusIsBookingOpen: true,
-                SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None);
+                SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1))
+            { Author = BookingAuthor.Person }, CancellationToken.None);
 
         return (crmClientId.Value, booking.Id);
     }

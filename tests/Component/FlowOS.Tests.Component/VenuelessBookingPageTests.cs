@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -411,7 +412,7 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         public PlatformActorId? LastActorId { get; private set; }
         public Guid? LastSlotId { get; private set; }
 
-        public Task<FlowOS.Modules.Booking.Application.Queries.VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo? attribution, CancellationToken cancellationToken, FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord? consent = null, FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo? lastTouch = null)
+        public Task<FlowOS.Modules.Booking.Application.Queries.VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, BookingAuthor author, FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo? attribution, CancellationToken cancellationToken, FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord? consent = null, FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo? lastTouch = null)
         {
             BookCalled = true;
             LastActorId = actorId;

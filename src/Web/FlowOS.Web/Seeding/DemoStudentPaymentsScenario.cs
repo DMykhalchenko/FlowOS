@@ -146,7 +146,8 @@ internal sealed class DemoStudentPaymentsScenario : ISeedScenario
             new CreateBookingCommand(
                 tenantId, new FlowOS.Modules.Booking.Domain.ValueObjects.ClientId(clientId.Value), new SlotId(slot.Id), 8,
                 TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: slotStart,
-                SlotStatusIsBookingOpen: true, MembershipId: null),
+                SlotStatusIsBookingOpen: true, MembershipId: null)
+            { Author = BookingAuthor.Person },
             cancellationToken).ConfigureAwait(false);
         await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
 

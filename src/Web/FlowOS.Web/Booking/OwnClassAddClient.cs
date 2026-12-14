@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -107,7 +108,7 @@ public sealed class OwnClassAddClient : IOwnClassAddClient
 
             try
             {
-                await booker.BookAsync(check.Slot!, new PlatformActorId(id), bookerIsSlotInstructor: false, cancellationToken).ConfigureAwait(false);
+                await booker.BookAsync(check.Slot!, new PlatformActorId(id), BookingAuthor.Host, bookerIsSlotInstructor: false, cancellationToken).ConfigureAwait(false);
                 lines.Add(new LeaderAddLine(id, row.DisplayName, true));
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Booking.DuplicateActiveBooking)

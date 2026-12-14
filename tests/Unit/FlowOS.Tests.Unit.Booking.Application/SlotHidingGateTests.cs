@@ -41,7 +41,7 @@ public sealed class SlotHidingGateTests
         var repo = new FakeBookingRepository();
         var handler = new CreateBookingHandler(repo, hidingGate: new FixedGate(hiddenSlot));
 
-        CreateBookingCommand For(SlotId slot) => new(Tenant, new ClientId(Guid.NewGuid()), slot, 10, false, false, Start, true);
+        CreateBookingCommand For(SlotId slot) => new(Tenant, new ClientId(Guid.NewGuid()), slot, 10, false, false, Start, true) { Author = BookingAuthor.Person };
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(For(hiddenSlot), CancellationToken.None));
         Assert.Equal("booking.slot_not_found", ex.Message);
@@ -57,7 +57,7 @@ public sealed class SlotHidingGateTests
         var repo = new FakeBookingRepository();
 
         var booked = await new CreateBookingHandler(repo).HandleAsync(
-            new CreateBookingCommand(Tenant, new ClientId(Guid.NewGuid()), SlotId.New(), 10, false, false, Start, true), CancellationToken.None);
+            new CreateBookingCommand(Tenant, new ClientId(Guid.NewGuid()), SlotId.New(), 10, false, false, Start, true) { Author = BookingAuthor.Person }, CancellationToken.None);
 
         Assert.Equal("Confirmed", booked.Status);
     }
@@ -70,7 +70,7 @@ public sealed class SlotHidingGateTests
         var repo = new FakeBookingRepository();
         var handler = new CreateBookingForActorOnTenantSlotHandler(repo, hidingGate: new FixedGate(hiddenSlot));
 
-        CreateBookingForActorOnTenantSlotCommand For(SlotId slot) => new(PlatformActorId.New(), Tenant, slot, 5, true, false, Start, true);
+        CreateBookingForActorOnTenantSlotCommand For(SlotId slot) => new(PlatformActorId.New(), Tenant, slot, 5, true, false, Start, true) { Author = BookingAuthor.Person };
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(For(hiddenSlot), CancellationToken.None));
         Assert.Equal("booking.slot_not_found", ex.Message);
@@ -86,7 +86,7 @@ public sealed class SlotHidingGateTests
         var openSlot = SlotId.New();
         var handler = new CreateVenuelessBookingHandler(new FakeBookingRepository(), hidingGate: new FixedGate(hiddenSlot));
 
-        CreateVenuelessBookingCommand For(SlotId slot) => new(PlatformActorId.New(), slot, 5, false, Start, true);
+        CreateVenuelessBookingCommand For(SlotId slot) => new(PlatformActorId.New(), slot, 5, false, Start, true) { Author = BookingAuthor.Person };
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(For(hiddenSlot), CancellationToken.None));
         Assert.Equal("booking.slot_not_found", ex.Message);

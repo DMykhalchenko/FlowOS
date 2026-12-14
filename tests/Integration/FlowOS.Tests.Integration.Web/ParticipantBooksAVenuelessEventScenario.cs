@@ -152,7 +152,8 @@ public sealed class ParticipantBooksAVenuelessEventScenario
                 participantActor, new SlotId(slotId), SlotCapacity: capacity,
                 BookerIsSlotInstructor: false,
                 SlotStartUtc: _world.Clock.Tomorrow(10),
-                SlotStatusIsBookingOpen: true),
+                SlotStatusIsBookingOpen: true)
+            { Author = BookingAuthor.Person },
             CancellationToken.None);
     }
 }

@@ -100,7 +100,7 @@ public sealed class ActorSlotBookerTests
             .Sell(student, DateOnly.FromDateTime(Start.UtcDateTime), Start.AddDays(-9));
         var (booker, booked) = Booker(flagOn: true, AbonementLookup(abonement));
 
-        await booker.BookAsync(slot, student, bookerIsSlotInstructor: false, default);
+        await booker.BookAsync(slot, student, BookingAuthor.Person, bookerIsSlotInstructor: false, default);
 
         var own = Assert.Single(booked.Stored, b => b.SubjectId == student.Value);
         Assert.Equal(abonement.Id.Value, own.TeacherMembershipId);
@@ -151,7 +151,7 @@ public sealed class ActorSlotBookerTests
         var (booker, booked) = Booker(flagOn: true);
         var consent = new ConsentRecord(2, 1, Start.AddDays(-2), ConsentChannel.PublicPage);
 
-        await booker.BookWithConsentAsync(inAHall ? PractitionersClassInAHall() : VenuelessClass(), PlatformActorId.New(), bookerIsSlotInstructor: false, consent, CancellationToken.None);
+        await booker.BookWithConsentAsync(inAHall ? PractitionersClassInAHall() : VenuelessClass(), PlatformActorId.New(), BookingAuthor.Person, bookerIsSlotInstructor: false, consent, CancellationToken.None);
 
         Assert.Equal(consent, Assert.Single(booked.Stored).Consent);
     }
@@ -161,7 +161,7 @@ public sealed class ActorSlotBookerTests
     {
         var (booker, booked) = Booker(flagOn: true);
 
-        await booker.BookAsync(VenuelessClass(), PlatformActorId.New(), bookerIsSlotInstructor: false, CancellationToken.None);
+        await booker.BookAsync(VenuelessClass(), PlatformActorId.New(), BookingAuthor.Person, bookerIsSlotInstructor: false, CancellationToken.None);
 
         Assert.Null(Assert.Single(booked.Stored).Consent);
     }
@@ -172,7 +172,7 @@ public sealed class ActorSlotBookerTests
         var (booker, booked) = Booker(flagOn: true);
         var actor = PlatformActorId.New();
 
-        await booker.BookAsync(PractitionersClassInAHall(), actor, bookerIsSlotInstructor: false, CancellationToken.None);
+        await booker.BookAsync(PractitionersClassInAHall(), actor, BookingAuthor.Person, bookerIsSlotInstructor: false, CancellationToken.None);
 
         var stored = Assert.Single(booked.Stored);
         Assert.Equal(BookingSubjectKind.PlatformActor, stored.SubjectKind);
@@ -185,7 +185,7 @@ public sealed class ActorSlotBookerTests
     {
         var (booker, booked) = Booker(flagOn: true);
 
-        await booker.BookAsync(VenuelessClass(), PlatformActorId.New(), bookerIsSlotInstructor: false, CancellationToken.None);
+        await booker.BookAsync(VenuelessClass(), PlatformActorId.New(), BookingAuthor.Person, bookerIsSlotInstructor: false, CancellationToken.None);
 
         Assert.Null(Assert.Single(booked.Stored).TenantIdOrNull);
     }

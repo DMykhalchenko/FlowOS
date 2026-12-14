@@ -141,7 +141,7 @@ internal static class PublicBookingEndpoints
             {
                 try
                 {
-                    var actorBooking = await actorBooker.BookAsync(slot, new PlatformActorId(actorGuid), bookerIsSlotInstructor, ct).ConfigureAwait(false);
+                    var actorBooking = await actorBooker.BookAsync(slot, new PlatformActorId(actorGuid), BookingAuthor.Person, bookerIsSlotInstructor, ct).ConfigureAwait(false);
                     return Results.Ok(new BookingConfirmedResponse(
                         actorBooking.Id, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc, null));
                 }
@@ -199,7 +199,8 @@ internal static class PublicBookingEndpoints
                         // guard is the one lock a caller cannot forget to check.
                         TenantBookingClosed: !tenant.IsBookingOpen(DateTimeOffset.UtcNow),
                         SlotFormat: slot.Format,
-                        AttendanceMode: AttendanceModeDefaults.For(slot.Format)),
+                        AttendanceMode: AttendanceModeDefaults.For(slot.Format))
+                    { Author = BookingAuthor.Person },
                     ct).ConfigureAwait(false);
 
                 // #6336 — this door CHARGES now: the caller is handed the checkout the studio's policy routes
