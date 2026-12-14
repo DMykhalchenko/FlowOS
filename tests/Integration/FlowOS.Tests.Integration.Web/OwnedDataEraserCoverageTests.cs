@@ -69,7 +69,7 @@ public sealed class OwnedDataEraserCoverageTests
             left.AddRange(model.GetEntityTypes()
                 .Where(e => e.BaseType is null && !e.IsOwned() && e.GetTableName() is not null)
                 .Where(e => typeof(IPlatformOwned).IsAssignableFrom(e.ClrType))
-                .Where(e => !planned.Contains(e))
+                .Where(e => !planned.Contains(e) && !OwnedDataEraser.IsRetained(e))
                 .Select(e => $"{context.Name}: {e.ClrType.Name}"));
         }
 
@@ -166,5 +166,33 @@ public sealed class OwnedDataEraserRealSchemaTests : IAsyncLifetime
             foreach (var db in contexts)
                 await db.DisposeAsync();
         }
+    }
+
+    // #12864 — the first erase of a person who owned a trust ledger threw «trust_ledger_entries is append-only» and rolled the whole account back, on every run, so nothing was ever purged. The plan on an empty
+    // schema above cannot see a trigger that only fires on a row: this one has a ledger with an entry.
+    [Fact]
+    public async Task ErasingAPersonWhoOwnsATrustLedger_LeavesTheLedgerAndDoesNotThrow()
+    {
+        var connection = _postgres.GetConnectionString(_databaseName);
+        await using var db = new FlowOS.Modules.Practitioner.Infrastructure.Persistence.PractitionerDbContext(
+            new DbContextOptionsBuilder<FlowOS.Modules.Practitioner.Infrastructure.Persistence.PractitionerDbContext>().UseNpgsql(connection).Options);
+        await db.Database.MigrateAsync();
+
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var signaller = FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustSubjectRef.From(new PlatformActorId(Guid.NewGuid()));
+        var ledger = FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustLedger.Open(actor);
+        ledger.AppendActEntry(
+            FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustActType.KnowledgeStrengthened,
+            new FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustDelta(1m),
+            FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustMultiplier.Neutral(),
+            signaller,
+            [signaller, FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustSubjectRef.From(new PlatformActorId(Guid.NewGuid()))],
+            new FlowOS.Modules.Practitioner.Domain.TrustLedger.WeightConfigVersion("neutral-v1"));
+        db.Add(ledger);
+        await db.SaveChangesAsync();
+
+        await OwnedDataEraser.EraseAsync(db, OwnerKind.Person, actor.Value, CancellationToken.None);
+
+        Assert.Equal(1, await db.Set<FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustLedger>().AsNoTracking().CountAsync(l => l.ActorId == actor));
     }
 }
