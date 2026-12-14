@@ -19,7 +19,7 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.8")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -644,6 +644,11 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "HallId", "Status")
                         .HasDatabaseName("ix_hall_rental_requests_tenant_hall_status");
+
+                    b.HasIndex("TenantId", "HallId", "RequesterActorId", "WindowStartUtc", "WindowEndUtc")
+                        .IsUnique()
+                        .HasDatabaseName("ux_hall_rental_requests_live_window")
+                        .HasFilter("status IN (0, 1)");
 
                     b.ToTable("hall_rental_requests", "leasing");
                 });
