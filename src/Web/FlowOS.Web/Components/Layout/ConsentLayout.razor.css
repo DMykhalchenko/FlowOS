@@ -1,0 +1,80 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards Consent (390) and DeskConsent (1440). `html, body` do not scroll (app.css), so the shell does. */
+.cns-shell {
+    height: 100dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-grad);
+    color: var(--sumi);
+}
+
+.cns-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    height: 56px;
+    padding: 0 13px 0 16px;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.cns-brand {
+    display: flex;
+    color: var(--sumi);
+}
+
+.cns-me {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 1.5px solid var(--sumi-3);
+    border-radius: 50%;
+    background: var(--paper-3);
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.cns-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    margin-top: 40px;
+    padding: 21px 0 calc(12px + env(safe-area-inset-bottom));
+    border-radius: 26px 26px 0 0;
+    background: var(--paper-2);
+    box-shadow: var(--shadow-lg);
+}
+
+@media (min-width: 768px) {
+    .cns-shell {
+        align-items: center;
+        justify-content: safe center;
+        gap: 22px;
+        padding: 24px 0;
+    }
+
+    .cns-top {
+        height: auto;
+        padding: 0;
+        border-bottom: 0;
+        justify-content: center;
+    }
+
+    .cns-me {
+        display: none;
+    }
+
+    .cns-card {
+        flex: 0 0 auto;
+        width: 520px;
+        margin: 0;
+        padding: 30px 14px 24px;
+        border: 1px solid var(--line-soft);
+        border-radius: 28px;
+    }
+}

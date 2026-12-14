@@ -1,0 +1,192 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/apps/consent"
+@layout ConsentLayout
+@attribute [Authorize]
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.Modules.DeveloperPlatform.Domain.Apps
+@using FlowOS.Web.DeveloperPlatform
+@using FlowOS.Web.Components
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ConsentClient Consents
+@inject IReleaseFlagGate ReleaseGate
+@inject NavigationManager Navigation
+
+<PageTitle>@Localizer["Consent.PageTitle"] — FlowOS</PageTitle>
+
+@* Boards Consent / ConsentSpaces / ConsentAgain / ConsentNoSpace / ConsentInvalid / DeskConsent (#12887, ADR-0028). The keys post a form:
+   the answer leaves for the app's own address, and the antiforgery token ties it to the session that saw this page. *@
+@if (_loaded && _view is null)
+{
+    <div class="cns-head">
+        <p class="cns-kicker">@Localizer["Consent.PageTitle"]</p>
+        <h1 class="cns-title">@Localizer["Consent.Invalid.Title"]</h1>
+        <p class="cns-lead" role="alert">@Localizer["Consent.Invalid.Lead"]</p>
+    </div>
+    <p class="cns-note">@Localizer["Consent.Invalid.Note"]</p>
+}
+else if (_view is not null)
+{
+    var only = _view.Spaces.Count == 1 ? _view.Spaces[0] : null;
+    var again = only is { Added.Count: > 0 };
+
+    <form class="cns-form" method="post" action="@ConsentEndpoints.DecidePath">
+        <AntiforgeryToken />
+        @foreach (var (name, value) in Hidden)
+        {
+            <input type="hidden" name="@name" value="@value" />
+        }
+
+        @if (_view.Spaces.Count == 0)
+        {
+            <div class="cns-head">
+                <p class="cns-kicker">@Localizer["Consent.PageTitle"]</p>
+                <h1 class="cns-title">@Localizer["Consent.NoSpace.Title"]</h1>
+                <p class="cns-lead">@Localizer["Consent.NoSpace.Lead", _view.AppName]</p>
+            </div>
+            <p class="cns-note">@Localizer["Consent.NoSpace.Note"]</p>
+            <div class="cns-keys" role="toolbar" aria-label="@Localizer["Consent.Actions"]">
+                <button type="submit" class="cns-key" name="decision" value="deny">
+                    <span class="cns-key-face" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M4 12h16" /></svg>
+                    </span>
+                    <span class="cns-key-label">@Localizer["Consent.BackToApp"]</span>
+                </button>
+            </div>
+        }
+        else
+        {
+            <div class="cns-head">
+                <p class="cns-kicker">@(only?.Name ?? Localizer["Consent.Spaces.Kicker"].Value)</p>
+                <h1 class="cns-title">@Localizer[again ? "Consent.Again.Title" : "Consent.Title", _view.AppName]</h1>
+                <p class="cns-lead">@(again ? Localizer["Consent.Again.Lead"] : Localizer["Consent.Maker", _view.DeveloperName])</p>
+            </div>
+
+            @if (only is null)
+            {
+                <div class="cns-spaces" role="radiogroup" aria-label="@Localizer["Consent.Spaces.Legend"]">
+                    @for (var i = 0; i < _view.Spaces.Count; i++)
+                    {
+                        <label class="cns-space">
+                            <input type="radio" name="space" value="@_view.Spaces[i].TenantId" checked="@(i == 0)" />
+                            <span>@_view.Spaces[i].Name</span>
+                        </label>
+                    }
+                </div>
+                <p class="cns-group">@Localizer["Consent.Reads"]</p>
+                @Rows(Offered, [])
+                <p class="cns-note">@Localizer["Consent.Spaces.Note", _view.ReturnHost]</p>
+            }
+            else
+            {
+                <input type="hidden" name="space" value="@only.TenantId" />
+                var here = Offered.Where(s => !IsStudentData(s)).ToList();
+                var students = Offered.Where(IsStudentData).ToList();
+                @if (here.Count > 0)
+                {
+                    <p class="cns-group">@Localizer["Consent.Group.Space"]</p>
+                    @Rows(here, only.Added)
+                }
+                @if (students.Count > 0)
+                {
+                    <p class="cns-group">@Localizer["Consent.Group.Students"]</p>
+                    @Rows(students, only.Added)
+                }
+                @if (again)
+                {
+                    <p class="cns-note">@Localizer["Consent.Again.Keep"]</p>
+                    <p class="cns-note">@Localizer["Consent.Again.Return", _view.ReturnHost]</p>
+                }
+                else
+                {
+                    <p class="cns-note">@Localizer["Consent.Never"]</p>
+                    <p class="cns-note">@Localizer["Consent.Revocable", _view.ReturnHost]</p>
+                }
+            }
+
+            <div class="cns-keys" role="toolbar" aria-label="@Localizer["Consent.Actions"]">
+                <button type="submit" class="cns-key" name="decision" value="deny">
+                    <span class="cns-key-face" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    </span>
+                    <span class="cns-key-label">@Localizer["Consent.Deny"]</span>
+                </button>
+                <button type="submit" class="cns-key cns-key--take" name="decision" value="allow">
+                    <span class="cns-key-face" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+                    </span>
+                    <span class="cns-key-label">@Localizer["Consent.Allow"]</span>
+                </button>
+            </div>
+        }
+    </form>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "client_id")] public string? ClientId { get; set; }
+    [SupplyParameterFromQuery(Name = "redirect_uri")] public string? RedirectUri { get; set; }
+    [SupplyParameterFromQuery(Name = "response_type")] public string? ResponseType { get; set; }
+    [SupplyParameterFromQuery(Name = "scope")] public string? Scope { get; set; }
+    [SupplyParameterFromQuery(Name = "state")] public string? State { get; set; }
+    [SupplyParameterFromQuery(Name = "code_challenge")] public string? CodeChallenge { get; set; }
+    [SupplyParameterFromQuery(Name = "code_challenge_method")] public string? CodeChallengeMethod { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private ConsentView? _view;
+    private bool _loaded;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!ReleaseGate.IsEnabled(ReleaseFlags.DeveloperPlatformAppConsent))
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        var user = AuthState is null ? null : (await AuthState).User;
+        var raw = user?.FindFirst(FlowClaimTypes.PlatformActorId)?.Value ?? user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (Guid.TryParse(raw, out var actorId))
+            _view = await Consents.GetAsync(Link, actorId, CancellationToken.None);
+        _loaded = true;
+    }
+
+    private ConsentLink Link => new(ClientId, RedirectUri, ResponseType, Scope, State, CodeChallenge, CodeChallengeMethod);
+
+    private IEnumerable<(string Name, string? Value)> Hidden =>
+    [
+        ("client_id", ClientId), ("redirect_uri", RedirectUri), ("response_type", ResponseType), ("scope", Scope),
+        ("state", State), ("code_challenge", CodeChallenge), ("code_challenge_method", CodeChallengeMethod),
+    ];
+
+    // Full profiles include the names and the contact, so the basic row is not listed beside them.
+    private List<AppScope> Offered => BoardOrder
+        .Where(s => _view!.Scopes.Contains(s) && (s != AppScope.ClientReadBasic || !_view.Scopes.Contains(AppScope.ClientReadFull)))
+        .ToList();
+
+    // The order of the rows on the board (ConsentAgain). A scope with no words is refused before the page draws.
+    private static readonly AppScope[] BoardOrder =
+    [
+        AppScope.SchedulingRead, AppScope.BookingRead, AppScope.AttendanceRead, AppScope.MembershipRead,
+        AppScope.ClientReadBasic, AppScope.ClientReadFull,
+    ];
+
+    private static bool IsStudentData(AppScope scope) => scope is AppScope.ClientReadBasic or AppScope.ClientReadFull;
+
+    private RenderFragment Rows(IReadOnlyList<AppScope> scopes, IReadOnlyList<AppScope> added) => __builder =>
+    {
+        <ul class="cns-rows">
+            @foreach (var scope in scopes)
+            {
+                <li class="cns-row">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                    <span>@Localizer[$"Consent.Scope.{scope}"]</span>
+                    @if (added.Contains(scope))
+                    {
+                        <strong class="cns-new">@Localizer["Consent.New"]</strong>
+                    }
+                </li>
+            }
+        </ul>
+    };
+}

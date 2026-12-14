@@ -3,6 +3,7 @@ using FlowOS.Modules.DeveloperPlatform.Application.Access;
 using FlowOS.Modules.DeveloperPlatform.Domain.Access;
 using FlowOS.Modules.DeveloperPlatform.Domain.Installations;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FlowOS.Modules.DeveloperPlatform.Infrastructure.Persistence;
 
@@ -15,6 +16,8 @@ internal sealed class EfApiAccessStore(DeveloperPlatformDbContext db) : IApiAcce
         db.ApiTokens.FirstOrDefaultAsync(t => t.Hash == hash, cancellationToken);
 
     public void Add(ApiToken token) => db.ApiTokens.Add(token);
+
+    public void Add(AuthorizationCode code) => db.AuthorizationCodes.Add(code);
 
     public async Task RemoveFamilyAsync(Guid familyId, CancellationToken cancellationToken) =>
         db.ApiTokens.RemoveRange(await db.ApiTokens.Where(t => t.FamilyId == familyId)
@@ -36,6 +39,11 @@ internal sealed class EfApiAccessStore(DeveloperPlatformDbContext db) : IApiAcce
             // Reloaded so that a caller who must win (the family removal) can look again and retry.
             foreach (var entry in conflict.Entries)
                 await entry.ReloadAsync(cancellationToken).ConfigureAwait(false);
+            return false;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // Two consents for one studio and app at once: the second one installs nothing.
             return false;
         }
     }
