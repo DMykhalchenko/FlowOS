@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\FlowOS.Modules.DeveloperPlatform.Domain\FlowOS.Modules.DeveloperPlatform.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\FlowOS.BuildingBlocks.Application\FlowOS.BuildingBlocks.Application.csproj" />
+  </ItemGroup>
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+</Project>

@@ -69,9 +69,11 @@ using FlowOS.Web.Localization;
 using FlowOS.Modules.Practitioner.Infrastructure;
 using FlowOS.Modules.Relationships.Infrastructure;
 using FlowOS.Modules.Compliance.Infrastructure;
+using FlowOS.Modules.DeveloperPlatform.Infrastructure;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using FlowOS.Modules.Compliance.Infrastructure.Persistence;
+using FlowOS.Modules.DeveloperPlatform.Infrastructure.Persistence;
 using FlowOS.Modules.ContentHub.Infrastructure;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 using FlowOS.Modules.LearningPaths.Infrastructure;
@@ -171,6 +173,7 @@ builder.Services.AddRelationshipsInfrastructure(builder.Configuration);
 // #3128/#6142 — the contact-disclosure audit control (docs/architecture/privacy-and-compliance.md →
 // Deferred Controls), shipped once a second contact surface (PaymentDetail) required it.
 builder.Services.AddComplianceInfrastructure(builder.Configuration);
+builder.Services.AddDeveloperPlatformInfrastructure(builder.Configuration);
 builder.Services.AddTelegramModule(builder.Configuration);
 builder.Services.AddMessengerModule(builder.Configuration);
 builder.Services.AddLeasingModule(builder.Configuration);
@@ -1868,6 +1871,7 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<LearningPathsDbContext>("learning-paths-db", tags: ["ready", "deep"])
     .AddDbContextCheck<RelationshipsDbContext>("relationships-db", tags: ["ready", "deep"])
     .AddDbContextCheck<LeasingDbContext>("leasing-db", tags: ["ready", "deep"])
+    .AddDbContextCheck<DeveloperPlatformDbContext>("developer-platform-db", tags: ["ready", "deep"])
     .AddCheck<FlowOS.Modules.Telegram.Infrastructure.TelegramWebhookHealthCheck>("telegram-webhook", tags: ["deep"])
     .AddCheck<FlowOS.Modules.Telegram.Infrastructure.PlatformTelegramWebhookHealthCheck>(
         FlowOS.Modules.Telegram.Infrastructure.PlatformTelegramWebhookHealthCheck.CheckName, tags: ["deep"])
@@ -1947,6 +1951,7 @@ if (applyMigrations)
     // #3128/#6142 — the contact-disclosure audit control's own context. Same hand-maintained list, same
     // guard.
     await sp.GetRequiredService<ComplianceDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<DeveloperPlatformDbContext>().Database.MigrateAsync();
 
     // #5405 — bring every stored PhoneNumber to AccountPhoneKey's canonical form. Runs after the
     // migrations because it is a data fix, and before seeding so a seeded row cannot be measured as

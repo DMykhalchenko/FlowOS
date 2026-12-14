@@ -48,6 +48,21 @@ public sealed class DomainErrorHttpStatusTableTests
         { DomainErrorCodes.StudioCollaboration.NotTheStudio, 403 },
         { DomainErrorCodes.StudioCollaboration.NotThePausingParty, 403 },
         { DomainErrorCodes.StudioCollaboration.CannotBeOwnStudio, 403 },
+        { DomainErrorCodes.DeveloperPlatform.AppNameInvalid, 400 },
+        { DomainErrorCodes.DeveloperPlatform.AppNotOwned, 403 },
+        { DomainErrorCodes.DeveloperPlatform.ScopesInvalid, 400 },
+        { DomainErrorCodes.DeveloperPlatform.VersionPending, 409 },
+        { DomainErrorCodes.DeveloperPlatform.VersionNotFound, 404 },
+        { DomainErrorCodes.DeveloperPlatform.VersionNotPending, 409 },
+        { DomainErrorCodes.DeveloperPlatform.VersionNotPublished, 409 },
+        { DomainErrorCodes.DeveloperPlatform.RejectionReasonInvalid, 400 },
+        { DomainErrorCodes.DeveloperPlatform.ReviewRequired, 403 },
+        { DomainErrorCodes.DeveloperPlatform.DisplayNameInvalid, 400 },
+        { DomainErrorCodes.DeveloperPlatform.AccountSuspended, 403 },
+        { DomainErrorCodes.DeveloperPlatform.SuspensionKindInvalid, 400 },
+        { DomainErrorCodes.DeveloperPlatform.SuspensionReasonInvalid, 400 },
+        { DomainErrorCodes.DeveloperPlatform.ReinstatementNeedsOperator, 403 },
+        { DomainErrorCodes.DeveloperPlatform.ReinstatementNeedsDeveloper, 403 },
     };
 
     [Theory]

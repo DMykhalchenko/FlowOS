@@ -100,6 +100,9 @@ visibility change → deprecation. The epic ratifies **both** submission paths c
   silent grant.** A published app's declared `AppScopeSet` is immutable per version; widening it is
   publishing a new version, not mutating the old one.
 - No payment-touching scope may ever be declared by any version (DEC-094 rule 6).
+- **Which path needs review (owner ruling 2026-12-14):** self-service publishes only a private app without
+  `Client.ReadFull`; a public app, or that scope, needs a reviewed version. Going public requires every published
+  version to be a reviewed one.
 
 **Indicative commands:** `SubmitAppForReview`, `PublishAppVersionSelfService`, `ApproveAppSubmission`,
 `RejectAppSubmission`, `SetAppVisibility`, `DeprecateAppVersion`.

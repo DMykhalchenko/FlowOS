@@ -111,6 +111,8 @@
     <ProjectReference Include="..\..\Modules\Leasing\FlowOS.Modules.Leasing.Infrastructure\FlowOS.Modules.Leasing.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Compliance\FlowOS.Modules.Compliance.Application\FlowOS.Modules.Compliance.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Compliance\FlowOS.Modules.Compliance.Infrastructure\FlowOS.Modules.Compliance.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\DeveloperPlatform\FlowOS.Modules.DeveloperPlatform.Application\FlowOS.Modules.DeveloperPlatform.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\DeveloperPlatform\FlowOS.Modules.DeveloperPlatform.Infrastructure\FlowOS.Modules.DeveloperPlatform.Infrastructure.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

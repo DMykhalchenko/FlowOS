@@ -427,8 +427,8 @@ that doc for invariants and the full v1 event surface, not this table.
 
 | Trace ID | Chain segment | Status |
 | --- | --- | --- |
-| TRC-DEVPLAT-001 | DeveloperAccount lifecycle (register, verify, two-tier suspend/reinstate) | Planned |
-| TRC-DEVPLAT-002 | AppRegistration lifecycle (submit, review-gated/self-service publish, version, visibility) | Planned |
+| TRC-DEVPLAT-001 | DeveloperAccount lifecycle (register, verify, two-tier suspend/reinstate) | Domain and persistence (#12827); no caller yet |
+| TRC-DEVPLAT-002 | AppRegistration lifecycle (submit, review-gated/self-service publish, version, visibility) | Domain and persistence (#12827); no caller yet |
 | TRC-DEVPLAT-003 | TenantAppInstallation lifecycle (install/consent, scope re-consent, uninstall, force-revoke) | Planned |
 | TRC-DEVPLAT-004 | WebhookDelivery lifecycle (enqueue, delivery-time re-authorization, bounded retry, terminal state) | Planned |
 
