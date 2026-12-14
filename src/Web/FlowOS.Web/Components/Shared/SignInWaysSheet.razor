@@ -25,6 +25,48 @@
 @inject IStringLocalizer<PublicResource> Localizer
 
 <FlowSheet Centered="true" Label="@Title" LabelledBy="ws-title" OnClose="OnClose" CssClass="ws-sheet" HidesDock="true">
+@if (_phoneStep == SeekFormDoor.StepPhone)
+{
+    @* D52-X95 (#12891, board SeekFormGuestPhone) — name and number in the sheet; the door's own send answers back to the form (SeekFormDoor). *@
+    <button type="button" class="ws-back" @onclick="@(() => _phoneStep = null)">‹ @Localizer["SignInWays.PhoneBack"]</button>
+    <h2 class="ws-title" id="ws-title">@Localizer["SignInWays.PhoneStepTitle"]</h2>
+    <p class="ws-sub">@Localizer["SignInWays.PhoneStepSub"]</p>
+    @if (PhoneErrorText is { } phoneError)
+    {
+        <div class="ws-error" role="alert" data-testid="ws-phone-error">@phoneError</div>
+    }
+    <form method="post" action="/account/sign-in/phone" class="ws-form ws-phone-form">
+        <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+        <FlowLineField LabelUp="true" Label="@Localizer["Booking.Guest.Name"]" Name="DisplayName" Type="text" Autocomplete="name" Required="true" MaxLength="200" />
+        <FlowLineField LabelUp="true" Label="@Localizer["Register.PhoneNumber"]" Name="PhoneNumber" Type="tel" Autocomplete="tel" Required="true" />
+        <p class="ws-foot">@Localizer["SignInWays.PhoneStepFoot"]</p>
+        <AuthSubmit Label="@Localizer["SignInWays.PhoneStepSend"]" />
+    </form>
+}
+else if (_phoneStep == SeekFormDoor.StepCode)
+{
+    @* D52-X95 (#12891, board SeekFormGuestCode) — the code, in the same sheet; a right one signs the person in and the form sends the request. *@
+    <h2 class="ws-title" id="ws-title">@Localizer["SignInWays.CodeTitle"]</h2>
+    <p class="ws-sub">@(string.Format(Localizer["SignInWays.CodeSentTo"].Value, MaskedPhone)) · <a class="ws-link" href="/account/sign-in/phone/restart">@Localizer["Booking.Guest.ChangeNumber"]</a></p>
+    @if (PhoneErrorText is { } codeError)
+    {
+        <div class="ws-error" role="alert" data-testid="ws-phone-error">@codeError</div>
+    }
+    <form method="post" action="/account/sign-in/phone/confirm" class="ws-form ws-phone-form">
+        <FlowLineField LabelUp="true" Label="@Localizer["Booking.Guest.Code"]" Name="Code" Type="text" Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true" />
+        <p class="ws-foot">@Localizer["SignInWays.CodeFoot"]</p>
+        <AuthSubmit Label="@Localizer["SignInWays.CodeSend"]" />
+    </form>
+    <form method="post" action="/account/sign-in/phone/resend" class="ws-resend">
+        <button type="submit" class="auth-resend-key">@Localizer["SignIn.Resend"]</button>
+        @if (ResendSecondsLeft > 0)
+        {
+            <span class="ws-resend-wait">@Localizer["SignIn.ResendIn", $"{ResendSecondsLeft / 60}:{ResendSecondsLeft % 60:00}"]</span>
+        }
+    </form>
+}
+else
+{
     <h2 class="ws-title" id="ws-title">@Title</h2>
     @if (!string.IsNullOrWhiteSpace(Subtitle))
     {
@@ -79,7 +121,18 @@
             </a>
         }
 
-        @if (ShowPhone)
+        @if (ShowPhone && PhoneInSheet)
+        {
+            <button type="button" class="ws-row" data-testid="ws-phone-row" @onclick="@(() => _phoneStep = SeekFormDoor.StepPhone)">
+                <span class="ws-row-ic"><FlowIcon Name="phone" Size="20" Decorative="true" /></span>
+                <span class="ws-row-tx">
+                    <span class="ws-row-name">@Localizer["SignInWays.Phone"]</span>
+                    <span class="ws-row-hint">@Localizer["SignInWays.Reach.PhoneHint"]</span>
+                </span>
+                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+            </button>
+        }
+        else if (ShowPhone)
         {
             <a class="ws-row" href="/account/sign-in?step=phone&returnUrl=@Uri.EscapeDataString(ReturnUrl)">
                 <span class="ws-row-ic"><FlowIcon Name="phone" Size="20" Decorative="true" /></span>
@@ -160,6 +213,7 @@
             <FlowLanguageSwitcher Separated="true" />
         </div>
     }
+}
 </FlowSheet>
 
 @code {
@@ -187,6 +241,19 @@
     // Board SeekFormGuestSheet (D52-X63g): a «Телефон» row — the door's phone step, coming back to ReturnUrl.
     [Parameter] public bool ShowPhone { get; set; }
 
+    // Board SeekFormGuestPhone and SeekFormGuestCode (D52-X95, #12891): «Телефон» opens the name-and-number step in the sheet and the code step after it, instead of the
+    // sign-in page. `PhoneStep` opens the sheet at a step (the door's answer comes back to the form with it), `PhoneError` is the door's error code, `PhoneKey` the number the
+    // code went to (read from the door's sealed cookie), `ResendSecondsLeft` what is left of the wait before the code can be sent again.
+    [Parameter] public bool PhoneInSheet { get; set; }
+
+    [Parameter] public string? PhoneStep { get; set; }
+
+    [Parameter] public string? PhoneError { get; set; }
+
+    [Parameter] public string? PhoneKey { get; set; }
+
+    [Parameter] public int ResendSecondsLeft { get; set; }
+
     // Board SeekFormGuestSheet: Facebook, e-mail and the passkey sit behind one «Інші способи» row, opened in place.
     [Parameter] public bool OthersFolded { get; set; }
 
@@ -208,6 +275,25 @@
         string.IsNullOrWhiteSpace(PersonName) ? "?" : char.ToUpperInvariant(PersonName.Trim()[0]).ToString();
 
     private bool _telegramVerified;
+    private string? _phoneStep;
+
+    private string? PhoneErrorText => AccountErrorKeys.KeyFor(AccountErrorKeys.SignIn, PhoneError) is { } key ? Localizer[key].Value : null;
+
+    // «+38067 ••• 4567»: the number is not written out in full on a screen that may be photographed or shared.
+    private string MaskedPhone
+    {
+        get
+        {
+            var digits = new string((PhoneKey ?? string.Empty).Where(char.IsDigit).ToArray());
+            return digits.Length < 9 ? string.Empty : $"+{digits[..5]} ••• {digits[^4..]}";
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_phoneStep is null && PhoneStep is SeekFormDoor.StepPhone or SeekFormDoor.StepCode)
+            _phoneStep = PhoneStep;
+    }
 
     protected override async Task OnInitializedAsync()
     {

@@ -22,6 +22,7 @@
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IJSRuntime JS
 @inject ILogger<SeekFormPage> Logger
+@inject Microsoft.AspNetCore.DataProtection.IDataProtectionProvider DataProtection
 @implements IAsyncDisposable
 
 @* #12147 layer 3 — the public «Шукаю» form (D52-X63, D52-X63a; boards SeekForm, SeekFormSent, DeskSeekForm). A space's link carries the space
@@ -271,6 +272,7 @@ else if (_target is { } target)
     {
         <SignInWaysSheet Title="@Localizer["Seek.Ways.Title"]" Subtitle="@Localizer["Seek.Ways.Sub"]" Footnote="@Localizer["Seek.Ways.Foot"]"
                          ReturnUrl="@SendReturnPath" ShowPhone="true" OthersFolded="true" ReachHints="true" ShowFacebook="true" ShowLanguage="false"
+                         PhoneInSheet="true" PhoneStep="@QueryPhone" PhoneError="@QueryPhoneError" PhoneKey="@PhoneKey" ResendSecondsLeft="@ResendSecondsLeft"
                          OnClose="@(() => _waysOpen = false)" />
     }
 }
@@ -287,6 +289,17 @@ else if (_target is { } target)
     [SupplyParameterFromQuery(Name = "district")] public string? QueryDistrict { get; set; }
     [SupplyParameterFromQuery(Name = "sent")] public Guid? QuerySent { get; set; }
     [SupplyParameterFromQuery(Name = "send")] public string? QuerySend { get; set; }
+
+    // D52-X95 (#12891): the phone door answers back here with its step and error (SeekFormDoor); the number the code went to and the wait before a resend come from the door's sealed cookie.
+    [SupplyParameterFromQuery(Name = "phone")] public string? QueryPhone { get; set; }
+
+    [SupplyParameterFromQuery(Name = "phoneError")] public string? QueryPhoneError { get; set; }
+
+    [CascadingParameter] private HttpContext? Http { get; set; }
+
+    [PersistentState] public string? PhoneKey { get; set; }
+
+    [PersistentState] public int ResendSecondsLeft { get; set; }
 
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
@@ -351,6 +364,17 @@ else if (_target is { } target)
             _state = _state with { City = null, District = null };
         else if (!known.TryGetDistrict(_state.District, out _))
             _state = _state with { District = null };
+
+        // D52-X95 (#12891): the phone door answered back here, so its step is the sheet that is open. The cookie is read where the request is (prerender) and kept for the circuit.
+        if (QueryPhone is FlowOS.Web.Account.SeekFormDoor.StepPhone or FlowOS.Web.Account.SeekFormDoor.StepCode && _viewer is null)
+        {
+            _waysOpen = true;
+            if (QueryPhone == FlowOS.Web.Account.SeekFormDoor.StepCode && Http is not null)
+            {
+                PhoneKey = FlowOS.Web.Account.AccountEndpoints.DoorPendingPhone(Http, DataProtection);
+                ResendSecondsLeft = FlowOS.Web.Account.AccountEndpoints.DoorResendSecondsLeft(Http, DataProtection);
+            }
+        }
 
         _sent = QuerySent is { } sentId && _viewer is { } viewer && _target is { } sentTarget
             ? await Seek.GetSentAsync(viewer, sentId, sentTarget, CancellationToken.None)

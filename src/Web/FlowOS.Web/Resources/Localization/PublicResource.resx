@@ -11098,4 +11098,31 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Consent.Allow" xml:space="preserve">
     <value>Allow</value>
   </data>
+  <data name="SignInWays.PhoneBack" xml:space="preserve">
+    <value>Other ways</value>
+  </data>
+  <data name="SignInWays.PhoneStepTitle" xml:space="preserve">
+    <value>Name and phone</value>
+  </data>
+  <data name="SignInWays.PhoneStepSub" xml:space="preserve">
+    <value>We will send a code by SMS. After the code the request goes at once, with no separate sign-in.</value>
+  </data>
+  <data name="SignInWays.PhoneStepFoot" xml:space="preserve">
+    <value>The number is needed only for the code and to write to you when a class appears. The space sees your name, not your number.</value>
+  </data>
+  <data name="SignInWays.PhoneStepSend" xml:space="preserve">
+    <value>Send code</value>
+  </data>
+  <data name="SignInWays.CodeTitle" xml:space="preserve">
+    <value>Code from SMS</value>
+  </data>
+  <data name="SignInWays.CodeSentTo" xml:space="preserve">
+    <value>Sent to {0}</value>
+  </data>
+  <data name="SignInWays.CodeFoot" xml:space="preserve">
+    <value>After the code the request goes at once, and we will write by SMS when a class appears.</value>
+  </data>
+  <data name="SignInWays.CodeSend" xml:space="preserve">
+    <value>Send request</value>
+  </data>
 </root>

@@ -129,3 +129,49 @@
     line-height: 1.4;
     color: var(--sumi-2);
 }
+
+/* D52-X95 (boards SeekFormGuestPhone, SeekFormGuestCode): the name-and-number step and the code step inside the sheet. */
+.ws-back {
+    margin: 0 0 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.ws-link {
+    color: var(--take-ink);
+    font-weight: 600;
+}
+
+.ws-phone-form {
+    margin-top: 14px;
+}
+
+.ws-error {
+    margin: 10px 0 0;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--rose-lo);
+    border: 1px solid var(--rose-line);
+    color: var(--rose-ink);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.ws-resend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 4px 0 0;
+}
+
+.ws-resend-wait {
+    color: var(--sumi-3);
+    font-variant-numeric: tabular-nums;
+}

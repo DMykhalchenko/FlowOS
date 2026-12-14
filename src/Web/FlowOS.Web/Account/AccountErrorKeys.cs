@@ -104,6 +104,9 @@ internal static class AccountErrorKeys
         ["register_session_expired"] = "SignIn.Error.RegisterSessionExpired",
         ["register_fields_required"] = "SignIn.Error.RegisterFieldsRequired",
         ["display_name_too_long"] = "SignIn.Error.DisplayNameTooLong",
+        // D52-X95 (#12891) — the name a «Шукаю» form's sheet asks for beside the number, refused by the same rules as the new-account gate.
+        ["display_name_required"] = "CompletePhoneSignup.Error.NameRequired",
+        ["display_name_looks_like_email"] = "SignIn.Error.DisplayNameLooksLikeEmail",
         ["password_mismatch"] = "SignIn.Error.PasswordMismatch",
         ["phone_number_invalid"] = "SignIn.Error.PhoneNumberInvalid",
         ["email_taken"] = "SignIn.Error.EmailTaken",
