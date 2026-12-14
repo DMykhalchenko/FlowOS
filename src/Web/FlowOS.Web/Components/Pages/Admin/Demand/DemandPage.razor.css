@@ -243,4 +243,10 @@ button.dem-pill { cursor: pointer; }
     .dem-page ::deep .fmd-close {
         display: none;
     }
+
+    /* With no ✕ of its own the primitive leaves a 40 px gutter at the right of the body for it; the panel draws its ✕ inside the body, so the body takes the whole width (the board's panel, review of #12880). */
+    .dem-page ::deep .fmd-detail:has(> .fmd-close) > .fmd-detail-body {
+        padding-right: 0;
+        --sticky-bleed-r: 0px;
+    }
 }
