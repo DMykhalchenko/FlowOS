@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using Microsoft.Extensions.Logging;
 using FlowOS.Modules.DeveloperPlatform.Application.Apps;
 using FlowOS.Modules.DeveloperPlatform.Application.Installations;
 using FlowOS.Modules.DeveloperPlatform.Application.Webhooks;
@@ -16,7 +17,8 @@ public sealed class EnqueueWebhookHandler(
     ITenantAppInstallationRepository installations,
     IAppRegistrationRepository apps,
     IWebhookDeliveryRepository deliveries,
-    TimeProvider time) : IOutboxEventHandler
+    TimeProvider time,
+    ILogger<EnqueueWebhookHandler> logger) : IOutboxEventHandler
 {
     public string EventType => eventType;
 
@@ -25,6 +27,12 @@ public sealed class EnqueueWebhookHandler(
         // A platform-scope event belongs to no studio, so no installation may see it.
         if (message.TenantId is not { } tenantId)
             return;
+
+        if (WebhookBody.From(eventName, message) is not { } body)
+        {
+            logger.LogError("Outbox message {MessageId} ({Event}) is not a JSON object, so no webhook is queued", message.Id, eventName);
+            return;
+        }
 
         var live = await installations.GetLiveOfTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
         foreach (var installation in live.Where(i => i.Scopes.Contains(scope) && i.InstalledAt <= message.OccurredAtUtc))
@@ -35,7 +43,7 @@ public sealed class EnqueueWebhookHandler(
                 continue;
 
             deliveries.Add(WebhookDelivery.Enqueue(
-                installation, scope, message.Id, eventName, WebhookBody.From(eventName, message), time.GetUtcNow()));
+                installation, scope, message.Id, eventName, body, time.GetUtcNow()));
         }
 
         await deliveries.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

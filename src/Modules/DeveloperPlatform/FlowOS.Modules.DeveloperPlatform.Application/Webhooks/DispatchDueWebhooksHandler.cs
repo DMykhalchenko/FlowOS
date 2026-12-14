@@ -14,6 +14,8 @@ public sealed class DispatchDueWebhooksHandler(
     IWebhookSender sender,
     TimeProvider time)
 {
+    // shortcut: one queue, sent one at a time, so a hanging endpoint delays the others (10 s each); a per-app share of the
+    // tick before the first third-party install. Finished rows are kept: a retention period comes with the same step.
     public const int Batch = 50;
 
     public async Task HandleAsync(CancellationToken cancellationToken)

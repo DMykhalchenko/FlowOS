@@ -15,10 +15,14 @@ public static class WebhookBody
         "MembershipId", "PlanId", "OccurrenceId", "OrderId", "ProductId", "LeaseId",
     ];
 
-    public static string From(string eventName, OutboxMessage message)
+    // Null for a payload that is not a JSON object: a throw would re-run every other handler of the same message.
+    public static string? From(string eventName, OutboxMessage message)
     {
         var data = new JsonObject();
-        using var payload = JsonDocument.Parse(message.Payload);
+        using var payload = TryParse(message.Payload);
+        if (payload is not { RootElement.ValueKind: JsonValueKind.Object })
+            return null;
+
         foreach (var name in Identifiers)
         {
             if (payload.RootElement.TryGetProperty(name, out var value) && IdOf(value) is { } id)
@@ -32,6 +36,18 @@ public static class WebhookBody
             ["occurredAt"] = message.OccurredAtUtc.ToString("O"),
             ["data"] = data,
         }.ToJsonString();
+    }
+
+    private static JsonDocument? TryParse(string json)
+    {
+        try
+        {
+            return JsonDocument.Parse(json);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private static Guid? IdOf(JsonElement value)
