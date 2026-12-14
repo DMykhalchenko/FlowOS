@@ -1650,6 +1650,9 @@ function Write-BuildStamp {
     }
 }
 
+# The PowerShell `ci` runs on (#12826): .github/workflows/ci.yml reads both and puts this pwsh first on PATH.
+$script:powershellVersion = "7.6.9"
+$script:powershellSha256 = "1da6d6d6035d651f20e70ddee7c4c15ac6ab8b9fb40ee92240d91263f28a884b"
 $gitleaksVersion = "8.18.4"
 
 # FlowOS#12611 (A). The release's own gitleaks_8.18.4_checksums.txt, read 2026-12-11; the downloaded archive is checked against it before

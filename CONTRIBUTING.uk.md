@@ -9,8 +9,8 @@
 ## Що потрібно
 
 - .NET 10 SDK (точна версія — у [`global.json`](global.json))
-- PowerShell 7 (`pwsh`) — кожен етап `./dev.ps1` є скриптом PowerShell
-- Node.js 18+ (stylelint і eslint) та Python з `pipx` або `uv` (yamllint і ruff); самі інструменти ставить `./dev.ps1 setup`
+- PowerShell 7 (`pwsh`) — кожен етап `./dev.ps1` є скриптом PowerShell; CI бере версію, зафіксовану у `dev.ps1`
+- Node.js (stylelint і eslint; CI бере версію з `.nvmrc`) та Python з `pipx` або `uv` (yamllint і ruff; CI бере версію з `.python-version`); самі інструменти ставить `./dev.ps1 setup`
 - PostgreSQL (для інтеграційних тестів — див. нижче)
 - Podman (для локального запуску в контейнерах; див. [`docs/architecture/deployment.md`](docs/architecture/deployment.md))
 
