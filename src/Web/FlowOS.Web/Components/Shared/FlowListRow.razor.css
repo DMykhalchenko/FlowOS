@@ -108,6 +108,19 @@ button.lr-open:focus-visible,
     flex-shrink: 1;
 }
 
+/* #12603, board TeacherPaymentsGift. */
+.lr-name--wrap {
+    flex-shrink: 1;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.lr-go {
+    flex-shrink: 0;
+    font-size: 18px;
+    color: var(--sumi-2);
+}
+
 /* #12450, board ListRowLongName: on a row that asks for a move the name gives way, the sum never does. */
 .lr-name--yields {
     flex-shrink: 1;

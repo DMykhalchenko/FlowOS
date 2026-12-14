@@ -1,4 +1,6 @@
 using Bunit;
+using Microsoft.Extensions.Localization;
+using FlowOS.Web.Localization;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Memberships.Application.Queries;
@@ -116,7 +118,8 @@ public sealed class TeacherSaleTests : FlowOSTestContext
     {
         var sales = new FakeSales { Awaiting = [Row()] };
         var gate = new OnlyReleaseFlagGate(flagOn ? [ReleaseFlags.MembershipsTeacherSales] : []);
-        var source = new TeacherPaymentsFeedSource(new NoPayments(), sales, gate);
+        var source = new TeacherPaymentsFeedSource(new NoPayments(), sales, gate, NSubstitute.Substitute.For<ITeacherGiftSalesClient>(),
+            Services.GetRequiredService<IStringLocalizer<PublicResource>>());
 
         var items = await source.GetAsync(Teacher.Value, SoldAt.AddDays(-7), SoldAt.AddDays(7), CancellationToken.None);
 

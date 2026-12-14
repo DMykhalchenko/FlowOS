@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
+using FlowOS.Web.Localization;
+using FlowOS.Web.Profile;
+using Microsoft.Extensions.Localization;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Payments.Application.Queries;
@@ -19,12 +23,17 @@ internal sealed class TeacherPaymentsFeedSource
     private readonly ITeacherPaymentClient _payments;
     private readonly ITeacherMembershipSalesClient _sales;
     private readonly IReleaseFlagGate _release;
+    private readonly ITeacherGiftSalesClient _gifts;
+    private readonly IStringLocalizer<PublicResource> _localizer;
 
-    public TeacherPaymentsFeedSource(ITeacherPaymentClient payments, ITeacherMembershipSalesClient sales, IReleaseFlagGate release)
+    public TeacherPaymentsFeedSource(ITeacherPaymentClient payments, ITeacherMembershipSalesClient sales, IReleaseFlagGate release,
+        ITeacherGiftSalesClient gifts, IStringLocalizer<PublicResource> localizer)
     {
         _payments = payments;
         _sales = sales;
         _release = release;
+        _gifts = gifts;
+        _localizer = localizer;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
@@ -39,12 +48,30 @@ internal sealed class TeacherPaymentsFeedSource
             ? await _sales.GetAwaitingAsync(new PlatformActorId(actorId), cancellationToken).ConfigureAwait(false)
             : [];
 
+        // #12603 — gift orders of the teacher's plans, asked for the same way. Dark behind Release.Memberships.TeacherGift.
+        IReadOnlyList<TeacherGiftSaleRow> gifts = _release.IsEnabled(ReleaseFlags.MembershipsTeacherGift)
+            ? await _gifts.GetAwaitingAsync(new PlatformActorId(actorId), cancellationToken).ConfigureAwait(false)
+            : [];
+
         return payments.Select(p => (IEventFeedItem)new PaymentFeedItem(ToDto(p), p.StudioName))
             .Concat(debts.Where(d => !d.HasSettlementInFlight).Select(d => (IEventFeedItem)new DebtFeedItem(d)))
             .Concat(credits.Select(c => (IEventFeedItem)new CreditFeedItem(c)))
             .Concat(sales.Select(s => (IEventFeedItem)new TeacherSaleFeedItem(s)))
+            .Concat(gifts.Select(g => (IEventFeedItem)ToItem(g)))
             .OrderByDescending(i => i.FeedTime)
             .ToList();
+    }
+
+    // «Підтвердити оплату подарунка · 1 400 ₴» and «Ірина Мороз · 8 занять · кому: Марія» (a name cannot be declined, so it is not «для …»).
+    private TeacherGiftSaleFeedItem ToItem(TeacherGiftSaleRow row)
+    {
+        var order = row.Order;
+        var visits = order.IsUnlimited ? _localizer["TeacherPlans.Unlimited"].Value : ProfileMetaFormatter.Plural(_localizer, "TeacherPlans.Visits", order.VisitCount);
+        var what = string.Format(CultureInfo.CurrentCulture, _localizer["TeacherGiftSale.ForWhom"].Value, visits, order.RecipientName);
+        return new TeacherGiftSaleFeedItem(
+            row,
+            string.Format(CultureInfo.CurrentCulture, _localizer["TeacherGiftSale.Ask"].Value, AdminMoneyDisplay.FormatCompact(order.PriceKopecks).Replace(' ', '\u00A0')),
+            row.BuyerName.Length > 0 ? $"{row.BuyerName} · {what}" : what);
     }
 
     // Same reasoning as PaymentsFeedSource.ToDto — HostPaymentView carries no ClientId, so Guid.Empty

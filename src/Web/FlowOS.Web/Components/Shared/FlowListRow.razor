@@ -67,6 +67,16 @@
                 }
             </span>
         }
+        else if (_facts.Asks)
+        {
+            @* #12603, board TeacherPaymentsGift: the ask wraps instead of being cut, so the sum it ends with is always read. *@
+            <span class="lr-ring" aria-hidden="true">₴</span>
+            <span class="lr-text">
+                <span class="lr-name lr-name--wrap">@_facts.Name</span>
+                <span class="lr-detail">@_facts.Detail</span>
+            </span>
+            <span class="lr-go" aria-hidden="true">›</span>
+        }
         else if (_facts.Stacked)
         {
             @* #11665, boards FeedInterest / DeskFeedInterest: a session request nobody has answered — the time, the person over «format · space», and the state in words. *@

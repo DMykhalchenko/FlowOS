@@ -7,6 +7,7 @@ namespace FlowOS.Web.Components.Shared;
 // a green word («безкоштовно»); DetailAlert draws the detail line in the terracotta («пізнє скасування»).
 // Stacked (#11665, board FeedInterest): the time leads when there is one (a session request has none, D52-X63l), the detail stands UNDER the name, and Word is the state the row waits in («очікує»), in the rose ink.
 // A projection that returns this from <see cref="IEventFeedItem.ListRow"/> is drawn by FlowListRow instead of the old card.
+// Asks (#12603, board TeacherPaymentsGift): a row that asks for something its sheet settles — the ₴ ring, the whole ask over the detail, a chevron and no pill.
 // Action is the move the row ASKS for; whether the viewer may take it is the host's call (it passes the callback or does not).
 public sealed record ListRowFacts(
     string Name,
@@ -21,7 +22,8 @@ public sealed record ListRowFacts(
     string? AtFormat = null,
     string? Word = null,
     bool DetailAlert = false,
-    bool Stacked = false)
+    bool Stacked = false,
+    bool Asks = false)
 {
     private const string Separator = " · ";
 

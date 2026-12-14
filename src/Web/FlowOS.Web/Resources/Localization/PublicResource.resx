@@ -10924,4 +10924,31 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="TeacherGift.WriteTeacher" xml:space="preserve">
     <value>Write to the teacher</value>
   </data>
+  <data name="TeacherGiftSale.Ask" xml:space="preserve">
+    <value>Confirm the gift payment · {0}</value>
+  </data>
+  <data name="TeacherGiftSale.ForWhom" xml:space="preserve">
+    <value>{0} for {1}</value>
+  </data>
+  <data name="TeacherGiftSale.HeadState" xml:space="preserve">
+    <value>buys a gift · payment pending</value>
+  </data>
+  <data name="TeacherGiftSale.Recipient" xml:space="preserve">
+    <value>For</value>
+  </data>
+  <data name="TeacherGiftSale.LapsesOn" xml:space="preserve">
+    <value>Lapses unless confirmed</value>
+  </data>
+  <data name="TeacherGiftSale.Transfer" xml:space="preserve">
+    <value>Transfer</value>
+  </data>
+  <data name="TeacherGiftSale.Note" xml:space="preserve">
+    <value>{0} gets the gift code as soon as you accept the payment.</value>
+  </data>
+  <data name="TeacherGiftSale.Cancel" xml:space="preserve">
+    <value>Cancel the order</value>
+  </data>
+  <data name="TeacherGiftSale.Closed" xml:space="preserve">
+    <value>This order is already closed.</value>
+  </data>
 </root>
