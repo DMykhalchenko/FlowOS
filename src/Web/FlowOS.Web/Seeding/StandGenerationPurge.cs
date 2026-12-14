@@ -12,7 +12,7 @@ namespace FlowOS.Web.Seeding;
 
 // FlowOS#11048, layer 3 (D4b) — the purge of archived stand generations. A reset (layer 2) only HIDES the old generation under tombstone names: a space slug `old-<generation>-<slug>` and an account
 // user name `old-<generation>-<id>`. This is what removes them for good, and the rows they own in every module, once the generation is old enough that nobody can still want it back (the owner:
-// «recoverable until the weekly purge: un-hide, nothing more»).
+// «recoverable until the purge (a day after the archive, #12864): un-hide, nothing more»).
 //
 // What is touched is decided by the tombstone alone: a slug or a user name of exactly that shape, whose generation is older than the cutoff. A real studio, a real person who deleted their account
 // (`released-…`) and a generation archived a moment ago are never matched, and the rows removed are those an archived space or account OWNS (OwnedDataEraser), nothing that merely names it.
