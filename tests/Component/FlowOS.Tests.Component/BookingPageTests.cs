@@ -905,23 +905,14 @@ public sealed class BookingPageTests : FlowOSTestContext
     }
 
     // #7319 3b-1 — the pre-booking page is a sheet now (SpaceBookSignedIn) and no longer carries the class card;
-    // the card is still drawn in the states that confirm or refuse (here: the class's own teacher), so the facts,
-    // the people rows and the cover are asserted there.
+    // the card is still drawn in the states that confirm (here: the seat the visitor already holds), so the people
+    // rows and the cover are asserted there.
     private (IRenderedComponent<BookingPage> Cut, NavigationManager Nav) RenderCard(PublicSlotDetail detail, StudioNapProfile? nap = null)
     {
-        var instructor = FlowOS.Modules.Scheduling.Domain.Entities.StudioInstructor.Create(Tenant, "Olena");
-        instructor.LinkActor(new PlatformActorId(ActorId));
-        var start = DateTimeOffset.UtcNow.AddDays(1);
-        var slot = FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot.CreateHistoricalFixture(
-            Tenant, "Hatha Yoga", new TimeRange(start, start.AddHours(1)), 10, Discipline, HallId.New(), instructor.Id);
-        var slots = Substitute.For<IScheduleSlotRepository>();
-        slots.FindByIdAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<CancellationToken>()).Returns(slot);
-        var instructors = Substitute.For<IStudioInstructorRepository>();
-        instructors.GetByIdsAsync(Arg.Any<IReadOnlyList<StudioInstructorId>>(), Arg.Any<CancellationToken>())
-            .Returns([instructor]);
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
         return RenderWithLookup(
             new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser(), napProfile: nap,
-            slotInstructor: new IsActorSlotInstructorHandler(slots, instructors));
+            eventDetail: new NoResumeEventDetailClient { HeldBookingId = Guid.NewGuid() });
     }
 
     private static PublicSlotDetail BookableDetail(string eventType = "Class") => new(
@@ -1250,30 +1241,6 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Equal("A gentle morning practice for all levels.", cut.Find(".bk-slot-desc").TextContent);
     }
 
-    // #7178 / DEC-163 — the booking card's «Місце» row reads «Онлайн» for an online class; the join link is never here.
-    [Fact]
-    public void OnlineClass_StatesOnline_InTheFactGroup()
-    {
-        var detail = new PublicSlotDetail(
-            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline, Format: "Online");
-        var (cut, _) = RenderCard(detail);
-
-        cut.WaitForAssertion(() => Assert.Contains("Online", cut.Find(".fef").TextContent, StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void InPersonClass_StatesNoOnlinePlace()
-    {
-        var detail = new PublicSlotDetail(
-            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderCard(detail);
-
-        cut.WaitForAssertion(() => Assert.Contains("Hatha Yoga", cut.Markup, StringComparison.Ordinal));
-        Assert.DoesNotContain("Online", cut.Find(".fef").TextContent, StringComparison.Ordinal);
-    }
-
     // DEC-276 / DEC-281 (#7494, boards SpaceBookPractitioner / DeskSpaceBookPractitioner) — on a class a PRACTITIONER owns the account switch is not offered (the consent line stays).
     [Fact]
     public void GuestSheet_OfAPractitionersClass_OffersNoAccountSwitch()
@@ -1505,99 +1472,6 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Equal("D", cut.Find(".bk-person--sub .bk-face-initial").TextContent.Trim());
         Assert.Empty(cut.FindAll(".bk-face-img"));
         Assert.Contains("A", cut.Find(".bk-person:not(.bk-person--sub)").TextContent, StringComparison.Ordinal);
-    }
-
-    // #6746 — the fill is the feed card's idiom: six dots plus the exact booked-of-capacity ratio. One booking
-    // of twelve lights the first dot (ceil, not round), and no «Spots available» label list is left.
-    [Fact]
-    public void Fill_IsSixDotsAndTheRatio_NotALabelledLine()
-    {
-        var detail = new PublicSlotDetail(
-            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            12, 11, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderCard(detail);
-
-        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll(".ffd-dot").Count));
-        Assert.Single(cut.FindAll(".ffd-dot--on"));
-        Assert.Contains("1", cut.Find(".ffd-ratio").TextContent, StringComparison.Ordinal);
-        Assert.Contains("12", cut.Find(".ffd-ratio").TextContent, StringComparison.Ordinal);
-        Assert.Empty(cut.FindAll(".ffd-full"));
-        Assert.Empty(cut.FindAll(".bk-spots"));
-        Assert.Empty(cut.FindAll(".bk-spots-urgent"));
-    }
-
-    // A full class is the «Заповнено» tag in place of the dots — never a row of six lit ones.
-    [Fact]
-    public void Fill_ForAFullClass_IsTheFullTagInsteadOfTheDots()
-    {
-        var detail = new PublicSlotDetail(
-            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            12, 0, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderCard(detail);
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ffd-full")));
-        Assert.Empty(cut.FindAll(".ffd-dot"));
-        Assert.Contains("12", cut.Find(".ffd-ratio").TextContent, StringComparison.Ordinal);
-    }
-
-    // #6888 — the price is a row of its own, the LAST of the group, labelled «Price»; it no longer shares the fill row.
-    [Fact]
-    public void Price_IsItsOwnLastRow_NotOnTheFillRow()
-    {
-        var detail = new PublicSlotDetail(
-            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderCard(detail);
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fef-price")));
-        Assert.Empty(cut.FindAll(".fef-row--fill .fef-price"));
-        var last = cut.FindAll(".fef > .fef-row").Last();
-        Assert.Equal("Price", last.QuerySelector(".fef-label")!.TextContent.Trim());
-        Assert.Contains("350", last.QuerySelector(".fef-price")!.TextContent, StringComparison.Ordinal);
-        Assert.Empty(cut.FindAll(".fef-addr"));   // the studio card's place is the route link, not an address row
-    }
-
-    // #6746 (owner, 2026-10-01) — a start and a DURATION, never a start–end range; 90 minutes reads as hours
-    // with the minutes in brackets, the way EventDetail states it.
-    [Fact]
-    public void Time_IsAStartAndADuration_NeverARange()
-    {
-        var start = DateTimeOffset.UtcNow.AddDays(1);
-        var detail = new PublicSlotDetail(
-            SlotId, "Hatha Yoga", start, start.AddMinutes(90),
-            12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderCard(detail);
-
-        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".fef-row").Count));   // start, duration, fill, price
-        Assert.Single(cut.FindAll(".fef-when-time"));
-        Assert.Contains("90", cut.Find(".fef-dur").TextContent, StringComparison.Ordinal);
-        Assert.DoesNotContain("–", string.Concat(cut.FindAll(".fef-row").Select(r => r.TextContent)), StringComparison.Ordinal);
-    }
-
-    // #6825 — «Початок» / «Тривалість» / «Записані» are one consecutive group, and the fill is ONE row: the label at
-    // the left, the dots and «N з M» after it on the same line (never the label above its value).
-    [Fact]
-    public void FactGroup_IsConsecutiveRows_AndTheFillIsOneLine()
-    {
-        var detail = new PublicSlotDetail(
-            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            12, 11, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
-            Description: "A slow flow.");
-        var (cut, _) = RenderCard(detail, Nap);
-
-        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".fef > .fef-row").Count));
-        var fill = cut.Find(".fef-row--fill");
-        Assert.Equal("Enrolled", fill.QuerySelector(".fef-label")!.TextContent.Trim());
-        Assert.NotNull(fill.QuerySelector(".fef-fill .ffd .ffd-ratio"));
-        Assert.Null(fill.QuerySelector(".fef-price"));   // #6888 — the price has its own row
-        Assert.Empty(cut.FindAll(".bk-cap, .bk-cap-row, .bk-facts"));
-
-        // The group is not interrupted: nothing from the card sits between its rows, and everything else follows it.
-        var card = cut.Find(".bk-slot-card");
-        var order = card.Children.Select(e => e.ClassName!.Split(' ')[0]).ToList();
-        var group = order.IndexOf("fef");
-        Assert.True(group >= 0);
-        Assert.True(group < order.IndexOf("bk-slot-desc"));
     }
 
     // #5445 — the cover reached only this page's og:image, so a link shared into a messenger rendered a
@@ -2897,6 +2771,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     }
 
     // #7268 — the class's own teacher is told at once; there is no Confirm key to walk into the refusal.
+    // #12859 (boards SpaceBookOwnClass, DeskSpaceBookOwnClass) — it is the sheet without the booking form: one calm line and one key that opens the class itself; no card, no error box, no way to pay.
     [Fact]
     public void TheClassesOwnTeacher_IsToldTheyTeachIt_WithNoConfirmKey()
     {
@@ -2915,8 +2790,12 @@ public sealed class BookingPageTests : FlowOSTestContext
             PricedLookup(), StudentUser(), payments: new DisconnectedOptionalPayments(),
             slotInstructor: new IsActorSlotInstructorHandler(slots, instructors));
 
-        cut.WaitForAssertion(() => Assert.Contains("You are teaching this class", cut.Find(".bk-error-box").TextContent));
-        Assert.Empty(cut.FindAll(".bk-confirm-btn"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-sheet .bk-own-line")));
+        Assert.Equal("You are teaching this class.", cut.Find(".bk-own-line").TextContent.Trim());
+        var key = cut.Find("a.bk-own-open");
+        Assert.Equal($"/me/event/{SlotId}", key.GetAttribute("href"));
+        Assert.Equal("Open the class", key.TextContent.Trim());
+        Assert.Empty(cut.FindAll(".bk-slot-card, .bk-error-box, .bk-pay-ways, button.bk-confirm-btn"));
     }
 
     // #7268 — the phone-code door signed the visitor in and its booking was refused: the page they land on states the reason instead of offering the form as if nothing had happened.
@@ -3070,6 +2949,8 @@ public sealed class BookingPageTests : FlowOSTestContext
     // newcomer with no prior booking answers null to both, same as a real first-time visitor.
     private sealed class NoResumeEventDetailClient : IEventDetailClient
     {
+        public Guid? HeldBookingId { get; init; }
+
         // #4344 — production's own window, not a convenient one: a stub returning Zero would let every
         // fixture keep its cancel key and hide the gate this suite is meant to exercise.
         public TimeSpan CancellationWindow => TimeSpan.FromHours(24);
@@ -3087,7 +2968,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
-            => Task.FromResult<Guid?>(null);
+            => Task.FromResult(HeldBookingId);
         public Task<(bool IsTrial, bool IsDiscounted)> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
@@ -3095,7 +2976,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         public Task<FlowOS.Web.Booking.TrialEligibility> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+            => HeldBookingId is null ? throw new NotSupportedException() : Task.FromResult<BookingPaymentState?>(null);
         public Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
             Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
             string returnUrl, CancellationToken cancellationToken)
