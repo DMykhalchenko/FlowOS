@@ -26,7 +26,7 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: read # the list of changed files, for the `Board:` / `Table:` rule (#12826)
+  pull-requests: read  # the list of changed files, for the `Board:` / `Table:` rule (#12826)
 
 jobs:
   check-body:
