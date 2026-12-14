@@ -91,7 +91,20 @@ internal sealed class WebPushNotificationDispatchWorker : PeriodicWorker
         if (devices.Count == 0)
             return await UndeliverableAsync("recipient_has_no_push").ConfigureAwait(false);
 
-        var payload = sp.GetRequiredService<IWebPushPayloadResolver>().Resolve(notification);
+        WebPushPayload payload;
+        try
+        {
+            payload = sp.GetRequiredService<IWebPushPayloadResolver>().Resolve(notification);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // flowos-ops#3376 — a row that cannot be worded is marked failed and spends an attempt: left to escape, it stayed due and failed again on every tick.
+            logger.LogError(ex, "Web-push notification {NotificationId} has no text for {TemplateKey}.", notification.Id, notification.TemplateKey);
+            await markFailed.HandleAsync(new MarkNotificationFailedCommand(
+                notification.Id, notification.TenantIdOrNull, attemptKey, "push_unworded", now, WebPushDeliveryRetry.WillRetryAfterFailure(notification)), cancellationToken)
+                .ConfigureAwait(false);
+            return false;
+        }
 
         var anySent = false;
         var anyRetry = false;

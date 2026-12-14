@@ -17,6 +17,8 @@ namespace FlowOS.Modules.CRM.Application.Commands;
 //      phone instead is deliberately NOT done here: the phone handed in may be the unverified account
 //      key, and binding a person to a studio's record on an unproven number could give them someone
 //      else's history. The cost is a possible second record for a walk-in the studio typed in by phone.
+//      #12862 — when that record is linked to a DIFFERENT actor whose account no longer exists (a purged or re-created account),
+//      the dead link is released and the record is linked to this person; a live other account still refuses.
 //   3. Create new minimal linked Client → save → return Id (first booking on this tenant).
 //
 // DisplayName/Phone (#5017) are the actor's own StudentProfile/PractitionerProfile.DisplayName and
@@ -39,9 +41,14 @@ public sealed record ResolveOrCreateLinkedClientCommand(
 public sealed class ResolveOrCreateLinkedClientHandler
 {
     private readonly IClientRepository _repository;
+    private readonly IPlatformActorDirectory? _actors;
 
-    public ResolveOrCreateLinkedClientHandler(IClientRepository repository) =>
+    // #12862 — without a directory every existing link is trusted, which is what a caller that never asked for the check gets.
+    public ResolveOrCreateLinkedClientHandler(IClientRepository repository, IPlatformActorDirectory? actors = null)
+    {
         _repository = repository;
+        _actors = actors;
+    }
 
     public async Task<ClientId> HandleAsync(
         ResolveOrCreateLinkedClientCommand command,
@@ -69,6 +76,11 @@ public sealed class ResolveOrCreateLinkedClientHandler
 
         if (byEmail is not null)
         {
+            // #12862 — a link to an actor whose account is gone is released first; a link to a live other actor still refuses.
+            if (byEmail.LinkedActorId is { } other && other != command.ActorId && _actors is not null
+                && !await _actors.ExistsAsync(other, cancellationToken).ConfigureAwait(false))
+                byEmail.ReleaseLinkToMissingActor();
+
             byEmail.Link(command.ActorId, command.Phone);
             await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return byEmail.Id;

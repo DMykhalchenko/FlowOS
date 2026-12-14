@@ -441,6 +441,21 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         }
     }
 
+    // #12862 — the actor this client is linked to no longer exists (its account was purged while the studio kept the record),
+    // so the link points at nothing and would refuse every other person who books with this email. The caller proves the
+    // actor is gone; the client keeps its name, history and consents, and is linked again by Link.
+    public void ReleaseLinkToMissingActor()
+    {
+        if (LinkedActorId is null)
+            throw new InvalidOperationException("crm.client_not_linked");
+        // The refusals Link makes for a NEW link are asked before anything moves, so a refused relink leaves the tracked client as it was.
+        if (IsErased)
+            throw new InvalidOperationException("crm.client_erased");
+        if (Status == ClientStatus.Blocked)
+            throw new InvalidOperationException("crm.client_blocked");
+        LinkedActorId = null;
+    }
+
     // #11044 — the account's confirmed phone, handed in on EVERY booking of an already linked client (ResolveOrCreateLinkedClientHandler step 1):
     // a person who booked first without a phone and added and confirmed one in the account since would otherwise stay phone-less on the record
     // for good. A blank Phone is filled; a number that came from the account earlier (PhoneFromAccount) follows the account to its newest one;

@@ -145,4 +145,72 @@ public sealed class ResolveOrCreateLinkedClientHandlerTests
 
         Assert.Null((await clients.FindAsync(id, Tenant, CancellationToken.None))!.Phone);
     }
+
+    // #12862 — the studio kept the record of a person whose account was purged; the same e-mail books again under a new actor.
+    [Fact]
+    public async Task EmailRecordLinkedToAnActorWhoseAccountIsGone_IsLinkedToTheNewActor()
+    {
+        var clients = new FakeClientRepository();
+        var gone = PlatformActorId.New();
+        var stale = Client.CreateLinked(Tenant, gone, "olena@example.com", "Олена Коваль", null, null);
+        await clients.AddAsync(stale, CancellationToken.None);
+        var actor = PlatformActorId.New();
+
+        var id = await new ResolveOrCreateLinkedClientHandler(clients, new Directory()).HandleAsync(
+            new ResolveOrCreateLinkedClientCommand(Tenant, actor, "olena@example.com", "Олена Коваль"), CancellationToken.None);
+
+        Assert.Equal(stale.Id, id);
+        Assert.Equal(actor, stale.LinkedActorId);
+    }
+
+    [Fact]
+    public async Task EmailRecordLinkedToAnActorWhoseAccountExists_StillRefuses()
+    {
+        var clients = new FakeClientRepository();
+        var other = PlatformActorId.New();
+        var linked = Client.CreateLinked(Tenant, other, "olena@example.com", "Олена Коваль", null, null);
+        await clients.AddAsync(linked, CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ResolveOrCreateLinkedClientHandler(clients, new Directory(other)).HandleAsync(
+                new ResolveOrCreateLinkedClientCommand(Tenant, PlatformActorId.New(), "olena@example.com", "Олена Коваль"), CancellationToken.None));
+
+        Assert.Equal("crm.client_already_linked_to_different_actor", ex.Message);
+        Assert.Equal(other, linked.LinkedActorId);
+    }
+
+    [Fact]
+    public async Task BlockedRecordLinkedToAnActorWhoseAccountIsGone_IsRefusedAndKeepsItsLink()
+    {
+        var clients = new FakeClientRepository();
+        var gone = PlatformActorId.New();
+        var blocked = Client.CreateLinked(Tenant, gone, "olena@example.com", "Олена Коваль", null, null);
+        blocked.Block();
+        await clients.AddAsync(blocked, CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ResolveOrCreateLinkedClientHandler(clients, new Directory()).HandleAsync(
+                new ResolveOrCreateLinkedClientCommand(Tenant, PlatformActorId.New(), "olena@example.com", "Олена Коваль"), CancellationToken.None));
+
+        Assert.Equal("crm.client_blocked", ex.Message);
+        Assert.Equal(gone, blocked.LinkedActorId);
+    }
+
+    [Fact]
+    public async Task EmailRecordLinkedElsewhere_WithNoDirectory_IsTrustedAndRefuses()
+    {
+        var clients = new FakeClientRepository();
+        await clients.AddAsync(Client.CreateLinked(Tenant, PlatformActorId.New(), "olena@example.com", "Олена Коваль", null, null), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ResolveOrCreateLinkedClientHandler(clients).HandleAsync(
+                new ResolveOrCreateLinkedClientCommand(Tenant, PlatformActorId.New(), "olena@example.com", "Олена Коваль"), CancellationToken.None));
+
+        Assert.Equal("crm.client_already_linked_to_different_actor", ex.Message);
+    }
+
+    private sealed class Directory(params PlatformActorId[] live) : IPlatformActorDirectory
+    {
+        public Task<bool> ExistsAsync(PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(live.Contains(actor));
+    }
 }

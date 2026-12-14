@@ -6555,4 +6555,13 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Notifications.Type.TeacherGiftLapsed.Templated" xml:space="preserve">
     <value>Викладач не підтвердив оплату — подарунок не оформлено · Кому: {Name} · {Plan}</value>
   </data>
+  <data name="Email.class.low_attendance.Subject" xml:space="preserve">
+    <value>Мало записаних</value>
+  </data>
+  <data name="Email.class.low_attendance.Body" xml:space="preserve">
+    <value>На заняття записалося мало людей. Провести, перенести чи скасувати — вирішіть у FlowOS.</value>
+  </data>
+  <data name="Email.class.low_attendance.Body.Templated" xml:space="preserve">
+    <value>{ClassName}, {When}: записано {Booked} з {Capacity}. Провести, перенести чи скасувати — вирішіть у FlowOS.</value>
+  </data>
 </root>

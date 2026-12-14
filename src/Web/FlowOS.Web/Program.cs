@@ -477,6 +477,7 @@ builder.Services.AddScoped<FlowOS.Web.Booking.IOwnClassPaymentClient, FlowOS.Web
 builder.Services.AddScoped<FlowOS.Web.Booking.ILeaderAddClient, FlowOS.Web.Booking.LeaderAddClient>();
 builder.Services.AddScoped<IRescheduleClient, RescheduleClient>();
 builder.Services.AddScoped<ICrmAdminClient, CrmAdminClient>();
+builder.Services.AddScoped<FlowOS.Modules.CRM.Application.Commands.IPlatformActorDirectory, FlowOS.Web.Account.PlatformActorDirectory>();
 builder.Services.AddScoped<IClientVisitsClient, ClientVisitsClient>();
 builder.Services.AddScoped<IClientCardFactsClient, ClientCardFactsClient>();
 builder.Services.AddScoped<IClientNoteAccess, ClientNoteAccess>();

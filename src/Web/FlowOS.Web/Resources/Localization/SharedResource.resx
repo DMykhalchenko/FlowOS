@@ -6582,4 +6582,13 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Notifications.Type.TeacherGiftLapsed.Templated" xml:space="preserve">
     <value>The teacher did not confirm the payment, the gift was not made · For: {Name} · {Plan}</value>
   </data>
+  <data name="Email.class.low_attendance.Subject" xml:space="preserve">
+    <value>Few people signed up</value>
+  </data>
+  <data name="Email.class.low_attendance.Body" xml:space="preserve">
+    <value>Few people signed up for a class. Run it, move it or cancel it in FlowOS.</value>
+  </data>
+  <data name="Email.class.low_attendance.Body.Templated" xml:space="preserve">
+    <value>{ClassName}, {When}: {Booked} of {Capacity} signed up. Run it, move it or cancel it in FlowOS.</value>
+  </data>
 </root>
