@@ -17,6 +17,7 @@ public sealed class EnqueueWebhookHandler(
     ITenantAppInstallationRepository installations,
     IAppRegistrationRepository apps,
     IWebhookDeliveryRepository deliveries,
+    IWebhookEventFilter filter,
     TimeProvider time,
     ILogger<EnqueueWebhookHandler> logger) : IOutboxEventHandler
 {
@@ -35,7 +36,11 @@ public sealed class EnqueueWebhookHandler(
         }
 
         var live = await installations.GetLiveOfTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
-        foreach (var installation in live.Where(i => i.Scopes.Contains(scope) && i.InstalledAt <= message.OccurredAtUtc))
+        var interested = live.Where(i => i.Scopes.Contains(scope) && i.InstalledAt <= message.OccurredAtUtc).ToList();
+        if (interested.Count == 0 || await filter.IsHiddenAsync(tenantId, message.Payload, cancellationToken).ConfigureAwait(false))
+            return;
+
+        foreach (var installation in interested)
         {
             var app = await apps.FindAsync(installation.AppId, cancellationToken).ConfigureAwait(false);
             if (app?.WebhookUrl is null

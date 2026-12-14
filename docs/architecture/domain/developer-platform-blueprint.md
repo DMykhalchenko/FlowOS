@@ -143,6 +143,8 @@ with bounded retry/backoff → terminal `Delivered` or terminal `Failed`.
 **Invariants:**
 - **Retry/backoff is bounded as an aggregate invariant**, not left to the delivery worker's
   configuration — an unbounded retry is not an accident this aggregate's shape can permit.
+- **A class held by a teacher in a rented hall is not the hall studio's event** (owner ruling 2026-12-14): it carries
+  the hall's tenant, and no webhook is queued for it.
 - **One webhook address per app registration** (owner ruling 2026-12-14), the same for every studio.
 - **A terminal `Failed` state after retry exhaustion is visible to the studio, never a silent drop.**
 - **Authorization is re-checked at delivery time, not only at enqueue time** — see §4, the open

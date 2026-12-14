@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.DeveloperPlatform.Application.Webhooks;
 using FlowOS.Modules.DeveloperPlatform.Domain.Apps;
 using FlowOS.Modules.DeveloperPlatform.Infrastructure.Webhooks;
 
@@ -44,6 +45,7 @@ public static class WebhookEventCatalogue
 
     public static IServiceCollection AddWebhookEventHandlers(this IServiceCollection services)
     {
+        services.AddScoped<IWebhookEventFilter, RentedHallClassFilter>();
         foreach (var (type, scope) in Events)
         {
             services.AddScoped<IOutboxEventHandler>(provider => ActivatorUtilities.CreateInstance<EnqueueWebhookHandler>(
