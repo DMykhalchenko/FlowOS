@@ -5394,6 +5394,12 @@ Submitted: {SubmittedAt}</value>
   <data name="SpaceSettings.MinBookings.Note" xml:space="preserve">
     <value>Applies to new classes. You can change these values in each class.</value>
   </data>
+  <data name="SpaceSettings.LowAttendance.Label" xml:space="preserve">
+    <value>Remind that few are booked, hours before the class</value>
+  </data>
+  <data name="SpaceSettings.LowAttendance.Note" xml:space="preserve">
+    <value>If fewer are booked than the minimum, the leader and the space's hosts are reminded this long before the class.</value>
+  </data>
   <data name="SpaceInvitation.Title" xml:space="preserve">
     <value>Invitation to administer</value>
   </data>
