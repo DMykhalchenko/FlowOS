@@ -8,6 +8,7 @@ using FlowOS.Modules.DeveloperPlatform.Domain.Accounts;
 using FlowOS.Modules.DeveloperPlatform.Domain.Apps;
 using FlowOS.Modules.DeveloperPlatform.Domain.Events;
 using FlowOS.Modules.DeveloperPlatform.Domain.Installations;
+using FlowOS.Modules.DeveloperPlatform.Domain.Misconduct;
 using FlowOS.Modules.DeveloperPlatform.Infrastructure;
 using FlowOS.Modules.DeveloperPlatform.Infrastructure.Webhooks;
 using NSubstitute;
@@ -40,6 +41,28 @@ public class OutboxHandlerTests
             .HandleAsync(Message(JsonSerializer.Serialize(suspended)), CancellationToken.None);
 
         Assert.Equal(AppRevocationKind.Forced, installation.RevocationKind);
+        await installations.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ASecurityReport_AsTheOutboxWritesIt_RevokesEveryInstallationOfTheApp()
+    {
+        var developer = DeveloperAccount.Register(Actor, "Dev", Now);
+        var app = AppRegistration.Register(developer, "App", Now);
+        app.PublishSelfService(developer, [AppScope.BookingRead], Now);
+        TenantAppInstallation Install() => TenantAppInstallation.Install(
+            new TenantId(Guid.NewGuid()), app, developer, true, 1, [AppScope.BookingRead], Actor, Now);
+        TenantAppInstallation[] live = [Install(), Install()];
+        var report = AppMisconductReport.FileByReviewer(
+            app, new PlatformActorId(Guid.NewGuid()), AppMisconductCategory.Security, "Leak", Now.AddHours(1));
+        var reported = report.DomainEvents.OfType<AppMisconductSecurityReported>().Single();
+        var installations = Substitute.For<ITenantAppInstallationRepository>();
+        installations.GetLiveOfAppAsync(app.Id, Arg.Any<CancellationToken>()).Returns(live);
+
+        await new ForceRevokeOnSecurityReportHandler(installations)
+            .HandleAsync(Message(JsonSerializer.Serialize(reported)), CancellationToken.None);
+
+        Assert.All(live, i => Assert.Equal(AppRevocationKind.Forced, i.RevocationKind));
         await installations.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 

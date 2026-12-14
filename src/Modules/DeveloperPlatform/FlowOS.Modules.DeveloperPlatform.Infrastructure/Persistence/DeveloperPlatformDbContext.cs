@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.DeveloperPlatform.Domain.Accounts;
 using FlowOS.Modules.DeveloperPlatform.Domain.Apps;
 using FlowOS.Modules.DeveloperPlatform.Domain.Installations;
+using FlowOS.Modules.DeveloperPlatform.Domain.Misconduct;
 using FlowOS.Modules.DeveloperPlatform.Domain.Webhooks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -23,6 +24,12 @@ public sealed class DeveloperPlatformDbContext : DbContext
     public DbSet<TenantAppInstallation> TenantAppInstallations => Set<TenantAppInstallation>();
 
     public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
+
+    public DbSet<AppMisconductReport> AppMisconductReports => Set<AppMisconductReport>();
+
+    public DbSet<AppMisconductResponse> AppMisconductResponses => Set<AppMisconductResponse>();
+
+    public DbSet<AppMisconductReviewOutcome> AppMisconductReviewOutcomes => Set<AppMisconductReviewOutcome>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -73,6 +80,7 @@ public sealed class DeveloperPlatformDbContext : DbContext
             b.Property(a => a.Visibility).HasColumnName("visibility").HasConversion<string>().HasMaxLength(16);
             b.Property(a => a.RegisteredAt).HasColumnName("registered_at");
             b.Property(a => a.UpdatedAt).HasColumnName("updated_at");
+            b.Property(a => a.HeldAt).HasColumnName("held_at");
             b.Property(a => a.WebhookUrl).HasColumnName("webhook_url").HasMaxLength(AppRegistration.WebhookUrlMaxLength);
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
             b.Ignore(a => a.DomainEvents);
@@ -126,6 +134,72 @@ public sealed class DeveloperPlatformDbContext : DbContext
              .HasDatabaseName("ux_tenant_app_installations_live");
             b.HasIndex(i => i.AppId).HasDatabaseName("ix_tenant_app_installations_app");
             b.HasOne<AppRegistration>().WithMany().HasForeignKey(i => i.AppId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<AppMisconductReport>(b =>
+        {
+            b.ToTable("app_misconduct_reports", "developer_platform");
+            b.HasKey(r => r.Id);
+            b.Property(r => r.Id)
+             .HasConversion(id => id.Value, raw => new AppMisconductReportId(raw))
+             .HasColumnName("id");
+            b.Property(r => r.AppId)
+             .HasConversion(id => id.Value, raw => new AppRegistrationId(raw))
+             .HasColumnName("app_id");
+            b.Property(r => r.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(r => r.FiledByStudioId).HasColumnName("filed_by_studio_id");
+            b.Property(r => r.Category).HasColumnName("category").HasConversion<string>().HasMaxLength(16);
+            b.Property(r => r.Description).HasColumnName("description").HasMaxLength(AppMisconductReport.DescriptionMaxLength);
+            b.Property(r => r.FiledAt).HasColumnName("filed_at");
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.Ignore(r => r.DomainEvents);
+            b.HasIndex(r => r.AppId).HasDatabaseName("ix_app_misconduct_reports_app");
+            b.HasOne<AppRegistration>().WithMany().HasForeignKey(r => r.AppId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<AppMisconductResponse>(b =>
+        {
+            b.ToTable("app_misconduct_responses", "developer_platform");
+            b.HasKey(r => r.Id);
+            b.Property(r => r.Id)
+             .HasConversion(id => id.Value, raw => new AppMisconductResponseId(raw))
+             .HasColumnName("id");
+            b.Property(r => r.ReportId)
+             .HasConversion(id => id.Value, raw => new AppMisconductReportId(raw))
+             .HasColumnName("report_id");
+            b.Property(r => r.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(r => r.Text).HasColumnName("text").HasMaxLength(AppMisconductResponse.TextMaxLength);
+            b.Property(r => r.RespondedAt).HasColumnName("responded_at");
+            b.HasIndex(r => r.ReportId).HasDatabaseName("ix_app_misconduct_responses_report");
+            b.HasOne<AppMisconductReport>().WithMany().HasForeignKey(r => r.ReportId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<AppMisconductReviewOutcome>(b =>
+        {
+            b.ToTable("app_misconduct_review_outcomes", "developer_platform");
+            b.HasKey(o => o.Id);
+            b.Property(o => o.Id)
+             .HasConversion(id => id.Value, raw => new AppMisconductOutcomeId(raw))
+             .HasColumnName("id");
+            b.Property(o => o.AppId)
+             .HasConversion(id => id.Value, raw => new AppRegistrationId(raw))
+             .HasColumnName("app_id");
+            b.Property(o => o.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(o => o.Decision).HasColumnName("decision").HasConversion<string>().HasMaxLength(16);
+            b.Property(o => o.Note).HasColumnName("note").HasMaxLength(AppMisconductReviewOutcome.NoteMaxLength);
+            b.Property(o => o.DecidedAt).HasColumnName("decided_at");
+            b.Property<List<Guid>>("_reportIds").HasColumnName("report_ids");
+            b.Ignore(o => o.ReportIds);
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.Ignore(o => o.DomainEvents);
+            b.HasIndex(o => o.AppId).HasDatabaseName("ix_app_misconduct_review_outcomes_app");
+            b.HasOne<AppRegistration>().WithMany().HasForeignKey(o => o.AppId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<WebhookDelivery>(b =>
