@@ -127,3 +127,4 @@ ListOpenHallSeekRequestsInCitiesHandler	platform-scope
 TellHallSeekHallAvailableHandler	id-addressed
 CheckProviderConnectionHandler	platform-scope
 DispatchDueWebhooksHandler	platform-scope
+ResolveApiCallerHandler	bearer-token
