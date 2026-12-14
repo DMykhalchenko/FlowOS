@@ -22,6 +22,12 @@ public static class DomainErrorLocalizer
 
     private static readonly IReadOnlyDictionary<string, string> UkUA = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
+        [DomainErrorCodes.DeveloperPlatform.DisplayNameInvalid] = "Вкажіть назву розробника: від 1 до 120 символів.",
+        [DomainErrorCodes.DeveloperPlatform.AccountSuspended] = "Обліковий запис розробника призупинено.",
+        [DomainErrorCodes.DeveloperPlatform.SuspensionKindInvalid] = "Оберіть причину призупинення: безпека або скарга.",
+        [DomainErrorCodes.DeveloperPlatform.SuspensionReasonInvalid] = "Опишіть причину призупинення: від 1 до 500 символів.",
+        [DomainErrorCodes.DeveloperPlatform.ReinstatementNeedsOperator] = "Обліковий запис призупинив FlowOS, тому поновити його може лише оператор.",
+        [DomainErrorCodes.DeveloperPlatform.ReinstatementNeedsDeveloper] = "Розробник призупинив обліковий запис сам, тому поновити його може тільки він.",
         [DomainErrorCodes.Tenant.Suspended] = "Акаунт студії призупинено.",
         [DomainErrorCodes.Tenant.ContextRequired] = "Студію не визначено.",
         [DomainErrorCodes.Tenant.SlugNotFound] = "Студію не знайдено.",
@@ -657,6 +663,12 @@ public static class DomainErrorLocalizer
 
     private static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
+        [DomainErrorCodes.DeveloperPlatform.DisplayNameInvalid] = "Enter a developer name of 1 to 120 characters.",
+        [DomainErrorCodes.DeveloperPlatform.AccountSuspended] = "The developer account is suspended.",
+        [DomainErrorCodes.DeveloperPlatform.SuspensionKindInvalid] = "Choose why the account is suspended: security or complaint.",
+        [DomainErrorCodes.DeveloperPlatform.SuspensionReasonInvalid] = "Describe the reason in 1 to 500 characters.",
+        [DomainErrorCodes.DeveloperPlatform.ReinstatementNeedsOperator] = "FlowOS suspended this account, so only an operator can reinstate it.",
+        [DomainErrorCodes.DeveloperPlatform.ReinstatementNeedsDeveloper] = "The developer suspended this account, so only they can reinstate it.",
         [DomainErrorCodes.Tenant.Suspended] = "Tenant account is suspended.",
         [DomainErrorCodes.Tenant.ContextRequired] = "Tenant context is required.",
         [DomainErrorCodes.Tenant.SlugNotFound] = "Studio not found.",
@@ -1295,6 +1307,12 @@ public static class DomainErrorLocalizer
 
     private static readonly IReadOnlyDictionary<string, int> HttpStatuses = new Dictionary<string, int>(StringComparer.Ordinal)
     {
+        [DomainErrorCodes.DeveloperPlatform.DisplayNameInvalid] = 400,
+        [DomainErrorCodes.DeveloperPlatform.AccountSuspended] = 403,
+        [DomainErrorCodes.DeveloperPlatform.SuspensionKindInvalid] = 400,
+        [DomainErrorCodes.DeveloperPlatform.SuspensionReasonInvalid] = 400,
+        [DomainErrorCodes.DeveloperPlatform.ReinstatementNeedsOperator] = 403,
+        [DomainErrorCodes.DeveloperPlatform.ReinstatementNeedsDeveloper] = 403,
         [DomainErrorCodes.Tenant.Suspended] = 403,
         [DomainErrorCodes.Tenant.ContextRequired] = 401,
         [DomainErrorCodes.Tenant.SlugNotFound] = 404,
