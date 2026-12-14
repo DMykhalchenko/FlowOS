@@ -55,7 +55,9 @@
             <span class="tpk-section-count" data-testid="teacher-plan-count">@_plans.Count</span>
         </div>
 
-        <div class="tpk-list flow-list-scroll" role="list" aria-label="@Localizer["TeacherPlans.Kinds"]">
+        @* One scroll region: the gifts stand right under the plan kinds (board TeacherPackagesGifts). *@
+        <div class="tpk-scroll flow-list-scroll">
+        <div class="tpk-list" role="list" aria-label="@Localizer["TeacherPlans.Kinds"]">
             @foreach (var plan in _plans)
             {
                 <div role="listitem">
@@ -70,7 +72,7 @@
             }
         </div>
 
-        <table class="tpk-table flow-list-scroll" aria-label="@Localizer["TeacherPlans.Kinds"]">
+        <table class="tpk-table" aria-label="@Localizer["TeacherPlans.Kinds"]">
             <thead>
                 <tr>
                     <th scope="col">@Localizer["TeacherPlans.ColPlan"]</th>
@@ -137,6 +139,7 @@
                 }
             </div>
         }
+        </div>
     }
 </div>
 
