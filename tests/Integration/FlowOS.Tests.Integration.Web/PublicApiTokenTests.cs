@@ -8,8 +8,10 @@ using FlowOS.Modules.DeveloperPlatform.Domain.Access;
 using FlowOS.Modules.DeveloperPlatform.Domain.Accounts;
 using FlowOS.Modules.DeveloperPlatform.Domain.Apps;
 using FlowOS.Modules.DeveloperPlatform.Domain.Installations;
+using FlowOS.Modules.Booking.Infrastructure.Persistence;
 using FlowOS.Modules.DeveloperPlatform.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -176,6 +178,12 @@ internal sealed class PublicApiHost : WebApplicationFactory<Program>
         await using (var db = new DeveloperPlatformDbContext(
             new DbContextOptionsBuilder<DeveloperPlatformDbContext>().UseNpgsql(host._connectionString).Options))
             await db.Database.MigrateAsync();
+        await using (var scheduling = new SchedulingDbContext(
+            new DbContextOptionsBuilder<SchedulingDbContext>().UseNpgsql(host._connectionString).Options))
+            await scheduling.Database.MigrateAsync();
+        await using (var booking = new BookingDbContext(
+            new DbContextOptionsBuilder<BookingDbContext>().UseNpgsql(host._connectionString).Options))
+            await booking.Database.MigrateAsync();
         return host;
     }
 
