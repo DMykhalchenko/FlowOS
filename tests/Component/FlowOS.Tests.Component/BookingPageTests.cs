@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using Bunit;
 using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Domain.Attribution;
@@ -936,7 +937,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         clients.FindByLinkedActorAsync(Tenant, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
             .Returns(Client.CreateLinked(Tenant, new PlatformActorId(ActorId), "student@example.com"));
         _trialPolicy = Policy(TrialPricingMode.Free);
-        _actorBooking.BookAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+        _actorBooking.BookAsync(SlotId, Arg.Any<PlatformActorId>(), BookingAuthor.Person, Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
             .Returns(new VenuelessBookingDto(Guid.NewGuid(), ActorId, SlotId, "Confirmed", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch));
         var tenantStatus = Substitute.For<ITenantStatusQuery>();
         tenantStatus.IsBookingOpenAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
@@ -959,7 +960,7 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
         await _actorBooking.Received(1).BookAsync(
-            SlotId, new PlatformActorId(ActorId), Arg.Is<AttributionInfo?>(a => a.HasValue && a.Value.UtmSource == "instagram"), Arg.Any<CancellationToken>());
+            SlotId, new PlatformActorId(ActorId), BookingAuthor.Person, Arg.Is<AttributionInfo?>(a => a.HasValue && a.Value.UtmSource == "instagram"), Arg.Any<CancellationToken>());
         await clients.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
         await clients.DidNotReceiveWithAnyArgs().FindByLinkedActorAsync(default!, default!, default);
     }
@@ -970,7 +971,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         _asksConsentAgain = true;
         var (cut, _) = RenderRentedHall(RentedHallDetail(), StudentUser());
-        _actorBooking.BookAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord?>())
+        _actorBooking.BookAsync(SlotId, Arg.Any<PlatformActorId>(), BookingAuthor.Person, Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord?>())
             .Returns(new VenuelessBookingDto(Guid.NewGuid(), ActorId, SlotId, "Confirmed", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")));
         Assert.Single(cut.FindAll("[data-testid=consent-new-edition]"));
@@ -980,7 +981,7 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
         await _actorBooking.Received(1).BookAsync(
-            SlotId, new PlatformActorId(ActorId), Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>(),
+            SlotId, new PlatformActorId(ActorId), BookingAuthor.Person, Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>(),
             Arg.Is<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord?>(c => c != null && c.TermsVersion == 3 && c.PolicyVersion == 2));
     }
 
@@ -1012,7 +1013,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     public async Task SignedIn_ClassInARentedHall_SaysWhyTheActorRouteRefused(string code, string surface)
     {
         var (cut, _) = RenderRentedHall(RentedHallDetail(), StudentUser());
-        _actorBooking.BookAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+        _actorBooking.BookAsync(SlotId, Arg.Any<PlatformActorId>(), BookingAuthor.Person, Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
             .Returns<VenuelessBookingDto>(_ => throw new InvalidOperationException(code));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")));
 

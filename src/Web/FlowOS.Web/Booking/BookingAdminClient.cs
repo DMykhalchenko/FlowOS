@@ -172,7 +172,8 @@ public sealed class BookingAdminClient : IBookingAdminClient
                 SlotStatusIsBookingOpen: slotFacts.IsBookingOpen, MembershipId: membershipId,
                 TrialRequested: trial.TrialApplies, SlotIsRegularClass: TrialEligibilityLookup.IsRegularClass(slotFacts.EventType),
                 HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline, TrialIsDiscounted: trial.IsDiscounted,
-                SlotFormat: slotFacts.Format, AttendanceMode: AttendanceModeDefaults.For(slotFacts.Format)),
+                SlotFormat: slotFacts.Format, AttendanceMode: AttendanceModeDefaults.For(slotFacts.Format))
+            { Author = BookingAuthor.Host },
             cancellationToken).ConfigureAwait(false);
     }
 

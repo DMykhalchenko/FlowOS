@@ -34,7 +34,7 @@ public sealed class BookingTransferProposalHandlerTests
         public async Task BookOriginalAsync()
         {
             await new CreateVenuelessBookingHandler(Repo, Clock).HandleAsync(
-                new CreateVenuelessBookingCommand(Person, OriginalSlot, SlotCapacity: 5, BookerIsSlotInstructor: false, OriginalStart, SlotStatusIsBookingOpen: true), CancellationToken.None);
+                new CreateVenuelessBookingCommand(Person, OriginalSlot, SlotCapacity: 5, BookerIsSlotInstructor: false, OriginalStart, SlotStatusIsBookingOpen: true) { Author = BookingAuthor.Person }, CancellationToken.None);
             OriginalBookingId = (await Repo.GetBySlotIdsAsync([OriginalSlot], CancellationToken.None)).Single().Id;
         }
 
@@ -69,7 +69,7 @@ public sealed class BookingTransferProposalHandlerTests
         var other = new Rig();
         var second = new ProposeBookingTransferHandler(rig.Repo, rig.Clock);
         await new CreateVenuelessBookingHandler(rig.Repo, rig.Clock).HandleAsync(
-            new CreateVenuelessBookingCommand(other.Person, rig.OriginalSlot, 5, false, OriginalStart, true), CancellationToken.None);
+            new CreateVenuelessBookingCommand(other.Person, rig.OriginalSlot, 5, false, OriginalStart, true) { Author = BookingAuthor.Person }, CancellationToken.None);
         var secondOriginal = (await rig.Repo.GetBySlotIdsAsync([rig.OriginalSlot], CancellationToken.None)).Single(b => b.Id != rig.OriginalBookingId).Id;
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => second.HandleAsync(
@@ -96,7 +96,7 @@ public sealed class BookingTransferProposalHandlerTests
         var rig = new Rig();
         await rig.BookOriginalAsync();
         await new CreateVenuelessBookingHandler(rig.Repo, rig.Clock).HandleAsync(
-            new CreateVenuelessBookingCommand(rig.Person, rig.NewSlot, 5, false, NewStart, true), CancellationToken.None);
+            new CreateVenuelessBookingCommand(rig.Person, rig.NewSlot, 5, false, NewStart, true) { Author = BookingAuthor.Person }, CancellationToken.None);
 
         Assert.Equal("booking.duplicate_active_booking", (await Assert.ThrowsAsync<InvalidOperationException>(() => rig.ProposeAsync())).Message);
 

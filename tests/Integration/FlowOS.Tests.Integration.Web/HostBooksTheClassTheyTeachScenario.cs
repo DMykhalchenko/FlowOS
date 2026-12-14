@@ -129,7 +129,8 @@ public sealed class HostBooksTheClassTheyTeachScenario
                 SlotCapacity: 12, TenantSuspended: false,
                 BookerIsSlotInstructor: bookerIsSlotInstructor,
                 SlotStatusIsBookingOpen: true,
-                SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None);
+                SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1))
+            { Author = BookingAuthor.Person }, CancellationToken.None);
 
         return booking.Id;
     }

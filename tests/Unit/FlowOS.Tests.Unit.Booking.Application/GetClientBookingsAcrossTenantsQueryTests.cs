@@ -22,7 +22,8 @@ public sealed class GetClientBookingsAcrossTenantsQueryTests
         await new CreateBookingHandler(repo).HandleAsync(
             new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false,
                 BookerIsSlotInstructor: false, SlotStatusIsBookingOpen: true, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1),
-                MembershipId: membershipId),
+                MembershipId: membershipId)
+            { Author = BookingAuthor.Person },
             CancellationToken.None);
 
         var result = await new GetClientBookingsAcrossTenantsQueryHandler(repo).HandleAsync(
@@ -37,7 +38,8 @@ public sealed class GetClientBookingsAcrossTenantsQueryTests
         var repo = new FakeBookingRepository();
         await new CreateBookingHandler(repo).HandleAsync(
             new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false,
-                BookerIsSlotInstructor: false, SlotStatusIsBookingOpen: true, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)),
+                BookerIsSlotInstructor: false, SlotStatusIsBookingOpen: true, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1))
+            { Author = BookingAuthor.Person },
             CancellationToken.None);
 
         var result = await new GetClientBookingsAcrossTenantsQueryHandler(repo).HandleAsync(

@@ -114,7 +114,7 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
                 .ConfigureAwait(false);
             try
             {
-                var actorBooking = await _actorBooker.BookAsync(slot, actorId, instructor, cancellationToken).ConfigureAwait(false);
+                var actorBooking = await _actorBooker.BookAsync(slot, actorId, BookingAuthor.Person, instructor, cancellationToken).ConfigureAwait(false);
                 return new TelegramBookingResult(TelegramBookingOutcome.Confirmed, actorBooking.Id, null);
             }
             catch (InvalidOperationException ex) when (ex.Message == "booking.class_is_full")
@@ -181,7 +181,8 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
                     SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(eventType),
                     HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
                     TrialIsDiscounted: trial.IsDiscounted,
-                    SlotFormat: slot.Format, AttendanceMode: FlowOS.Web.Booking.AttendanceModeDefaults.For(slot.Format)),
+                    SlotFormat: slot.Format, AttendanceMode: FlowOS.Web.Booking.AttendanceModeDefaults.For(slot.Format))
+                { Author = BookingAuthor.Person },
                 cancellationToken);
             // #6336 — this door CHARGES now: the studio's payment-timing policy is honoured by handing the
             // checkout link back with the confirmation (see the door register in BookingPaymentFlow.cs).

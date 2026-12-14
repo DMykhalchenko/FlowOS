@@ -22,7 +22,7 @@ public sealed class CreateBookingForActorOnTenantSlotHandlerTests
 
     private static CreateBookingForActorOnTenantSlotCommand Command(
         PlatformActorId actor, SlotId slot, int capacity = 5, bool ownerIsPractitioner = true) =>
-        new(actor, Hall, slot, capacity, ownerIsPractitioner, BookerIsSlotInstructor: false, Start, SlotStatusIsBookingOpen: true);
+        new(actor, Hall, slot, capacity, ownerIsPractitioner, BookerIsSlotInstructor: false, Start, SlotStatusIsBookingOpen: true) { Author = BookingAuthor.Person };
 
     [Fact]
     public async Task BooksTheStudentsActorUnderTheHallsTenant_ConfirmedAndWithoutAStudioClient()

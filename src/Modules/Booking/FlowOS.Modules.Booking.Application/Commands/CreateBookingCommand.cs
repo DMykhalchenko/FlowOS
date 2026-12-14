@@ -66,7 +66,11 @@ public sealed record CreateBookingCommand(
     // D52-X70 (#12332) — the person's own move made after the deadline (RescheduleClient only).
     bool MovedAfterCancellationDeadline = false,
     // #12748 — the visitor's last non-direct touch, stored beside the first one.
-    AttributionInfo? LastTouch = null);
+    AttributionInfo? LastTouch = null)
+{
+    // #12829 — every door says who is booking; there is no default.
+    public required BookingAuthor Author { get; init; }
+}
 
 public sealed class CreateBookingHandler
 {
@@ -119,7 +123,7 @@ public sealed class CreateBookingHandler
             // booking now REMEMBERS which one admitted this person, so consumption (#3104) spends from the
             // same one rather than resolving a second time against a later state of the data.
             var now = _clock.GetUtcNow();
-            var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed, command.TrialIsDiscounted, command.SlotFormat, command.AttendanceMode, command.SlotIsRegularClass, command.BookedThrough, command.RescheduledFromBookingId, command.MovedAfterCancellationDeadline);
+            var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed, command.TrialIsDiscounted, command.SlotFormat, command.AttendanceMode, command.SlotIsRegularClass, command.BookedThrough, command.RescheduledFromBookingId, command.MovedAfterCancellationDeadline, author: command.Author);
             if (command.Consent is { } consent)
                 booking.RecordConsent(consent);
             booking.RecordLastTouch(command.LastTouch);

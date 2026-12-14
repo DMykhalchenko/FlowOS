@@ -125,7 +125,7 @@ internal sealed class VerificationStandRelationsScenario : ISeedScenario
 
         await services.GetRequiredService<CreateVenuelessBookingHandler>()
             .HandleAsync(
-                new CreateVenuelessBookingCommand(student, new BookingSlotId(slot.Id.Value), slot.Capacity ?? 1, BookerIsSlotInstructor: false, range.StartUtc, SlotStatusIsBookingOpen: true),
+                new CreateVenuelessBookingCommand(student, new BookingSlotId(slot.Id.Value), slot.Capacity ?? 1, BookerIsSlotInstructor: false, range.StartUtc, SlotStatusIsBookingOpen: true) { Author = BookingAuthor.Person },
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -184,7 +184,8 @@ internal sealed class VerificationStandRelationsScenario : ISeedScenario
             .HandleAsync(
                 new CreateBookingCommand(
                     tenantId, client, new BookingSlotId(slot.Id), slot.Capacity, TenantSuspended: false,
-                    BookerIsSlotInstructor: false, SlotStartUtc: slot.StartUtc, SlotStatusIsBookingOpen: true),
+                    BookerIsSlotInstructor: false, SlotStartUtc: slot.StartUtc, SlotStatusIsBookingOpen: true)
+                { Author = BookingAuthor.Person },
                 cancellationToken)
             .ConfigureAwait(false);
     }

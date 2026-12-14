@@ -1,4 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Booking.Domain.ValueObjects
 @using FlowOS.BuildingBlocks.Domain.Online
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.Web.Admin
@@ -434,7 +435,7 @@ else
         {
             if (wizard.BookedOnPublish is { } student && !_requestStudentBooked)
             {
-                await VenuelessBooking.BookAsync(slotId, student, attribution: null, CancellationToken.None);
+                await VenuelessBooking.BookAsync(slotId, student, BookingAuthor.Host, attribution: null, CancellationToken.None);
                 _requestStudentBooked = true;
             }
         }

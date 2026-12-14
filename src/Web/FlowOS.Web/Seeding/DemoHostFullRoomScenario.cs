@@ -74,7 +74,8 @@ internal sealed class DemoHostFullRoomScenario : ISeedScenario
                 new CreateBookingCommand(
                     tenantId, await ClientAsync($"Місце{i}").ConfigureAwait(false), new SlotId(slot.Id), Capacity,
                     TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: start,
-                    SlotStatusIsBookingOpen: true, MembershipId: null),
+                    SlotStatusIsBookingOpen: true, MembershipId: null)
+                { Author = BookingAuthor.Person },
                 cancellationToken).ConfigureAwait(false);
 
         var join = services.GetRequiredService<JoinWaitlistHandler>();

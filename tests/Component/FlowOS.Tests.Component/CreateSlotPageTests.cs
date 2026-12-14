@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Online;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using System.Globalization;
 using System.Security.Claims;
 using AngleSharp.Dom;
@@ -1487,7 +1488,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal(ScheduleEventType.Individual, _scheduleClient.LastVenuelessType);
         Assert.True(_scheduleClient.LastVenuelessByInvitation);
         var slot = _scheduleClient.LastVenuelessId;
-        await _booking.Received(1).BookAsync(slot, new PlatformActorId(student), null, Arg.Any<CancellationToken>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord?>());
+        await _booking.Received(1).BookAsync(slot, new PlatformActorId(student), BookingAuthor.Host, null, Arg.Any<CancellationToken>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord?>());
         await _interest.Received(1).LinkSessionAsync(new PlatformActorId(actor),
             Arg.Is<FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId>(r => r.Value == request), slot, Arg.Any<CancellationToken>());
         Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
@@ -1505,7 +1506,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
 
         Assert.False(_scheduleClient.LastVenuelessByInvitation);
-        await _booking.DidNotReceiveWithAnyArgs().BookAsync(default, default, default, default);
+        await _booking.DidNotReceiveWithAnyArgs().BookAsync(default, default, BookingAuthor.Host, default, default);
         await _interest.Received(1).LinkSessionAsync(new PlatformActorId(actor),
             Arg.Is<FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId>(r => r.Value == request), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
@@ -1522,7 +1523,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         ReadyToPublish(model);
         await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
 
-        await _booking.DidNotReceiveWithAnyArgs().BookAsync(default, default, default, default);
+        await _booking.DidNotReceiveWithAnyArgs().BookAsync(default, default, BookingAuthor.Host, default, default);
         await _interest.Received(1).LinkSessionAsync(Arg.Any<PlatformActorId>(),
             Arg.Is<FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId>(r => r.Value == request), _scheduleClient.LastVenuelessId, Arg.Any<CancellationToken>());
     }
@@ -1535,7 +1536,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var model = host.Resume!;
         cut.WaitForAssertion(() => Assert.NotNull(model.BookedOnPublish));
         ReadyToPublish(model);
-        _booking.BookAsync(default, default, default, default).ReturnsForAnyArgs<FlowOS.Modules.Booking.Application.Queries.VenuelessBookingDto>(
+        _booking.BookAsync(default, default, BookingAuthor.Host, default, default).ReturnsForAnyArgs<FlowOS.Modules.Booking.Application.Queries.VenuelessBookingDto>(
             _ => throw new InvalidOperationException("schedule.slot_not_bookable"), _ => null!);
 
         await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
@@ -1546,7 +1547,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
 
         Assert.Equal(1, _scheduleClient.VenuelessCount);
-        await _booking.Received(2).BookAsync(_scheduleClient.LastVenuelessId, new PlatformActorId(student), null, Arg.Any<CancellationToken>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord?>());
+        await _booking.Received(2).BookAsync(_scheduleClient.LastVenuelessId, new PlatformActorId(student), BookingAuthor.Host, null, Arg.Any<CancellationToken>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord?>());
         await _interest.ReceivedWithAnyArgs(1).LinkSessionAsync(default, default, default, default);
         Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
     }

@@ -153,7 +153,8 @@ internal sealed class DemoMembershipConsumptionScenario : ISeedScenario
                 // #4343 — true, stated rather than defaulted: OpenSlotForBookingCommand ran above, so this
                 // slot is BookingOpen by construction.
                 SlotStatusIsBookingOpen: true,
-                MembershipId: membership.Id),
+                MembershipId: membership.Id)
+            { Author = BookingAuthor.Person },
             cancellationToken).ConfigureAwait(false);
 
         await createBooking.HandleAsync(
@@ -162,7 +163,8 @@ internal sealed class DemoMembershipConsumptionScenario : ISeedScenario
                 TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: slotStart,
                 SlotStatusIsBookingOpen: true,
                 // Pay-per-class, and stated rather than defaulted: this booking is the control.
-                MembershipId: null),
+                MembershipId: null)
+            { Author = BookingAuthor.Person },
             cancellationToken).ConfigureAwait(false);
 
         await ConductAndSealAsync(
