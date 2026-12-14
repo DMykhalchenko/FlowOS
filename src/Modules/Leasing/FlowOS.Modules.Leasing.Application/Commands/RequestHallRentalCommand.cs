@@ -26,6 +26,7 @@ public sealed class RequestHallRentalHandler
     private readonly IHallWindowAvailability _availability;
     private readonly IStudioHallDirectory _directory;
     private readonly IPlanQuotaQuery _quota;
+    private readonly IHallRentalRequesterGate _requesters;
     private readonly TimeProvider _clock;
 
     public RequestHallRentalHandler(
@@ -35,6 +36,7 @@ public sealed class RequestHallRentalHandler
         IHallWindowAvailability availability,
         IStudioHallDirectory directory,
         IPlanQuotaQuery quota,
+        IHallRentalRequesterGate requesters,
         TimeProvider clock)
     {
         _requests = requests;
@@ -43,6 +45,7 @@ public sealed class RequestHallRentalHandler
         _availability = availability;
         _directory = directory;
         _quota = quota;
+        _requesters = requesters;
         _clock = clock;
     }
 
@@ -51,6 +54,9 @@ public sealed class RequestHallRentalHandler
     // the teacher gets an answer at once and the host gets no item to act on; under Manual it stays Pending for the host.
     public async Task<HallRentalRequest> HandleAsync(RequestHallRentalCommand command, CancellationToken cancellationToken)
     {
+        // The doors come before the hall is locked or any row is read: a person who may not ask learns nothing about the hall.
+        await _requesters.EnsureMayRequestAsync(command.RequesterActorId, command.LandlordTenantId, cancellationToken).ConfigureAwait(false);
+
         var now = _clock.GetUtcNow();
         var zone = command.StudioTimeZoneId is null ? null : TimeZoneInfo.FindSystemTimeZoneById(command.StudioTimeZoneId);
 

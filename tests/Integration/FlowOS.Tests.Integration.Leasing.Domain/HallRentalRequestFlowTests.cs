@@ -73,7 +73,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     {
         await using var ctx = new LeasingDbContext(Options());
         return await new RequestHallRentalHandler(
-            new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, new TheHall(_hallOrder), _plan, TimeProvider.System)
+            new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, new TheHall(_hallOrder), _plan, new EveryoneMayRequest(), TimeProvider.System)
             .HandleAsync(
                 new RequestHallRentalCommand(landlord ?? Landlord, by ?? Teacher, Hall, start, start.AddMinutes(minutes), zone),
                 CancellationToken.None);
@@ -690,7 +690,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
         var start = Start();
         return await new RequestHallRentalHandler(
             new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability,
-            new TheHall(_hallOrder), _plan, TimeProvider.System)
+            new TheHall(_hallOrder), _plan, new EveryoneMayRequest(), TimeProvider.System)
             .HandleAsync(new RequestHallRentalCommand(Landlord, Teacher, hall, start, start.AddMinutes(60)), CancellationToken.None);
     }
 
@@ -712,6 +712,12 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     private sealed class HallOrder
     {
         public bool Reversed { get; set; }
+    }
+
+    // The two doors are the gate's own tests (HallRentalRequesterGateTests); these flows are about the rows.
+    private sealed class EveryoneMayRequest : IHallRentalRequesterGate
+    {
+        public Task EnsureMayRequestAsync(PlatformActorId requester, TenantId landlordTenantId, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class TheHall(HallOrder order) : IStudioHallDirectory
