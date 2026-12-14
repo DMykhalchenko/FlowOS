@@ -138,6 +138,50 @@ public sealed class TeacherGiftBuyPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AConfirmedOrder_ShowsTheGiftAndItsLink_NotTheWaiting()
+    {
+        var order = Order() with { Status = TeacherGiftOrderStatus.Confirmed, GiftCode = "K7Q2M9XR4TBW", GiftValidUntil = new DateTimeOffset(2030, 9, 1, 20, 0, 0, TimeSpan.Zero) };
+        _gifts.GetOrderAsync(order.Id, new PlatformActorId(Buyer), Arg.Any<CancellationToken>()).Returns(order);
+
+        var cut = RenderPage(signedIn: true, orderId: order.Id);
+
+        Assert.Contains("Марія", cut.Find("[data-testid=teacher-gift-bought]").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Olena", cut.Find("[data-testid=gift-card]").TextContent, StringComparison.Ordinal);
+        Assert.NotEmpty(cut.FindAll("[data-testid=gift-link]"));
+        Assert.Empty(cut.FindAll("[data-testid=teacher-gift-awaiting]"));
+        Assert.Empty(cut.FindAll("[data-testid=teacher-gift-order]"));
+    }
+
+    [Theory]
+    [InlineData(TeacherGiftOrderStatus.Cancelled)]
+    [InlineData(TeacherGiftOrderStatus.Lapsed)]
+    public void AClosedOrder_SaysSo_AndOffersToWriteAndToOrderAgain(TeacherGiftOrderStatus status)
+    {
+        var order = Order() with { Status = status };
+        _gifts.GetOrderAsync(order.Id, new PlatformActorId(Buyer), Arg.Any<CancellationToken>()).Returns(order);
+
+        var cut = RenderPage(signedIn: true, orderId: order.Id);
+
+        Assert.NotEmpty(cut.FindAll("[data-testid=teacher-gift-closed]"));
+        Assert.Empty(cut.FindAll("[data-testid=teacher-gift-awaiting]"));
+        Assert.Equal($"/me/messages/c/new?with={Teacher}", cut.Find(".tgb-link").GetAttribute("href"));
+        Assert.Equal($"/p/{Slug}/buy/{Plan.Id}", cut.Find(".tgb-key").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void AClosedOrderOfAPlanTakenOffSale_OffersNoSecondOrder()
+    {
+        var order = Order() with { Status = TeacherGiftOrderStatus.Lapsed };
+        _gifts.GetOrderAsync(order.Id, new PlatformActorId(Buyer), Arg.Any<CancellationToken>()).Returns(order);
+        _gifts.GetGiftablePlansAsync(new PlatformActorId(Teacher), Arg.Any<CancellationToken>()).Returns([]);
+
+        var cut = RenderPage(signedIn: true, orderId: order.Id);
+
+        Assert.NotEmpty(cut.FindAll("[data-testid=teacher-gift-closed]"));
+        Assert.Empty(cut.FindAll(".tgb-key"));
+    }
+
+    [Fact]
     public void TheSheet_ListsTheGiftPlans_EachOpeningItsGiftPage()
     {
         var cut = Render<PublicTeacherGiftPlans>(p => p

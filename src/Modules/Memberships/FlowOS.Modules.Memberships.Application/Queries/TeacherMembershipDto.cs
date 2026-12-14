@@ -63,7 +63,10 @@ public sealed record TeacherGiftOrderDto(
     DateTimeOffset OrderedAt,
     DateTimeOffset ConfirmBy,
     Guid BuyerId = default,
-    int ValidityDays = 0)
+    int ValidityDays = 0,
+    // The buyer's own read of a confirmed order (layer 4c): the live gift's code and last day. Never filled for the teacher.
+    string? GiftCode = null,
+    DateTimeOffset? GiftValidUntil = null)
 {
     public static TeacherGiftOrderDto From(TeacherGiftOrder o) =>
         new(o.Id.Value, o.ActorId.Value, o.PlanId.Value, o.VisitCount, o.IsUnlimited, o.PlanName, o.PriceKopecks, o.ValidMonths,

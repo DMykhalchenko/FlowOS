@@ -16,6 +16,15 @@ public sealed class GetTeacherGiftOrderHandler
     public async Task<TeacherGiftOrderDto?> HandleAsync(GetTeacherGiftOrderQuery query, CancellationToken cancellationToken)
     {
         var order = await _repository.FindGiftOrderAsync(query.OrderId, query.Buyer, cancellationToken).ConfigureAwait(false);
-        return order is null ? null : TeacherGiftOrderDto.From(order);
+        if (order is null)
+            return null;
+
+        var dto = TeacherGiftOrderDto.From(order);
+        if (order.Status != TeacherGiftOrderStatus.Confirmed)
+            return dto;
+
+        // A spent or expired gift has no link to send on, so its code is not handed out again.
+        var gift = await _repository.FindGiftByPurchaseAsync(order.Id.Value, query.Buyer, cancellationToken).ConfigureAwait(false);
+        return gift is { State: GiftState.Issued } ? dto with { GiftCode = gift.Code.Value, GiftValidUntil = gift.ValidUntil } : dto;
     }
 }

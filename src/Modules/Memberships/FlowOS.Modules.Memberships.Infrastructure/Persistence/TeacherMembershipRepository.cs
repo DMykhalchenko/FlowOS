@@ -100,6 +100,9 @@ public sealed class TeacherMembershipRepository : ITeacherMembershipRepository
     public Task<TeacherMembershipGift?> FindGiftByCodeAsync(GiftCode code, CancellationToken cancellationToken) =>
         _db.TeacherMembershipGifts.FirstOrDefaultAsync(g => g.Code == code, cancellationToken);
 
+    public Task<TeacherMembershipGift?> FindGiftByPurchaseAsync(Guid purchaseId, PlatformActorId buyer, CancellationToken cancellationToken) =>
+        _db.TeacherMembershipGifts.FirstOrDefaultAsync(g => g.PurchaseId == purchaseId && g.Buyer == buyer, cancellationToken);
+
     public async Task<IReadOnlyList<TeacherMembershipGift>> GetGiftsInvolvingAsync(PlatformActorId actor, CancellationToken cancellationToken) =>
         await _db.TeacherMembershipGifts
             .Where(g => g.ActorId == actor || g.Buyer == actor || g.ActivatedBy == actor)
