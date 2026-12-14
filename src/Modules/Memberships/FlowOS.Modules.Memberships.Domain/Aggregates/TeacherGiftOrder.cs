@@ -79,6 +79,18 @@ public sealed class TeacherGiftOrder : IPlatformOwned, IHasDomainEvents
         return gift;
     }
 
+    // The recipient activates the gift (D52-X88, D52-X92): an ordinary teacher membership on the terms that were paid for, its term counted from the activation day.
+    public TeacherMembership CreateMembership(PlatformActorId recipient, DateOnly activationDay, DateTimeOffset now)
+    {
+        if (Status != TeacherGiftOrderStatus.Confirmed)
+            throw new InvalidOperationException("membership.gift_order_not_confirmed");
+        if (recipient == ActorId)
+            throw new InvalidOperationException("membership.sale_to_self");
+
+        var (validFrom, validUntil) = MembershipValidity.WindowFrom(activationDay, ValidityDays);
+        return TeacherMembership.Issue(ActorId, recipient, PlanName, VisitCount, IsUnlimited, validFrom, validUntil, Scope, now);
+    }
+
     // The teacher withdraws an order nobody paid; no code was made, so nothing is revoked.
     public void Cancel(DateTimeOffset now)
     {

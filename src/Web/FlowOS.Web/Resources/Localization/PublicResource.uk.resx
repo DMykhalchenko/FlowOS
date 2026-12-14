@@ -10978,4 +10978,28 @@
   <data name="TeacherGift.OrderAgain" xml:space="preserve">
     <value>Оформити ще раз</value>
   </data>
+  <data name="Gift.Redeem.WhereTeacher" xml:space="preserve">
+    <value>Викладач: {0} · {1}.</value>
+  </data>
+  <data name="Gift.Redeem.TermIfActivatedToday" xml:space="preserve">
+    <value>Діє {0} з дня активації — з сьогодні, якщо активуєте зараз (до {1})</value>
+  </data>
+  <data name="Gift.Redeem.Consent.TeacherRules" xml:space="preserve">
+    <value>правилами викладача</value>
+  </data>
+  <data name="Gift.Redeem.Expired.LeadTeacher" xml:space="preserve">
+    <value>Він був дійсний до {0}. Гроші повертаються тому, хто подарував, за правилами викладача.</value>
+  </data>
+  <data name="Gift.Redeem.Done.LeadTeacher" xml:space="preserve">
+    <value>{0} — тепер ваші. Викладач: {1}. Записуйтесь — абонемент спишеться сам.</value>
+  </data>
+  <data name="Gift.Redeem.Done.LeadUnlimitedTeacher" xml:space="preserve">
+    <value>Абонемент — тепер ваш. Викладач: {0}. Записуйтесь — абонемент спишеться сам.</value>
+  </data>
+  <data name="TeacherGift.Term" xml:space="preserve">
+    <value>Діє {0} з дня, коли отримувач активує подарунок</value>
+  </data>
+  <data name="TeacherGift.ValidUntil" xml:space="preserve">
+    <value>Подарунок дійсний до {0}.</value>
+  </data>
 </root>

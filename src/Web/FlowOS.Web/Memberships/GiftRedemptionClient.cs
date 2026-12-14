@@ -17,6 +17,7 @@ using FlowOS.Web.CRM;
 using FlowOS.Web.Platform;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +48,9 @@ public enum GiftView
     Expired,
 
     Refunded,
+
+    /// <summary>The viewer is the teacher who sells it: there is nothing for them to activate.</summary>
+    Own,
 }
 
 /// <summary>The words and terms of a gift, with the space they belong to. <see cref="GiverName"/> is null when the buyer has no name fit to show; a <see cref="SpaceSuspended"/> space takes no booking and
@@ -66,7 +70,9 @@ public sealed record GiftDetails(
     bool IsUnlimited,
     int ValidityDays,
     int? FirstVisitStartWithinDays,
-    PlanScope Scope);
+    PlanScope Scope,
+    bool FromTeacher = false,
+    DateOnly? EndsIfActivatedToday = null);
 
 /// <summary><see cref="Gift"/> is null exactly when <see cref="View"/> is <see cref="GiftView.Unknown"/>.</summary>
 public sealed record GiftSheet(GiftView View, GiftDetails? Gift)
@@ -104,17 +110,13 @@ public sealed class GiftRedemptionClient : IGiftRedemptionClient
         var gift = await sp.GetRequiredService<GetGiftByCodeQueryHandler>()
             .HandleAsync(new GetGiftByCodeQuery(code, viewer), cancellationToken).ConfigureAwait(false);
         if (gift is null)
-            return GiftSheet.Unknown;
+            return await ReadTeacherAsync(sp, code, viewer, cancellationToken).ConfigureAwait(false);
 
         var tenant = await sp.GetRequiredService<ITenantRepository>().FindAsync(gift.TenantId, cancellationToken).ConfigureAwait(false);
         if (tenant is null)
             return GiftSheet.Unknown;
 
-        // #12080 (owner, 04.12) — a buyer who deleted their account is no one's name on the gift: it reads «Подарунок», with no «від …».
-        var giver = await sp.GetRequiredService<IActorAddressResolver>().FindLiveAccountAsync(gift.Buyer, cancellationToken).ConfigureAwait(false) is null
-            ? null
-            : (await LinkedClientIdentityResolver.ResolveAsync(
-                sp.GetRequiredService<IStudentClient>(), sp.GetRequiredService<IPractitionerClient>(), user: null, gift.Buyer, cancellationToken).ConfigureAwait(false)).DisplayName;
+        var giver = await GiverNameAsync(sp, gift.Buyer, cancellationToken).ConfigureAwait(false);
 
         var view = gift.State switch
         {
@@ -139,6 +141,9 @@ public sealed class GiftRedemptionClient : IGiftRedemptionClient
         if (sheet is not { View: GiftView.Offer, Gift: { } gift })
             return sheet;
 
+        if (gift.FromTeacher)
+            return await ActivateTeacherAsync(code, recipient, sheet, cancellationToken).ConfigureAwait(false);
+
         var tenantId = new TenantId(gift.TenantId);
         if (await ResolveRecipientAsync(tenantId, recipient, cancellationToken).ConfigureAwait(false) is not { } clientId)
             return sheet with { View = GiftView.Blocked };
@@ -151,6 +156,65 @@ public sealed class GiftRedemptionClient : IGiftRedemptionClient
             var today = DateOnly.FromDateTime(sp.GetRequiredService<StudioTime>().Today);
             await sp.GetRequiredService<ActivateMembershipGiftHandler>()
                 .HandleAsync(new ActivateMembershipGiftCommand(code, tenantId, recipient, new MembershipClientId(clientId), today), cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // Somebody else changed the gift between the read and the write: say what it is now. If it still reads as open, the refusal was something else.
+            var now = await ReadAsync(code, recipient, cancellationToken).ConfigureAwait(false);
+            if (now.View == GiftView.Offer)
+                throw;
+            return now;
+        }
+
+        return sheet with { View = GiftView.Activated };
+    }
+
+    // A buyer who deleted their account is no one's name on the gift: it reads «Подарунок», with no «від …» (#12080).
+    private static async Task<string?> GiverNameAsync(IServiceProvider sp, PlatformActorId buyer, CancellationToken cancellationToken)
+        => await sp.GetRequiredService<IActorAddressResolver>().FindLiveAccountAsync(buyer, cancellationToken).ConfigureAwait(false) is null
+            ? null
+            : (await LinkedClientIdentityResolver.ResolveAsync(
+                sp.GetRequiredService<IStudentClient>(), sp.GetRequiredService<IPractitionerClient>(), user: null, buyer, cancellationToken).ConfigureAwait(false)).DisplayName;
+
+    // D52-X88 — a teacher with no space sells gifts too: the same page, with the teacher where the space stands.
+    private static async Task<GiftSheet> ReadTeacherAsync(IServiceProvider sp, string code, PlatformActorId? viewer, CancellationToken cancellationToken)
+    {
+        var gift = await sp.GetRequiredService<GetTeacherGiftByCodeQueryHandler>()
+            .HandleAsync(new GetTeacherGiftByCodeQuery(code, viewer), cancellationToken).ConfigureAwait(false);
+        if (gift is null)
+            return GiftSheet.Unknown;
+
+        var teacher = await sp.GetRequiredService<IPractitionerProfileRepository>().FindByActorAsync(gift.TeacherId, cancellationToken).ConfigureAwait(false);
+        if (teacher is null)
+            return GiftSheet.Unknown;
+
+        var giver = await GiverNameAsync(sp, gift.Buyer, cancellationToken).ConfigureAwait(false);
+        var view = gift.State switch
+        {
+            GiftState.Activated => gift.ActivatedByViewer ? GiftView.Mine : GiftView.Taken,
+            GiftState.Expired => GiftView.Expired,
+            GiftState.Refunded => GiftView.Refunded,
+            _ when viewer == gift.TeacherId => GiftView.Own,
+            _ => GiftView.Offer,
+        };
+
+        var today = DateOnly.FromDateTime(sp.GetRequiredService<StudioTime>().Today);
+        return new GiftSheet(view, new GiftDetails(
+            Guid.Empty, teacher.DisplayName, teacher.Slug.Value ?? string.Empty, SpaceSuspended: false, GiftGiverName.Presentable(giver), gift.RecipientName, gift.Wish, gift.ValidUntil, gift.ActivatedAt,
+            gift.PlanName, gift.VisitCount, gift.IsUnlimited, gift.ValidityDays, FirstVisitStartWithinDays: null, gift.Scope,
+            FromTeacher: true, EndsIfActivatedToday: today.AddDays(gift.ValidityDays - 1)));
+    }
+
+    private async Task<GiftSheet> ActivateTeacherAsync(string code, PlatformActorId recipient, GiftSheet sheet, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var sp = scope.ServiceProvider;
+            var today = DateOnly.FromDateTime(sp.GetRequiredService<StudioTime>().Today);
+            await sp.GetRequiredService<ActivateTeacherMembershipGiftHandler>()
+                .HandleAsync(new ActivateTeacherMembershipGiftCommand(code, recipient, today), cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
