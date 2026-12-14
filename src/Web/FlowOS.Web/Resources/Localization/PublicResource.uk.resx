@@ -10922,7 +10922,7 @@
     <value>Передайте {0} напряму: {1}. Після підтвердження тут з’явиться посилання на подарунок.</value>
   </data>
   <data name="TeacherGift.AwaitingNote" xml:space="preserve">
-    <value>{0} для {1}. Якщо оплату не підтвердять до {2}, замовлення скасується.</value>
+    <value>{0} · кому: {1}. Якщо оплату не підтвердять до {2}, замовлення скасується.</value>
   </data>
   <data name="TeacherGift.Write" xml:space="preserve">
     <value>Написати</value>
@@ -10956,5 +10956,26 @@
   </data>
   <data name="TeacherGiftSale.Closed" xml:space="preserve">
     <value>Це замовлення вже закрито.</value>
+  </data>
+  <data name="TeacherGift.BoughtEyebrow" xml:space="preserve">
+    <value>Оплату підтверджено · {0}</value>
+  </data>
+  <data name="TeacherGift.BoughtNote" xml:space="preserve">
+    <value>Не активований до {0} — {1} поверне вам гроші.</value>
+  </data>
+  <data name="TeacherGift.ClosedEyebrow" xml:space="preserve">
+    <value>Замовлення скасовано</value>
+  </data>
+  <data name="TeacherGift.ClosedTitle" xml:space="preserve">
+    <value>Викладач не підтвердив оплату</value>
+  </data>
+  <data name="TeacherGift.ClosedBody" xml:space="preserve">
+    <value>Подарунок не оформлено.</value>
+  </data>
+  <data name="TeacherGift.ClosedMoney" xml:space="preserve">
+    <value>Якщо ви вже передали гроші, напишіть викладачу ({0}): вам їх повернуть або ви оформите подарунок ще раз.</value>
+  </data>
+  <data name="TeacherGift.OrderAgain" xml:space="preserve">
+    <value>Оформити ще раз</value>
   </data>
 </root>

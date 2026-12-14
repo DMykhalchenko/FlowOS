@@ -45,6 +45,9 @@ public interface ITeacherMembershipRepository
 
     Task<TeacherMembershipGift?> FindGiftByCodeAsync(GiftCode code, CancellationToken cancellationToken);
 
+    /// <summary>The gift issued for the buyer's own order, or null.</summary>
+    Task<TeacherMembershipGift?> FindGiftByPurchaseAsync(Guid purchaseId, PlatformActorId buyer, CancellationToken cancellationToken);
+
     // Gifts the person sells, bought or activated: the account merge's read. Not for a screen.
     Task<IReadOnlyList<TeacherMembershipGift>> GetGiftsInvolvingAsync(PlatformActorId actor, CancellationToken cancellationToken);
 

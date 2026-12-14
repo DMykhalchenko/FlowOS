@@ -6549,4 +6549,10 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Notifications.Type.TransferProposed" xml:space="preserve">
     <value>Пропонують перенести заняття</value>
   </data>
+  <data name="Notifications.Type.TeacherGiftLapsed" xml:space="preserve">
+    <value>Викладач не підтвердив оплату</value>
+  </data>
+  <data name="Notifications.Type.TeacherGiftLapsed.Templated" xml:space="preserve">
+    <value>Викладач не підтвердив оплату — подарунок не оформлено · Кому: {Name} · {Plan}</value>
+  </data>
 </root>

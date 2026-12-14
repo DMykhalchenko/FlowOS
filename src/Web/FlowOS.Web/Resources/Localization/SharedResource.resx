@@ -6576,4 +6576,10 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Notifications.Type.TransferProposed" xml:space="preserve">
     <value>A move is suggested</value>
   </data>
+  <data name="Notifications.Type.TeacherGiftLapsed" xml:space="preserve">
+    <value>The teacher did not confirm the payment</value>
+  </data>
+  <data name="Notifications.Type.TeacherGiftLapsed.Templated" xml:space="preserve">
+    <value>The teacher did not confirm the payment, the gift was not made · For: {Name} · {Plan}</value>
+  </data>
 </root>

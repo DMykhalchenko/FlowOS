@@ -10951,4 +10951,25 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="TeacherGiftSale.Closed" xml:space="preserve">
     <value>This order is already closed.</value>
   </data>
+  <data name="TeacherGift.BoughtEyebrow" xml:space="preserve">
+    <value>Payment confirmed · {0}</value>
+  </data>
+  <data name="TeacherGift.BoughtNote" xml:space="preserve">
+    <value>Not activated by {0} — {1} returns your money.</value>
+  </data>
+  <data name="TeacherGift.ClosedEyebrow" xml:space="preserve">
+    <value>Order cancelled</value>
+  </data>
+  <data name="TeacherGift.ClosedTitle" xml:space="preserve">
+    <value>The teacher did not confirm the payment</value>
+  </data>
+  <data name="TeacherGift.ClosedBody" xml:space="preserve">
+    <value>The gift was not made.</value>
+  </data>
+  <data name="TeacherGift.ClosedMoney" xml:space="preserve">
+    <value>If you have already handed over the money, write to the teacher ({0}): it is returned to you, or you order the gift again.</value>
+  </data>
+  <data name="TeacherGift.OrderAgain" xml:space="preserve">
+    <value>Order again</value>
+  </data>
 </root>

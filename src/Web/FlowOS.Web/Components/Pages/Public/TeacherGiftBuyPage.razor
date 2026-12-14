@@ -9,6 +9,7 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Memberships.Application.Queries
 @using FlowOS.Modules.Memberships.Domain.Aggregates
+@using FlowOS.Modules.Memberships.Domain.ValueObjects
 @using FlowOS.Web.Drafts
 @using FlowOS.Web.Errors
 @using FlowOS.Web.Memberships
@@ -22,6 +23,7 @@
 @inject ITeacherGiftClient Gifts
 @inject IDraftStore Drafts
 @inject NavigationManager Nav
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject StudioTime StudioTime
 @inject TimeProvider Clock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -39,6 +41,43 @@
     @if (!_loaded)
     {
         <div class="tgb-skeleton" aria-busy="true"></div>
+    }
+    else if (_order is { Status: TeacherGiftOrderStatus.Confirmed } bought)
+    {
+        <div class="tgb-head">
+            <div class="tgb-eyebrow">@Localizer["TeacherGift.BoughtEyebrow", Money(bought.PriceKopecks)]</div>
+            <h1 class="tgb-title">@Localizer["Purchase.Gift.BoughtTitle"]</h1>
+        </div>
+        @if (bought is { GiftCode: { } code, GiftValidUntil: { } validUntil })
+        {
+            <p class="tgb-lead" data-testid="teacher-gift-bought">@Localizer["Purchase.Gift.BoughtBody", bought.RecipientName]</p>
+            <GiftCard Studio="@_teacherName" Title="@VisitsText(bought.IsUnlimited, bought.VisitCount, bought.PlanName)" Recipient="@bought.RecipientName" Wish="@bought.Wish" ValidUntil="@Date(validUntil)" />
+            <GiftLinkPanel @ref="_giftLink" Link="@($"{PublicSite.Origin(Nav.BaseUri)}/gift/{code}")" ShareTitle="@Localizer["Purchase.Gift.CardEyebrow", _teacherName].Value" />
+            <p class="tgb-lead">@Localizer["TeacherGift.BoughtNote", Date(validUntil), _teacherName]</p>
+            <div class="tgb-foot">
+                <button type="button" class="tgb-key" @onclick="ShareGiftAsync">@Localizer["Purchase.Gift.Share"]</button>
+            </div>
+        }
+    }
+    else if (_order is { Status: TeacherGiftOrderStatus.Cancelled or TeacherGiftOrderStatus.Lapsed })
+    {
+        <div class="tgb-head">
+            <div class="tgb-eyebrow">@Localizer["TeacherGift.ClosedEyebrow"]</div>
+            <h1 class="tgb-title">@Localizer["TeacherGift.ClosedTitle"]</h1>
+        </div>
+        <p class="tgb-lead" data-testid="teacher-gift-closed">@Localizer["TeacherGift.ClosedBody"]</p>
+        <p class="tgb-lead">@Localizer["TeacherGift.ClosedMoney", _teacherName]</p>
+        <div class="tgb-teacher">
+            <span class="tgb-teacher-name">@_teacherName</span>
+            <a class="tgb-link" href="@WritePath">@Localizer["TeacherGift.Write"]</a>
+        </div>
+        @* Ordering again is offered only while the plan is still sold as a gift. *@
+        @if (_plan is not null)
+        {
+            <div class="tgb-foot">
+                <a class="tgb-key" href="@($"{ProfilePath}/buy/{PlanId}")">@Localizer["TeacherGift.OrderAgain"]</a>
+            </div>
+        }
     }
     else if (_order is { } order)
     {
@@ -103,6 +142,7 @@
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
     private bool _loaded;
+    private GiftLinkPanel? _giftLink;
     private bool _busy;
     private bool _restoreDraft;
     private Guid _draftReadFor;
@@ -169,12 +209,13 @@
             {
                 _order = order;
             }
-            else
+
+            if (_order is null or { Status: TeacherGiftOrderStatus.Cancelled or TeacherGiftOrderStatus.Lapsed })
             {
                 var plans = await Gifts.GetGiftablePlansAsync(_teacherId, CancellationToken.None);
                 _plan = plans.FirstOrDefault(p => p.Id == PlanId);
                 // Once a plan: the trip to sign-in changes the address, which sets the parameters of this page again, and a second read would take the words just saved.
-                _restoreDraft = _plan is not null && _draftReadFor != PlanId;
+                _restoreDraft = _order is null && _plan is not null && _draftReadFor != PlanId;
             }
         }
 
@@ -237,6 +278,14 @@
         {
             _busy = false;
         }
+    }
+
+    private string Date(DateTimeOffset instant) => StudioTime.ToDisplay(instant).ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
+
+    private async Task ShareGiftAsync()
+    {
+        if (_giftLink is not null)
+            await _giftLink.ShareAsync();
     }
 
     private static string Money(long kopecks) => PublicPriceDisplay.Format(kopecks);
