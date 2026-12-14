@@ -1467,8 +1467,7 @@ Boards: `LandingPhoneFooter` (all four groups collapsed) and `LandingPhoneFooter
 ## Copy v5 (#11809) — the landing agrees with the tariffs and the product (audit 30.11)
 
 > **Spec first.** Source: the owner's audit of 2026-11-30 (items L1–L18b and its section 3) with the owner's rulings of the same day.
-> Nothing here is in the markup yet. Order: this section is approved → the boards of `/` carry the same words (docs PR, owner) →
-> `PublicResource` (uk, en), `Home.razor`, `LandingToolCatalogue`, tests.
+> Shipped in #11813: the words below are in the markup (order followed: section, boards of `/`, then `PublicResource`, `Home.razor`, `LandingToolCatalogue`, tests).
 > This section supersedes, where they disagree: D51-L1 (two hero ledes), the `lp-barrier` copy of #3976/#6704, the FAQ answers of
 > #5709/#6704 and the hazard lists of #6674 and DEC-308 below it.
 
@@ -1558,6 +1557,17 @@ no signed-in flow was run on production, so «shipped» means built and, where a
 | L18b | leader replacement | shipped | `ReplaceLeaderCommand`, `SubstitutionRequest`, `SlotLeaderReplacedNotificationHandler` (booked people, email and Telegram) |
 | L9c | reminder channels | no SMS | participant reminders: email, Telegram; web push is a channel (D22-P1); delivery by the production Telegram bot not verified |
 | — | waiting list | an offer, not a booking | `PromoteFromWaitlistCommand`: the seat is not held |
+
+### Checked against the live page (2026-12-14)
+
+Read without sign-in: `/` and `/privacy` on production (build `7c33ac7b98a9`). A sentence being on the page is not a new proof that the feature works; the verdicts of the 30.11 table stand.
+
+| # | On the live page |
+|---|---|
+| L12 | follow, «Як пройшло?», learning plans and the count of classes held are all said; nothing marked «незабаром» was read next to them |
+| L13 | «автоматичне створення посилань … як-от Google Meet» and «Посилання на Google Meet — саме або своє»; the flag and the room's access were not re-checked |
+| L15 | «Створіть або імпортуйте розклад» and the plate «Імпорт розкладу»; the import page needs sign-in and was not opened |
+| L17 | «дані не продаємо» is published, and `/privacy` says the same |
 
 ### Hazard list — #11809
 

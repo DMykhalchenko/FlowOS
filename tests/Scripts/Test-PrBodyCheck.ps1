@@ -92,5 +92,28 @@ Remove-Item Env:PR_BODY
 Assert-True ($code -eq 1) "findings exit 1 (exit $code)"
 Assert-True ($out -match '::error title=PR body::') "findings are GitHub error annotations"
 
+$ui = @("src/Web/FlowOS.Web/Components/Pages/Home.razor")
+function Board {
+    param([string]$Lines, [string[]]$Files = $ui)
+    return @((Test-PrBody -Text "$filled`n$Lines" -Files $Files) | Where-Object { $_ -match 'Board|Table' }).Count
+}
+
+Assert-True ((Board "") -eq 1) "a UI change without a Board line is a finding"
+Assert-True ((Board "" @("docs/x.md", "src/Web/FlowOS.Web/Resources/A.resx")) -eq 0) "no UI file, no board rule"
+Assert-True ((Board "<!-- Board: Home.html -->") -eq 1) "a Board line inside a comment does not count"
+Assert-True ((Board "Board: Home.html") -eq 1) "a board without a Table line is a finding"
+Assert-True ((Board "Board: Home.html`nTable: #8226 · / · совпадает") -eq 0) "Board and Table lines pass"
+Assert-True ((Board "Board: Home.html`r`nTable: none - SiteFooter") -eq 0) "Table: none for a component passes"
+Assert-True ((Board "Board: N/A - tooling only") -eq 0) "N/A with a reason passes"
+Assert-True ((Board "Board: N/A") -eq 1) "N/A without a reason is a finding"
+Assert-True ((Board "Board: StatesLight · global") -eq 0) "a global board needs no Table"
+
+$env:PR_BODY = $filled
+$env:PR_FILES = $ui[0]
+$out = & pwsh -NoProfile -File $script 2>&1 | Out-String
+$code = $LASTEXITCODE
+Remove-Item Env:PR_BODY, Env:PR_FILES
+Assert-True ($code -eq 1 -and $out -match 'Board') "the script reads the changed files from PR_FILES (exit $code)"
+
 if ($failures -gt 0) { Write-Host "$failures failure(s)" -ForegroundColor Red; exit 1 }
 Write-Host "All passed" -ForegroundColor Green

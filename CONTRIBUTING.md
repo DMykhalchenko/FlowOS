@@ -16,7 +16,9 @@ the canonical rule source for every contributor, human or AI.
 - Podman (for containerized local runs; see [`docs/architecture/deployment.md`](docs/architecture/deployment.md))
 
 You do **not** need the `flowos` CLI. It is the maintainers' tool, and `AGENTS.md` mentions it often;
-everything below works without it.
+everything below works without it. If you work with an AI agent in your fork: open the pull request with
+`gh pr create` and the template, not `flowos pr open`, and skip the steps about the team chat and access
+grants. The repository's agent hooks that guard those commands have nothing to stop in a fork.
 
 ## Your first contribution
 
@@ -91,6 +93,21 @@ build passes (or the reason is stated), relevant tests are added/updated and run
 tenant and module boundaries are respected, documentation is updated when behavior
 or architecture changes, and — for any change that alters runtime behavior — it was
 verified against a live database with a real action taken, not only a screenshot.
+
+## UI changes
+
+A change to a `.razor`, `.css` or `.js` file under `src/Web/` starts from an approved board: find the route or
+component in [`docs/ui/redesign/board-index.md`](docs/ui/redesign/board-index.md). If the board is missing, ask
+in the issue before writing markup. The PR description then carries two lines, and the `pr-body` check asks for
+them:
+
+```
+Board: Settings.html, DeskSettings.html
+Table: #8226 · /settings · <state of that row in issue #8226>
+```
+
+`Table: none - <component>` when no route changes; `Board: N/A - <reason>` when no pixel changes. Attach
+screenshots at 390 and 1440 px.
 
 ## Code conventions
 

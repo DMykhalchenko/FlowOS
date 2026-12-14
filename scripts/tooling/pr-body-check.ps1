@@ -9,7 +9,10 @@
       - every required section heading is present;
       - `## Summary` says something (an HTML comment alone, the template's placeholder, is empty);
       - a `Trace IDs:` line and a `Commands run / reason not run:` line with text on the same line;
-      - an issue reference: `Closes|Fixes|Resolves #N` or `Related: #N` (also `owner/repo#N`).
+      - an issue reference: `Closes|Fixes|Resolves #N` or `Related: #N` (also `owner/repo#N`);
+      - when the PR changes a UI file (`src/Web/**` .razor/.css/.js, listed in PR_FILES): a `Board:` line and a
+        `Table:` line (FlowOS#12826). It reads their form only; that the board and the #8226 row are the right
+        ones stays with the `board-gate` hook and the reviewer.
     It does not judge whether a referenced issue exists or what the trace ids mean: that stays in
     `flowos pr validate`, which reads the tracker.
 
@@ -36,7 +39,7 @@ function Get-Section {
 }
 
 function Test-PrBody {
-    param([string]$Text)
+    param([string]$Text, [string[]]$Files = @())
     $findings = [System.Collections.Generic.List[string]]::new()
     if ([string]::IsNullOrWhiteSpace($Text)) {
         $findings.Add("The PR body is empty. Fill in .github/pull_request_template.md (CONTRIBUTING.md → Pull requests).")
@@ -73,11 +76,34 @@ function Test-PrBody {
         $findings.Add('No issue reference: write `Closes #N` for the issue this PR completes, or `Related: #N`.')
     }
 
+    foreach ($f in (Test-BoardLines -Text $Text -Files $Files)) { $findings.Add($f) }
+
     return , $findings
 }
 
+function Test-BoardLines {
+    param([string]$Text, [string[]]$Files)
+    if (@($Files | Where-Object { $_ -match '^src/Web/.*\.(razor|css|js)$' }).Count -eq 0) { return }
+    $visible = [regex]::Replace($Text, '(?s)<!--.*?-->', '')
+    $board = [regex]::Match($visible, '(?m)^[ \t]*Board:[ \t]*(\S.*?)[ \t]*\r?$')
+    if (-not $board.Success) {
+        'This PR changes UI files: add a `Board:` line naming the board files from docs/ui/redesign/board-index.md, or `Board: N/A - <reason>` when no pixel changes.'
+        return
+    }
+    $value = $board.Groups[1].Value
+    if ($value -match '^N/?A\b') {
+        if ($value -notmatch '[\u2014\u2013-]\s*\S{3,}') { '`Board: N/A` needs a reason after a dash: `Board: N/A - tooling only`.' }
+        return
+    }
+    # A token-wide change names its boards once and has no route rows.
+    if ($value -match '^\S.*\u00b7\s*global$') { return }
+    if ($visible -notmatch '(?m)^[ \t]*Table:[ \t]*(#8226[ \t]*\u00b7[ \t]*\S+[ \t]*\u00b7[ \t]*\S|none[ \t]*[\u2014\u2013-][ \t]*\S)') {
+        'This PR changes UI files: add `Table: #8226 · <route> · <state>` for each changed route (the table is issue #8226), or `Table: none - <component>` when no route changes.'
+    }
+}
+
 if ($MyInvocation.InvocationName -ne '.') {
-    $found = Test-PrBody -Text $Body
+    $found = Test-PrBody -Text $Body -Files @("$env:PR_FILES" -split "\r?\n" | Where-Object { $_ })
     foreach ($f in $found) { Write-Host "::error title=PR body::$f" }
     if ($found.Count -gt 0) {
         Write-Host "$($found.Count) finding(s). Edit the PR description; this check re-runs on every edit."
