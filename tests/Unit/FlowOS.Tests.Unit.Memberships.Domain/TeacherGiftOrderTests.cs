@@ -64,4 +64,73 @@ public sealed class TeacherGiftOrderTests
 
         Assert.Equal(survivor, order.Buyer);
     }
+
+    private static TeacherGiftOrder Order()
+    {
+        var order = Plan().OrderGift(new PlatformActorId(Guid.NewGuid()), "Марія", "Вітаю", Now);
+        order.ClearDomainEvents();
+        return order;
+    }
+
+    [Fact]
+    public void ConfirmPayment_IssuesOneGiftOnTheOrdersTerms()
+    {
+        var order = Order();
+        var code = GiftCode.New();
+        var confirmedAt = Now.AddDays(1);
+
+        var gift = order.ConfirmPayment(TeacherSalePaymentMethod.Transfer, code, confirmedAt, TimeZoneInfo.Utc);
+
+        Assert.Equal((TeacherGiftOrderStatus.Confirmed, TeacherSalePaymentMethod.Transfer, confirmedAt), (order.Status, order.PaidWith, order.ClosedAt));
+        Assert.Equal(gift.Id, order.GiftId);
+        Assert.Equal((order.Id.Value, order.Buyer, order.ActorId, code, "Стандарт"), (gift.PurchaseId, gift.Buyer, gift.ActorId, gift.Code, gift.PlanName));
+        Assert.Equal((order.ActorId, "Марія", "Вітаю"), (gift.ConfirmedBy, gift.RecipientName, gift.Wish));
+        // Six months from the day the money was confirmed, to the last second of that day.
+        Assert.Equal(confirmedAt.AddMonths(6).Date, gift.ValidUntil.UtcDateTime.Date);
+        Assert.Empty(order.DomainEvents);
+    }
+
+    [Fact]
+    public void ConfirmPayment_IsRefusedOnceTheSevenDaysHavePassed()
+    {
+        var order = Order();
+
+        var refusal = Assert.Throws<InvalidOperationException>(
+            () => order.ConfirmPayment(TeacherSalePaymentMethod.Cash, GiftCode.New(), order.ConfirmBy, TimeZoneInfo.Utc));
+
+        Assert.Equal("membership.gift_order_not_awaiting_payment", refusal.Message);
+        Assert.Equal(TeacherGiftOrderStatus.AwaitingPayment, order.Status);
+    }
+
+    [Fact]
+    public void AClosedOrder_IsNotConfirmedCancelledOrLapsedAgain()
+    {
+        var order = Order();
+        order.Cancel(Now);
+
+        Assert.Equal((TeacherGiftOrderStatus.Cancelled, (DateTimeOffset?)Now), (order.Status, order.ClosedAt));
+        Assert.False(Assert.IsType<TeacherGiftOrderClosed>(Assert.Single(order.DomainEvents)).Lapsed);
+        foreach (var again in new Action[]
+        {
+            () => order.ConfirmPayment(TeacherSalePaymentMethod.Cash, GiftCode.New(), Now, TimeZoneInfo.Utc),
+            () => order.Cancel(Now),
+            () => order.Lapse(order.ConfirmBy),
+        })
+        {
+            Assert.Equal("membership.gift_order_not_awaiting_payment", Assert.Throws<InvalidOperationException>(again).Message);
+        }
+    }
+
+    [Fact]
+    public void Lapse_WaitsForTheSeventhDayAndSaysItLapsed()
+    {
+        var order = Order();
+
+        var early = Assert.Throws<InvalidOperationException>(() => order.Lapse(order.ConfirmBy.AddSeconds(-1)));
+        order.Lapse(order.ConfirmBy);
+
+        Assert.Equal("membership.gift_order_not_due", early.Message);
+        Assert.Equal(TeacherGiftOrderStatus.Lapsed, order.Status);
+        Assert.True(Assert.IsType<TeacherGiftOrderClosed>(Assert.Single(order.DomainEvents)).Lapsed);
+    }
 }

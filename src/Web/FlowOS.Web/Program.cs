@@ -621,6 +621,9 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.CollaborationRecomm
     "relationships-collaboration-recommendation-expiry", FlowOS.Web.Relationships.CollaborationRecommendationExpiryWorker.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.ContactRequestExpiryWorker>(
     "relationships-contact-request-expiry", FlowOS.Web.Relationships.ContactRequestExpiryWorker.SweepInterval);
+// #12603 (D52-X88) — a teacher gift order nobody confirmed lapses after seven days.
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Memberships.TeacherGiftOrderLapseWorker>(
+    "memberships-teacher-gift-order-lapse", FlowOS.Web.Memberships.TeacherGiftOrderLapseWorker.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.SeekMatchWorker>(
     "relationships-seek-match", FlowOS.Web.Relationships.SeekMatchWorker.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.TeacherSeekMatchWorker>(

@@ -53,6 +53,15 @@ public interface ITeacherMembershipRepository
 
     Task<TeacherGiftOrder?> FindGiftOrderAsync(TeacherGiftOrderId id, PlatformActorId buyer, CancellationToken cancellationToken);
 
+    // The teacher's side of an order: found by the teacher's id, so another teacher's order is not found.
+    Task<TeacherGiftOrder?> FindGiftOrderOfTeacherAsync(TeacherGiftOrderId id, PlatformActorId teacherId, CancellationToken cancellationToken);
+
+    // Orders whose seven days have passed, oldest first: the sweep's read, so it takes no owner.
+    Task<IReadOnlyList<TeacherGiftOrder>> GetDueGiftOrdersAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
+
+    // Saves one order; false when somebody else changed it first, and then nothing of it is stored and it is no longer tracked.
+    Task<bool> TrySaveConcurrentlyAsync(TeacherGiftOrder order, CancellationToken cancellationToken);
+
     // Orders the person received as a teacher or placed as a buyer: the account merge's read.
     Task<IReadOnlyList<TeacherGiftOrder>> GetGiftOrdersInvolvingAsync(PlatformActorId actor, CancellationToken cancellationToken);
 

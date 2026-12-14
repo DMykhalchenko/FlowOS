@@ -116,6 +116,36 @@ public sealed class TeacherMembershipRepository : ITeacherMembershipRepository
     public Task<TeacherGiftOrder?> FindGiftOrderAsync(TeacherGiftOrderId id, PlatformActorId buyer, CancellationToken cancellationToken) =>
         _db.TeacherGiftOrders.FirstOrDefaultAsync(o => o.Id == id && o.Buyer == buyer, cancellationToken);
 
+    public Task<TeacherGiftOrder?> FindGiftOrderOfTeacherAsync(TeacherGiftOrderId id, PlatformActorId teacherId, CancellationToken cancellationToken) =>
+        _db.TeacherGiftOrders.FirstOrDefaultAsync(o => o.Id == id && o.ActorId == teacherId, cancellationToken);
+
+    public async Task<IReadOnlyList<TeacherGiftOrder>> GetDueGiftOrdersAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+    {
+        // ConfirmBy is OrderedAt plus a constant, so the database is asked for the order date.
+        var orderedBefore = now.AddDays(-TeacherGiftOrder.ConfirmationDays);
+        return await _db.TeacherGiftOrders
+            .Where(o => o.Status == TeacherGiftOrderStatus.AwaitingPayment && o.OrderedAt <= orderedBefore)
+            .OrderBy(o => o.OrderedAt)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<bool> TrySaveConcurrentlyAsync(TeacherGiftOrder order, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Detached so its pending change is not saved again with the next row of the sweep.
+            _db.Entry(order).State = EntityState.Detached;
+            return false;
+        }
+    }
+
     public async Task<IReadOnlyList<TeacherGiftOrder>> GetGiftOrdersInvolvingAsync(PlatformActorId actor, CancellationToken cancellationToken) =>
         await _db.TeacherGiftOrders
             .Where(o => o.ActorId == actor || o.Buyer == actor)

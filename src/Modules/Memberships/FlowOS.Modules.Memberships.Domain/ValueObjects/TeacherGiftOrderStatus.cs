@@ -5,4 +5,7 @@ namespace FlowOS.Modules.Memberships.Domain.ValueObjects;
 public enum TeacherGiftOrderStatus
 {
     AwaitingPayment = 0,
+    Confirmed = 1,
+    Cancelled = 2,
+    Lapsed = 3,
 }

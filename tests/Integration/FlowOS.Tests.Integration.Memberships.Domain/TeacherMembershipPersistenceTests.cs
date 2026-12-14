@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -113,6 +114,46 @@ public sealed class TeacherMembershipPersistenceTests
         Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(buyer, default));
     }
 
+    // #12603 — the teacher confirms: the closed order and its gift are stored together; the sweep lapses only what is still waiting past its seven days.
+    [Fact]
+    public async Task GiftOrder_ConfirmStoresTheGift_AndTheSweepLapsesOnlyWhatIsDue()
+    {
+        var name = Guid.NewGuid().ToString();
+        var teacher = PlatformActorId.New();
+        var plan = TeacherMembershipPlan.Create(teacher, "Пакет", 4, false, 30, 80000, Now);
+        plan.SetGiftOffer(6, Now);
+        var confirmed = plan.OrderGift(PlatformActorId.New(), "Марія", null, Now);
+        var waiting = plan.OrderGift(PlatformActorId.New(), "Ірина", null, Now);
+        var fresh = plan.OrderGift(PlatformActorId.New(), "Анна", null, Now.AddDays(3));
+        await using (var db = NewContext(name))
+        {
+            db.AddRange(plan, confirmed, waiting, fresh);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = NewContext(name))
+        {
+            await new ConfirmTeacherGiftOrderHandler(new TeacherMembershipRepository(db), new At(Now.AddDays(1)))
+                .HandleAsync(new ConfirmTeacherGiftOrderCommand(teacher, confirmed.Id, TeacherSalePaymentMethod.Transfer, TimeZoneInfo.Utc), default);
+        }
+
+        await using (var db = NewContext(name))
+        {
+            var lapsed = await new LapseTeacherGiftOrdersHandler(new TeacherMembershipRepository(db))
+                .HandleAsync(new LapseTeacherGiftOrdersCommand(Now.AddDays(TeacherGiftOrder.ConfirmationDays)), default);
+            Assert.Equal(1, lapsed);
+        }
+
+        await using var read = NewContext(name);
+        var repository = new TeacherMembershipRepository(read);
+        var stored = await repository.FindGiftOrderOfTeacherAsync(confirmed.Id, teacher, default);
+        var gift = Assert.Single(await repository.GetGiftsInvolvingAsync(teacher, default));
+        Assert.Equal((TeacherGiftOrderStatus.Confirmed, (TeacherMembershipGiftId?)gift.Id), (stored!.Status, stored.GiftId));
+        Assert.Equal(TeacherGiftOrderStatus.Lapsed, (await repository.FindGiftOrderOfTeacherAsync(waiting.Id, teacher, default))!.Status);
+        Assert.Equal(TeacherGiftOrderStatus.AwaitingPayment, (await repository.FindGiftOrderOfTeacherAsync(fresh.Id, teacher, default))!.Status);
+        Assert.Null(await repository.FindGiftOrderOfTeacherAsync(confirmed.Id, PlatformActorId.New(), default));
+    }
+
     [Fact]
     public async Task Probe_IsNotAnsweredByAStudiosMembershipSharingTheActorsGuid()
     {
@@ -149,5 +190,10 @@ public sealed class TeacherMembershipPersistenceTests
         Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(buyer, default));
         Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(teacher, default));
         Assert.Equal(ProbeAnswer.Zero, await probe.ProbeAsync(PlatformActorId.New(), default));
+    }
+
+    private sealed class At(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 }
