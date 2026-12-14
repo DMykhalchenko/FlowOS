@@ -4,7 +4,8 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 namespace FlowOS.Modules.CRM.Application.Commands;
 
 // #12862 — whether a platform actor still has an account. CRM never reaches into Identity itself; the Web composition root answers.
-// An erased account (its row kept, DEC-303) still exists here: only an actor with no row at all is «gone».
+// «Gone» is an actor with no account row at all and one whose account the person deleted (its row kept, DEC-303): a client linked to either points at
+// nobody. Only a live account exists here.
 public interface IPlatformActorDirectory
 {
     Task<bool> ExistsAsync(PlatformActorId actor, CancellationToken cancellationToken);
