@@ -4653,6 +4653,12 @@ Email: {Email}
   <data name="Actual.Actions.SessionRequest" xml:space="preserve">
     <value>{0} · запит</value>
   </data>
+  <data name="Actual.Actions.SessionRequestToYou" xml:space="preserve">
+    <value>вам</value>
+  </data>
+  <data name="Actual.Actions.SessionRequestToSpace" xml:space="preserve">
+    <value>до {0}</value>
+  </data>
   <data name="Actual.Actions.ContactAskBare" xml:space="preserve">
     <value>Запит контактів</value>
   </data>

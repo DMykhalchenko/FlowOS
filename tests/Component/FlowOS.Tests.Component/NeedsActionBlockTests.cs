@@ -30,6 +30,23 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         });
     }
 
+    // D52-X94 (#12891, board ActualSeekRequest): «Ірина Мороз · запит» says on a second line where it was addressed; a row that could not read the addressee draws no second line.
+    [Theory]
+    [InlineData("to you", "to you")]
+    [InlineData("to Flow Studio", "to Flow Studio")]
+    [InlineData(null, null)]
+    public void ASessionRequestRow_SaysWhereItWasAddressed_OnASecondLine(string? addressee, string? expected)
+    {
+        var row = Row(ActionItemType.SessionRequest, "Ірина Мороз · запит") with { WhenText = "вт, чт", Note = addressee };
+
+        var cut = RenderBlock([row]);
+
+        var caption = cut.FindAll(".na-caption").SingleOrDefault();
+        Assert.Equal(expected, caption?.TextContent);
+        Assert.Equal("Ірина Мороз · запит", cut.Find(".na-name").TextContent);
+        Assert.Equal("вт, чт", cut.Find(".na-when").TextContent);
+    }
+
     // D52-P11 (#10630, board ActualProfileTodo): «Профіль · 3 з 5 · Заповнити», one row per role, counted in the title; a teacher's and a space's row name the role.
     [Fact]
     public void ProfileRows_AreDrawnPerRole_CountedInTheTitle_AndOpenTheirChecklist()

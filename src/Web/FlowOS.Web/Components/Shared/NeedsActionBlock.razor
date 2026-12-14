@@ -400,6 +400,10 @@
     // is a non-breaking one (in the string), so «до 14:30» does not part at the end of a line.
     private string? Caption(ActionItemRow row)
     {
+        // D52-X94 (board ActualSeekRequest, #12891): «вам» / «до Flow Studio» under «Ірина Мороз · запит».
+        if (row.Item.Type == ActionItemType.SessionRequest)
+            return string.IsNullOrWhiteSpace(row.Note) ? null : row.Note;
+
         if (row.Item.Type == ActionItemType.WalkInUnmarked)
         {
             // Board ActualWalkInUnmarked (#7921): «Ірина Ш. · без відмітки» — who came without a mark.

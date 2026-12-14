@@ -194,7 +194,7 @@ public sealed class ActionItemsClient : IActionItemsClient
                 return row with { Title = contactTitle };
 
             if (sessionRequestOf.TryGetValue(item.Id, out var sessionRequest))
-                return row with { Title = sessionRequest.Title, WhenText = sessionRequest.Days };
+                return row with { Title = sessionRequest.Title, WhenText = sessionRequest.Days, Note = sessionRequest.Addressee };
 
             // D52-X63c (board SpaceSeekTeacherSheet) — «Звукотерапія» over «Простір Дихання шукає»: the discipline asked for and who asks.
             if (teacherSeekOf.TryGetValue(item.Id, out var teacherSeek))
@@ -666,14 +666,16 @@ public sealed class ActionItemsClient : IActionItemsClient
     }
 
     // D52-X63l (board ActualSeekRequest) — «вт, чт  Ірина Мороз · запит»: who asks and the days asked for, read from the request. A person with no student profile reads as the generic «Учень».
-    private static async Task<Dictionary<Guid, (string Title, string? Days)>> ResolveSessionRequestsAsync(IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    // D52-X94 (#12891) — the second line says where it was addressed: «вам» (to the person) or «до <простір>» (to a space), so a host who also teaches tells the two apart.
+    private static async Task<Dictionary<Guid, (string Title, string? Days, string? Addressee)>> ResolveSessionRequestsAsync(IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
     {
         var asks = items.Where(i => i is { Type: ActionItemType.SessionRequest, SubjectKind: ActionItemSubjectKind.SessionInterestRequest }).ToList();
-        var result = new Dictionary<Guid, (string, string?)>();
+        var result = new Dictionary<Guid, (string, string?, string?)>();
         if (asks.Count == 0)
             return result;
 
         var requests = sp.GetRequiredService<FlowOS.Modules.Relationships.Application.Queries.ISessionInterestRequestRepository>();
+        var tenants = sp.GetRequiredService<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>();
         var students = sp.GetRequiredService<FlowOS.Modules.Relationships.Application.Queries.IStudentProfileRepository>();
         var localizer = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
         foreach (var item in asks)
@@ -681,7 +683,9 @@ public sealed class ActionItemsClient : IActionItemsClient
             var request = await requests.FindAsync(new FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId(item.SubjectId), cancellationToken).ConfigureAwait(false);
             var name = request is null ? null : (await students.FindByActorAsync(request.StudentId, cancellationToken).ConfigureAwait(false))?.DisplayName;
             var days = request is null ? null : FlowOS.Web.Relationships.SessionInterestFormatter.Days(request.When);
-            result[item.Id] = (string.Format(localizer["Actual.Actions.SessionRequest"].Value, string.IsNullOrWhiteSpace(name) ? FlowOS.Web.Relationships.SessionInterestFormatter.StudentFallback() : name), days);
+            var space = item is { ForSpace: true, TenantId: { } studio } ? await tenants.FindAsync(new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(studio), cancellationToken).ConfigureAwait(false) : null;
+            var addressee = item.ForSpace ? space is null ? null : string.Format(localizer["Actual.Actions.SessionRequestToSpace"].Value, space.Name) : localizer["Actual.Actions.SessionRequestToYou"].Value;
+            result[item.Id] = (string.Format(localizer["Actual.Actions.SessionRequest"].Value, string.IsNullOrWhiteSpace(name) ? FlowOS.Web.Relationships.SessionInterestFormatter.StudentFallback() : name), days, addressee);
         }
 
         return result;
