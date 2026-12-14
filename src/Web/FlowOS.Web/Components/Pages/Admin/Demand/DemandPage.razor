@@ -65,12 +65,13 @@
 </div>; }
 
 <div class="dem-page flow-list-page">
-    <FlowMasterDetail DetailOpen="true">
+    @* D52-X91 (boards DemandLed, DemandLedPast): on a phone a tap on a row raises the group as a sheet over the list; wide keeps the list beside the panel. *@
+    <FlowMasterDetail Sheet="true" DetailOpen="_sheetOpen" OnDismiss="CloseSheet">
         <Master>@list</Master>
         <Detail>
             @if (Selected is { } selected)
             {
-                <DemandGroupPanel Group="selected" OnClose="ClearSelection" SeekState="SeekStateOf(selected)" SeekUntil="OpenUntil(selected)" Leaders="LeadOf(selected)" DisciplineLabel="LowerLabel" LastClass="@LastClassText(selected)" OnSeek="() => OpenSeek(selected)" />
+                <DemandGroupPanel Group="selected" OnClose="CloseSheet" SeekState="SeekStateOf(selected)" SeekUntil="OpenUntil(selected)" Leaders="LeadOf(selected)" DisciplineLabel="LowerLabel" LastClass="@LastClassText(selected)" OnSeek="() => OpenSeek(selected)" />
             }
         </Detail>
     </FlowMasterDetail>
@@ -90,6 +91,7 @@
     private bool _loading = true;
     private string? _error;
     private string? _selectedId;
+    private bool _sheetOpen;
     private string? _spaceName;
     private PlatformActorId? _actor;
     private TenantId? _space;
@@ -218,9 +220,17 @@
         await LoadSeekAsync();
     }
 
-    private void Choose(string id) => _selectedId = id;
+    private void Choose(string id)
+    {
+        _selectedId = id;
+        _sheetOpen = true;
+    }
 
-    private void ClearSelection() => _selectedId = null;
+    private void CloseSheet()
+    {
+        _selectedId = null;
+        _sheetOpen = false;
+    }
 
     private string PeopleText(int people) =>
         string.Format(Localizer[DemandFormatter.UsesFewForm(people) ? "Demand.People.Few" : "Demand.People.Many"].Value, people);
