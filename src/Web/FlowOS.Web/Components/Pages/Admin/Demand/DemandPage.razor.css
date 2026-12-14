@@ -238,4 +238,9 @@ button.dem-pill { cursor: pointer; }
     .dem-page ::deep .fmd:not(.fmd-detail-open) > .fmd-detail {
         display: flex;
     }
+
+    /* The panel carries its own ✕ (DemandGroupPanel); the primitive's second one, added by the sheet, is not drawn (staging 0.5.0+2eb9e2d7 showed two at 1440). */
+    .dem-page ::deep .fmd-close {
+        display: none;
+    }
 }
