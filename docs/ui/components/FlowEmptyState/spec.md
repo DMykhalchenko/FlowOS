@@ -35,7 +35,7 @@ An empty state is **not a failure** — it is the honest "nothing here yet, here
 The component IS a state (the empty one). Two variants, chosen by `Title`:
 
 - **Plain** (no `Title`): dashed circle with a sign (D16-E5) → message → at most one action (link or button, take-coloured primary), centred and owning the vertical fill.
-- **Titled** (`Title` set, D29-E1; boards `MyStudentsEmpty`, `MyTeachersEmpty`): left-aligned, top-anchored, no circle, **in this order** — `Title` (serif, 26 px) → `Message` (15 px, one line of explanation) → `Steps` (a numbered list: a hairline above the list, each row a 24 px numbered ring in the take colour beside the text, a hairline under each row) → the one action as the take **pill** (44 px, `--take-pill-bg` / `--take-pill-line`, label in `--take-ink`). It does not fill the viewport (the page above it is not centred); `Compact` changes nothing in it.
+- **Titled** (`Title` set, D29-E1; board `MyStudentsEmpty`): left-aligned, top-anchored, no circle, **in this order** — `Title` (serif, 26 px) → `Message` (15 px, one line of explanation) → `Steps` (a numbered list: a hairline above the list, each row a 24 px numbered ring in the take colour beside the text, a hairline under each row) → the one action as the take **pill** (44 px, `--take-pill-bg` / `--take-pill-line`, label in `--take-ink`). It does not fill the viewport (the page above it is not centred); `Compact` changes nothing in it.
 
 Either variant has **at most one action** — no second action, §4 «the ONE relevant action»; «Повідомлення» draws none (D29-K11, an accepted exception).
 
