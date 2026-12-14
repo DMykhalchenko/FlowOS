@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.DeveloperPlatform.Domain.Access;
 using FlowOS.Modules.DeveloperPlatform.Domain.Accounts;
 using FlowOS.Modules.DeveloperPlatform.Domain.Apps;
 using FlowOS.Modules.DeveloperPlatform.Domain.Installations;
@@ -30,6 +31,26 @@ public sealed class DeveloperPlatformDbContext : DbContext
     public DbSet<AppMisconductResponse> AppMisconductResponses => Set<AppMisconductResponse>();
 
     public DbSet<AppMisconductReviewOutcome> AppMisconductReviewOutcomes => Set<AppMisconductReviewOutcome>();
+
+    public DbSet<AuthorizationCode> AuthorizationCodes => Set<AuthorizationCode>();
+
+    public DbSet<ApiToken> ApiTokens => Set<ApiToken>();
+
+    // ADR-0028 §5: revoking an installation removes its tokens and codes in the same commit, whoever revoked it.
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        var revoked = ChangeTracker.Entries<TenantAppInstallation>()
+            .Where(e => e.State == EntityState.Modified && e.Entity.RevokedAt is not null && e.Property(i => i.RevokedAt).IsModified)
+            .Select(e => e.Entity.Id)
+            .ToList();
+        foreach (var id in revoked)
+        {
+            ApiTokens.RemoveRange(await ApiTokens.Where(t => t.InstallationId == id).OrderBy(t => t.ExpiresAt).ToListAsync(cancellationToken).ConfigureAwait(false));
+            AuthorizationCodes.RemoveRange(await AuthorizationCodes.Where(c => c.InstallationId == id).OrderBy(c => c.ExpiresAt).ToListAsync(cancellationToken).ConfigureAwait(false));
+        }
+
+        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -80,6 +101,7 @@ public sealed class DeveloperPlatformDbContext : DbContext
             b.Property(a => a.Visibility).HasColumnName("visibility").HasConversion<string>().HasMaxLength(16);
             b.Property(a => a.RegisteredAt).HasColumnName("registered_at");
             b.Property(a => a.UpdatedAt).HasColumnName("updated_at");
+            b.Property(a => a.RedirectUri).HasColumnName("redirect_uri").HasMaxLength(AppRegistration.WebhookUrlMaxLength);
             b.Property(a => a.HeldAt).HasColumnName("held_at");
             b.Property(a => a.WebhookUrl).HasColumnName("webhook_url").HasMaxLength(AppRegistration.WebhookUrlMaxLength);
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
@@ -88,6 +110,8 @@ public sealed class DeveloperPlatformDbContext : DbContext
             b.HasOne<DeveloperAccount>().WithMany().HasForeignKey(a => a.DeveloperId).OnDelete(DeleteBehavior.Restrict);
             b.HasMany(a => a.Versions).WithOne().HasForeignKey(v => v.AppId).OnDelete(DeleteBehavior.Cascade);
             b.Navigation(a => a.Versions).UsePropertyAccessMode(PropertyAccessMode.Field);
+            b.HasMany(a => a.Secrets).WithOne().HasForeignKey(s => s.AppId).OnDelete(DeleteBehavior.Cascade);
+            b.Navigation(a => a.Secrets).UsePropertyAccessMode(PropertyAccessMode.Field);
         });
 
         builder.Entity<AppVersion>(b =>
@@ -200,6 +224,56 @@ public sealed class DeveloperPlatformDbContext : DbContext
             b.Ignore(o => o.DomainEvents);
             b.HasIndex(o => o.AppId).HasDatabaseName("ix_app_misconduct_review_outcomes_app");
             b.HasOne<AppRegistration>().WithMany().HasForeignKey(o => o.AppId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<AppClientSecret>(b =>
+        {
+            b.ToTable("app_client_secrets", "developer_platform");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).HasConversion(id => id.Value, raw => new AppClientSecretId(raw)).ValueGeneratedNever().HasColumnName("id");
+            b.Property(x => x.AppId).HasConversion(id => id.Value, raw => new AppRegistrationId(raw)).HasColumnName("app_id");
+            b.Property(x => x.Hash).HasMaxLength(OpaqueSecret.HashLength).HasColumnName("hash");
+            b.Property(x => x.CreatedAt).HasColumnName("created_at");
+            b.Property(x => x.RetiredAt).HasColumnName("retired_at");
+        });
+
+        builder.Entity<AuthorizationCode>(b =>
+        {
+            b.ToTable("authorization_codes", "developer_platform");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).HasConversion(id => id.Value, raw => new AuthorizationCodeId(raw)).HasColumnName("id");
+            b.Property(x => x.TenantId).HasConversion(id => id.Value, raw => new TenantId(raw)).HasColumnName("tenant_id");
+            b.Property(x => x.AppId).HasConversion(id => id.Value, raw => new AppRegistrationId(raw)).HasColumnName("app_id");
+            b.Property(x => x.InstallationId).HasConversion(id => id.Value, raw => new AppInstallationId(raw)).HasColumnName("installation_id");
+            b.Property(x => x.Hash).HasMaxLength(OpaqueSecret.HashLength).HasColumnName("hash");
+            b.Property(x => x.CodeChallenge).HasMaxLength(AuthorizationCode.ChallengeLength).HasColumnName("code_challenge");
+            b.Property(x => x.RedirectUri).HasMaxLength(AppRegistration.WebhookUrlMaxLength).HasColumnName("redirect_uri");
+            b.Property(x => x.ExpiresAt).HasColumnName("expires_at");
+            b.Property(x => x.UsedAt).HasColumnName("used_at");
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.HasIndex(x => x.Hash).IsUnique().HasDatabaseName("ux_authorization_codes_hash");
+            b.HasIndex(x => x.InstallationId).HasDatabaseName("ix_authorization_codes_installation");
+            b.HasOne<TenantAppInstallation>().WithMany().HasForeignKey(x => x.InstallationId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<ApiToken>(b =>
+        {
+            b.ToTable("api_tokens", "developer_platform");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).HasConversion(id => id.Value, raw => new ApiTokenId(raw)).HasColumnName("id");
+            b.Property(x => x.TenantId).HasConversion(id => id.Value, raw => new TenantId(raw)).HasColumnName("tenant_id");
+            b.Property(x => x.AppId).HasConversion(id => id.Value, raw => new AppRegistrationId(raw)).HasColumnName("app_id");
+            b.Property(x => x.InstallationId).HasConversion(id => id.Value, raw => new AppInstallationId(raw)).HasColumnName("installation_id");
+            b.Property(x => x.FamilyId).HasColumnName("family_id");
+            b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(8).HasColumnName("kind");
+            b.Property(x => x.Hash).HasMaxLength(OpaqueSecret.HashLength).HasColumnName("hash");
+            b.Property(x => x.ExpiresAt).HasColumnName("expires_at");
+            b.Property(x => x.RotatedAt).HasColumnName("rotated_at");
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.Ignore(x => x.DomainEvents);
+            b.HasIndex(x => x.Hash).IsUnique().HasDatabaseName("ux_api_tokens_hash");
+            b.HasIndex(x => x.InstallationId).HasDatabaseName("ix_api_tokens_installation");
+            b.HasOne<TenantAppInstallation>().WithMany().HasForeignKey(x => x.InstallationId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<WebhookDelivery>(b =>
