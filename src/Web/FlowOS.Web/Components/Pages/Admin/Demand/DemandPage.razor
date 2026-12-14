@@ -15,7 +15,9 @@
 @inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
 @inject ShellSpaceNameState SpaceName
 @inject ISpaceTeacherSeekClient SeekClient
-@inject IStudioInstructorClient Leaders
+@inject ISpaceLeadClient LeadClient
+@inject FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader Catalogue
+@inject TimeProvider Clock
 @inject IReleaseFlagGate ReleaseGate
 @inject ShellNotices Notices
 @inject ILogger<DemandPage> Logger
@@ -68,7 +70,7 @@
         <Detail>
             @if (Selected is { } selected)
             {
-                <DemandGroupPanel Group="selected" OnClose="ClearSelection" SeekState="SeekStateOf(selected)" SeekUntil="OpenUntil(selected)" OnSeek="() => OpenSeek(selected)" />
+                <DemandGroupPanel Group="selected" OnClose="ClearSelection" SeekState="SeekStateOf(selected)" SeekUntil="OpenUntil(selected)" Leaders="LeadOf(selected)" DisciplineLabel="LowerLabel" LastClass="@LastClassText(selected)" OnSeek="() => OpenSeek(selected)" />
             }
         </Detail>
     </FlowMasterDetail>
@@ -91,7 +93,8 @@
     private string? _spaceName;
     private PlatformActorId? _actor;
     private TenantId? _space;
-    private HashSet<string>? _led;
+    private Dictionary<string, DemandLead> _lead = [];
+    private IReadOnlyList<FlowOS.BuildingBlocks.Domain.Taxonomy.DisciplineTaxonomyEntry> _taxonomy = [];
     private IReadOnlyList<TeacherSeekRequestDto> _open = [];
     private DemandGroup? _seekFor;
 
@@ -125,9 +128,10 @@
         try
         {
             var demand = await DemandClient.GetAsync(actor.Value, new TenantId(space), StudioTime.Id, CancellationToken.None);
-            var taxonomy = Taxonomy.GetAll();
-            _groups = DemandGroup.From(demand, key => FlowOS.Web.Localization.DisciplineDisplayName.Resolve(key, taxonomy));
+            _taxonomy = Taxonomy.GetAll();
+            _groups = DemandGroup.From(demand, key => FlowOS.Web.Localization.DisciplineDisplayName.Resolve(key, _taxonomy));
             _selectedId = _groups.FirstOrDefault()?.Id;
+            await LoadLeadAsync(new TenantId(space));
             await LoadSeekAsync();
         }
         catch (InvalidOperationException ex) when (ex.Message == "relationships.space_demand_forbidden")
@@ -150,25 +154,49 @@
 
     private async Task LoadSeekAsync()
     {
-        _led = null;
         _open = [];
         if (!SeekOn || _actor is not { } actor || _space is not { } space)
             return;
 
         try
         {
-            var leaders = await Leaders.GetLeadersAsync(space, CancellationToken.None);
-            _led = new HashSet<string>(leaders.SelectMany(l => l.Disciplines), StringComparer.OrdinalIgnoreCase);
             _open = await SeekClient.GetOpenAsync(actor, space, CancellationToken.None);
         }
         catch (Exception ex)
         {
-            Logger.LogWarning(ex, "Reading the leaders and open requests for a teacher failed");
-            _led = null;
+            Logger.LogWarning(ex, "Reading the open requests of a teacher failed");
         }
     }
 
-    private bool IsUnled(DemandGroup group) => group.Kind == DemandGroupKind.Discipline && _led is not null && !_led.Contains(group.Title);
+    // D52-X91: who leads a discipline is read from the space's own classes, by taxonomy key and family, future ones and the last eight weeks. A space whose classes cannot be read
+    // leaves _lead empty: nothing is said about leaders, and no discipline is wrongly called unled.
+    private async Task LoadLeadAsync(TenantId space)
+    {
+        _lead = [];
+        try
+        {
+            var classes = await LeadClient.GetClassesAsync(space, CancellationToken.None);
+            var now = Clock.GetUtcNow();
+            foreach (var group in _groups.Where(g => g.Kind == DemandGroupKind.Discipline))
+                _lead[group.Id] = DemandLeadRule.Resolve(group.Title, classes, now, FamilyOf);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Reading the classes of the space for the demand page failed");
+            _lead = [];
+        }
+    }
+
+    private string? FamilyOf(string key) => Catalogue.TryGet(FlowOS.BuildingBlocks.Domain.Catalogue.CatalogueKind.Discipline, key, out var entry) ? entry.Family ?? entry.Group : null;
+
+    private DemandLead? LeadOf(DemandGroup group) => _lead.TryGetValue(group.Id, out var lead) ? lead : null;
+
+    private string LowerLabel(string key) => FlowOS.Web.Localization.DisciplineDisplayName.Resolve(key, _taxonomy).ToLower(System.Globalization.CultureInfo.CurrentUICulture);
+
+    private string? LastClassText(DemandGroup group) =>
+        LeadOf(group)?.LastClassUtc is { } last ? StudioTime.ToDisplay(last).ToString("d MMM", System.Globalization.CultureInfo.CurrentCulture) : null;
+
+    private bool IsUnled(DemandGroup group) => SeekOn && group.Kind == DemandGroupKind.Discipline && LeadOf(group) is { NobodyLeads: true };
 
     private TeacherSeekRequestDto? OpenRequest(DemandGroup group) =>
         _open.FirstOrDefault(r => string.Equals(r.Discipline, group.Title, StringComparison.OrdinalIgnoreCase));

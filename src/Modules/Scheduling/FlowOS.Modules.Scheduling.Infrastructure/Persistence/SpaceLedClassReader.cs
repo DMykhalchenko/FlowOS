@@ -20,6 +20,7 @@ public sealed class SpaceLedClassReader : ISpaceLedClassReader
                 && s.Status != ScheduleSlotStatus.Cancelled
                 && s.TimeRange != null
                 && s.TimeRange.Value.StartUtc >= fromUtc)
+            .OrderBy(s => s.TimeRange!.Value.StartUtc).ThenBy(s => s.Id)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

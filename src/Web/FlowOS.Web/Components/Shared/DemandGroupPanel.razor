@@ -25,6 +25,16 @@
                 <div class="dgp-fact"><span class="dgp-k">@Admin["Demand.FactWhoLeads"]</span><span class="dgp-v">@Admin["Demand.FactNobody"]<span class="dgp-s">@Admin["Demand.FactNobodyNote"]</span></span></div>
                 <div class="dgp-fact"><span class="dgp-k">@Admin["Demand.FactDirection"]</span><span class="dgp-v">@Group.Label.ToLower(CultureInfo.CurrentUICulture)</span></div>
             }
+            else if (Leaders is { NobodyLeads: false } led)
+            {
+                @* D52-X91 (boards DeskDemandLed, DeskDemandLedPast): the leaders of the discipline with the discipline of their classes; only past classes say when the last one was. *@
+                <div class="dgp-fact"><span class="dgp-k">@Admin["Demand.FactWhoLeads"]</span><span class="dgp-v">
+                    @foreach (var leader in led.Leaders)
+                    {
+                        <span class="dgp-led" data-testid="demand-leader">@LeaderText(leader)</span>
+                    }
+                    <span class="dgp-s">@(LastClass is not null ? string.Format(Admin["Demand.LeadLastClass"].Value, LastClass) : Admin["Demand.LeadNote"].Value)</span></span></div>
+            }
             else
             {
                 <div class="dgp-fact"><span class="dgp-k">@Admin["Demand.FactDiscipline"]</span><span class="dgp-v">@Group.Label</span></div>
@@ -61,6 +71,19 @@
     [Parameter] public string? SeekUntil { get; set; }
 
     [Parameter] public EventCallback OnSeek { get; set; }
+
+    /// <summary>D52-X91: who leads this discipline here (null when the space's classes could not be read), the label of a discipline key, and the date of the last class when only past ones exist.</summary>
+    [Parameter] public DemandLead? Leaders { get; set; }
+
+    [Parameter] public Func<string, string>? DisciplineLabel { get; set; }
+
+    [Parameter] public string? LastClass { get; set; }
+
+    private string LeaderText(DemandLeader leader)
+    {
+        var disciplines = string.Join(", ", leader.Disciplines.Select(d => DisciplineLabel?.Invoke(d) ?? d));
+        return string.IsNullOrWhiteSpace(leader.Name) ? disciplines : $"{leader.Name} · {disciplines}";
+    }
 
     private IReadOnlyList<DockKey> Keys => SeekState switch
     {
