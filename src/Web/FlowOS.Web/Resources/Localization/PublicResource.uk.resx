@@ -11104,4 +11104,31 @@
   <data name="Consent.Allow" xml:space="preserve">
     <value>Дозволити</value>
   </data>
+  <data name="SignInWays.PhoneBack" xml:space="preserve">
+    <value>Інші способи</value>
+  </data>
+  <data name="SignInWays.PhoneStepTitle" xml:space="preserve">
+    <value>Імʼя й телефон</value>
+  </data>
+  <data name="SignInWays.PhoneStepSub" xml:space="preserve">
+    <value>Надішлемо код у SMS. Після коду запит піде одразу — окремого входу не буде.</value>
+  </data>
+  <data name="SignInWays.PhoneStepFoot" xml:space="preserve">
+    <value>Номер потрібен лише для коду й щоб написати вам, коли зʼявиться заняття. Простір побачить імʼя, а не номер.</value>
+  </data>
+  <data name="SignInWays.PhoneStepSend" xml:space="preserve">
+    <value>Надіслати код</value>
+  </data>
+  <data name="SignInWays.CodeTitle" xml:space="preserve">
+    <value>Код із SMS</value>
+  </data>
+  <data name="SignInWays.CodeSentTo" xml:space="preserve">
+    <value>Надіслали на {0}</value>
+  </data>
+  <data name="SignInWays.CodeFoot" xml:space="preserve">
+    <value>Після коду запит піде одразу, і ми напишемо в SMS, коли зʼявиться заняття.</value>
+  </data>
+  <data name="SignInWays.CodeSend" xml:space="preserve">
+    <value>Надіслати запит</value>
+  </data>
 </root>

@@ -25,7 +25,7 @@ public sealed class AccountErrorKeysTests : FlowOSTestContext
     private static readonly Dictionary<string, int> RecordedRowCounts = new(StringComparer.Ordinal)
     {
         ["CompletePhoneSignup"] = 13,
-        ["SignIn"] = 53,
+        ["SignIn"] = 55,
         ["SecurityOk"] = 5,
         ["SecuritySuccess"] = 4,
         ["SecurityError"] = 35,
@@ -48,6 +48,8 @@ public sealed class AccountErrorKeysTests : FlowOSTestContext
         { "CompletePhoneSignup", "display_name_required", "CompletePhoneSignup.Error.NameRequired" },
         { "CompletePhoneSignup", "display_name_too_long", "CompletePhoneSignup.Error.NameTooLong" },
         { "SignIn", "invalid", "SignIn.Error.Invalid" },
+        { "SignIn", "display_name_required", "CompletePhoneSignup.Error.NameRequired" },
+        { "SignIn", "display_name_looks_like_email", "SignIn.Error.DisplayNameLooksLikeEmail" },
         { "SignIn", "locked", "SignIn.Error.Locked" },
         { "SignIn", "missing", "SignIn.Error.Missing" },
         { "SignIn", "google_failed", "SignIn.Error.GoogleFailed" },

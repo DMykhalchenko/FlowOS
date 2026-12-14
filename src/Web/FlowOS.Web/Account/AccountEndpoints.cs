@@ -420,6 +420,19 @@ public static class AccountEndpoints
                 error: "phone_number_invalid", invite: inviteToken, returnUrl: returnUrl));
         }
 
+        // D52-X95 (#12891) — a guest of a «Шукаю» form gives the name with the number (owner 15.12), so a new account needs no name gate. The rules are the gate's.
+        string? seekName = null;
+        if (SeekFormDoor.IsSeekReturn(returnUrl))
+        {
+            seekName = request.DisplayName?.Trim();
+            var nameError = string.IsNullOrWhiteSpace(seekName) ? "display_name_required"
+                : seekName.Length > DisplayNameMaxLength ? "display_name_too_long"
+                : DisplayNameLooksLikeEmailPattern.IsMatch(seekName) ? "display_name_looks_like_email"
+                : null;
+            if (nameError is not null)
+                return Results.Redirect(PhoneDoorUrl(error: nameError, invite: inviteToken, returnUrl: returnUrl));
+        }
+
         // #5292 / DEC-122 (channel order reversed by DEC-152) ruling 5 — the channel is chosen by which one EXISTS, never by which one
         // failed. A number that already keys an account holding an active PlatformTelegramBinding has a
         // chat the bot can speak into, and speaking into it is free; an SMS to that same number costs
@@ -519,7 +532,7 @@ public static class AccountEndpoints
         // would be decoration.
         StorePendingRegistration(ctx, PendingRegistration.Protect(dataProtection,
             new PendingRegistration(phoneKey.Value, inviteToken, returnUrl,
-                (ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow())));
+                (ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow(), seekName)));
 
         return Results.Redirect(PhoneDoorUrl(phase: "code", returnUrl: returnUrl));
     }
@@ -547,7 +560,7 @@ public static class AccountEndpoints
 
         return await HandlePhoneDoorSend(
             sendHandler, userManager, telegramBindings, telegramSender, loggerFactory, dataProtection, ctx,
-            new PhoneDoorRequest { PhoneNumber = pending.PhoneKey, Invite = pending.InviteToken, ReturnUrl = pending.ReturnUrl }, ct);
+            new PhoneDoorRequest { PhoneNumber = pending.PhoneKey, Invite = pending.InviteToken, ReturnUrl = pending.ReturnUrl, DisplayName = pending.DisplayName }, ct);
     }
 
     // #5292's chat lookup and #5290's Telegram send moved to PhoneDoorChannel when #5322 made the
@@ -756,11 +769,13 @@ public static class AccountEndpoints
 
         // #6673 — an invitation is the more specific errand (the door hides the intent line for it too), so an
         // invited registration spends the intent at sign-in rather than carrying it to the name gate.
-        if (pending.InviteToken is null)
+        // D52-X95 (#12891) — a name given with the number (a «Шукаю» form's sheet) is the account's name: no name gate, so no intent and no return to remember.
+        var givenName = pending.InviteToken is null ? pending.DisplayName : null;
+        if (pending.InviteToken is null && givenName is null)
             RegistrationIntentCookie.MarkNewAccount(ctx);
         await signInManager.SignInAsync(user, isPersistent: false);
         // #11551 — a recipient who registered to activate a gift comes back to it after the name gate.
-        if (pending.InviteToken is null)
+        if (pending.InviteToken is null && givenName is null)
             RegistrationReturnCookie.Remember(ctx, pending.ReturnUrl);
 
         var actorId = PlatformActorId.From(user.Id);
@@ -770,7 +785,7 @@ public static class AccountEndpoints
         // is the defect #5205 fixed for the email address, so this is a placeholder with a gate behind
         // it, not a default anyone is left holding: the gate asks for the real name before anything else
         // in the product renders it.
-        await activateStudent.HandleAsync(new ActivateStudentFacetCommand(actorId, phoneKey.Value), ct);
+        await activateStudent.HandleAsync(new ActivateStudentFacetCommand(actorId, givenName ?? phoneKey.Value), ct);
         // D52-X60a — an account was just made by this request: the founder's welcome, in its language.
         ctx.RequestServices.GetRequiredService<FlowOS.Web.Conversations.FounderWelcome>().QueueStudent(actorId, personsOwnRequest: true);
 
@@ -805,6 +820,9 @@ public static class AccountEndpoints
         //
         // #6673 — the intent rides along as the event's parameter; READ, not spent: the name gate below is
         // where it routes, and it is spent there.
+        if (givenName is not null)
+            return Results.Redirect(SignupCompleteEvent.ForNewAccount(ctx, string.IsNullOrWhiteSpace(pending.ReturnUrl) ? "/me/feed" : pending.ReturnUrl, null));
+
         var intent = pending.InviteToken is null ? RegistrationIntentCookie.Read(ctx) : null;
         return Results.Redirect(SignupCompleteEvent.ForNewAccount(ctx, "/settings?active=profile&gate=new-account", intent));
     }
@@ -923,6 +941,10 @@ public static class AccountEndpoints
         string? phase = null, string? error = null,
         string? invite = null, string? returnUrl = null, string? claimTo = null)
     {
+        // D52-X95 (#12891) — a person who came from a «Шукаю» form sees the door's steps in that form's sheet.
+        if (SeekFormDoor.ScreenUrl(returnUrl, phase, error, claimLetter: !string.IsNullOrWhiteSpace(claimTo)) is { } seekScreen)
+            return seekScreen;
+
         var url = "/account/sign-in";
         var sep = '?';
         void Add(string name, string? value)
@@ -3531,6 +3553,9 @@ internal sealed class PhoneDoorRequest
     public string? PhoneNumber { get; set; }
     public string? Invite { get; set; }
     public string? ReturnUrl { get; set; }
+
+    // D52-X95 (#12891) — the name a «Шукаю» form's sheet asks for beside the number; read only when the return address is such a form.
+    public string? DisplayName { get; set; }
 }
 internal sealed record ForgotPasswordRequest(string? Email);
 internal sealed record PhoneClaimResolveRequest(string? Token, string? Answer);

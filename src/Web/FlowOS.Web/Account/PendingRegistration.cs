@@ -22,7 +22,9 @@ internal sealed record PendingRegistration(
     string PhoneKey,
     string? InviteToken,
     string? ReturnUrl,
-    DateTimeOffset? SentAtUtc = null)
+    DateTimeOffset? SentAtUtc = null,
+    // D52-X95 (#12891) — the name a guest of a «Шукаю» form gave with the number; only a new account uses it, so it names the person without the profile gate.
+    string? DisplayName = null)
 {
     /// How long the door makes a person wait before it sends the code again (D32-A5, as D28-C). Server-side
     /// so a script cannot spend SMS faster than the screen's countdown suggests; the cookie is the clock.
