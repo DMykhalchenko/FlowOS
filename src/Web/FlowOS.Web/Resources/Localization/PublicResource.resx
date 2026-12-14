@@ -1044,6 +1044,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.Error.TenantSuspended" xml:space="preserve">
     <value>This space is not taking bookings right now.</value>
   </data>
+  <data name="Booking.OwnClass.Line" xml:space="preserve">
+    <value>You are teaching this class.</value>
+  </data>
+  <data name="Booking.OwnClass.Open" xml:space="preserve">
+    <value>Open the class</value>
+  </data>
   <data name="Booking.Error.InstructorOwnClass" xml:space="preserve">
     <value>You are teaching this class, so you cannot book a place in it.</value>
   </data>
