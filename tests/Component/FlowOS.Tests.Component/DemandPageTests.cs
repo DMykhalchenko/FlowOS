@@ -40,6 +40,25 @@ public sealed class DemandPageTests : FlowOSTestContext
         });
     }
 
+    // D52-X91 (boards DemandLed, DemandLedPast): the group is a sheet on a phone, so it opens by a tap on a row and never on its own; wide shows it beside the list either way (the css decides).
+    [Fact]
+    public void TheGroupSheetOpensByATapOnARow_AndClosesWithItsX()
+    {
+        Services.AddSingleton<ISpaceDemandClient>(new FakeDemandClient(TwoGroups));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("[data-testid=demand-row]").Count));
+        Assert.Empty(cut.FindAll(".fmd-detail-open"));
+
+        cut.FindAll("button[name=demand-choose]")[1].Click();
+        Assert.Single(cut.FindAll(".fmd-detail-open"));
+        Assert.Single(cut.FindAll(".fmd--sheet"));
+
+        cut.Find("button[name=demand-close]").Click();
+        Assert.Empty(cut.FindAll(".fmd-detail-open"));
+    }
+
     [Fact]
     public void CreateOnARequestRow_OpensTheWizardWithTheDaysTimeAndFormat()
     {
