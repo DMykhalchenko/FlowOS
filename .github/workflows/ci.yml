@@ -138,6 +138,46 @@ jobs:
           "pssa-sha256=$(Pin '^\$script:psScriptAnalyzerSha256 = "([0-9a-f]{64})"$' '$psScriptAnalyzerSha256')" >> $env:GITHUB_OUTPUT
           "ruff-version=$(Pin '^\$script:ruffVersion = "(.+)"$' '$ruffVersion')" >> $env:GITHUB_OUTPUT
           "ruff-sha256=$(Pin '^\s+"x86_64-unknown-linux-gnu"\s+= "([0-9a-f]{64})"' 'the x86_64 $ruffSha256')" >> $env:GITHUB_OUTPUT
+          "powershell-version=$(Pin '^\$script:powershellVersion = "(.+)"$' '$powershellVersion')" >> $env:GITHUB_OUTPUT
+          "powershell-sha256=$(Pin '^\$script:powershellSha256 = "([0-9a-f]{64})"$' '$powershellSha256')" >> $env:GITHUB_OUTPUT
+
+      - name: Cache PowerShell
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: .flowos-tooling/powershell
+          key: powershell-${{ steps.pins.outputs.powershell-version }}-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Install PowerShell
+        # FlowOS#12826. The runner image's pwsh moves with the image; every later `shell: pwsh` step takes this one from PATH.
+        shell: bash
+        env:
+          PWSH_VERSION: ${{ steps.pins.outputs.powershell-version }}
+          PWSH_SHA256: ${{ steps.pins.outputs.powershell-sha256 }}
+        run: |
+          set -euo pipefail
+          dir="$PWD/.flowos-tooling/powershell"
+          if [ ! -x "$dir/pwsh" ]; then
+            mkdir -p "$dir"
+            archive="$RUNNER_TEMP/powershell.tar.gz"
+            curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors \
+              "https://github.com/PowerShell/PowerShell/releases/download/v${PWSH_VERSION}/powershell-${PWSH_VERSION}-linux-x64.tar.gz" -o "$archive"
+            echo "${PWSH_SHA256}  $archive" | sha256sum -c -
+            tar -xzf "$archive" -C "$dir"
+            chmod +x "$dir/pwsh"
+          fi
+          echo "$dir" >> "$GITHUB_PATH"
+          "$dir/pwsh" -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version-file: .python-version
 
       - name: Cache gitleaks binary
         # flowos-ops#1909: dev.ps1 downloaded gitleaks from github.com on every run with no cache and
@@ -282,9 +322,7 @@ jobs:
           key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: npm ci
-        # ubuntu-latest ships Node 20 already, which is all package.json's pinned devDependencies
-        # (markdownlint-cli2, stylelint, eslint) need — no engines/.nvmrc pin exists to key a
-        # setup-node cache off, so this installs straight from the system Node. dev.ps1's lint steps
+        # Node is the version in .nvmrc (#12826). dev.ps1's lint steps
         # THROW rather than skip when node_modules/ is missing — same reasoning as the
         # PSScriptAnalyzer/shfmt installs above. FlowOS#12611 (A): the npm download cache is kept by the lock file, so a warm run
         # installs offline-first and touches the registry only for what the cache lacks.
