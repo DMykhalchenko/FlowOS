@@ -17,6 +17,8 @@ using FlowOS.Web.Booking;
 using FlowOS.Web.Memberships;
 using FlowOS.Web.Platform;
 using FlowOS.Web.Practitioner;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -49,6 +51,10 @@ public sealed class GiftRedemptionClientTests
     private readonly UserManager<FlowOSUser> _users = Substitute.For<UserManager<FlowOSUser>>(
         Substitute.For<IUserStore<FlowOSUser>>(), null, null, null, null, null, null, null, null);
     private readonly Tenant _tenant;
+    private readonly ITeacherMembershipRepository _teacherGifts = Substitute.For<ITeacherMembershipRepository>();
+    private readonly IPractitionerProfileRepository _profiles = Substitute.For<IPractitionerProfileRepository>();
+    private readonly PlatformActorId _teacher = PlatformActorId.New();
+    private readonly List<TeacherMembership> _teacherMemberships = [];
     private readonly List<Client> _added = [];
 
     public GiftRedemptionClientTests()
@@ -81,6 +87,10 @@ public sealed class GiftRedemptionClientTests
 
     private GiftRedemptionClient Client() => new(new ServiceCollection()
         .AddSingleton(_gifts)
+        .AddSingleton(_teacherGifts)
+        .AddSingleton(_profiles)
+        .AddScoped<GetTeacherGiftByCodeQueryHandler>()
+        .AddScoped<ActivateTeacherMembershipGiftHandler>()
         .AddSingleton(_purchases)
         .AddSingleton(_memberships)
         .AddSingleton(_tenants)
@@ -97,6 +107,75 @@ public sealed class GiftRedemptionClientTests
         .AddScoped<ResolveOrCreateLinkedClientHandler>()
         .BuildServiceProvider()
         .GetRequiredService<IServiceScopeFactory>());
+
+    private TeacherMembershipGift SoldByTeacher()
+    {
+        var plan = TeacherMembershipPlan.Create(_teacher, "8 занять", 8, false, 60, 140_000, Paid, PlanScope.Group, giftValidMonths: 6);
+        var order = plan.OrderGift(_buyer, "Марія", "Більше руху", Paid);
+        var gift = order.ConfirmPayment(TeacherSalePaymentMethod.Cash, GiftCode.New(), Paid, TimeZoneInfo.Utc);
+        _teacherGifts.FindGiftByCodeAsync(gift.Code, Arg.Any<CancellationToken>()).Returns(gift);
+        _teacherGifts.FindGiftOrderAsync(order.Id, _buyer, Arg.Any<CancellationToken>()).Returns(order);
+        _teacherGifts.AddAsync(Arg.Do<TeacherMembership>(_teacherMemberships.Add), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        _teacherGifts.TrySaveConcurrentlyAsync(gift, Arg.Any<CancellationToken>()).Returns(true);
+        _profiles.FindByActorAsync(_teacher, Arg.Any<CancellationToken>()).Returns(PractitionerProfile.Create(_teacher, "Olena Koval"));
+        return gift;
+    }
+
+    // #12603 (D52-X88) — a teacher with no space: no client record and no tenant, the membership is the teacher's own.
+    [Fact]
+    public async Task ATeachersGift_ReadsWithTheTeacher_AndActivatesIntoTheirMembership()
+    {
+        var gift = SoldByTeacher();
+        var client = Client();
+
+        var offer = await client.ReadAsync(gift.Code.Value, viewer: null, CancellationToken.None);
+        Assert.Equal(GiftView.Offer, offer.View);
+        Assert.Equal((true, "Olena Koval", "olena-koval", "Олена"), (offer.Gift!.FromTeacher, offer.Gift.StudioName, offer.Gift.StudioSlug, offer.Gift.GiverName));
+        // The term is counted from the space-less teacher's calendar day: 7 January in Kyiv, sixty days.
+        Assert.Equal(new DateOnly(2027, 3, 7), offer.Gift.EndsIfActivatedToday);
+
+        var sheet = await client.ActivateAsync(gift.Code.Value, _recipient, CancellationToken.None);
+
+        Assert.Equal(GiftView.Activated, sheet.View);
+        var made = Assert.Single(_teacherMemberships);
+        Assert.Equal((_teacher, _recipient, 8), (made.ActorId, made.StudentId, made.RemainingVisits));
+        Assert.Equal((GiftState.Activated, _recipient), (gift.State, gift.ActivatedBy!.Value));
+        await AssertNothingWasMade();
+    }
+
+    [Fact]
+    public async Task TheTeacherWhoSellsIt_HasNothingToActivate()
+    {
+        var gift = SoldByTeacher();
+
+        var sheet = await Client().ActivateAsync(gift.Code.Value, _teacher, CancellationToken.None);
+
+        Assert.Equal(GiftView.Own, sheet.View);
+        Assert.Empty(_teacherMemberships);
+        Assert.Equal(GiftState.Issued, gift.State);
+    }
+
+    [Fact]
+    public async Task ALostRace_ReadsWhatTheGiftIsNow()
+    {
+        var gift = SoldByTeacher();
+        var other = PlatformActorId.New();
+        _teacherGifts.TrySaveConcurrentlyAsync(gift, Arg.Any<CancellationToken>()).Returns(_ => false);
+        var order = 0;
+        _teacherGifts.FindGiftByCodeAsync(gift.Code, Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            // The first two reads (the page's and the handler's) see it open; after the refused save it is somebody else's.
+            if (++order <= 2)
+                return gift;
+            var theirs = SoldByTeacher();
+            theirs.Activate(other, MembershipId.New(), Pressed);
+            return theirs;
+        });
+
+        var sheet = await Client().ActivateAsync(gift.Code.Value, _recipient, CancellationToken.None);
+
+        Assert.Equal(GiftView.Taken, sheet.View);
+    }
 
     private Client BlockedRecord(PlatformActorId? linked)
     {

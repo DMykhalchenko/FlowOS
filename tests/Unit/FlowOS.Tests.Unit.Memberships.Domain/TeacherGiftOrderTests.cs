@@ -122,6 +122,33 @@ public sealed class TeacherGiftOrderTests
     }
 
     [Fact]
+    public void CreateMembership_TakesTheOrdersTermsFromTheActivationDay()
+    {
+        var order = Order();
+        order.ConfirmPayment(TeacherSalePaymentMethod.Cash, GiftCode.New(), Now, TimeZoneInfo.Utc);
+        var recipient = new PlatformActorId(Guid.NewGuid());
+        var day = new DateOnly(2099, 4, 10);
+
+        var membership = order.CreateMembership(recipient, day, Now);
+
+        Assert.Equal((order.ActorId, recipient, 8, order.PlanName), (membership.ActorId, membership.StudentId, membership.RemainingVisits, membership.PlanName));
+        Assert.Equal(day, DateOnly.FromDateTime(membership.ValidFrom.UtcDateTime));
+        Assert.Equal(day.AddDays(59), DateOnly.FromDateTime(membership.ValidUntil.UtcDateTime));
+    }
+
+    [Fact]
+    public void CreateMembership_IsRefusedBeforeConfirmationAndToTheTeacher()
+    {
+        var order = Order();
+        var day = new DateOnly(2099, 4, 10);
+        Assert.Equal("membership.gift_order_not_confirmed",
+            Assert.Throws<InvalidOperationException>(() => order.CreateMembership(new PlatformActorId(Guid.NewGuid()), day, Now)).Message);
+
+        order.ConfirmPayment(TeacherSalePaymentMethod.Cash, GiftCode.New(), Now, TimeZoneInfo.Utc);
+        Assert.Equal("membership.sale_to_self", Assert.Throws<InvalidOperationException>(() => order.CreateMembership(order.ActorId, day, Now)).Message);
+    }
+
+    [Fact]
     public void Lapse_WaitsForTheSeventhDayAndSaysItLapsed()
     {
         var order = Order();

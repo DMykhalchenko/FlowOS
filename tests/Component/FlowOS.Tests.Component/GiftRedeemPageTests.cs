@@ -82,6 +82,49 @@ public sealed class GiftRedeemPageTests : FlowOSTestContext
     private static IReadOnlyList<(string Text, string? Href)> Keys(IRenderedComponent<GiftRedeemPage> cut) =>
         cut.FindAll(".gr-key").Select(k => (k.TextContent.Trim(), k.GetAttribute("href"))).ToList();
 
+    // #12603 (D52-X88, D52-X92) — a teacher's gift: the teacher where the space stands, the term counted from the activation and shown with the day it would end.
+    private static GiftDetails TeacherDetails(string slug = "maria-teacher") =>
+        Details(firstVisit: null) with
+        {
+            TenantId = Guid.Empty,
+            StudioName = "Olena Koval",
+            StudioSlug = slug,
+            FromTeacher = true,
+            EndsIfActivatedToday = new DateOnly(2027, 2, 11),
+        };
+
+    [Fact]
+    public void ATeachersGift_NamesTheTeacher_AndCountsTheTermFromTheActivation()
+    {
+        var cut = RenderGift(new FakeGifts { Sheet = new(GiftView.Offer, TeacherDetails()) }, SignedIn());
+
+        Assert.StartsWith("Teacher: Olena Koval · ", cut.Find(".gr-lead").TextContent);
+        var term = cut.Find(".gr-row--stacked .gr-row-value").TextContent;
+        Assert.Equal("Valid for 30 days from the day you activate it — from today if you activate now (until 11 February 2027)", term);
+        Assert.Contains("the teacher's rules", cut.Find(".gr-consent").TextContent);
+        Assert.Equal([("Activate", null)], Keys(cut));
+    }
+
+    [Theory]
+    [InlineData("maria-teacher", "/p/maria-teacher")]
+    [InlineData("", "/")]
+    public void AnActivatedTeachersGift_LeadsToTheTeachersPage_OrHomeWhenThereIsNone(string slug, string href)
+    {
+        var cut = RenderGift(new FakeGifts { Sheet = new(GiftView.Mine, TeacherDetails(slug)) }, SignedIn());
+
+        Assert.Equal(href, Assert.Single(Keys(cut)).Href);
+    }
+
+    [Fact]
+    public void TheTeacherThemselves_SeesTheGiftWithNothingToPress()
+    {
+        var cut = RenderGift(new FakeGifts { Sheet = new(GiftView.Own, TeacherDetails()) }, SignedIn());
+
+        Assert.NotEmpty(cut.FindAll(".gift-card"));
+        Assert.Empty(cut.FindAll(".gr-consent"));
+        Assert.Equal("/", Assert.Single(Keys(cut)).Href);
+    }
+
     [Fact]
     public void AVisitorNotSignedIn_SeesTheGift_AndTheKeySignsInAndComesBack()
     {

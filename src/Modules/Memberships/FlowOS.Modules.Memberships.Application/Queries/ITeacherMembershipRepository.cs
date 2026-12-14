@@ -68,6 +68,9 @@ public interface ITeacherMembershipRepository
     // Saves one order; false when somebody else changed it first, and then nothing of it is stored and it is no longer tracked.
     Task<bool> TrySaveConcurrentlyAsync(TeacherGiftOrder order, CancellationToken cancellationToken);
 
+    // False when somebody else changed the gift since it was read: nothing of this save is stored.
+    Task<bool> TrySaveConcurrentlyAsync(TeacherMembershipGift gift, CancellationToken cancellationToken);
+
     // Orders the person received as a teacher or placed as a buyer: the account merge's read.
     Task<IReadOnlyList<TeacherGiftOrder>> GetGiftOrdersInvolvingAsync(PlatformActorId actor, CancellationToken cancellationToken);
 

@@ -101,12 +101,13 @@
             <div class="tgb-eyebrow">@_teacherName · @Localizer["Purchase.Eyebrow"]</div>
             <h1 class="tgb-title">@Localizer["Purchase.Gift.Title", VisitsText(plan.IsUnlimited, plan.VisitCount, plan.Name)]</h1>
             <div class="tgb-price">@PriceLine(plan)</div>
+            <div class="tgb-price" data-testid="teacher-gift-term">@Localizer["TeacherGift.Term", ProfileMetaFormatter.Plural(Localizer, "StudioHome.PlanDays", plan.ValidityDays)]</div>
             @if (StudioPlanTerms.ScopeLine(plan.Scope, Localizer) is { Length: > 0 } scope)
             {
                 <div class="tgb-price">@Localizer["Purchase.Scope", scope]</div>
             }
         </div>
-        <GiftFields @key="_form" Context="_form" ValidUntil="@ProspectiveValidUntil(plan)" />
+        <GiftFields @key="_form" Context="_form" ValidUntil="@ProspectiveValidUntil(plan)" TermSaidAbove="true" />
         <div class="tgb-section">@Localizer["Purchase.HowToPay"]</div>
         <div class="tgb-way">
             <span class="tgb-mark" aria-hidden="true"></span>
@@ -301,7 +302,6 @@
         var parts = new List<string> { Money(plan.PriceKopecks) };
         if (!plan.IsUnlimited && plan.VisitCount > 0 && plan.PriceKopecks % plan.VisitCount == 0)
             parts.Add(Localizer["Purchase.PerVisit", Money(plan.PriceKopecks / plan.VisitCount)]);
-        parts.Add(Localizer["Purchase.Gift.Validity", plan.ValidityDays]);
         return string.Join(" · ", parts);
     }
 

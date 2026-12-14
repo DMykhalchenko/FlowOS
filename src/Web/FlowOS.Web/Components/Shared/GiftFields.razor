@@ -13,7 +13,7 @@
     <FlowLineField Label="@Localizer["Purchase.Gift.Recipient"]" LabelUp="true" Name="gift-recipient" MaxLength="MembershipGift.RecipientNameMaxLength"
                    @bind-Value="Fields.RecipientName" readonly="@ReadOnly" placeholder="@Localizer["Purchase.Gift.RecipientPlaceholder"].Value" autocomplete="off" />
     <FlowTextarea Label="@Localizer["Purchase.Gift.Wish"]" Name="gift-wish" Rows="2" @bind-Value="Fields.Wish" readonly="@ReadOnly" />
-    <p class="gift-fields__terms" data-testid="gift-terms">@Localizer["Purchase.Gift.ValidUntil", ValidUntil, Recipient]</p>
+    <p class="gift-fields__terms" data-testid="gift-terms">@(TermSaidAbove ? Localizer["TeacherGift.ValidUntil", ValidUntil] : Localizer["Purchase.Gift.ValidUntil", ValidUntil, Recipient])</p>
 </EditForm>
 </div>
 
@@ -24,6 +24,9 @@
     [Parameter, EditorRequired] public string ValidUntil { get; set; } = string.Empty;
 
     [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>The page already says from which day the term counts (a teacher's gift, D52-X92), so the line keeps only the date.</summary>
+    [Parameter] public bool TermSaidAbove { get; set; }
 
     private GiftPurchaseFields Fields => (GiftPurchaseFields)Context.Model;
 

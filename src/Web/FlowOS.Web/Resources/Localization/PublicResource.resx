@@ -10972,4 +10972,28 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="TeacherGift.OrderAgain" xml:space="preserve">
     <value>Order again</value>
   </data>
+  <data name="Gift.Redeem.WhereTeacher" xml:space="preserve">
+    <value>Teacher: {0} · {1}.</value>
+  </data>
+  <data name="Gift.Redeem.TermIfActivatedToday" xml:space="preserve">
+    <value>Valid for {0} from the day you activate it — from today if you activate now (until {1})</value>
+  </data>
+  <data name="Gift.Redeem.Consent.TeacherRules" xml:space="preserve">
+    <value>the teacher's rules</value>
+  </data>
+  <data name="Gift.Redeem.Expired.LeadTeacher" xml:space="preserve">
+    <value>It was valid until {0}. The money goes back to the person who gave it, under the teacher's rules.</value>
+  </data>
+  <data name="Gift.Redeem.Done.LeadTeacher" xml:space="preserve">
+    <value>{0} — now yours. Teacher: {1}. Book a class and the membership is used by itself.</value>
+  </data>
+  <data name="Gift.Redeem.Done.LeadUnlimitedTeacher" xml:space="preserve">
+    <value>The membership is now yours. Teacher: {0}. Book a class and it is used by itself.</value>
+  </data>
+  <data name="TeacherGift.Term" xml:space="preserve">
+    <value>Valid for {0} from the day the recipient activates the gift</value>
+  </data>
+  <data name="TeacherGift.ValidUntil" xml:space="preserve">
+    <value>The gift is valid until {0}.</value>
+  </data>
 </root>

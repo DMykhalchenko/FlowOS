@@ -1206,6 +1206,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.Booking
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.WaitlistClassCancelledNotificationHandler>();
 // D52-X39e (#11551) — the buyer of a gift is told in the app that it was activated.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.MembershipGiftActivatedNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.TeacherGiftActivatedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.MembershipGiftIssuedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.TeacherGiftLapsedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.SlotLeaderReplacedNotificationHandler>();

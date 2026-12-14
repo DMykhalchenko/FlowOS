@@ -163,5 +163,20 @@ public sealed class TeacherMembershipRepository : ITeacherMembershipRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<bool> TrySaveConcurrentlyAsync(TeacherMembershipGift gift, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // The whole save rolled back; clear the context so the refused membership is not saved by a later call.
+            _db.ChangeTracker.Clear();
+            return false;
+        }
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
 }

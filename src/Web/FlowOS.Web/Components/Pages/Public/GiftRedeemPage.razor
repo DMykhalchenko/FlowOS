@@ -22,7 +22,7 @@
 @* The link is a bearer credential: it is never advertised (RobotsTxtEndpoints, SitemapPolicy), carries no analytics (AnalyticsRoutes) and is kept out of the logs (SecretPaths). *@
 <HeadContent><meta name="robots" content="noindex, nofollow" /></HeadContent>
 
-@* D52-X39c (#11551) — boards GiftRedeem* and DeskGiftRedeem: one frame for every state; the wordmark alone in the top row, no back link (a link from a message has nowhere to go back to).
+@* D52-X39c (#11551) — boards GiftRedeem* and DeskGiftRedeem (a teacher's gift: TeacherGiftRedeem, D52-X88, D52-X92): one frame for every state; the wordmark alone in the top row, no back link (a link from a message has nowhere to go back to).
    Not gated by Release.Memberships.Gift: the flag hides only the sale, and a gift already sold stays activatable. *@
 <div class="gr-shell">
     <header class="gr-top">
@@ -52,16 +52,25 @@
         {
             @switch (sheet.View)
             {
+                case GiftView.Own:
+                    @Head(Localizer["Gift.Redeem.Eyebrow.Gift"], Headline(gift), Where(gift))
+                    @Card(gift)
+                    <div class="gr-rows">
+                        @Row(Localizer["Gift.Redeem.ValidUntil"], Date(gift.ValidUntil))
+                        @OfferTermRow(gift)
+                    </div>
+                    <div class="gr-foot">@HomeKey()</div>
+                    break;
                 case GiftView.Offer:
                     @Head(Localizer["Gift.Redeem.Eyebrow"], Headline(gift), Where(gift))
                     @Card(gift)
                     <div class="gr-rows">
                         @Row(Localizer["Gift.Redeem.ValidUntil"], Date(gift.ValidUntil))
-                        @Row(Localizer["Gift.Redeem.Term"], Term(gift))
+                        @OfferTermRow(gift)
                     </div>
                     <p class="gr-note">@Localizer[_actor is null ? "Gift.Redeem.SignInNote" : "Gift.Redeem.SignedInNote"]</p>
                     <div class="gr-foot">
-                        <p class="gr-consent">@Localizer["Gift.Redeem.Consent.Before"]<a href="/terms">@Localizer["Gift.Redeem.Consent.Terms"]</a>@Localizer["Gift.Redeem.Consent.Between"]<a href="/refund-policy">@Localizer["Gift.Redeem.Consent.Rules"]</a>@Localizer["Gift.Redeem.Consent.After"]</p>
+                        <p class="gr-consent">@Localizer["Gift.Redeem.Consent.Before"]<a href="/terms">@Localizer["Gift.Redeem.Consent.Terms"]</a>@Localizer["Gift.Redeem.Consent.Between"]<a href="/refund-policy">@Localizer[gift.FromTeacher ? "Gift.Redeem.Consent.TeacherRules" : "Gift.Redeem.Consent.Rules"]</a>@Localizer["Gift.Redeem.Consent.After"]</p>
                         @if (_actor is null)
                         {
                             <a class="gr-key" href="@SignInUrl">@Localizer["Gift.Redeem.SignInAndActivate"]</a>
@@ -103,7 +112,7 @@
                     <div class="gr-foot">@HomeKey()</div>
                     break;
                 case GiftView.Expired:
-                    @Head(Localizer["Gift.Redeem.Expired.Eyebrow"], Localizer["Gift.Redeem.Expired.Title"], Localizer["Gift.Redeem.Expired.Lead", Date(gift.ValidUntil)], warn: true)
+                    @Head(Localizer["Gift.Redeem.Expired.Eyebrow"], Localizer["Gift.Redeem.Expired.Title"], Localizer[gift.FromTeacher ? "Gift.Redeem.Expired.LeadTeacher" : "Gift.Redeem.Expired.Lead", Date(gift.ValidUntil)], warn: true)
                     @Card(gift, spent: true)
                     <div class="gr-foot">@HomeKey()</div>
                     break;
@@ -204,10 +213,21 @@
         <span class="gr-row-value">@value</span>
     </div>;
 
+    // D52-X92 — a teacher's gift counts its term from the activation day, and says where that ends if pressed today; the long value stands under its label (board TeacherGiftRedeem).
+    private RenderFragment OfferTermRow(GiftDetails gift) => gift is { FromTeacher: true, EndsIfActivatedToday: { } ends }
+        ? @<div class="gr-row gr-row--stacked">
+            <span class="gr-row-label">@Localizer["Gift.Redeem.Term"]</span>
+            <span class="gr-row-value">@Localizer["Gift.Redeem.TermIfActivatedToday", ProfileMetaFormatter.Plural(Localizer, "StudioHome.PlanDays", gift.ValidityDays), ends.ToString("d MMMM yyyy")]</span>
+        </div>
+        : Row(Localizer["Gift.Redeem.Term"], Term(gift));
+
     private RenderFragment HomeKey() => @<a class="gr-key gr-key--quiet" href="/">@Localizer["Gift.Redeem.Home"]</a>;
 
     // D52-X39f — a student has no screen of their memberships, so the way on from an activated gift is the space's classes, where the membership is drawn from by itself.
-    private RenderFragment ChooseClassKey(GiftDetails gift) => @<a class="gr-key" href="/s/@gift.StudioSlug/classes">@Localizer["Gift.Redeem.ChooseClass"]</a>;
+    // A teacher's classes are on their own page; one with no address leaves only the way home.
+    private RenderFragment ChooseClassKey(GiftDetails gift) => !gift.FromTeacher
+        ? @<a class="gr-key" href="/s/@gift.StudioSlug/classes">@Localizer["Gift.Redeem.ChooseClass"]</a>
+        : gift.StudioSlug.Length > 0 ? @<a class="gr-key" href="/p/@gift.StudioSlug">@Localizer["Gift.Redeem.ChooseClass"]</a> : HomeKey();
 
     // The buyer is told of this activation (MembershipGiftActivatedNotificationHandler); a buyer with no name fit to show is not named here either (D52-X39e).
     private string GiftFrom(GiftDetails gift) => gift.GiverName is { } giver
@@ -216,8 +236,8 @@
 
     // An unlimited plan is named, and a name has no number or gender to agree with: its own sentence (board GiftRedeemDone, header note).
     private string DoneLead(GiftDetails gift) => gift.IsUnlimited || gift.VisitCount <= 0
-        ? Localizer["Gift.Redeem.Done.LeadUnlimited", gift.StudioName]
-        : Localizer["Gift.Redeem.Done.Lead", PlanTitle(gift), gift.StudioName];
+        ? Localizer[gift.FromTeacher ? "Gift.Redeem.Done.LeadUnlimitedTeacher" : "Gift.Redeem.Done.LeadUnlimited", gift.StudioName]
+        : Localizer[gift.FromTeacher ? "Gift.Redeem.Done.LeadTeacher" : "Gift.Redeem.Done.Lead", PlanTitle(gift), gift.StudioName];
 
     // «8 занять»; an unlimited plan has no count to say, so its name stands (board GiftRedeemUnlim).
     private string PlanTitle(GiftDetails gift) => gift.IsUnlimited || gift.VisitCount <= 0
@@ -240,7 +260,7 @@
         var covers = gift.IsUnlimited && (gift.Scope & PlanScopes.Applied) == PlanScopes.Applied
             ? Localizer["Gift.Redeem.AllClasses"].Value
             : StudioPlanTerms.ScopeLine(gift.Scope, Localizer).Replace(" · ", ", ");
-        return Localizer["Gift.Redeem.Where", gift.StudioName, covers];
+        return Localizer[gift.FromTeacher ? "Gift.Redeem.WhereTeacher" : "Gift.Redeem.Where", gift.StudioName, covers];
     }
 
     // The term of the membership the gift becomes: counted from the activation, or from the first visit when the plan sold it so.
