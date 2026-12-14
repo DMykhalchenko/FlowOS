@@ -1651,6 +1651,7 @@ function Write-BuildStamp {
 }
 
 # The PowerShell `ci` runs on (#12826): .github/workflows/ci.yml reads both and puts this pwsh first on PATH.
+# Node and Python are pinned in .nvmrc and .python-version, read by the same workflow step (#12826).
 $script:powershellVersion = "7.6.9"
 $script:powershellSha256 = "1da6d6d6035d651f20e70ddee7c4c15ac6ab8b9fb40ee92240d91263f28a884b"
 $gitleaksVersion = "8.18.4"
