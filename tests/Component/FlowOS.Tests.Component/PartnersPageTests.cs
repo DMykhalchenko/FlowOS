@@ -25,7 +25,7 @@ public sealed class PartnersPageTests : FlowOSTestContext
     {
         var cut = Render<PartnersPage>();
 
-        Assert.Equal(["https://github.com/DMykhalchenko/FlowOS", "mailto:contacts@flowos.in.ua"], cut.FindAll("a.pt-link").Select(a => a.GetAttribute("href")).ToArray());
+        Assert.Equal(["https://github.com/DMykhalchenko/FlowOS", "mailto:contacts@flowos.in.ua"], cut.FindAll("a.pt-link").Select(a => a.GetAttribute("href")!).ToArray());
     }
 
     [Fact]
