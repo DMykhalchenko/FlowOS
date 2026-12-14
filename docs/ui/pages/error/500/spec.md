@@ -32,6 +32,15 @@ The shared 500 surface — the app shell's `ErrorBoundary` fallback destination 
 
 This page *is* the generic unhandled-failure surface; it does not itself branch on any required-states row beyond simply existing as the fallback.
 
+## Maintenance page (`Maintenance` board, DEC-292, #6971)
+
+Not a route: `src/Web/FlowOS.Web/wwwroot/maintenance.html` is one self-contained file (fonts, wordmark, style and script inline) that Cloudflare fetches once and serves while the app is unreachable. Apply steps: flowos-ops `docs/runbooks/cloudflare-prod-edge.md`.
+
+- **End time** comes from `<html data-until="HH:MM">`. Empty (the default) drops the time sentence and the first half of the footnote, so a short release never shows a stale time.
+- **UA · EN.** Ukrainian by default, English when the app's culture cookie says so or the switch is pressed. The board carries only the Ukrainian text; the English wording was approved by the owner on 2026-12-14.
+- **It reloads itself** when a request to its own address answers below 500; «Перевірити зараз» reloads at once.
+- The board has no desktop or dark state: the page is the same column, centred, in the light theme.
+
 ## Discrepancies / backlog
 
 - **Resolved (#2888):** the action pointed to `/admin/schedule` "go to dashboard" regardless of role/auth (shared with `/error/404`); it now targets `/me/feed`, the feed-first home, labelled "go to feed" / «До стрічки». See [`../404/spec.md`](../404/spec.md) Discrepancies for the full note (and the still-open `/account/sign-out` Cancel).
