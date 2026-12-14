@@ -1044,6 +1044,12 @@
   <data name="Booking.Error.TenantSuspended" xml:space="preserve">
     <value>Цей простір зараз не приймає записи.</value>
   </data>
+  <data name="Booking.OwnClass.Line" xml:space="preserve">
+    <value>Ви ведете це заняття.</value>
+  </data>
+  <data name="Booking.OwnClass.Open" xml:space="preserve">
+    <value>Відкрити заняття</value>
+  </data>
   <data name="Booking.Error.InstructorOwnClass" xml:space="preserve">
     <value>Ви ведете це заняття, тож не можете записатися на нього.</value>
   </data>

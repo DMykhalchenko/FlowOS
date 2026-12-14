@@ -504,22 +504,36 @@ else if (_state == BookState.Cancelled)
 }
 else if (_state == BookState.OwnClass)
 {
-    @* #7268 — the visitor teaches this class. The refusal is certain before any key is pressed, so the
-       page states it and offers no Confirm key to walk into it. *@
-    <div class="bk-shell">
-        <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
+    @* #7268 — the visitor teaches this class. The refusal is certain before any key is pressed, so the page states it
+       and offers no Confirm key to walk into it. #12859 (boards SpaceBookOwnClass, DeskSpaceBookOwnClass): the sheet of
+       SpaceBookSignedIn without the booking form — one calm line and one key to the class itself. *@
+    @if (ReturnHref is null)
+    {
+        <StudioPublicHomePage Slug="@Slug" Embedded="true" PanelOpen="true" />
+    }
+    <div class="bk-sheet-page">
+        <a class="bk-sheet-scrim bk-sheet-scrim--over" href="@ScrimHref" aria-label="@Localizer["Detail.Close"]">
+        </a>
 
-        <div class="bk-slot-card">
-            @SlotCover
-            @SlotPeople
-            <div class="bk-slot-title">@Slot.Title</div>
-            @SlotFacts
+        <section class="bk-sheet" aria-labelledby="bk-sheet-title">
+            <div class="bk-sheet-grip" aria-hidden="true"></div>
+            <a class="bk-sheet-close flow-round-key" href="@ScrimHref" aria-label="@Localizer["Detail.Close"]">×</a>
+            <h1 class="bk-sheet-title" id="bk-sheet-title">@Slot.Title</h1>
+            @if (Slot.InstructorName is { } ownTeacher && !string.IsNullOrWhiteSpace(ownTeacher))
+            {
+                <p class="bk-sheet-sub bk-slot-teacher">@ownTeacher</p>
+            }
+            <div class="bk-sheet-when">
+                <span class="bk-sheet-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</span>
+                <span class="bk-sheet-date">@StudioTime.ToDisplay(Slot.StartUtc).ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentUICulture)</span>
+            </div>
             @DescriptionBlock
-        </div>
 
-        <div class="bk-error-box" role="status">
-            <p>@Localizer["Booking.Error.InstructorOwnClass"]</p>
-        </div>
+            <div class="bk-guest-form">
+                <p class="bk-own-line" role="status">@Localizer["Booking.OwnClass.Line"]</p>
+            </div>
+            <a class="bk-confirm-btn bk-own-open" href="/me/event/@SlotId">@Localizer["Booking.OwnClass.Open"]</a>
+        </section>
     </div>
 }
 else if (_state == BookState.Returned)
@@ -1016,20 +1030,6 @@ else
                 : Localizer["Booking.Cancelled.When", local.ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentUICulture), time].Value;
         }
     }
-
-    private RenderFragment SlotFacts => @<text>
-        @if (Slot is not null)
-        {
-            <FlowEventFacts StartUtc="@Slot.StartUtc" EndUtc="@Slot.EndUtc" Booked="@Booked" Capacity="@Slot.Capacity"
-                            ConfidentialText="@(Slot.Confidential ? Localizer[IsFull ? "Public.SeatsBitFull" : "Public.SeatsBitOpen"].Value : null)"
-                            Individual="@IsIndividual" IndividualText="@Localizer[IsFull ? "Detail.SeatTaken" : "Detail.SeatFree"].Value"
-                            PriceFree="@(!IsPriced)" Price="@FactPrice" Online="@(Slot.IsOnline)" />
-        }
-    </text>;
-
-    private RenderFragment? FactPrice => !IsPriced
-        ? @<text>@Localizer["StudioClasses.Free"]</text>
-        : _hasMembership ? null : @<text>@PriceDisplay</text>;
 
     // #6888 — the line directly under the price: «Прокласти маршрут» left, the trial badge (Ready only) right at its
     // natural width; each degrades alone, and with neither nothing renders.
