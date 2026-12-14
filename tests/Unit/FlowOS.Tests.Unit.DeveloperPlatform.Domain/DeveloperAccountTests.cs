@@ -93,6 +93,20 @@ public sealed class DeveloperAccountTests
     }
 
     [Fact]
+    public void ASecurityFinding_ReplacesAComplaint_AndNotTheOtherWayRound()
+    {
+        var account = Registered();
+        account.SuspendForAbuse(DeveloperSuspensionKind.Complaint, "complaints upheld", Operator, Now);
+
+        account.SuspendForAbuse(DeveloperSuspensionKind.Security, "leaked data", Operator, Now.AddDays(1));
+        account.SuspendForAbuse(DeveloperSuspensionKind.Complaint, "another complaint", Operator, Now.AddDays(2));
+
+        Assert.Equal(DeveloperSuspensionKind.Security, account.SuspensionKind);
+        Assert.Equal("leaked data", account.SuspensionReason);
+        Assert.Equal(2, account.DomainEvents.OfType<DeveloperAccountSuspended>().Count());
+    }
+
+    [Fact]
     public void AbuseSuspension_NeedsAnAbuseKindAndAReason()
     {
         var account = Registered();

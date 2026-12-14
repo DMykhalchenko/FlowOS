@@ -34,7 +34,7 @@ public sealed class DeveloperAccount : IPlatformOwned, IHasDomainEvents
 
     public static DeveloperAccount Register(PlatformActorId actorId, string displayName, DateTimeOffset now)
     {
-        var name = displayName?.Trim() ?? string.Empty;
+        var name = displayName.Trim();
         if (name.Length is 0 or > DisplayNameMaxLength)
             throw new InvalidOperationException("developer_platform.display_name_invalid");
 
@@ -69,6 +69,7 @@ public sealed class DeveloperAccount : IPlatformOwned, IHasDomainEvents
     }
 
     // Also replaces a self-suspension: otherwise the developer could suspend first and reinstate after the finding.
+    // A security finding also replaces a complaint one; a complaint never replaces a security finding.
     public void SuspendForAbuse(DeveloperSuspensionKind kind, string reason, PlatformActorId operatorId, DateTimeOffset now)
     {
         if (kind == DeveloperSuspensionKind.Self)
@@ -76,7 +77,7 @@ public sealed class DeveloperAccount : IPlatformOwned, IHasDomainEvents
         var text = reason?.Trim() ?? string.Empty;
         if (text.Length is 0 or > ReasonMaxLength)
             throw new InvalidOperationException("developer_platform.suspension_reason_invalid");
-        if (IsSuspended && SuspensionKind != DeveloperSuspensionKind.Self)
+        if (SuspensionKind == DeveloperSuspensionKind.Security || SuspensionKind == kind)
             return;
 
         Suspend(kind, text, operatorId, now);
