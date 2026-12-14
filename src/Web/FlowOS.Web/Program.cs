@@ -175,6 +175,7 @@ builder.Services.AddRelationshipsInfrastructure(builder.Configuration);
 // Deferred Controls), shipped once a second contact surface (PaymentDetail) required it.
 builder.Services.AddComplianceInfrastructure(builder.Configuration);
 builder.Services.AddDeveloperPlatformInfrastructure(builder.Configuration);
+builder.Services.AddSingleton<ConsentClient>();
 builder.Services.AddOptions<PublicApiRateLimitOptions>().BindConfiguration(PublicApiRateLimitOptions.SectionName);
 builder.Services.AddSingleton<PublicApiLimits>();
 builder.Services.AddWebhookEventHandlers();
@@ -2329,6 +2330,7 @@ app.MapMetaDataDeletionEndpoints();
 app.MapMetaDeauthorizeEndpoints();
 app.MapConversionEndpoints();
 app.MapPublicApiEndpoints();
+app.MapConsentEndpoints();
 app.MapFeedbackEndpoints();
 app.MapInvitationEndpoints();
 app.MapBookingReturnEndpoints();

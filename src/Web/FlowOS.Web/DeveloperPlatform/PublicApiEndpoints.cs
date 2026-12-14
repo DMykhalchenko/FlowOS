@@ -27,6 +27,9 @@ public static class PublicApiEndpoints
 
     public static string NameOf(AppScope scope) => ScopeNames[scope];
 
+    public static AppScope? ScopeOf(string name) =>
+        ScopeNames.Where(pair => pair.Value == name).Select(pair => (AppScope?)pair.Key).FirstOrDefault();
+
     public static WebApplication MapPublicApiEndpoints(this WebApplication app)
     {
         app.MapPost("/api/oauth/token", IssueTokenAsync).AllowAnonymous().DisableAntiforgery();

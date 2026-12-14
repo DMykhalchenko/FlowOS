@@ -42,3 +42,4 @@ Release.Account.TelegramOidc
 Release.Platform.ProLimits
 Release.Platform.MetricsByCity
 Release.Payments.ProviderReceipt
+Release.DeveloperPlatform.AppConsent

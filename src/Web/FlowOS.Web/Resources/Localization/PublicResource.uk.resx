@@ -11008,4 +11008,100 @@
   <data name="TeacherGift.ValidUntil" xml:space="preserve">
     <value>Подарунок дійсний до {0}.</value>
   </data>
+  <data name="Consent.PageTitle" xml:space="preserve">
+    <value>Дозвіл застосунку</value>
+  </data>
+  <data name="Consent.Title" xml:space="preserve">
+    <value>Дозволити «{0}»?</value>
+  </data>
+  <data name="Consent.Maker" xml:space="preserve">
+    <value>Застосунок від «{0}». Його зробив не FlowOS.</value>
+  </data>
+  <data name="Consent.Group.Space" xml:space="preserve">
+    <value>Заняття й простір</value>
+  </data>
+  <data name="Consent.Group.Students" xml:space="preserve">
+    <value>Дані учнів</value>
+  </data>
+  <data name="Consent.Scope.SchedulingRead" xml:space="preserve">
+    <value>Розклад, зали й викладачі занять</value>
+  </data>
+  <data name="Consent.Scope.BookingRead" xml:space="preserve">
+    <value>Записи та лист очікування</value>
+  </data>
+  <data name="Consent.Scope.AttendanceRead" xml:space="preserve">
+    <value>Хто був на занятті</value>
+  </data>
+  <data name="Consent.Scope.MembershipRead" xml:space="preserve">
+    <value>Абонементи й візити, без сум</value>
+  </data>
+  <data name="Consent.Scope.ClientReadBasic" xml:space="preserve">
+    <value>Імена учнів і чи є контакт</value>
+  </data>
+  <data name="Consent.Scope.ClientReadFull" xml:space="preserve">
+    <value>Повні профілі учнів із контактами</value>
+  </data>
+  <data name="Consent.Never" xml:space="preserve">
+    <value>Оплати й Довіра застосункам недоступні.</value>
+  </data>
+  <data name="Consent.Revocable" xml:space="preserve">
+    <value>Дозвіл можна відкликати будь-коли. Далі ви повернетесь на {0}.</value>
+  </data>
+  <data name="Consent.Spaces.Kicker" xml:space="preserve">
+    <value>Для якого простору</value>
+  </data>
+  <data name="Consent.Spaces.Legend" xml:space="preserve">
+    <value>Простір</value>
+  </data>
+  <data name="Consent.Reads" xml:space="preserve">
+    <value>Зможе читати</value>
+  </data>
+  <data name="Consent.Spaces.Note" xml:space="preserve">
+    <value>Оплати й Довіра недоступні. Дозвіл можна відкликати будь-коли. Далі ви повернетесь на {0}.</value>
+  </data>
+  <data name="Consent.Again.Title" xml:space="preserve">
+    <value>«{0}» просить більше</value>
+  </data>
+  <data name="Consent.Again.Lead" xml:space="preserve">
+    <value>Нова версія застосунку хоче читати ще дещо.</value>
+  </data>
+  <data name="Consent.Again.Keep" xml:space="preserve">
+    <value>Якщо не дозволите, застосунок працюватиме з тим доступом, що має зараз.</value>
+  </data>
+  <data name="Consent.Again.Return" xml:space="preserve">
+    <value>Далі ви повернетесь на {0}.</value>
+  </data>
+  <data name="Consent.New" xml:space="preserve">
+    <value>нове</value>
+  </data>
+  <data name="Consent.NoSpace.Title" xml:space="preserve">
+    <value>Немає простору для дозволу</value>
+  </data>
+  <data name="Consent.NoSpace.Lead" xml:space="preserve">
+    <value>«{0}» може підключити лише власник або адміністратор простору. У вашому обліковому записі такого простору немає.</value>
+  </data>
+  <data name="Consent.NoSpace.Note" xml:space="preserve">
+    <value>Увійдіть іншим обліковим записом або попросіть власника простору.</value>
+  </data>
+  <data name="Consent.BackToApp" xml:space="preserve">
+    <value>До застосунку</value>
+  </data>
+  <data name="Consent.Invalid.Title" xml:space="preserve">
+    <value>Запит не спрацював</value>
+  </data>
+  <data name="Consent.Invalid.Lead" xml:space="preserve">
+    <value>Посилання від застосунку неповне або застаріло, тому FlowOS нічого не дозволив.</value>
+  </data>
+  <data name="Consent.Invalid.Note" xml:space="preserve">
+    <value>Поверніться в застосунок і почніть підключення ще раз.</value>
+  </data>
+  <data name="Consent.Actions" xml:space="preserve">
+    <value>Дії</value>
+  </data>
+  <data name="Consent.Deny" xml:space="preserve">
+    <value>Не дозволяти</value>
+  </data>
+  <data name="Consent.Allow" xml:space="preserve">
+    <value>Дозволити</value>
+  </data>
 </root>

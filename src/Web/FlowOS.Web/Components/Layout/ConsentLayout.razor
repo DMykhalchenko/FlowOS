@@ -1,0 +1,41 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@inherits LayoutComponentBase
+@using System.Security.Claims
+@using FlowOS.Web.DeveloperPlatform
+@using FlowOS.Web.Presentation
+@inject ConsentClient Consents
+
+@* Boards Consent / DeskConsent (#12887): the person arrives from another site to answer one question, so there is no rail, tree or dock.
+   Phone: the header row and a sheet; from 768 px the wordmark stands above one card. *@
+<div class="cns-shell">
+    <header class="cns-top">
+        <a class="cns-brand" href="/" aria-label="FlowOS">
+            <FlowWordmark Size="FlowWordmarkSize.Nav" />
+        </a>
+        @if (_signedIn)
+        {
+            <span class="cns-me" aria-hidden="true">@NameInitials.Of(_name)</span>
+        }
+    </header>
+    <main class="cns-card">
+        @Body
+    </main>
+</div>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _signedIn;
+    private string? _name;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthState is null ? null : (await AuthState).User;
+        var raw = user?.FindFirst(FlowClaimTypes.PlatformActorId)?.Value ?? user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (!Guid.TryParse(raw, out var actorId))
+            return;
+
+        _signedIn = true;
+        _name = await Consents.NameAsync(actorId, CancellationToken.None);
+    }
+}

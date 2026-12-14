@@ -10,6 +10,7 @@ public interface IApiAccessStore
     Task<AuthorizationCode?> FindCodeAsync(string hash, CancellationToken cancellationToken);
     Task<ApiToken?> FindTokenAsync(string hash, CancellationToken cancellationToken);
     void Add(ApiToken token);
+    void Add(AuthorizationCode code);
     Task RemoveFamilyAsync(Guid familyId, CancellationToken cancellationToken);
     Task RemoveExpiredAsync(AppInstallationId installationId, DateTimeOffset now, CancellationToken cancellationToken);
 

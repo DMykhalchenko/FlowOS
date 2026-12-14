@@ -11,6 +11,7 @@ using FlowOS.Modules.DeveloperPlatform.Application.Access;
 using FlowOS.Modules.DeveloperPlatform.Application.Installations;
 using FlowOS.Modules.DeveloperPlatform.Application.Accounts;
 using FlowOS.Modules.DeveloperPlatform.Application.Apps;
+using FlowOS.Modules.DeveloperPlatform.Application.Consent;
 using FlowOS.Modules.DeveloperPlatform.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -38,6 +39,8 @@ public static class DeveloperPlatformInfrastructureExtensions
         services.AddScoped<IApiAccessStore, EfApiAccessStore>();
         services.AddScoped<IssueApiTokensHandler>();
         services.AddScoped<ResolveApiCallerHandler>();
+        services.AddScoped<DescribeConsentHandler>();
+        services.AddScoped<AllowConsentHandler>();
         services.AddScoped<IOutboxEventHandler, ForceRevokeOnDeveloperSuspendedHandler>();
         services.AddScoped<IOutboxEventHandler, ForceRevokeOnSecurityReportHandler>();
         services.AddScoped<IOutboxEventHandler, ForceRevokeOnRevocationDecidedHandler>();
