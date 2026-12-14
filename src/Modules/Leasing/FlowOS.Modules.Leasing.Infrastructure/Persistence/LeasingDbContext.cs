@@ -266,6 +266,12 @@ public sealed class LeasingDbContext : DbContext
             b.HasIndex(r => new { r.TenantId, r.HallId, r.Status }).HasDatabaseName("ix_hall_rental_requests_tenant_hall_status");
             // The requester's own list, which crosses tenants by construction.
             b.HasIndex(r => r.RequesterActorId).HasDatabaseName("ix_hall_rental_requests_requester_actor_id");
+            // #8013 — one live request (Pending or Confirmed, the ordinals 0 and 1) per requester, hall and window: the backstop under the hall lock and FindActiveAsync, so a second row cannot exist
+            // whatever path writes it. Declined and Cancelled rows are history and repeat freely.
+            b.HasIndex(r => new { r.TenantId, r.HallId, r.RequesterActorId, r.WindowStartUtc, r.WindowEndUtc })
+             .IsUnique()
+             .HasFilter("status IN (0, 1)")
+             .HasDatabaseName("ux_hall_rental_requests_live_window");
         });
 
         builder.Entity<RentCharge>(b =>
