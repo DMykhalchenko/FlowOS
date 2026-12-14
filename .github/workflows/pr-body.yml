@@ -26,6 +26,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read  # the list of changed files, for the `Board:` / `Table:` rule (#12826)
 
 jobs:
   check-body:
@@ -47,6 +48,8 @@ jobs:
         shell: pwsh
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         # Until the checker is on the base branch (the PR that adds it, #12542) there is nothing to judge
         # with; a notice, not a red, so that PR is not blocked by its own first run.
         run: |
@@ -54,4 +57,8 @@ jobs:
             Write-Output "::notice::scripts/tooling/pr-body-check.ps1 is not on the base commit yet; nothing to check."
             exit 0
           }
+          $files = gh api "repos/$env:GITHUB_REPOSITORY/pulls/$env:PR_NUMBER/files" --paginate --jq '.[].filename'
+          # An unread list must not pass as «no UI files».
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error::could not read the list of changed files"; exit 1 }
+          $env:PR_FILES = $files -join "`n"
           ./scripts/tooling/pr-body-check.ps1
