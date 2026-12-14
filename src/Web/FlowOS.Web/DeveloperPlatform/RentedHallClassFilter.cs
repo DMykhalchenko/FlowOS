@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.DeveloperPlatform.Application.Webhooks;
@@ -11,7 +12,10 @@ namespace FlowOS.Web.DeveloperPlatform;
 
 // Owner ruling 2026-12-14: a class a teacher holds in a rented hall carries the hall's tenant, but its events are the
 // teacher's, so the hall studio's apps do not get them.
-public sealed class RentedHallClassFilter(IScheduleSlotRepository slots, IBookingRepository bookings) : IWebhookEventFilter
+public sealed class RentedHallClassFilter(
+    IScheduleSlotRepository slots,
+    IBookingRepository bookings,
+    IActOccurrenceRepository occurrences) : IWebhookEventFilter
 {
     public async Task<bool> IsHiddenAsync(TenantId tenantId, string payload, CancellationToken cancellationToken)
     {
@@ -24,6 +28,14 @@ public sealed class RentedHallClassFilter(IScheduleSlotRepository slots, IBookin
             if (booking is null)
                 return true;
             slotId = booking.SlotId.Value;
+        }
+
+        if (slotId is null && IdOf(root, "OccurrenceId") is { } occurrenceId)
+        {
+            var found = await occurrences.FindSlotsOfAsync([occurrenceId], cancellationToken).ConfigureAwait(false);
+            if (!found.TryGetValue(occurrenceId, out var classOfOccurrence))
+                return true;
+            slotId = classOfOccurrence;
         }
 
         if (slotId is not { } id)
