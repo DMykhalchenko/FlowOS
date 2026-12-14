@@ -72,7 +72,7 @@ public sealed class RentHallClientTests
         services.AddSingleton(_tenants);
         services.AddSingleton(_terms);
         services.AddSingleton(new GetOwnPractitionerProfileHandler(_profiles));
-        services.AddSingleton(new RequestHallRentalHandler(_requests, _terms, _leases, _availability, _directory, _quota, new FixedClock(Now)));
+        services.AddSingleton(new RequestHallRentalHandler(_requests, _terms, _leases, _availability, _directory, _quota, Substitute.For<IHallRentalRequesterGate>(), new FixedClock(Now)));
         return new RentHallClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
 

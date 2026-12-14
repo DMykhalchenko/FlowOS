@@ -650,6 +650,7 @@ builder.Services.AddScoped<FlowOS.Web.Practitioner.IPremisesSpaceCreator, FlowOS
 builder.Services.AddScoped<FlowOS.Web.Practitioner.PremisesWizardSession>();
 // #7342 — Leasing asks which halls a studio holds (to count the rentable ones against its plan); Scheduling answers.
 builder.Services.AddScoped<FlowOS.Modules.Leasing.Application.Queries.IStudioHallDirectory, FlowOS.Web.Leasing.StudioHallDirectory>();
+builder.Services.AddScoped<FlowOS.Modules.Leasing.Application.Queries.IHallRentalRequesterGate, FlowOS.Web.Leasing.HallRentalRequesterGate>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.CancelHallRentalOperation>();
 // #7361 — a teacher's search for a free hall across studios (Web composes Platform + Leasing + Scheduling).
 builder.Services.AddScoped<FlowOS.Web.Leasing.FindFreeHallsHandler>();
