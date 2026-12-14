@@ -48,7 +48,12 @@ public sealed class SignInWaysSheetPhoneStepTests : FlowOSTestContext
         Assert.NotNull(cut.Find("form[action='/account/sign-in/phone/confirm'] input[name=Code]"));
         Assert.Contains("•••", cut.Markup);
         Assert.DoesNotContain("+380671234567", cut.Markup);
-        Assert.Contains("0:42", cut.Find("form[action='/account/sign-in/phone/resend']").TextContent);
+        var resend = cut.Find("form[action='/account/sign-in/phone/resend']");
+        Assert.Contains("0:42", resend.TextContent);
+        // sign-in-resend.js finds the form by this id, ticks `data-remaining` down and opens the key; without them the key stays disabled for good.
+        Assert.Equal("auth-resend", resend.Id);
+        Assert.Equal("42", resend.GetAttribute("data-remaining"));
+        Assert.NotNull(resend.QuerySelector("[data-resend-wait]"));
     }
 
     [Fact]
