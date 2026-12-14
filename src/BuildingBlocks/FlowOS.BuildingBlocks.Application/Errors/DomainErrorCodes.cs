@@ -8,6 +8,7 @@ public static class DomainErrorCodes
 {
     public static class DeveloperPlatform
     {
+        public const string ReviewRequired = "developer_platform.review_required";
         public const string AppNameInvalid = "developer_platform.app_name_invalid";
         public const string AppNotOwned = "developer_platform.app_not_owned";
         public const string ScopesInvalid = "developer_platform.scopes_invalid";

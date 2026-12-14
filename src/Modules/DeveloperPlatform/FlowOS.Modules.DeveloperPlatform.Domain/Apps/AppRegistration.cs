@@ -57,13 +57,18 @@ public sealed class AppRegistration : IPlatformOwned, IHasDomainEvents
         return version;
     }
 
+    // Owner ruling 2026-12-14: a developer publishes alone only a private app without the full client read.
     public int PublishSelfService(DeveloperAccount developer, IReadOnlyCollection<AppScope> scopes, DateTimeOffset now)
     {
+        if (Visibility == AppVisibility.Public || scopes.Contains(AppScope.ClientReadFull))
+            throw new InvalidOperationException("developer_platform.review_required");
+
         var version = AddVersion(developer, scopes, AppVersionStatus.Published, now);
         _domainEvents.Add(new AppVersionPublished(Id, ActorId, version, now));
         return version;
     }
 
+    // No suspended-developer check here or in Reject: the decision is the operator's, who sees the account.
     public void Approve(int number, DateTimeOffset now)
     {
         var version = Pending(number);
@@ -102,6 +107,10 @@ public sealed class AppRegistration : IPlatformOwned, IHasDomainEvents
     {
         if (Visibility == visibility)
             return;
+        // Every version a public app offers has passed review.
+        var published = _versions.Where(v => v.Status == AppVersionStatus.Published).ToList();
+        if (visibility == AppVisibility.Public && (published.Count == 0 || published.Any(v => v.DecidedAt is null)))
+            throw new InvalidOperationException("developer_platform.review_required");
 
         Visibility = visibility;
         UpdatedAt = now;

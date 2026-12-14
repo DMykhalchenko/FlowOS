@@ -55,10 +55,10 @@ public sealed class AppRegistrationTests
         var app = App(developer);
         app.PublishSelfService(developer, [AppScope.BookingRead], Now);
 
-        app.PublishSelfService(developer, [AppScope.ClientReadFull, AppScope.BookingRead, AppScope.BookingRead], Now);
+        app.PublishSelfService(developer, [AppScope.ClientReadBasic, AppScope.BookingRead, AppScope.BookingRead], Now);
 
         Assert.Equal([AppScope.BookingRead], app.Versions[0].Scopes);
-        Assert.Equal([AppScope.BookingRead, AppScope.ClientReadFull], app.Versions[1].Scopes);
+        Assert.Equal([AppScope.BookingRead, AppScope.ClientReadBasic], app.Versions[1].Scopes);
         Assert.Equal(2, app.Versions[1].Number);
     }
 
@@ -109,15 +109,48 @@ public sealed class AppRegistrationTests
     }
 
     [Fact]
+    public void TheFullClientRead_NeedsReview()
+    {
+        var developer = Developer();
+        var app = App(developer);
+
+        Assert.Equal(
+            "developer_platform.review_required",
+            Refusal(() => app.PublishSelfService(developer, [AppScope.ClientReadFull], Now)));
+        app.Approve(app.SubmitForReview(developer, [AppScope.ClientReadFull], Now), Now);
+
+        Assert.Equal(AppVersionStatus.Published, app.Versions[0].Status);
+    }
+
+    [Fact]
+    public void GoingPublic_NeedsEveryPublishedVersionReviewed()
+    {
+        var developer = Developer();
+        var app = App(developer);
+        Assert.Equal("developer_platform.review_required", Refusal(() => app.SetVisibility(AppVisibility.Public, Now)));
+        var alone = app.PublishSelfService(developer, [AppScope.BookingRead], Now);
+        app.Approve(app.SubmitForReview(developer, [AppScope.BookingRead], Now), Now);
+        Assert.Equal("developer_platform.review_required", Refusal(() => app.SetVisibility(AppVisibility.Public, Now)));
+
+        app.Deprecate(alone, Now);
+        app.SetVisibility(AppVisibility.Public, Now);
+
+        Assert.Equal(
+            "developer_platform.review_required",
+            Refusal(() => app.PublishSelfService(developer, [AppScope.BookingRead], Now)));
+    }
+
+    [Fact]
     public void Deprecate_AndVisibility_RaiseOnceEach()
     {
         var developer = Developer();
         var app = App(developer);
-        var number = app.PublishSelfService(developer, [AppScope.BookingRead], Now);
+        var number = app.SubmitForReview(developer, [AppScope.BookingRead], Now);
+        app.Approve(number, Now);
+        app.SetVisibility(AppVisibility.Public, Now);
 
         app.Deprecate(number, Now);
         app.Deprecate(number, Now);
-        app.SetVisibility(AppVisibility.Public, Now);
         app.SetVisibility(AppVisibility.Public, Now);
 
         Assert.Single(app.DomainEvents.OfType<AppVersionDeprecated>());

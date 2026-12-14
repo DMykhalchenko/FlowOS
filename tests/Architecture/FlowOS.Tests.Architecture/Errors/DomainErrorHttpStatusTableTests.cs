@@ -56,6 +56,7 @@ public sealed class DomainErrorHttpStatusTableTests
         { DomainErrorCodes.DeveloperPlatform.VersionNotPending, 409 },
         { DomainErrorCodes.DeveloperPlatform.VersionNotPublished, 409 },
         { DomainErrorCodes.DeveloperPlatform.RejectionReasonInvalid, 400 },
+        { DomainErrorCodes.DeveloperPlatform.ReviewRequired, 403 },
         { DomainErrorCodes.DeveloperPlatform.DisplayNameInvalid, 400 },
         { DomainErrorCodes.DeveloperPlatform.AccountSuspended, 403 },
         { DomainErrorCodes.DeveloperPlatform.SuspensionKindInvalid, 400 },
