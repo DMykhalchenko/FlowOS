@@ -73,6 +73,9 @@ public static class DomainErrorFields
     {
         // Tenant
         [DomainErrorCodes.Tenant.Suspended] = Names.General,
+        [DomainErrorCodes.DeveloperPlatform.AppPrivate] = Names.General,
+        [DomainErrorCodes.DeveloperPlatform.ConsentInvalid] = Names.General,
+        [DomainErrorCodes.DeveloperPlatform.InstallationRevoked] = Names.General,
         [DomainErrorCodes.Content.ClosingActionRequired] = Names.General,
         [DomainErrorCodes.Content.BlocksRequired] = Names.General,
         [DomainErrorCodes.Content.TitleRequired] = Names.General,
