@@ -782,6 +782,23 @@
     font-weight: 700;
 }
 
+/* #12859 (boards SpaceBookOwnClass, DeskSpaceBookOwnClass): the teacher's own class — one calm line under the facts, one key at the foot that leads to the class. */
+.bk-own-line {
+    margin: 14px 0 0;
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--sumi-2);
+}
+
+.bk-sheet .bk-own-open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 16px;
+    text-decoration: none;
+}
+
 /* D52-K14 N9 (D52-K14c): one height per width for the main key of every public page — 54 on a phone, 52 on the desktop panel (board DeskSpaceBookNeu). */
 @media (min-width: 64rem) {
     .bk-sheet .bk-confirm-btn {
