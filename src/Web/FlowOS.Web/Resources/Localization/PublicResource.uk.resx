@@ -10930,4 +10930,31 @@
   <data name="TeacherGift.WriteTeacher" xml:space="preserve">
     <value>Написати викладачу</value>
   </data>
+  <data name="TeacherGiftSale.Ask" xml:space="preserve">
+    <value>Підтвердити оплату подарунка · {0}</value>
+  </data>
+  <data name="TeacherGiftSale.ForWhom" xml:space="preserve">
+    <value>{0} · кому: {1}</value>
+  </data>
+  <data name="TeacherGiftSale.HeadState" xml:space="preserve">
+    <value>купує подарунок · чекає оплати</value>
+  </data>
+  <data name="TeacherGiftSale.Recipient" xml:space="preserve">
+    <value>Кому</value>
+  </data>
+  <data name="TeacherGiftSale.LapsesOn" xml:space="preserve">
+    <value>Скасується без підтвердження</value>
+  </data>
+  <data name="TeacherGiftSale.Transfer" xml:space="preserve">
+    <value>Переказ</value>
+  </data>
+  <data name="TeacherGiftSale.Note" xml:space="preserve">
+    <value>{0} отримає код подарунка, щойно ви приймете оплату.</value>
+  </data>
+  <data name="TeacherGiftSale.Cancel" xml:space="preserve">
+    <value>Скасувати замовлення</value>
+  </data>
+  <data name="TeacherGiftSale.Closed" xml:space="preserve">
+    <value>Це замовлення вже закрито.</value>
+  </data>
 </root>

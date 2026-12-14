@@ -87,9 +87,6 @@ public sealed class OrphanedHandlerGuardTests
     // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
-        // #12603 (D52-X88): the teacher's «Прийняти» and «Скасувати замовлення», layer 4a of the stack. Their caller is the gift sheet of «Оплати», layer 4b — they leave this list when wired.
-        ["ConfirmTeacherGiftOrderHandler"] = "#12603",
-        ["CancelTeacherGiftOrderHandler"] = "#12603",
         // #9266 (DEC-417): a teacher's own packages, layer 3 of the stack. The commands are the application half of «створити план /
         // продати / списати візит»; their callers are the package form and the redemption path on a studio-less class (the
         // StudioLessOccurrence flag, #7393), which are the later layers of this same issue — they leave this list when wired.

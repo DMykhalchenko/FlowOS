@@ -70,8 +70,6 @@
     {
         <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="teacher-sale-error">@_notice</p>
     }
-    @* From 768 px the shared dock is not drawn: the panel's own foot carries the keys. *@
-    <FlowPanelActions />
 </div>
 
 @code {
@@ -85,6 +83,7 @@
     [Parameter] public EventCallback OnClose { get; set; }
 
     private int _dockToken;
+    private bool _disposed;
     private TeacherSalePaymentMethod? _method;
     private bool _busy;
     private string? _notice;
@@ -157,6 +156,10 @@
 
     private void RefreshDock()
     {
+        // A resolved row removes this sheet while its own action still runs: registering keys again would leave them on the feed.
+        if (_disposed)
+            return;
+
         Dock.Exit(_dockToken);
         var keys = new List<DockKey>
         {
@@ -218,5 +221,9 @@
         }
     }
 
-    public void Dispose() => Dock.Exit(_dockToken);
+    public void Dispose()
+    {
+        _disposed = true;
+        Dock.Exit(_dockToken);
+    }
 }

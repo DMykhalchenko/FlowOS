@@ -578,6 +578,7 @@ builder.Services.AddScoped<FlowOS.Web.Payments.ITerminalReturnClient, FlowOS.Web
 builder.Services.AddScoped<FlowOS.Web.Practitioner.ITeacherPaymentClient, FlowOS.Web.Practitioner.TeacherPaymentClient>();
 builder.Services.AddScoped<FlowOS.Web.Memberships.ITeacherMembershipPlansClient, FlowOS.Web.Memberships.TeacherMembershipPlansClient>();
 builder.Services.AddScoped<FlowOS.Web.Memberships.ITeacherGiftClient, FlowOS.Web.Memberships.TeacherGiftClient>();
+builder.Services.AddScoped<FlowOS.Web.Memberships.ITeacherGiftSalesClient, FlowOS.Web.Memberships.TeacherGiftSalesClient>();
 builder.Services.AddScoped<FlowOS.Web.Memberships.ITeacherMembershipSalesClient, FlowOS.Web.Memberships.TeacherMembershipSalesClient>();
 builder.Services.AddScoped<FlowOS.Web.Practitioner.IHostCalendarClient, FlowOS.Web.Practitioner.HostCalendarClient>();
 builder.Services.AddScoped<IDiscoverClient, DiscoverClient>();

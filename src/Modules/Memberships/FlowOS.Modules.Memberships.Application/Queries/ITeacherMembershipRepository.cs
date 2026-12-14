@@ -56,6 +56,9 @@ public interface ITeacherMembershipRepository
     // The teacher's side of an order: found by the teacher's id, so another teacher's order is not found.
     Task<TeacherGiftOrder?> FindGiftOrderOfTeacherAsync(TeacherGiftOrderId id, PlatformActorId teacherId, CancellationToken cancellationToken);
 
+    // The teacher's «Потребує дії»: their orders still waiting for the money, oldest first.
+    Task<IReadOnlyList<TeacherGiftOrder>> GetAwaitingGiftOrdersAsync(PlatformActorId teacherId, CancellationToken cancellationToken);
+
     // Orders whose seven days have passed, oldest first: the sweep's read, so it takes no owner.
     Task<IReadOnlyList<TeacherGiftOrder>> GetDueGiftOrdersAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
 
