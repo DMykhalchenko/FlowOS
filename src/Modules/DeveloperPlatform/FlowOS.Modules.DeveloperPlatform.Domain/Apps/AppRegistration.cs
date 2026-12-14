@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Events;
 using FlowOS.BuildingBlocks.Domain.Net;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.DeveloperPlatform.Domain.Access;
 using FlowOS.Modules.DeveloperPlatform.Domain.Accounts;
 using FlowOS.Modules.DeveloperPlatform.Domain.Events;
 
@@ -15,6 +16,9 @@ public sealed class AppRegistration : IPlatformOwned, IHasDomainEvents
     public const int WebhookUrlMaxLength = 500;
 
     private readonly List<AppVersion> _versions = [];
+    public const int MaxActiveSecrets = 2;
+
+    private readonly List<AppClientSecret> _secrets = [];
     private readonly List<object> _domainEvents = [];
 
     public AppRegistrationId Id { get; private set; }
@@ -29,6 +33,11 @@ public sealed class AppRegistration : IPlatformOwned, IHasDomainEvents
 
     // Moves on every change, so the row version also guards a change that only touches a version row.
     public DateTimeOffset UpdatedAt { get; private set; }
+
+    // Where the consent page sends the studio back with the code; matched exactly (ADR-0028 §3). Null: the app cannot be installed through it.
+    public string? RedirectUri { get; private set; }
+
+    public IReadOnlyList<AppClientSecret> Secrets => _secrets.AsReadOnly();
 
     // Set by a security report or an upheld review (misconduct spec §4): while set, no studio installs the app.
     public DateTimeOffset? HeldAt { get; private set; }
@@ -139,6 +148,56 @@ public sealed class AppRegistration : IPlatformOwned, IHasDomainEvents
     }
 
     // Both write the app even when the hold does not change: its row version is what stops a release racing a new security report or another decision.
+    public void SetRedirectUri(DeveloperAccount developer, string url, DateTimeOffset now)
+    {
+        RequireOwner(developer);
+        var text = url?.Trim() ?? string.Empty;
+        if (text.Length > WebhookUrlMaxLength || !Uri.TryCreate(text, UriKind.Absolute, out var uri)
+            || uri.Scheme != Uri.UriSchemeHttps || uri.Fragment.Length > 0 || uri.UserInfo.Length > 0)
+            throw new InvalidOperationException("developer_platform.redirect_uri_invalid");
+
+        RedirectUri = text;
+        UpdatedAt = now;
+    }
+
+    // The plain value is returned once and never kept. Two may be active, so a developer changes them with no downtime.
+    public (AppClientSecretId Id, string Value) IssueSecret(DeveloperAccount developer, DateTimeOffset now)
+    {
+        RequireOwner(developer);
+        if (_secrets.Count(s => s.RetiredAt is null) >= MaxActiveSecrets)
+            throw new InvalidOperationException("developer_platform.client_secret_limit");
+
+        var value = OpaqueSecret.New(OpaqueSecret.ClientSecretPrefix);
+        var secret = new AppClientSecret(Id, value.Hash, now);
+        _secrets.Add(secret);
+        UpdatedAt = now;
+        return (secret.Id, value.Value);
+    }
+
+    public void RetireSecret(DeveloperAccount developer, AppClientSecretId id, DateTimeOffset now)
+    {
+        if (developer.Id != DeveloperId)
+            throw new InvalidOperationException("developer_platform.app_not_owned");
+        var secret = _secrets.Find(s => s.Id == id)
+            ?? throw new InvalidOperationException("developer_platform.client_secret_not_found");
+
+        secret.Retire(now);
+        UpdatedAt = now;
+    }
+
+    public bool AcceptsSecret(string value)
+    {
+        var hash = OpaqueSecret.HashOf(value ?? string.Empty);
+        return _secrets.Exists(s => s.RetiredAt is null && string.Equals(s.Hash, hash, StringComparison.Ordinal));
+    }
+
+    private void RequireOwner(DeveloperAccount developer)
+    {
+        if (developer.Id != DeveloperId)
+            throw new InvalidOperationException("developer_platform.app_not_owned");
+        RefuseSuspended(developer);
+    }
+
     internal void Hold(DateTimeOffset now)
     {
         HeldAt ??= now;

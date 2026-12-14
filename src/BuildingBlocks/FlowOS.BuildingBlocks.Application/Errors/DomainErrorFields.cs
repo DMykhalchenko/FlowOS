@@ -74,6 +74,10 @@ public static class DomainErrorFields
         // Tenant
         [DomainErrorCodes.Tenant.Suspended] = Names.General,
         [DomainErrorCodes.DeveloperPlatform.AppPrivate] = Names.General,
+        [DomainErrorCodes.DeveloperPlatform.RedirectUriInvalid] = Names.General,
+        [DomainErrorCodes.DeveloperPlatform.GrantInvalid] = Names.General,
+        [DomainErrorCodes.DeveloperPlatform.ClientSecretLimit] = Names.General,
+        [DomainErrorCodes.DeveloperPlatform.ClientSecretNotFound] = Names.General,
         [DomainErrorCodes.DeveloperPlatform.AppHeld] = Names.General,
         [DomainErrorCodes.DeveloperPlatform.ReportNotAParty] = Names.General,
         [DomainErrorCodes.DeveloperPlatform.ReportCategoryInvalid] = Names.General,

@@ -29,6 +29,10 @@ public static class DomainErrorCodes
         public const string SuspensionReasonInvalid = "developer_platform.suspension_reason_invalid";
         public const string ReinstatementNeedsOperator = "developer_platform.reinstatement_needs_operator";
         public const string ReinstatementNeedsDeveloper = "developer_platform.reinstatement_needs_developer";
+        public const string RedirectUriInvalid = "developer_platform.redirect_uri_invalid";
+        public const string GrantInvalid = "developer_platform.grant_invalid";
+        public const string ClientSecretLimit = "developer_platform.client_secret_limit";
+        public const string ClientSecretNotFound = "developer_platform.client_secret_not_found";
         public const string AppHeld = "developer_platform.app_held";
         public const string ReportNotAParty = "developer_platform.report_not_a_party";
         public const string ReportCategoryInvalid = "developer_platform.report_category_invalid";

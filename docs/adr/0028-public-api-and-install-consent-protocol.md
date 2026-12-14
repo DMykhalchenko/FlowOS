@@ -1,7 +1,7 @@
 # ADR-0028: Public API and Install/Consent Protocol — Opaque Hashed Tokens, Authorization Code + PKCE, Derived Per-Pair Webhook Secrets, Per-(Tenant,App) Rate Limits
 
 Trace ID: TRC-DEVPLAT-BLUEPRINT-001
-Status: Proposed (awaiting owner ratification; gates the API and rate-limit slices of #5032)
+Status: Accepted (ratified by the owner 2026-12-14, with the defaults below; built in #12887)
 Related: ADR-0021 (Model A), DEC-114, DEC-094 rule 6,
 `docs/architecture/domain/developer-platform-blueprint.md` §1.3 / §3 / §4 / §6,
 `docs/architecture/authorization-model.md` (AppScopeSet), #6635, #5032
@@ -88,8 +88,8 @@ the ASP.NET `RateLimiter` already partitions by tenant in `SecurityExtensions`; 
 Revisit if per-request token lookup becomes a measured bottleneck (then a short signed-token cache with an
 explicit staleness bound), if a second `web` replica is introduced (rate-limit store), or if public clients are required.
 
-## Open questions for the owner
+## Answered at ratification (2026-12-14)
 
-1. Are the lifetimes (1 h / 30 d) and the 300 per minute default acceptable as a starting point?
-2. Is the 7-day verification overlap on master-key rotation enough for the apps you expect?
-3. Should the token endpoint accept only apps in `Published` state, or also private/studio-only drafts?
+1. Lifetimes of 1 hour and 30 days and the default of 300 requests a minute are accepted as the starting point.
+2. The 7-day verification overlap on master-key rotation stands.
+3. Consent is given only for a `Published` version, which is what `TenantAppInstallation.Install` already requires; a private app is published by its developer and installed by a studio they manage.
