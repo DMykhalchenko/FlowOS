@@ -566,6 +566,7 @@ public abstract class FlowOSTestContext : BunitContext
         // #12528 — the published learning plans of /p and /s: none unless a test says so, so no page draws a «Плани» key.
         Services.TryAddScoped<FlowOS.Web.LearningPaths.IPlanStartClient, NullPlanStartClient>();
         Services.TryAddScoped<FlowOS.Web.Memberships.ITeacherGiftClient, NullTeacherGiftClient>();
+        Services.TryAddScoped<FlowOS.Web.Memberships.ITeacherGiftSalesClient, NullTeacherGiftSalesClient>();
         // #8317 — «Із ваших занять» on the space's disciplines; no classes unless a test says so.
         Services.TryAddScoped<FlowOS.Web.Scheduling.ISpaceTaughtDisciplinesClient, NullSpaceTaughtDisciplinesClient>();
         // «Для кого» on /p (#9311) names the audiences through the catalogue; the real document, as in production.
@@ -1924,6 +1925,19 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task<FlowOS.Modules.Memberships.Application.Queries.TeacherGiftOrderDto?> GetOrderAsync(Guid orderId, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId buyer, CancellationToken cancellationToken) =>
             Task.FromResult<FlowOS.Modules.Memberships.Application.Queries.TeacherGiftOrderDto?>(null);
+    }
+
+    private sealed class NullTeacherGiftSalesClient : FlowOS.Web.Memberships.ITeacherGiftSalesClient
+    {
+        public Task<IReadOnlyList<FlowOS.Web.Memberships.TeacherGiftSaleRow>> GetAwaitingAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId teacherId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<FlowOS.Web.Memberships.TeacherGiftSaleRow>>([]);
+
+        public Task<FlowOS.Web.Memberships.TeacherGiftBuyerReach> GetBuyerReachAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId teacherId, Guid buyerId, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Web.Memberships.TeacherGiftBuyerReach.None);
+
+        public Task AcceptAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId teacherId, Guid orderId, FlowOS.Modules.Memberships.Domain.ValueObjects.TeacherSalePaymentMethod method, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task CancelAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId teacherId, Guid orderId, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class NullPlanStartClient : FlowOS.Web.LearningPaths.IPlanStartClient

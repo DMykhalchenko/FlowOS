@@ -119,6 +119,13 @@ public sealed class TeacherMembershipRepository : ITeacherMembershipRepository
     public Task<TeacherGiftOrder?> FindGiftOrderOfTeacherAsync(TeacherGiftOrderId id, PlatformActorId teacherId, CancellationToken cancellationToken) =>
         _db.TeacherGiftOrders.FirstOrDefaultAsync(o => o.Id == id && o.ActorId == teacherId, cancellationToken);
 
+    public async Task<IReadOnlyList<TeacherGiftOrder>> GetAwaitingGiftOrdersAsync(PlatformActorId teacherId, CancellationToken cancellationToken) =>
+        await _db.TeacherGiftOrders
+            .Where(o => o.ActorId == teacherId && o.Status == TeacherGiftOrderStatus.AwaitingPayment)
+            .OrderBy(o => o.OrderedAt)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task<IReadOnlyList<TeacherGiftOrder>> GetDueGiftOrdersAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
     {
         // ConfirmBy is OrderedAt plus a constant, so the database is asked for the order date.

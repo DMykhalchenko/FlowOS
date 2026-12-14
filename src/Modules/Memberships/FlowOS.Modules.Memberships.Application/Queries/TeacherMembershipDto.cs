@@ -61,9 +61,11 @@ public sealed record TeacherGiftOrderDto(
     string? Wish,
     TeacherGiftOrderStatus Status,
     DateTimeOffset OrderedAt,
-    DateTimeOffset ConfirmBy)
+    DateTimeOffset ConfirmBy,
+    Guid BuyerId = default,
+    int ValidityDays = 0)
 {
     public static TeacherGiftOrderDto From(TeacherGiftOrder o) =>
         new(o.Id.Value, o.ActorId.Value, o.PlanId.Value, o.VisitCount, o.IsUnlimited, o.PlanName, o.PriceKopecks, o.ValidMonths,
-            o.RecipientName, o.Wish, o.Status, o.OrderedAt, o.ConfirmBy);
+            o.RecipientName, o.Wish, o.Status, o.OrderedAt, o.ConfirmBy, o.Buyer.Value, o.ValidityDays);
 }
