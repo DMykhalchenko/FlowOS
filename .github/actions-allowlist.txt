@@ -20,6 +20,8 @@ actions/cache
 actions/checkout
 actions/dependency-review-action
 actions/setup-dotnet
+actions/setup-node
+actions/setup-python
 actions/upload-artifact
 codecov/codecov-action
 github/codeql-action
