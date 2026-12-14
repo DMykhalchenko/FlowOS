@@ -6,6 +6,16 @@ namespace FlowOS.BuildingBlocks.Application.Errors;
 /// </summary>
 public static class DomainErrorCodes
 {
+    public static class DeveloperPlatform
+    {
+        public const string DisplayNameInvalid = "developer_platform.display_name_invalid";
+        public const string AccountSuspended = "developer_platform.account_suspended";
+        public const string SuspensionKindInvalid = "developer_platform.suspension_kind_invalid";
+        public const string SuspensionReasonInvalid = "developer_platform.suspension_reason_invalid";
+        public const string ReinstatementNeedsOperator = "developer_platform.reinstatement_needs_operator";
+        public const string ReinstatementNeedsDeveloper = "developer_platform.reinstatement_needs_developer";
+    }
+
     public static class Tenant
     {
         public const string Suspended = "tenant.suspended";

@@ -42,6 +42,7 @@
     <ProjectReference Include="..\..\..\src\Modules\LearningPaths\FlowOS.Modules.LearningPaths.Infrastructure\FlowOS.Modules.LearningPaths.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\ContentHub\FlowOS.Modules.ContentHub.Infrastructure\FlowOS.Modules.ContentHub.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Compliance\FlowOS.Modules.Compliance.Infrastructure\FlowOS.Modules.Compliance.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\DeveloperPlatform\FlowOS.Modules.DeveloperPlatform.Infrastructure\FlowOS.Modules.DeveloperPlatform.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
