@@ -22,6 +22,15 @@ public static class DomainErrorLocalizer
 
     private static readonly IReadOnlyDictionary<string, string> UkUA = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
+        [DomainErrorCodes.DeveloperPlatform.AppNameInvalid] = "Вкажіть назву застосунку: від 1 до 80 символів.",
+        [DomainErrorCodes.DeveloperPlatform.AppNotOwned] = "Цей застосунок належить іншому розробнику.",
+        [DomainErrorCodes.DeveloperPlatform.ScopesInvalid] = "Оберіть хоча б один дозвіл зі списку.",
+        [DomainErrorCodes.DeveloperPlatform.VersionPending] = "Попередня версія ще на перевірці. Дочекайтеся рішення.",
+        [DomainErrorCodes.DeveloperPlatform.VersionNotFound] = "Такої версії застосунку немає.",
+        [DomainErrorCodes.DeveloperPlatform.VersionNotPending] = "Ця версія вже не на перевірці.",
+        [DomainErrorCodes.DeveloperPlatform.VersionNotPublished] = "Припинити можна лише опубліковану версію.",
+        [DomainErrorCodes.DeveloperPlatform.RejectionReasonInvalid] = "Опишіть причину відмови: від 1 до 500 символів.",
+        [DomainErrorCodes.DeveloperPlatform.ReviewRequired] = "Для повного доступу до клієнтів або публічного застосунку потрібна перевірка. Подайте версію на перевірку.",
         [DomainErrorCodes.DeveloperPlatform.DisplayNameInvalid] = "Вкажіть назву розробника: від 1 до 120 символів.",
         [DomainErrorCodes.DeveloperPlatform.AccountSuspended] = "Обліковий запис розробника призупинено.",
         [DomainErrorCodes.DeveloperPlatform.SuspensionKindInvalid] = "Оберіть причину призупинення: безпека або скарга.",
@@ -663,6 +672,15 @@ public static class DomainErrorLocalizer
 
     private static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
+        [DomainErrorCodes.DeveloperPlatform.AppNameInvalid] = "Enter an app name of 1 to 80 characters.",
+        [DomainErrorCodes.DeveloperPlatform.AppNotOwned] = "This app belongs to another developer.",
+        [DomainErrorCodes.DeveloperPlatform.ScopesInvalid] = "Choose at least one permission from the list.",
+        [DomainErrorCodes.DeveloperPlatform.VersionPending] = "The previous version is still in review. Wait for the decision.",
+        [DomainErrorCodes.DeveloperPlatform.VersionNotFound] = "This app has no such version.",
+        [DomainErrorCodes.DeveloperPlatform.VersionNotPending] = "This version is no longer in review.",
+        [DomainErrorCodes.DeveloperPlatform.VersionNotPublished] = "Only a published version can be deprecated.",
+        [DomainErrorCodes.DeveloperPlatform.RejectionReasonInvalid] = "Describe the reason in 1 to 500 characters.",
+        [DomainErrorCodes.DeveloperPlatform.ReviewRequired] = "Full client access or a public app needs a review. Submit the version for review.",
         [DomainErrorCodes.DeveloperPlatform.DisplayNameInvalid] = "Enter a developer name of 1 to 120 characters.",
         [DomainErrorCodes.DeveloperPlatform.AccountSuspended] = "The developer account is suspended.",
         [DomainErrorCodes.DeveloperPlatform.SuspensionKindInvalid] = "Choose why the account is suspended: security or complaint.",
@@ -1307,6 +1325,15 @@ public static class DomainErrorLocalizer
 
     private static readonly IReadOnlyDictionary<string, int> HttpStatuses = new Dictionary<string, int>(StringComparer.Ordinal)
     {
+        [DomainErrorCodes.DeveloperPlatform.AppNameInvalid] = 400,
+        [DomainErrorCodes.DeveloperPlatform.AppNotOwned] = 403,
+        [DomainErrorCodes.DeveloperPlatform.ScopesInvalid] = 400,
+        [DomainErrorCodes.DeveloperPlatform.VersionPending] = 409,
+        [DomainErrorCodes.DeveloperPlatform.VersionNotFound] = 404,
+        [DomainErrorCodes.DeveloperPlatform.VersionNotPending] = 409,
+        [DomainErrorCodes.DeveloperPlatform.VersionNotPublished] = 409,
+        [DomainErrorCodes.DeveloperPlatform.RejectionReasonInvalid] = 400,
+        [DomainErrorCodes.DeveloperPlatform.ReviewRequired] = 403,
         [DomainErrorCodes.DeveloperPlatform.DisplayNameInvalid] = 400,
         [DomainErrorCodes.DeveloperPlatform.AccountSuspended] = 403,
         [DomainErrorCodes.DeveloperPlatform.SuspensionKindInvalid] = 400,

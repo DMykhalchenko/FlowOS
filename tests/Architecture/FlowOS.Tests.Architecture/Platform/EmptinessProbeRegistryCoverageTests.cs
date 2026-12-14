@@ -70,6 +70,8 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPurchase"] = "Memberships.MembershipGift",
         // #12827 — a developer account is the person's own record.
         ["FlowOS.Modules.DeveloperPlatform.Domain.Accounts.DeveloperAccount"] = "DeveloperPlatform.DeveloperAccount",
+        // #12827 — an app is registered only by an existing developer account of the same person, so the account probe covers it.
+        ["FlowOS.Modules.DeveloperPlatform.Domain.Apps.AppRegistration"] = "DeveloperPlatform.DeveloperAccount",
         // Zoom Z1 (#10373) — a person own Zoom connection and the meeting requests made in their name.
         ["FlowOS.Modules.Integrations.Domain.Zoom.ZoomConnection"] = "Integrations.ZoomConnection",
         ["FlowOS.Modules.Integrations.Domain.Zoom.ZoomMeetingRequest"] = "Integrations.ZoomMeetingRequest",
