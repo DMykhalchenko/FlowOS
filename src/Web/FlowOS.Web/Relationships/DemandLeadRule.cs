@@ -16,6 +16,10 @@ public sealed record DemandLead(IReadOnlyList<DemandLeader> Leaders, DateTimeOff
 
 public static class DemandLeadRule
 {
+    // Only the family covers: Group is the direction, and a discipline without a family would otherwise share one with every other of its direction (Painting led by Pottery).
+    public static string? FamilyOf(FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader catalogue, string key) =>
+        catalogue.TryGet(FlowOS.BuildingBlocks.Domain.Catalogue.CatalogueKind.Discipline, key, out var entry) ? entry.Family : null;
+
     public static readonly TimeSpan PastPeriod = TimeSpan.FromDays(7 * 8);
 
     // familyOf: the taxonomy family of a discipline key, or null. Both the interest and the slot carry a key («Hatha», «Yoga»), never a display name; two keys

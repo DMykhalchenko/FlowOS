@@ -106,4 +106,31 @@ public sealed class DemandLeadRuleTests
 
         Assert.True(lead.NobodyLeads);
     }
+
+    // The real catalogue: only a family covers, so two disciplines of one direction without a family do not cover each other.
+    [Theory]
+    [InlineData("Painting", "Pottery")]
+    [InlineData("Piano", "Guitar")]
+    public void TwoFamilylessDisciplinesOfOneDirectionDoNotCoverEachOther(string interest, string slot)
+    {
+        var path = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(path.FullName, "config", "disciplines", "taxonomy.json")))
+            path = path.Parent!;
+        var catalogue = FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson([File.ReadAllText(Path.Combine(path.FullName, "config", "disciplines", "taxonomy.json"))]);
+
+        var lead = DemandLeadRule.Resolve(interest, [Class(slot, 2)], Now, key => DemandLeadRule.FamilyOf(catalogue, key));
+
+        Assert.True(lead.NobodyLeads);
+    }
+
+    [Fact]
+    public void InTheRealCatalogueHathaAndYogaShareAFamily()
+    {
+        var path = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(path.FullName, "config", "disciplines", "taxonomy.json")))
+            path = path.Parent!;
+        var catalogue = FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson([File.ReadAllText(Path.Combine(path.FullName, "config", "disciplines", "taxonomy.json"))]);
+
+        Assert.False(DemandLeadRule.Resolve("Hatha", [Class("Yoga", 2)], Now, key => DemandLeadRule.FamilyOf(catalogue, key)).NobodyLeads);
+    }
 }

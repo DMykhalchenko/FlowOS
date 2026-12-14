@@ -187,7 +187,7 @@
         }
     }
 
-    private string? FamilyOf(string key) => Catalogue.TryGet(FlowOS.BuildingBlocks.Domain.Catalogue.CatalogueKind.Discipline, key, out var entry) ? entry.Family ?? entry.Group : null;
+    private string? FamilyOf(string key) => DemandLeadRule.FamilyOf(Catalogue, key);
 
     private DemandLead? LeadOf(DemandGroup group) => _lead.TryGetValue(group.Id, out var lead) ? lead : null;
 
