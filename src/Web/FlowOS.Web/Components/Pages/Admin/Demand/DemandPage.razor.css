@@ -199,7 +199,7 @@ button.dem-pill { cursor: pointer; }
     .dem-row[aria-current="true"] .dem-main { background: var(--line-row); }
 }
 
-/* The panel is the detail of the list from 768 px and is not drawn on a phone (boards Demand / DeskDemand): the primitive's narrow swap is turned off here, so the list is the whole phone screen. */
+/* The panel is the detail of the list from 768 px; on a phone it is the sheet of the primitive (boards DemandLed*), and the list stays the whole screen under it. */
 .dem-page ::deep .fmd {
     flex: 1 1 auto;
     min-height: 0;
@@ -228,11 +228,14 @@ button.dem-pill { cursor: pointer; }
     min-height: 0;
 }
 
-@media (max-width: 767.98px) {
-    .dem-page ::deep .fmd.fmd-detail-open > .fmd-detail { display: none; }
-}
-
 /* #10828 layer 3c-2 (board DeskHelpPanel, owner 11.12, option 1): the «?» key at the right end of the head row from 1024 px. */
 .dem-head ::deep .fhk-head {
     margin-left: auto;
+}
+
+/* D52-X91 (boards DeskDemand*, DemandLed*): wide shows the panel beside the list from the first paint, as before the sheet (the primitive hides a closed detail at every width); a phone keeps it hidden until a tap raises the sheet, which the primitive then draws. */
+@media (min-width: 768px) {
+    .dem-page ::deep .fmd:not(.fmd-detail-open) > .fmd-detail {
+        display: flex;
+    }
 }
