@@ -419,6 +419,13 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(o => o.Wish).HasColumnName("wish").HasMaxLength(MembershipGift.WishMaxLength);
             b.Property(o => o.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32);
             b.Property(o => o.OrderedAt).HasColumnName("ordered_at");
+            b.Property(o => o.PaidWith).HasColumnName("paid_with").HasConversion<string>().HasMaxLength(16);
+            b.Property(o => o.ClosedAt).HasColumnName("closed_at");
+            b.Property(o => o.GiftId)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new TeacherMembershipGiftId(raw.Value) : null)
+             .HasColumnName("gift_id");
             b.Ignore(o => o.ConfirmBy);
             b.Ignore(o => o.DomainEvents);
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
