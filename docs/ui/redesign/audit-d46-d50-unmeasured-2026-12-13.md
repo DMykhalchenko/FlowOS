@@ -36,6 +36,7 @@ Read from `src/Web/FlowOS.Web/Scheduling/EventAccess.cs` on `main` and pinned by
 |---|---|
 | Leader | Nothing: the leader keeps names, notes and the queue. |
 | Space | No names, no «вперше», no payment of each, no phone, no sum, no «звідки», no queue. The count stays and is a number only from three people (`ClassRosterClient`, `AggregateDisclosure`): below it «менше 3», never a 1 or a 2. |
+| Owner of a hall rented out | Nothing: a count and the right to end the rental, as for an ordinary class (the count is a number only from three, `ClassRosterClient`). |
 | Student, booked | No count of the others; the own booking stays. |
 | Guest / follower | No «є місця» either: no counter at all. |
 

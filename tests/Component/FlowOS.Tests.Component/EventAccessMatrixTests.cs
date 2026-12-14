@@ -47,6 +47,7 @@ public sealed class EventAccessMatrixTests
             EventAction.MessageAll | EventAction.Edit | EventAction.CancelClass | EventAction.ReportLeaderCannotCome
         },
         { "space", PublicFields | EventField.BookedCount, EventAction.MessageAll | EventAction.Edit | EventAction.ReplaceLeader | EventAction.CancelClass },
+        { "hall owner, class rented out", Where | EventField.BookedCount, EventAction.CancelRental },
         { "student booked", Where | EventField.Price | EventField.OwnBooking, EventAction.CancelOwnBooking | EventAction.MessageLeader },
         { "student in the queue", Where | EventField.OwnQueuePlace, EventAction.LeaveQueue },
         { "guest or follower", Where | EventField.Price, EventAction.Book | EventAction.Unfollow },
