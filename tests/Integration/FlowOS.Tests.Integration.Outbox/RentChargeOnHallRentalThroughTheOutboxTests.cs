@@ -242,7 +242,8 @@ public sealed class RentChargeOnHallRentalThroughTheOutboxTests : IClassFixture<
     {
         await SetTermsAsync(freeCancelHours: 1);
         var late = await ConfirmedRentalAsync(TimeSpan.FromHours(5), freeCancelHours: 24);
-        var free = await ConfirmedRentalAsync(TimeSpan.FromHours(5), freeCancelHours: 2);
+        // A second live request of the same requester for the same hall and window is refused by ux_hall_rental_requests_live_window (#8013), so the two sit in different windows.
+        var free = await ConfirmedRentalAsync(TimeSpan.FromHours(8), freeCancelHours: 2);
         await DrainAsync();
 
         await CancelAsync(late.Id, RentalParty.Requester);
