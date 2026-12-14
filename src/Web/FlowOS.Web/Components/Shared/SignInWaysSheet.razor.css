@@ -175,3 +175,21 @@
     color: var(--sumi-3);
     font-variant-numeric: tabular-nums;
 }
+
+.ws-resend-key {
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: var(--sumi);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.ws-resend-key:disabled {
+    color: var(--sumi-3);
+    text-decoration: none;
+    cursor: default;
+}

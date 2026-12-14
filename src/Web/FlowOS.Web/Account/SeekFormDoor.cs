@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace FlowOS.Web.Account;
@@ -56,4 +57,30 @@ internal static partial class SeekFormDoor
 
         return QueryHelpers.AddQueryString(path, query);
     }
+
+    // The sealed attempt lives in a cookie of the door's own path (`/account`), which the form's page never receives; the form's code step needs the number the
+    // code went to and the wait before a resend. This is the same sealed payload under a name of the whole site, set only for a «Шукаю» attempt, 15 minutes,
+    // HttpOnly, and removed with the attempt. The number is still read from it on the server and never written into an address (#11915).
+    internal const string ScreenHintCookie = "flowos_seek_door";
+
+    internal static void StoreScreenHint(HttpContext ctx, string sealedPending) =>
+        ctx.Response.Cookies.Append(ScreenHintCookie, sealedPending, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = ctx.Request.IsHttps,
+            SameSite = SameSiteMode.Lax,
+            IsEssential = true,
+            MaxAge = TimeSpan.FromMinutes(15),
+            Path = "/",
+        });
+
+    internal static void ClearScreenHint(HttpContext ctx) =>
+        ctx.Response.Cookies.Delete(ScreenHintCookie, new CookieOptions { Path = "/" });
+
+    internal static string? PendingPhone(HttpContext ctx, IDataProtectionProvider dataProtection) =>
+        PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[ScreenHintCookie])?.PhoneKey;
+
+    internal static int ResendSecondsLeft(HttpContext ctx, IDataProtectionProvider dataProtection) =>
+        PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[ScreenHintCookie])
+            ?.SecondsUntilResend((ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow()) ?? 0;
 }
