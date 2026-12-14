@@ -14,6 +14,7 @@ namespace FlowOS.Modules.Practitioner.Domain.TrustLedger;
 //                       a negative EffectiveDelta (TrustDelta).
 // §6 Immutable ledger — entries are append-only; no update or delete path exists.
 // §7 Privacy default  — balance is derivable; raw entry list is not publicly exposed.
+[RetainedOnErasure("DEC-054/DEC-055: the entries are append-only by trigger and are anonymised, never deleted")]
 public sealed class TrustLedger : IPlatformOwned, IHasDomainEvents
 {
     private readonly List<TrustLedgerEntry> _entries = [];

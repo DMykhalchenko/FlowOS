@@ -37,7 +37,7 @@ public static class OwnedDataEraser
         var roots = new List<EraseStep>();
         foreach (var entity in model.GetEntityTypes())
         {
-            if (entity.BaseType is not null || entity.IsOwned() || entity.GetTableName() is not { } table)
+            if (entity.BaseType is not null || entity.IsOwned() || entity.GetTableName() is not { } table || IsRetained(entity))
                 continue;
 
             var columns = OwnerProperties(entity, kind)
@@ -63,10 +63,14 @@ public static class OwnedDataEraser
         var plan = Plan(model, kind);
         var reached = new HashSet<IEntityType>(plan.Select(s => s.Entity));
         return model.GetEntityTypes()
-            .Where(e => e.BaseType is null && !e.IsOwned() && e.GetTableName() is not null && !reached.Contains(e))
+            .Where(e => e.BaseType is null && !e.IsOwned() && e.GetTableName() is not null && !reached.Contains(e) && !IsRetained(e))
             .Where(e => e.GetProperties().Any(p => IsKind(p, kind)))
             .ToList();
     }
+
+    // A retained aggregate is a decision made on its own type (RetainedOnErasureAttribute), so the census does not list it as a gap.
+    public static bool IsRetained(IEntityType entity) =>
+        Attribute.IsDefined(entity.ClrType, typeof(RetainedOnErasureAttribute), inherit: false);
 
     public static async Task<int> EraseAsync(DbContext db, OwnerKind kind, Guid ownerId, CancellationToken cancellationToken)
     {
