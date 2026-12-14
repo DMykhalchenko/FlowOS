@@ -1,3 +1,4 @@
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -780,7 +781,7 @@ public sealed class MembershipApplicationTests
         var bookingRepo = new FakeBookingRepository();
         var validation = new FakeMembershipValidationPort { ShouldThrow = false };
         var dto = await new CreateBookingHandler(bookingRepo, validation).HandleAsync(
-            new CreateBookingCommand(Tenant, BkgClientId.New(), BkgSlotId.New(), 10, false, false, DateTimeOffset.UtcNow.AddHours(1), true, MembershipId: Guid.NewGuid()),
+            new CreateBookingCommand(Tenant, BkgClientId.New(), BkgSlotId.New(), 10, false, false, DateTimeOffset.UtcNow.AddHours(1), true, MembershipId: Guid.NewGuid()) { Author = BookingAuthor.Person },
             CancellationToken.None);
         Assert.Equal("Confirmed", dto.Status);
     }
@@ -792,7 +793,7 @@ public sealed class MembershipApplicationTests
         var validation = new FakeMembershipValidationPort { ShouldThrow = true };
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new CreateBookingHandler(bookingRepo, validation).HandleAsync(
-                new CreateBookingCommand(Tenant, BkgClientId.New(), BkgSlotId.New(), 10, false, false, DateTimeOffset.UtcNow.AddHours(1), true, MembershipId: Guid.NewGuid()),
+                new CreateBookingCommand(Tenant, BkgClientId.New(), BkgSlotId.New(), 10, false, false, DateTimeOffset.UtcNow.AddHours(1), true, MembershipId: Guid.NewGuid()) { Author = BookingAuthor.Person },
                 CancellationToken.None));
     }
 
@@ -801,7 +802,7 @@ public sealed class MembershipApplicationTests
     {
         var bookingRepo = new FakeBookingRepository();
         var dto = await new CreateBookingHandler(bookingRepo).HandleAsync(
-            new CreateBookingCommand(Tenant, BkgClientId.New(), BkgSlotId.New(), 10, false, false, DateTimeOffset.UtcNow.AddHours(1), true),
+            new CreateBookingCommand(Tenant, BkgClientId.New(), BkgSlotId.New(), 10, false, false, DateTimeOffset.UtcNow.AddHours(1), true) { Author = BookingAuthor.Person },
             CancellationToken.None);
         Assert.Equal("Confirmed", dto.Status);
     }

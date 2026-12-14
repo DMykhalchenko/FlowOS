@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -147,7 +148,7 @@ public static class PublicVenuelessGuestRegisterEndpoints
         {
             var bookerIsInstructor = await isSlotInstructor.HandleAsync(new IsActorSlotInstructorQuery(slot.Id, actorId), cancellationToken);
             // DEC-281 / #7558 — the sheet shows the consent line, so the booking records the editions in force.
-            var booking = await booker.BookWithConsentAsync(slot, actorId, bookerIsInstructor,
+            var booking = await booker.BookWithConsentAsync(slot, actorId, BookingAuthor.Person, bookerIsInstructor,
                 await consentResolver.ResolveAsync(FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, clock.GetUtcNow(), cancellationToken), cancellationToken);
 
             // Consent by an explicit action (D28): the teacher is followed only when the switch was on, and never the person's own self.

@@ -23,7 +23,8 @@ public sealed class AttendanceModeHandlerTests
         FakeBookingRepository repo, TenantId tenant, SlotId slot, int capacity, ClassFormat format, AttendanceMode? mode)
         => new CreateBookingHandler(repo, clock: new FixedClock(Now)).HandleAsync(
             new CreateBookingCommand(tenant, ClientId.New(), slot, capacity, TenantSuspended: false, BookerIsSlotInstructor: false, Start,
-                SlotStatusIsBookingOpen: true, SlotFormat: format, AttendanceMode: mode),
+                SlotStatusIsBookingOpen: true, SlotFormat: format, AttendanceMode: mode)
+            { Author = BookingAuthor.Person },
             CancellationToken.None);
 
     [Fact]

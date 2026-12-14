@@ -119,7 +119,8 @@ internal sealed class DemoTrialClassScenario : ISeedScenario
                     TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: priorSlot.StartUtc,
                     // #4343 — true, stated rather than defaulted: CreatePricedSlotAsync (below) always
                     // calls OpenSlotForBookingHandler, so this slot is BookingOpen by construction.
-                    SlotStatusIsBookingOpen: true),
+                    SlotStatusIsBookingOpen: true)
+                { Author = BookingAuthor.Person },
                 cancellationToken)
             .ConfigureAwait(false);
 

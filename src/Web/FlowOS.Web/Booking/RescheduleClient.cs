@@ -454,7 +454,8 @@ public sealed class RescheduleClient : IRescheduleClient
                         RescheduledFromBookingId: originalBookingId,
                         MovedAfterCancellationDeadline: movedAfterDeadline,
                         SlotFormat: FlowOS.Web.Booking.AttendanceModeDefaults.Parse(detail.Format),
-                        AttendanceMode: FlowOS.Web.Booking.AttendanceModeDefaults.For(FlowOS.Web.Booking.AttendanceModeDefaults.Parse(detail.Format))),
+                        AttendanceMode: FlowOS.Web.Booking.AttendanceModeDefaults.For(FlowOS.Web.Booking.AttendanceModeDefaults.Parse(detail.Format)))
+                    { Author = ownMove ? BookingAuthor.Person : BookingAuthor.Host },
                     cancellationToken)
                 .ConfigureAwait(false);
         }

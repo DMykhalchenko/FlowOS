@@ -2,6 +2,7 @@
 @page "/events/{SlotId:guid}/book"
 @layout LandingLayout
 @attribute [AllowAnonymous]
+@using FlowOS.Modules.Booking.Domain.ValueObjects
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Platform.Application.Identity
@@ -505,7 +506,7 @@ else
         _message = null;
         try
         {
-            await BookingClient.BookAsync(SlotId, actorId.Value, attribution: null, CancellationToken.None);
+            await BookingClient.BookAsync(SlotId, actorId.Value, BookingAuthor.Person, attribution: null, CancellationToken.None);
             _state = BookState.Success;
         }
         catch (InvalidOperationException ex)
