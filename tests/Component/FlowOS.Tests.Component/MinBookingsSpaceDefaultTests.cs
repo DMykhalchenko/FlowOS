@@ -153,6 +153,81 @@ public sealed class MinBookingsSpaceDefaultTests : FlowOSTestContext
         });
     }
 
+    private void StoredHours(int hours) =>
+        _defaults.GetForStudioAsync(_tenant, Arg.Any<CancellationToken>()).Returns(new ClassDefaults(null, null, null, hours));
+
+    private const string LowAttendanceRow = "[data-testid='low-attendance-hours']";
+
+    [Fact]
+    public void TheReminderHours_AreNotDrawn_WhileTheFlagIsOff()
+    {
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.False(cut.Find("input[name='cancellation-window-hours']").HasAttribute("disabled")));
+        Assert.Empty(cut.FindAll(LowAttendanceRow));
+    }
+
+    [Fact]
+    public void TheReminderHours_StartAtSix_AndShowTheStoredOnes()
+    {
+        FlagOn();
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Equal("6", cut.Find(LowAttendanceRow + " .seg-on").TextContent.Trim()));
+        Assert.Equal(["3", "6", "12", "24"], cut.FindAll(LowAttendanceRow + " .seg-item").Select(i => i.TextContent.Trim()));
+
+        StoredHours(24);
+        var stored = RenderBody();
+        stored.WaitForAssertion(() => Assert.Equal("24", stored.Find(LowAttendanceRow + " .seg-on").TextContent.Trim()));
+    }
+
+    [Fact]
+    public void ChoosingReminderHours_SavesThemForThisSpace_AtOnce()
+    {
+        FlagOn();
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(LowAttendanceRow + " .seg-item")));
+
+        cut.FindAll(LowAttendanceRow + " .seg-item").First(i => i.TextContent.Trim() == "12").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            _defaults.Received(1).SetLowAttendanceHoursForStudioAsync(_tenant, 12, Arg.Any<CancellationToken>());
+            Assert.Equal("12", cut.Find(LowAttendanceRow + " .seg-on").TextContent.Trim());
+            Assert.Contains("flow-inline-message-success", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void TheChosenReminderHours_DoNotRewriteTheMinBookingsRule()
+    {
+        FlagOn();
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(LowAttendanceRow + " .seg-item")));
+
+        cut.FindAll(LowAttendanceRow + " .seg-item").First(i => i.TextContent.Trim() == "3").Click();
+
+        cut.WaitForAssertion(() => _defaults.Received(1).SetLowAttendanceHoursForStudioAsync(_tenant, 3, Arg.Any<CancellationToken>()));
+        _defaults.DidNotReceiveWithAnyArgs().SetMinBookingsForStudioAsync(default, default, default);
+    }
+
+    [Fact]
+    public void ARefusedReminderHours_LeaveTheControlAtWhatIsStored_AndSaySo()
+    {
+        FlagOn();
+        _defaults.SetLowAttendanceHoursForStudioAsync(Arg.Any<TenantId>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Throws(new InvalidOperationException("tenant.invalid_low_attendance_hours"));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(LowAttendanceRow + " .seg-item")));
+
+        cut.FindAll(LowAttendanceRow + " .seg-item").First(i => i.TextContent.Trim() == "24").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("flow-inline-message-error", cut.Markup);
+            Assert.Equal("6", cut.Find(LowAttendanceRow + " .seg-on").TextContent.Trim());
+        });
+    }
+
     [Fact]
     public void TheDefault_RisesAgain_WhenALargerHallsSeatsArriveAfterIt()
     {

@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -15,7 +16,8 @@ namespace FlowOS.Web.Scheduling;
 // for the owner's settings and the create form — it is on no DTO, event or public surface.
 // D52-B1 / #10300: the studio's «cancel if too few bookings» pre-fill rides along on the read (null = the switch starts off). It is
 // written by SetMinBookingsForStudioAsync alone, never by SetForStudioAsync, so saving the format cannot clear it.
-public sealed record ClassDefaults(ClassFormat? Format, string? MeetingLink, MinBookingsRule? MinBookings = null)
+// #7677: the hours the space reminds «few booked» before a class ride along on the same read (Tenant.DefaultLowAttendanceWarningHours until chosen).
+public sealed record ClassDefaults(ClassFormat? Format, string? MeetingLink, MinBookingsRule? MinBookings = null, int LowAttendanceWarningHours = Tenant.DefaultLowAttendanceWarningHours)
 {
     public static ClassDefaults None { get; } = new(null, null);
 }
@@ -32,6 +34,8 @@ public interface IClassDefaultsClient
     Task SetForStudioAsync(TenantId tenantId, ClassDefaults defaults, CancellationToken cancellationToken);
 
     Task SetMinBookingsForStudioAsync(TenantId tenantId, MinBookingsRule? rule, CancellationToken cancellationToken);
+
+    Task SetLowAttendanceHoursForStudioAsync(TenantId tenantId, int hours, CancellationToken cancellationToken);
 }
 
 // ADR-0014: every operation resolves its handler/repository from a fresh DI child scope.
@@ -60,7 +64,7 @@ public sealed class ClassDefaultsClient : IClassDefaultsClient
         MinBookingsRule? rule = tenant is { DefaultMinBookings: { } count, DefaultMinBookingsHoursBefore: { } hours }
             ? new MinBookingsRule(count, hours)
             : null;
-        return new ClassDefaults(tenant.DefaultClassFormat, tenant.DefaultMeetingLink, rule);
+        return new ClassDefaults(tenant.DefaultClassFormat, tenant.DefaultMeetingLink, rule, tenant.LowAttendanceWarningHours);
     }
 
     public async Task SetForTeacherAsync(PlatformActorId actorId, ClassDefaults defaults, CancellationToken cancellationToken)
@@ -84,6 +88,14 @@ public sealed class ClassDefaultsClient : IClassDefaultsClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<SetTenantMinBookingsDefaultHandler>()
             .HandleAsync(new SetTenantMinBookingsDefaultCommand(tenantId, rule?.MinBookings, rule?.HoursBefore), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task SetLowAttendanceHoursForStudioAsync(TenantId tenantId, int hours, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<SetTenantLowAttendanceHoursHandler>()
+            .HandleAsync(new SetTenantLowAttendanceHoursCommand(tenantId, hours), cancellationToken)
             .ConfigureAwait(false);
     }
 }

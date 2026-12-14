@@ -4897,6 +4897,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.FooterGuides" xml:space="preserve">
     <value>Guides</value>
   </data>
+  <data name="Home.FooterPartners" xml:space="preserve">
+    <value>For partners</value>
+  </data>
   <data name="Home.FooterLinksLabel" xml:space="preserve">
     <value>Footer links</value>
   </data>

@@ -9,6 +9,7 @@ public sealed class AnalyticsRoutesTests
     [Theory]
     [InlineData("/")]
     [InlineData("/pricing")]
+    [InlineData("/partners")]
     [InlineData("/practitioners")]
     [InlineData("/bring-flowos")]
     [InlineData("/privacy")]
