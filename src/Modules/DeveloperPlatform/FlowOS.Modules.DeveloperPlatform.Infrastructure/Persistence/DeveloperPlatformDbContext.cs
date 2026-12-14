@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.DeveloperPlatform.Domain.Accounts;
 using FlowOS.Modules.DeveloperPlatform.Domain.Apps;
 using FlowOS.Modules.DeveloperPlatform.Domain.Installations;
+using FlowOS.Modules.DeveloperPlatform.Domain.Webhooks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -20,6 +21,8 @@ public sealed class DeveloperPlatformDbContext : DbContext
     public DbSet<AppRegistration> AppRegistrations => Set<AppRegistration>();
 
     public DbSet<TenantAppInstallation> TenantAppInstallations => Set<TenantAppInstallation>();
+
+    public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -70,6 +73,7 @@ public sealed class DeveloperPlatformDbContext : DbContext
             b.Property(a => a.Visibility).HasColumnName("visibility").HasConversion<string>().HasMaxLength(16);
             b.Property(a => a.RegisteredAt).HasColumnName("registered_at");
             b.Property(a => a.UpdatedAt).HasColumnName("updated_at");
+            b.Property(a => a.WebhookUrl).HasColumnName("webhook_url").HasMaxLength(AppRegistration.WebhookUrlMaxLength);
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
             b.Ignore(a => a.DomainEvents);
             b.HasIndex(a => a.DeveloperId).HasDatabaseName("ix_app_registrations_developer");
@@ -122,6 +126,37 @@ public sealed class DeveloperPlatformDbContext : DbContext
              .HasDatabaseName("ux_tenant_app_installations_live");
             b.HasIndex(i => i.AppId).HasDatabaseName("ix_tenant_app_installations_app");
             b.HasOne<AppRegistration>().WithMany().HasForeignKey(i => i.AppId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<WebhookDelivery>(b =>
+        {
+            b.ToTable("webhook_deliveries", "developer_platform");
+            b.HasKey(d => d.Id);
+            b.Property(d => d.Id)
+             .HasConversion(id => id.Value, raw => new WebhookDeliveryId(raw))
+             .HasColumnName("id");
+            b.Property(d => d.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(d => d.InstallationId)
+             .HasConversion(id => id.Value, raw => new AppInstallationId(raw))
+             .HasColumnName("installation_id");
+            b.Property(d => d.Scope).HasColumnName("scope").HasConversion<string>().HasMaxLength(24);
+            b.Property(d => d.SourceMessageId).HasColumnName("source_message_id");
+            b.Property(d => d.EventName).HasColumnName("event_name").HasMaxLength(64);
+            b.Property(d => d.Body).HasColumnName("body");
+            b.Property(d => d.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(16);
+            b.Property(d => d.Attempts).HasColumnName("attempts");
+            b.Property(d => d.CreatedAt).HasColumnName("created_at");
+            b.Property(d => d.NextAttemptAt).HasColumnName("next_attempt_at");
+            b.Property(d => d.FinishedAt).HasColumnName("finished_at");
+            b.Property(d => d.LastError).HasColumnName("last_error").HasMaxLength(WebhookDelivery.ErrorMaxLength);
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.Ignore(d => d.DomainEvents);
+            b.HasIndex(d => new { d.InstallationId, d.SourceMessageId }).IsUnique()
+             .HasDatabaseName("ux_webhook_deliveries_installation_message");
+            b.HasIndex(d => d.NextAttemptAt).HasFilter("status = 'Pending'").HasDatabaseName("ix_webhook_deliveries_due");
+            b.HasOne<TenantAppInstallation>().WithMany().HasForeignKey(d => d.InstallationId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 

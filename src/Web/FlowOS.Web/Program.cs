@@ -70,6 +70,7 @@ using FlowOS.Modules.Practitioner.Infrastructure;
 using FlowOS.Modules.Relationships.Infrastructure;
 using FlowOS.Modules.Compliance.Infrastructure;
 using FlowOS.Modules.DeveloperPlatform.Infrastructure;
+using FlowOS.Web.DeveloperPlatform;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using FlowOS.Modules.Compliance.Infrastructure.Persistence;
@@ -174,6 +175,7 @@ builder.Services.AddRelationshipsInfrastructure(builder.Configuration);
 // Deferred Controls), shipped once a second contact surface (PaymentDetail) required it.
 builder.Services.AddComplianceInfrastructure(builder.Configuration);
 builder.Services.AddDeveloperPlatformInfrastructure(builder.Configuration);
+builder.Services.AddWebhookEventHandlers();
 builder.Services.AddTelegramModule(builder.Configuration);
 builder.Services.AddMessengerModule(builder.Configuration);
 builder.Services.AddLeasingModule(builder.Configuration);

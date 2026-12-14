@@ -430,7 +430,7 @@ that doc for invariants and the full v1 event surface, not this table.
 | TRC-DEVPLAT-001 | DeveloperAccount lifecycle (register, verify, two-tier suspend/reinstate) | Domain and persistence (#12827); no caller yet |
 | TRC-DEVPLAT-002 | AppRegistration lifecycle (submit, review-gated/self-service publish, version, visibility) | Domain and persistence (#12827); no caller yet |
 | TRC-DEVPLAT-003 | TenantAppInstallation lifecycle (install/consent, scope re-consent, uninstall, force-revoke) | Domain, persistence and suspension cascade (#12827); no install caller yet |
-| TRC-DEVPLAT-004 | WebhookDelivery lifecycle (enqueue, delivery-time re-authorization, bounded retry, terminal state) | Planned |
+| TRC-DEVPLAT-004 | WebhookDelivery lifecycle (enqueue, delivery-time re-authorization, bounded retry, terminal state) | Built (#12827); sends nothing until a signing key is set; no studio screen |
 
 ### TRC-DEVPLAT-001
 - Workflow: DeveloperAccount lifecycle

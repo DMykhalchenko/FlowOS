@@ -10,6 +10,8 @@ public interface ITenantAppInstallationRepository
 {
     Task<TenantAppInstallation?> FindLiveAsync(TenantId tenantId, AppRegistrationId appId, CancellationToken cancellationToken);
     Task<IReadOnlyList<TenantAppInstallation>> GetLiveOfDeveloperAsync(DeveloperAccountId developerId, CancellationToken cancellationToken);
+    Task<TenantAppInstallation?> FindAsync(AppInstallationId id, CancellationToken cancellationToken);
+    Task<IReadOnlyList<TenantAppInstallation>> GetLiveOfTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
     void Add(TenantAppInstallation installation);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

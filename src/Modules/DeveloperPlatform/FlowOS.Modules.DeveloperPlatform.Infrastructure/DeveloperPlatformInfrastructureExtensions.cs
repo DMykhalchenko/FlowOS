@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Net;
 using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Infrastructure.Net;
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
+using FlowOS.Modules.DeveloperPlatform.Application.Webhooks;
+using FlowOS.Modules.DeveloperPlatform.Infrastructure.Webhooks;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.DeveloperPlatform.Application.Installations;
 using FlowOS.Modules.DeveloperPlatform.Application.Accounts;
@@ -29,6 +35,25 @@ public static class DeveloperPlatformInfrastructureExtensions
         services.AddScoped<IAppRegistrationRepository, EfAppRegistrationRepository>();
         services.AddScoped<ITenantAppInstallationRepository, EfTenantAppInstallationRepository>();
         services.AddScoped<IOutboxEventHandler, ForceRevokeOnDeveloperSuspendedHandler>();
+        services.AddScoped<IWebhookDeliveryRepository, EfWebhookDeliveryRepository>();
+        services.AddScoped<DispatchDueWebhooksHandler>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddOptions<WebhookSigningOptions>().BindConfiguration(WebhookSigningOptions.SectionName);
+        services.AddHttpClient<IWebhookSender, WebhookSender>(client => client.Timeout = TimeSpan.FromSeconds(10))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                // Checked where the connection is made (DNS may move after registration); a redirect or a proxy would pass it by.
+                ConnectCallback = static (context, ct) => PublicAddressConnection.ConnectAsync(
+                    context.DnsEndPoint.Host,
+                    context.DnsEndPoint.Port,
+                    static (host, token) => Dns.GetHostAddressesAsync(host, token),
+                    PublicAddressConnection.ConnectSocketAsync,
+                    static host => new HttpRequestException("developer_platform.webhook_host_not_public"),
+                    ct),
+                AllowAutoRedirect = false,
+                UseProxy = false,
+            });
+        services.AddHeartbeatWorker<WebhookDeliveryWorker>("webhook-delivery", WebhookDeliveryWorker.TickInterval);
         services.AddScoped<IEmptinessProbe, DeveloperAccountEmptinessProbe>();
 
         return services;
