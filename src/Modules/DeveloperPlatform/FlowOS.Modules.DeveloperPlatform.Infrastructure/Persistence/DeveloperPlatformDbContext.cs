@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.DeveloperPlatform.Domain.Accounts;
 using FlowOS.Modules.DeveloperPlatform.Domain.Apps;
+using FlowOS.Modules.DeveloperPlatform.Domain.Installations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace FlowOS.Modules.DeveloperPlatform.Infrastructure.Persistence;
 
@@ -15,6 +18,8 @@ public sealed class DeveloperPlatformDbContext : DbContext
     public DbSet<DeveloperAccount> DeveloperAccounts => Set<DeveloperAccount>();
 
     public DbSet<AppRegistration> AppRegistrations => Set<AppRegistration>();
+
+    public DbSet<TenantAppInstallation> TenantAppInstallations => Set<TenantAppInstallation>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -87,16 +92,48 @@ public sealed class DeveloperPlatformDbContext : DbContext
             b.Property(v => v.DeprecatedAt).HasColumnName("deprecated_at");
             b.Property(v => v.RejectionReason).HasColumnName("rejection_reason").HasMaxLength(AppRegistration.ReasonMaxLength);
             b.Ignore(v => v.Scopes);
-            // Names, not numbers: the list stays readable and an enum member may be renamed only with a data migration.
-            b.Property<List<AppScope>>("_scopes")
-             .HasColumnName("scopes")
-             .HasConversion(
-                 scopes => string.Join(',', scopes),
-                 raw => raw.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Enum.Parse<AppScope>).ToList(),
-                 new ValueComparer<List<AppScope>>(
-                     (left, right) => left!.SequenceEqual(right!),
-                     scopes => scopes.Aggregate(0, (hash, scope) => HashCode.Combine(hash, scope)),
-                     scopes => scopes.ToList()));
+            MapScopes(b.Property<List<AppScope>>("_scopes"));
+        });
+
+        builder.Entity<TenantAppInstallation>(b =>
+        {
+            b.ToTable("tenant_app_installations", "developer_platform");
+            b.HasKey(i => i.Id);
+            b.Property(i => i.Id)
+             .HasConversion(id => id.Value, raw => new AppInstallationId(raw))
+             .HasColumnName("id");
+            b.Property(i => i.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(i => i.AppId)
+             .HasConversion(id => id.Value, raw => new AppRegistrationId(raw))
+             .HasColumnName("app_id");
+            b.Property(i => i.VersionNumber).HasColumnName("version_number");
+            b.Property(i => i.InstalledAt).HasColumnName("installed_at");
+            b.Property(i => i.ConsentedAt).HasColumnName("consented_at");
+            b.Property(i => i.RevokedAt).HasColumnName("revoked_at");
+            b.Property(i => i.RevocationKind).HasColumnName("revocation_kind").HasConversion<string>().HasMaxLength(16);
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.Ignore(i => i.IsLive);
+            b.Ignore(i => i.Scopes);
+            b.Ignore(i => i.DomainEvents);
+            MapScopes(b.Property<List<AppScope>>("_scopes"));
+            b.HasIndex(i => new { i.TenantId, i.AppId }).IsUnique().HasFilter("revoked_at IS NULL")
+             .HasDatabaseName("ux_tenant_app_installations_live");
+            b.HasIndex(i => i.AppId).HasDatabaseName("ix_tenant_app_installations_app");
+            b.HasOne<AppRegistration>().WithMany().HasForeignKey(i => i.AppId).OnDelete(DeleteBehavior.Restrict);
         });
     }
+
+    // Names, not numbers: the list stays readable and an enum member may be renamed only with a data migration.
+    private static void MapScopes(PropertyBuilder<List<AppScope>> property) =>
+        property
+            .HasColumnName("scopes")
+            .HasConversion(
+                scopes => string.Join(',', scopes),
+                raw => raw.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Enum.Parse<AppScope>).ToList(),
+                new ValueComparer<List<AppScope>>(
+                    (left, right) => left!.SequenceEqual(right!),
+                    scopes => scopes.Aggregate(0, (hash, scope) => HashCode.Combine(hash, scope)),
+                    scopes => scopes.ToList()));
 }

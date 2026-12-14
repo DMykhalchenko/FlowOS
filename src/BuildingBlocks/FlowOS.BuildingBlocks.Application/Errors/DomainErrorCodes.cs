@@ -8,6 +8,9 @@ public static class DomainErrorCodes
 {
     public static class DeveloperPlatform
     {
+        public const string AppPrivate = "developer_platform.app_private";
+        public const string ConsentInvalid = "developer_platform.consent_invalid";
+        public const string InstallationRevoked = "developer_platform.installation_revoked";
         public const string ReviewRequired = "developer_platform.review_required";
         public const string AppNameInvalid = "developer_platform.app_name_invalid";
         public const string AppNotOwned = "developer_platform.app_not_owned";

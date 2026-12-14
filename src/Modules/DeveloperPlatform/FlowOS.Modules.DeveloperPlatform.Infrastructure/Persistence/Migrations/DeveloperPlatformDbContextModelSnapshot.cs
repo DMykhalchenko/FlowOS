@@ -350,6 +350,65 @@ namespace FlowOS.Modules.DeveloperPlatform.Infrastructure.Persistence.Migrations
                     b.ToTable("app_versions", "developer_platform");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.DeveloperPlatform.Domain.Installations.TenantAppInstallation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AppId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("app_id");
+
+                    b.Property<DateTimeOffset>("ConsentedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consented_at");
+
+                    b.Property<DateTimeOffset>("InstalledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("installed_at");
+
+                    b.Property<string>("RevocationKind")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("revocation_kind");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("version_number");
+
+                    b.Property<string>("_scopes")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("scopes");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppId")
+                        .HasDatabaseName("ix_tenant_app_installations_app");
+
+                    b.HasIndex("TenantId", "AppId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_tenant_app_installations_live")
+                        .HasFilter("revoked_at IS NULL");
+
+                    b.ToTable("tenant_app_installations", "developer_platform");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.DeveloperPlatform.Domain.Apps.AppRegistration", b =>
                 {
                     b.HasOne("FlowOS.Modules.DeveloperPlatform.Domain.Accounts.DeveloperAccount", null)
@@ -365,6 +424,15 @@ namespace FlowOS.Modules.DeveloperPlatform.Infrastructure.Persistence.Migrations
                         .WithMany("Versions")
                         .HasForeignKey("AppId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.DeveloperPlatform.Domain.Installations.TenantAppInstallation", b =>
+                {
+                    b.HasOne("FlowOS.Modules.DeveloperPlatform.Domain.Apps.AppRegistration", null)
+                        .WithMany()
+                        .HasForeignKey("AppId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

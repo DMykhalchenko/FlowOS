@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.DeveloperPlatform.Application.Installations;
 using FlowOS.Modules.DeveloperPlatform.Application.Accounts;
 using FlowOS.Modules.DeveloperPlatform.Application.Apps;
 using FlowOS.Modules.DeveloperPlatform.Infrastructure.Persistence;
@@ -25,6 +27,8 @@ public static class DeveloperPlatformInfrastructureExtensions
 
         services.AddScoped<IDeveloperAccountRepository, EfDeveloperAccountRepository>();
         services.AddScoped<IAppRegistrationRepository, EfAppRegistrationRepository>();
+        services.AddScoped<ITenantAppInstallationRepository, EfTenantAppInstallationRepository>();
+        services.AddScoped<IOutboxEventHandler, ForceRevokeOnDeveloperSuspendedHandler>();
         services.AddScoped<IEmptinessProbe, DeveloperAccountEmptinessProbe>();
 
         return services;
