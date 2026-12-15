@@ -43,6 +43,9 @@ public static class MembershipsInfrastructureExtensions
         services.AddScoped<ConfirmTeacherGiftOrderHandler>();
         services.AddScoped<CancelTeacherGiftOrderHandler>();
         services.AddScoped<LapseTeacherGiftOrdersHandler>();
+        services.AddScoped<ExpireTeacherGiftsHandler>();
+        services.AddScoped<RefundTeacherGiftHandler>();
+        services.AddScoped<GetTeacherOpenGiftsHandler>();
         services.AddScoped<ActivateTeacherMembershipGiftHandler>();
         services.AddScoped<GetTeacherGiftByCodeQueryHandler>();
         services.AddScoped<GetAwaitingTeacherSalesHandler>();

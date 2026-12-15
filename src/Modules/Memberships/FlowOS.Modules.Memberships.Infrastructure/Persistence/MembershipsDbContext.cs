@@ -478,6 +478,7 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(g => g.ActivatedAt).HasColumnName("activated_at");
             b.Property(g => g.ExpiredAt).HasColumnName("expired_at");
             b.Property(g => g.RefundedAt).HasColumnName("refunded_at");
+            b.Property(g => g.RefundedWith).HasColumnName("refunded_with").HasConversion<string>().HasMaxLength(16);
             b.Ignore(g => g.DomainEvents);
 
             b.HasIndex(g => g.Code).IsUnique().HasDatabaseName("ux_teacher_membership_gifts_code");

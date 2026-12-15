@@ -1,6 +1,16 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* «Мої абонементи» (#12666, boards TeacherPackages / DeskTeacherPackages): rows on the phone, a table from 1024 px — on the shared row law, no boxed card. */
 
+.tpk {
+    padding: 8px 16px 0;
+}
+
+@media (min-width: 768px) {
+    .tpk {
+        padding: 12px 24px 0;
+    }
+}
+
 .tpk-head {
     display: flex;
     flex-direction: column;
@@ -95,6 +105,28 @@
 .tpk-row--off .tpk-price,
 .tpk-row--off td {
     color: var(--sumi-2);
+}
+
+/* Gift rows (board TeacherPackagesGifts): the plan row's shape; on the phone and the desk alike. */
+.tpk-wrap {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.tpk-state {
+    flex: none;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.tpk-row--press {
+    width: 100%;
+    padding: 8px 0;
+    border-width: 0 0 1px;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
 }
 
 .tpk-empty {

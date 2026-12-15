@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Memberships.Application.Commands;
+using FlowOS.Modules.Memberships.Application.Queries;
+using Microsoft.Extensions.Logging.Abstractions;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -152,6 +154,43 @@ public sealed class TeacherMembershipPersistenceTests
         Assert.Equal(TeacherGiftOrderStatus.Lapsed, (await repository.FindGiftOrderOfTeacherAsync(waiting.Id, teacher, default))!.Status);
         Assert.Equal(TeacherGiftOrderStatus.AwaitingPayment, (await repository.FindGiftOrderOfTeacherAsync(fresh.Id, teacher, default))!.Status);
         Assert.Null(await repository.FindGiftOrderOfTeacherAsync(confirmed.Id, PlatformActorId.New(), default));
+    }
+
+    // #12603 — the sweep stores Expired only for gifts past their date; the teacher lists them as owed and records the return.
+    [Fact]
+    public async Task GiftPastItsDate_IsExpiredListedAsOwedAndReturned()
+    {
+        var name = Guid.NewGuid().ToString();
+        var teacher = PlatformActorId.New();
+        var plan = TeacherMembershipPlan.Create(teacher, "Пакет", 4, false, 30, 80000, Now);
+        plan.SetGiftOffer(1, Now);
+        var early = plan.OrderGift(PlatformActorId.New(), "Марія", null, Now);
+        var late = plan.OrderGift(PlatformActorId.New(), "Андрій", null, Now);
+        await using var db = NewContext(name);
+        db.Add(early);
+        db.Add(late);
+        var gone = early.ConfirmPayment(TeacherSalePaymentMethod.Cash, GiftCode.New(), Now, TimeZoneInfo.Utc);
+        var live = late.ConfirmPayment(TeacherSalePaymentMethod.Cash, GiftCode.New(), Now.AddDays(6), TimeZoneInfo.Utc);
+        db.AddRange(gone, live);
+        await db.SaveChangesAsync();
+        var repository = new TeacherMembershipRepository(db);
+        var after = gone.ValidUntil.AddSeconds(1);
+
+        var expired = await new ExpireTeacherGiftsHandler(repository, NullLogger<ExpireTeacherGiftsHandler>.Instance)
+            .HandleAsync(new ExpireTeacherGiftsCommand(after), default);
+        var listed = await new GetTeacherOpenGiftsHandler(repository, new At(after)).HandleAsync(new GetTeacherOpenGiftsQuery(teacher), default);
+
+        Assert.Equal(1, expired);
+        Assert.Equal(("Марія", true, 80000L), (listed[0].RecipientName, listed[0].ReturnDue, listed[0].PriceKopecks));
+        Assert.Equal(("Андрій", false), (listed[1].RecipientName, listed[1].ReturnDue));
+
+        var refund = new RefundTeacherGiftHandler(repository, new At(after));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => refund.HandleAsync(new RefundTeacherGiftCommand(PlatformActorId.New(), gone.Id, TeacherSalePaymentMethod.Cash), default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => refund.HandleAsync(new RefundTeacherGiftCommand(teacher, live.Id, TeacherSalePaymentMethod.Cash), default));
+        await refund.HandleAsync(new RefundTeacherGiftCommand(teacher, gone.Id, TeacherSalePaymentMethod.Transfer), default);
+
+        Assert.Equal((GiftState.Refunded, (TeacherSalePaymentMethod?)TeacherSalePaymentMethod.Transfer), (gone.State, gone.RefundedWith));
+        Assert.Equal("Андрій", Assert.Single(await new GetTeacherOpenGiftsHandler(repository, new At(after)).HandleAsync(new GetTeacherOpenGiftsQuery(teacher), default)).RecipientName);
     }
 
     [Fact]

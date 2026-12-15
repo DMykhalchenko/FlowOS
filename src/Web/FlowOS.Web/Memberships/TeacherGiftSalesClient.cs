@@ -24,11 +24,19 @@ public interface ITeacherGiftSalesClient
 
     Task AcceptAsync(PlatformActorId teacherId, Guid orderId, TeacherSalePaymentMethod method, CancellationToken cancellationToken);
 
+    // Board TeacherPackagesGifts: the gifts not activated yet and those whose money is to go back.
+    Task<IReadOnlyList<TeacherOpenGiftRow>> GetOpenGiftsAsync(PlatformActorId teacherId, CancellationToken cancellationToken);
+
+    Task RefundGiftAsync(PlatformActorId teacherId, Guid giftId, TeacherSalePaymentMethod method, CancellationToken cancellationToken);
+
     Task CancelAsync(PlatformActorId teacherId, Guid orderId, CancellationToken cancellationToken);
 }
 
 // The order and the buyer's own name (PEOPLE-003); empty when the profile has none.
 public sealed record TeacherGiftSaleRow(TeacherGiftOrderDto Order, string BuyerName);
+
+// The gift and the buyer's own name (PEOPLE-003); empty when the profile has none.
+public sealed record TeacherOpenGiftRow(TeacherOpenGiftDto Gift, string BuyerName);
 
 // A channel the buyer does not share is null and its key is not drawn.
 public sealed record TeacherGiftBuyerReach(string? Phone, string? Email, bool HasCard)
@@ -98,6 +106,32 @@ public sealed class TeacherGiftSalesClient : ITeacherGiftSalesClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<ConfirmTeacherGiftOrderHandler>()
             .HandleAsync(new ConfirmTeacherGiftOrderCommand(teacherId, new TeacherGiftOrderId(orderId), method, _studioTime.Zone), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<TeacherOpenGiftRow>> GetOpenGiftsAsync(PlatformActorId teacherId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var gifts = await scope.ServiceProvider.GetRequiredService<GetTeacherOpenGiftsHandler>()
+            .HandleAsync(new GetTeacherOpenGiftsQuery(teacherId), cancellationToken).ConfigureAwait(false);
+        if (gifts.Count == 0)
+            return [];
+
+        var students = scope.ServiceProvider.GetRequiredService<IStudentClient>();
+        var rows = new List<TeacherOpenGiftRow>(gifts.Count);
+        foreach (var gift in gifts)
+        {
+            var profile = await students.GetOwnProfileAsync(new PlatformActorId(gift.BuyerId), cancellationToken).ConfigureAwait(false);
+            rows.Add(new TeacherOpenGiftRow(gift, profile?.DisplayName ?? string.Empty));
+        }
+
+        return rows;
+    }
+
+    public async Task RefundGiftAsync(PlatformActorId teacherId, Guid giftId, TeacherSalePaymentMethod method, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<RefundTeacherGiftHandler>()
+            .HandleAsync(new RefundTeacherGiftCommand(teacherId, new TeacherMembershipGiftId(giftId), method), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task CancelAsync(PlatformActorId teacherId, Guid orderId, CancellationToken cancellationToken)

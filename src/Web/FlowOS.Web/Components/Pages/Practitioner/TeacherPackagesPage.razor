@@ -10,6 +10,8 @@
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Profile
 @inject ITeacherMembershipPlansClient Plans
+@inject ITeacherGiftSalesClient Gifts
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IPractitionerClient Practitioner
 @inject ShellDockState Dock
 @inject NavigationManager Navigation
@@ -53,7 +55,9 @@
             <span class="tpk-section-count" data-testid="teacher-plan-count">@_plans.Count</span>
         </div>
 
-        <div class="tpk-list flow-list-scroll" role="list" aria-label="@Localizer["TeacherPlans.Kinds"]">
+        @* One scroll region: the gifts stand right under the plan kinds (board TeacherPackagesGifts). *@
+        <div class="tpk-scroll flow-list-scroll">
+        <div class="tpk-list" role="list" aria-label="@Localizer["TeacherPlans.Kinds"]">
             @foreach (var plan in _plans)
             {
                 <div role="listitem">
@@ -68,7 +72,7 @@
             }
         </div>
 
-        <table class="tpk-table flow-list-scroll" aria-label="@Localizer["TeacherPlans.Kinds"]">
+        <table class="tpk-table" aria-label="@Localizer["TeacherPlans.Kinds"]">
             <thead>
                 <tr>
                     <th scope="col">@Localizer["TeacherPlans.ColPlan"]</th>
@@ -91,8 +95,58 @@
                 }
             </tbody>
         </table>
+
+        @if (Waiting.Count > 0)
+        {
+            <div class="tpk-section" data-testid="teacher-gifts-waiting">
+                <span class="tpk-section-name">@Localizer["TeacherGiftList.Waiting"]</span>
+                <span class="tpk-section-count">@Waiting.Count</span>
+            </div>
+            <div class="tpk-gifts" role="list" aria-label="@Localizer["TeacherGiftList.Waiting"]">
+                @foreach (var row in Waiting)
+                {
+                    <div class="tpk-row" role="listitem" data-testid="teacher-gift-waiting-row">
+                        <span class="tpk-main">
+                            <span class="tpk-name tpk-wrap">@GiftTitle(row)</span>
+                            <span class="tpk-terms">@($"{GiftVisits(row)} · {string.Format(CultureInfo.CurrentCulture, Localizer["TeacherGiftList.ValidUntil"].Value, Day(row, "d MMMM yyyy"))}")</span>
+                        </span>
+                        <span class="tpk-state">@Localizer["TeacherGiftList.NotActivated"]</span>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (ReturnDue.Count > 0)
+        {
+            <div class="tpk-section" data-testid="teacher-gifts-return">
+                <span class="tpk-section-name">@Localizer["TeacherGiftList.Return"]</span>
+                <span class="tpk-section-count">@ReturnDue.Count</span>
+            </div>
+            <div class="tpk-gifts" role="list" aria-label="@Localizer["TeacherGiftList.Return"]">
+                @foreach (var row in ReturnDue)
+                {
+                    var chosen = row;
+                    <div role="listitem">
+                        <button type="button" class="tpk-row tpk-row--press" @onclick="@(() => _returning = chosen)" data-testid="teacher-gift-return-row">
+                            <span class="tpk-main">
+                                <span class="tpk-name tpk-wrap">@GiftTitle(row)</span>
+                                <span class="tpk-terms">@($"{GiftVisits(row)} · {string.Format(CultureInfo.CurrentCulture, Localizer["TeacherGiftList.Lapsed"].Value, Day(row, "d MMMM"))}")</span>
+                            </span>
+                            <span class="tpk-price">@PublicPriceDisplay.Format(row.Gift.PriceKopecks)</span>
+                            <FlowIcon Name="chevron-right" Size="16" />
+                        </button>
+                    </div>
+                }
+            </div>
+        }
+        </div>
     }
 </div>
+
+@if (_returning is { } returning && _actor is { } teacher)
+{
+    <TeacherGiftReturnSheet Row="returning" TeacherId="teacher" OnClose="CloseReturn" OnReturned="ReturnedAsync" />
+}
 
 @code {
     [CascadingParameter]
@@ -105,6 +159,12 @@
     private bool _failed;
     private bool _forbidden;
     private int _dockToken;
+    private IReadOnlyList<TeacherOpenGiftRow> _gifts = [];
+    private TeacherOpenGiftRow? _returning;
+
+    private IReadOnlyList<TeacherOpenGiftRow> Waiting => [.. _gifts.Where(g => !g.Gift.ReturnDue)];
+
+    private IReadOnlyList<TeacherOpenGiftRow> ReturnDue => [.. _gifts.Where(g => g.Gift.ReturnDue)];
 
     protected override async Task OnInitializedAsync()
     {
@@ -144,6 +204,8 @@
         {
             var plans = await Plans.GetPlansAsync(actor, CancellationToken.None);
             _plans = [.. plans.OrderBy(p => !p.IsActive)];
+            // Gifts already sold are listed whatever the release flag says: their money is the teacher's to return.
+            _gifts = await Gifts.GetOpenGiftsAsync(actor, CancellationToken.None);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -154,6 +216,23 @@
         {
             _loading = false;
         }
+    }
+
+    private string GiftTitle(TeacherOpenGiftRow row) =>
+        string.Format(CultureInfo.CurrentCulture, Localizer["TeacherGiftList.Title"].Value, row.Gift.RecipientName,
+            string.IsNullOrWhiteSpace(row.BuyerName) ? Localizer["TeacherGiftList.BuyerFallback"].Value : row.BuyerName);
+
+    private string GiftVisits(TeacherOpenGiftRow row) =>
+        row.Gift.IsUnlimited ? Localizer["TeacherPlans.Unlimited"].Value : ProfileMetaFormatter.Plural(Localizer, "TeacherPlans.Visits", row.Gift.VisitCount);
+
+    private string Day(TeacherOpenGiftRow row, string format) => StudioTime.ToDisplay(row.Gift.ValidUntil).ToString(format, CultureInfo.CurrentCulture);
+
+    private void CloseReturn() => _returning = null;
+
+    private async Task ReturnedAsync()
+    {
+        _returning = null;
+        await LoadAsync();
     }
 
     private string Visits(TeacherMembershipPlanDto plan) =>
