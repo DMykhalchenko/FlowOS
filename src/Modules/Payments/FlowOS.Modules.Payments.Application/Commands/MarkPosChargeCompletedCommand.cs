@@ -94,7 +94,7 @@ public sealed class MarkPosChargeCompletedHandler
         if (connection is { Status: PaymentProviderConnectionStatus.Connected })
         {
             connection.MarkVerified(now);
-            await _connections.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await _connections.TrySaveVerificationStampAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 

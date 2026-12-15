@@ -158,6 +158,35 @@ public sealed class SettleRefundHandlerTests
         Assert.Equal(PaymentStatus.Refunded, original.Status);
     }
 
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    // AUD-PAYM-026 (#9069) — the refund attempt is stamped from the handler's clock, not the wall clock.
+    [Fact]
+    public async Task TheRefundAttempt_IsStampedFromTheClockTheHandlerIsGiven()
+    {
+        var at = new DateTimeOffset(2031, 3, 4, 5, 6, 7, TimeSpan.Zero);
+        var payments = new FakePaymentRepository();
+        var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
+        var original = Payment.Create(Tenant, order.Id, Client, $"order-{Guid.NewGuid():N}", 10000, "Хатха-йога",
+            provider: PaymentProvider.LiqPay);
+        original.MarkCompleted("callback", Now);
+        original.MarkRefundOwed("booking.cancelled", Now);
+        await payments.AddAsync(original, CancellationToken.None);
+
+        var provider = Substitute.For<IRefundProvider>();
+        provider.RefundAsync(Arg.Any<RefundReference>(), 10000, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
+
+        var handler = new SettleRefundHandler(payments, Orders(order), Registry(provider), clock: new FixedClock(at));
+        var attempt = await handler.HandleAsync(
+            new SettleRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
+
+        Assert.Equal(at, attempt.CreatedAt);
+    }
+
     // #5064 — the provider's RefundAsync call already happened and moved real money by the time the
     // final save runs; a lost race there must reload BOTH rows (the attempt and the original it reverses)
     // and reapply the SAME already-known result once, never re-decide anything or re-call the provider.

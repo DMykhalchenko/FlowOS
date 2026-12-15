@@ -171,7 +171,8 @@ public sealed class ProcessLiqPayCallbackHandler
             // would then commit the STAMP with no event left to show for it. The verification fact is
             // independent of the payment's own outcome anyway — LiqPay demonstrably accepted this
             // credential whether or not the payment write itself eventually settles.
-            await _connections.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            // AUD-PAYM-028 — a lost stamp race is not worth a payment: the other callback stamped the same row.
+            await _connections.TrySaveVerificationStampAsync(cancellationToken).ConfigureAwait(false);
         }
 
         var (current, applied) = await SettleAsync(payment, command, now, cancellationToken).ConfigureAwait(false);

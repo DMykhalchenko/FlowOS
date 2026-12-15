@@ -1993,6 +1993,24 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Equal("Close", close.GetAttribute("aria-label"));
     }
 
+    // #8969 — the space page beneath the sheet is backdrop: a second open of a booking of the same space does not read it again.
+    [Fact]
+    public void TheSpacePageBeneathTheSheet_IsReadOnce_AcrossTwoOpensOfTheSameSpace()
+    {
+        RenderReady(trialPolicy: null);
+        var home = Services.GetRequiredService<IStudioPublicHomeClient>();
+        home.Received(1).GetAsync("demo-studio", Arg.Any<CancellationToken>());
+
+        var second = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser())))
+            .AddChildContent<BookingPage>(cps => cps
+                .Add(p => p.Slug, "demo-studio")
+                .Add(p => p.SlotId, SlotId)));
+        second.WaitForAssertion(() => Assert.Contains("bk-confirm-btn", second.Markup));
+
+        home.Received(1).GetAsync("demo-studio", Arg.Any<CancellationToken>());
+    }
+
     // #7319 3b-2 — embedded over `/p`, the scrim leads back to that page and the page above keeps the head.
     [Fact]
     public void EmbeddedOverAPage_TheScrimLeadsBackThere_AndTheSheetKeepsNoHeadOfItsOwn()
