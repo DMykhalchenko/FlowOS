@@ -147,7 +147,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     public static Payment Create(TenantId tenantId, OrderId orderId, PaymentClientId clientId,
         string providerOrderRef, long amountKopecks, string description,
         SettlementKind kind = SettlementKind.Charge, string? clientDisplayName = null,
-        PaymentProvider? provider = null)
+        PaymentProvider? provider = null, TimeProvider? clock = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(providerOrderRef);
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
@@ -162,7 +162,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         if (amountKopecks == 0 && kind is SettlementKind.Charge or SettlementKind.Cash)
             throw new InvalidOperationException("payment.amount_invalid");
 
-        var now = DateTimeOffset.UtcNow;
+        var now = (clock ?? TimeProvider.System).GetUtcNow();
         var payment = new Payment(PaymentId.New(), tenantId, orderId, providerOrderRef, kind, clientId,
             amountKopecks, description, clientDisplayName, provider, refundOfPaymentId: null, now);
         payment._events.Add(new PaymentCreated(tenantId, payment.Id, providerOrderRef, clientId, amountKopecks, description, now, provider, payment.Kind));
