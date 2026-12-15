@@ -363,21 +363,26 @@ Queries:
 
 ### Commands
 - RequestNotification
-- PrepareNotification
 - MarkNotificationSent
 - MarkNotificationFailed
-- RetryNotification
+- MarkNotificationUndeliverable — no address on the channel; terminal (INV-NTF-003)
+- DispatchByUrgency, SetNotificationPreference, SetPlatformNotificationPreference, SetQuietHours, SetQuietHoursExceptions, SetDigestCadence, SetTenantNotificationDefaults, SetTenantDefaultQuietHours, SubscribePush
+- CreateActionItem, ResolveActionItems, DismissActionItem, ExpireDueActionItems
+- MarkNotificationsRead (all variants by recipient or by ids), HideBanner
+- ErasePersonNotifications, ScrubClientSubjectNotifications, PurgeExpiredNotifications, MoveNotificationRecordsOnMerge, MoveNotificationRecordsOnClientsMerged, DropNotificationPreferencesOnMerge
 - HideNotificationByRecipient(NotificationId, RecipientRefs, HiddenAt) — #7336 (D15-W6), «Сховати»: sets `HiddenAtUtc` on the recipient's own row (and marks it read), idempotent (a second call hides nothing and answers false), recipient-scoped (an id that is not the person's touches nothing); the record is never deleted or altered otherwise
 
 ### Queries
-- GetNotificationById
 - GetNotificationsByRecipient — excludes hidden rows
-- GetFailedNotifications
+- GetPendingNotifications, GetUnreadNotificationCount (and by recipient), GetUnreadNotificationRefsByRecipient, GetNotificationPreferences
+- GetOpenActions, GetClosedActions
+- ListFailedNotificationsForOperator — the operator's failed-notifications reader (there is no `GetFailedNotifications`)
 
 ### Typical errors
-- `notification.channel_not_configured`
-- `notification.template_not_found`
+- `notification.channel_not_configured` — the recipient or the studio does not allow the channel (INV-NTF-002)
+- `notification.duplicate_request`, `notification.invalid_recipient_ref`, `notification.studio_less_requires_actor_recipient`
 - `notification.delivery_failed`
+- (`notification.template_not_found` was documented here and is thrown nowhere; removed, AUD-NOTI-009)
 
 ---
 
@@ -1125,10 +1130,10 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - Owning Context: Notifications
 - Aggregate: NotificationRequest
 - Purpose: register delivery intent from business event trigger.
-- Preconditions: channel configured; recipient policy allows delivery.
-- State Transition: `Notification: Requested -> Prepared -> Sent/Failed`
-- Events Produced: `NotificationRequested`, `NotificationSent`, `NotificationFailed`
-- Error Codes: `notification.channel_not_configured`, `notification.template_not_found`
+- Preconditions: the recipient reference parses; the recipient's preference, the studio's default and the platform floor allow the channel (a Transactional type is always allowed); no identical request is still waiting.
+- State Transition: `Notification: Requested -> Sent | Failed | Undeliverable` (`Undeliverable` is terminal; an in-app request is `Sent` at creation; there is no `Prepared` state)
+- Events Produced: `NotificationRequested`, `NotificationSent`, `NotificationFailed`, `NotificationUndeliverable`
+- Error Codes: `notification.channel_not_configured`, `notification.duplicate_request`, `notification.invalid_recipient_ref`, `notification.studio_less_requires_actor_recipient`
 
 ### Core Slice Queries
 

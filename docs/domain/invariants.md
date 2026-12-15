@@ -1416,16 +1416,18 @@ This is a source of truth for:
 ### INV-NTF-001
 - Context: Notifications
 - Aggregate: NotificationRequest
-- Rule: Duplicate delivery for same idempotency key/event-channel must be prevented.
+- Rule: A repeat of a request still waiting to be delivered is refused. The check is deliberately narrow: only a `Requested` row with the same correlation key blocks a repeat, plus an in-app row and a template registered as one-shot. A row that has already been `Sent` or `Failed` does not block one more request, so the accepted cost of a failure between the send and its record is **one duplicate email, never a lost alert** (`domain-event-outbox.md`, at-least-once delivery). Two backstops: the handler and the aggregate gate (`duplicateRequest`, supplied by the caller), and the partial unique indexes of `notifications.notification_requests`.
 - Severity: High
 - Error Code: `notification.duplicate_request`
+- Note: reworded from «duplicate delivery must be prevented» (AUD-NOTI-010, #8688): the test `NotificationsHandlerTests` that asserts a repeat after `Sent`/`Failed` is NOT blocked pins the narrow behaviour.
 
 ### INV-NTF-002
 - Context: Notifications
 - Aggregate: NotificationRequest
-- Rule: Notification must use valid configured channel and template.
+- Rule: A request is accepted only when the recipient and the studio allow the channel. The gate (`RequestNotificationCommand`) reads, in order: the recipient's own preference, then the studio's default, then the platform floor; a Transactional type bypasses both and is always on. When the channel is not allowed the request is refused and nothing is stored. There is **no check of a channel's configuration and none of a template**: an unknown template key is classified Operational/Normal by design (`NotificationTaxonomy`).
 - Severity: High
-- Error Code: `notification.channel_not_configured`
+- Error Code: `notification.channel_not_configured` (means «the recipient or the studio opted out», not «the channel is not set up»)
+- Note: corrected from «valid configured channel and template» (AUD-NOTI-009, #8688). `notification.template_not_found` is not thrown anywhere. Whether the key is renamed or split is the maintainer's open decision, recorded on #8688.
 
 ### INV-NTF-003
 - Context: Notifications
@@ -1448,6 +1450,49 @@ This is a source of truth for:
 - Severity: Critical
 - Error Code: `push_subscription.endpoint_invalid`
 - Note: The endpoint is a URL the server later POSTs to, so an unchecked one is an SSRF probe of the internal network (#8653, AUD-NOTI-003). One definition of "public" (`PushEndpointPolicy`) serves both checks. The connection-time check (`PushConnectionGuard`, the `SocketsHttpHandler.ConnectCallback` of the push client) resolves the host itself, refuses if any answer is non-public and connects to the address it validated, so DNS rebinding cannot pass; redirects and proxies are off. The sender maps a refused endpoint or connection to `WebPushOutcome.Gone`, so a stored bad row is deleted rather than retried. No allow-list of known push-service hosts (the issue's optional layer 4).
+
+
+### INV-NTF-006
+- Context: Notifications — a request with no studio (DEC-366)
+- Aggregate: NotificationRequest
+- Rule: A request with no studio is addressed to an `actor:` recipient; any other recipient kind is refused. The `TenantId` view of such a request throws instead of answering, so no reader mistakes «no studio» for a tenant.
+- Severity: High
+- Error Code: `notification.studio_less_requires_actor_recipient`, `notification.tenant_id_not_applicable_for_studioless_request`
+
+### INV-NTF-007
+- Context: Notifications — who a request is for
+- Aggregate: NotificationRequest (handler gate)
+- Rule: A recipient reference names somebody: `RequestNotificationCommand` parses it and refuses one that does not parse. The aggregate itself accepts any string on the tenant path, so the gate is the handler's, not the aggregate's.
+- Severity: Medium
+- Error Code: `notification.invalid_recipient_ref`, `notification.push_not_allowed`
+
+### INV-NTF-008
+- Context: Notifications — the life of a delivery
+- Aggregate: NotificationRequest
+- Rule: (a) A `Sent` row never regresses: `MarkSent`, `MarkFailed` and `MarkUndeliverable` on it change nothing and return `false`. (b) A repeat of an attempt with the same attempt key is ignored — the keys are kept in memory per loaded instance, not stored, so across two loads they do not protect (AUD-NOTI-013, a known limit). (c) An in-app request is `Sent` at creation. (d) A captured recipient address is forgotten once delivery is over (`data-retention.md`). `Undeliverable` is terminal: INV-NTF-003.
+- Severity: High
+- Error Code: none (a refusal returns `false`)
+
+### INV-NTF-009
+- Context: Notifications — quiet hours
+- Aggregate: QuietHoursWindow (value object), PlatformQuietHours, TenantDefaultQuietHours
+- Rule: A quiet-hours window has a valid time zone and a non-empty span. A Critical notification bypasses quiet hours; digest eligibility is decided by `DigestPolicy`.
+- Severity: Medium
+- Error Code: `notification.quiet_hours_invalid_timezone`, `notification.quiet_hours_empty_window`
+
+### INV-NTF-010
+- Context: Notifications — action items («Потребує дії», DEC-361)
+- Aggregate: ActionItem
+- Rule: An action item has a recipient and a subject; its deadline is not before it becomes visible; a `space:` recipient is the item's own tenant. A closed item (`Done` or `Expired`) never reopens. One item exists per (tenant, recipient, type, subject), the tenant compared with NULLS NOT DISTINCT because a person with no studio has none. `ActionItem` is `INullableTenantOwned`. The DEC-366 refusal of a `client:` recipient with no studio is NOT applied to an item (AUD-NOTI-011, undecided).
+- Severity: High
+- Error Code: `action_item.recipient_required`, `action_item.subject_required`, `action_item.deadline_before_visible`, `action_item.space_recipient_tenant_mismatch`
+
+### INV-NTF-011
+- Context: Notifications — Web Push registration
+- Aggregate: PushSubscription
+- Rule: One row per endpoint (a unique index; registering an endpoint that belongs to another person moves it). The subscription has an owner and its fields are within their length limits. The endpoint's own validity is INV-NTF-005. Two tabs registering one endpoint at the same moment can still reach the unique index (AUD-NOTI-012, a known limit).
+- Severity: Medium
+- Error Code: `push_subscription.actor_required`, `push_subscription.field_too_long`
 
 ---
 
