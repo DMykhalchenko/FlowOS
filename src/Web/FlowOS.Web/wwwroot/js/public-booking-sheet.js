@@ -106,4 +106,115 @@
     document.addEventListener('touchcancel', function () { armed = false; }, { passive: true });
 
     window.addEventListener('popstate', function () { ownsEntry = false; });
+
+    // #8968 (D52-S3, D52-L2) — what a keyboard and a screen reader get from a sheet over a page. The sheet is `.bk-sheet-page` on /s/{Slug}/book and on
+    // /p/{slug}?book, `.vlb-sheet-page` on /events/{id}/book.
+    //  - Below 64rem the sheet covers the page, so the page beneath is `inert` (out of the tab order and of the reading order); from 64rem the page
+    //    stays beside the sheet and live. The rule is `beneathIsInert`, a pure function, so a test runs the shipped file against both widths.
+    //  - Esc closes the sheet to where the scrim leads: the scrim's own click, so history behaves as for a tap on it.
+    //  - Tab stays inside the sheet; opening puts the focus on the sheet; closing returns it to the key that opened it (/s and /p, where the page
+    //    beneath stays in the document — /events is a page of its own, and closing it is a navigation).
+    var DESKTOP_REM = 64;
+    var PAGES = '.bk-sheet-page, .vlb-sheet-page';
+    var SCRIMS = 'a.bk-sheet-scrim[href], a.vlb-sheet-scrim[href]';
+    var OPENER_KEY = 'flowos.bookingSheetOpener';
+    var inerted = [];
+    var wasOpen = false;
+
+    function beneathIsInert(open, width, rootPx) {
+        return !!open && width < DESKTOP_REM * rootPx;
+    }
+
+    function rootPx() {
+        var size = parseFloat(window.getComputedStyle(document.documentElement).fontSize);
+        return size > 0 ? size : 16;
+    }
+
+    function pageNow() { return document.querySelector(PAGES); }
+
+    function applyInert(page) {
+        inerted.forEach(function (el) { el.removeAttribute('inert'); });
+        inerted = [];
+        if (!page || !beneathIsInert(true, window.innerWidth, rootPx())) return;
+        for (var node = page; node && node !== document.body && node.parentElement; node = node.parentElement) {
+            Array.prototype.forEach.call(node.parentElement.children, function (sibling) {
+                if (sibling === node || /^(SCRIPT|STYLE|LINK)$/.test(sibling.tagName) || sibling.hasAttribute('inert')) return;
+                sibling.setAttribute('inert', '');
+                inerted.push(sibling);
+            });
+        }
+    }
+
+    function sheetIn(page) { return page ? page.querySelector('.bk-sheet, .vlb-sheet') : null; }
+
+    function visible(el) { return el.getClientRects().length > 0 && window.getComputedStyle(el).visibility !== 'hidden'; }
+
+    function tabStops(sheet) {
+        return Array.prototype.filter.call(
+            sheet.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+            visible);
+    }
+
+    function focusSheet(sheet) {
+        if (!sheet.hasAttribute('tabindex')) sheet.setAttribute('tabindex', '-1');
+        if (!sheet.contains(document.activeElement)) sheet.focus({ preventScroll: true });
+    }
+
+    function returnFocus() {
+        var href = null;
+        try { href = window.sessionStorage.getItem(OPENER_KEY); window.sessionStorage.removeItem(OPENER_KEY); } catch (err) { href = null; }
+        if (!href) return;
+        var opener = Array.prototype.find.call(document.querySelectorAll('a[href]'), function (a) { return a.getAttribute('href') === href; });
+        if (opener) opener.focus({ preventScroll: true });
+    }
+
+    function sync() {
+        var page = pageNow();
+        applyInert(page);
+        if (page) {
+            var sheet = sheetIn(page);
+            if (sheet) focusSheet(sheet);
+        } else if (wasOpen) {
+            returnFocus();
+        }
+        wasOpen = !!page;
+    }
+
+    document.addEventListener('click', function (e) {
+        var link = e.target instanceof Element ? e.target.closest('a[href]') : null;
+        if (!link || !plainClick(e) || !bookLink(link)) return;
+        try { window.sessionStorage.setItem(OPENER_KEY, link.getAttribute('href')); } catch (err) { /* private mode: no focus return */ }
+    }, true);
+
+    document.addEventListener('keydown', function (e) {
+        var page = pageNow();
+        if (!page || e.defaultPrevented) return;
+        if (e.key === 'Escape') {
+            var scrim = page.querySelector(SCRIMS);
+            if (scrim) { e.preventDefault(); scrim.click(); }
+            return;
+        }
+        if (e.key !== 'Tab') return;
+        var sheet = sheetIn(page);
+        if (!sheet) return;
+        var stops = tabStops(sheet);
+        if (stops.length === 0) { e.preventDefault(); return; }
+        var first = stops[0], last = stops[stops.length - 1], at = document.activeElement;
+        if (!sheet.contains(at) || (at === sheet && !e.shiftKey)) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus({ preventScroll: true });
+        } else if (e.shiftKey && (at === first || at === sheet)) {
+            e.preventDefault();
+            last.focus({ preventScroll: true });
+        } else if (!e.shiftKey && at === last) {
+            e.preventDefault();
+            first.focus({ preventScroll: true });
+        }
+    });
+
+    window.addEventListener('resize', function () { applyInert(pageNow()); });
+    if (typeof MutationObserver === 'function') new MutationObserver(sync).observe(document.documentElement, { childList: true, subtree: true });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync); else sync();
+
+    window.FlowOSBookingSheet = { beneathIsInert: beneathIsInert };
 })();
