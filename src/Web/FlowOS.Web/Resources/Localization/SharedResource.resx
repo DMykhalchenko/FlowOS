@@ -3965,6 +3965,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.D.PillPayments" xml:space="preserve">
     <value>Payments</value>
   </data>
+  <data name="Menu.D.TileDisciplines" xml:space="preserve">
+    <value>Disciplines</value>
+  </data>
   <data name="Menu.D.PillRequests" xml:space="preserve">
     <value>Requests</value>
   </data>
