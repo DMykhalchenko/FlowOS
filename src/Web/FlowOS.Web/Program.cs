@@ -1504,6 +1504,10 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBu
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerGiftWordsOnExpired>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerGiftWordsOnRefunded>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerWordsOnGiftPurchaseCancelled>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerWordsOnTeacherGiftActivated>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerWordsOnTeacherGiftExpired>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerWordsOnTeacherGiftRefunded>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerWordsOnTeacherGiftOrderClosed>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.NotificationsAccountErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.NotificationsClientErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.CollaborationInvitedSupersedeRecommendationsHandler>();

@@ -16,10 +16,13 @@ public sealed class EraseAccountGiftWordsHandler
     private readonly IMembershipGiftRepository _gifts;
     private readonly IMembershipPurchaseRepository _purchases;
 
-    public EraseAccountGiftWordsHandler(IMembershipGiftRepository gifts, IMembershipPurchaseRepository purchases)
+    private readonly ITeacherMembershipRepository _teacher;
+
+    public EraseAccountGiftWordsHandler(IMembershipGiftRepository gifts, IMembershipPurchaseRepository purchases, ITeacherMembershipRepository teacher)
     {
         _gifts = gifts;
         _purchases = purchases;
+        _teacher = teacher;
     }
 
     /// <summary>How many gifts lost their words.</summary>
@@ -51,6 +54,32 @@ public sealed class EraseAccountGiftWordsHandler
 
         // One DbContext carries the gifts and the purchases, so one save writes them together.
         await _purchases.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return settled.Count + await EraseTeacherGiftsAsync(command.Actor, cancellationToken).ConfigureAwait(false);
+    }
+
+    // #12603 — the same rule for gifts of a teacher's plan. Gifts the deleted person SOLD keep the words: they are another buyer's.
+    private async Task<int> EraseTeacherGiftsAsync(PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        var settled = new List<TeacherMembershipGift>();
+        foreach (var gift in await _teacher.GetGiftsInvolvingAsync(actor, cancellationToken).ConfigureAwait(false))
+        {
+            if ((gift.Buyer == actor || gift.ActivatedBy == actor) && gift.EraseWordsOnceSettled())
+                settled.Add(gift);
+        }
+
+        // The orders that paid for those gifts, whoever bought them.
+        var ids = settled.Select(g => new TeacherGiftOrderId(g.PurchaseId)).ToList();
+        foreach (var order in await _teacher.GetGiftOrdersByIdsAsync(ids, cancellationToken).ConfigureAwait(false))
+            order.EraseWordsOnceClosed();
+
+        // The person's own orders that ended with no gift.
+        foreach (var order in await _teacher.GetGiftOrdersInvolvingAsync(actor, cancellationToken).ConfigureAwait(false))
+        {
+            if (order.Buyer == actor && order.Status is TeacherGiftOrderStatus.Cancelled or TeacherGiftOrderStatus.Lapsed)
+                order.EraseWordsOnceClosed();
+        }
+
+        await _teacher.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return settled.Count;
     }
 }

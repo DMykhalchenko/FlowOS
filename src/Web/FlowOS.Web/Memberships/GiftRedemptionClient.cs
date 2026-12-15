@@ -187,7 +187,11 @@ public sealed class GiftRedemptionClient : IGiftRedemptionClient
 
         var teacher = await sp.GetRequiredService<IPractitionerProfileRepository>().FindByActorAsync(gift.TeacherId, cancellationToken).ConfigureAwait(false);
         if (teacher is null)
+        {
+            // A paid gift that reads as «not found» must be findable in the log. The code is not logged: it opens the gift.
+            sp.GetService<ILogger<GiftRedemptionClient>>()?.LogWarning("A teacher gift was opened but teacher {TeacherId} has no profile.", gift.TeacherId.Value);
             return GiftSheet.Unknown;
+        }
 
         var giver = await GiverNameAsync(sp, gift.Buyer, cancellationToken).ConfigureAwait(false);
         var view = gift.State switch

@@ -154,6 +154,20 @@ public sealed class TeacherGiftOrder : IPlatformOwned, IHasDomainEvents
         return order;
     }
 
+    /// <summary>
+    /// #12603 (DEC-431) — a deleted account's words leave the order once it waits for nothing. Answers false, and changes nothing, for an order still waiting for its money; idempotent. For a confirmed
+    /// order the caller checks that its gift is settled: the order cannot know.
+    /// </summary>
+    public bool EraseWordsOnceClosed()
+    {
+        if (Status == TeacherGiftOrderStatus.AwaitingPayment)
+            return false;
+
+        RecipientName = MembershipGift.ErasedRecipientName;
+        Wish = null;
+        return true;
+    }
+
     // The account merge (DEC-137 §4): the retired actor's rows follow the survivor.
     public void MoveActorOnMerge(PlatformActorId retired, PlatformActorId survivor)
     {

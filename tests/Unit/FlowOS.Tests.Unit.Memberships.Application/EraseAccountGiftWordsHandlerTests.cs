@@ -20,12 +20,22 @@ public sealed class EraseAccountGiftWordsHandlerTests
     private readonly IMembershipGiftRepository _gifts = Substitute.For<IMembershipGiftRepository>();
     private readonly IMembershipPurchaseRepository _purchases = Substitute.For<IMembershipPurchaseRepository>();
 
+    // No teacher gifts here: those are TeacherGiftWordsErasureTests'.
+    private static ITeacherMembershipRepository TeacherStore()
+    {
+        var teacher = Substitute.For<ITeacherMembershipRepository>();
+        teacher.GetGiftsInvolvingAsync(default, default).ReturnsForAnyArgs([]);
+        teacher.GetGiftOrdersByIdsAsync([], default).ReturnsForAnyArgs([]);
+        teacher.GetGiftOrdersInvolvingAsync(default, default).ReturnsForAnyArgs([]);
+        return teacher;
+    }
+
     private MembershipPurchase Bought(PlatformActorId buyer) => MembershipPurchase.RequestGift(
         MembershipPlan.Create(_space, "8 занять", 8, false, 30, 160_000, giftValidMonths: 6), MembershipClientId.New(), buyer, "Марія", "Більше руху", Paid);
 
     private static MembershipGift Issue(MembershipPurchase purchase) => purchase.IssueGift(GiftCode.New(), Paid, TimeZoneInfo.Utc, Paid);
 
-    private Task<int> Erase() => new EraseAccountGiftWordsHandler(_gifts, _purchases).HandleAsync(new EraseAccountGiftWordsCommand(_deleted), CancellationToken.None);
+    private Task<int> Erase() => new EraseAccountGiftWordsHandler(_gifts, _purchases, TeacherStore()).HandleAsync(new EraseAccountGiftWordsCommand(_deleted), CancellationToken.None);
 
     [Fact]
     public async Task TheBuyersSettledGiftAndCancelledPurchase_LoseTheirWords_AndTheOpenOnesKeepThem()
