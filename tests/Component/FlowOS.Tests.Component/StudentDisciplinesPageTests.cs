@@ -18,9 +18,7 @@ public sealed class StudentDisciplinesPageTests : FlowOSTestContext
     {
         ViewAs(AppFacet.Student);
         Services.AddSingleton(Substitute.For<IStudentClient>());
-        var taxonomy = Substitute.For<IDisciplineTaxonomyReader>();
-        taxonomy.GetAll().Returns([]);
-        Services.AddSingleton(taxonomy);
+        Services.AddSingleton(Substitute.For<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>());
         Services.AddSingleton(Substitute.For<FlowOS.Web.Account.IAccountIdentityReader>());
     }
 
@@ -36,8 +34,7 @@ public sealed class StudentDisciplinesPageTests : FlowOSTestContext
         {
             Assert.Equal("Mine", cut.Find(".dsp-eyebrow").TextContent);
             Assert.Equal("Disciplines", cut.Find(".dsp-title").TextContent);
-            Assert.NotEmpty(cut.Find(".dsp-hint").TextContent);
-            Assert.NotNull(cut.Find(".dsp .dms"));
+            Assert.NotNull(cut.Find(".dsp .sdb-search"));
             Assert.Empty(cut.FindAll("a[href^='/settings']"));
         });
     }

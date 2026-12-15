@@ -2787,7 +2787,31 @@
     <value>Оберіть дисципліни — FlowOS</value>
   </data>
   <data name="Disciplines.PageHint" xml:space="preserve">
-    <value>Оберіть напрями, які вас цікавлять.</value>
+    <value>Оберіть до {0} напрямів, які вас цікавлять. Обрано {1}.</value>
+  </data>
+  <data name="Disciplines.Find" xml:space="preserve">
+    <value>Знайти дисципліну</value>
+  </data>
+  <data name="Disciplines.NothingFound" xml:space="preserve">
+    <value>Нічого не знайдено</value>
+  </data>
+  <data name="Disciplines.Chosen" xml:space="preserve">
+    <value>Обрані вами</value>
+  </data>
+  <data name="Disciplines.Directions" xml:space="preserve">
+    <value>Напрями</value>
+  </data>
+  <data name="Disciplines.ChosenCount" xml:space="preserve">
+    <value>{0} обрано</value>
+  </data>
+  <data name="Disciplines.Direction" xml:space="preserve">
+    <value>Напрям</value>
+  </data>
+  <data name="Disciplines.DirectionCount" xml:space="preserve">
+    <value>Обрано {0} з {1}. Усього обрано {2} з {3}.</value>
+  </data>
+  <data name="Disciplines.AtLeastOne" xml:space="preserve">
+    <value>Залиште хоча б одну дисципліну.</value>
   </data>
   <data name="Disciplines.Title" xml:space="preserve">
     <value>Ваш фокус навчання</value>
