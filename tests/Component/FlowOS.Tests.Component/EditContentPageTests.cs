@@ -124,6 +124,24 @@ public sealed class EditContentPageTests : FlowOSTestContext
             Assert.True(dock.Current!.Keys!.First(k => k.IconName == "save").Enabled));
     }
 
+    // #8110 (D45-V3) — the form carries FlowFormSummary: a submit with two empty required fields names both of them.
+    [Fact]
+    public void ASubmitWithTheTitleAndTheSlugEmpty_NamesBothInTheFormSummary()
+    {
+        JSInterop.SetupModule($"./js/form-order.js?v={FlowOS.Web.AssetVersion.Current}")
+            .Setup<string[]>("orderByDocument", _ => true)
+            .SetException(new Microsoft.JSInterop.JSException("no script"));   // «the browser cannot say»: the summary keeps the order of drawing
+        _client.Page = MakePage(_pageId, "about", "About Us", "Draft");
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("About Us", cut.Markup));
+
+        cut.Find("input[name=content-title]").Change("");
+        cut.Find("input[name='content-slug']").Change("");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=form-summary] a.ffs-link").Count));
+    }
+
     // #2270 — the SEO preview must actually be wired into the page and reflect the field as committed
     // (FlowLineField binds on change/blur, not oninput — see FlowLineField.razor's own comment), not
     // just exist as an isolated component (SeoPreviewCardTests covers the fallback logic in isolation).

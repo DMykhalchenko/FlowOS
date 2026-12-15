@@ -64,6 +64,7 @@
 
             <EditForm EditContext="@_editContext" OnValidSubmit="@DockSaveAsync">
                 <DataAnnotationsValidator />
+                <FlowFormSummary />
                 <FlowForm>
                     <FlowLineField Label="@Localizer["EditContent.FieldTitle"]"
                                    Name="content-title"
