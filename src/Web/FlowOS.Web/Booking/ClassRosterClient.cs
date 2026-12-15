@@ -7,6 +7,8 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Compliance.Application.Commands;
 using FlowOS.Modules.Compliance.Domain.ValueObjects;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -69,7 +71,11 @@ public sealed record ClassRosterRow(
     // Set only for the space's roster; a part-paid seat says its rest in OwedKopecks instead, and this stays 0 so IsPartlyPaid is not misread.
     long DueKopecks = 0,
     // D52-X69 (#12188; board EventMoveStudent) — the proposal that is still waiting for this person's answer (the space asked to move them to another class); set only for the space's roster.
-    Guid? TransferProposalId = null);
+    Guid? TransferProposalId = null,
+    // #8369 (boards EventOwnerLeads, EventOwnerBooked) — «абонемент 3 з 8»: the visits drawn from the membership this seat was booked on, and the visits it was issued with. Null for a seat with
+    // no membership and for an unlimited one, which has no total to count against.
+    int? MembershipUsed = null,
+    int? MembershipTotal = null);
 
 // #12188 / #12097 (board EventStudentActions, D52-V2, D52-X59a) — what an expanded «Записані» row needs to reach the person, read only when the row is opened.
 // Phone follows HostPhoneRule; PhoneHidden is true only when the record holds a number the rule withholds from this viewer («номер приховано»), never when there is none.
@@ -218,6 +224,19 @@ public sealed class ClassRosterClient : IClassRosterClient
             dues[e.BookingId.Value] = BookingPaymentMarkClient.SeatDue(status);
         }
 
+        var counts = new Dictionary<Guid, (int Used, int Total)>();
+        var membershipIds = roster.Entries.Where(e => e.MembershipId is not null).Select(e => e.MembershipId!.Value).Distinct().ToList();
+        if (membershipIds.Count > 0)
+        {
+            var memberships = sp.GetRequiredService<IMembershipRepository>();
+            foreach (var id in membershipIds)
+            {
+                var membership = await memberships.FindAsync(new MembershipId(id), tenant, cancellationToken).ConfigureAwait(false);
+                if (membership is { IsUnlimited: false })
+                    counts[id] = (membership.ConsumedVisits.Count, membership.RemainingVisits + membership.ConsumedVisits.Count);
+            }
+        }
+
         var proposalOf = new Dictionary<Guid, Guid>();
         if (role.OwnsSpace() && roster.Entries.Count > 0)
         {
@@ -245,7 +264,9 @@ public sealed class ClassRosterClient : IClassRosterClient
                 marks[e.BookingId.Value].Owed,
                 ActorId: role.OwnsSpace() ? ActorOf(e.ClientId.Value) : null,
                 DueKopecks: role.OwnsSpace() ? dues.GetValueOrDefault(e.BookingId.Value) : 0,
-                TransferProposalId: proposalOf.TryGetValue(e.BookingId.Value, out var waiting) ? waiting : null))
+                TransferProposalId: proposalOf.TryGetValue(e.BookingId.Value, out var waiting) ? waiting : null,
+                MembershipUsed: e.MembershipId is { } used && counts.TryGetValue(used, out var usedCount) ? usedCount.Used : null,
+                MembershipTotal: e.MembershipId is { } total && counts.TryGetValue(total, out var totalCount) ? totalCount.Total : null))
             .ToList();
 
         var queue = roster.Queue

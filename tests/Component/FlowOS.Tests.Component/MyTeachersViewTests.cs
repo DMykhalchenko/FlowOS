@@ -335,6 +335,25 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TheDeskTabs_NameTheThreeTabsWithTheirCounts_MarkTheOpenOne_AndATapOpensTheOther()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар")], []);
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            var tabs = cut.FindAll("[data-testid=my-teachers-desk-tabs] [role=tab]");
+            Assert.Equal(3, tabs.Count);
+            Assert.Contains("1", tabs[0].TextContent);
+            Assert.Equal("true", tabs[0].GetAttribute("aria-selected"));
+            Assert.Equal("false", tabs[2].GetAttribute("aria-selected"));
+        });
+
+        cut.FindAll("[data-testid=my-teachers-desk-tabs] [role=tab]")[2].Click();
+        Assert.EndsWith("tab=nearby", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
     public void Nearby_ReadsTheViewersCity_ListsThePeopleThereAndNotTheViewer()
     {
         _city.City = "Київ";

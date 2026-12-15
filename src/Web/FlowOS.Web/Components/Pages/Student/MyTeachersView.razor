@@ -51,6 +51,16 @@
 <div class="mtv-tabs flow-list-head"><FlowSegmented Tabs="true" Items="TabItems"
                        Counts="TabCounts"
                        ActiveIndex="TabIndex" ActiveIndexChanged="SelectTab" AriaLabel="@Localizer["Teachers.Title"]" /></div>
+<div class="mtv-desk-tabs" role="tablist" aria-label="@Localizer["Teachers.Title"]" data-testid="my-teachers-desk-tabs">
+    @for (var i = 0; i < TabItems.Length; i++)
+    {
+        var index = i;
+        <button type="button" class="mtv-desk-tab" role="tab" aria-selected="@(TabIndex == index ? "true" : "false")" @onclick="() => SelectTab(index)">@TabItems[index]@if (TabCounts[index] is { } count)
+            {
+                <text> </text><span class="mtv-desk-n">@count</span>
+            }</button>
+    }
+</div>
 
         @if (Tab == TabMine && _data is { Teachers.Count: 0, Spaces.Count: 0 })
         {

@@ -6,6 +6,8 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -19,6 +21,7 @@ using FlowOS.Web.Booking;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
+using MembershipClientId = FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipClientId;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
@@ -53,7 +56,7 @@ public sealed class ClassRosterClientTests
 
     private static Fixture Setup(
         IReadOnlyList<ScheduleSlot>? annasOtherSlots = null, TenantId? slotTenant = null, bool olhaCancelled = false,
-        bool annaPaidInCash = false, bool olhaOnMembership = false, bool teacherIsHost = false, long? annaOwesUnpaid = null, bool routeByOwner = false, bool slotInHall = false)
+        bool annaPaidInCash = false, bool olhaOnMembership = false, bool teacherIsHost = false, long? annaOwesUnpaid = null, bool routeByOwner = false, bool slotInHall = false, Membership? olhasMembership = null)
     {
         var teacher = PlatformActorId.New();
         var host = PlatformActorId.New();
@@ -77,7 +80,7 @@ public sealed class ClassRosterClientTests
 
         var annaBooking = Book(anna, attribution: AttributionInfo.Capture("qr", "flowos", null, null, null, null), bookedThrough: BookedThrough.PublicPage);
         annaBooking.SetStudentNote("коліно", Now);
-        var olhaBooking = Book(olha, membershipId: olhaOnMembership ? Guid.NewGuid() : null, attribution: AttributionInfo.Capture("instagram", null, null, null, null, null), bookedThrough: BookedThrough.App);
+        var olhaBooking = Book(olha, membershipId: olhasMembership is not null ? olhasMembership.Id.Value : olhaOnMembership ? Guid.NewGuid() : null, attribution: AttributionInfo.Capture("instagram", null, null, null, null, null), bookedThrough: BookedThrough.App);
         if (olhaCancelled)
             olhaBooking.Cancel(Now, start, TimeSpan.FromHours(2), "client_request");
 
@@ -144,6 +147,10 @@ public sealed class ClassRosterClientTests
         var gate = Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
         gate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingRouteByOwner).Returns(routeByOwner);
         services.AddSingleton(gate);
+        var membershipRepository = Substitute.For<IMembershipRepository>();
+        if (olhasMembership is not null)
+            membershipRepository.FindAsync(olhasMembership.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<Membership?>(olhasMembership));
+        services.AddSingleton(membershipRepository);
         services.AddScoped<GetClassRosterHandler>();
         services.AddScoped<GetSlotStudentNotesHandler>();
         services.AddScoped<IsActorSlotInstructorHandler>();
@@ -438,6 +445,24 @@ public sealed class ClassRosterClientTests
         var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
 
         Assert.True(view!.Rows.Single(r => r.ClientId == f.Anna.Id.Value).FirstTime);
+    }
+
+    [Fact]
+    public async Task AMembershipSeatCarriesTheVisitsUsedAndIssued_AnUnlimitedOneAndASeatWithNoneCarryNothing()
+    {
+        var counted = Membership.Create(Studio, new MembershipClientId(Guid.NewGuid()), "Місяць", 8, Now.AddDays(-30), Now.AddDays(30), purchasedAt: Now.AddDays(-30));
+        for (var i = 0; i < 3; i++)
+            Assert.True(counted.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), DateOnly.FromDateTime(Now.UtcDateTime), Now));
+        var unlimited = Membership.Create(Studio, new MembershipClientId(Guid.NewGuid()), "Безліміт", 0, Now.AddDays(-30), Now.AddDays(30), isUnlimited: true, purchasedAt: Now.AddDays(-30));
+
+        var f = Setup(olhasMembership: counted);
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None);
+        var olha = view!.Rows.Single(r => r.ClientId == f.Olha.Id.Value);
+        Assert.Equal((3, 8), (olha.MembershipUsed, olha.MembershipTotal));
+        Assert.Null(view.Rows.Single(r => r.ClientId == f.Anna.Id.Value).MembershipUsed);
+
+        var unlimitedView = await Setup(olhasMembership: unlimited).Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None);
+        Assert.Null(unlimitedView?.Rows.SingleOrDefault(r => r.Payment == BookingPaymentMark.Membership)?.MembershipTotal);
     }
 
     [Fact]

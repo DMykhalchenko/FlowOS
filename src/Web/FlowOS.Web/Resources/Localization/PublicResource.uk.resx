@@ -6344,10 +6344,13 @@
     <value>карти</value>
   </data>
   <data name="EventOwner.Source.PublicPage" xml:space="preserve">
-    <value>через /s</value>
+    <value>сторінка</value>
   </data>
   <data name="EventOwner.Source.App" xml:space="preserve">
     <value>застосунок</value>
+  </data>
+  <data name="EventOwner.MembershipCount" xml:space="preserve">
+    <value>абонемент {0} з {1}</value>
   </data>
   <data name="EventOwner.Membership" xml:space="preserve">
     <value>абонемент</value>
