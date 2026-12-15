@@ -29,7 +29,10 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<MyTeachersView> Logger
 
-<main class="mtv flow-list-page" aria-label="@Localizer["Teachers.Title"]">
+<div class="mtv-page flow-list-page">
+<FlowMasterDetail Sheet="true" DetailOpen="CardOpen" OnDismiss="CloseCardAsync">
+<Master>
+<main class="mtv" aria-label="@Localizer["Teachers.Title"]">
     <header class="mtv-head-row flow-list-head">
         <h1 class="mtv-title">@Localizer["Teachers.Title"]</h1>
         @if (_data is not null)
@@ -100,7 +103,7 @@
                     @foreach (var teacher in teachers)
                     {
                         <li>
-                            <button type="button" class="mtv-row" data-teacher="@teacher.ActorId.Value" @onclick="() => Open(teacher.ActorId)">
+                            <button type="button" class="mtv-row @(TeacherParam == teacher.ActorId.Value ? "mtv-row--on" : null)" data-teacher="@teacher.ActorId.Value" aria-current="@(TeacherParam == teacher.ActorId.Value ? "true" : null)" @onclick="() => Open(teacher.ActorId)">
                                 <span class="mtv-avatar" aria-hidden="true">@Initials(teacher.DisplayName)</span>
                                 <span class="mtv-main">
                                     <span class="mtv-name">@teacher.DisplayName</span>
@@ -189,18 +192,12 @@
         }
     }
 </main>
-
-@if (Selected is { } row)
-{
-    @if (Sees)
+</Master>
+<Detail>
+    @if (Selected is { } row && !Sees)
     {
-        <MyTeacherShareSheet Teacher="row" StudentId="_studentId" Removing="Removing" OnClose="CloseSeesAsync" OnOpenRemove="OpenRemove"
-                             OnChanged="LoadAsync" OnRemoved="RemovedAsync" />
-    }
-    else
-    {
-        <FlowSheet OnClose="CloseCardAsync" Label="@row.DisplayName">
-            <div class="mtv-card" data-sheet="teacher-card">
+        @* D46-N6 / board DeskMyTeachers: from 768 px the card is the plate beside the list (FlowMasterDetail, 520 px); below it the same body rises as the bottom sheet. *@
+        <div class="mtv-card" data-sheet="teacher-card">
                 <p class="mtv-kicker">@Localizer["Teachers.Card.Kicker"]</p>
                 <div class="mtv-card-head">
                     <span class="mtv-avatar mtv-avatar--big" aria-hidden="true">@Initials(row.DisplayName)</span>
@@ -277,10 +274,16 @@
                 </button>
                 <p class="mtv-foot">@Localizer["Teachers.Card.Foot"]</p>
             </div>
-            <SheetDockKeys Keys="CardKeys(row)" />
-            <FlowPanelActions />
-        </FlowSheet>
+        <SheetDockKeys Keys="CardKeys(row)" />
     }
+</Detail>
+</FlowMasterDetail>
+</div>
+
+@if (Selected is { } seesRow && Sees)
+{
+    <MyTeacherShareSheet Teacher="seesRow" StudentId="_studentId" Removing="Removing" OnClose="CloseSeesAsync" OnOpenRemove="OpenRemove"
+                         OnChanged="LoadAsync" OnRemoved="RemovedAsync" />
 }
 
 @code {
@@ -332,6 +335,7 @@
     private int TabIndex => Tab switch { TabFollowed => 1, TabNearby => 2, _ => 0 };
 
     private bool Sees => SeesParam == "1";
+    private bool CardOpen => Selected is not null && !Sees;
     private bool Removing => Sees && RemoveParam == "1";
 
     private MyTeacherRowDto? Selected =>

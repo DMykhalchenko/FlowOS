@@ -6957,6 +6957,16 @@ broken one (#4788).
      re-runnable** *(proposal)*: each module's re-pointing is its own step behind the outbox; a merge that
      stops half-way is marked in-progress and can only be completed, never abandoned, since (2) forbids undo.
      The retired account stays disabled from the first step.
+     **[owner, 2026-10-26, #8674] The Booking step and a seat of the SAME class held by both accounts:**
+     the retired person's duplicate is CANCELLED by the merge (option O2) with the system code
+     `account_merge_duplicate` — the seat is released (the queue is offered it) and `BookingCancelled` reaches
+     its consumers: the payment of the duplicate is refunded as owed (unlike `merge_duplicate` of a client
+     merge, DEC-277 item 5, which keeps the payment because it moves onto the seat that stays), and neither
+     the host nor the person is told «someone gave back a seat». Only while the class is still to come: a
+     duplicate of a class that has begun, or whose start the caller could not bring, stays on the retired
+     account as before (a past seat is history, not a seat). The survivor's own seat is never touched.
+     The Booking table also holds `CHECK (subject_kind <> 'Client' OR tenant_id IS NOT NULL)`
+     (`ck_bookings_client_subject_has_tenant`) — the half of DEC-119's axis rule that DEC-276 left standing.
   7. **Audit and events** *(proposal)*: one operator audit entry per merge (operator, time, reason, both
      account ids, per-module moved-row counts and ids; no raw phone, email or Telegram id). Domain events:
      `PlatformAccountsMerged` (survivor id, retired id) and `PlatformTelegramBindingRevoked` (already an

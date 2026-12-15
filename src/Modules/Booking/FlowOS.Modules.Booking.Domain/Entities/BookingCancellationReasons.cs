@@ -18,6 +18,11 @@ public static class BookingCancellationReasons
     // so the refund consumer skips it.
     public const string MergeDuplicate = "merge_duplicate";
 
+    // #8674 / DEC-137 §6 (owner 2026-10-26, O2) — the account merge found the retired person holding a seat of a class the survivor already holds: the duplicate is cancelled by
+    // the merge, not by a person. A system code, so nobody is told «someone gave back a seat»; unlike MergeDuplicate its payment is NOT kept — the survivor's own seat stays, so the
+    // refund consumer returns the money of this one as for any cancellation.
+    public const string AccountMergeDuplicate = "account_merge_duplicate";
+
     // #12188 / D52-X65 item 2 — the space cancelled ONE person's booking from the class's «Записані» row. Nobody on her side chose to leave, so it is window-free and the
     // payment is returned in full, automatically, as for a cancelled class (D50-S2); a membership seat gets its visit back (no visit is taken); the seat goes to the queue.
     public const string CancelledBySpace = "cancelled_by_space";
@@ -29,7 +34,7 @@ public static class BookingCancellationReasons
 
     private static readonly HashSet<string> SystemCodes = new(StringComparer.Ordinal)
     {
-        ClassCancelled, WalkInAdmissionFailed, MovedOnline, LeaderReplaced, MergeDuplicate, CancelledBySpace, Other,
+        ClassCancelled, WalkInAdmissionFailed, MovedOnline, LeaderReplaced, MergeDuplicate, AccountMergeDuplicate, CancelledBySpace, Other,
         "client_request", "reschedule", "host_transfer", "host_added_in_error",
         "payment_expired", "payment_failed", "payment_never_started",
     };

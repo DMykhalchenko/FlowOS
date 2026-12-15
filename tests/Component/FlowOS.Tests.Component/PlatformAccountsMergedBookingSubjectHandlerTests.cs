@@ -43,7 +43,8 @@ public sealed class PlatformAccountsMergedBookingSubjectHandlerTests
         await waitlist.Received(1).GetAllByActorAcrossTenantsAsync(retired, Arg.Any<CancellationToken>());
         Received.InOrder(() =>
         {
-            bookings.FindByActorSubjectAsync(retired, Arg.Any<CancellationToken>());
+            bookings.FindByActorSubjectAsync(retired, Arg.Any<CancellationToken>()); // the read that brings the classes' starts (#8674)
+            bookings.FindByActorSubjectAsync(retired, Arg.Any<CancellationToken>()); // the step's own
             waitlist.GetAllByActorAcrossTenantsAsync(retired, Arg.Any<CancellationToken>());
         });
     }
@@ -134,8 +135,18 @@ public sealed class PlatformAccountsMergedBookingSubjectHandlerTests
         new(
             new MoveBookingSubjectsOnMergeHandler(bookings, TimeProvider.System),
             new MoveWaitlistEntriesOnMergeHandler(waitlist, bookings, TimeProvider.System),
+            bookings,
+            NoSlotStarts(),
             services,
             NullLogger<PlatformAccountsMergedBookingSubjectHandler>.Instance);
+
+    private static IScheduleSlotStartLookup NoSlotStarts()
+    {
+        var starts = Substitute.For<IScheduleSlotStartLookup>();
+        starts.GetStartsAsync(Arg.Any<IReadOnlyCollection<ScheduleSlotId>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<ScheduleSlotId, DateTimeOffset>());
+        return starts;
+    }
 
     private static OutboxMessage Merged(PlatformActorId survivor, PlatformActorId retired) =>
         OutboxMessage.For(
