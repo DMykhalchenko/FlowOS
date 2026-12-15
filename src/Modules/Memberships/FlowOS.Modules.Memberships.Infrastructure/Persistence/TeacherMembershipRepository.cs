@@ -110,7 +110,7 @@ public sealed class TeacherMembershipRepository : ITeacherMembershipRepository
         _db.TeacherMembershipGifts.FirstOrDefaultAsync(g => g.Id == id && g.ActorId == teacherId, cancellationToken);
 
     public async Task<IReadOnlyList<TeacherGiftOrder>> GetGiftOrdersByIdsAsync(IReadOnlyList<TeacherGiftOrderId> ids, CancellationToken cancellationToken) =>
-        await _db.TeacherGiftOrders.Where(o => ids.Contains(o.Id)).OrderBy(o => o.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        await _db.TeacherGiftOrders.Where(o => ids.Contains(o.Id)).OrderBy(o => o.OrderedAt).ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public Task AddGiftAsync(TeacherMembershipGift gift, CancellationToken cancellationToken)
     {
@@ -127,7 +127,7 @@ public sealed class TeacherMembershipRepository : ITeacherMembershipRepository
     public async Task<IReadOnlyList<TeacherMembershipGift>> GetGiftsInvolvingAsync(PlatformActorId actor, CancellationToken cancellationToken) =>
         await _db.TeacherMembershipGifts
             .Where(g => g.ActorId == actor || g.Buyer == actor || g.ActivatedBy == actor)
-            .OrderBy(g => g.Id)
+            .OrderBy(g => g.IssuedAt)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -180,7 +180,7 @@ public sealed class TeacherMembershipRepository : ITeacherMembershipRepository
     public async Task<IReadOnlyList<TeacherGiftOrder>> GetGiftOrdersInvolvingAsync(PlatformActorId actor, CancellationToken cancellationToken) =>
         await _db.TeacherGiftOrders
             .Where(o => o.ActorId == actor || o.Buyer == actor)
-            .OrderBy(o => o.Id)
+            .OrderBy(o => o.OrderedAt)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

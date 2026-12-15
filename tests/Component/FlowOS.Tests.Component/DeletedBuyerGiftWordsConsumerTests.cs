@@ -40,6 +40,15 @@ public sealed class DeletedBuyerGiftWordsConsumerTests
         _purchases.FindAsync(_purchase.Id, _space, Arg.Any<CancellationToken>()).Returns(_purchase);
     }
 
+    private static ITeacherMembershipRepository TeacherStore()
+    {
+        var teacher = Substitute.For<ITeacherMembershipRepository>();
+        teacher.GetGiftsInvolvingAsync(default, default).ReturnsForAnyArgs([]);
+        teacher.GetGiftOrdersByIdsAsync([], default).ReturnsForAnyArgs([]);
+        teacher.GetGiftOrdersInvolvingAsync(default, default).ReturnsForAnyArgs([]);
+        return teacher;
+    }
+
     private EraseSettledGiftWordsHandler Erase() => new(_gifts, _purchases);
 
     private static OutboxMessage Message(object domainEvent) =>
@@ -117,7 +126,7 @@ public sealed class DeletedBuyerGiftWordsConsumerTests
         _gifts.GetInvolvingActorAsync(_buyer, Arg.Any<CancellationToken>()).Returns([_gift]);
         _purchases.GetByGiftBuyerAsync(_buyer, Arg.Any<CancellationToken>()).Returns([_purchase]);
         var handler = new MembershipsAccountErasureHandler(
-            new ServiceCollection().AddSingleton(_gifts).AddSingleton(_purchases).AddScoped<EraseAccountGiftWordsHandler>().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+            new ServiceCollection().AddSingleton(_gifts).AddSingleton(_purchases).AddSingleton(TeacherStore()).AddScoped<EraseAccountGiftWordsHandler>().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
             NullLogger<MembershipsAccountErasureHandler>.Instance);
 
         await handler.HandleAsync(Message(new PrivacyRequestCompleted(_buyer, PrivacyRequestId.New(), PrivacyRequestType.DataExport, "operator", Paid)), CancellationToken.None);
