@@ -152,6 +152,11 @@
     color: var(--sumi-3, #6a6153);
 }
 
+/* The by-day list is its own component (PractitionerScheduleByDay, shared with the 1440 tab, which has its column's inset): on the phone page it takes the board's 16 px (PublicProfileNeu). */
+.pub-sessions-section ::deep .sbd {
+    padding: 0 16px;
+}
+
 .pub-studios {
     list-style: none;
     margin: 0;
