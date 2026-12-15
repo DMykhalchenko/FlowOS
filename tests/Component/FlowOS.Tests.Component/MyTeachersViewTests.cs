@@ -6,6 +6,9 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Geo;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Web.People;
+using FlowOS.Web.Platform;
+using FlowOS.Web.Scheduling;
+using NSubstitute;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Relationships;
 using FlowOS.Web.Components;
@@ -29,6 +32,8 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
     private readonly FakeCity _city = new();
     private readonly FakeFollow _follow = new();
     private readonly Guid _me = Guid.NewGuid();
+    private readonly IPublicStudioDirectoryClient _studios = Substitute.For<IPublicStudioDirectoryClient>();
+    private readonly IPublicScheduleClient _schedule = Substitute.For<IPublicScheduleClient>();
 
     public MyTeachersViewTests()
     {
@@ -37,6 +42,10 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         Services.AddSingleton<IDiscoverClient>(_discover);
         Services.AddSingleton<IViewerProfileCityClient>(_city);
         Services.AddSingleton<IFollowClient>(_follow);
+        Services.AddSingleton(_studios);
+        Services.AddSingleton(_schedule);
+        _studios.GetListableStudiosAsync(default, default, default, default, default).ReturnsForAnyArgs(([], false));
+        _schedule.GetCatalogScheduleAsync(default!, default).ReturnsForAnyArgs(new CatalogSchedule(new Dictionary<Guid, CatalogSubjectSchedule>(), new Dictionary<Guid, CatalogSubjectSchedule>()));
         foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
             JSInterop.SetupModule($"./js/{module}.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
     }
@@ -377,6 +386,69 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
             Assert.Null(_discover.LastLocality);
             Assert.Empty(cut.FindAll("[data-category=where]"));
         });
+    }
+
+    [Fact]
+    public void Nearby_ListsTheSpacesOfTheCity_WithTheNearestClass_AndWhoNarrowsThem()
+    {
+        _city.City = "Київ";
+        _discover.Rows = [Found(Olena, "Олена Коваль", "olena-koval", "хатха")];
+        var tenant = Guid.NewGuid();
+        var start = new DateTimeOffset(2031, 3, 4, 18, 0, 0, TimeSpan.Zero);
+        _studios.GetListableStudiosAsync(default, default, default, default, default).ReturnsForAnyArgs(([new StudioDirectoryListItemDto("Синтез Йога", "syntez", "Поділ", TenantId: tenant)], false));
+        _schedule.GetCatalogScheduleAsync(default!, default).ReturnsForAnyArgs(new CatalogSchedule(
+            new Dictionary<Guid, CatalogSubjectSchedule> { [Olena.Value] = new([new CatalogClass(Guid.NewGuid(), "olena", "Простір Дихання", "Хатха", start.AddDays(3), start.AddDays(3).AddHours(1), null, 10, 5, null, false, false)], true, false, null) },
+            new Dictionary<Guid, CatalogSubjectSchedule> { [tenant] = new([new CatalogClass(Guid.NewGuid(), "syntez", "Синтез Йога", "Йога", start, start.AddHours(1), null, 10, 5, null, false, false)], false, false, null) }));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=nearby");
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(["Синтез Йога", "Олена Коваль"], cut.FindAll(".mtv-name").Select(n => n.TextContent).ToArray());
+            Assert.Equal(2, cut.FindAll("[data-testid=my-teachers-next]").Count);
+            Assert.Contains("Простір Дихання", cut.Markup);
+        });
+
+        cut.Find("[data-category=who]").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ff-pop")));
+        cut.FindAll(".ff-pop button").First(b => b.TextContent.Contains("Teachers")).Click();
+        cut.WaitForAssertion(() => Assert.Equal(["Олена Коваль"], cut.FindAll(".mtv-name").Select(n => n.TextContent).ToArray()));
+    }
+
+    [Fact]
+    public void Nearby_OnlineNarrowsToTheTeachersWithAnOnlineClass_AndDropsSpaces()
+    {
+        _city.City = "Київ";
+        _discover.Rows = [Found(Olena, "Олена Коваль", "olena-koval", "хатха"), Found(Maria, "Марія Бондар", "maria-bondar", "хатха")];
+        var tenant = Guid.NewGuid();
+        var start = new DateTimeOffset(2031, 3, 4, 18, 0, 0, TimeSpan.Zero);
+        _studios.GetListableStudiosAsync(default, default, default, default, default).ReturnsForAnyArgs(([new StudioDirectoryListItemDto("Синтез Йога", "syntez", "Поділ", TenantId: tenant)], false));
+        _schedule.GetCatalogScheduleAsync(default!, default).ReturnsForAnyArgs(new CatalogSchedule(
+            new Dictionary<Guid, CatalogSubjectSchedule> { [Olena.Value] = new([new CatalogClass(Guid.NewGuid(), null, null, "Хатха", start, start.AddHours(1), null, 10, 5, null, true, false)], true, false, null) },
+            new Dictionary<Guid, CatalogSubjectSchedule>()));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=nearby");
+
+        var cut = RenderView();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".mtv-name").Count));
+        cut.Find("[data-category=online]").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ff-pop")));
+        cut.FindAll(".ff-pop button").First(b => b.TextContent.Contains("Online only")).Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(["Олена Коваль"], cut.FindAll(".mtv-name").Select(n => n.TextContent).ToArray()));
+    }
+
+    [Fact]
+    public void Nearby_AFailedSchedule_StillListsThePeople()
+    {
+        _city.City = "Київ";
+        _discover.Rows = [Found(Olena, "Олена Коваль", "olena-koval", "хатха")];
+        _schedule.GetCatalogScheduleAsync(default!, default).ReturnsForAnyArgs(Task.FromException<CatalogSchedule>(new InvalidOperationException("boom")));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=nearby");
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() => Assert.Equal(["Олена Коваль"], cut.FindAll(".mtv-name").Select(n => n.TextContent).ToArray()));
     }
 
     [Fact]

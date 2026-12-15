@@ -4,7 +4,8 @@
    Same backward-compatible contract as FlowLineField: standalone Value/OnValueChange works outside an
    EditForm; @bind-Value inside one drives inline validation (.lf-invalid + .lf-msg). Replaces the raw
    <textarea class="flow-input"> workaround (component-canon §2). Binds on change (commit/blur), not
-   oninput — per-keystroke round-trips on Blazor Server drop characters. *@
+   oninput — per-keystroke round-trips on Blazor Server drop characters. The one exception (D45-V1, #8110): a field that already shows an error is re-checked
+   300 ms after the last keystroke (LiveRevalidation), so the message goes when the value is right. *@
 
 @inherits InputBase<string?>
 
@@ -23,6 +24,7 @@
               placeholder="@(string.IsNullOrWhiteSpace(Placeholder) ? " " : Placeholder)"
               class="lfa-input @CssClass"
               @onchange="OnChange"
+              @oninput="@LiveHandler(invalid)"
               @attributes="AdditionalAttributes">@CurrentValue</textarea>
     <label for="@_id" class="lfa-label">@Label</label>
     <div class="lfa-bar" aria-hidden="true"></div>
@@ -69,7 +71,10 @@
     protected override void Dispose(bool disposing)
     {
         if (disposing)
+        {
             _registration?.Dispose();
+            _live.Dispose();
+        }
 
         base.Dispose(disposing);
     }
@@ -81,6 +86,22 @@
         parameters.SetParameterProperties(this);
         ValueExpression ??= () => Value;
         return base.SetParametersAsync(ParameterView.Empty);
+    }
+
+    private readonly LiveRevalidation _live = new();
+
+    // D45-V1 (#8110): the handler is bound only while the field shows an error, so a field with none keeps the one round trip of its commit.
+    private EventCallback<ChangeEventArgs> LiveHandler(bool invalid) =>
+        invalid ? EventCallback.Factory.Create<ChangeEventArgs>(this, OnInput) : default;
+
+    private Task OnInput(ChangeEventArgs e)
+    {
+        _live.Schedule(e.Value?.ToString(), typed => InvokeAsync(() =>
+        {
+            CurrentValueAsString = typed;
+            StateHasChanged();
+        }));
+        return Task.CompletedTask;
     }
 
     private async Task OnChange(ChangeEventArgs e)
