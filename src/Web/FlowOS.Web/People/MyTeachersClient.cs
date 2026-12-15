@@ -47,7 +47,8 @@ public sealed record MyTeacherRowDto(
     // #12907 — the row of «Мої»: the teacher's disciplines and the student's next booked class with them (board MyTeachers). Trailing and defaulted, so the callers that build a row without them are unchanged.
     IReadOnlyList<string>? Disciplines = null,
     DateTimeOffset? NextClassUtc = null,
-    string? NextClassTitle = null);
+    string? NextClassTitle = null,
+    Guid? NextSlotId = null);
 
 // «Відвідування» (the classes of this teacher the student attended) and «Абонемент» (the current abonement this teacher sold to the student; never a space's).
 public sealed record MyTeacherCardDto(int AttendedCount, DateTimeOffset? LastAttendedAt, MyTeacherAbonementDto? Abonement, string? Slug = null);
@@ -100,7 +101,7 @@ public sealed class MyTeachersClient : IMyTeachersClient
                 phone, email,
                 PhoneVisible: visible.Phone && phone is not null, EmailVisible: visible.Email && email is not null,
                 Disciplines: [.. (profileOfTeacher?.Disciplines ?? []).Select(d => d.Name)],
-                NextClassUtc: next?.StartUtc, NextClassTitle: next?.Title));
+                NextClassUtc: next?.StartUtc, NextClassTitle: next?.Title, NextSlotId: next?.SlotId));
         }
 
         // A space is listed only where a CRM Client is linked to this person: a booking on a practitioner's own slot

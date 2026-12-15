@@ -301,7 +301,7 @@ public sealed class PeopleClient : IPeopleClient
         if (next is null)
             return null;
 
-        return new StudentNextClass(next.StartUtc, next.Title);
+        return new StudentNextClass(next.StartUtc, next.Title, next.SlotId);
     }
 
     public async Task<StudentLastPayment?> GetTeacherStudentLastPaymentAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken)
