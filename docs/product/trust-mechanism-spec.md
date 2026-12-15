@@ -143,9 +143,16 @@ there is no act:
 
 | Contribution | Provided by | Nature |
 |---|---|---|
-| Access to physical space | **Host** | place |
-| Knowledge / practice | **Teacher (Practitioner)** | skill |
-| Presence | **Student(s)** | attendance — physical participation in the act |
+| **Умови / Conditions** — access to physical space | **Host** | place |
+| **Знання / Knowledge** — knowledge, practice | **Teacher (Practitioner)** | skill |
+| **Допитливість / Curiosity** — active seeking, not passive interest or mere attendance | **Student(s)** | the student's committed role; recorded by presence, never measured |
+
+Naming and the eligibility rule are those of `trust-mutability-three-contributions.md`
+(TRC-TRUST-3CONTRIB-001, confirmed v3, canonical): trust is mutable only when all three
+natures are present, and the third must come from an independent actor. **Presence is how
+the fact is recorded (the presence-key), not what the student's contribution is** — the
+system records that the role was committed and never judges how curious the student was.
+This table said «Presence / attendance» until the two documents were reconciled.
 
 The physical gathering IS the act. The presence-key does not create proof of a meeting
 that might not happen — it records the fact of a gathering that physically occurs.

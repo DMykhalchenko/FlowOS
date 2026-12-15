@@ -273,37 +273,44 @@ visible on the platform. It is the zero-to-one moment.
 - For a Student: registering and making a first booking attempt (confirmed or waitlisted).
 
 Until Намір is declared, the actor exists in the system but is not discoverable.
-After Намір, the actor is visible in discovery results, ranked at the bottom of
-their category by default.
+After Намір, the actor is visible in discovery results. Where they appear is decided
+by relevance (discipline, place, time, existing relationship), never by Довіра
+(Article II.2, DEC-035, DEC-102).
 
-Намір grants a small initial Довіра delta — enough to appear in results, not enough
-to compete with actors who have earned trust through subsequent acts.
+Намір is the condition of being found, not a Довіра delta: visibility does not depend on
+the balance, and a balance cannot buy a better position.
 
 ---
 
 ## Visibility and Ranking
 
-All actors who have declared Намір are visible in public discovery. There is no
-binary trust gate that hides low-trust actors; instead, Довіра continuously
-influences ranking position.
+All actors who have declared Намір are visible in public discovery. Довіра is **not**
+a ranking input: it is formative (a mirror of constancy) and structural (portable,
+anti-lock-in), never a gating or ranking lever. Making it one would turn it into a
+shopping signal and re-functionalise what Article II.1 refuses to sell
+(Article II.2 as corrected by DEC-102; decided in DEC-035).
 
 ```
-Visibility = f(Намір declared)          — binary: yes/no
-Rank       = f(Довіра balance, recency) — continuous signal
+Visibility = f(Намір declared)                              — binary: yes/no
+Rank       = f(relevance: discipline, place, time, existing relationship)
+             — no Довіра term, no payment term
 ```
 
-Low Довіра → visible but low-ranked.
+Low Довіра → exactly as visible as any other actor with the same relevance.
 No Намір → not visible.
+
+A person sees their own balance and history; no discovery surface shows anyone
+else's (invariant 7, DEC-035).
 
 ---
 
 ## Lifting from Zero
 
 An actor at zero Довіра (after negative acts have consumed all earned trust) is
-not blocked — they remain visible but ranked at the floor. Recovery path:
+not blocked and not hidden: discovery does not read the balance at all. Recovery path:
 
 1. Continue performing positive acts.
-2. Accept tenant-level Порука (see below) as a temporary boost within a studio context.
+2. Accept tenant-level Порука (see below): a studio's co-signed endorsement within its own context.
 3. Platform may offer structured "recovery challenges" (gamification layer) whose
    completion generates positive act events.
 
@@ -318,8 +325,8 @@ There is no administrative reset or shortcut. Recovery is earned.
 > `StudioCollaboration.GrantPoruka()` is live and records the endorsement below. It is
 > co-signed risk (the endorser binds their own standing to the outcome), NOT a transfer of
 > Довіра balance. What remains deferred: the accountability leg is tracked as #4370; the
-> tenant-local visibility boost described below has no discovery/ranking mechanism to attach
-> to yet. See gap-map GAP-4 for scope status.
+> tenant-local display of the endorsement described below has no surface to attach to yet
+> (and, by DEC-035/DEC-102, it never becomes a ranking input). See gap-map GAP-4 for scope status.
 >
 > **UI copy renamed, this mechanism's name did not (#6312, DEC-020 amendment).** «Порука» below
 > is the domain/product name for the mechanism — unchanged. What a user reads in the product
@@ -332,13 +339,14 @@ There is no administrative reset or shortcut. Recovery is earned.
 not the platform level.
 
 - A **studio** can grant a Порука credit to a practitioner it collaborates with.
-  This gives the practitioner a visibility boost within that studio's context and
-  signals to that studio's students that the studio endorses them.
+  This signals to that studio's students that the studio endorses them. It is not a
+  ranking input (DEC-035, DEC-102).
 - A **practitioner** can signal confidence in a studio (e.g., by actively promoting
   it to their student base or by accepting collaboration terms publicly).
 
 Порука is **not** a transfer of platform Довіра. It is a tenant-scoped endorsement
-signal that influences local discovery and ranking within the studio's context only.
+signal that is shown within the studio's context only. It does not change anyone's
+position in discovery.
 
 If a practitioner endorsed by a studio behaves badly, that reflects negatively on
 the studio's own platform Довіра via the act event model (studio endorsement of
