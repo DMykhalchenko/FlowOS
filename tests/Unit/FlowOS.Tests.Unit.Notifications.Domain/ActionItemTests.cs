@@ -107,6 +107,18 @@ public sealed class ActionItemTests
     }
 
     [Fact]
+    public void Create_WithoutAStudio_RejectsAClientRecipient_AndAcceptsAPerson()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => ActionItem.Create(
+            null, RecipientRef.ForClient(Guid.NewGuid()), ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, Subject, Now, Now));
+        Assert.Equal("action_item.studio_less_requires_actor_recipient", ex.Message);
+
+        var item = ActionItem.Create(
+            null, RecipientRef.ForActor(Guid.NewGuid()), ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, Subject, Now, Now);
+        Assert.Null(item.TenantId);
+    }
+
+    [Fact]
     public void ASpaceRef_IsNotAParseableDeliveryRef()
     {
         Assert.False(RecipientRef.TryParse($"space:{Guid.NewGuid()}", out _));
