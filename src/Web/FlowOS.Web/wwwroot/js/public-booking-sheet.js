@@ -162,7 +162,7 @@
 
     function returnFocus() {
         var href = null;
-        try { href = window.sessionStorage.getItem(OPENER_KEY); window.sessionStorage.removeItem(OPENER_KEY); } catch (err) { href = null; }
+        try { href = window.sessionStorage.getItem(OPENER_KEY); window.sessionStorage.removeItem(OPENER_KEY); } catch { href = null; }
         if (!href) return;
         var opener = Array.prototype.find.call(document.querySelectorAll('a[href]'), function (a) { return a.getAttribute('href') === href; });
         if (opener) opener.focus({ preventScroll: true });
@@ -183,7 +183,7 @@
     document.addEventListener('click', function (e) {
         var link = e.target instanceof Element ? e.target.closest('a[href]') : null;
         if (!link || !plainClick(e) || !bookLink(link)) return;
-        try { window.sessionStorage.setItem(OPENER_KEY, link.getAttribute('href')); } catch (err) { /* private mode: no focus return */ }
+        try { window.sessionStorage.setItem(OPENER_KEY, link.getAttribute('href')); } catch { /* private mode: no focus return */ }
     }, true);
 
     document.addEventListener('keydown', function (e) {
