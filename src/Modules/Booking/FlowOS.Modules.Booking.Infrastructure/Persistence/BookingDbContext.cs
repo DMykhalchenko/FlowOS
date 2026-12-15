@@ -86,6 +86,8 @@ public sealed class BookingDbContext : DbContext
             b.Property(x => x.OnlineJoinedAtUtc).HasColumnName("online_joined_at_utc");
             // #11577 layer 3 — the teacher's own «оплачено» on a class with no studio; nullable, no backfill (no existing booking had it).
             b.Property(x => x.PaidOnSiteAtUtc).HasColumnName("paid_on_site_at_utc");
+            // #8370 — the person chose to settle at the studio; false for every existing row.
+            b.Property(x => x.PayAtStudioChosen).HasColumnName("pay_at_studio_chosen").HasDefaultValue(false);
             b.Property(x => x.Attribution)
              .HasColumnName("attribution")
              .HasColumnType("jsonb")

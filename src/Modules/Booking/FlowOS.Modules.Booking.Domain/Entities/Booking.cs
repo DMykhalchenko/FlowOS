@@ -84,6 +84,10 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // payment: nothing is charged, refunded or settled by it. Null: not marked; no backfill — no existing booking had the mark.
     public DateTimeOffset? PaidOnSiteAtUtc { get; private set; }
 
+    // #8370 — the person took the seat and chose to settle at the studio instead of paying online: a fact about the choice, not about the money, so the owner's roster can say «на місці» beside «не оплачено».
+    // False for every row that predates the column and for a seat paid online or drawn from a membership.
+    public bool PayAtStudioChosen { get; private set; }
+
     // #7328 — how the booking came to exist; SelfService (0) for every row that predates the column.
     public BookingSource Source { get; private set; }
 
@@ -1261,6 +1265,13 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     {
         EnsureCanCarryPaidOnSiteMark();
         PaidOnSiteAtUtc ??= nowUtc;
+    }
+
+    // Only a held seat carries the choice; a requested or cancelled one holds nothing to settle, so the call leaves it alone. Idempotent.
+    public void ChoosePayAtStudio()
+    {
+        if (Status == BookingStatus.Confirmed)
+            PayAtStudioChosen = true;
     }
 
     // The teacher took the mark back (a mistaken tap): the same booking, the same guards.

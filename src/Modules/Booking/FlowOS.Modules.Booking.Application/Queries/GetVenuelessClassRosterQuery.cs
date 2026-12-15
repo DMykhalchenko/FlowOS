@@ -15,7 +15,7 @@ public sealed record GetVenuelessClassRosterQuery(SlotId SlotId, TenantId? Place
 
 /// <param name="ParticipantActorId">The person who booked: the platform actor, the only key a no-studio booking has.</param>
 // PaidOnSiteAtUtc (#11577, D52-X43a): when the teacher marked the seat «оплачено» on the spot; null — not marked.
-public sealed record VenuelessRosterEntryDto(BookingId BookingId, Guid ParticipantActorId, string Status, DateTimeOffset RequestedAtUtc, DateTimeOffset? PaidOnSiteAtUtc = null);
+public sealed record VenuelessRosterEntryDto(BookingId BookingId, Guid ParticipantActorId, string Status, DateTimeOffset RequestedAtUtc, DateTimeOffset? PaidOnSiteAtUtc = null, bool PayAtStudioChosen = false);
 
 public sealed class GetVenuelessClassRosterHandler
 {
@@ -32,6 +32,6 @@ public sealed class GetVenuelessClassRosterHandler
             .Where(b => b.TenantIdOrNull == query.Place && b.SubjectKind == BookingSubjectKind.PlatformActor && b.Status != BookingStatus.Cancelled)
             .OrderBy(b => b.RequestedAtUtc)
             .ThenBy(b => b.Id.Value)
-            .Select(b => new VenuelessRosterEntryDto(b.Id, b.SubjectId, b.Status.ToString(), b.RequestedAtUtc, b.PaidOnSiteAtUtc))];
+            .Select(b => new VenuelessRosterEntryDto(b.Id, b.SubjectId, b.Status.ToString(), b.RequestedAtUtc, b.PaidOnSiteAtUtc, b.PayAtStudioChosen))];
     }
 }

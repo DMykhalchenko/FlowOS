@@ -868,7 +868,7 @@ public sealed class EventDetailClient : IEventDetailClient
             // Booking ≠ payment: the booking is created regardless of pay-timing (presence = the act).
             // #5569 — still true, and not what that bug was: the booking's creation ignores the timing,
             // but what happens AFTER it no longer does. The answer is read below, once the seat is held.
-            await sp.GetRequiredService<CreateBookingHandler>().HandleAsync(
+            var created = await sp.GetRequiredService<CreateBookingHandler>().HandleAsync(
                 // #3006 — actor-to-actor. InstructorActorId is null for an unassigned or unlinked
                 // instructor (DEC-032), and null is nobody, so it refuses no one.
                 new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(slotId), detail.Capacity, TenantSuspended: false,
@@ -947,7 +947,7 @@ public sealed class EventDetailClient : IEventDetailClient
             // holds the seat exactly the same way (book-then-pay), and that gap is #2951 / #5566 — this
             // change must not quietly grow a second answer to it on one door only.
             var owesNothing = membershipId is not null || (trial.TrialApplies && !trial.IsDiscounted);
-            return await OutcomeAfterBookingAsync(sp, detail, tenantId, slotId, timing, owesNothing, cancellationToken).ConfigureAwait(false);
+            return await OutcomeAfterBookingAsync(sp, detail, tenantId, slotId, new BookingId(created.Id), timing, owesNothing, cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException)
         {
@@ -991,7 +991,7 @@ public sealed class EventDetailClient : IEventDetailClient
         await DrainOutboxNowAsync(sp, slotId, cancellationToken).ConfigureAwait(false);
         // #11744 — «зараз» is owed its checkout here too. No studio membership and no trial on this route, so the class's price is what is owed —
         // unless the student booked on the teacher's own abonement (#12666), which owes nothing.
-        return await OutcomeAfterBookingAsync(sp, detail, tenantId, slotId, timing, owesNothing: booking.TeacherMembershipId is not null, cancellationToken).ConfigureAwait(false);
+        return await OutcomeAfterBookingAsync(sp, detail, tenantId, slotId, new BookingId(booking.Id), timing, owesNothing: booking.TeacherMembershipId is not null, cancellationToken).ConfigureAwait(false);
     }
 
     // The one decision of both booking routes. It runs AFTER the booking has committed, so it is wrapped for the same
@@ -1004,7 +1004,7 @@ public sealed class EventDetailClient : IEventDetailClient
     // Degrading to `Booked` loses the checkout, which the «Оплатити» dock key still offers; the
     // alternative loses the truth about the booking, which nothing on the page can recover.
     private static async Task<RegisterOutcome> OutcomeAfterBookingAsync(
-        IServiceProvider sp, EventDetailDto detail, TenantId tenantId, Guid slotId, BookingPayTiming timing, bool owesNothing, CancellationToken cancellationToken)
+        IServiceProvider sp, EventDetailDto detail, TenantId tenantId, Guid slotId, BookingId bookingId, BookingPayTiming timing, bool owesNothing, CancellationToken cancellationToken)
     {
         try
         {
@@ -1014,6 +1014,11 @@ public sealed class EventDetailClient : IEventDetailClient
 
             var paymentDue = payFlow == BookingPayFlow.OnlineRequired
                 || (payFlow == BookingPayFlow.Choice && timing == BookingPayTiming.PayNow);
+
+            // #8370 — a seat that owes money and is not sent to a checkout is settled at the studio: the owner's roster says «на місці» beside «не оплачено».
+            if (!paymentDue && !owesNothing)
+                await sp.GetRequiredService<ChooseBookingPayAtStudioHandler>()
+                    .HandleAsync(new ChooseBookingPayAtStudioCommand(bookingId, new SlotId(slotId)), cancellationToken).ConfigureAwait(false);
 
             return paymentDue ? RegisterOutcome.BookedPaymentDue : RegisterOutcome.Booked;
         }

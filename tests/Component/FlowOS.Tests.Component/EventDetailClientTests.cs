@@ -91,6 +91,22 @@ public sealed class EventDetailClientTests
         Assert.Empty(notifications.Added);
     }
 
+    // #8370 — a seat the student chose to settle later (here a studio with no online provider, so the studio is the only place) carries the choice, for the owner's roster to say «на місці».
+    [Fact]
+    public async Task RegisterAsync_ASeatSettledAtTheStudio_CarriesThePayAtStudioChoice()
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var bookings = new FakeBookingRepository();
+
+        var client = BuildClient(slots, new FakeClientRepository(), bookings, new FakeNotificationRepository());
+
+        await client.RegisterAsync(slotId.Value, new PlatformActorId(Guid.NewGuid()), BookingPayTiming.PayAfter, CancellationToken.None);
+
+        Assert.True(Assert.Single(bookings.Added).PayAtStudioChosen);
+    }
+
     // #7377 / DEC-233 — the student's choice on a hybrid class reaches the booking; with none, the hall.
     [Theory]
     [InlineData(AttendanceMode.Online, AttendanceMode.Online)]
@@ -1603,6 +1619,8 @@ public sealed class EventDetailClientTests
         services.AddScoped<ResolveOrCreateLinkedClientHandler>(_ => new ResolveOrCreateLinkedClientHandler(clients));
         services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup>(_ => new FixedLinkedClientCommandLookup());
         services.AddScoped<CreateBookingHandler>(_ => new CreateBookingHandler(bookings));
+        services.AddSingleton(typeof(Microsoft.Extensions.Logging.ILogger<>), typeof(Microsoft.Extensions.Logging.Abstractions.NullLogger<>));
+        services.AddScoped<ChooseBookingPayAtStudioHandler>(_ => new ChooseBookingPayAtStudioHandler(bookings));
         services.AddScoped<JoinWaitlistHandler>(_ => new JoinWaitlistHandler(new ThrowingWaitlistRepository(), bookings));
         services.AddScoped<IClientRepository>(_ => clients);
         services.AddScoped<CancelBookingHandler>(_ => new CancelBookingHandler(bookings));
@@ -1928,7 +1946,7 @@ public sealed class EventDetailClientTests
     private sealed class FakeBookingRepository : IBookingRepository
     {
         public Task<IReadOnlyList<Booking>> GetBySlotIdsAsync(IReadOnlyCollection<BookingSlotId> slotIds, CancellationToken ct)
-            => Task.FromResult<IReadOnlyList<Booking>>([]);
+            => Task.FromResult<IReadOnlyList<Booking>>([.. Added.Where(b => slotIds.Contains(b.SlotId))]);
 
         public List<Booking> Added { get; } = [];
         public int ConfirmedCountForSlot { get; set; }
