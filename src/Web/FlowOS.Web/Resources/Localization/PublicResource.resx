@@ -6144,6 +6144,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventFollower.Full" xml:space="preserve">
     <value>No places left</value>
   </data>
+  <data name="EventFollower.OrMembership" xml:space="preserve">
+    <value>or with the space membership</value>
+  </data>
   <data name="EventFollower.Price" xml:space="preserve">
     <value>Price</value>
   </data>
