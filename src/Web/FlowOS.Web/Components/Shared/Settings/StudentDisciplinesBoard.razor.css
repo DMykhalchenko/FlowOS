@@ -1,0 +1,98 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Дисципліни» of a student (D52-X102, boards MyDisciplines, DeskMyDisciplines): the list of directions; its panel is the shared FlowSheet. */
+
+.sdb-hint { margin: 6px 0 12px; font-size: 14px; line-height: 1.4; color: var(--sumi-3); }
+
+.sdb-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--sumi) 6%, transparent);
+    color: var(--sumi-2);
+}
+
+.sdb-search-input {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 1 1 0;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    color: var(--sumi);
+}
+
+.sdb-search-input:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.sdb-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 18px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line-1);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.sdb-muted { margin: 12px 0; font-size: 14px; color: var(--sumi-3); }
+
+.sdb-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+.sdb-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 14px 0 12px;
+    border: 1px solid var(--line-1);
+    border-radius: 22px;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.sdb-chip:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.sdb-chip--on {
+    background: var(--take-lo);
+    border-color: color-mix(in srgb, var(--take) 60%, transparent);
+    color: var(--take-ink);
+    font-weight: 700;
+}
+
+.sdb-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+.sdb-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 64px;
+    padding: 8px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-1);
+    background: transparent;
+    font: inherit;
+    text-align: start;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.sdb-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.sdb-row--on { background: color-mix(in srgb, var(--sumi) 5%, transparent); }
+.sdb-row-body { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; }
+.sdb-row-name { font-size: 16px; }
+.sdb-row-line { font-size: 13px; color: var(--sumi-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sdb-row-count { font-size: 13px; font-weight: 700; color: var(--take-ink); }
+.sdb-row-chevron { display: inline-flex; color: var(--sumi-3); }
+
+.sdb-sheet-kicker { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-3); }
+.sdb-sheet-title { margin: 6px 0 0; font-family: var(--display); font-weight: 600; font-size: 24px; line-height: 1.1; color: var(--sumi); }
+.sdb-sheet-sub { margin: 6px 0 4px; font-size: 14px; color: var(--sumi-3); }

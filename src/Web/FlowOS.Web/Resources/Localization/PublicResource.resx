@@ -2784,7 +2784,31 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Choose Your Disciplines — FlowOS</value>
   </data>
   <data name="Disciplines.PageHint" xml:space="preserve">
-    <value>Choose the areas that interest you.</value>
+    <value>Choose up to {0} areas that interest you. Chosen: {1}.</value>
+  </data>
+  <data name="Disciplines.Find" xml:space="preserve">
+    <value>Find a discipline</value>
+  </data>
+  <data name="Disciplines.NothingFound" xml:space="preserve">
+    <value>Nothing found</value>
+  </data>
+  <data name="Disciplines.Chosen" xml:space="preserve">
+    <value>Your choices</value>
+  </data>
+  <data name="Disciplines.Directions" xml:space="preserve">
+    <value>Areas</value>
+  </data>
+  <data name="Disciplines.ChosenCount" xml:space="preserve">
+    <value>{0} chosen</value>
+  </data>
+  <data name="Disciplines.Direction" xml:space="preserve">
+    <value>Area</value>
+  </data>
+  <data name="Disciplines.DirectionCount" xml:space="preserve">
+    <value>Chosen {0} of {1}. In total {2} of {3}.</value>
+  </data>
+  <data name="Disciplines.AtLeastOne" xml:space="preserve">
+    <value>Keep at least one discipline.</value>
   </data>
   <data name="Disciplines.Title" xml:space="preserve">
     <value>Your learning focus</value>

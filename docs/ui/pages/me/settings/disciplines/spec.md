@@ -11,7 +11,7 @@
 | **Эталон** | TRC-ONBOARDING-GATE-001 |
 | **Status** | scaffolded — spec pending |
 
-> **D52-X102 (#12978):** the route is a page of the menu «Навчання», no longer a redirect: kicker «Моє», title «Дисципліни», a hint, then the body of the settings category (`StudentDisciplinesSettingsBody`). Boards MyDisciplines / DeskMyDisciplines also draw a list of directions with a panel at 1440; the page still shows the chip cloud of the settings body (see the PR of layer 2).
+> **D52-X102 (#12978):** the route is a page of the menu «Навчання», no longer a redirect: kicker «Моє», title «Дисципліни», a hint, a search, the chosen ones as chips («Обрані вами»), the directions as rows with «N обрано ›». A direction opens its chips — the panel on the right from 1024 px, a sheet below; it is a URL place `?direction=<key>`. Every tap saves at once; the last chosen discipline cannot be taken off (`student.at_least_one_discipline_required`). Component `StudentDisciplinesBoard`; boards MyDisciplines, DeskMyDisciplines.
 
 ## Component inventory
 - Header · Settings (tab) · `DisciplineGate` (category-drum + `DisciplineMultiSelect` in Inline mode, FlowOS#4104 — see [`../../../../components/DisciplineGate/spec.md`](../../../../components/DisciplineGate/spec.md)) · Plate (Nav-dock)
