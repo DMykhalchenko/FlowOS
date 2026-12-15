@@ -96,6 +96,10 @@ card, this card and `EventDetail`. What differs from the studio card, and nothin
   `try`/`catch` discipline `EventDetail.razor`'s own pay-step refusal law states: *the outcome is
   surfaced, never silently, and never left to propagate*).
 
+## The sheet for a keyboard and a screen reader (D52-S3, #8968)
+
+Nothing stands under this sheet, so its title stays `<h1>`. **Esc** closes it to where the scrim leads, and **Tab** stays inside the sheet (`wwwroot/js/public-booking-sheet.js`, shared with the `/s` and `/p` sheets). The page beneath is not `inert` here: there is none in the document. Closing is a navigation to another page, so the focus is not returned to the key that opened the sheet.
+
 ## Deliberately not decided: money
 
 `BookingPaymentFlow.cs`'s own comment already states this door is outside the five-door

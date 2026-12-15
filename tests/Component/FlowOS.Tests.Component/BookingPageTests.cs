@@ -350,6 +350,17 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.DoesNotContain("/account/sign-in", nav.Uri);
     }
 
+    // #8968 (D52-S3) — the sheet stands over a page that has its own h1 (the space's, or the practitioner's): the sheet's title is the heading one level below it,
+    // so the page never carries two h1 from 48rem.
+    [Fact]
+    public void TheSheetTitle_IsAnH2_NotASecondH1()
+    {
+        var (cut, _) = RenderGuestForm();
+
+        Assert.Equal("H2", cut.Find(".bk-sheet-title").TagName);
+        Assert.Empty(cut.FindAll("h1.bk-sheet-title"));
+    }
+
     // #6215 — a genuinely bookable slot no longer requires sign-in at all: #3794's account requirement is
     // gone, replaced by the guest form. #8391 — drawn as the board's one sheet (D19-R2): name and phone together,
     // the account switch ON by default, and no email field (the board has none). Before it (#6230) the form

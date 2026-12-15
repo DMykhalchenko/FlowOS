@@ -320,6 +320,10 @@ Single primary action button (`bk-confirm-btn`, plain — not yet the canon lit-
    - **An unpaid seat on a class that CAN be paid online links to the class page (#6354).** `Failed`, `Expired` and a missing record read `Booking.Pay.FailedRetry` / `Booking.Pay.NotPaidRetry` («…Місце залишається за вами.») followed by a `Booking.Pay.RetryLink` link to `/me/event/{SlotId}` — the student signs in if needed and is shown whichever ways to pay are actually open there (#3402). «Оплатіть у студії» (`Booking.Pay.Failed` / `Booking.Pay.NotPaid`) remains where no online rail can take the money (`PayFlow == StudioOnly`) and where opening the checkout was just refused — the class page asks the same `InitiateBookingPaymentAsync` and would refuse again, so a link there would lead to a dead end.
    - **The receipt line reports the amount CHARGED**, read off the payment record — never the slot's current price. The two can drift apart, and only one of them is a fact.
 
+## The sheet for a keyboard and a screen reader (D52-S3, D52-L2, #8968)
+
+The sheet title is `<h2>`: the page beneath it has its own `<h1>` (the space's here, the practitioner's on `/p/{slug}?book=`), so the sheet is the heading one level below it and the page never carries two `<h1>` from 48 rem. Below 64 rem the page beneath is `inert` — the sheet covers it, so it leaves the tab order and the reading order; from 64 rem it stays beside the sheet and live. **Esc** closes the sheet to where the scrim leads (the scrim's own click, so the browser history behaves as for a tap on it), **Tab** stays inside the sheet, and **closing returns the focus to the key that opened it**. All of it is `wwwroot/js/public-booking-sheet.js` (a plain script: the page is static SSR and may never get a circuit); the width rule is `beneathIsInert`, run as the shipped file by `PublicBookingSheetKeyboardTests`.
+
 ## Required states (page-canon §8)
 
 | State | Handling |
