@@ -254,6 +254,10 @@ Boards: `BuyPlanGift`, `BuyPlanGiftErrors`, `BuyPlanGiftResume`, `BuyPlanGiftUnl
 - **The notice «Оплата обробляється» promises** (D52-X39g): when the gift is issued — any payment confirmation — the buyer reads «Подарунок готовий · Кому: {name on the gift} · {plan} · {space}» in «Події» («Інфо», in the app only; `MembershipGiftIssuedNotificationHandler`). It carries no code; its tap opens «Мої оплати», where the link is.
 - **The receipt text** sent to the provider: «Передплата за послуги: абонемент <план> (подарунок)» (D52-X39d).
 
+## «Від простору» — the plan's own terms (board `BuyPlanTerms`, #10850, owner 2026-11-18: the text is PER PLAN; behind `Release.Memberships.PlanTerms`)
+
+Between the payer row and «Як оплатити» (so before the consent line), in the plan flow and in the gift flow: the section label «Від простору» and one bullet per line of `MembershipPlanDto.TermsText` (blank lines dropped, each line trimmed), written as text, never as markup. Nothing is drawn for a plan with no text or while the flag is off. The text shown is the plan's live text; the purchase copies it at request time (`MembershipPurchase.TermsText`), so a later edit never changes what a buyer agreed to. Not built here: the rows of the section «Умови користування» the board draws above it (Діє на, Занять, Строк, Пауза, Пізнє скасування) — they are a separate piece of work and the board's 19.11 edit.
+
 ## Required states (page-canon §8)
 
 | State | Handling |
