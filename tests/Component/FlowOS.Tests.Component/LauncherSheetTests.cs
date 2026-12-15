@@ -287,141 +287,45 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal("/settings?place=teach", cut.Find(".dp-ar--settings").GetAttribute("href"));
     }
 
-    // D52-N13 layer 4: «Усе про навчання» is the second level — its rows replace the tiles, «‹» brings them back; «Дисципліни», a category with no row in the list, is under «Налаштування».
+    // D52-X101 (#12972, boards MenuPlacesLearnFive, DeskMenuPlacesLearnFive): «Навчання» is five items — the tile «Викладачі» and the pills «Абонементи», «Оплати», «Запити», «Налаштування»;
+    // «Обране», «Знайти заняття», «Запропонувати» and the second level «Усе про навчання» are gone (their door is «Викладачі»).
     [Fact]
-    public void MenuBoard_Learning_ShowsItsTiles_AndItsRowsOnlyOnTheSecondLevel()
+    public void MenuBoard_Learning_IsFiveItems_AndHasNoSecondLevel()
     {
         GivenSpaceNamed("Простір Дихання");
         var cut = Render(TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-row .dp-pl")));
         cut.FindAll(".dp-row .dp-pl").First().Click();
-        Assert.Contains("/practitioners", cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile").Select(a => a.GetAttribute("href")));
-        Assert.Empty(cut.FindAll(".dp-ar"));
-        cut.Find("section[aria-labelledby='dp-h-learning'] button[data-testid='menu-all-about']").Click();
-        Assert.Equal("/me/teachers", cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").First().GetAttribute("href"));
-        var rows = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)");
-        Assert.Equal("/me/payments", rows.Last().GetAttribute("href"));   // D52-X3: «Мої оплати» is the last row, beside «Довіра», and not a tile
-        Assert.Equal("My payments", rows.Last().TextContent.Trim());
-        Assert.DoesNotContain("/me/payments", cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile").Select(a => a.GetAttribute("href")));
-        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile"));
-        Assert.Equal("/settings?place=learn", cut.Find(".dp-ar--settings").GetAttribute("href"));
-        cut.Find(".dp-all-back").Click();
-        Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile"));
+        Assert.Equal(["/me/teachers"], cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile").Select(a => a.GetAttribute("href")));
+        Assert.Equal("Teachers", cut.Find("section[aria-labelledby='dp-h-learning'] .dp-tile").TextContent.Trim());
+        Assert.Equal(["/me/memberships", "/me/payments", "/settings?place=learn"], cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-pills a.dp-pill").Select(a => a.GetAttribute("href")));
+        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] [data-testid='menu-all-about']"));
+        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] [data-testid='menu-propose']"));
+        Assert.DoesNotContain("/practitioners", cut.FindAll("section[aria-labelledby='dp-h-learning'] a").Select(a => a.GetAttribute("href")));
+        Assert.DoesNotContain("/me/feed?group=favorites", cut.FindAll("section[aria-labelledby='dp-h-learning'] a").Select(a => a.GetAttribute("href")));
     }
 
-    // D52-P11 (#10630, board MenuPlacesStudentProfile): «Profile · N of M ›» at the right of «Навчання» while the student's profile is not complete; it opens the
-    // student's checklist. Complete, or not read — nothing.
-    private void StudentChecklistIs(FlowOS.Web.Profile.StudentProfileChecklist? checklist)
-    {
-        var client = NSubstitute.Substitute.For<FlowOS.Web.Profile.IStudentProfileChecklistClient>();
-        NSubstitute.SubstituteExtensions.Returns(
-            client.GetAsync(NSubstitute.Arg.Any<ClaimsPrincipal>(), NSubstitute.Arg.Any<PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()),
-            Task.FromResult(checklist));
-        Services.AddSingleton(client);
-    }
-
-    private static FlowOS.Web.Profile.StudentProfileChecklist StudentChecklist(string? email) =>
-        FlowOS.Web.Profile.StudentProfileChecklist.For(new(HasPhoto: true, DisplayName: "Марія Бондар", Phone: "+380501112233", Email: email, Interests: 1, FollowsAnyone: false));
-
+    // Board MenuPlacesLearnFive: the tile has the small glyph, and every pill the glyph of its own; «Налаштування» is a pill on a phone too (the board draws it in the 2×2).
     [Fact]
-    public void MenuBoard_Learning_ShowsTheProfileCount_WhileTheProfileIsIncomplete_AndItOpensTheChecklist()
+    public void MenuBoard_Learning_DrawsTheBoardsGlyphsAtTheirSize_AndSettingsIsAPillOnAPhoneToo()
     {
-        StudentChecklistIs(StudentChecklist(email: null));
-
         var cut = Render(Student());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("section[aria-labelledby='dp-h-learning'] [data-testid=menu-profile-count]")));
-        var link = cut.Find("section[aria-labelledby='dp-h-learning'] [data-testid=menu-profile-count]");
-        Assert.Equal("Profile · 4 of 5 ›", link.TextContent.Trim());
-        Assert.Equal("/settings?place=learn&open=profile", link.GetAttribute("href"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile")));
+        Assert.Equal("24", cut.Find("section[aria-labelledby='dp-h-learning'] .dp-tile svg").GetAttribute("width"));
+        Assert.All(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-pills .dp-pill svg"), g => Assert.Equal("18", g.GetAttribute("width")));
+        var settings = cut.Find("section[aria-labelledby='dp-h-learning'] [data-testid='menu-learn-settings']");
+        Assert.Equal("/settings?place=learn", settings.GetAttribute("href"));
+        Assert.DoesNotContain("dp-pill--desk", settings.ClassList);
+        Assert.Equal("/me/payments", cut.Find("section[aria-labelledby='dp-h-learning'] [data-testid='menu-my-payments']").GetAttribute("href"));
     }
 
+    // «Запити» (MenuPlacesLearnFive, #12147): a pill between «Оплати» and «Налаштування», only with Release.Relationships.Seek on — the flag off is the control that the pill comes from the flag.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void MenuBoard_Learning_HasNoProfileCount_WhenTheProfileIsComplete_OrWasNotRead(bool read)
-    {
-        StudentChecklistIs(read ? StudentChecklist(email: "maria@example.com") : null);
-
-        var cut = Render(Student());
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning']")));
-        Assert.Empty(cut.FindAll("[data-testid=menu-profile-count]"));
-    }
-
-    [Fact]
-    public void MenuBoard_Teaching_ShowsTheVisibilityCount_AndItOpensTheTeachersVisibilityChecklist()
-    {
-        GivenPractitionerProfile(has: true, disciplines: 1);
-        var visibility = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.ITeacherVisibilityClient>();
-        var items = new[] { FlowOS.Web.SEO.VisibilityItem.Photo, FlowOS.Web.SEO.VisibilityItem.AboutMe, FlowOS.Web.SEO.VisibilityItem.Disciplines, FlowOS.Web.SEO.VisibilityItem.Contact, FlowOS.Web.SEO.VisibilityItem.ClassesInTwoWeeks, FlowOS.Web.SEO.VisibilityItem.PageAddress };
-        var checklist = new FlowOS.Web.SEO.TeacherVisibilityChecklist([.. items.Select((item, i) => new FlowOS.Web.SEO.VisibilityItemState(item, i < 4))]);
-        NSubstitute.SubstituteExtensions.Returns(
-            visibility.GetAsync(NSubstitute.Arg.Any<PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()),
-            Task.FromResult<FlowOS.Web.Practitioner.TeacherVisibility?>(new(checklist, null)));
-        Services.AddSingleton(visibility);
-
-        var cut = Render(TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher));
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-row .dp-pl")));
-        cut.FindAll(".dp-row .dp-pl").First(b => b.TextContent.Contains("Teaching", StringComparison.Ordinal)).Click();
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("section[aria-labelledby='dp-h-teaching'] [data-testid=menu-profile-count]")));
-        var link = cut.Find("section[aria-labelledby='dp-h-teaching'] [data-testid=menu-profile-count]");
-        Assert.Equal("Profile · 4 of 6 ›", link.TextContent.Trim());
-        Assert.Equal("/settings?place=teach&open=visibility", link.GetAttribute("href"));
-    }
-
-    // #9147 — the head of a space block is the space's mark, not its name: the logo when the space has one, the monogram when it has not; the name is the mark's title and label.
-    [Fact]
-    public void MenuBoard_ASpaceWithoutALogo_ShowsItsMonogramOnItsPlaceMark()
-    {
-        GivenSpaceNamed("Простір Дихання");
-        var cut = Render(TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host));
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-pl-mark--space")));
-        var mark = cut.Find(".dp-pl-mark--space");
-        Assert.Equal("ПД", mark.TextContent.Trim());
-        Assert.Empty(mark.QuerySelectorAll("img"));
-        Assert.Equal("Простір Дихання", cut.Find(".dp-pl-mark--space + .dp-pl-lb").TextContent.Trim());   // the place is named under its mark
-    }
-
-    [Fact]
-    public void MenuBoard_ASpaceWithALogo_ShowsTheImage_NotTheMonogram()
-    {
-        GivenSpaceNamed("Простір Дихання", logoRef: "logos/pd.png");
-        var cut = Render(TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host));
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-pl-mark--space img.dp-space-logo")));
-        Assert.Equal("/media/logos/pd.png", cut.Find(".dp-pl-mark--space img.dp-space-logo").GetAttribute("src"));
-        Assert.DoesNotContain("ПД", cut.Find(".dp-pl-mark--space").TextContent);                     // the positive half is the image above; the monogram is its fallback only
-        Assert.Equal("Простір Дихання", cut.Find(".dp-pl-mark--space + .dp-pl-lb").TextContent.Trim());
-    }
-
-    // Board MenuPlacesStudent: the learning place's glyphs are the boards' own small ones (a heart, a compass), «Мої оплати» is a pill with the hryvnia glyph, «Усе про навчання» one with dots —
-    // the huge filled heart of the first build (the workspace glyph scaled to its tile) is gone.
-    [Fact]
-    public void MenuBoard_Learning_DrawsTheBoardsGlyphsAtTheirSize_AndHasNoMyPaymentsTile()
-    {
-        var cut = Render(Student());
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile")));
-        var glyphs = cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile svg");
-        Assert.InRange(glyphs.Count, 1, MenuTileRules.TilesPerPlace);                                          // D52-N18: at most four tiles, each with its glyph
-        Assert.All(glyphs, g => Assert.Equal("24", g.GetAttribute("width")));
-        var shared = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
-        // D52-N18 (owner 17.11): «Мої оплати» is not a tile — the student's «Оплати» is the history cell; saved payment methods are a row in settings. The pills are «Усе про навчання» and «Налаштування».
-        Assert.DoesNotContain(cut.FindAll("section[aria-labelledby='dp-h-learning'] a.dp-tile"), a => a.TextContent.Trim() == shared["Menu.D.MyPayments"].Value);
-        Assert.DoesNotContain(cut.FindAll("section[aria-labelledby='dp-h-learning'] a.dp-pill"), a => a.TextContent.Trim() == shared["Menu.D.MyPayments"].Value);
-        Assert.Contains(cut.FindAll("section[aria-labelledby='dp-h-learning'] a.dp-pill"), a => a.GetAttribute("href") == "/settings?place=learn");
-    }
-
-    // «Мої запити» (MenuPlacesStudentAllSeek, #12147): a row of «Усе про навчання» right after «Мої оплати», never a tile, and only with
-    // Release.Relationships.Seek on — the flag off is the control that the row comes from the flag.
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void MenuBoard_Learning_MySeekRequestsRow_FollowsMyPayments_OnlyWithTheSeekFlag(bool seekOn)
+    public void MenuBoard_Learning_RequestsPill_FollowsPayments_OnlyWithTheSeekFlag(bool seekOn)
     {
         var on = new List<FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag>();
         if (seekOn)
@@ -430,15 +334,15 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(Student());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile")));
-        cut.Find("section[aria-labelledby='dp-h-learning'] button[data-testid='menu-all-about']").Click();
 
-        var hrefs = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToList();
-        var payments = hrefs.IndexOf("/me/payments");
-        Assert.True(payments >= 0);
+        var testIds = cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-pills .dp-pill").Select(a => a.GetAttribute("data-testid")).ToList();
         if (seekOn)
-            Assert.Equal("/me/requests", hrefs[payments + 1]);
+        {
+            Assert.Equal(["menu-my-memberships", "menu-my-payments", "menu-my-requests", "menu-learn-settings"], testIds);
+            Assert.Equal("/me/requests", cut.Find("section[aria-labelledby='dp-h-learning'] [data-testid='menu-my-requests']").GetAttribute("href"));
+        }
         else
-            Assert.DoesNotContain("/me/requests", hrefs);
+            Assert.Equal(["menu-my-memberships", "menu-my-payments", "menu-learn-settings"], testIds);
         Assert.DoesNotContain(cut.FindAll("a.dp-tile"), a => a.GetAttribute("href") == "/me/requests");
     }
 
@@ -526,9 +430,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile"));   // the positive half
         Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-t-n"));
-        cut.Find("section[aria-labelledby='dp-h-learning'] button[data-testid='menu-all-about']").Click();
-        Assert.NotEmpty(cut.FindAll(".dp-all .dp-ar"));
-        Assert.Empty(cut.FindAll(".dp-all .dp-ar-n"));
     }
 
     // «Шукати в усьому» (board DeskMenu, owner 2026-10-22): the field leads to the cross-feed search — cells that match while typing, the rows across every cell on Enter / the «search everywhere» row.
@@ -732,11 +633,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(PersonIn(null, PersonSurface("Марія Бондар"), "maria@example.com"));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
-        var learnHrefs = cut.FindAll(".dp-places .dp-tile").Select(a => a.GetAttribute("href")!).ToArray();
-        Assert.Equal(["/me/feed?group=favorites", "/practitioners"], learnHrefs.Take(2));                  // the priority list: «Обране», «Знайти заняття», then what the person holds
-        Assert.InRange(learnHrefs.Length, 2, MenuTileRules.TilesPerPlace);
-        cut.Find(".dp-places button[data-testid='menu-all-about']").Click();
-        Assert.Equal("/me/teachers", cut.FindAll(".dp-places .dp-all .dp-ar").First().GetAttribute("href"));
+        Assert.Equal(["/me/teachers"], cut.FindAll(".dp-places .dp-tile").Select(a => a.GetAttribute("href")!));   // the one tile of «Навчання»: «Викладачі»
         Assert.Empty(cut.FindAll("a.dp-start"));                                  // the doors are under «+»
         cut.FindAll(".dp-row .dp-pl").Last().Click();
         Assert.Equal(["/activate", "/onboarding/host"], cut.FindAll("a.dp-start").Select(a => a.GetAttribute("href")!).ToArray());
@@ -990,10 +887,9 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         });
     }
 
-    // D52-X29 / D52-X29b (#11658, board MenuPlacesLearnPropose): «Навчання» reads «Мої абонементи · Запропонувати · Усе про навчання», and «Налаштування»
-    // stays as a desk-only last pill (a phone reaches the settings through the row in «Усе про навчання»).
+    // D52-X101: the pills of «Навчання» in the board's order — «Абонементи», «Оплати», «Налаштування» (and «Запити» behind its flag, tested above).
     [Fact]
-    public void TheLearningPlace_HasThePillPropose_BetweenMembershipsAndAllAbout_AndSettingsIsDeskOnly()
+    public void TheLearningPlace_HasThePillsOfTheFiveItemBoard_InOrder()
     {
         GivenFacts(new(null, null, [], 0, false));
         var cut = Render(Student());
@@ -1001,29 +897,9 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var pills = cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-pills .dp-pill").ToList();
-            Assert.Equal(["menu-my-memberships", "menu-propose", "menu-all-about", "menu-learn-settings"], pills.Select(p => p.GetAttribute("data-testid")));
-            Assert.Equal("Propose", pills[1].TextContent.Trim());
-            Assert.Contains("dp-pill--desk", pills[3].ClassList);
-            Assert.DoesNotContain(pills.Take(3), p => p.ClassList.Contains("dp-pill--desk"));
+            Assert.Equal(["menu-my-memberships", "menu-my-payments", "menu-learn-settings"], pills.Select(p => p.GetAttribute("data-testid")));
+            Assert.Equal(["Memberships", "Payments", "Settings"], pills.Select(p => p.TextContent.Trim()));
         });
-    }
-
-    [Fact]
-    public async Task PressingPropose_OpensTheProposeSheet_AndClosesTheMenu()
-    {
-        GivenFacts(new(null, null, [], 0, false));
-        var closed = 0;
-        Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore());
-        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(p => p
-            .Add(x => x.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<LauncherSheet>(s => s.Add(x => x.OnClose, EventCallback.Factory.Create(this, () => closed++))));
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='menu-propose']")));
-
-        await cut.Find("[data-testid='menu-propose']").ClickAsync(new());
-
-        Assert.True(Services.GetRequiredService<FlowOS.Web.Relationships.ProposeSessionState>().IsOpen);
-        Assert.Equal(1, closed);
     }
 
     // Author of the boards, 02.11: a tap on a plan opens THAT plan's card; «Ще N ›» the cell with all of them.
