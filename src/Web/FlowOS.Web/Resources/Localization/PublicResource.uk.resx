@@ -11179,4 +11179,22 @@
   <data name="TeacherGiftReturn.Done" xml:space="preserve">
     <value>Повернуто</value>
   </data>
+  <data name="Membership.Usage.Planned" xml:space="preserve">
+    <value>Заплановано · {0}</value>
+  </data>
+  <data name="Membership.Usage.UsedOf" xml:space="preserve">
+    <value>Використано · {0} з {1}</value>
+  </data>
+  <data name="Membership.Usage.UsedFew" xml:space="preserve">
+    <value>Використано · {0} заняття</value>
+  </data>
+  <data name="Membership.Usage.UsedMany" xml:space="preserve">
+    <value>Використано · {0} занять</value>
+  </data>
+  <data name="Membership.Usage.Attended" xml:space="preserve">
+    <value>відвідала</value>
+  </data>
+  <data name="Membership.Usage.MissedCharged" xml:space="preserve">
+    <value>пропуск · списано</value>
+  </data>
 </root>
