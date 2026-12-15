@@ -27,6 +27,9 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
     /// <summary>Matches the <c>name</c> column's <c>varchar(128)</c>; see the guard in <c>EnsureSellable</c>.</summary>
     private const int NameMaxLength = 128;
 
+    /// <summary>#8679 — a sanity bound on the price of a plan, in kopecks (a million hryvnias): a typo's extra zeroes must not reach a checkout and a payment provider.</summary>
+    public const long PriceKopecksMax = 100_000_000;
+
     /// <summary>D21-M2 / D21-K5 (DEC-252) — a count-based plan sells from one to this many visits.</summary>
     public const int VisitCountMax = 100;
 
@@ -320,7 +323,7 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
     // (#3733/#3736/#3737) drives a payment, and an amount of zero has no checkout to complete, so it would strand the buyer.
     private static void EnsurePrice(long priceKopecks)
     {
-        if (priceKopecks <= 0)
+        if (priceKopecks is <= 0 or > PriceKopecksMax)
             throw new InvalidOperationException("membership.plan_price_invalid");
     }
 
