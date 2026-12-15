@@ -1426,8 +1426,8 @@ This is a source of truth for:
 - Aggregate: NotificationRequest
 - Rule: A request is accepted only when the recipient and the studio allow the channel. The gate (`RequestNotificationCommand`) reads, in order: the recipient's own preference, then the studio's default, then the platform floor; a Transactional type bypasses both and is always on. When the channel is not allowed the request is refused and nothing is stored. There is **no check of a channel's configuration and none of a template**: an unknown template key is classified Operational/Normal by design (`NotificationTaxonomy`).
 - Severity: High
-- Error Code: `notification.channel_not_configured` (means «the recipient or the studio opted out», not «the channel is not set up»)
-- Note: corrected from «valid configured channel and template» (AUD-NOTI-009, #8688). `notification.template_not_found` is not thrown anywhere. Whether the key is renamed or split is the maintainer's open decision, recorded on #8688.
+- Error Code: `notification.channel_not_configured` (means «the recipient or the studio opted out», not «the channel is not set up» — kept by the owner's decision)
+- Note: corrected from «valid configured channel and template» (AUD-NOTI-009, #8688). `notification.template_not_found` is not thrown anywhere. The owner decided (2026-12-15, #8688) to keep the key as it is: it is not renamed or split, and its meaning stays «the recipient or the studio opted out».
 
 ### INV-NTF-003
 - Context: Notifications
