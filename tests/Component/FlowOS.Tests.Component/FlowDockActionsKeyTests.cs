@@ -192,6 +192,44 @@ public sealed class FlowDockActionsKeyTests : FlowOSTestContext
         Assert.Equal(["Ірина"], _changes.Single().Values);
     }
 
+    // D52-K5c (board DockActionsSearchKeyboard): the open search field is the typing state — the dock and the paper fade are hidden, the column is one search row.
+    [Fact]
+    public void Search_OpenField_IsTheTypingState_AndTheKeyClosesIt()
+    {
+        RegisterFilter([Period("month"), Search()], new DockPageAction("Записати платіж", "plus", Create: true));
+        var cut = Render<FlowDock>();
+        cut.Find(".dk-key--actions").Click();
+        cut.FindAll(".dka-row").Last().QuerySelector(".dka-key")!.Click();
+        Assert.Empty(cut.FindAll(".dka--typing"));
+        Assert.Empty(cut.FindAll(".dock--typing"));
+
+        cut.Find("[data-facet=q] .dka-key").Click();
+
+        Assert.Single(cut.FindAll(".dka--typing"));
+        Assert.Single(cut.FindAll("nav.dock--typing"));
+        Assert.Single(cut.FindAll(".dock-fade.is-hidden"));
+        Assert.Single(cut.FindAll(".dka-row--search .dka-field"));
+
+        cut.Find("[data-facet=q] .dka-key").Click();
+
+        Assert.Empty(cut.FindAll(".dka--typing"));
+        Assert.Empty(cut.FindAll(".dock--typing"));
+    }
+
+    [Fact]
+    public void AnOpenOptionFacet_IsNotTheTypingState()
+    {
+        RegisterFilter([Status()], new DockPageAction("Записати платіж", "plus", Create: true));
+        var cut = Render<FlowDock>();
+        cut.Find(".dk-key--actions").Click();
+        cut.FindAll(".dka-row").Last().QuerySelector(".dka-key")!.Click();
+
+        cut.Find("[data-facet=state] .dka-key").Click();
+
+        Assert.Empty(cut.FindAll(".dka--typing"));
+        Assert.Empty(cut.FindAll(".dock--typing"));
+    }
+
     [Fact]
     public void Reset_IsDrawnOnlyWhileSomethingIsNarrowed_AndCallsTheScreen()
     {

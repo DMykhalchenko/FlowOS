@@ -460,6 +460,50 @@ button.dka-plaque {
     border-color: var(--take-ink);
 }
 
+/* D52-K5c (boards DockActionsSearchKeyboard, +Dark; owner 2026-11-06 and again 2026-12-16 on a phone): the keyboard shrinks the page (interactive-widget=resizes-content), so while the search field has focus the
+   dock and the other facet rows are not drawn, the page above stays readable (no blur), and ONE bar stands above the keyboard — 16 px side margins, a 48 px field, the pressed key at its right, a 96 px fade under it. */
+.dock-wrap.dock--typing > .dock {
+    display: none;
+}
+
+.dka--typing .dka-scrim {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+.dka--typing .dka-tint {
+    top: auto;
+    height: 96px;
+    background: linear-gradient(0deg, var(--key-face) 40%, transparent);
+}
+
+.dka--typing .dka-col {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    max-width: none;
+}
+
+.dka--typing .dka-row:not(.dka-row--search) {
+    display: none;
+}
+
+.dka--typing .dka-row--search {
+    justify-content: stretch;
+}
+
+.dka--typing .dka-field {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    height: 48px;
+    padding: 0 16px;
+    border-radius: 24px;
+    font-size: 16px;
+}
+
 .dka-plaque--create {
     color: var(--take-ink);
 }

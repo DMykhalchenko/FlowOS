@@ -19,6 +19,18 @@ public sealed class DockFacetColumnFitsCssGuardTests
         Assert.Matches(@"\.dka-col\s*\{[^}]*max-width:\s*calc\(100%\s*-\s*16px", css);
     }
 
+    // Owner, 2026-12-16 (phone, keyboard up): the facet column and the dock stood over the header. D52-K5c: while the search field is open one bar stands above the keyboard.
+    [Fact]
+    public void TheTypingState_HidesTheDockAndTheOtherRows_AndLeavesOneBarAboveTheKeyboard()
+    {
+        var css = Strip(File.ReadAllText(Path.Combine(Root(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDock.razor.css")));
+
+        Assert.Matches(@"\.dock-wrap\.dock--typing\s*>\s*\.dock\s*\{[^}]*display:\s*none", css);
+        Assert.Matches(@"\.dka--typing\s+\.dka-row:not\(\.dka-row--search\)\s*\{[^}]*display:\s*none", css);
+        Assert.Matches(@"\.dka--typing\s+\.dka-col\s*\{[^}]*left:\s*16px;[^}]*right:\s*16px;[^}]*max-width:\s*none", css);
+        Assert.Matches(@"\.dka--typing\s+\.dka-field\s*\{[^}]*height:\s*48px", css);
+    }
+
     private static string Strip(string css) => Regex.Replace(css, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
     private static string Root()

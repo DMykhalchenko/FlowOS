@@ -55,6 +55,10 @@ Mode & actions come from `ShellDockState` (injected): `ContextActive`, `Current`
 
 Per **key/cell**, ratified language: `hover` · `press` (content sinks 1–1.5px via the inner wrapper; separators static) · `active/is-on` (lit) · `disabled` · dock-level `locked` (dim + glyph). Piano-key press (`--key-press` tone).
 
+## Typing in «Пошук» (D52-K5c, #12999)
+
+The phone page shrinks when the keyboard opens (`interactive-widget=resizes-content`), so while the filter's search field is open the component is in a typing state (`Typing`): the dock pill and its paper fade are not drawn, the column keeps only the search row, and that row is one bar above the keyboard — 16 px side margins, a 48 px field, the lit «Пошук» key at its right (a press closes the field; Esc and a tap above do too), the value stays applied. No blur of the page; a 96 px fade under the bar. Boards `DockActionsSearchKeyboard` and `...Dark`. Not built: the «N з M» counter the board draws inside the field — the filter model carries no result count.
+
 ## Fade & bottom reserve (#3315)
 
 The dock ships with `.dock-fade` — a fixed paper-tone gradient behind it (no blur, no pointer events) that rolls scrolled content off underneath the pill and fills the strips beside it. Its geometry is **one source**, shared with every scroll body on the page:
