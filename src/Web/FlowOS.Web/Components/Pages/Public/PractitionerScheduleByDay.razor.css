@@ -1,0 +1,129 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* D52-X99 (boards PublicProfileNeu, DeskPublicList): the strip of seven days over a list grouped by day. Sizes are the boards': a day 56 high with the weekday 12 over the number 19,
+   a header 12 in capitals, a row 62 high on a time / title / price grid, the time 19, the title 16, the price one raised key (.flow-price-key, N6). */
+
+.sbd-strip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    margin-top: 10px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.sbd-day {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: 6px 0 8px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    font: inherit;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.sbd-day:disabled {
+    color: var(--sumi-3);
+    cursor: default;
+}
+
+.sbd-day--weekend .sbd-dow {
+    color: var(--rose-ink);
+}
+
+.sbd-day--on {
+    border-bottom-color: var(--take);
+    color: var(--take-ink);
+}
+
+.sbd-day:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.sbd-dow {
+    font-size: 12px;
+}
+
+.sbd-num {
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.sbd-dot {
+    position: absolute;
+    bottom: 3px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.sbd-head {
+    margin: 22px 0 4px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+    scroll-margin-top: 72px;
+}
+
+
+.sbd-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sbd-row {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    min-height: 62px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.sbd-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.sbd-time {
+    font-size: 19px;
+    font-weight: 600;
+}
+
+.sbd-what {
+    min-width: 0;
+}
+
+.sbd-title {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.sbd-where {
+    display: block;
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.sbd-price {
+    justify-self: end;
+}
+
+@media (min-width: 64rem) {
+    .sbd-day {
+        min-height: 52px;
+    }
+}
