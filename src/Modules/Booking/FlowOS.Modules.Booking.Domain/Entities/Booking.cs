@@ -721,7 +721,8 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // fact the caller reports, like `slotStartUtc` elsewhere: Booking cannot see Scheduling.
     public void Confirm(int remainingCapacity, bool duplicateActiveBooking, DateTimeOffset nowUtc, ClassFormat slotFormat = ClassFormat.InPerson)
     {
-        if (Status == BookingStatus.Cancelled)
+        // Only a requested booking is confirmed: a second call would re-stamp ConfirmedAtUtc (the walk-in rollback window runs from it) and raise a second BookingConfirmed.
+        if (Status != BookingStatus.Requested)
         {
             throw new InvalidOperationException("booking.invalid_transition");
         }

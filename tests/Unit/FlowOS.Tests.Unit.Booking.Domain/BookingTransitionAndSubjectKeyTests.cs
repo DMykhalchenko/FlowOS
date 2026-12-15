@@ -44,6 +44,21 @@ public class BookingTransitionAndSubjectKeyTests
     }
 
     [Fact]
+    public void Confirm_OnAConfirmedBooking_IsRefused_AndKeepsTheFirstStampAndRaisesNoSecondEvent()
+    {
+        var booking = ConfirmedBooking();
+        var confirmedAt = booking.ConfirmedAtUtc;
+        var events = booking.DomainEvents.Count;
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, nowUtc: Now.AddHours(1)));
+
+        Assert.Equal("booking.invalid_transition", ex.Message);
+        Assert.Equal(confirmedAt, booking.ConfirmedAtUtc);
+        Assert.Equal(events, booking.DomainEvents.Count);
+    }
+
+    [Fact]
     public void CancelBecauseClassCancelled_CancelsWithItsReason_AndRaisesOneEvent()
     {
         var booking = ConfirmedBooking();
