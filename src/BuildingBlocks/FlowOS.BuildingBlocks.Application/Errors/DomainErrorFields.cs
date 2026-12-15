@@ -51,6 +51,7 @@ public static class DomainErrorFields
         public const string Pause = "pause";
         public const string FirstVisitStart = "first_visit_start";
         public const string GiftMonths = "gift_months";
+        public const string Terms = "terms";
         public const string Reason = "reason";
         public const string Recurrence = "recurrence";
         public const string Slug = "slug";
@@ -540,6 +541,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Membership.PlanPauseInvalid] = Names.Pause,
         [DomainErrorCodes.Membership.PlanFirstVisitStartInvalid] = Names.FirstVisitStart,
         [DomainErrorCodes.Membership.PlanGiftMonthsInvalid] = Names.GiftMonths,
+        [DomainErrorCodes.Membership.PlanTermsInvalid] = Names.Terms,
         [DomainErrorCodes.Membership.PauseNotAllowed] = Names.General,
         [DomainErrorCodes.Membership.PlanNotAvailable] = Names.General,
         [DomainErrorCodes.Membership.PlanNotGiftable] = Names.General,

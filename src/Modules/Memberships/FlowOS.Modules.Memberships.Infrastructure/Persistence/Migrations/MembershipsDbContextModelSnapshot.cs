@@ -492,6 +492,11 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<string>("TermsText")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("terms_text");
+
                     b.Property<int>("ValidityDays")
                         .HasColumnType("integer")
                         .HasColumnName("validity_days");
@@ -608,6 +613,11 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
+
+                    b.Property<string>("TermsText")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("terms_text");
 
                     b.Property<int>("ValidityDays")
                         .HasColumnType("integer")
