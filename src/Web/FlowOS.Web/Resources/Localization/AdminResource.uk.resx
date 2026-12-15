@@ -12290,4 +12290,61 @@
   <data name="Demand.LeadLastClass" xml:space="preserve">
     <value>Останнє заняття — {0}</value>
   </data>
+  <data name="Teachers.Title" xml:space="preserve">
+    <value>Викладачі</value>
+  </data>
+  <data name="Teachers.Search" xml:space="preserve">
+    <value>Пошук викладачів</value>
+  </data>
+  <data name="Teachers.MineHead" xml:space="preserve">
+    <value>Мої · за наступним заняттям</value>
+  </data>
+  <data name="Teachers.SpaceKind" xml:space="preserve">
+    <value>простір</value>
+  </data>
+  <data name="Teachers.NoMatch" xml:space="preserve">
+    <value>Нікого з такою назвою</value>
+  </data>
+  <data name="Teachers.Card.Kicker" xml:space="preserve">
+    <value>Навчання · Викладачі</value>
+  </data>
+  <data name="Teachers.Card.Next" xml:space="preserve">
+    <value>Наступне</value>
+  </data>
+  <data name="Teachers.Card.NextNone" xml:space="preserve">
+    <value>Немає запису на заняття</value>
+  </data>
+  <data name="Teachers.Card.Attended" xml:space="preserve">
+    <value>Відвідування</value>
+  </data>
+  <data name="Teachers.Card.AttendedNone" xml:space="preserve">
+    <value>Ще не було занять</value>
+  </data>
+  <data name="Teachers.Card.AttendedLast" xml:space="preserve">
+    <value>останнє {0}</value>
+  </data>
+  <data name="Teachers.Card.Abonement" xml:space="preserve">
+    <value>Абонемент</value>
+  </data>
+  <data name="Teachers.Card.AbonementNone" xml:space="preserve">
+    <value>Немає чинного</value>
+  </data>
+  <data name="Teachers.Card.AbonementLeft" xml:space="preserve">
+    <value>лишилось {0}</value>
+  </data>
+  <data name="Teachers.Card.AbonementUnlimited" xml:space="preserve">
+    <value>безліміт</value>
+  </data>
+  <data name="Teachers.Card.AbonementUntil" xml:space="preserve">
+    <value>діє до {0}</value>
+  </data>
+  <data name="Teachers.Card.Sees" xml:space="preserve">
+    <value>Що бачить</value>
+  </data>
+  <data name="Teachers.Card.Foot" xml:space="preserve">
+    <value>Викладачі й простори бачать лише те, що ви відкрили.</value>
+  </data>
+  <data name="Teachers.Today" xml:space="preserve">
+    <value>сьогодні</value>
+  </data>
 </root>

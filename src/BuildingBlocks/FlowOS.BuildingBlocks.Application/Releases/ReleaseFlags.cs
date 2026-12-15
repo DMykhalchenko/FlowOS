@@ -310,6 +310,14 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "Gifts of a teacher's plan (#12603), built as a stack of layers; off everywhere until the whole path is walked.");
 
+    /// <summary>The student's page «Викладачі» (D52-X93, #12907): the list of «Мої» by the next class with a card per teacher (layer 2), then «Обрані» and «Поруч» with their filters, the keys and the help. The page replaces
+    /// «Мої викладачі» of the same route, so it stays dark until the layers are all merged and walked.</summary>
+    public static readonly ReleaseFlag RelationshipsTeachersPage = new(
+        name: "Release.Relationships.TeachersPage",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The student's page «Викладачі» (#12907) built as a stack of layers over «Мої викладачі»; off in production until the whole page is walked on staging, then the flag goes.");
+
     /// <summary>Gift memberships (D52-X39, DEC-426, #11551): the plan's group «Подарунок», the purchase «У подарунок», the activation at <c>/gift/{Code}</c>, the expiry and refund, the seller's list. Built as a stack of
     /// layers and dark until all of them are merged and walked: a switch that puts a plan on gift sale means nothing while no one can buy the gift.</summary>
     public static readonly ReleaseFlag MembershipsGift = new(
@@ -407,5 +415,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The third-party app consent page (ADR-0028, #12887). Dark until the screen that revokes an app's access exists and the first app is admitted (#6636).");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, SchedulingOwnDisciplineCheck, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, MembershipsTeacherGift, MembershipsTeacherSales, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity, PaymentsProviderReceipt, DeveloperPlatformAppConsent];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, SchedulingOwnDisciplineCheck, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, MembershipsTeacherGift, MembershipsTeacherSales, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, RelationshipsTeachersPage, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity, PaymentsProviderReceipt, DeveloperPlatformAppConsent];
 }

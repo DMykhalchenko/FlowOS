@@ -1,0 +1,236 @@
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Web.Components.Pages.Student;
+using FlowOS.Web.People;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Tests.Component;
+
+// #12907 (D52-X93), layer 2 — «Викладачі»: «Мої» by the next class, the search, the empty state and the card of one teacher.
+public sealed class MyTeachersViewTests : FlowOSTestContext
+{
+    private static readonly PlatformActorId Maria = new(Guid.Parse("11111111-1111-1111-1111-111111111111"));
+    private static readonly PlatformActorId Olena = new(Guid.Parse("22222222-2222-2222-2222-222222222222"));
+    private static readonly PlatformActorId Darina = new(Guid.Parse("33333333-3333-3333-3333-333333333333"));
+
+    private readonly FakeClient _client = new();
+
+    public MyTeachersViewTests()
+    {
+        Services.AddSingleton<IMyTeachersClient>(_client);
+        foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
+            JSInterop.SetupModule($"./js/{module}.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
+    }
+
+    [Fact]
+    public void NoTeachersAndNoSpaces_ShowsTheEmptyState_WithOneAction()
+    {
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(cut.Find("[data-testid=my-teachers-empty]"));
+            Assert.Equal("/calendar", Assert.Single(cut.FindAll(".mtv-action")).GetAttribute("href"));
+            Assert.Empty(cut.FindAll("[data-testid=my-teachers-search]"));
+        });
+    }
+
+    [Fact]
+    public void Rows_AreOrderedByTheNextClass_ATeacherWithNoneComesLast_AndASpaceIsReadOnly()
+    {
+        _client.Data = new MyTeachersDto(
+            [
+                Teacher(Darina, "Дарина Руденко", next: null),
+                Teacher(Maria, "Марія Бондар", next: Far.AddDays(3)),
+                Teacher(Olena, "Олена Коваль", next: Far.AddDays(1), disciplines: ["хатха", "онлайн"]),
+            ],
+            [new MySpaceRowDto(Guid.NewGuid(), "Простір Дихання")]);
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            var names = cut.FindAll(".mtv-name").Select(n => n.TextContent).ToArray();
+            Assert.Equal(["Олена Коваль", "Марія Бондар", "Дарина Руденко", "Простір Дихання"], names);
+            Assert.Equal("4", cut.Find("[data-testid=my-teachers-count]").TextContent);
+            Assert.Equal(2, cut.FindAll("[data-testid=my-teachers-next]").Count);
+            Assert.Contains("хатха · онлайн", cut.Find("[data-teacher='" + Olena.Value + "']").TextContent);
+            Assert.Equal("div", cut.Find("[data-space]").TagName.ToLowerInvariant());
+        });
+    }
+
+    [Fact]
+    public void TheSearch_NarrowsTheRowsByName_AndSaysSoWhenNobodyMatches()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар"), Teacher(Olena, "Олена Коваль")], []);
+        var cut = RenderView();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("button.mtv-row").Count));
+
+        cut.Find("[data-testid=my-teachers-search]").Input("коваль");
+
+        cut.WaitForAssertion(() => Assert.Equal("Олена Коваль", Assert.Single(cut.FindAll(".mtv-name")).TextContent));
+
+        cut.Find("[data-testid=my-teachers-search]").Input("ящик");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("button.mtv-row"));
+            Assert.NotNull(cut.Find("[data-testid=my-teachers-nomatch]"));
+        });
+    }
+
+    [Fact]
+    public void OpeningARow_PutsTheTeacherInTheUrl()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар")], []);
+        var cut = RenderView();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.mtv-row")));
+
+        cut.Find("button.mtv-row").Click();
+
+        Assert.Contains("teacher=" + Maria.Value, Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public void TheCard_SaysTheNextClassTheAttendanceAndTheRunningAbonement()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар", next: Far, nextTitle: "Хатха")], []);
+        _client.Card = new MyTeacherCardDto(12, Far.AddDays(-4), new MyTeacherAbonementDto("Вісім занять", 3, false, Far.AddDays(30)));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?teacher=" + Maria.Value);
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Хатха", cut.Find("[data-fact=next]").TextContent);
+            Assert.Contains("12 classes", cut.Find("[data-fact=attended]").TextContent);
+            Assert.Contains("last", cut.Find("[data-fact=attended]").TextContent);
+            Assert.Contains("3 left", cut.Find("[data-fact=abonement]").TextContent);
+            Assert.Contains("valid until", cut.Find("[data-fact=abonement]").TextContent);
+            Assert.Contains("messages in FlowOS only", cut.Find("[data-fact=sees]").TextContent);
+        });
+    }
+
+    [Fact]
+    public void TheCard_WithNoClassesAndNoAbonement_SaysNoneInsteadOfInventingARow()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар")], []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?teacher=" + Maria.Value);
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("No class booked", cut.Find("[data-fact=next]").TextContent);
+            Assert.Contains("No classes yet", cut.Find("[data-fact=attended]").TextContent);
+            Assert.Contains("None running", cut.Find("[data-fact=abonement]").TextContent);
+        });
+    }
+
+    [Fact]
+    public void AnUnknownTeacherInTheUrl_OpensNoCard()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар")], []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?teacher=" + Olena.Value);
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.mtv-row")));
+        Assert.Empty(cut.FindAll("[data-sheet=teacher-card]"));
+    }
+
+    [Fact]
+    public void WhatTheySee_OpensTheSharingSheet_FromTheCard()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар", phone: true)], []);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/me/teachers?teacher=" + Maria.Value);
+        var cut = RenderView();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-action=open-sees]")));
+
+        cut.Find("[data-action=open-sees]").Click();
+
+        Assert.Contains("sees=1", nav.Uri);
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(cut.Find("[data-sheet=share]"));
+            Assert.Empty(cut.FindAll("[data-sheet=teacher-card]"));
+        });
+    }
+
+    [Fact]
+    public void ConfirmingTheRemoval_ClosesTheContact_AndLeavesTheTeacher()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар")], []);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/me/teachers?teacher=" + Maria.Value + "&sees=1&remove=1");
+        var cut = RenderView();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-action=confirm-remove]")));
+        _client.Data = new MyTeachersDto([], []);
+
+        cut.Find("[data-action=confirm-remove]").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(Maria, Assert.Single(_client.Removed));
+            Assert.DoesNotContain("teacher=", nav.Uri);
+        });
+    }
+
+    [Fact]
+    public void AFailedRead_ShowsTheErrorWithARetry()
+    {
+        _client.FailReads = true;
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert], .flow-error-state, button")));
+        Assert.Empty(cut.FindAll("[data-testid=my-teachers-search]"));
+    }
+
+    private static readonly DateTimeOffset Far = new(2031, 6, 10, 15, 0, 0, TimeSpan.Zero);
+
+    private static MyTeacherRowDto Teacher(PlatformActorId id, string name, bool phone = false, DateTimeOffset? next = null, string? nextTitle = null, IReadOnlyList<string>? disciplines = null) =>
+        new(id, name, null, DisclosedPhone: "+380671231245", DisclosedEmail: null, PhoneVisible: phone, EmailVisible: false,
+            Disciplines: disciplines, NextClassUtc: next, NextClassTitle: nextTitle);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderView()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Student"),
+            new Claim("platform_actor_id", Guid.NewGuid().ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<MyTeachersView>());
+    }
+
+    private sealed class FakeClient : IMyTeachersClient
+    {
+        public MyTeachersDto Data { get; set; } = new([], []);
+        public MyTeacherCardDto Card { get; set; } = new(0, null, null);
+        public bool FailReads { get; set; }
+        public List<PlatformActorId> Removed { get; } = [];
+
+        public Task<MyTeachersDto> GetAsync(PlatformActorId studentId, CancellationToken cancellationToken) =>
+            FailReads ? throw new InvalidOperationException("boom") : Task.FromResult(Data);
+
+        public Task<MyTeacherCardDto> GetCardAsync(PlatformActorId studentId, PlatformActorId teacherId, CancellationToken cancellationToken) =>
+            Task.FromResult(Card);
+
+        public Task SetDisclosureAsync(PlatformActorId studentId, PlatformActorId teacherId, TeacherContactDisclosureKind channel, bool? show, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task RemoveAsync(PlatformActorId studentId, PlatformActorId teacherId, CancellationToken cancellationToken)
+        {
+            Removed.Add(teacherId);
+            return Task.CompletedTask;
+        }
+    }
+}

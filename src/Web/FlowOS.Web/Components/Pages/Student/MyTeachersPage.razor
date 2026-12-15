@@ -2,11 +2,29 @@
 @page "/me/teachers"
 @layout MainLayout
 @attribute [Authorize]
+@using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.Web.Components.Shared.Settings
+@inject IReleaseFlagGate ReleaseGate
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> Admin
 
 @* «Мої викладачі» of a student — its own page (D52-N17, #10622; boards MyTeachers, DeskMyTeachers): the teachers and spaces, what each sees, the one-sided removal (DEC-283, #7501).
-   The board has no «‹ Налаштування» head: it is a page of the learner's «Меню», not a setting. *@
+   The board has no «‹ Налаштування» head: it is a page of the learner's «Меню», not a setting.
+   D52-X93 (#12907) turns it into «Викладачі»: the list by the next class and the card of a teacher first, then «Обрані» and «Поруч». Dark behind Release.Relationships.TeachersPage — with the flag off the page is the one above. *@
 
-<PageTitle>@Localizer["Settings.Section.Teachers"] — FlowOS</PageTitle>
-<MyTeachersSettingsBody />
+@if (_page)
+{
+    <PageTitle>@Admin["Teachers.Title"] — FlowOS</PageTitle>
+    <MyTeachersView />
+}
+else
+{
+    <PageTitle>@Localizer["Settings.Section.Teachers"] — FlowOS</PageTitle>
+    <MyTeachersSettingsBody />
+}
+
+@code {
+    private bool _page;
+
+    protected override void OnInitialized() => _page = ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsTeachersPage);
+}

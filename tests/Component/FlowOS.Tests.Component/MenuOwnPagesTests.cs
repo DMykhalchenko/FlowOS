@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Web.Components.Pages.Admin.Content;
 using FlowOS.Web.Components.Pages.Admin.LearningPaths;
 using FlowOS.Web.Components.Pages.Admin.Memberships;
@@ -70,12 +71,26 @@ public sealed class MenuOwnPagesTests : FlowOSTestContext
     [Fact]
     public void MyTeachers_IsAPageWithTheBody_AndNoSettingsBackLink()
     {
+        Services.AddSingleton<IReleaseFlagGate>(new OffReleaseFlagGate());
         ComponentFactories.AddStub<MyTeachersSettingsBody>();
 
         var cut = Render<MyTeachersPage>();
 
         Assert.NotNull(cut.FindComponent<Stub<MyTeachersSettingsBody>>());
         Assert.Empty(cut.FindAll("[data-testid=settings-back]"));
+    }
+
+    [Fact]
+    public void MyTeachers_WithTheTeachersPageFlagOn_IsTheViewOfTheNewPage()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.RelationshipsTeachersPage));
+        ComponentFactories.AddStub<MyTeachersSettingsBody>();
+        ComponentFactories.AddStub<MyTeachersView>();
+
+        var cut = Render<MyTeachersPage>();
+
+        Assert.NotNull(cut.FindComponent<Stub<MyTeachersView>>());
+        Assert.Empty(cut.FindComponents<Stub<MyTeachersSettingsBody>>());
     }
 
     [Fact]

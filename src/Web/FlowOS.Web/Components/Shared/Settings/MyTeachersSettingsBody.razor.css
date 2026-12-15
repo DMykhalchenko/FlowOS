@@ -33,30 +33,8 @@
 .mt-action { display: inline-flex; align-items: center; height: 44px; margin-top: 16px; padding: 0 18px; border-radius: 22px; background: var(--take-lo); border: 1px solid var(--take); font-size: 14px; font-weight: 700; color: var(--take-ink); text-decoration: none; }
 .mt-action:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
-/* The sheet and its confirmation (TeacherShare, TeacherShareRemove). */
-.mt-sheet { padding: 4px 0 24px; }
-.mt-sheet-title { margin: 0; font-family: var(--display); font-weight: 600; font-size: 26px; line-height: 1.1; color: var(--sumi); }
-.mt-sheet-body { margin: 8px 0 0; font-size: 15px; line-height: 1.4; color: var(--sumi-2); }
-.mt-section { margin: 14px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-3); }
-
-.mt-switch-row { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line-1); }
-.mt-switch-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
-.mt-switch-title { flex: 1 1 0; font-size: 15px; color: var(--sumi); }
-.mt-switch-main .mt-switch-title { flex: none; }
-.mt-switch-value { font-size: 12px; color: var(--sumi-3); }
-.mt-always { font-size: 14px; font-weight: 600; color: var(--sumi-2); }
-
-/* Disabled never uses opacity (D41): a dashed rim, and the reason sits beside it in words. */
-
-.mt-remove-link, .mt-text-key { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
-.mt-remove-link { margin-top: 14px; color: var(--rose-ink); }
-.mt-text-key { color: var(--sumi); }
-.mt-remove-link:focus-visible, .mt-text-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-
-.mt-danger { margin-top: 22px; width: 100%; height: 48px; border-radius: 24px; border: 1px solid var(--rose-ink); background: var(--rose-lo); font: inherit; font-size: 15px; font-weight: 700; color: var(--rose-ink); cursor: pointer; }
-.mt-danger:disabled { cursor: default; border: var(--disabled-border); background: transparent; color: var(--sumi-3); }
-.mt-danger:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-.mt-cancel { display: flex; justify-content: center; width: 100%; margin-top: 8px; }
+.mt-text-key { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; color: var(--sumi); }
+.mt-text-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 @media (min-width: 1024px) {
     .mt-title { font-size: 30px; }

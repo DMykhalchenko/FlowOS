@@ -1,0 +1,123 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The sheet «Що бачить <ім'я>» and the one-way removal confirmation of «Мої викладачі» (#7501, DEC-283; boards TeacherShare, TeacherShareRemove + Desk*). Shared by the settings body and the page
+   «Викладачі» (#12907): the parent owns the URL places and the reload, this owns the two writes. *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Errors
+@using FlowOS.Web.People
+@using FlowOS.Web.Components
+@inject IMyTeachersClient Client
+@inject IStringLocalizer<AdminResource> Localizer
+
+@if (Removing)
+{
+    <FlowSheet Centered="true" OnClose="OnClose" Label="@Localizer["MyTeachers.Remove.Title"]">
+        <div class="mt-sheet" data-sheet="remove">
+            <h2 class="mt-sheet-title">@Localizer["MyTeachers.Remove.Title"]</h2>
+            <p class="mt-sheet-body">@Localizer["MyTeachers.Remove.Body", FirstName(Teacher.DisplayName)]</p>
+            @if (!string.IsNullOrEmpty(_error))
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+            }
+            <button type="button" class="mt-danger" data-action="confirm-remove" disabled="@_busy" @onclick="RemoveAsync">@Localizer["MyTeachers.Remove.Action"]</button>
+            <button type="button" class="mt-text-key mt-cancel" data-action="cancel-remove" @onclick="OnClose">@Localizer["MyTeachers.Remove.Cancel"]</button>
+        </div>
+    </FlowSheet>
+}
+else
+{
+    <FlowSheet OnClose="OnClose" Label="@Teacher.DisplayName">
+        <div class="mt-sheet" data-sheet="share">
+            <h2 class="mt-sheet-title">@Teacher.DisplayName</h2>
+            <div class="mt-section">@Localizer["MyTeachers.Sheet.Sees", FirstName(Teacher.DisplayName)]</div>
+            @if (!string.IsNullOrEmpty(_error))
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+            }
+            @ChannelRow(TeacherContactDisclosureKind.Phone, Teacher.DisclosedPhone is null ? null : MaskPhone(Teacher.DisclosedPhone), Teacher.PhoneVisible, "MyTeachers.Sheet.Phone", canCall: true)
+            @ChannelRow(TeacherContactDisclosureKind.Email, Teacher.DisclosedEmail, Teacher.EmailVisible, "MyTeachers.Sheet.Email")
+            <div class="mt-switch-row">
+                <span class="mt-switch-title">@Localizer["MyTeachers.Sheet.Messages"]</span>
+                <span class="mt-always">@Localizer["MyTeachers.Sheet.Always"]</span>
+            </div>
+            <button type="button" class="mt-remove-link" data-action="open-remove" @onclick="OnOpenRemove">@Localizer["MyTeachers.Remove.Action"]</button>
+        </div>
+    </FlowSheet>
+}
+
+@code {
+    [Parameter, EditorRequired] public MyTeacherRowDto Teacher { get; set; } = default!;
+    [Parameter, EditorRequired] public PlatformActorId? StudentId { get; set; }
+    [Parameter] public bool Removing { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback OnOpenRemove { get; set; }
+
+    /// <summary>A switch was written: the parent re-reads the list.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    /// <summary>The contact was closed for good: the parent re-reads the list and leaves the teacher.</summary>
+    [Parameter] public EventCallback OnRemoved { get; set; }
+
+    private bool _busy;
+    private string? _error;
+
+    private async Task ToggleAsync(TeacherContactDisclosureKind channel, bool currentlyVisible)
+    {
+        if (StudentId is not { } student || _busy) return;
+        _busy = true;
+        _error = null;
+
+        // The switch stores an override only; turning it back on returns the channel to the global setting (null), not a forced «yes».
+        var rejection = await DomainAction.TryAsync(() =>
+            Client.SetDisclosureAsync(student, Teacher.ActorId, channel, currentlyVisible ? false : null, CancellationToken.None));
+        if (rejection is null)
+            await OnChanged.InvokeAsync();
+        else
+            _error = RejectionText(rejection);
+
+        _busy = false;
+    }
+
+    private async Task RemoveAsync()
+    {
+        if (StudentId is not { } student || _busy) return;
+        _busy = true;
+        _error = null;
+
+        var rejection = await DomainAction.TryAsync(() => Client.RemoveAsync(student, Teacher.ActorId, CancellationToken.None));
+        if (rejection is null)
+            await OnRemoved.InvokeAsync();
+        else
+            _error = RejectionText(rejection);
+
+        _busy = false;
+    }
+
+    // A code with no translated sentence is never shown: the surface says it in its own words.
+    private string RejectionText(DomainRejection rejection) =>
+        rejection.IsKnown ? rejection.Message : Localizer["MyTeachers.WriteFailed"];
+
+    private RenderFragment ChannelRow(TeacherContactDisclosureKind channel, string? value, bool visible, string titleKey, bool canCall = false) =>
+        @<div class="mt-switch-row" data-channel="@channel">
+            <span class="mt-switch-main">
+                <span class="mt-switch-title">@Localizer[titleKey]</span>
+                @if (!string.IsNullOrEmpty(value))
+                {
+                    <span class="mt-switch-value">@value@(visible && canCall ? " · " + Localizer["MyTeachers.Sheet.CanReach"] : "")</span>
+                }
+            </span>
+            <FlowSwitch Checked="visible" aria-label="@Localizer[titleKey]" Disabled="_busy || string.IsNullOrEmpty(value)" OnToggle="() => ToggleAsync(channel, visible)" />
+        </div>;
+
+    // +380671234567 → «+380 67 ••• 12 45». The student's own number, shown to the student; a value that is not E.164-shaped is shown as it is.
+    internal static string MaskPhone(string phone)
+    {
+        var digits = new string(phone.Where(char.IsDigit).ToArray());
+        return phone.StartsWith('+') && digits.Length == 12
+            ? $"+{digits[..3]} {digits[3..5]} ••• {digits[8..10]} {digits[10..12]}"
+            : phone;
+    }
+
+    internal static string FirstName(string displayName) => displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? displayName;
+}

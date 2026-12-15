@@ -1,0 +1,341 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Викладачі» of a student (D52-X93, #12907; boards MyTeachers, MyTeachersEmpty, MyTeacherCard, DeskMyTeachers): the teachers and spaces the person is with, soonest class first, and the card of one teacher.
+   Layer 2 of the stack: «Мої» and the card. The card is a sheet at 390 and the panel on the right from 1024 (FlowSheet does that). Its places are URLs (R5): ?teacher=<id> the card, &sees=1 «Що бачить», &remove=1 the closing. *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.People
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Components.Shared.Settings
+@implements IDisposable
+@inject IMyTeachersClient Client
+@inject NavigationManager Nav
+@inject TimeProvider Clock
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<MyTeachersView> Logger
+
+<main class="mtv flow-list-page" aria-label="@Localizer["Teachers.Title"]">
+    <h1 class="mtv-title flow-list-head">@Localizer["Teachers.Title"]</h1>
+
+    @if (_loading)
+    {
+        <div class="flow-list-scroll"><FlowSkeleton Lines="4" /></div>
+    }
+    else if (_failed)
+    {
+        <div class="flow-list-scroll"><FlowErrorState Title="@Shared["Common.UnexpectedError"]" OnRetry="LoadAsync" /></div>
+    }
+    else if (_data is { Teachers.Count: 0, Spaces.Count: 0 })
+    {
+        @* D29-E1/E5: a title, one line, numbered ways, one action. *@
+        <section class="mtv-empty flow-list-scroll" aria-label="@Localizer["MyTeachers.Empty.Title"]" data-testid="my-teachers-empty">
+            <h2 class="mtv-empty-title">@Localizer["MyTeachers.Empty.Title"]</h2>
+            <p class="mtv-empty-line">@Localizer["MyTeachers.Empty.Line"]</p>
+            <ol class="mtv-steps">
+                <li><span class="mtv-step-n" aria-hidden="true">1</span><span>@Localizer["MyTeachers.Empty.Step1"]</span></li>
+                <li><span class="mtv-step-n" aria-hidden="true">2</span><span>@Localizer["MyTeachers.Empty.Step2"]</span></li>
+            </ol>
+            <a class="mtv-action" href="/calendar">@Localizer["MyTeachers.Empty.Action"]</a>
+        </section>
+    }
+    else if (_data is not null)
+    {
+        <div class="mtv-search flow-list-head" role="search">
+            <span class="mtv-search-ico" aria-hidden="true"><FlowIcon Name="search" Size="18" /></span>
+            <input class="mtv-search-in" type="search" placeholder="@Localizer["Teachers.Search"]" aria-label="@Localizer["Teachers.Search"]"
+                   autocomplete="off" enterkeyhint="search" data-testid="my-teachers-search" @oninput="OnSearch" />
+        </div>
+
+        var teachers = Matching(_data.Teachers.OrderBy(NextSort).ThenBy(t => t.DisplayName, StringComparer.CurrentCultureIgnoreCase), t => t.DisplayName).ToList();
+           var spaces = Matching(_data.Spaces.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase), s => s.Name).ToList();
+        <div class="mtv-head flow-list-head"><span>@Localizer["Teachers.MineHead"]</span><span data-testid="my-teachers-count">@(teachers.Count + spaces.Count)</span></div>
+
+        @if (teachers.Count + spaces.Count == 0)
+        {
+            <p class="mtv-muted flow-list-scroll" data-testid="my-teachers-nomatch">@Localizer["Teachers.NoMatch"]</p>
+        }
+
+        <ul class="mtv-list flow-list-scroll">
+            @foreach (var teacher in teachers)
+            {
+                <li>
+                    <button type="button" class="mtv-row" data-teacher="@teacher.ActorId.Value" @onclick="() => Open(teacher.ActorId)">
+                        <span class="mtv-avatar" aria-hidden="true">@Initials(teacher.DisplayName)</span>
+                        <span class="mtv-main">
+                            <span class="mtv-name">@teacher.DisplayName</span>
+                            @if (teacher.Disciplines is { Count: > 0 } disciplines)
+                            {
+                                <span class="mtv-sub">@string.Join(" · ", disciplines)</span>
+                            }
+                        </span>
+                        @if (teacher.NextClassUtc is { } next)
+                        {
+                            <span class="mtv-when" data-testid="my-teachers-next">@When(next)</span>
+                        }
+                    </button>
+                </li>
+            }
+            @foreach (var space in spaces)
+            {
+                <li>
+                    <div class="mtv-row mtv-row--static" data-space="@space.TenantId">
+                        <span class="mtv-avatar mtv-avatar--space" aria-hidden="true">@Initials(space.Name)</span>
+                        <span class="mtv-main">
+                            <span class="mtv-name">@space.Name</span>
+                            <span class="mtv-sub">@Localizer["Teachers.SpaceKind"]</span>
+                        </span>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</main>
+
+@if (Selected is { } row)
+{
+    @if (Sees)
+    {
+        <MyTeacherShareSheet Teacher="row" StudentId="_studentId" Removing="Removing" OnClose="CloseSeesAsync" OnOpenRemove="OpenRemove"
+                             OnChanged="LoadAsync" OnRemoved="RemovedAsync" />
+    }
+    else
+    {
+        <FlowSheet OnClose="CloseCardAsync" Label="@row.DisplayName">
+            <div class="mtv-card" data-sheet="teacher-card">
+                <p class="mtv-kicker">@Localizer["Teachers.Card.Kicker"]</p>
+                <div class="mtv-card-head">
+                    <span class="mtv-avatar mtv-avatar--big" aria-hidden="true">@Initials(row.DisplayName)</span>
+                    <div class="mtv-card-who">
+                        <h2 class="mtv-card-name">@row.DisplayName</h2>
+                        @if (row.Disciplines is { Count: > 0 } cardDisciplines)
+                        {
+                            <span class="mtv-sub">@string.Join(" · ", cardDisciplines)</span>
+                        }
+                    </div>
+                </div>
+                <dl class="mtv-facts">
+                    <div class="mtv-fact" data-fact="next">
+                        <dt>@Localizer["Teachers.Card.Next"]</dt>
+                        <dd>
+                            @if (row.NextClassUtc is { } nextClass)
+                            {
+                                <span class="mtv-fact-main">@WhenLong(nextClass)@(string.IsNullOrWhiteSpace(row.NextClassTitle) ? null : " · " + row.NextClassTitle)</span>
+                            }
+                            else
+                            {
+                                <span class="mtv-fact-main mtv-fact-main--none">@Localizer["Teachers.Card.NextNone"]</span>
+                            }
+                        </dd>
+                    </div>
+                    @if (_card is null)
+                    {
+                        <div class="mtv-fact" aria-busy="true"><dt></dt><dd><FlowSkeleton Lines="2" /></dd></div>
+                    }
+                    else
+                    {
+                        <div class="mtv-fact" data-fact="attended">
+                            <dt>@Localizer["Teachers.Card.Attended"]</dt>
+                            <dd>
+                                @if (_card.AttendedCount > 0)
+                                {
+                                    <span class="mtv-fact-main">@ProfileMetaFormatter.Plural(Shared, "Wizard.When.Count", _card.AttendedCount)</span>
+                                    @if (_card.LastAttendedAt is { } last)
+                                    {
+                                        <span class="mtv-fact-sub">@string.Format(Localizer["Teachers.Card.AttendedLast"].Value, DayOf(last))</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="mtv-fact-main mtv-fact-main--none">@Localizer["Teachers.Card.AttendedNone"]</span>
+                                }
+                            </dd>
+                        </div>
+                        <div class="mtv-fact" data-fact="abonement">
+                            <dt>@Localizer["Teachers.Card.Abonement"]</dt>
+                            <dd>
+                                @if (_card.Abonement is { } abonement)
+                                {
+                                    <span class="mtv-fact-main">@(abonement.IsUnlimited ? Localizer["Teachers.Card.AbonementUnlimited"].Value : string.Format(Localizer["Teachers.Card.AbonementLeft"].Value, abonement.RemainingVisits))</span>
+                                    <span class="mtv-fact-sub">@string.Format(Localizer["Teachers.Card.AbonementUntil"].Value, DayOf(abonement.ValidUntil))</span>
+                                }
+                                else
+                                {
+                                    <span class="mtv-fact-main mtv-fact-main--none">@Localizer["Teachers.Card.AbonementNone"]</span>
+                                }
+                            </dd>
+                        </div>
+                    }
+                </dl>
+                <button type="button" class="mtv-fact mtv-fact--key" data-fact="sees" data-action="open-sees" @onclick="OpenSees">
+                    <span class="mtv-fact-label">@Localizer["Teachers.Card.Sees"]</span>
+                    <span class="mtv-fact-body"><span class="mtv-fact-main">@Visibility(row)</span></span>
+                    <FlowIcon Name="chevron-right" Size="16" />
+                </button>
+                <p class="mtv-foot">@Localizer["Teachers.Card.Foot"]</p>
+            </div>
+        </FlowSheet>
+    }
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [SupplyParameterFromQuery(Name = "teacher")]
+    private Guid? TeacherParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "sees")]
+    private string? SeesParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "remove")]
+    private string? RemoveParam { get; set; }
+
+    private PlatformActorId? _studentId;
+    private MyTeachersDto? _data;
+    private MyTeacherCardDto? _card;
+    private Guid? _cardOf;
+    private string _query = string.Empty;
+    private bool _loading = true;
+    private bool _failed;
+
+    private bool Sees => SeesParam == "1";
+    private bool Removing => Sees && RemoveParam == "1";
+
+    private MyTeacherRowDto? Selected =>
+        TeacherParam is { } id ? _data?.Teachers.FirstOrDefault(t => t.ActorId.Value == id) : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+        _studentId = await GetActorIdAsync();
+        await LoadAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (TeacherParam is not { } id || _studentId is not { } student)
+        {
+            _card = null;
+            _cardOf = null;
+            return;
+        }
+
+        if (_cardOf == id)
+            return;
+
+        // The card's facts are read when the card opens, not for every row of the list.
+        _cardOf = id;
+        _card = null;
+        try
+        {
+            var card = await Client.GetCardAsync(student, new PlatformActorId(id), CancellationToken.None);
+            if (_cardOf == id)
+                _card = card;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "The card of a teacher could not be read");
+            if (_cardOf == id)
+                _card = new MyTeacherCardDto(0, null, null);
+        }
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+        _ = InvokeAsync(StateHasChanged);
+
+    private async Task LoadAsync()
+    {
+        // Only the first read hides the list: a re-read after a write must not blank it.
+        _loading = _data is null;
+        _failed = false;
+        try
+        {
+            _data = _studentId is { } id ? await Client.GetAsync(id, CancellationToken.None) : new MyTeachersDto([], []);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "The student teachers page could not be read");
+            _failed = true;
+        }
+
+        _loading = false;
+    }
+
+    private void OnSearch(ChangeEventArgs e) => _query = e.Value?.ToString()?.Trim() ?? string.Empty;
+
+    private IEnumerable<T> Matching<T>(IEnumerable<T> rows, Func<T, string> name) =>
+        _query.Length == 0 ? rows : rows.Where(r => name(r).Contains(_query, StringComparison.CurrentCultureIgnoreCase));
+
+    // A teacher with no class booked goes after every teacher with one.
+    private static DateTimeOffset NextSort(MyTeacherRowDto t) => t.NextClassUtc ?? DateTimeOffset.MaxValue;
+
+    private void Open(PlatformActorId teacher) =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["teacher"] = teacher.Value, ["sees"] = null, ["remove"] = null }));
+
+    private void OpenSees() =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["sees"] = "1", ["remove"] = null }));
+
+    private void OpenRemove() =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("remove", "1"));
+
+    private Task CloseSeesAsync()
+    {
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["sees"] = null, ["remove"] = null }));
+        return Task.CompletedTask;
+    }
+
+    private Task CloseCardAsync()
+    {
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["teacher"] = null, ["sees"] = null, ["remove"] = null }));
+        return Task.CompletedTask;
+    }
+
+    private async Task RemovedAsync()
+    {
+        await LoadAsync();
+        await CloseCardAsync();
+    }
+
+    // «сьогодні 18:00» or «чт 18:00», in the studio's time.
+    private string When(DateTimeOffset utc)
+    {
+        var local = StudioTime.ToDisplay(utc);
+        var day = local.Date == StudioTime.Today ? Localizer["Teachers.Today"].Value : local.ToString("ddd", System.Globalization.CultureInfo.CurrentCulture);
+        return $"{day} {local:HH:mm}";
+    }
+
+    // «чт, 18:00» for the card's row.
+    private string WhenLong(DateTimeOffset utc)
+    {
+        var local = StudioTime.ToDisplay(utc);
+        var day = local.Date == StudioTime.Today ? Localizer["Teachers.Today"].Value : local.ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentCulture);
+        return $"{day}, {local:HH:mm}";
+    }
+
+    private string DayOf(DateTimeOffset utc) => StudioTime.ToDisplay(utc).ToString("d MMM", System.Globalization.CultureInfo.CurrentCulture);
+
+    private string Visibility(MyTeacherRowDto t) => (t.PhoneVisible, t.EmailVisible) switch
+    {
+        (true, true) => Localizer["MyTeachers.Row.Both"],
+        (true, false) => Localizer["MyTeachers.Row.Phone"],
+        (false, true) => Localizer["MyTeachers.Row.Email"],
+        _ => Localizer["MyTeachers.Row.MessagesOnly"],
+    };
+
+    private static string Initials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return string.Concat(parts.Where(p => char.IsLetter(p[0])).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+}

@@ -12290,4 +12290,61 @@
   <data name="Demand.LeadLastClass" xml:space="preserve">
     <value>Last class — {0}</value>
   </data>
+  <data name="Teachers.Title" xml:space="preserve">
+    <value>Teachers</value>
+  </data>
+  <data name="Teachers.Search" xml:space="preserve">
+    <value>Search teachers</value>
+  </data>
+  <data name="Teachers.MineHead" xml:space="preserve">
+    <value>Mine · by next class</value>
+  </data>
+  <data name="Teachers.SpaceKind" xml:space="preserve">
+    <value>space</value>
+  </data>
+  <data name="Teachers.NoMatch" xml:space="preserve">
+    <value>Nobody with that name</value>
+  </data>
+  <data name="Teachers.Card.Kicker" xml:space="preserve">
+    <value>Learning · Teachers</value>
+  </data>
+  <data name="Teachers.Card.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Teachers.Card.NextNone" xml:space="preserve">
+    <value>No class booked</value>
+  </data>
+  <data name="Teachers.Card.Attended" xml:space="preserve">
+    <value>Attended</value>
+  </data>
+  <data name="Teachers.Card.AttendedNone" xml:space="preserve">
+    <value>No classes yet</value>
+  </data>
+  <data name="Teachers.Card.AttendedLast" xml:space="preserve">
+    <value>last {0}</value>
+  </data>
+  <data name="Teachers.Card.Abonement" xml:space="preserve">
+    <value>Abonement</value>
+  </data>
+  <data name="Teachers.Card.AbonementNone" xml:space="preserve">
+    <value>None running</value>
+  </data>
+  <data name="Teachers.Card.AbonementLeft" xml:space="preserve">
+    <value>{0} left</value>
+  </data>
+  <data name="Teachers.Card.AbonementUnlimited" xml:space="preserve">
+    <value>unlimited</value>
+  </data>
+  <data name="Teachers.Card.AbonementUntil" xml:space="preserve">
+    <value>valid until {0}</value>
+  </data>
+  <data name="Teachers.Card.Sees" xml:space="preserve">
+    <value>What they see</value>
+  </data>
+  <data name="Teachers.Card.Foot" xml:space="preserve">
+    <value>A teacher or a space sees only what you have opened.</value>
+  </data>
+  <data name="Teachers.Today" xml:space="preserve">
+    <value>today</value>
+  </data>
 </root>
