@@ -19,6 +19,11 @@
     .mn-col { --mn-gutter: 24px; }
 }
 
+/* DeskEventsList (owner 2026-12-15): from 1024 px the list fills the body to the right edge, like «Мої учні» and «Викладачі» — no 640 px column with an empty right side. */
+@media (min-width: 1024px) {
+    .mn-col { width: calc(100% - 2 * var(--mn-gutter)); }
+}
+
 /* The scroller is a column of its own with the same 16 px between the days. */
 .mn-scroll {
     display: flex;
