@@ -297,35 +297,33 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-row .dp-pl")));
         cut.FindAll(".dp-row .dp-pl").First().Click();
-        Assert.Equal(["/me/teachers"], cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile").Select(a => a.GetAttribute("href")));
+        Assert.Equal(["/me/teachers", "/me/memberships", "/me/payments", "/settings?active=disciplines"], cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile").Select(a => a.GetAttribute("href")));
         Assert.Equal("Teachers", cut.Find("section[aria-labelledby='dp-h-learning'] .dp-tile").TextContent.Trim());
-        Assert.Equal(["/me/memberships", "/me/payments", "/settings?place=learn"], cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-pills a.dp-pill").Select(a => a.GetAttribute("href")));
         Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] [data-testid='menu-all-about']"));
         Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] [data-testid='menu-propose']"));
         Assert.DoesNotContain("/practitioners", cut.FindAll("section[aria-labelledby='dp-h-learning'] a").Select(a => a.GetAttribute("href")));
         Assert.DoesNotContain("/me/feed?group=favorites", cut.FindAll("section[aria-labelledby='dp-h-learning'] a").Select(a => a.GetAttribute("href")));
     }
 
-    // Board MenuPlacesLearnFive: the tile has the small glyph, and every pill the glyph of its own; «Налаштування» is a pill on a phone too (the board draws it in the 2×2).
+    // Board MenuPlacesLearnTiles (D52-X102): every item of «Навчання» is a tile with the small glyph; there are no pills and no «Налаштування».
     [Fact]
-    public void MenuBoard_Learning_DrawsTheBoardsGlyphsAtTheirSize_AndSettingsIsAPillOnAPhoneToo()
+    public void MenuBoard_Learning_DrawsFiveTilesWithGlyphs_AndNoPillsAndNoSettings()
     {
         var cut = Render(Student());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile")));
-        Assert.Equal("24", cut.Find("section[aria-labelledby='dp-h-learning'] .dp-tile svg").GetAttribute("width"));
-        Assert.All(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-pills .dp-pill svg"), g => Assert.Equal("18", g.GetAttribute("width")));
-        var settings = cut.Find("section[aria-labelledby='dp-h-learning'] [data-testid='menu-learn-settings']");
-        Assert.Equal("/settings?place=learn", settings.GetAttribute("href"));
-        Assert.DoesNotContain("dp-pill--desk", settings.ClassList);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile")));
+        Assert.All(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile svg"), g => Assert.Equal("24", g.GetAttribute("width")));
+        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-pill"));
+        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] [data-testid='menu-learn-settings']"));
         Assert.Equal("/me/payments", cut.Find("section[aria-labelledby='dp-h-learning'] [data-testid='menu-my-payments']").GetAttribute("href"));
+        Assert.Equal("/settings?active=disciplines", cut.Find("section[aria-labelledby='dp-h-learning'] [data-testid='menu-my-disciplines']").GetAttribute("href"));
     }
 
-    // «Запити» (MenuPlacesLearnFive, #12147): a pill between «Оплати» and «Налаштування», only with Release.Relationships.Seek on — the flag off is the control that the pill comes from the flag.
+    // «Запити» (MenuPlacesLearnTiles, #12147): a tile between «Оплати» and «Дисципліни», only with Release.Relationships.Seek on — the flag off is the control that the tile comes from the flag.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void MenuBoard_Learning_RequestsPill_FollowsPayments_OnlyWithTheSeekFlag(bool seekOn)
+    public void MenuBoard_Learning_RequestsTile_FollowsPayments_OnlyWithTheSeekFlag(bool seekOn)
     {
         var on = new List<FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag>();
         if (seekOn)
@@ -335,15 +333,14 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile")));
 
-        var testIds = cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-pills .dp-pill").Select(a => a.GetAttribute("data-testid")).ToList();
+        var testIds = cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile").Select(a => a.GetAttribute("data-testid")).ToList();
         if (seekOn)
         {
-            Assert.Equal(["menu-my-memberships", "menu-my-payments", "menu-my-requests", "menu-learn-settings"], testIds);
+            Assert.Equal(["menu-teachers", "menu-my-memberships", "menu-my-payments", "menu-my-requests", "menu-my-disciplines"], testIds);
             Assert.Equal("/me/requests", cut.Find("section[aria-labelledby='dp-h-learning'] [data-testid='menu-my-requests']").GetAttribute("href"));
         }
         else
-            Assert.Equal(["menu-my-memberships", "menu-my-payments", "menu-learn-settings"], testIds);
-        Assert.DoesNotContain(cut.FindAll("a.dp-tile"), a => a.GetAttribute("href") == "/me/requests");
+            Assert.Equal(["menu-teachers", "menu-my-memberships", "menu-my-payments", "menu-my-disciplines"], testIds);
     }
 
     // «Мої абонементи» (MenuPlacesTeachAll, #12666): after «Плани навчання» for a teacher with no space, never a tile, only with Release.Memberships.TeacherSales.
@@ -633,7 +630,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(PersonIn(null, PersonSurface("Марія Бондар"), "maria@example.com"));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
-        Assert.Equal(["/me/teachers"], cut.FindAll(".dp-places .dp-tile").Select(a => a.GetAttribute("href")!));   // the one tile of «Навчання»: «Викладачі»
+        Assert.Equal(["/me/teachers", "/me/memberships", "/me/payments", "/settings?active=disciplines"], cut.FindAll(".dp-places .dp-tile").Select(a => a.GetAttribute("href")!));   // the tiles of «Навчання» (D52-X102)
         Assert.Empty(cut.FindAll("a.dp-start"));                                  // the doors are under «+»
         cut.FindAll(".dp-row .dp-pl").Last().Click();
         Assert.Equal(["/activate", "/onboarding/host"], cut.FindAll("a.dp-start").Select(a => a.GetAttribute("href")!).ToArray());
@@ -882,23 +879,23 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         {
             var chip = cut.Find("[data-testid='menu-my-memberships']");
             Assert.Equal("/me/memberships", chip.GetAttribute("href"));
-            var pills = cut.FindAll(".dp-pills .dp-pill").Select(p => p.GetAttribute("data-testid")).ToList();
-            Assert.Equal("menu-my-memberships", pills.First());
+            var tiles = cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile").Select(p => p.GetAttribute("data-testid")).ToList();
+            Assert.Equal("menu-my-memberships", tiles[1]);
         });
     }
 
-    // D52-X101: the pills of «Навчання» in the board's order — «Абонементи», «Оплати», «Налаштування» (and «Запити» behind its flag, tested above).
+    // D52-X102: the tiles of «Навчання» in the board's order — «Викладачі», «Абонементи», «Оплати», «Дисципліни» (and «Запити» behind its flag, tested above).
     [Fact]
-    public void TheLearningPlace_HasThePillsOfTheFiveItemBoard_InOrder()
+    public void TheLearningPlace_HasTheTilesOfTheBoard_InOrder()
     {
         GivenFacts(new(null, null, [], 0, false));
         var cut = Render(Student());
 
         cut.WaitForAssertion(() =>
         {
-            var pills = cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-pills .dp-pill").ToList();
-            Assert.Equal(["menu-my-memberships", "menu-my-payments", "menu-learn-settings"], pills.Select(p => p.GetAttribute("data-testid")));
-            Assert.Equal(["Memberships", "Payments", "Settings"], pills.Select(p => p.TextContent.Trim()));
+            var tiles = cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile").ToList();
+            Assert.Equal(["menu-teachers", "menu-my-memberships", "menu-my-payments", "menu-my-disciplines"], tiles.Select(p => p.GetAttribute("data-testid")));
+            Assert.Equal(["Teachers", "Memberships", "Payments", "Disciplines"], tiles.Select(p => p.TextContent.Trim()));
         });
     }
 

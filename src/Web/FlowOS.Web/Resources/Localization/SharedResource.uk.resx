@@ -3938,6 +3938,9 @@ Email: {Email}
   <data name="Menu.D.PillPayments" xml:space="preserve">
     <value>Оплати</value>
   </data>
+  <data name="Menu.D.TileDisciplines" xml:space="preserve">
+    <value>Дисципліни</value>
+  </data>
   <data name="Menu.D.PillRequests" xml:space="preserve">
     <value>Запити</value>
   </data>

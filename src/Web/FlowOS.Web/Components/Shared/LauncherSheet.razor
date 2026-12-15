@@ -68,7 +68,7 @@ else
                             var plans = _menu.Facts.Plans;
                             <section class="dp-grp" aria-labelledby="dp-h-learning">
                                 <div class="dp-head"><h2 id="dp-h-learning" class="dp-h dp-place-h">@Shared["Menu.Learning"]</h2>@ProfileLink(_menu.LearnProfile, SettingsPlaces.Href(SettingsPlace.Learn) + "&open=profile")</div>
-                                <div class="dp-tiles">
+                                <div class="dp-tiles dp-tiles--learn">
                                     @if (plans.Count == 1)
                                     {
                                         <a class="dp-tile dp-tile--wide" href="@PlanHref(plans[0])" @onclick="NavigateAsync">
@@ -96,16 +96,16 @@ else
                                         </div>
                                     }
                                     @* D52-X101 (#12972, boards MenuPlacesLearnFive, DeskMenuPlacesLearnFive): the tile «Викладачі» is the one door to teachers, spaces, favourites and the search. *@
-                                    <a class="dp-tile" href="@TeachersHref" @onclick="NavigateAsync" data-testid="menu-teachers" data-track-click="@TileOpenEvent" data-track-click-facet="@FacetOf(MenuPlaceKind.Learning)" data-track-click-tile="my-teachers"><FlowIcon Name="collaboration" Size="24" Decorative="true" /><span class="dp-t-name">@Shared["Menu.TeachersTile"]</span></a>
-                                </div>
-                                <div class="dp-pills">
-                                    <a class="dp-pill" href="/me/memberships" data-testid="menu-my-memberships" @onclick="NavigateAsync"><FlowIcon Name="membership" Size="18" Decorative="true" />@Shared["Menu.D.PillMemberships"]</a>
-                                    <a class="dp-pill" href="/me/payments" data-testid="menu-my-payments" @onclick="NavigateAsync"><FlowIcon Name="card" Size="18" Decorative="true" />@Shared["Menu.D.PillPayments"]</a>
+                                    <a class="dp-tile dp-tile--lead" href="@TeachersHref" @onclick="NavigateAsync" data-testid="menu-teachers" data-track-click="@TileOpenEvent" data-track-click-facet="@FacetOf(MenuPlaceKind.Learning)" data-track-click-tile="my-teachers"><FlowIcon Name="collaboration" Size="24" Decorative="true" /><span class="dp-t-name">@Shared["Menu.TeachersTile"]</span></a>
+                                
+                                    @* D52-X102 (#12978, boards MenuPlacesLearnTiles, DeskMenuPlacesLearnTiles): «Абонементи», «Оплати», «Запити» and «Дисципліни» are tiles beside «Викладачі»; no pills, no «Налаштування». *@
+                                    <a class="dp-tile" href="/me/memberships" data-testid="menu-my-memberships" @onclick="NavigateAsync"><FlowIcon Name="membership" Size="24" Decorative="true" /><span class="dp-t-name">@Shared["Menu.D.PillMemberships"]</span></a>
+                                    <a class="dp-tile" href="/me/payments" data-testid="menu-my-payments" @onclick="NavigateAsync"><FlowIcon Name="card" Size="24" Decorative="true" /><span class="dp-t-name">@Shared["Menu.D.PillPayments"]</span></a>
                                     @if (ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek))
                                     {
-                                        <a class="dp-pill" href="@FlowOS.Web.Relationships.SeekRoutes.MyRequestsPath" data-testid="menu-my-requests" @onclick="NavigateAsync"><FlowIcon Name="search" Size="18" Decorative="true" />@Shared["Menu.D.PillRequests"]</a>
+                                        <a class="dp-tile" href="@FlowOS.Web.Relationships.SeekRoutes.MyRequestsPath" data-testid="menu-my-requests" @onclick="NavigateAsync"><FlowIcon Name="search" Size="24" Decorative="true" /><span class="dp-t-name">@Shared["Menu.D.PillRequests"]</span></a>
                                     }
-                                    <a class="dp-pill" href="@SettingsPlaces.Href(SettingsPlace.Learn)" data-testid="menu-learn-settings" @onclick="NavigateAsync"><FlowIcon Name="gear-rays" Size="18" Decorative="true" />@Shared["Nav.Settings"]</a>
+                                    <a class="dp-tile" href="@DisciplinesHref" data-testid="menu-my-disciplines" @onclick="NavigateAsync"><FlowIcon Name="discipline-tag" Size="24" Decorative="true" /><span class="dp-t-name">@Shared["Menu.D.TileDisciplines"]</span></a>
                                 </div>
                             </section>
                         }
@@ -384,6 +384,8 @@ else
     private void OpenAll() => _showAll = true;
 
     private void CloseAll() => _showAll = false;
+
+    private string DisciplinesHref => $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.Disciplines}";
 
     private string TeachersHref => OwnPageHref(FlowOS.Web.Settings.SettingsTree.StudentPeople) ?? $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.StudentPeople}";
 

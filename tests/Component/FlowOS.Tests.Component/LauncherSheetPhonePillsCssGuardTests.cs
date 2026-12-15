@@ -26,7 +26,7 @@ public sealed class LauncherSheetPhonePillsCssGuardTests
         var phone = PhoneBlock();
 
         Assert.Matches(@"\.dp-pill:last-child:nth-child\(odd\)\s*\{[^}]*grid-column:\s*span 2;[^}]*justify-content:\s*center", phone);
-        Assert.Matches(@"\.dp-tiles > \.dp-tile:last-child:nth-child\(odd of \.dp-tile:not\(\.dp-tile--wide\)\)\s*\{[^}]*grid-column:\s*span 2", phone);
+        Assert.Matches(@"\.dp-tiles > \.dp-tile:last-child:nth-child\(odd of \.dp-tile:not\(\.dp-tile--wide\):not\(\.dp-tile--lead\)\)\s*\{[^}]*grid-column:\s*span 2", phone);
     }
 
     // D52-X29b (#11658): «Налаштування» of a place is a desk-only pill — on a phone the place's settings are a row in «Усе про …», so the pill is not drawn,
