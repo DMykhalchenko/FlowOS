@@ -32,6 +32,19 @@ public sealed class StoredPaymentMethodsBodyTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ACardWithNoMask_ShowsTheBrandAlone_NotInventedDigits()
+    {
+        var cut = RenderWith(new FakeStudentPaymentMethodsClient([Card("")]));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".spm-rows .spm-row"));
+            Assert.Equal("Visa", cut.Find(".spm-row .k").TextContent.Trim());
+            Assert.DoesNotContain("••••", cut.Markup);
+        });
+    }
+
+    [Fact]
     public void NoMethods_RendersEmptyMessage()
     {
         var cut = RenderWith(new FakeStudentPaymentMethodsClient([]));

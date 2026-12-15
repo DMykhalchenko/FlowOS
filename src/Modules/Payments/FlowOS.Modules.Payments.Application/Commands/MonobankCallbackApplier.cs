@@ -78,7 +78,7 @@ public static class MonobankCallbackApplier
     public static MaskedCardDisplay ParseMaskedPan(string? maskedPan)
     {
         if (string.IsNullOrWhiteSpace(maskedPan) || maskedPan.Length < 4)
-            return new MaskedCardDisplay(CardBrand.Unknown, "0000", null, null);
+            return new MaskedCardDisplay(CardBrand.Unknown, string.Empty, null, null);
 
         return new MaskedCardDisplay(CardBrand.FromBin(maskedPan[0]), maskedPan[^4..], null, null);
     }
