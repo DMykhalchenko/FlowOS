@@ -445,6 +445,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.ActionItem.SubjectRequired] = Names.General,
         [DomainErrorCodes.ActionItem.DeadlineBeforeVisible] = Names.General,
         [DomainErrorCodes.ActionItem.SpaceRecipientTenantMismatch] = Names.General,
+        [DomainErrorCodes.ActionItem.StudioLessRequiresActorRecipient] = Names.General,
         [DomainErrorCodes.PushSubscription.ActorRequired] = Names.General,
         [DomainErrorCodes.PushSubscription.FieldTooLong] = Names.General,
 

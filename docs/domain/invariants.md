@@ -1483,9 +1483,9 @@ This is a source of truth for:
 ### INV-NTF-010
 - Context: Notifications — action items («Потребує дії», DEC-361)
 - Aggregate: ActionItem
-- Rule: An action item has a recipient and a subject; its deadline is not before it becomes visible; a `space:` recipient is the item's own tenant. A closed item (`Done` or `Expired`) never reopens. One item exists per (tenant, recipient, type, subject), the tenant compared with NULLS NOT DISTINCT because a person with no studio has none. `ActionItem` is `INullableTenantOwned`. The DEC-366 refusal of a `client:` recipient with no studio is NOT applied to an item (AUD-NOTI-011, undecided).
+- Rule: An action item has a recipient and a subject; its deadline is not before it becomes visible; a `space:` recipient is the item's own tenant; an item with no studio goes only to an `actor:` — a `client:` is a studio's row for a person and cannot be addressed without the studio (#8690, as DEC-366 for a request). A closed item (`Done` or `Expired`) never reopens. One item exists per (tenant, recipient, type, subject), the tenant compared with NULLS NOT DISTINCT because a person with no studio has none. `ActionItem` is `INullableTenantOwned`. The DEC-366 refusal of a `client:` recipient with no studio is NOT applied to an item (AUD-NOTI-011, undecided).
 - Severity: High
-- Error Code: `action_item.recipient_required`, `action_item.subject_required`, `action_item.deadline_before_visible`, `action_item.space_recipient_tenant_mismatch`
+- Error Code: `action_item.recipient_required`, `action_item.subject_required`, `action_item.deadline_before_visible`, `action_item.space_recipient_tenant_mismatch`, `action_item.studio_less_requires_actor_recipient`
 
 ### INV-NTF-011
 - Context: Notifications — Web Push registration
