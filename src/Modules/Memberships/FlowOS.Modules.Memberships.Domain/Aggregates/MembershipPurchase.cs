@@ -54,6 +54,9 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
     // DEC-419 (#10848) — the plan's first-visit start, snapshotted at request time.
     public int? FirstVisitStartWithinDays { get; private set; }
 
+    /// <summary>#10850 — the plan's «Умови користування» as the buyer saw them, snapshotted at request time: a later edit of the plan never changes what was agreed.</summary>
+    public string? TermsText { get; private set; }
+
     /// <inheritdoc cref="MembershipPlan.CoversIndividualSessions"/>
     public bool CoversIndividualSessions => Scope.HasFlag(PlanScope.Individual);
 
@@ -155,6 +158,7 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
             Scope = plan.Scope,
             PauseDaysAllowed = plan.PauseDaysAllowed,
             FirstVisitStartWithinDays = plan.FirstVisitStartWithinDays,
+            TermsText = plan.TermsText,
             Status = MembershipPurchaseStatus.Requested,
             RequestedAt = now,
         };

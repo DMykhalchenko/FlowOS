@@ -51,6 +51,9 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
     /// <summary>DEC-419 (#10848) — the latest a first-visit term may start is one to this many days after the purchase day.</summary>
     public const int FirstVisitStartDaysMax = 60;
 
+    /// <summary>#10850 — the longest «Умови користування» text of a plan, in characters of the trimmed value (a page of conditions, not a contract).</summary>
+    public const int TermsTextMaxLength = 2000;
+
     public MembershipPlanId Id { get; private set; }
     public TenantId TenantId { get; private set; }
     public string Name { get; private set; } = string.Empty;
@@ -119,6 +122,13 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
     /// </summary>
     public int? GiftValidMonths { get; private set; }
 
+    /// <summary>
+    /// #10850 (owner 2026-11-18) — the studio's own «Умови користування» for THIS plan: plain text the buyer reads before paying.
+    /// null = the plan has none (every plan stored before this). Copied onto the purchase at request time, so a later edit
+    /// changes what the next buyer reads and never what someone agreed to.
+    /// </summary>
+    public string? TermsText { get; private set; }
+
     /// <summary>The Individual bit of <see cref="Scope"/> — what the flag this replaced (#7409) meant.</summary>
     public bool CoversIndividualSessions => Scope.HasFlag(PlanScope.Individual);
 
@@ -160,12 +170,14 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         PlanScope scope = PlanScopes.Default,
         int? pauseDaysAllowed = null,
         int? firstVisitStartWithinDays = null,
-        int? giftValidMonths = null)
+        int? giftValidMonths = null,
+        string? termsText = null)
     {
         EnsureSellable(name, visitCount, isUnlimited, validityDays, priceKopecks);
         EnsurePause(pauseDaysAllowed);
         EnsureFirstVisitStart(firstVisitStartWithinDays);
         EnsureGiftValidMonths(giftValidMonths);
+        var terms = NormalizeTerms(termsText);
 
         var plan = new MembershipPlan(
             MembershipPlanId.New(), tenantId, name.Trim(), isUnlimited ? 0 : visitCount,
@@ -173,6 +185,7 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         plan.PauseDaysAllowed = pauseDaysAllowed;
         plan.FirstVisitStartWithinDays = firstVisitStartWithinDays;
         plan.GiftValidMonths = giftValidMonths;
+        plan.TermsText = terms;
         plan._events.Add(new MembershipPlanCreated(
             tenantId, plan.Id, plan.Name, plan.VisitCount, plan.IsUnlimited,
             plan.ValidityDays, plan.PriceKopecks, DateTimeOffset.UtcNow, plan.CoversIndividualSessions, plan.Scope,
@@ -257,6 +270,35 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         _events.Add(new MembershipPlanUpdated(
             TenantId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, now,
             CoversIndividualSessions, Scope, PauseDaysAllowed, FirstVisitStartWithinDays, GiftValidMonths));
+    }
+
+    /// <summary>
+    /// #10850 — sets, replaces or clears the plan's «Умови користування» text. Its own method, not a parameter of
+    /// <see cref="UpdateDetails"/>, for the reason <see cref="SetPauseAllowance"/> is. Blank clears it. Changes what the NEXT buyer reads;
+    /// a purchase already requested keeps the text it copied.
+    /// </summary>
+    public void SetTermsText(string? text, DateTimeOffset now)
+    {
+        var terms = NormalizeTerms(text);
+        if (terms == TermsText)
+            return;
+
+        TermsText = terms;
+        _events.Add(new MembershipPlanUpdated(
+            TenantId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, now,
+            CoversIndividualSessions, Scope, PauseDaysAllowed, FirstVisitStartWithinDays, GiftValidMonths));
+    }
+
+    // Plain text: trimmed, a blank value is «no text», at most TermsTextMaxLength characters, no control characters other than a line break or a tab.
+    // Markup is not interpreted anywhere — the page writes the text as text — so nothing is stripped here that a person typed.
+    internal static string? NormalizeTerms(string? text)
+    {
+        var trimmed = text?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+            return null;
+        if (trimmed.Length > TermsTextMaxLength || trimmed.Any(c => char.IsControl(c) && c is not ('\n' or '\r' or '\t')))
+            throw new InvalidOperationException("membership.plan_terms_invalid");
+        return trimmed;
     }
 
     internal static void EnsureGiftValidMonths(int? validMonths)

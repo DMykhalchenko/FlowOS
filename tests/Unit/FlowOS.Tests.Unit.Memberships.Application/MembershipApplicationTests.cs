@@ -1083,6 +1083,24 @@ public sealed class MembershipApplicationTests
         Assert.Null((await Update(new PlanGiftOfferEdit(null))).GiftValidMonths);
     }
 
+    // #10850 — the terms text travels with the create, and an edit that does not draw the field must not wipe it.
+    [Fact]
+    public async Task MembershipPlan_TermsText_IsCreatedKeptSetAndCleared()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var created = await new CreateMembershipPlanHandler(plans).HandleAsync(
+            new CreateMembershipPlanCommand(Tenant, "8 занять", 8, false, 30, 120_000, TermsText: "  Особистий.  "), CancellationToken.None);
+        Assert.Equal("Особистий.", created.TermsText);
+        var id = new MembershipPlanId(created.Id);
+
+        Task<MembershipPlanDto> Update(PlanTermsEdit? terms) => new UpdateMembershipPlanHandler(plans).HandleAsync(
+            new UpdateMembershipPlanCommand(Tenant, id, "8 занять", 8, false, 30, 130_000, PlanScope.Group, Terms: terms), CancellationToken.None);
+
+        Assert.Equal("Особистий.", (await Update(null)).TermsText);
+        Assert.Equal("Пауза до 14 днів.", (await Update(new PlanTermsEdit("Пауза до 14 днів."))).TermsText);
+        Assert.Null((await Update(new PlanTermsEdit(" "))).TermsText);
+    }
+
     // D52-X39 (#11551) — the same command opens a gift purchase when it carries the gift's words.
     [Fact]
     public async Task RequestMembershipPurchase_WithAGiftIntent_OpensAGiftPurchase()
