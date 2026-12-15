@@ -431,7 +431,7 @@ public sealed class ProcessLiqPayCallbackHandler
         var brand = CardBrand.FromProviderName(cardBrand);
 
         if (string.IsNullOrWhiteSpace(cardMask) || cardMask.Length < 2)
-            return new MaskedCardDisplay(brand, "0000", null, null);
+            return new MaskedCardDisplay(brand, string.Empty, null, null);
 
         return new MaskedCardDisplay(brand, cardMask[^2..], null, null);
     }

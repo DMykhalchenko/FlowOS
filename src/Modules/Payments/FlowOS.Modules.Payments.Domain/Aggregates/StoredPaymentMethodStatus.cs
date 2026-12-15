@@ -3,6 +3,6 @@ namespace FlowOS.Modules.Payments.Domain.Aggregates;
 
 public enum StoredPaymentMethodStatus
 {
-    Active,
-    Revoked
+    Active = 0,
+    Revoked = 1
 }

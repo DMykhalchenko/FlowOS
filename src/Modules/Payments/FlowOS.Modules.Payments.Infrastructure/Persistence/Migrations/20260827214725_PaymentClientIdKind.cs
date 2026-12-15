@@ -117,6 +117,7 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                 table: "stored_payment_methods",
                 columns: new[] { "tenant_id", "client_kind", "client_id", "provider", "token_hash" },
                 unique: true,
+                // status 0 is StoredPaymentMethodStatus.Active (values are written out in the enum, #8701)
                 filter: "status = 0");
         }
 
@@ -160,6 +161,7 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                 table: "stored_payment_methods",
                 columns: new[] { "tenant_id", "client_id", "provider", "token_hash" },
                 unique: true,
+                // status 0 is StoredPaymentMethodStatus.Active (values are written out in the enum, #8701)
                 filter: "status = 0");
         }
     }
