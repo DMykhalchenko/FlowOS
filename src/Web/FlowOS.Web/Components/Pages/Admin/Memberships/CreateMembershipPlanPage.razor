@@ -146,12 +146,18 @@
                     }
                 </div>
 
-                @* D52 board PlanNew / PlanNewUnlim (#10847): «Пауза, днів» — 0 sells no pause, empty keeps the plan without a rule. *@
-                <FlowLineField Label="@Localizer["CreateMembershipPlan.PauseDays"]"
-                               Name="plan-pause-days"
-                               Type="number"
-                               @bind-Value="_model.PauseDaysText" />
-                <p class="cmp-pause-hint">@Localizer["CreateMembershipPlan.PauseHint"]</p>
+                @* D52 board PlanNew / PlanNewUnlim (#10847): «Пауза, днів» — 0 sells no pause, empty keeps the plan without a rule. Boards PlanNewGift / PlanNewTerms (#10850) draw its group head. *@
+                <div class="cmp-start" role="group" aria-labelledby="cmp-pause-title">
+                    <div class="cmp-scope__head">
+                        <span id="cmp-pause-title" class="cmp-scope__title">@Localizer["CreateMembershipPlan.Pause"]</span>
+                        <span class="cmp-scope__hint">@Localizer["CreateMembershipPlan.PauseGroupHint"]</span>
+                    </div>
+                    <FlowLineField Label="@Localizer["CreateMembershipPlan.PauseDays"]"
+                                   Name="plan-pause-days"
+                                   Type="number"
+                                   @bind-Value="_model.PauseDaysText" />
+                    <p class="cmp-pause-hint">@Localizer["CreateMembershipPlan.PauseHint"]</p>
+                </div>
 
                 @* Board PlanNewGift (D52-X39, DEC-426, #11551): «Подарунок» follows «Пауза»; the months are asked only for a plan sold as a gift. *@
                 @if (GiftSale)
@@ -176,6 +182,21 @@
                                            @bind-Value="_model.GiftMonthsText" />
                             <p class="cmp-pause-hint">@Localizer["CreateMembershipPlan.GiftNote"]</p>
                         }
+                    </div>
+                }
+
+                @* Boards PlanNewGift / PlanNewTerms (#10850, owner 2026-11-18: the text is PER PLAN): «Умови користування» is the last group, plain text the buyer reads before paying. *@
+                @if (PlanTermsOn)
+                {
+                    <div class="cmp-start" role="group" aria-labelledby="cmp-terms-title" data-testid="plan-terms-group">
+                        <div class="cmp-scope__head">
+                            <span id="cmp-terms-title" class="cmp-scope__title">@Localizer["CreateMembershipPlan.Terms"]</span>
+                            <span class="cmp-scope__hint">@Localizer["CreateMembershipPlan.TermsHint"]</span>
+                        </div>
+                        <FlowTextarea Label="@Localizer["CreateMembershipPlan.TermsText"]"
+                                      Name="plan-terms-text"
+                                      Rows="4"
+                                      @bind-Value="_model.TermsText" />
                     </div>
                 }
 
@@ -240,6 +261,7 @@
     private bool _loadedIsActive = true;
 
     private bool GiftSale => ReleaseGate.IsEnabled(ReleaseFlags.MembershipsGift);
+    private bool PlanTermsOn => ReleaseGate.IsEnabled(ReleaseFlags.MembershipsPlanTerms);
 
     private readonly CreateMembershipPlanModel _model = new();
     private EditContext _editContext = default!;
@@ -300,6 +322,10 @@
             .Map(DomainErrorFields.Names.Price, _model, nameof(CreateMembershipPlanModel.PriceText))
             .Map(DomainErrorFields.Names.Pause, _model, nameof(CreateMembershipPlanModel.PauseDaysText))
             .Map(DomainErrorFields.Names.FirstVisitStart, _model, nameof(CreateMembershipPlanModel.FirstVisitWithinText));
+        if (PlanTermsOn)
+            _serverErrors.Map(DomainErrorFields.Names.Terms, _model, nameof(CreateMembershipPlanModel.TermsText));
+        else
+            _serverErrors.Unmap(DomainErrorFields.Names.Terms);
         if (_isUnlimited)
             _serverErrors.Unmap(DomainErrorFields.Names.Visits);
         else
@@ -370,6 +396,7 @@
         _model.FirstVisitWithinText = plan.FirstVisitStartWithinDays?.ToString(CultureInfo.InvariantCulture);
         _sellsAsGift = plan.GiftValidMonths is not null;
         _model.GiftMonthsText = plan.GiftValidMonths?.ToString(CultureInfo.InvariantCulture);
+        _model.TermsText = plan.TermsText;
         _scope = plan.Scope;
         _isActive = plan.IsActive;
         _loadedIsActive = plan.IsActive;
@@ -458,6 +485,12 @@
             giftMonths = parsedMonths;
         }
 
+        if (PlanTermsOn && _model.TermsText?.Trim().Length > MembershipPlan.TermsTextMaxLength)
+        {
+            Reject(DomainErrorCodes.Membership.PlanTermsInvalid);
+            return;
+        }
+
         if ((_scope & PlanScopes.Applied) == 0)
         {
             Reject(DomainErrorCodes.Membership.PlanScopeInvalid);
@@ -475,13 +508,13 @@
             if (IsEdit)
             {
                 await MembershipClient.UpdatePlanAsync(
-                    _tenantId.Value, PlanId, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, new PlanPauseAllowanceEdit(pauseDays), new PlanFirstVisitStartEdit(firstVisitWithin), GiftSale ? new PlanGiftOfferEdit(giftMonths) : null);
+                    _tenantId.Value, PlanId, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, new PlanPauseAllowanceEdit(pauseDays), new PlanFirstVisitStartEdit(firstVisitWithin), GiftSale ? new PlanGiftOfferEdit(giftMonths) : null, PlanTermsOn ? new PlanTermsEdit(_model.TermsText) : null);
                 planId = PlanId;
             }
             else
             {
                 var created = await MembershipClient.CreatePlanAsync(
-                    _tenantId.Value, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, pauseDays, firstVisitWithin, giftMonths);
+                    _tenantId.Value, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, pauseDays, firstVisitWithin, giftMonths, PlanTermsOn ? _model.TermsText : null);
                 planId = created.Id;
             }
 
@@ -536,5 +569,7 @@
         public string? FirstVisitWithinText { get; set; }
 
         public string? GiftMonthsText { get; set; }
+
+        public string? TermsText { get; set; }
     }
 }

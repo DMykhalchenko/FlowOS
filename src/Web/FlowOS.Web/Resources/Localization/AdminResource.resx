@@ -808,11 +808,26 @@
   <data name="CreateMembershipPlan.GiftNote" xml:space="preserve">
     <value>The membership term starts when the gift is activated. An unactivated gift can be returned to the buyer under your refund rules.</value>
   </data>
+  <data name="CreateMembershipPlan.Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="CreateMembershipPlan.PauseGroupHint" xml:space="preserve">
+    <value>extends the term</value>
+  </data>
+  <data name="CreateMembershipPlan.Terms" xml:space="preserve">
+    <value>Terms of use</value>
+  </data>
+  <data name="CreateMembershipPlan.TermsHint" xml:space="preserve">
+    <value>the buyer sees it before paying</value>
+  </data>
+  <data name="CreateMembershipPlan.TermsText" xml:space="preserve">
+    <value>Text for the buyer</value>
+  </data>
   <data name="CreateMembershipPlan.PauseDays" xml:space="preserve">
-    <value>Pause, days</value>
+    <value>Pause days</value>
   </data>
   <data name="CreateMembershipPlan.PauseHint" xml:space="preserve">
-    <value>0 — no pause. A pause extends the term by as many days as it lasted.</value>
+    <value>A pause extends the term by these days. 0 — a membership with no pause.</value>
   </data>
   <data name="CreateMembershipPlan.CreatePlan" xml:space="preserve">
     <value>Create plan</value>

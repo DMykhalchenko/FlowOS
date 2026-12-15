@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Pages.Admin.Memberships;
 using FlowOS.Web.Localization;
@@ -597,6 +598,82 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(new PlanGiftOfferEdit(null), _client.LastUpdateGiftOffer));
     }
 
+    // Boards PlanNewGift / PlanNewTerms (#10850, owner 2026-11-18: the text is PER PLAN): the last group «Умови користування» behind Release.Memberships.PlanTerms.
+    private void PlanTermsOn() => Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.MembershipsPlanTerms));
+
+    [Fact]
+    public void PlanTermsOff_DrawsNoGroup_AndAnEditLeavesTheStoredTextAlone()
+    {
+        var id = Guid.NewGuid();
+        _client.Plans = [new MembershipPlanDto(id, "8 visits a month", 8, false, 30, 120000, true, TermsText: "Особистий.")];
+
+        var cut = RenderEditPage(Guid.NewGuid(), id);
+        cut.WaitForAssertion(() => Assert.Equal("8", cut.Find("input[name=plan-visits]").GetAttribute("value")));
+
+        Assert.Empty(cut.FindAll("[data-testid=plan-terms-group]"));
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.True(_client.UpdateCalled));
+        Assert.Null(_client.LastUpdateTerms);
+    }
+
+    [Fact]
+    public void PlanTerms_ANewPlanSendsTheTextTheStudioTyped()
+    {
+        PlanTermsOn();
+        var cut = RenderCreatePage(Guid.NewGuid());
+        FillValid(cut);
+
+        Assert.NotNull(cut.Find("[data-testid=plan-terms-group]"));
+        cut.Find("textarea[name=plan-terms-text]").Change("Пауза до 14 днів.");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Equal("Пауза до 14 днів.", _client.CreatedTermsText));
+    }
+
+    [Fact]
+    public void PlanTerms_ANewPlanWithNoTextSendsNone()
+    {
+        PlanTermsOn();
+        var cut = RenderCreatePage(Guid.NewGuid());
+        FillValid(cut);
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.True(_client.CreateCalled));
+        Assert.True(string.IsNullOrEmpty(_client.CreatedTermsText));
+    }
+
+    [Fact]
+    public void PlanTerms_Edit_LoadsTheStoredText_AndClearingItSendsAnEmptyEdit()
+    {
+        PlanTermsOn();
+        var id = Guid.NewGuid();
+        _client.Plans = [new MembershipPlanDto(id, "8 visits a month", 8, false, 30, 120000, true, TermsText: "Особистий.")];
+
+        var cut = RenderEditPage(Guid.NewGuid(), id);
+        cut.WaitForAssertion(() => Assert.Equal("Особистий.", cut.Find("textarea[name=plan-terms-text]").TextContent));
+
+        cut.Find("textarea[name=plan-terms-text]").Change("");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.True(string.IsNullOrEmpty(_client.LastUpdateTerms?.Text)));
+        Assert.NotNull(_client.LastUpdateTerms);
+    }
+
+    [Fact]
+    public void PlanTerms_ATextOverTheLimit_IsRefusedUnderTheFieldAndNotSent()
+    {
+        PlanTermsOn();
+        var cut = RenderCreatePage(Guid.NewGuid());
+        FillValid(cut);
+        cut.Find("textarea[name=plan-terms-text]").Change(new string('x', MembershipPlan.TermsTextMaxLength + 1));
+
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Contains("up to 2000 characters", Assert.Single(cut.FindAll(".lfa-msg")).TextContent));
+        Assert.False(_client.CreateCalled);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCreatePage(Guid tenantId)
     {
         var authState = Task.FromResult(new AuthenticationState(BuildUser(tenantId)));
@@ -723,6 +800,8 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         public PlanPauseAllowanceEdit? LastUpdatePause { get; private set; }
         public int? CreatedGiftMonths { get; private set; }
         public PlanGiftOfferEdit? LastUpdateGiftOffer { get; private set; }
+        public string? CreatedTermsText { get; private set; }
+        public PlanTermsEdit? LastUpdateTerms { get; private set; }
 
         public bool UpdateCalled { get; private set; }
         public Guid? LastUpdatePlanId { get; private set; }
@@ -748,7 +827,7 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             return Task.FromResult(Plans);
         }
 
-        public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null, int? giftValidMonths = null)
+        public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null, int? giftValidMonths = null, string? termsText = null)
         {
             CreateCalled = true;
             if (CreateThrows is not null)
@@ -759,6 +838,7 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             CreatedPauseDays = pauseDaysAllowed;
             CreatedFirstVisitWithin = firstVisitStartWithinDays;
             CreatedGiftMonths = giftValidMonths;
+            CreatedTermsText = termsText;
             CreatedVisitCount = visitCount;
             CreatedIsUnlimited = isUnlimited;
             CreatedValidityDays = validityDays;
@@ -766,7 +846,7 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             return Task.FromResult(new MembershipPlanDto(Guid.NewGuid(), name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true));
         }
 
-        public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default, PlanPauseAllowanceEdit? pauseAllowance = null, PlanFirstVisitStartEdit? firstVisitStart = null, PlanGiftOfferEdit? giftOffer = null)
+        public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default, PlanPauseAllowanceEdit? pauseAllowance = null, PlanFirstVisitStartEdit? firstVisitStart = null, PlanGiftOfferEdit? giftOffer = null, PlanTermsEdit? terms = null)
         {
             UpdateCalled = true;
             LastUpdateCoversIndividual = scope.HasFlag(PlanScope.Individual);
@@ -775,6 +855,7 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             LastUpdatePause = pauseAllowance;
             LastUpdateFirstVisitStart = firstVisitStart;
             LastUpdateGiftOffer = giftOffer;
+            LastUpdateTerms = terms;
             LastUpdateVisitCount = visitCount;
             return Task.FromResult(new MembershipPlanDto(planId, name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true));
         }

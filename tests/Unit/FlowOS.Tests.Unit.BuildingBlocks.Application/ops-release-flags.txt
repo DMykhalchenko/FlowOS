@@ -30,6 +30,7 @@ Release.Integrations.AirAlarmSource
 Release.Platform.OperatorPro
 Release.Pwa.OfflineSnapshot
 Release.Memberships.Gift
+Release.Memberships.PlanTerms
 Release.Memberships.TeacherGift
 Release.Memberships.TeacherSales
 Release.Gamification.OwnerRules
