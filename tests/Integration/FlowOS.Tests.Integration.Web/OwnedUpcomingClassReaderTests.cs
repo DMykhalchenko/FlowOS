@@ -76,6 +76,8 @@ public sealed class OwnedUpcomingClassReaderTests : IAsyncLifetime
         Assert.NotNull(next);
         Assert.Equal(soon.Id.Value, next.SlotId);
         Assert.Equal("Вечірня віньяса", next.Title);
+        Assert.Equal("Park", next.Place);
+        Assert.False(next.Online);
         Assert.Null(await SoonestAsync(teacher, [begun, othersClass, draft]));
         Assert.Null(await SoonestAsync(teacher, []));
     }

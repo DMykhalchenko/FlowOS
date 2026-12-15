@@ -12380,6 +12380,42 @@
   <data name="Teachers.Filter.WhereAll" xml:space="preserve">
     <value>усюди</value>
   </data>
+  <data name="Teachers.Filter.Search" xml:space="preserve">
+    <value>Пошук</value>
+  </data>
+  <data name="Teachers.Filter.Who" xml:space="preserve">
+    <value>Хто</value>
+  </data>
+  <data name="Teachers.Filter.WhoAll" xml:space="preserve">
+    <value>усі</value>
+  </data>
+  <data name="Teachers.Filter.WhoTeachers" xml:space="preserve">
+    <value>Викладачі</value>
+  </data>
+  <data name="Teachers.Filter.WhoSpaces" xml:space="preserve">
+    <value>Простори</value>
+  </data>
+  <data name="Teachers.Filter.Online" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="Teachers.Filter.OnlineAll" xml:space="preserve">
+    <value>усі</value>
+  </data>
+  <data name="Teachers.Filter.OnlineOnly" xml:space="preserve">
+    <value>Лише онлайн</value>
+  </data>
+  <data name="Teachers.Filter.OnlineOffline" xml:space="preserve">
+    <value>Лише очно</value>
+  </data>
+  <data name="Teachers.Col.Who" xml:space="preserve">
+    <value>Хто</value>
+  </data>
+  <data name="Teachers.Col.Next" xml:space="preserve">
+    <value>Наступне</value>
+  </data>
+  <data name="Teachers.Online" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
   <data name="Teachers.Key.Write" xml:space="preserve">
     <value>Написати</value>
   </data>

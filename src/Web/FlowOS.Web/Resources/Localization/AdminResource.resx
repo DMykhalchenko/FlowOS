@@ -12380,6 +12380,42 @@
   <data name="Teachers.Filter.WhereAll" xml:space="preserve">
     <value>everywhere</value>
   </data>
+  <data name="Teachers.Filter.Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Teachers.Filter.Who" xml:space="preserve">
+    <value>Who</value>
+  </data>
+  <data name="Teachers.Filter.WhoAll" xml:space="preserve">
+    <value>all</value>
+  </data>
+  <data name="Teachers.Filter.WhoTeachers" xml:space="preserve">
+    <value>Teachers</value>
+  </data>
+  <data name="Teachers.Filter.WhoSpaces" xml:space="preserve">
+    <value>Spaces</value>
+  </data>
+  <data name="Teachers.Filter.Online" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="Teachers.Filter.OnlineAll" xml:space="preserve">
+    <value>all</value>
+  </data>
+  <data name="Teachers.Filter.OnlineOnly" xml:space="preserve">
+    <value>Online only</value>
+  </data>
+  <data name="Teachers.Filter.OnlineOffline" xml:space="preserve">
+    <value>In person only</value>
+  </data>
+  <data name="Teachers.Col.Who" xml:space="preserve">
+    <value>Who</value>
+  </data>
+  <data name="Teachers.Col.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Teachers.Online" xml:space="preserve">
+    <value>online</value>
+  </data>
   <data name="Teachers.Key.Write" xml:space="preserve">
     <value>Write</value>
   </data>

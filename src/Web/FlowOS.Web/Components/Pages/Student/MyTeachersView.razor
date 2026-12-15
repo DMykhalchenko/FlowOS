@@ -63,16 +63,12 @@
         }
         else
         {
-            <div class="mtv-search flow-list-head" role="search">
-                <span class="mtv-search-ico" aria-hidden="true"><FlowIcon Name="search" Size="18" /></span>
-                <input class="mtv-search-in" type="search" placeholder="@Localizer["Teachers.Search"]" aria-label="@Localizer["Teachers.Search"]"
-                       autocomplete="off" enterkeyhint="search" data-testid="my-teachers-search" @oninput="OnSearch" />
-            </div>
+            <FlowFilter Categories="FilterCategoriesNow" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" />
 
             @if (Tab == TabMine)
             {
-                var teachers = Matching(_data.Teachers.OrderBy(NextSort).ThenBy(t => t.DisplayName, StringComparer.CurrentCultureIgnoreCase), t => t.DisplayName).ToList();
-                var spaces = Matching(_data.Spaces.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase), s => s.Name).ToList();
+                var teachers = MineTeachers().ToList();
+                var spaces = MineSpaces().ToList();
                 <div class="mtv-head flow-list-head"><span>@Localizer["Teachers.MineHead"]</span><span data-testid="my-teachers-count">@(teachers.Count + spaces.Count)</span></div>
 
                 @if (teachers.Count + spaces.Count == 0)
@@ -80,7 +76,13 @@
                     <p class="mtv-muted flow-list-scroll" data-testid="my-teachers-nomatch">@Localizer["Teachers.NoMatch"]</p>
                 }
 
-                <ul class="mtv-list flow-list-scroll">
+                <div class="mtv-cols" aria-hidden="true">
+                    <span class="mtv-cols-who">@Localizer["Teachers.Col.Who"]</span>
+                    <span>@Localizer["Teachers.Filter.Direction"]</span>
+                    <span>@Localizer["Teachers.Filter.Where"]</span>
+                    <span class="mtv-cols-next">@Localizer["Teachers.Col.Next"]</span>
+                </div>
+                <ul class="mtv-list mtv-table flow-list-scroll">
                     @foreach (var teacher in teachers)
                     {
                         <li>
@@ -88,11 +90,13 @@
                                 <span class="mtv-avatar" aria-hidden="true">@Initials(teacher.DisplayName)</span>
                                 <span class="mtv-main">
                                     <span class="mtv-name">@teacher.DisplayName</span>
-                                    @if (teacher.Disciplines is { Count: > 0 } disciplines)
+                                    @if (SubLine(teacher) is { Length: > 0 } subLine)
                                     {
-                                        <span class="mtv-sub">@string.Join(" · ", disciplines)</span>
+                                        <span class="mtv-sub mtv-sub--rows">@subLine</span>
                                     }
                                 </span>
+                                <span class="mtv-col">@(teacher.Disciplines is { Count: > 0 } disc ? string.Join(" · ", disc) : null)</span>
+                                <span class="mtv-col">@PlaceOf(teacher)</span>
                                 @if (teacher.NextClassUtc is { } next)
                                 {
                                     <span class="mtv-when" data-testid="my-teachers-next">@When(next)</span>
@@ -107,8 +111,9 @@
                                 <span class="mtv-avatar mtv-avatar--space" aria-hidden="true">@Initials(space.Name)</span>
                                 <span class="mtv-main">
                                     <span class="mtv-name">@space.Name</span>
-                                    <span class="mtv-sub">@Localizer["Teachers.SpaceKind"]</span>
+                                    <span class="mtv-sub mtv-sub--rows">@Localizer["Teachers.SpaceKind"]</span>
                                 </span>
+                                <span class="mtv-col">@Localizer["Teachers.SpaceKind"]</span>
                             </div>
                         </li>
                     }
@@ -116,7 +121,7 @@
             }
             else if (Tab == TabFollowed)
             {
-                var followed = Matching(_followed, f => f.DisplayName).ToList();
+                var followed = Matching(_followed.Where(f => _directions.Count == 0 || (f.Disciplines ?? []).Any(d => _directions.Contains(d, StringComparer.OrdinalIgnoreCase))), f => f.DisplayName).ToList();
                 <div class="mtv-head flow-list-head"><span>@Localizer["Teachers.FollowedHead"]</span><span data-testid="my-teachers-count">@followed.Count</span></div>
                 @if (followed.Count == 0)
                 {
@@ -157,7 +162,6 @@
                         }
                     </ul>
                 }
-                <FlowFilter Categories="FilterCategoriesNow" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" />
             }
         }
     }
@@ -290,6 +294,9 @@
     private bool _whereAll;
     private IReadOnlyList<string> _directions = [];
     private string _query = string.Empty;
+    private string? _place;
+    private string? _who;
+    private string? _online;
     private bool _loading = true;
     private bool _failed;
 
@@ -458,44 +465,114 @@
         }
     }
 
-    // The directions on offer are the ones the loaded list holds, so a choice never leads to an empty list by construction.
+    private const string WhoTeachers = "teacher";
+    private const string WhoSpaces = "space";
+    private const string OnlineOnly = "online";
+    private const string OnlineOffline = "offline";
+    private const string AllKey = "all";
+
+    // Boards DeskMyTeachers / MyTeachersNearbyFilter: «Пошук · Напрям · Де · Хто · Онлайн» on «Мої», fewer where the list holds no such fact (a favourite or a nearby teacher shows no
+    // place, no online mark and is never a space). The directions on offer are the ones the loaded list holds, so a choice never leads to an empty list by construction.
     private IReadOnlyList<FilterCategory> FilterCategoriesNow
     {
         get
         {
-            var names = (_nearby ?? []).SelectMany(p => p.Disciplines).Select(d => d.Name).Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList();
-            var categories = new List<FilterCategory>
+            var search = new FilterCategory("search", Localizer["Teachers.Filter.Search"], "search", FilterCategoryKind.Search, [], _query.Length == 0 ? [] : [_query]);
+            IEnumerable<string> names = Tab switch
             {
-                new("direction", Localizer["Teachers.Filter.Direction"], "filter", FilterCategoryKind.Multi, [.. names.Select(n => new FilterOption(n, n))], _directions),
+                TabNearby => (_nearby ?? []).SelectMany(p => p.Disciplines).Select(d => d.Name),
+                TabFollowed => _followed.SelectMany(f => f.Disciplines ?? []),
+                _ => (_data?.Teachers ?? []).SelectMany(t => t.Disciplines ?? []),
             };
-            if (!string.IsNullOrWhiteSpace(_city))
-                categories.Add(new FilterCategory("where", Localizer["Teachers.Filter.Where"], "location-pin", FilterCategoryKind.Single,
-                    [new FilterOption("city", _city), new FilterOption("all", Localizer["Teachers.Filter.WhereAll"])], _whereAll ? ["all"] : [], DefaultKey: "city"));
-            return categories;
+            var direction = new FilterCategory("direction", Localizer["Teachers.Filter.Direction"], "filter", FilterCategoryKind.Multi,
+                [.. names.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).Select(n => new FilterOption(n, n))], _directions);
+            if (Tab == TabFollowed)
+                return [search, direction];
+
+            if (Tab == TabNearby)
+            {
+                List<FilterCategory> nearby = [search, direction];
+                if (!string.IsNullOrWhiteSpace(_city))
+                    nearby.Add(new FilterCategory("where", Localizer["Teachers.Filter.Where"], "location-pin", FilterCategoryKind.Single,
+                        [new FilterOption("city", _city), new FilterOption(AllKey, Localizer["Teachers.Filter.WhereAll"])], _whereAll ? [AllKey] : [], DefaultKey: "city"));
+                return nearby;
+            }
+
+            var places = (_data?.Teachers ?? []).Select(t => t.NextClassPlace).Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!)
+                .Distinct(StringComparer.CurrentCultureIgnoreCase).OrderBy(p => p, StringComparer.CurrentCultureIgnoreCase).ToList();
+            return
+            [
+                search,
+                direction,
+                new FilterCategory("where", Localizer["Teachers.Filter.Where"], "location-pin", FilterCategoryKind.Single,
+                    [new FilterOption(AllKey, Localizer["Teachers.Filter.WhereAll"]), .. places.Select(p => new FilterOption(p, p))], _place is null ? [] : [_place], DefaultKey: AllKey),
+                new FilterCategory("who", Localizer["Teachers.Filter.Who"], "clients", FilterCategoryKind.Single,
+                    [new FilterOption(AllKey, Localizer["Teachers.Filter.WhoAll"]), new FilterOption(WhoTeachers, Localizer["Teachers.Filter.WhoTeachers"]), new FilterOption(WhoSpaces, Localizer["Teachers.Filter.WhoSpaces"])],
+                    _who is null ? [] : [_who], DefaultKey: AllKey),
+                new FilterCategory("online", Localizer["Teachers.Filter.Online"], "compass", FilterCategoryKind.Single,
+                    [new FilterOption(AllKey, Localizer["Teachers.Filter.OnlineAll"]), new FilterOption(OnlineOnly, Localizer["Teachers.Filter.OnlineOnly"]), new FilterOption(OnlineOffline, Localizer["Teachers.Filter.OnlineOffline"])],
+                    _online is null ? [] : [_online], DefaultKey: AllKey),
+            ];
         }
     }
 
     private async Task OnFilterChangeAsync(FilterChange change)
     {
-        if (change.CategoryId == "direction")
-            _directions = change.Values;
-        else if (change.CategoryId == "where")
+        var value = change.Values.FirstOrDefault();
+        switch (change.CategoryId)
         {
-            _whereAll = change.Values.Contains("all");
-            await LoadNearbyAsync();
+            case "search":
+                _query = value?.Trim() ?? string.Empty;
+                break;
+            case "direction":
+                _directions = change.Values;
+                break;
+            case "where" when Tab == TabNearby:
+                _whereAll = change.Values.Contains(AllKey);
+                await LoadNearbyAsync();
+                break;
+            case "where":
+                _place = value is null or AllKey ? null : value;
+                break;
+            case "who":
+                _who = value is null or AllKey ? null : value;
+                break;
+            case "online":
+                _online = value is null or AllKey ? null : value;
+                break;
         }
     }
 
     private async Task ResetFilterAsync()
     {
         _directions = [];
+        _query = string.Empty;
+        _place = _who = _online = null;
         if (_whereAll)
         {
             _whereAll = false;
             await LoadNearbyAsync();
         }
     }
+
+    // A space carries no direction, place or online fact, so a narrowing on one of them leaves it out.
+    private IEnumerable<MyTeacherRowDto> MineTeachers() =>
+        Matching((_data?.Teachers ?? [])
+                .Where(t => _who != WhoSpaces)
+                .Where(t => _directions.Count == 0 || (t.Disciplines ?? []).Any(d => _directions.Contains(d, StringComparer.OrdinalIgnoreCase)))
+                .Where(t => _place is null || string.Equals(t.NextClassPlace, _place, StringComparison.CurrentCultureIgnoreCase))
+                .Where(t => _online switch { OnlineOnly => t.NextClassOnline, OnlineOffline => t.NextClassUtc is not null && !t.NextClassOnline, _ => true })
+                .OrderBy(NextSort).ThenBy(t => t.DisplayName, StringComparer.CurrentCultureIgnoreCase), t => t.DisplayName);
+
+    private IEnumerable<MySpaceRowDto> MineSpaces() =>
+        _who == WhoTeachers || _directions.Count > 0 || _place is not null || _online is not null
+            ? []
+            : Matching((_data?.Spaces ?? []).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase), s => s.Name);
+
+    // «хатха · Простір Дихання», «хатха · онлайн» — the phone row's second line; the desk table has a column for each part.
+    private string? SubLine(MyTeacherRowDto t) => string.Join(" · ", new[] { t.Disciplines is { Count: > 0 } d ? string.Join(" · ", d) : null, PlaceOf(t) }.Where(x => !string.IsNullOrEmpty(x)));
+
+    private string? PlaceOf(MyTeacherRowDto t) => t.NextClassOnline && string.IsNullOrWhiteSpace(t.NextClassPlace) ? Localizer["Teachers.Online"].Value : t.NextClassPlace;
 
     private IEnumerable<PractitionerSearchResultReadModel> NearbyRows() =>
         Matching((_nearby ?? []).Where(p => _studentId is not { } me || p.ActorId != me.Value)
@@ -522,8 +599,6 @@
             </span>
         </a>
     };
-
-    private void OnSearch(ChangeEventArgs e) => _query = e.Value?.ToString()?.Trim() ?? string.Empty;
 
     private IEnumerable<T> Matching<T>(IEnumerable<T> rows, Func<T, string> name) =>
         _query.Length == 0 ? rows : rows.Where(r => name(r).Contains(_query, StringComparison.CurrentCultureIgnoreCase));

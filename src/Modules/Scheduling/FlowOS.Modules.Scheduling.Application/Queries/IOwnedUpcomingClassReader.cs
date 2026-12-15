@@ -13,4 +13,5 @@ public interface IOwnedUpcomingClassReader
     Task<OwnedUpcomingClass?> GetSoonestAsync(PlatformActorId owner, IReadOnlyCollection<Guid> slotIds, DateTimeOffset after, CancellationToken cancellationToken);
 }
 
-public sealed record OwnedUpcomingClass(Guid SlotId, string Title, DateTimeOffset StartUtc);
+// Place is the class's own address or hall line («Простір Дихання»); Online is any class with a room link (online or hybrid). Both trailing and defaulted: a caller that builds one without them is unchanged.
+public sealed record OwnedUpcomingClass(Guid SlotId, string Title, DateTimeOffset StartUtc, string? Place = null, bool Online = false);
