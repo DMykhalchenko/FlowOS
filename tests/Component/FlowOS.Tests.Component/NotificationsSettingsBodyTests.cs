@@ -1814,6 +1814,19 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Equal(3, cut.FindAll(".tnd-list:not(.tnd-quiet-hours) button[role=switch]").Count);   // D52-K16a: single on/off settings are switches
     }
 
+    // #12903 (board NotifSpaceDefaults) — every row is the NotifTypes row: no icon disc, and the Types variant lets a title that
+    // does not fit one line wrap, where the Settings variant clips it with an ellipsis («Email увімкнено за замовчуванням»).
+    [Fact]
+    public void TenantDefaultsBody_RowsAreTypesRows_SoALongTitleWrapsInsteadOfBeingClipped()
+    {
+        var cut = RenderTenantDefaults();
+
+        var rows = cut.FindAll(".tnd-list .asr");
+        Assert.Equal(4, rows.Count);                                  // Operational, Email, Telegram, quiet hours
+        Assert.All(rows, r => Assert.Contains("asr--types", r.ClassName));
+        Assert.Empty(cut.FindAll(".tnd-list .asr-av"));               // no icon disc
+    }
+
     // #2896 — the quiet-hours row: off by default (window hidden); enabling it saves through the dedicated
     // quiet-hours path.
     [Fact]

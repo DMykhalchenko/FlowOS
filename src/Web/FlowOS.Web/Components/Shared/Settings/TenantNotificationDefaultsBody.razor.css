@@ -16,7 +16,7 @@
 }
 
 .tnd-cat {
-    padding: 18px 16px 6px;
+    padding: 18px 0 6px;
     font-family: var(--sans);
     font-size: var(--text-xs, 11px);
     letter-spacing: 0.08em;
@@ -28,7 +28,7 @@
 .tnd-qh-window {
     display: flex;
     gap: 16px;
-    padding: 8px 16px 4px;
+    padding: 8px 0 4px;
 }
 
 /* #3421 replaced the native <input type="time"> pair here with FlowTimeField: a native time input takes
@@ -37,7 +37,7 @@
    chevron, so the per-input rules that used to sit here are deleted rather than left dead. */
 .tnd-qh-tz {
     margin: 0;
-    padding: 2px 16px 8px;
+    padding: 2px 0 8px;
     font-family: var(--sans);
     font-size: var(--text-xs, 11px);
     color: var(--sumi-3, #897e6c);
