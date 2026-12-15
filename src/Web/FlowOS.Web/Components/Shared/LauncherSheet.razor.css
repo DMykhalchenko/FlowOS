@@ -882,9 +882,24 @@
         justify-content: center;
     }
 
-    .dp-tiles > .dp-tile:last-child:nth-child(odd of .dp-tile:not(.dp-tile--wide)) {
+    .dp-tiles > .dp-tile:last-child:nth-child(odd of .dp-tile:not(.dp-tile--wide):not(.dp-tile--lead)) {
         grid-column: span 2;
     }
+}
+
+/* D52-X102 (board DeskMenuPlacesLearnTiles): at 1440 the five tiles of «Навчання» are compact rows, so the place still fits above the profile card. */
+@media (min-width: 768px) {
+    .dp-tiles--learn > .dp-tile:not(.dp-tile--wide) {
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 12px;
+        min-height: 56px;
+    }
+}
+
+.dp-tile--lead {
+    grid-column: span 2;
 }
 
 .dp-tile--plans {
