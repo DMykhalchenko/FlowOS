@@ -65,6 +65,11 @@
     }
 </div>
 
+@if (!_loading && !_failed)
+{
+    <FlowWideAutoSelect Query="request" FirstId="@(_rows.FirstOrDefault()?.Id.ToString())" Picked="@(RequestParam is not null)" />
+}
+
 @if (Selected is { } selected)
 {
     <FlowSheet OnClose="CloseAsync" Label="@Title(selected)">

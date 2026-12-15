@@ -85,6 +85,11 @@
     }
 </div>
 
+@if (!_loading && !_failed)
+{
+    <FlowWideAutoSelect Query="payment" FirstId="@(_months.SelectMany(m => m.Rows).FirstOrDefault()?.Id.ToString())" Picked="@(PaymentParam is not null)" />
+}
+
 @if (Selected is { } selected)
 {
     <FlowSheet OnClose="CloseAsync" Label="@Title(selected)">

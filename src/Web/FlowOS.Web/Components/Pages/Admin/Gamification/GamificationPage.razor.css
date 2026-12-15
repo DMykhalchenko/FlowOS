@@ -6,6 +6,15 @@
     padding-bottom: 96px;
 }
 
+/* D52-X98 (#12978): from 1024 px the list column is 760 px from the left edge, as «Учні» — not a narrow column in the middle; a rule's panel docks to its right. */
+@media (min-width: 1024px) {
+    .rwd {
+        width: 100%;
+        max-width: 760px;
+        margin: 0;
+    }
+}
+
 .rwd-chip {
     position: relative;
     display: flex;

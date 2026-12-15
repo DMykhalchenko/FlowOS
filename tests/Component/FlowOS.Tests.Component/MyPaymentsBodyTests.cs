@@ -25,6 +25,7 @@ public sealed class MyPaymentsBodyTests : FlowOSTestContext
 
     public MyPaymentsBodyTests()
     {
+        JSInterop.Setup<bool>("flowosIsNarrow").SetResult(true);
         var clock = new PinnedClock(Now);
         Services.AddSingleton<TimeProvider>(clock);
         Services.AddSingleton(new StudioTime(new ConfigurationBuilder().Build(), clock));
