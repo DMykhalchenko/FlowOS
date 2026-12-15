@@ -12347,4 +12347,37 @@
   <data name="Teachers.Today" xml:space="preserve">
     <value>сьогодні</value>
   </data>
+  <data name="Teachers.Tab.Mine" xml:space="preserve">
+    <value>Мої</value>
+  </data>
+  <data name="Teachers.Tab.Followed" xml:space="preserve">
+    <value>Обрані</value>
+  </data>
+  <data name="Teachers.Tab.Nearby" xml:space="preserve">
+    <value>Поруч</value>
+  </data>
+  <data name="Teachers.FollowedHead" xml:space="preserve">
+    <value>Обрані</value>
+  </data>
+  <data name="Teachers.FollowedEmpty" xml:space="preserve">
+    <value>Ви ще нікого не обрали.</value>
+  </data>
+  <data name="Teachers.NearbyHead" xml:space="preserve">
+    <value>Поруч</value>
+  </data>
+  <data name="Teachers.NearbyHeadCity" xml:space="preserve">
+    <value>Поруч · {0}</value>
+  </data>
+  <data name="Teachers.NearbyEmpty" xml:space="preserve">
+    <value>Поруч поки нікого немає.</value>
+  </data>
+  <data name="Teachers.Filter.Direction" xml:space="preserve">
+    <value>Напрям</value>
+  </data>
+  <data name="Teachers.Filter.Where" xml:space="preserve">
+    <value>Де</value>
+  </data>
+  <data name="Teachers.Filter.WhereAll" xml:space="preserve">
+    <value>усюди</value>
+  </data>
 </root>

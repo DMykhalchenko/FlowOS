@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FlowOS.Web.Relationships;
 
 // #6667 — who a student may address a session proposal to from the calendar: the practitioners they follow.
-public sealed record FollowedPractitionerRow(PlatformActorId ActorId, string DisplayName);
+public sealed record FollowedPractitionerRow(PlatformActorId ActorId, string DisplayName, string? Slug = null, IReadOnlyList<string>? Disciplines = null);
 
 public interface IFollowedPractitionersClient
 {
@@ -42,7 +42,7 @@ public sealed class FollowedPractitionersClient : IFollowedPractitionersClient
         {
             var profile = await practitioners.GetOwnProfileAsync(actorId, cancellationToken).ConfigureAwait(false);
             if (profile is not null && !string.IsNullOrWhiteSpace(profile.DisplayName))
-                rows.Add(new FollowedPractitionerRow(actorId, profile.DisplayName));
+                rows.Add(new FollowedPractitionerRow(actorId, profile.DisplayName, profile.Slug, [.. profile.Disciplines.Select(d => d.Name)]));
         }
 
         return [.. rows.OrderBy(r => r.DisplayName, StringComparer.CurrentCultureIgnoreCase)];

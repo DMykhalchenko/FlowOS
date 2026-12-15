@@ -6,8 +6,15 @@
 @using FlowOS.Web.People
 @using FlowOS.Web.Profile
 @using FlowOS.Web.Components.Shared.Settings
+@using FlowOS.Web.Relationships
+@using FlowOS.Web.Practitioner
+@using FlowOS.Modules.Practitioner.Application.Queries
 @implements IDisposable
 @inject IMyTeachersClient Client
+@inject IFollowedPractitionersClient Followed
+@inject ShellActionsState DockActions
+@inject IDiscoverClient Discover
+@inject FlowOS.Web.Geo.IViewerProfileCityClient CityClient
 @inject NavigationManager Nav
 @inject TimeProvider Clock
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -26,69 +33,124 @@
     {
         <div class="flow-list-scroll"><FlowErrorState Title="@Shared["Common.UnexpectedError"]" OnRetry="LoadAsync" /></div>
     }
-    else if (_data is { Teachers.Count: 0, Spaces.Count: 0 })
-    {
-        @* D29-E1/E5: a title, one line, numbered ways, one action. *@
-        <section class="mtv-empty flow-list-scroll" aria-label="@Localizer["MyTeachers.Empty.Title"]" data-testid="my-teachers-empty">
-            <h2 class="mtv-empty-title">@Localizer["MyTeachers.Empty.Title"]</h2>
-            <p class="mtv-empty-line">@Localizer["MyTeachers.Empty.Line"]</p>
-            <ol class="mtv-steps">
-                <li><span class="mtv-step-n" aria-hidden="true">1</span><span>@Localizer["MyTeachers.Empty.Step1"]</span></li>
-                <li><span class="mtv-step-n" aria-hidden="true">2</span><span>@Localizer["MyTeachers.Empty.Step2"]</span></li>
-            </ol>
-            <a class="mtv-action" href="/calendar">@Localizer["MyTeachers.Empty.Action"]</a>
-        </section>
-    }
     else if (_data is not null)
     {
-        <div class="mtv-search flow-list-head" role="search">
-            <span class="mtv-search-ico" aria-hidden="true"><FlowIcon Name="search" Size="18" /></span>
-            <input class="mtv-search-in" type="search" placeholder="@Localizer["Teachers.Search"]" aria-label="@Localizer["Teachers.Search"]"
-                   autocomplete="off" enterkeyhint="search" data-testid="my-teachers-search" @oninput="OnSearch" />
-        </div>
+<div class="mtv-tabs flow-list-head"><FlowSegmented Tabs="true" Items="TabItems"
+                       Counts="TabCounts"
+                       ActiveIndex="TabIndex" ActiveIndexChanged="SelectTab" AriaLabel="@Localizer["Teachers.Title"]" /></div>
 
-        var teachers = Matching(_data.Teachers.OrderBy(NextSort).ThenBy(t => t.DisplayName, StringComparer.CurrentCultureIgnoreCase), t => t.DisplayName).ToList();
-           var spaces = Matching(_data.Spaces.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase), s => s.Name).ToList();
-        <div class="mtv-head flow-list-head"><span>@Localizer["Teachers.MineHead"]</span><span data-testid="my-teachers-count">@(teachers.Count + spaces.Count)</span></div>
-
-        @if (teachers.Count + spaces.Count == 0)
+        @if (Tab == TabMine && _data is { Teachers.Count: 0, Spaces.Count: 0 })
         {
-            <p class="mtv-muted flow-list-scroll" data-testid="my-teachers-nomatch">@Localizer["Teachers.NoMatch"]</p>
+            @* D29-E1/E5: a title, one line, numbered ways, one action. *@
+            <section class="mtv-empty flow-list-scroll" aria-label="@Localizer["MyTeachers.Empty.Title"]" data-testid="my-teachers-empty">
+                <h2 class="mtv-empty-title">@Localizer["MyTeachers.Empty.Title"]</h2>
+                <p class="mtv-empty-line">@Localizer["MyTeachers.Empty.Line"]</p>
+                <ol class="mtv-steps">
+                    <li><span class="mtv-step-n" aria-hidden="true">1</span><span>@Localizer["MyTeachers.Empty.Step1"]</span></li>
+                    <li><span class="mtv-step-n" aria-hidden="true">2</span><span>@Localizer["MyTeachers.Empty.Step2"]</span></li>
+                </ol>
+                <a class="mtv-action" href="/calendar">@Localizer["MyTeachers.Empty.Action"]</a>
+            </section>
         }
+        else
+        {
+            <div class="mtv-search flow-list-head" role="search">
+                <span class="mtv-search-ico" aria-hidden="true"><FlowIcon Name="search" Size="18" /></span>
+                <input class="mtv-search-in" type="search" placeholder="@Localizer["Teachers.Search"]" aria-label="@Localizer["Teachers.Search"]"
+                       autocomplete="off" enterkeyhint="search" data-testid="my-teachers-search" @oninput="OnSearch" />
+            </div>
 
-        <ul class="mtv-list flow-list-scroll">
-            @foreach (var teacher in teachers)
+            @if (Tab == TabMine)
             {
-                <li>
-                    <button type="button" class="mtv-row" data-teacher="@teacher.ActorId.Value" @onclick="() => Open(teacher.ActorId)">
-                        <span class="mtv-avatar" aria-hidden="true">@Initials(teacher.DisplayName)</span>
-                        <span class="mtv-main">
-                            <span class="mtv-name">@teacher.DisplayName</span>
-                            @if (teacher.Disciplines is { Count: > 0 } disciplines)
-                            {
-                                <span class="mtv-sub">@string.Join(" · ", disciplines)</span>
-                            }
-                        </span>
-                        @if (teacher.NextClassUtc is { } next)
-                        {
-                            <span class="mtv-when" data-testid="my-teachers-next">@When(next)</span>
-                        }
-                    </button>
-                </li>
+                var teachers = Matching(_data.Teachers.OrderBy(NextSort).ThenBy(t => t.DisplayName, StringComparer.CurrentCultureIgnoreCase), t => t.DisplayName).ToList();
+                var spaces = Matching(_data.Spaces.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase), s => s.Name).ToList();
+                <div class="mtv-head flow-list-head"><span>@Localizer["Teachers.MineHead"]</span><span data-testid="my-teachers-count">@(teachers.Count + spaces.Count)</span></div>
+
+                @if (teachers.Count + spaces.Count == 0)
+                {
+                    <p class="mtv-muted flow-list-scroll" data-testid="my-teachers-nomatch">@Localizer["Teachers.NoMatch"]</p>
+                }
+
+                <ul class="mtv-list flow-list-scroll">
+                    @foreach (var teacher in teachers)
+                    {
+                        <li>
+                            <button type="button" class="mtv-row" data-teacher="@teacher.ActorId.Value" @onclick="() => Open(teacher.ActorId)">
+                                <span class="mtv-avatar" aria-hidden="true">@Initials(teacher.DisplayName)</span>
+                                <span class="mtv-main">
+                                    <span class="mtv-name">@teacher.DisplayName</span>
+                                    @if (teacher.Disciplines is { Count: > 0 } disciplines)
+                                    {
+                                        <span class="mtv-sub">@string.Join(" · ", disciplines)</span>
+                                    }
+                                </span>
+                                @if (teacher.NextClassUtc is { } next)
+                                {
+                                    <span class="mtv-when" data-testid="my-teachers-next">@When(next)</span>
+                                }
+                            </button>
+                        </li>
+                    }
+                    @foreach (var space in spaces)
+                    {
+                        <li>
+                            <div class="mtv-row mtv-row--static" data-space="@space.TenantId">
+                                <span class="mtv-avatar mtv-avatar--space" aria-hidden="true">@Initials(space.Name)</span>
+                                <span class="mtv-main">
+                                    <span class="mtv-name">@space.Name</span>
+                                    <span class="mtv-sub">@Localizer["Teachers.SpaceKind"]</span>
+                                </span>
+                            </div>
+                        </li>
+                    }
+                </ul>
             }
-            @foreach (var space in spaces)
+            else if (Tab == TabFollowed)
             {
-                <li>
-                    <div class="mtv-row mtv-row--static" data-space="@space.TenantId">
-                        <span class="mtv-avatar mtv-avatar--space" aria-hidden="true">@Initials(space.Name)</span>
-                        <span class="mtv-main">
-                            <span class="mtv-name">@space.Name</span>
-                            <span class="mtv-sub">@Localizer["Teachers.SpaceKind"]</span>
-                        </span>
+                var followed = Matching(_followed, f => f.DisplayName).ToList();
+                <div class="mtv-head flow-list-head"><span>@Localizer["Teachers.FollowedHead"]</span><span data-testid="my-teachers-count">@followed.Count</span></div>
+                @if (followed.Count == 0)
+                {
+                    <p class="mtv-muted flow-list-scroll" data-testid="my-teachers-followed-empty">@Localizer[_followed.Count == 0 ? "Teachers.FollowedEmpty" : "Teachers.NoMatch"]</p>
+                }
+                <ul class="mtv-list flow-list-scroll">
+                    @foreach (var person in followed)
+                    {
+                        <li>@PublicRow(person.DisplayName, person.Slug, person.Disciplines, person.ActorId.Value)</li>
+                    }
+                </ul>
+            }
+            else
+            {
+                @if (_nearbyFailed)
+                {
+                    <div class="flow-list-scroll"><FlowErrorState Title="@Shared["Common.UnexpectedError"]" OnRetry="LoadNearbyAsync" /></div>
+                }
+                else if (_nearby is null)
+                {
+                    <div class="flow-list-scroll"><FlowSkeleton Lines="4" /></div>
+                }
+                else
+                {
+                    var nearby = NearbyRows().ToList();
+                    <div class="mtv-head flow-list-head">
+                        <span>@(_city is { Length: > 0 } && !_whereAll ? string.Format(Localizer["Teachers.NearbyHeadCity"].Value, _city) : Localizer["Teachers.NearbyHead"].Value)</span>
+                        <span data-testid="my-teachers-count">@nearby.Count</span>
                     </div>
-                </li>
+                    @if (nearby.Count == 0)
+                    {
+                        <p class="mtv-muted flow-list-scroll" data-testid="my-teachers-nearby-empty">@Localizer["Teachers.NearbyEmpty"]</p>
+                    }
+                    <ul class="mtv-list flow-list-scroll">
+                        @foreach (var person in nearby)
+                        {
+                            <li>@PublicRow(person.DisplayName, person.ProfileSlug, [.. person.Disciplines.Select(d => d.Name)], person.ActorId)</li>
+                        }
+                    </ul>
+                }
+                <FlowFilter Categories="FilterCategoriesNow" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" />
             }
-        </ul>
+        }
     }
 </main>
 
@@ -179,11 +241,18 @@
 }
 
 @code {
+    private const string TabMine = "mine";
+    private const string TabFollowed = "followed";
+    private const string TabNearby = "nearby";
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     [SupplyParameterFromQuery(Name = "teacher")]
     private Guid? TeacherParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "tab")]
+    private string? TabParam { get; set; }
 
     [SupplyParameterFromQuery(Name = "sees")]
     private string? SeesParam { get; set; }
@@ -195,9 +264,22 @@
     private MyTeachersDto? _data;
     private MyTeacherCardDto? _card;
     private Guid? _cardOf;
+    private IReadOnlyList<FollowedPractitionerRow> _followed = [];
+    private IReadOnlyList<PractitionerSearchResultReadModel>? _nearby;
+    private bool _nearbyFailed;
+    private bool _nearbyRequested;
+    private bool _cityRead;
+    private string? _city;
+    private bool _whereAll;
+    private IReadOnlyList<string> _directions = [];
     private string _query = string.Empty;
     private bool _loading = true;
     private bool _failed;
+
+    private string Tab => TabParam is TabFollowed or TabNearby ? TabParam : TabMine;
+    private string[] TabItems => [Localizer["Teachers.Tab.Mine"].Value, Localizer["Teachers.Tab.Followed"].Value, Localizer["Teachers.Tab.Nearby"].Value];
+    private string?[] TabCounts => [((_data?.Teachers.Count ?? 0) + (_data?.Spaces.Count ?? 0)).ToString(), _followed.Count.ToString(), null];
+    private int TabIndex => Tab switch { TabFollowed => 1, TabNearby => 2, _ => 0 };
 
     private bool Sees => SeesParam == "1";
     private bool Removing => Sees && RemoveParam == "1";
@@ -214,6 +296,12 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        if (Tab == TabNearby && !_nearbyRequested && _studentId is not null)
+        {
+            _nearbyRequested = true;
+            await LoadNearbyAsync();
+        }
+
         if (TeacherParam is not { } id || _studentId is not { } student)
         {
             _card = null;
@@ -252,6 +340,7 @@
         try
         {
             _data = _studentId is { } id ? await Client.GetAsync(id, CancellationToken.None) : new MyTeachersDto([], []);
+            _followed = _studentId is { } who ? await Followed.GetAsync(who, CancellationToken.None) : [];
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -261,6 +350,92 @@
 
         _loading = false;
     }
+
+    private async Task LoadNearbyAsync()
+    {
+        _nearbyFailed = false;
+        _nearby = null;
+        try
+        {
+            if (!_cityRead)
+            {
+                _city = await CityClient.GetOwnCityAsync(CancellationToken.None);
+                _cityRead = true;
+            }
+
+            _nearby = await Discover.SearchPractitionersAsync(null, null, _whereAll || string.IsNullOrWhiteSpace(_city) ? null : _city, null, 60, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "The teachers nearby could not be read");
+            _nearbyFailed = true;
+        }
+    }
+
+    // The directions on offer are the ones the loaded list holds, so a choice never leads to an empty list by construction.
+    private IReadOnlyList<FilterCategory> FilterCategoriesNow
+    {
+        get
+        {
+            var names = (_nearby ?? []).SelectMany(p => p.Disciplines).Select(d => d.Name).Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList();
+            var categories = new List<FilterCategory>
+            {
+                new("direction", Localizer["Teachers.Filter.Direction"], "filter", FilterCategoryKind.Multi, [.. names.Select(n => new FilterOption(n, n))], _directions),
+            };
+            if (!string.IsNullOrWhiteSpace(_city))
+                categories.Add(new FilterCategory("where", Localizer["Teachers.Filter.Where"], "location-pin", FilterCategoryKind.Single,
+                    [new FilterOption("city", _city), new FilterOption("all", Localizer["Teachers.Filter.WhereAll"])], _whereAll ? ["all"] : [], DefaultKey: "city"));
+            return categories;
+        }
+    }
+
+    private async Task OnFilterChangeAsync(FilterChange change)
+    {
+        if (change.CategoryId == "direction")
+            _directions = change.Values;
+        else if (change.CategoryId == "where")
+        {
+            _whereAll = change.Values.Contains("all");
+            await LoadNearbyAsync();
+        }
+    }
+
+    private async Task ResetFilterAsync()
+    {
+        _directions = [];
+        if (_whereAll)
+        {
+            _whereAll = false;
+            await LoadNearbyAsync();
+        }
+    }
+
+    private IEnumerable<PractitionerSearchResultReadModel> NearbyRows() =>
+        Matching((_nearby ?? []).Where(p => _studentId is not { } me || p.ActorId != me.Value)
+                .Where(p => _directions.Count == 0 || p.Disciplines.Any(d => _directions.Contains(d.Name, StringComparer.OrdinalIgnoreCase))),
+            p => p.DisplayName);
+
+    private Task SelectTab(int index)
+    {
+        var tab = index switch { 1 => TabFollowed, 2 => TabNearby, _ => null };
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["tab"] = tab, ["teacher"] = null, ["sees"] = null, ["remove"] = null }));
+        return Task.CompletedTask;
+    }
+
+    private RenderFragment PublicRow(string name, string? slug, IReadOnlyList<string>? disciplines, Guid id) => __builder =>
+    {
+        <a class="mtv-row" href="@(slug is null ? null : $"/p/{slug}")" data-person="@id">
+            <span class="mtv-avatar" aria-hidden="true">@Initials(name)</span>
+            <span class="mtv-main">
+                <span class="mtv-name">@name</span>
+                @if (disciplines is { Count: > 0 })
+                {
+                    <span class="mtv-sub">@string.Join(" · ", disciplines)</span>
+                }
+            </span>
+        </a>
+    };
 
     private void OnSearch(ChangeEventArgs e) => _query = e.Value?.ToString()?.Trim() ?? string.Empty;
 
@@ -337,5 +512,24 @@
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
 
-    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+    // Below 1024 px the dock's «Дії» column owns the filter (D52-K5, boards DockActionsFilter): the page hands it the categories while «Поруч» is open and withdraws them otherwise.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (Tab != TabNearby || _nearby is null)
+        {
+            DockActions.Clear(this);
+            return;
+        }
+
+        var categories = FilterCategoriesNow;
+        var choice = string.Join(';', categories.Select(c => $"{c.Id}={string.Join(',', c.Selected)}|{c.Options.Count}"));
+        DockActions.Set(this, $"teachers|{choice}", new DockPageActions([], new DockFilter(categories,
+            EventCallback.Factory.Create<FilterChange>(this, OnFilterChangeAsync), EventCallback.Factory.Create(this, ResetFilterAsync))));
+    }
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        DockActions.Clear(this);
+    }
 }

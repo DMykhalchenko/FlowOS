@@ -12347,4 +12347,37 @@
   <data name="Teachers.Today" xml:space="preserve">
     <value>today</value>
   </data>
+  <data name="Teachers.Tab.Mine" xml:space="preserve">
+    <value>Mine</value>
+  </data>
+  <data name="Teachers.Tab.Followed" xml:space="preserve">
+    <value>Favorites</value>
+  </data>
+  <data name="Teachers.Tab.Nearby" xml:space="preserve">
+    <value>Nearby</value>
+  </data>
+  <data name="Teachers.FollowedHead" xml:space="preserve">
+    <value>Favorites</value>
+  </data>
+  <data name="Teachers.FollowedEmpty" xml:space="preserve">
+    <value>Nothing in favorites yet.</value>
+  </data>
+  <data name="Teachers.NearbyHead" xml:space="preserve">
+    <value>Nearby</value>
+  </data>
+  <data name="Teachers.NearbyHeadCity" xml:space="preserve">
+    <value>Nearby · {0}</value>
+  </data>
+  <data name="Teachers.NearbyEmpty" xml:space="preserve">
+    <value>Nobody nearby yet.</value>
+  </data>
+  <data name="Teachers.Filter.Direction" xml:space="preserve">
+    <value>Direction</value>
+  </data>
+  <data name="Teachers.Filter.Where" xml:space="preserve">
+    <value>Where</value>
+  </data>
+  <data name="Teachers.Filter.WhereAll" xml:space="preserve">
+    <value>everywhere</value>
+  </data>
 </root>

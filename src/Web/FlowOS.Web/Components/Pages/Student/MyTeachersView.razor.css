@@ -70,3 +70,6 @@
 .mtv-fact--key:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 @media (hover: hover) { .mtv-fact--key:hover { background: var(--state-hover); } }
 .mtv-foot { margin: 12px 0 0; font-size: 13px; line-height: 1.4; color: var(--sumi-3); }
+
+.mtv-tabs { margin-bottom: 8px; }
+a.mtv-row { text-decoration: none; color: inherit; }

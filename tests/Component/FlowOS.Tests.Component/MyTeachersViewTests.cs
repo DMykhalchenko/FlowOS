@@ -2,7 +2,12 @@ using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Web.Components.Pages.Student;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Web.Geo;
+using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Web.People;
+using FlowOS.Web.Practitioner;
+using FlowOS.Web.Relationships;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,10 +22,17 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
     private static readonly PlatformActorId Darina = new(Guid.Parse("33333333-3333-3333-3333-333333333333"));
 
     private readonly FakeClient _client = new();
+    private readonly FakeFollowed _followed = new();
+    private readonly FakeDiscover _discover = new();
+    private readonly FakeCity _city = new();
+    private readonly Guid _me = Guid.NewGuid();
 
     public MyTeachersViewTests()
     {
         Services.AddSingleton<IMyTeachersClient>(_client);
+        Services.AddSingleton<IFollowedPractitionersClient>(_followed);
+        Services.AddSingleton<IDiscoverClient>(_discover);
+        Services.AddSingleton<IViewerProfileCityClient>(_city);
         foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
             JSInterop.SetupModule($"./js/{module}.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
     }
@@ -191,6 +203,158 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=my-teachers-search]"));
     }
 
+    [Fact]
+    public void TheTabsCarryTheirCounts_AndAnEmptyMineStillLetsAPersonReachTheOthers()
+    {
+        _followed.Rows = [new FollowedPractitionerRow(Olena, "Олена Коваль", "olena-koval", ["хатха"])];
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(cut.Find("[data-testid=my-teachers-empty]"));
+            var tabs = cut.Find(".mtv-tabs").TextContent;
+            Assert.Contains("Mine", tabs);
+            Assert.Contains("Favorites", tabs);
+            Assert.Contains("Nearby", tabs);
+        });
+    }
+
+    [Fact]
+    public void Followed_ListsThePeopleTheStudentFollows_EachAsALinkToItsPage()
+    {
+        _followed.Rows =
+        [
+            new FollowedPractitionerRow(Olena, "Олена Коваль", "olena-koval", ["хатха", "онлайн"]),
+            new FollowedPractitionerRow(Maria, "Марія Бондар", "maria-bondar", null),
+        ];
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=followed");
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(["Олена Коваль", "Марія Бондар"], cut.FindAll(".mtv-name").Select(n => n.TextContent).ToArray());
+            Assert.Equal("/p/olena-koval", cut.Find("[data-person='" + Olena.Value + "']").GetAttribute("href"));
+            Assert.Equal("2", cut.Find("[data-testid=my-teachers-count]").TextContent);
+        });
+    }
+
+    [Fact]
+    public void Followed_WithNobody_SaysSo_AndTheSearchNarrowsTheList()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=followed");
+        var empty = RenderView();
+        empty.WaitForAssertion(() => Assert.NotNull(empty.Find("[data-testid=my-teachers-followed-empty]")));
+
+        _followed.Rows = [new FollowedPractitionerRow(Olena, "Олена Коваль", "olena-koval", null), new FollowedPractitionerRow(Maria, "Марія Бондар", "maria-bondar", null)];
+        var cut = RenderView();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".mtv-name").Count));
+        cut.Find("[data-testid=my-teachers-search]").Input("олен");
+
+        cut.WaitForAssertion(() => Assert.Equal(["Олена Коваль"], cut.FindAll(".mtv-name").Select(n => n.TextContent).ToArray()));
+    }
+
+    [Fact]
+    public void Nearby_ReadsTheViewersCity_ListsThePeopleThereAndNotTheViewer()
+    {
+        _city.City = "Київ";
+        _discover.Rows =
+        [
+            Found(Olena, "Олена Коваль", "olena-koval", "хатха"),
+            Found(new PlatformActorId(_me), "Я Сама", "ya-sama", "йога"),
+        ];
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=nearby");
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(["Олена Коваль"], cut.FindAll(".mtv-name").Select(n => n.TextContent).ToArray());
+            Assert.Equal("Київ", _discover.LastLocality);
+            Assert.Contains("Київ", cut.Find(".mtv-head").TextContent);
+        });
+    }
+
+    [Fact]
+    public void Nearby_TheDirectionFilterNarrowsTheList_AndResetBringsItBack()
+    {
+        _city.City = "Київ";
+        _discover.Rows = [Found(Olena, "Олена Коваль", "olena-koval", "хатха"), Found(Maria, "Марія Бондар", "maria-bondar", "пілатес")];
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=nearby");
+
+        var cut = RenderView();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".mtv-name").Count));
+        cut.Find("[data-category=direction]").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ff-pop")));
+        cut.FindAll(".ff-pop button").First(b => b.TextContent.Contains("пілатес")).Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(["Марія Бондар"], cut.FindAll(".mtv-name").Select(n => n.TextContent).ToArray()));
+    }
+
+    [Fact]
+    public void Nearby_WithoutACity_ReadsEveryone_AndOffersNoWhereFilter()
+    {
+        _city.City = null;
+        _discover.Rows = [Found(Olena, "Олена Коваль", "olena-koval", "хатха")];
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=nearby");
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".mtv-name"));
+            Assert.Null(_discover.LastLocality);
+            Assert.Empty(cut.FindAll("[data-category=where]"));
+        });
+    }
+
+    [Fact]
+    public void Nearby_AFailedRead_ShowsTheErrorWithARetry()
+    {
+        _discover.Fail = true;
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=nearby");
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert], .flow-error-state, button")));
+        Assert.Empty(cut.FindAll(".mtv-name"));
+    }
+
+    private static PractitionerSearchResultReadModel Found(PlatformActorId actor, string name, string slug, string discipline) =>
+        new(Guid.NewGuid(), name, slug, [new DisciplineSearchItemDto(discipline, "Earth")], actor.Value);
+
+    private sealed class FakeFollowed : IFollowedPractitionersClient
+    {
+        public IReadOnlyList<FollowedPractitionerRow> Rows { get; set; } = [];
+
+        public Task<IReadOnlyList<FollowedPractitionerRow>> GetAsync(PlatformActorId student, CancellationToken cancellationToken) => Task.FromResult(Rows);
+    }
+
+    private sealed class FakeCity : IViewerProfileCityClient
+    {
+        public string? City { get; set; }
+
+        public Task<string?> GetOwnCityAsync(CancellationToken cancellationToken) => Task.FromResult(City);
+    }
+
+    private sealed class FakeDiscover : IDiscoverClient
+    {
+        public IReadOnlyList<PractitionerSearchResultReadModel> Rows { get; set; } = [];
+        public string? LastLocality { get; private set; } = "unset";
+        public bool Fail { get; set; }
+
+        public Task<IReadOnlyList<PractitionerSearchResultReadModel>> SearchPractitionersAsync(IReadOnlyList<string>? elements, IReadOnlyList<string>? disciplines, string? locality, string? nameContains, int pageSize, CancellationToken ct)
+        {
+            LastLocality = locality;
+            return Fail ? throw new InvalidOperationException("boom") : Task.FromResult(Rows);
+        }
+
+        public Task<IReadOnlyList<SpaceSearchResultDto>> SearchSpacesAsync(IReadOnlyList<string>? disciplineNames, CancellationToken ct) => Task.FromResult<IReadOnlyList<SpaceSearchResultDto>>([]);
+
+        public Task<int> CountPractitionersAsync(string? locality, CancellationToken ct) => Task.FromResult(Rows.Count);
+    }
+
     private static readonly DateTimeOffset Far = new(2031, 6, 10, 15, 0, 0, TimeSpan.Zero);
 
     private static MyTeacherRowDto Teacher(PlatformActorId id, string name, bool phone = false, DateTimeOffset? next = null, string? nextTitle = null, IReadOnlyList<string>? disciplines = null) =>
@@ -202,7 +366,7 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Student"),
-            new Claim("platform_actor_id", Guid.NewGuid().ToString()),
+            new Claim("platform_actor_id", _me.ToString()),
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
 
