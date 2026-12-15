@@ -1906,8 +1906,6 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
                 new NotificationPreferenceDto(Guid.NewGuid(), $"actor:{actorId}", notificationType, channel.ToString(), isEnabled)));
         }
 
-        public Task<IReadOnlyList<TenantNotificationView>> GetInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<TenantNotificationView>>([]);
-
 
         public Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetPendingAsync(Guid tenantId, CancellationToken ct)
             => throw new NotSupportedException();
