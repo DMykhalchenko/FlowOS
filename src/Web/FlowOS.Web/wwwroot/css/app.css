@@ -936,6 +936,14 @@ a {
     padding-bottom: calc(var(--dock-fade-h, 0px) + 8px);
 }
 
+/* #12979: from 768 px (a mouse and a classic scrollbar are the usual case) the rows run up to the bar — the time and the date of a row touch it. The scroller keeps a gap inside its own box, on the side of the bar, so
+   the bar sits outside the content; a phone has an overlay bar and keeps the full width. */
+@media (min-width: 768px) {
+    .flow-list-scroll {
+        padding-inline-end: var(--space-4);
+    }
+}
+
 /* A list page whose list is the MASTER of a FlowMasterDetail (the row opens a panel beside it, a sheet over it below 768 px): the page root is the list page and holds either the list or the master-detail, so the master-detail takes the root's height and hands it to the master, whose
    column (head + scroller) is the list. With a sheet open on a phone the master is FlowMasterDetail's own masked band (display: block, 34 %) and keeps that. */
 .flow-list-page > .fmd {
