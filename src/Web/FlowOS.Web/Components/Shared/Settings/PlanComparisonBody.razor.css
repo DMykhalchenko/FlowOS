@@ -10,6 +10,13 @@
     gap: var(--space-5);
 }
 
+/* #12902 (board Tariff): on a phone the page's own gutter (.flow-content, 16px) is the only one — the section's own padding doubled it (x=32 against the board's 16). */
+@media (max-width: 767.98px) {
+    .pc {
+        padding-inline: 0;
+    }
+}
+
 .pc-head {
     display: flex;
     align-items: center;

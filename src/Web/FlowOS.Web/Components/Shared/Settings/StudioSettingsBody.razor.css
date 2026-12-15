@@ -13,6 +13,13 @@
     padding: 4px 22px 24px;
 }
 
+/* #12902 (board SpacePage): the pane (.stg-body) already gives the phone its 16px gutter, so the column's own 22px put the card at x=38 against the board's 16. */
+@media (max-width: 767.98px) {
+    .ssb {
+        padding-inline: 0;
+    }
+}
+
 /* ── State blocks (no panel) ── */
 .ssb-state {
     padding: 24px 0;
