@@ -42,8 +42,21 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
     }
 
     [Fact]
+    public void NoTeachersAndNoSpaces_OpensOnNearby_AndATapOnMineShowsTheEmptyBlock()
+    {
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("[data-testid=my-teachers-empty]"));
+            Assert.Contains("Nearby", cut.Find(".mtv-tabs .seg-on").TextContent);
+        });
+    }
+
+    [Fact]
     public void NoTeachersAndNoSpaces_ShowsTheEmptyState_WithOneAction()
     {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=mine");
         var cut = RenderView();
 
         cut.WaitForAssertion(() =>
@@ -263,6 +276,7 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
     public void TheTabsCarryTheirCounts_AndAnEmptyMineStillLetsAPersonReachTheOthers()
     {
         _followed.Rows = [new FollowedPractitionerRow(Olena, "Олена Коваль", "olena-koval", ["хатха"])];
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=mine");
 
         var cut = RenderView();
 

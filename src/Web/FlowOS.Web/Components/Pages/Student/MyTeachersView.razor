@@ -300,7 +300,8 @@
     private bool _loading = true;
     private bool _failed;
 
-    private string Tab => TabParam is TabFollowed or TabNearby ? TabParam : TabMine;
+    // D52-X93: with nobody in «Мої» the page opens on «Поруч»; a tap on «Мої» is the explicit ?tab=mine and keeps the empty block.
+    private string Tab => TabParam is TabFollowed or TabNearby or TabMine ? TabParam : _data is { Teachers.Count: 0, Spaces.Count: 0 } ? TabNearby : TabMine;
     private string[] TabItems => [Localizer["Teachers.Tab.Mine"].Value, Localizer["Teachers.Tab.Followed"].Value, Localizer["Teachers.Tab.Nearby"].Value];
     private string?[] TabCounts => [((_data?.Teachers.Count ?? 0) + (_data?.Spaces.Count ?? 0)).ToString(), _followed.Count.ToString(), null];
     private int TabIndex => Tab switch { TabFollowed => 1, TabNearby => 2, _ => 0 };
@@ -581,7 +582,7 @@
 
     private Task SelectTab(int index)
     {
-        var tab = index switch { 1 => TabFollowed, 2 => TabNearby, _ => null };
+        var tab = index switch { 1 => TabFollowed, 2 => TabNearby, _ => TabMine };
         Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["tab"] = tab, ["teacher"] = null, ["sees"] = null, ["remove"] = null }));
         return Task.CompletedTask;
     }
