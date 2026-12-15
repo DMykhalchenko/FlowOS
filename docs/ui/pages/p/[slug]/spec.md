@@ -564,6 +564,10 @@ threshold checks all happen in the booking flow / Booking context, not here.
 
 ---
 
+## The sheet for a keyboard and a screen reader (D52-S3, D52-L2, #8968)
+
+The sheet title is `<h2>`: the page beneath it has its own `<h1>` (the space's here, the practitioner's on `/p/{slug}?book=`), so the sheet is the heading one level below it and the page never carries two `<h1>` from 48 rem. Below 64 rem the page beneath is `inert` — the sheet covers it, so it leaves the tab order and the reading order; from 64 rem it stays beside the sheet and live. **Esc** closes the sheet to where the scrim leads (the scrim's own click, so the browser history behaves as for a tap on it), **Tab** stays inside the sheet, and **closing returns the focus to the key that opened it**. All of it is `wwwroot/js/public-booking-sheet.js` (a plain script: the page is static SSR and may never get a circuit); the width rule is `beneathIsInert`, run as the shipped file by `PublicBookingSheetKeyboardTests`.
+
 ## Share action (#2450, decision recorded #5494)
 
 The `pub-plate` toolbar's emphasized action (`pub-ak-prim`) is **«Поділитись»**. The
