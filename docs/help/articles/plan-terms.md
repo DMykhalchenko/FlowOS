@@ -4,15 +4,23 @@ title: Як написати умови користування абонеме�
 role: space
 section: Гроші
 route: /admin/memberships/plans/new
-minutes: 1
+minutes: 2
 updated: 2026-12-16
 flag: Release.Memberships.PlanTerms
 state: host-debts-and-refunds
-related: [sell-membership, sell-gift-membership]
+related: [sell-membership]
 steps:
-  - title: Напишіть умови у виді абонемента
-    text: "У виді абонемента (налаштування простору → «Абонементи») внизу є група «Умови користування» й поле «Текст для покупця». Це звичайний текст до 2000 символів; кожен рядок покупець побачить окремим пунктом."
+  - title: Відкрийте вид абонемента
+    text: "Налаштування простору → «Абонементи» → «Новий абонемент», або відкрийте вже наявний вид, щоб змінити його."
+    selector: "[name='plan-name']"
+    route: /admin/memberships/plans/new
+  - title: Напишіть умови
+    text: "Внизу форми є група «Умови користування» й поле «Текст для покупця». Це звичайний текст до 2000 символів; кожен рядок покупець побачить окремим пунктом."
     selector: "[name='plan-terms-text']"
+    route: /admin/memberships/plans/new
+  - title: Збережіть вид
+    text: "Умови належать цьому виду: у кожного виду абонемента свій текст. Порожнє поле — умов немає, блок покупцеві не показується."
+    selector: "[name='plan-price']"
     route: /admin/memberships/plans/new
 ---
 Покупець читає умови на сторінці покупки, у блоці «Від простору», до вибору способу оплати. Умови належать виду: у кожного виду абонемента свій текст.
