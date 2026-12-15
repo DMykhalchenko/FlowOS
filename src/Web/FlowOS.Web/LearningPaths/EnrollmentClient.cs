@@ -41,7 +41,9 @@ public sealed record StudentEnrollmentSummary(
     int? LevelIndex = null,
     int LevelCount = 0,
     int HoursMinutes = 0,
-    int? HoursGoalMinutes = null);
+    int? HoursGoalMinutes = null,
+    // #9736 — every level of a Levels plan by name, in order, so a row can draw them all and mark the current one (LevelIndex); null for the other forms.
+    IReadOnlyList<string>? Levels = null);
 
 public interface IEnrollmentClient
 {
@@ -210,7 +212,8 @@ public sealed class EnrollmentClient : IEnrollmentClient
                 e.Form,
                 LevelNameOf(pathForms.GetValueOrDefault((e.PlanOwner, e.LearningPathId)), e.LevelIndex),
                 e.LevelIndex, e.LevelCount, e.HoursMinutes,
-                pathForms.GetValueOrDefault((e.PlanOwner, e.LearningPathId))?.HoursGoalMinutes))
+                pathForms.GetValueOrDefault((e.PlanOwner, e.LearningPathId))?.HoursGoalMinutes,
+                e.Form == nameof(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathForm.Levels) ? pathForms.GetValueOrDefault((e.PlanOwner, e.LearningPathId))?.Levels : null))
             .ToList();
     }
 
