@@ -696,6 +696,9 @@
   <data name="StudioClasses.Book" xml:space="preserve">
     <value>Записатися</value>
   </data>
+  <data name="PractitionerPublic.ScheduleDays" xml:space="preserve">
+    <value>Дні розкладу</value>
+  </data>
   <data name="StudioClasses.Today" xml:space="preserve">
     <value>Сьогодні</value>
   </data>
@@ -1356,9 +1359,6 @@
   </data>
   <data name="PractitionerPublic.PrimaryCta" xml:space="preserve">
     <value>Записатися: {0}</value>
-  </data>
-  <data name="PractitionerPublic.ShowMoreSessions" xml:space="preserve">
-    <value>Показати ще</value>
   </data>
   <data name="Settings.PageTitle" xml:space="preserve">
     <value>Налаштування акаунту</value>
