@@ -1089,6 +1089,32 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, BookingCancellationReasons.MergeDuplicate));
     }
 
+    // #8674 / DEC-137 §6 (O2) — the account merge: this booking is the retired person's seat of a class the survivor already holds, so it is the one that does not move. Window-free,
+    // because nobody chose to leave, but refused once the class has begun: a seat of a class that took place is history and stays where it is (the caller skips it). Only a person's
+    // own (PlatformActor) booking can be one. Idempotent. The event carries the system code AccountMergeDuplicate; the seat goes to the queue and the payment is refunded as owed.
+    public void CancelBecauseAccountMergeDuplicate(DateTimeOffset nowUtc, DateTimeOffset classStartUtc)
+    {
+        if (Status == BookingStatus.Cancelled)
+        {
+            return;
+        }
+
+        if (SubjectKind != BookingSubjectKind.PlatformActor)
+        {
+            throw new InvalidOperationException("booking.account_merge_duplicate_needs_actor");
+        }
+
+        if (nowUtc >= classStartUtc)
+        {
+            throw new InvalidOperationException("booking.class_already_started");
+        }
+
+        Status = BookingStatus.Cancelled;
+        CancelledAtUtc = nowUtc;
+        CancellationReasonCode = BookingCancellationReasons.AccountMergeDuplicate;
+        AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, BookingCancellationReasons.AccountMergeDuplicate));
+    }
+
     // #7328 — the compensation for a walk-in admission that failed after its booking was made (the presence
     // mark was refused). Window-free like CancelBecauseClassCancelled, because the walk-in's own moment is
     // past any cancellation deadline — and for that reason NOT a general bypass: it answers only for a

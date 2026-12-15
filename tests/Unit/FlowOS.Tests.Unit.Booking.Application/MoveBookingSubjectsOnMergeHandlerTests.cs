@@ -94,4 +94,59 @@ public sealed class MoveBookingSubjectsOnMergeHandlerTests
         Assert.Equal(RetiredAccountId, retiredBooking.SubjectId);
         Assert.Equal(SurvivorAccountId, survivorBooking.SubjectId);
     }
+
+    private static readonly DateTimeOffset Booked = new(2026, 1, 1, 9, 0, 0, TimeSpan.Zero);
+
+    private static async Task<(FakeBookingRepository Repository, BookingAggregate Survivor, BookingAggregate Retired)> BothHoldTheClassAsync()
+    {
+        var repository = new FakeBookingRepository();
+        var survivor = BookingAggregate.CreateForVenuelessEvent(
+            PlatformActorId.From(SurvivorAccountId), Slot, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, new DateTimeOffset(2099, 1, 1, 9, 0, 0, TimeSpan.Zero), Booked);
+        survivor.Confirm(remainingCapacity: 10, duplicateActiveBooking: false, Booked);
+        var retired = BookingAggregate.CreateForVenuelessEvent(
+            PlatformActorId.From(RetiredAccountId), Slot, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, new DateTimeOffset(2099, 1, 1, 9, 0, 0, TimeSpan.Zero), Booked);
+        retired.Confirm(remainingCapacity: 10, duplicateActiveBooking: false, Booked);
+        await repository.AddAsync(survivor, CancellationToken.None);
+        await repository.AddAsync(retired, CancellationToken.None);
+        return (repository, survivor, retired);
+    }
+
+    [Fact]
+    public async Task Handle_ADuplicateOfAClassStillToCome_IsCancelledByTheMerge_AndTheSurvivorsSeatStays()
+    {
+        var (repository, survivor, retired) = await BothHoldTheClassAsync();
+        var starts = new Dictionary<SlotId, DateTimeOffset> { [Slot] = new DateTimeOffset(2099, 1, 1, 9, 0, 0, TimeSpan.Zero) };
+
+        await new MoveBookingSubjectsOnMergeHandler(repository).HandleAsync(
+            new MoveBookingSubjectsOnMergeCommand(SurvivorAccountId, RetiredAccountId, starts), CancellationToken.None);
+
+        Assert.Equal(FlowOS.Modules.Booking.Domain.Entities.BookingStatus.Cancelled, retired.Status);
+        Assert.Equal(FlowOS.Modules.Booking.Domain.Entities.BookingCancellationReasons.AccountMergeDuplicate, retired.CancellationReasonCode);
+        Assert.Equal(FlowOS.Modules.Booking.Domain.Entities.BookingStatus.Confirmed, survivor.Status);
+        Assert.Equal(RetiredAccountId, retired.SubjectId);
+    }
+
+    [Fact]
+    public async Task Handle_ADuplicateOfAClassThatHasBegun_IsLeftWhereItIs()
+    {
+        var (repository, _, retired) = await BothHoldTheClassAsync();
+        var starts = new Dictionary<SlotId, DateTimeOffset> { [Slot] = new DateTimeOffset(2020, 1, 1, 9, 0, 0, TimeSpan.Zero) };
+
+        await new MoveBookingSubjectsOnMergeHandler(repository).HandleAsync(
+            new MoveBookingSubjectsOnMergeCommand(SurvivorAccountId, RetiredAccountId, starts), CancellationToken.None);
+
+        Assert.Equal(FlowOS.Modules.Booking.Domain.Entities.BookingStatus.Confirmed, retired.Status);
+        Assert.Equal(RetiredAccountId, retired.SubjectId);
+    }
+
+    [Fact]
+    public async Task Handle_ADuplicateWhoseStartWasNotBrought_IsLeftWhereItIs()
+    {
+        var (repository, _, retired) = await BothHoldTheClassAsync();
+
+        await new MoveBookingSubjectsOnMergeHandler(repository).HandleAsync(
+            new MoveBookingSubjectsOnMergeCommand(SurvivorAccountId, RetiredAccountId, new Dictionary<SlotId, DateTimeOffset>()), CancellationToken.None);
+
+        Assert.Equal(FlowOS.Modules.Booking.Domain.Entities.BookingStatus.Confirmed, retired.Status);
+    }
 }

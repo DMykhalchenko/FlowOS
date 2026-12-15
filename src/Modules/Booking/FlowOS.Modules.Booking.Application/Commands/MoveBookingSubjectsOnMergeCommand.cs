@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Booking.Application.Commands;
 
-public sealed record MoveBookingSubjectsOnMergeCommand(Guid SurvivorAccountId, Guid RetiredAccountId);
+// ClassStartBySlot: when each slot the retired account holds a seat of begins — Booking cannot ask Scheduling, so the caller brings it. A duplicate is cancelled only while its class
+// is still to come; a slot missing from it is left alone, as before (#8674).
+public sealed record MoveBookingSubjectsOnMergeCommand(
+    Guid SurvivorAccountId, Guid RetiredAccountId, IReadOnlyDictionary<SlotId, DateTimeOffset>? ClassStartBySlot = null);
 
 // #6092, DEC-137 §4/§6 — this module's step of the orchestrated, re-runnable account merge: every
 // venue-less (PlatformActor-subject) booking the retired account holds moves onto the survivor.
@@ -33,15 +37,19 @@ public sealed class MoveBookingSubjectsOnMergeHandler
         var now = _clock.GetUtcNow();
         foreach (var booking in bookings)
         {
-            // A stale active booking for the survivor on the SAME slot the retired account also
-            // booked must not block every other row in this step (DEC-137 §6 — re-runnable, not a
-            // dead end): skip that one row rather than refusing the whole merge on it. The DB-level
-            // unique index (ux_bookings_active_actor_slot) is the backstop either way.
+            // The survivor already holds a seat of the SAME class (#8674, DEC-137 §6, owner's O2): the retired person's duplicate is cancelled by the merge — the seat is released and
+            // BookingCancelled reaches its consumers (refund, queue) — instead of staying two seats of one class. One row never blocks the others (§6 — re-runnable, not a dead end):
+            // a duplicate of a class that has begun, or whose start the caller did not bring, is left where it is, as before. The DB-level unique index (ux_bookings_active_actor_slot)
+            // is the backstop either way.
             var survivorAlreadyActiveHere = await _repository
                 .HasActiveBookingForSlotByActorAsync(survivorActorId, booking.SlotId, cancellationToken)
                 .ConfigureAwait(false);
             if (survivorAlreadyActiveHere)
+            {
+                if (command.ClassStartBySlot is not null && command.ClassStartBySlot.TryGetValue(booking.SlotId, out var classStart) && classStart > now)
+                    booking.CancelBecauseAccountMergeDuplicate(now, classStart);
                 continue;
+            }
 
             booking.MoveSubjectToActor(survivorActorId, now);
         }

@@ -43,7 +43,9 @@ public sealed class BookingDbContext : DbContext
 
         builder.Entity<BookingAggregate>(b =>
         {
-            b.ToTable("bookings", "booking");
+            // #8674 / AUD-BOOK-010 — a Client subject (a CRM client of a studio) always has the studio's tenant. The reverse is not a rule since DEC-276: a practitioner's booking in a
+            // studio's hall is PlatformActor-subject WITH the hall's tenant, so the old «PlatformActor iff no tenant» (DEC-119) is not stated here.
+            b.ToTable("bookings", "booking", t => t.HasCheckConstraint("ck_bookings_client_subject_has_tenant", "subject_kind <> 'Client' OR tenant_id IS NOT NULL"));
             b.HasKey(x => x.Id);
             b.Property(x => x.Id)
              .HasConversion(id => id.Value, raw => new BookingId(raw))
