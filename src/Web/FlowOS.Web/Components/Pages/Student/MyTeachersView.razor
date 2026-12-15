@@ -418,7 +418,7 @@
     private async Task InviteAsync()
     {
         var module = await OptionalJsModule.ImportAsync(JS, "share", Logger);
-        await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", PublicSite.Origin(Nav.BaseUri) + MyTeachersRoutes.Bring, Localizer["Teachers.Invite.Title"].Value, Localizer["Teachers.Invite.Text"].Value);
+        await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", PublicSite.Origin(Nav.BaseUri) + MyTeachersRoutes.Invite, Localizer["Teachers.Invite.Title"].Value, Localizer["Teachers.Invite.Text"].Value);
     }
 
     private async Task ShareAsync(MyTeacherRowDto row, string? slug)

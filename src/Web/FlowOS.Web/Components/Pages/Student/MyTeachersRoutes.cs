@@ -8,7 +8,7 @@ internal static class MyTeachersRoutes
 
     public static string Class(Guid slotId) => $"/me/event/{slotId}";
 
-    public const string Bring = "/bring-flowos";
+    public const string Invite = "/account/sign-in?intent=teach";
 
     public static string SeekTeacher(string slug) => $"/p/{slug}/шукаю";
 }
