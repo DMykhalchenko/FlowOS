@@ -2,12 +2,13 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Booking;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Scheduling;
 
-// A confidential class is fed from the leader's switch on the slot (#7673) through ClassConfidentiality, the one reading; a hall rented to someone else (#8360) has no source yet and stays at its
-// default (false), not guessed: a follower's «closed / private / blocked» needs none, the follow legs do not return such a class.
+// A confidential class is fed from the leader's switch on the slot (#7673) through ClassConfidentiality, the one reading; a class in a hall rented to someone else (#8360) is read from the
+// confirmed rental that holds it (RentedClassFactsReader, derived hall + renter + window). A follower's «closed / private / blocked» needs neither, the follow legs do not return such a class.
 internal sealed class EventAccessClient : IEventAccessClient
 {
     private readonly IServiceScopeFactory _scopeFactory;
@@ -28,7 +29,8 @@ internal sealed class EventAccessClient : IEventAccessClient
         var filter = occurrence.Roles == PersonOccurrenceRoles.Following ? PersonOccurrenceRoles.Following : PersonOccurrenceRoles.None;
         var slot = await scope.ServiceProvider.GetRequiredService<IScheduleSlotRepository>()
             .FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
-        var facts = new EventFacts(Confidential: slot is { IsConfidential: true });
+        var rentedOut = slot is not null && await RentedClassFactsReader.IsRentedOutAsync(scope.ServiceProvider, slot, cancellationToken).ConfigureAwait(false);
+        var facts = new EventFacts(Confidential: slot is { IsConfidential: true }, RentedOutToOther: rentedOut);
         return new EventAccessResult(occurrence.Roles, EventAccess.For(occurrence, facts, filter));
     }
 }
