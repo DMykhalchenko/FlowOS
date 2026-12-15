@@ -11,7 +11,8 @@
     .mtv { max-width: 720px; }
 }
 
-.mtv-title { margin: 0 0 12px; font-family: var(--display); font-size: 24px; font-weight: 600; line-height: 1.1; color: var(--sumi); }
+.mtv-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.mtv-title { margin: 0; font-family: var(--display); font-size: 24px; font-weight: 600; line-height: 1.1; color: var(--sumi); }
 
 @media (min-width: 1024px) {
     .mtv-title { font-size: 30px; }
@@ -73,3 +74,7 @@
 
 .mtv-tabs { margin-bottom: 8px; }
 a.mtv-row { text-decoration: none; color: inherit; }
+
+.mtv-star { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px 0; padding: 0; border: 0; background: none; color: var(--sumi-3); cursor: pointer; vertical-align: middle; }
+.mtv-star[aria-pressed="true"] { color: var(--take-ink); }
+.mtv-star:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }

@@ -12380,4 +12380,37 @@
   <data name="Teachers.Filter.WhereAll" xml:space="preserve">
     <value>everywhere</value>
   </data>
+  <data name="Teachers.Key.Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
+  <data name="Teachers.Key.Ask" xml:space="preserve">
+    <value>Request</value>
+  </data>
+  <data name="Teachers.Key.More" xml:space="preserve">
+    <value>More</value>
+  </data>
+  <data name="Teachers.Key.Book" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="Teachers.Key.Find" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="Teachers.More.Page" xml:space="preserve">
+    <value>Teacher page</value>
+  </data>
+  <data name="Teachers.More.Abonements" xml:space="preserve">
+    <value>Abonements</value>
+  </data>
+  <data name="Teachers.More.Share" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="Teachers.More.Close" xml:space="preserve">
+    <value>Close contacts</value>
+  </data>
+  <data name="Teachers.Fav.Add" xml:space="preserve">
+    <value>Add to favorites</value>
+  </data>
+  <data name="Teachers.Fav.Remove" xml:space="preserve">
+    <value>Remove from favorites</value>
+  </data>
 </root>

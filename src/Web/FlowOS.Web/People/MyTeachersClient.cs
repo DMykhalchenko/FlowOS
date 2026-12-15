@@ -50,7 +50,7 @@ public sealed record MyTeacherRowDto(
     string? NextClassTitle = null);
 
 // «Відвідування» (the classes of this teacher the student attended) and «Абонемент» (the current abonement this teacher sold to the student; never a space's).
-public sealed record MyTeacherCardDto(int AttendedCount, DateTimeOffset? LastAttendedAt, MyTeacherAbonementDto? Abonement);
+public sealed record MyTeacherCardDto(int AttendedCount, DateTimeOffset? LastAttendedAt, MyTeacherAbonementDto? Abonement, string? Slug = null);
 
 public sealed record MyTeacherAbonementDto(string PlanName, int RemainingVisits, bool IsUnlimited, DateTimeOffset ValidUntil);
 
@@ -139,9 +139,13 @@ public sealed class MyTeachersClient : IMyTeachersClient
             .OrderByDescending(m => m.ValidUntil)
             .FirstOrDefault();
 
+        // The public page's slug: the keys «Запит», «Записатися» and «Сторінка викладача» go through it.
+        var profile = await sp.GetRequiredService<IPractitionerClient>().GetOwnProfileAsync(teacherId, cancellationToken).ConfigureAwait(false);
+
         return new MyTeacherCardDto(
             acts.Count, acts.LastAt,
-            current is null ? null : new MyTeacherAbonementDto(current.PlanName, current.RemainingVisits, current.IsUnlimited, current.ValidUntil));
+            current is null ? null : new MyTeacherAbonementDto(current.PlanName, current.RemainingVisits, current.IsUnlimited, current.ValidUntil),
+            profile?.Slug);
     }
 
     public async Task SetDisclosureAsync(PlatformActorId studentId, PlatformActorId teacherId, TeacherContactDisclosureKind channel, bool? show, CancellationToken cancellationToken)
