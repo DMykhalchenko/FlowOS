@@ -52,4 +52,4 @@ It is a words-and-links box and never colour alone: the list is the content, the
 
 ## Not covered
 
-D45-V1's **live re-validation while the person types** (needs a per-keystroke commit, which the component's onchange-only rule forbids), and D45-V6's check that **the 17 forms keep the typed value after a server error** — both stay on #7649.
+D45-V1's live re-validation is built, narrowly (D52-X97, #8110): `FlowLineField` and `FlowTextarea` that already show an error re-check 300 ms after the last keystroke (`LiveRevalidation`), and every other field stays on its commit; D45-V6's check is not covered — and D45-V6's check that **the 17 forms keep the typed value after a server error** — both stay on #7649.

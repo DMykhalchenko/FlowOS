@@ -8,7 +8,8 @@
    validation while staying backward-compatible: standalone Value/OnValueChange call sites work
    unchanged OUTSIDE an EditForm; forms use @bind-Value inside an EditForm and get the inline
    validation line + message. Binds on the change event (commit/blur), NOT oninput — per-keystroke
-   round-trips on Blazor Server reset the box to the lagging parent value mid-typing and drop chars. *@
+   round-trips on Blazor Server reset the box to the lagging parent value mid-typing and drop chars. The one exception (D45-V1, #8110): a field that already shows an error
+   is re-checked 300 ms after the last keystroke (LiveRevalidation), so the message goes when the value is right; a phone keeps its commit-time normalization. *@
 
 @inherits InputBase<string?>
 @inject IStringLocalizer<PublicResource> Localizer
@@ -187,6 +188,7 @@
     // D45-V3 (#7649 part 2): inside an EditForm the field joins the form's registry — its identifier, its element id, its label read when a summary draws,
     // and its own focus — which is what FlowFormSummary lists and focuses. Once, the first time the EditContext is known.
     private IDisposable? _registration;
+    private readonly LiveRevalidation _live = new();
 
     protected override void OnParametersSet()
     {
@@ -198,7 +200,10 @@
     protected override void Dispose(bool disposing)
     {
         if (disposing)
+        {
             _registration?.Dispose();
+            _live.Dispose();
+        }
 
         base.Dispose(disposing);
     }
@@ -244,6 +249,15 @@
     {
         var value = e.Value?.ToString();
         _typedLength = value?.Length ?? 0;
+
+        // D45-V1 (#8110): only a field that shows an error is re-checked as it is typed, after a pause (LiveRevalidation); a phone is left to its own commit-time normalization.
+        if (Type != "tel" && HasEditContext && EditContext.GetValidationMessages(FieldIdentifier).Any())
+            _live.Schedule(value, typed => InvokeAsync(() =>
+            {
+                CurrentValueAsString = typed;
+                StateHasChanged();
+            }));
+
         return OnLiveInput.InvokeAsync(value);
     }
 
