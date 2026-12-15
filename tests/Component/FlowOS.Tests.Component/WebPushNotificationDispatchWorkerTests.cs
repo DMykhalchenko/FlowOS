@@ -31,6 +31,7 @@ public sealed class WebPushNotificationDispatchWorkerTests
         public Task AddAsync(PushSubscription s, CancellationToken ct) { Store.Add(s); return Task.CompletedTask; }
         public Task RemoveAsync(PushSubscription s, CancellationToken ct) { Store.Remove(s); Removed.Add(s); return Task.CompletedTask; }
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+        public Task<bool> TrySaveRegistrationAsync(CancellationToken ct) => Task.FromResult(true);
     }
 
     private sealed class ScriptedSender(params WebPushOutcome[] outcomes) : IWebPushSender
