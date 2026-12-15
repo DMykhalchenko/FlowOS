@@ -25,14 +25,17 @@ public sealed class SettleRefundHandler
     private readonly IOrderRepository _orders;
     private readonly IRefundProviderRegistry _refundProviders;
     private readonly ILogger<SettleRefundHandler>? _logger;
+    private readonly TimeProvider _clock;
 
     public SettleRefundHandler(
-        IPaymentRepository payments, IOrderRepository orders, IRefundProviderRegistry refundProviders, ILogger<SettleRefundHandler>? logger = null)
+        IPaymentRepository payments, IOrderRepository orders, IRefundProviderRegistry refundProviders, ILogger<SettleRefundHandler>? logger = null,
+        TimeProvider? clock = null)
     {
         _payments = payments;
         _orders = orders;
         _refundProviders = refundProviders;
         _logger = logger;
+        _clock = clock ?? TimeProvider.System;
     }
 
     public async Task<Payment> HandleAsync(SettleRefundCommand command, CancellationToken cancellationToken)
@@ -112,7 +115,7 @@ public sealed class SettleRefundHandler
         var refundProvider = _refundProviders.For(original.Provider)
             ?? throw new InvalidOperationException(DomainErrorCodes.Payment.RefundProviderUnsupported);
 
-        var now = DateTimeOffset.UtcNow;
+        var now = _clock.GetUtcNow();
         var providerOrderRef = $"{original.ProviderOrderRef}:refund:{Guid.NewGuid():N}";
         var attempt = Payment.CreateRefundAttempt(command.TenantId, original.OrderId, original, amount,
             providerOrderRef, command.Reason, now);

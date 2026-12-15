@@ -30,6 +30,30 @@ public sealed class PaymentProviderConnectionRepository : IPaymentProviderConnec
         return Task.CompletedTask;
     }
 
+    public async Task<bool> TrySaveVerificationStampAsync(CancellationToken cancellationToken)
+    {
+        var before = new HashSet<object>(
+            _db.ChangeTracker.Entries().Where(e => e.State == EntityState.Added).Select(e => e.Entity),
+            ReferenceEqualityComparer.Instance);
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // The stamp's own outbox row was added to this context by the failed save; left tracked it would be written by the
+            // next save as an event for a stamp that never landed. Drop what THIS attempt added and the stale connection itself.
+            foreach (var entry in _db.ChangeTracker.Entries()
+                         .Where(e => (e.State == EntityState.Added && !before.Contains(e.Entity))
+                                     || (e.State == EntityState.Modified && e.Entity is PaymentProviderConnection))
+                         .ToList())
+                entry.State = EntityState.Detached;
+            return false;
+        }
+    }
+
     // INV-PAY-009: ConnectPaymentProviderHandler reads FindAsync and then inserts, and nothing
     // serialises two first connects between them, so the loser lands on the unique index and is
     // answered with the documented key instead of a raw DbUpdateException (#8696). Only that

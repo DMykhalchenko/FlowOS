@@ -13,6 +13,9 @@ public static class CardBrand
     public const string Mastercard = "Mastercard";
     public const string Unknown = "Unknown";
 
+    // AUD-PAYM-027 / #9069 — the display carries a brand the system knows, never free text a provider (or a bug) put there.
+    public static bool IsKnown(string? brand) => brand is Visa or Mastercard or Unknown;
+
     // BIN scheme by leading digit — 4 = Visa, 5 = Mastercard, the two schemes monobank issues on.
     public static string FromBin(char binLeadingDigit) => binLeadingDigit switch
     {
