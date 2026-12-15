@@ -88,7 +88,10 @@ a.mtv-row { text-decoration: none; color: inherit; }
     .mtv-table .mtv-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) 132px 168px 104px; column-gap: 12px; align-items: center; }
     .mtv-cols { padding: 14px 0 6px; border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sumi-2); }
     .mtv-cols > span { letter-spacing: inherit; }
-    .mtv-cols-who { grid-column: 1 / 3; }
+    .mtv-cols-who { grid-column: 2; }
+    .mtv-table { margin-inline: -12px; scrollbar-gutter: stable; }
+    .mtv-cols { overflow: hidden; scrollbar-gutter: stable; }
+    .mtv-table .mtv-row { padding-inline: 12px; border-radius: 12px; }
     .mtv-cols-next { text-align: right; }
     .mtv-table .mtv-row .mtv-name { font-weight: 600; }
     .mtv-table .mtv-sub--rows { display: none; }
