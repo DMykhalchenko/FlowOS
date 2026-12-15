@@ -313,6 +313,13 @@ public sealed class BookingRepository : IBookingRepository
         return counts.ToDictionary(x => x.SlotId, x => x.Count);
     }
 
+    public async Task<IReadOnlyList<BookingAggregate>> GetByMembershipAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken)
+        => await _db.Bookings
+            .Where(b => b.TenantIdOrNull == tenantId && b.MembershipId == membershipId)
+            .OrderBy(b => b.RequestedAtUtc)
+            .ThenBy(b => b.Id)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<BookingAggregate>> GetBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken)
         => await _db.Bookings
             .Where(b => b.TenantIdOrNull == tenantId && b.SlotId == slotId)

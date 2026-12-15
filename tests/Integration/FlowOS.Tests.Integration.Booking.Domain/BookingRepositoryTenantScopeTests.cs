@@ -244,4 +244,22 @@ public sealed class BookingRepositoryTenantScopeTests(SharedPostgresContainer po
         Assert.Equal(AttendanceMode.Online, (await repository.FindAsync(online.Id, tenant, CancellationToken.None))!.AttendanceMode);
         Assert.Equal(1, await ctx.Database.SqlQuery<int>($"select attendance_mode as \"Value\" from booking.bookings where id = {online.Id.Value}").SingleAsync());
     }
+
+    // #9907 — the bookings admitted on one membership are read per tenant: another studio's id for the same membership answers nothing.
+    [Fact]
+    public async Task GetByMembership_ReturnsOnlyTheBookingsOfThatMembershipInThatTenant()
+    {
+        var tenant = TenantId.New();
+        var membership = Guid.NewGuid();
+        var onIt = BookingAggregate.Create(tenant, ClientId.New(), SlotId.New(), false, false, true, ClassStart, Now, membershipId: membership);
+        var onAnother = BookingAggregate.Create(tenant, ClientId.New(), SlotId.New(), false, false, true, ClassStart, Now, membershipId: Guid.NewGuid());
+        var payPerClass = ClientBooking(tenant, ClientId.New(), SlotId.New());
+        await SaveAsync(onIt, onAnother, payPerClass);
+
+        await using var ctx = new BookingDbContext(Options());
+        var repository = new BookingRepository(ctx);
+
+        Assert.Equal([onIt.Id], (await repository.GetByMembershipAsync(tenant, membership, CancellationToken.None)).Select(b => b.Id));
+        Assert.Empty(await repository.GetByMembershipAsync(TenantId.New(), membership, CancellationToken.None));
+    }
 }
