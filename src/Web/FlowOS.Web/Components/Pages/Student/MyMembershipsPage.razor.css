@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* «Мої абонементи» (D52-X44, #11629) — values from the boards MyMemberships, MyMembershipsEmpty, DeskMyMemberships, DeskMyMembershipsEmpty: the «Моє» eyebrow and the 24px serif title (as MyPayments), the groups
-   as small caps with their count, rows of 62px, the finished ones muted. The root brings the sides (the list page); the column is the board's 540px at 1440. */
+   as small caps with their count, rows of 62px, the finished ones muted. The root brings the sides (the list page); the column is 540px on a phone and the board's 760px from 1024, as «Учні» (D52-X98). */
 .mm { box-sizing: border-box; width: 100%; max-width: 540px; padding: 0 16px; }
+@media (min-width: 1024px) { .mm { max-width: 760px; } }
 
 .mm-head { padding: 14px 0 0; }
 .mm-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-3); }

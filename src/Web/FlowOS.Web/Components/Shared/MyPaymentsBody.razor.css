@@ -61,7 +61,7 @@ a.mp-row { text-decoration: none; }
 
 @media (min-width: 1024px) {
     .mp-title { font-size: 28px; }
-    .mp { max-width: 540px; }
+    .mp { max-width: 760px; }
     .mp-sheet-title { font-size: 26px; }
 }
 
