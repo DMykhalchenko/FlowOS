@@ -67,7 +67,7 @@ Label wraps the input (implicit association — tapping the label focuses it). `
 
 **The error and the hint are tied to the input (D45-V2, #7649):** `aria-describedby` lists the error's id first and the hint's id second; `aria-invalid="true"` only while a validation message stands. A caller's own `aria-describedby` (through `AdditionalAttributes`) still wins.
 
-**Not in the component yet (#7649 stays open):** the form-level summary with links to the fields and the focus on the first invalid one (D45-V3); live re-validation while the person fixes a field (D45-V1 — it needs a per-keystroke commit, which the onchange-only rule above forbids, so it needs its own design); and the check that the 17 `EditForm` keep the typed value after a server error (D45-V6).
+**Not in the component yet (#7649 stays open):** the form-level summary with links to the fields and the focus on the first invalid one (D45-V3); live re-validation while the person fixes a field is built narrowly (D45-V1, D52-X97, #8110): a field that already shows an error is re-checked 300 ms after the last keystroke (`LiveRevalidation`), the message goes when the value is right, and every field without an error — and a phone — keeps its commit-time rule; and the check that the 17 `EditForm` keep the typed value after a server error (D45-V6).
 
 ## Composition
 
