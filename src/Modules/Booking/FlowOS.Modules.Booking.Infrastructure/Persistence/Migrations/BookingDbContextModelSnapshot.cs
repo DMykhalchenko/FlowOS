@@ -411,7 +411,10 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ux_bookings_active_client_slot")
                         .HasFilter("status <> 2 AND tenant_id IS NOT NULL");
 
-                    b.ToTable("bookings", "booking");
+                    b.ToTable("bookings", "booking", t =>
+                        {
+                            t.HasCheckConstraint("ck_bookings_client_subject_has_tenant", "subject_kind <> 'Client' OR tenant_id IS NOT NULL");
+                        });
                 });
 
             modelBuilder.Entity("FlowOS.Modules.Booking.Domain.Entities.BookingWidgetSettings", b =>

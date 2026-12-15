@@ -124,6 +124,10 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
         if (payload.ReasonCode == FlowOS.Modules.Booking.Domain.Entities.BookingCancellationReasons.MergeDuplicate)
             return;
 
+        // #8674 — the account merge cancelled a person's duplicate seat: nobody gave a seat back, and the person still holds the class.
+        if (payload.ReasonCode == FlowOS.Modules.Booking.Domain.Entities.BookingCancellationReasons.AccountMergeDuplicate)
+            return;
+
         // #12188 (D52-X65) — the space cancelled one booking from the class roster: the host did it herself, so it is not news to her.
         if (payload.ReasonCode == FlowOS.Modules.Booking.Domain.Entities.BookingCancellationReasons.CancelledBySpace)
             return;
