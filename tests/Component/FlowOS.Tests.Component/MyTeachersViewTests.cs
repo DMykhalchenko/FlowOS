@@ -42,8 +42,21 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
     }
 
     [Fact]
+    public void NoTeachersAndNoSpaces_OpensOnNearby_AndATapOnMineShowsTheEmptyBlock()
+    {
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("[data-testid=my-teachers-empty]"));
+            Assert.Contains("Nearby", cut.Find(".mtv-tabs .seg-on").TextContent);
+        });
+    }
+
+    [Fact]
     public void NoTeachersAndNoSpaces_ShowsTheEmptyState_WithOneAction()
     {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=mine");
         var cut = RenderView();
 
         cut.WaitForAssertion(() =>
@@ -211,6 +224,7 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
     public void TheTabsCarryTheirCounts_AndAnEmptyMineStillLetsAPersonReachTheOthers()
     {
         _followed.Rows = [new FollowedPractitionerRow(Olena, "Олена Коваль", "olena-koval", ["хатха"])];
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=mine");
 
         var cut = RenderView();
 
@@ -361,6 +375,22 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Book").OnClick.InvokeAsync());
         Assert.EndsWith("/me/event/" + slot, Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task Invite_HandsTheShareSheetTheLandingStartLink_AndTheText()
+    {
+        var module = JSInterop.SetupModule($"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.Setup<string>("shareOrCopy", _ => true).SetResult("shared");
+        var cut = RenderView();
+        var actions = Services.GetRequiredService<ShellActionsState>();
+        cut.WaitForAssertion(() => Assert.Contains(actions.Current!.Actions, a => a.Label == "Invite"));
+
+        await cut.InvokeAsync(() => actions.Current!.Actions.Single(a => a.Label == "Invite").OnClick.InvokeAsync());
+
+        var call = Assert.Single(module.Invocations["shareOrCopy"]);
+        Assert.EndsWith("/account/sign-in?intent=teach", (string)call.Arguments[0]!);
+        Assert.Contains("FlowOS", (string)call.Arguments[2]!);
     }
 
     [Fact]
