@@ -24,6 +24,10 @@ public interface ITeacherClientRepository
     // #10290 — whether the pair has any act at all: the «attended a class of theirs» half of IPractitionerStudentFact.
     Task<bool> AnyActAsync(PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken cancellationToken);
 
+    // #12907 — how many classes of this teacher the person attended and when the last was; the student's own «Відвідування».
+    Task<(int Count, DateTimeOffset? LastAt)> GetActSummaryAsync(
+        PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken cancellationToken);
+
     Task AddActAsync(TeacherClientAct act, CancellationToken cancellationToken);
 
     Task<TeacherClientProfile?> FindProfileAsync(

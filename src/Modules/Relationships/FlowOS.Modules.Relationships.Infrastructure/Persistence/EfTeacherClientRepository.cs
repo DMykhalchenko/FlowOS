@@ -21,6 +21,17 @@ public sealed class EfTeacherClientRepository : ITeacherClientRepository
     public Task<bool> AnyActAsync(PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken cancellationToken)
         => _db.TeacherClientActs.AnyAsync(a => a.TeacherId == teacherId && a.ClientActorId == clientActorId, cancellationToken);
 
+    public async Task<(int Count, DateTimeOffset? LastAt)> GetActSummaryAsync(PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken cancellationToken)
+    {
+        var acts = _db.TeacherClientActs.Where(a => a.TeacherId == teacherId && a.ClientActorId == clientActorId);
+        var count = await acts.CountAsync(cancellationToken).ConfigureAwait(false);
+        if (count == 0)
+            return (0, null);
+
+        var last = await acts.MaxAsync(a => a.OccurredAtUtc, cancellationToken).ConfigureAwait(false);
+        return (count, last);
+    }
+
     public Task AddActAsync(TeacherClientAct act, CancellationToken cancellationToken)
     {
         _db.TeacherClientActs.Add(act);

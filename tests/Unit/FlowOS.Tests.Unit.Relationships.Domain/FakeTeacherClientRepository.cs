@@ -20,6 +20,12 @@ internal sealed class FakeTeacherClientRepository : ITeacherClientRepository
     public Task<bool> AnyActAsync(PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken ct)
         => Task.FromResult(_acts.Any(a => a.TeacherId == teacherId && a.ClientActorId == clientActorId));
 
+    public Task<(int Count, DateTimeOffset? LastAt)> GetActSummaryAsync(PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken ct)
+    {
+        var mine = _acts.Where(a => a.TeacherId == teacherId && a.ClientActorId == clientActorId).ToList();
+        return Task.FromResult((mine.Count, mine.Count == 0 ? (DateTimeOffset?)null : mine.Max(a => a.OccurredAtUtc)));
+    }
+
     public Task AddActAsync(TeacherClientAct act, CancellationToken ct)
     {
         _acts.Add(act);
