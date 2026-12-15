@@ -11176,4 +11176,22 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="TeacherGiftReturn.Done" xml:space="preserve">
     <value>Returned</value>
   </data>
+  <data name="Membership.Usage.Planned" xml:space="preserve">
+    <value>Planned · {0}</value>
+  </data>
+  <data name="Membership.Usage.UsedOf" xml:space="preserve">
+    <value>Used · {0} of {1}</value>
+  </data>
+  <data name="Membership.Usage.UsedFew" xml:space="preserve">
+    <value>Used · {0} classes</value>
+  </data>
+  <data name="Membership.Usage.UsedMany" xml:space="preserve">
+    <value>Used · {0} classes</value>
+  </data>
+  <data name="Membership.Usage.Attended" xml:space="preserve">
+    <value>came</value>
+  </data>
+  <data name="Membership.Usage.MissedCharged" xml:space="preserve">
+    <value>missed · charged</value>
+  </data>
 </root>
