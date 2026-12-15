@@ -154,7 +154,7 @@ sequenceDiagram
 
     StudioCtx->>TrustLedger: PorukaGranted\n(practitionerId, studioId, isEmergingTalent=true)
     TrustLedger->>TrustLedger: RecordAct for Studio\nact=AltruisticEndorsement\nmultiplier=×M>1.0 (emerging talent)
-    TrustLedger->>TrustLedger: RecordAct for Practitioner\n(visibility boost within studio context)
+    TrustLedger->>TrustLedger: RecordAct for Practitioner\n(endorsement shown within studio context, not a ranking input)
 
     Note over TrustLedger: Studio's Довіра grows faster\nfor endorsing talent over\nendorsing the already-successful
 ```
