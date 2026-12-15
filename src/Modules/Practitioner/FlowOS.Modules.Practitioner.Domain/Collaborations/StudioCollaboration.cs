@@ -37,6 +37,13 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
     // already carry for their own pre-field rows) — acceptable here because Invited is short-lived
     // (StudioCollaboration.RequireInitiator's own comment), so the gap drains on its own.
     public DateTimeOffset InvitedAt { get; private set; }
+    // #9801 — WHEN it became Active (the answer to the invitation), for the sheet's «співпраця активна · з 12 травня».
+    // Set once, by Accept; a pause and a resume do not move it. Null = a row that became Active before this field existed:
+    // nothing can reconstruct the day, so the sheet then shows the caption without one.
+    public DateTimeOffset? ActivatedAt { get; private set; }
+    // #9801 — WHEN it was last paused, for as long as it is paused, for the sheet's «співпрацю призупинив простір · 20 жовтня».
+    // Cleared with PausedBy when the collaboration leaves Paused. Null = not paused, or paused before this field existed.
+    public DateTimeOffset? PausedAt { get; private set; }
     // #4456 — opaque, host-designated at invite time: "this invite is for that existing StudioInstructor
     // placeholder row". Practitioner cannot reference Scheduling's StudioInstructorId, so this is a raw
     // Guid the aggregate never interprets — it only carries it from Invite through to CollaborationActivated
@@ -104,7 +111,7 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
     // AN INVITATION IS ANSWERED BY THE SIDE IT WAS ADDRESSED TO — DEC-129, #5544. Which side that is
     // follows from InitiatedBy, not from the status and not from which page rendered the button: the
     // studio answers a practitioner's request for space, and the practitioner answers a studio's invite.
-    public void Accept(CollaborationParty acceptedBy)
+    public void Accept(CollaborationParty acceptedBy, TimeProvider? clock = null)
     {
         // ORDER MATTERS, and it is three steps rather than two. Being a party at all is checked first
         // (a stranger learns nothing about a collaboration they are not in), the STATUS second, and
@@ -119,9 +126,11 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
 
         RequireAddressee(acceptedBy);
 
+        var now = (clock ?? TimeProvider.System).GetUtcNow();
         Status = CollaborationStatus.Active;
+        ActivatedAt = now;
         AddDomainEvent(new CollaborationActivated(
-            Id, TenantId, PractitionerActorId, TargetStudioInstructorId, DateTimeOffset.UtcNow));
+            Id, TenantId, PractitionerActorId, TargetStudioInstructorId, now));
     }
 
     public void Decline(CollaborationParty declinedBy)
@@ -154,7 +163,7 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
     // EITHER PARTY, as the blueprint's state machine has always said. Pausing is unilateral and needs no
     // agreement — a party who cannot stop without the other's consent is captive, which is the same
     // reasoning DEC-128 applied to ending.
-    public void Pause(CollaborationParty pausedBy)
+    public void Pause(CollaborationParty pausedBy, TimeProvider? clock = null)
     {
         var role = ResolveParty(pausedBy);
 
@@ -163,6 +172,7 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
 
         Status = CollaborationStatus.Paused;
         PausedBy = role;
+        PausedAt = (clock ?? TimeProvider.System).GetUtcNow();
     }
 
     // ...AND RESUMED BY THE SIDE THAT PAUSED IT, and nobody else. The other side is not trapped by
@@ -183,6 +193,7 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
 
         Status = CollaborationStatus.Active;
         PausedBy = CollaborationPartyRole.Unknown;
+        PausedAt = null;
     }
 
     // EITHER PARTY may end an active or paused collaboration — practitioner-first-blueprint.md §4's state
@@ -206,6 +217,7 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
 
         Status = CollaborationStatus.Ended;
         PausedBy = CollaborationPartyRole.Unknown;
+        PausedAt = null;
         AddDomainEvent(new CollaborationEnded(Id, TenantId, PractitionerActorId, reasonCode, role, DateTimeOffset.UtcNow));
     }
 

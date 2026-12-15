@@ -144,6 +144,68 @@ public sealed class StudioCollaborationTests
         Assert.Equal(CollaborationStatus.Paused, collab.Status);
     }
 
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    // #9801 — the dates the sheet's caption reads.
+    [Fact]
+    public void Accept_RecordsTheMomentItBecameActive_AndNoPause()
+    {
+        var clock = new FixedClock(new DateTimeOffset(2026, 5, 12, 9, 0, 0, TimeSpan.Zero));
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
+
+        Assert.Null(collab.ActivatedAt);
+        collab.Accept(AsPractitioner, clock);
+
+        Assert.Equal(clock.Now, collab.ActivatedAt);
+        Assert.Null(collab.PausedAt);
+    }
+
+    [Fact]
+    public void Pause_RecordsWhenItWasPaused_AndKeepsTheActivationDay()
+    {
+        var clock = new FixedClock(new DateTimeOffset(2026, 5, 12, 9, 0, 0, TimeSpan.Zero));
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
+        collab.Accept(AsPractitioner, clock);
+
+        clock.Now = new DateTimeOffset(2026, 10, 20, 14, 30, 0, TimeSpan.Zero);
+        collab.Pause(AsStudio, clock);
+
+        Assert.Equal(clock.Now, collab.PausedAt);
+        Assert.Equal(new DateTimeOffset(2026, 5, 12, 9, 0, 0, TimeSpan.Zero), collab.ActivatedAt);
+    }
+
+    [Fact]
+    public void Resume_ClearsThePauseDate_AndKeepsTheActivationDay()
+    {
+        var clock = new FixedClock(new DateTimeOffset(2026, 5, 12, 9, 0, 0, TimeSpan.Zero));
+        var collab = StudioCollaboration.Invite(Tenant, Actor, ProfileId, AsStudio);
+        collab.Accept(AsPractitioner, clock);
+        clock.Now = clock.Now.AddDays(10);
+        collab.Pause(AsStudio, clock);
+
+        clock.Now = clock.Now.AddDays(3);
+        collab.Resume(AsStudio);
+
+        Assert.Null(collab.PausedAt);
+        Assert.Equal(new DateTimeOffset(2026, 5, 12, 9, 0, 0, TimeSpan.Zero), collab.ActivatedAt);
+    }
+
+    [Fact]
+    public void End_ClearsThePauseDate()
+    {
+        var collab = CreateActiveCollaboration();
+        collab.Pause(AsPractitioner);
+
+        collab.End("test", AsPractitioner);
+
+        Assert.Null(collab.PausedAt);
+    }
+
     [Fact]
     public void Pause_WhenNotActive_Throws()
     {

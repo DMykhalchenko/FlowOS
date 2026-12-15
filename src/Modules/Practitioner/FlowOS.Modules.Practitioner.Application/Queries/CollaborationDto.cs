@@ -35,7 +35,11 @@ public sealed record CollaborationDto(
     string? TenantLogoRef = null,
     // #9444 — the disciplines the space welcomes (the cell «Практики»), composed by TenantId in the Web client the way TenantName is,
     // for the «Напрями» row of the collaboration sheet (board CollaborationSheet). Empty when the space has declared none.
-    IReadOnlyList<string>? TenantDisciplines = null)
+    IReadOnlyList<string>? TenantDisciplines = null,
+    // #9801 — when it became Active and when it was last paused (null while not paused), for the date in the sheet's caption
+    // (boards CollaborationSheet, CollaborationPausedSheet). Null on a row that predates the fields: the caption then has no date.
+    DateTimeOffset? ActivatedAt = null,
+    DateTimeOffset? PausedAt = null)
 {
     public static CollaborationDto From(StudioCollaboration collaboration) =>
         new(collaboration.Id.Value,
@@ -46,5 +50,7 @@ public sealed record CollaborationDto(
             collaboration.PorukaGranted,
             InitiatedBy: collaboration.InitiatedBy,
             PausedBy: collaboration.PausedBy,
-            InvitedAt: collaboration.InvitedAt);
+            InvitedAt: collaboration.InvitedAt,
+            ActivatedAt: collaboration.ActivatedAt,
+            PausedAt: collaboration.PausedAt);
 }

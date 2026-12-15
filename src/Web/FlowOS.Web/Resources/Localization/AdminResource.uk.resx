@@ -8834,6 +8834,15 @@
   <data name="Collaborations.CaptionRequestSent" xml:space="preserve">
     <value>запит надіслано · чекає відповіді</value>
   </data>
+  <data name="Collaborations.SheetActiveSince" xml:space="preserve">
+    <value>співпраця активна · з {0}</value>
+  </data>
+  <data name="Collaborations.SheetPausedBySpaceOn" xml:space="preserve">
+    <value>співпрацю призупинив простір · {0}</value>
+  </data>
+  <data name="Collaborations.SheetPausedByYouOn" xml:space="preserve">
+    <value>ви призупинили співпрацю · {0}</value>
+  </data>
   <data name="Collaborations.CaptionActive" xml:space="preserve">
     <value>співпраця активна</value>
   </data>
