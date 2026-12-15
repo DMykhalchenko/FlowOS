@@ -1,0 +1,38 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-X98 (#12978): a list page whose row opens a panel on the right from 1024 px must not leave that side empty — with nothing picked, the first row is picked
+   once, by replacing the address (?<Query>=<Value>), so Back does not step through it. The circuit cannot see the viewport, so it asks; a phone is left alone
+   (there the panel would be a sheet over the list). Once per page: a panel the person closed stays closed. *@
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+@code {
+    // The name of the query parameter that holds the picked row.
+    [Parameter, EditorRequired] public string Query { get; set; } = string.Empty;
+
+    // The first row's id; null while the list is not loaded or is empty.
+    [Parameter] public string? FirstId { get; set; }
+
+    // A row is already picked.
+    [Parameter] public bool Picked { get; set; }
+
+    private bool _done;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_done || Picked || FirstId is null)
+            return;
+
+        _done = true;
+        try
+        {
+            if (await JS.InvokeAsync<bool>("flowosIsNarrow"))
+                return;
+        }
+        catch (JSException)
+        {
+            return;
+        }
+
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter(Query, FirstId), new NavigationOptions { ReplaceHistoryEntry = true });
+    }
+}
