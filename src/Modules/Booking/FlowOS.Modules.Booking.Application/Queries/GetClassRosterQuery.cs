@@ -26,7 +26,9 @@ public sealed record ClassRosterEntryDto(
     // The attribution the booking carries (utm_* + referrer host, capped at capture), and — #7635 — the door it was made through.
     // The Web layer reads the two as the one «звідки» word of the host's roster.
     AttributionInfo? Attribution,
-    BookedThrough? BookedThrough);
+    BookedThrough? BookedThrough,
+    // #8370 — the person chose to settle at the studio («на місці»).
+    bool PayAtStudioChosen = false);
 
 /// <param name="ActorSeatCount">Seats held by people who are not this tenant's clients — a student of a practitioner's
 /// class in a rented hall (#7480): a PlatformActor subject stamped with the tenant of the place. A number, never a
@@ -77,7 +79,8 @@ public sealed class GetClassRosterHandler
                 others.TryGetValue(b.ClientId, out var slots) ? slots.Where(s => s != query.SlotId).ToList() : [],
                 b.MembershipId,
                 b.Attribution,
-                b.BookedThrough))
+                b.BookedThrough,
+                b.PayAtStudioChosen))
             .ToList();
 
         var queue = await _waitlist

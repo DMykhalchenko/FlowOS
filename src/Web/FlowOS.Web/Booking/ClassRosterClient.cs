@@ -75,7 +75,9 @@ public sealed record ClassRosterRow(
     // #8369 (boards EventOwnerLeads, EventOwnerBooked) — «абонемент 3 з 8»: the visits drawn from the membership this seat was booked on, and the visits it was issued with. Null for a seat with
     // no membership and for an unlimited one, which has no total to count against.
     int? MembershipUsed = null,
-    int? MembershipTotal = null);
+    int? MembershipTotal = null,
+    // #8370 — the person chose to settle at the studio: the badge «не оплачено» says «на місці» beside it.
+    bool PayAtStudio = false);
 
 // #12188 / #12097 (board EventStudentActions, D52-V2, D52-X59a) — what an expanded «Записані» row needs to reach the person, read only when the row is opened.
 // Phone follows HostPhoneRule; PhoneHidden is true only when the record holds a number the rule withholds from this viewer («номер приховано»), never when there is none.
@@ -266,7 +268,8 @@ public sealed class ClassRosterClient : IClassRosterClient
                 DueKopecks: role.OwnsSpace() ? dues.GetValueOrDefault(e.BookingId.Value) : 0,
                 TransferProposalId: proposalOf.TryGetValue(e.BookingId.Value, out var waiting) ? waiting : null,
                 MembershipUsed: e.MembershipId is { } used && counts.TryGetValue(used, out var usedCount) ? usedCount.Used : null,
-                MembershipTotal: e.MembershipId is { } total && counts.TryGetValue(total, out var totalCount) ? totalCount.Total : null))
+                MembershipTotal: e.MembershipId is { } total && counts.TryGetValue(total, out var totalCount) ? totalCount.Total : null,
+                PayAtStudio: e.PayAtStudioChosen))
             .ToList();
 
         var queue = roster.Queue

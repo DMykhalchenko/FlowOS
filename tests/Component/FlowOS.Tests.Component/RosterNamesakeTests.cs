@@ -169,6 +169,29 @@ public sealed class RosterNamesakeTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TheView_SaysOnSpot_OnlyForAnUnpaidSeatThatChoseTheStudio()
+    {
+        var rows = new[]
+        {
+            new ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Софія", false, "Confirmed", null, BookingPaymentMark.AwaitingPayment, null, PayAtStudio: true),
+            new ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Ірина Шевчук", false, "Confirmed", null, BookingPaymentMark.AwaitingPayment, null),
+            new ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Катерина Лис", false, "Confirmed", null, BookingPaymentMark.Paid, null, PaidKopecks: 30000, PayAtStudio: true),
+        };
+        var roster = new ClassRosterView(ClassRosterRole.LeaderAndSpace, 12, 3, 0, 1, 1, 1, 30000, rows, []);
+
+        var cut = Render<EventOwnerView>(p => p
+            .Add(c => c.Title, "Вечірня віньяса")
+            .Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
+            .Add(c => c.SpaceName, "Простір Дихання").Add(c => c.HallName, "Світлий зал")
+            .Add(c => c.LeaderName, "Марія Бондар")
+            .Add(c => c.Roster, roster)
+            .Add(c => c.OnAdd, EventCallback.Empty));
+
+        var marks = cut.FindAll(".eov-pay").Select(m => m.TextContent.Trim()).ToArray();
+        Assert.Equal(1, marks.Count(m => m == "on the spot"));
+    }
+
+    [Fact]
     public void TheView_DrawsTheMembershipCount_OnlyWhenItIsKnown()
     {
         var rows = new[]

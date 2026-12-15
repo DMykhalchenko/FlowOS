@@ -69,7 +69,7 @@ public sealed class OwnClassRosterClient : IOwnClassRosterClient
                     : (onSite ? BookingPaymentMark.Paid : BookingPaymentMark.None, onSite ? price : 0, 0L);
                 return new ClassRosterRow(
                     e.BookingId.Value, e.ParticipantActorId, NameOf(e.ParticipantActorId), FirstTime: false, e.Status, hall.Notes.GetValueOrDefault(e.BookingId.Value),
-                    mark, Source: null, PaidKopecks: mark == BookingPaymentMark.Paid || owed > 0 ? kopecks : 0, FaceRef: faces.GetValueOrDefault(e.ParticipantActorId), OwedKopecks: owed);
+                    mark, Source: null, PaidKopecks: mark == BookingPaymentMark.Paid || owed > 0 ? kopecks : 0, FaceRef: faces.GetValueOrDefault(e.ParticipantActorId), OwedKopecks: owed, PayAtStudio: e.PayAtStudioChosen);
             })
             .ToList();
         rows = await MarkNamesakesAsync(sp, viewer, rows, cancellationToken).ConfigureAwait(false);
