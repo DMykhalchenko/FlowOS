@@ -12434,6 +12434,27 @@
   <data name="Teachers.Key.More" xml:space="preserve">
     <value>Ще</value>
   </data>
+  <data name="Teachers.Card.KickerSpace" xml:space="preserve">
+    <value>Простір</value>
+  </data>
+  <data name="Teachers.Card.KickerPerson" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Teachers.Card.Schedule" xml:space="preserve">
+    <value>Розклад</value>
+  </data>
+  <data name="Teachers.Card.ScheduleOpen" xml:space="preserve">
+    <value>Усі заняття на сторінці</value>
+  </data>
+  <data name="Teachers.Key.Page" xml:space="preserve">
+    <value>Сторінка</value>
+  </data>
+  <data name="Teachers.Key.Favorite" xml:space="preserve">
+    <value>В обране</value>
+  </data>
+  <data name="Teachers.Key.Favorited" xml:space="preserve">
+    <value>В обраному</value>
+  </data>
   <data name="Teachers.Key.Book" xml:space="preserve">
     <value>Записатися</value>
   </data>
