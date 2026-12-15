@@ -76,9 +76,9 @@ The gap is between *declaration* ("Довіра is non-convertible") and *mechan
 - **Mechanism: PARTIAL — direction established, implementation unblocked.**
   `trust-mechanism-spec.md` (TRC-TRUST-MECH-SPEC-001) defines the target model:
   act → immutable ledger entry → derived balance; telos framing; core loop; invariant
-  checks. The act definition is resolved (three contributions: space/Host + knowledge/
-  Teacher + presence/Student — physical participation, not payment; see
-  trust-mechanism-spec.md §Act). DEC-027 is now Decided (neutral 1.0 weights) so the
+  checks. The act definition is resolved (three contributions: Умови/Host + Знання/Teacher +
+  Допитливість/Student — active seeking, recorded by presence, not payment; see
+  trust-mutability-three-contributions.md v3 and trust-mechanism-spec.md §Act). DEC-027 is now Decided (neutral 1.0 weights) so the
   delta engine can be implemented. Implementation has not started.
 - **Load-bearing: CRITICAL.** Everything trust-related sits on this.
 - **Irreversible: HIGH.** Real people's acts accumulate here; the ledger is immutable

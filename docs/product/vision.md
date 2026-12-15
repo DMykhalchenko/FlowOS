@@ -91,7 +91,7 @@ This is a two-sided marketplace with a genuine network effect. Unlike generic bo
 
 ## Open source strategy
 
-FlowOS is MIT licensed and built in public. This is a strategic choice, not just an ethos:
+FlowOS's kernel is Apache 2.0 licensed and built in public. This is a strategic choice, not just an ethos:
 
 - **Teacher trust:** A teacher putting their business on FlowOS needs to know there is no platform risk, no pricing surprise, no acquisition that changes the terms. Open source is the proof.
 - **Community:** The best features will come from teachers and studio operators who use the product daily. Open source makes that contribution possible.
@@ -102,7 +102,7 @@ FlowOS is MIT licensed and built in public. This is a strategic choice, not just
 
 | Tier | Who | Model |
 |------|-----|-------|
-| Self-hosted free | Technical teachers and studios | MIT, free forever |
+| Self-hosted free | Technical teachers and studios | Apache 2.0, free forever |
 | Managed cloud | Teachers who want zero infra | Monthly flat fee, no revenue cut |
 | Studio plan | Multi-instructor studios | Per-seat or flat monthly |
 | White-label | Studio groups, franchises | Custom pricing |

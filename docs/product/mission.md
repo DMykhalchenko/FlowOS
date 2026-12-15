@@ -109,8 +109,8 @@ It should not appear in marketing copy, onboarding flows, or feature description
 It should not be named or explained to users as a philosophy. It is the skeleton,
 not the skin.
 
-What users experience are the consequences: a ranking system that rewards
-consistency over flash, an altruism multiplier that notices and rewards community
+What users experience are the consequences: discovery ordered by relevance and
+relationship, never by trust or payment, and a ledger that rewards consistency over flash, an altruism multiplier that notices and rewards community
 contribution, a Порука mechanism where endorsement is costly enough that it means
 something, a trust floor of zero that is climbable but not erasable by admin action.
 
