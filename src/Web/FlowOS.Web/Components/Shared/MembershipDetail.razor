@@ -13,6 +13,8 @@
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Memberships
 @inject IMembershipAdminClient MembershipClient
+@inject IMembershipUsageClient UsageClient
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject NavigationManager Nav
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -69,6 +71,35 @@
         </div>
     }
 
+    @* D52-M6 (#9907, boards MembershipSheet / DeskMembershipSheet): under the facts, the classes this membership paid for — «Заплановано» (booked, not yet held) and «Використано» (each class a visit was charged for, newest first); a row opens the class. *@
+    @if (_usage is { } usage)
+    {
+        @if (usage.Planned.Count > 0)
+        {
+            <section class="mbd-usage" data-group="planned" aria-label="@PlannedCaption(usage)">
+                <h2 class="mbd-usage-cap">@PlannedCaption(usage)</h2>
+                <ul class="mbd-usage-list">
+                    @foreach (var row in usage.Planned)
+                    {
+                        @UsageRow(row)
+                    }
+                </ul>
+            </section>
+        }
+        @if (usage.Used.Count > 0)
+        {
+            <section class="mbd-usage" data-group="used" aria-label="@UsedCaption(usage)">
+                <h2 class="mbd-usage-cap">@UsedCaption(usage)</h2>
+                <ul class="mbd-usage-list">
+                    @foreach (var row in usage.Used)
+                    {
+                        @UsageRow(row)
+                    }
+                </ul>
+            </section>
+        }
+    }
+
     @if (_notice is not null)
     {
         <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
@@ -76,6 +107,23 @@
 </div>
 
 @code {
+    private RenderFragment UsageRow(MembershipUsageRow row) => @<li class="mbd-usage-row">
+        <a class="mbd-usage-link" href="/me/event/@row.SlotId" data-slot="@row.SlotId">
+            <span class="mbd-usage-main">
+                <span class="mbd-usage-title">@WhenOf(row) · @row.Title</span>
+                @if (UsageSub(row) is { } sub)
+                {
+                    <span class="mbd-usage-sub">@sub</span>
+                }
+            </span>
+            @if (UsageState(row) is { } state)
+            {
+                <span class="mbd-usage-state mbd-usage-state--@(row.State == MembershipUsageState.MissedCharged ? "missed" : "came")">@state</span>
+            }
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+        </a>
+    </li>;
+
     private int _dockToken;
     [Parameter, EditorRequired] public TenantMembershipView Membership { get; set; } = default!;
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
@@ -85,6 +133,8 @@
     [Parameter] public EventCallback OnClose { get; set; }
 
     private bool _busy;
+    private MembershipUsage? _usage;
+    private Guid _usageOf;
     private string? _notice;
     private string? _spaceName;
     private Guid _loadedId;
@@ -127,6 +177,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        await LoadUsageAsync();
         try
         {
             var mark = await SpaceName.GetAsync(new TenantId(TenantId), async t => (await StudioSettings.GetAsync(t, CancellationToken.None)) is { } settings ? new SpaceMark(settings.Name, settings.LogoRef) : null);
@@ -137,6 +188,55 @@
             _spaceName = null;   // a line that cannot be read is the client alone, never a failed sheet
         }
     }
+
+    // Read once per membership; a read that fails is a sheet without the two groups, never a failed sheet.
+    private async Task LoadUsageAsync()
+    {
+        if (_usageOf == Membership.MembershipId)
+            return;
+
+        _usageOf = Membership.MembershipId;
+        _usage = null;
+        try
+        {
+            _usage = await UsageClient.GetAsync(new TenantId(TenantId), Membership.MembershipId, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The classes of membership {MembershipId} could not be read", Membership.MembershipId);
+        }
+    }
+
+    private string PlannedCaption(MembershipUsage usage) => string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Usage.Planned"].Value, usage.Planned.Count);
+
+    // «Використано · K з M»; an unlimited membership has no M and says «K занять» (D52-M6).
+    private string UsedCaption(MembershipUsage usage) => usage.Total is { } total
+        ? string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Usage.UsedOf"].Value, usage.Used.Count, total)
+        : string.Format(CultureInfo.CurrentCulture, Localizer[UsedCountKey(usage.Used.Count)].Value, usage.Used.Count);
+
+    private string UsedCountKey(int n) => n % 100 is >= 11 and <= 14 ? "Membership.Usage.UsedMany" : (n % 10) switch
+    {
+        1 or 2 or 3 or 4 => "Membership.Usage.UsedFew",
+        _ => "Membership.Usage.UsedMany",
+    };
+
+    private string WhenOf(MembershipUsageRow row) =>
+        StudioTime.ToDisplay(row.StartsAt).ToString("ddd d MMM · HH:mm", CultureInfo.CurrentCulture).Replace(".", string.Empty);
+
+    private static string? UsageSub(MembershipUsageRow row) => (row.Leader, row.Hall) switch
+    {
+        (null, null) => null,
+        ({ } leader, null) => leader,
+        (null, { } hall) => hall,
+        ({ } leader, { } hall) => $"{leader} · {hall}",
+    };
+
+    private string? UsageState(MembershipUsageRow row) => row.State switch
+    {
+        MembershipUsageState.Attended => Localizer["Membership.Usage.Attended"].Value,
+        MembershipUsageState.MissedCharged => Localizer["Membership.Usage.MissedCharged"].Value,
+        _ => null,
+    };
 
     protected override void OnParametersSet()
     {

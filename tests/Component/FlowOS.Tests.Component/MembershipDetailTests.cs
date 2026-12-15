@@ -221,4 +221,62 @@ public sealed class MembershipDetailTests : FlowOSTestContext
         await client.Received(1).ResumeMembershipAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         Assert.True(called);
     }
+
+    // D52-M6 (#9907) — the two groups under the facts; the usage client is a double, the sheet is the real one.
+    private IRenderedComponent<MembershipDetail> RenderWithUsage(MembershipUsage? usage, bool unlimited = false)
+    {
+        var client = Substitute.For<IMembershipUsageClient>();
+        client.GetAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(usage);
+        Services.AddScoped(_ => client);
+        return RenderDetail("Active", remaining: 2, unlimited: unlimited);
+    }
+
+    private static MembershipUsageRow Row(string title, int daysFromNow, MembershipUsageState state) =>
+        new(Guid.NewGuid(), title, new DateTimeOffset(2030, 1, 10, 15, 0, 0, TimeSpan.Zero).AddDays(daysFromNow), "Олена Коваль", "Зал 1", state);
+
+    [Fact]
+    public void TheTwoGroups_AreDrawnInTheBoardOrder_WithTheirCaptions()
+    {
+        var cut = RenderWithUsage(new MembershipUsage(
+            [Row("Хатха", 2, MembershipUsageState.Planned)],
+            [Row("Віньяса", -3, MembershipUsageState.Attended), Row("Хатха", -8, MembershipUsageState.MissedCharged)],
+            Total: 8));
+
+        var groups = cut.FindAll(".mbd-usage");
+        Assert.Equal(["planned", "used"], groups.Select(g => g.GetAttribute("data-group")));
+        Assert.Equal("Planned · 1", groups[0].QuerySelector(".mbd-usage-cap")!.TextContent);
+        Assert.Equal("Used · 2 of 8", groups[1].QuerySelector(".mbd-usage-cap")!.TextContent);
+        Assert.Equal(2, groups[1].QuerySelectorAll(".mbd-usage-row").Length);
+    }
+
+    [Fact]
+    public void AnUnlimitedMembership_CountsClasses_NotAnOfTotal()
+    {
+        var cut = RenderWithUsage(new MembershipUsage([], [Row("Хатха", -1, MembershipUsageState.Attended)], Total: null), unlimited: true);
+
+        Assert.Equal("Used · 1 classes", cut.Find(".mbd-usage-cap").TextContent);
+    }
+
+    [Fact]
+    public void ARow_OpensItsClass_AndTellsWhatHappenedToTheVisit()
+    {
+        var attended = Row("Віньяса", -3, MembershipUsageState.Attended);
+        var missed = Row("Хатха", -8, MembershipUsageState.MissedCharged);
+        var cut = RenderWithUsage(new MembershipUsage([], [attended, missed], Total: 8));
+
+        var links = cut.FindAll(".mbd-usage-link");
+        Assert.Equal($"/me/event/{attended.SlotId}", links[0].GetAttribute("href"));
+        Assert.Equal("came", links[0].QuerySelector(".mbd-usage-state")!.TextContent);
+        Assert.Contains("mbd-usage-state--missed", links[1].QuerySelector(".mbd-usage-state")!.ClassList);
+        Assert.Equal("missed · charged", links[1].QuerySelector(".mbd-usage-state")!.TextContent);
+        Assert.Contains("Олена Коваль · Зал 1", links[0].TextContent);
+    }
+
+    [Fact]
+    public void AGroupWithNoClasses_IsNotDrawn_AndAMembershipWithNoReadHasNoGroups()
+    {
+        var onlyPlanned = RenderWithUsage(new MembershipUsage([Row("Хатха", 2, MembershipUsageState.Planned)], [], Total: 8));
+        Assert.Equal(["planned"], onlyPlanned.FindAll(".mbd-usage").Select(g => g.GetAttribute("data-group")));
+        Assert.Empty(onlyPlanned.FindAll(".mbd-usage-state"));
+    }
 }

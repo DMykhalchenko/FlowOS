@@ -85,3 +85,17 @@
 .mbd-badge--ok { color: var(--take-ink); box-shadow: inset 0 0 0 1px var(--take-ink); }
 .mbd-badge--wait { color: var(--ouchre-ink); box-shadow: inset 0 0 0 1px var(--ouchre-ink); }
 .mbd-badge--term { color: var(--sumi); box-shadow: inset 0 0 0 1px var(--sumi); }
+
+/* D52-M6 (#9907, boards MembershipSheet / DeskMembershipSheet): the two groups under the facts. A caption (12px/700, --sumi-3), then hairline rows of 54px: day · time · class and the leader · hall under it, the state at the right, a chevron. */
+.mbd-usage { display: flex; flex-direction: column; gap: 6px; }
+.mbd-usage-cap { margin: 0; font-size: 12px; line-height: 18px; font-weight: 700; color: var(--sumi-3); }
+.mbd-usage-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.mbd-usage-row { border-bottom: 1px solid var(--line); }
+.mbd-usage-link { display: flex; align-items: center; gap: 10px; min-height: 54px; color: var(--sumi); text-decoration: none; }
+.mbd-usage-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mbd-usage-title { font-size: 15px; line-height: 20px; overflow-wrap: anywhere; }
+.mbd-usage-sub { font-size: 12px; line-height: 18px; color: var(--sumi-3); overflow-wrap: anywhere; }
+.mbd-usage-state { flex: none; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.mbd-usage-state--came { color: var(--take-ink); }
+.mbd-usage-state--missed { color: var(--rose-ink); }
+
