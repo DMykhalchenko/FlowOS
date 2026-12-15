@@ -15,10 +15,18 @@
 @inject StudioTime Studio
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<PublicResource> Public
+@inject IStringLocalizer<SharedResource> Shared
+@inject ShellActionsState DockActions
 
 <div class="msr">
-    <div class="msr-eyebrow">@Localizer["MySeek.Eyebrow"]</div>
-    <h1 class="msr-title">@Localizer["MySeek.Title"]</h1>
+    <header class="msr-head-row">
+        <div>
+            <div class="msr-eyebrow">@Localizer["MySeek.Eyebrow"]</div>
+            <h1 class="msr-title">@Localizer["MySeek.Title"]</h1>
+        </div>
+        @* D52-X102 (boards MySeekRequests, DeskMySeekRequests): the green key «Створити» at the top — the dock's «Дії» column below 1024 px, the head from it. *@
+        <FlowHeadActions Actions="PageActions()" Label="@Shared["Panel.Actions"]" />
+    </header>
 
     @if (_loading)
     {
@@ -99,6 +107,13 @@
     private bool _failed;
     private bool _busy;
     private bool _actFailed;
+
+    private IReadOnlyList<DockPageAction> PageActions() =>
+    [
+        new DockPageAction(Localizer["MySeek.Create"], "add", Create: true, Href: SeekRoutes.GeneralPath, HeadLabel: Localizer["MySeek.Create"]),
+    ];
+
+    protected override void OnAfterRender(bool firstRender) => DockActions.Set(this, "seek-requests", new DockPageActions(PageActions(), null));
 
     private MySeekRequestRow? Selected => RequestParam is { } id ? _rows.FirstOrDefault(r => r.Id == id) : null;
 
@@ -264,5 +279,9 @@
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
 
-    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        DockActions.Clear(this);
+    }
 }

@@ -11369,6 +11369,9 @@
   <data name="SessionInterest.Format.Online" xml:space="preserve">
     <value>Онлайн</value>
   </data>
+  <data name="MySeek.Create" xml:space="preserve">
+    <value>Створити</value>
+  </data>
   <data name="MySeek.Eyebrow" xml:space="preserve">
     <value>Моє</value>
   </data>

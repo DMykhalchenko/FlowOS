@@ -2783,6 +2783,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Disciplines.PageTitle" xml:space="preserve">
     <value>Choose Your Disciplines — FlowOS</value>
   </data>
+  <data name="Disciplines.PageHint" xml:space="preserve">
+    <value>Choose the areas that interest you.</value>
+  </data>
   <data name="Disciplines.Title" xml:space="preserve">
     <value>Your learning focus</value>
   </data>

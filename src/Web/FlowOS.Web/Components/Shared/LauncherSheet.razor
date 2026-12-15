@@ -385,7 +385,7 @@ else
 
     private void CloseAll() => _showAll = false;
 
-    private string DisciplinesHref => $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.Disciplines}";
+    private const string DisciplinesHref = "/me/settings/disciplines";
 
     private string TeachersHref => OwnPageHref(FlowOS.Web.Settings.SettingsTree.StudentPeople) ?? $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.StudentPeople}";
 

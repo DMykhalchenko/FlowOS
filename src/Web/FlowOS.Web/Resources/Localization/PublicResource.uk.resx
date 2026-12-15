@@ -2786,6 +2786,9 @@
   <data name="Disciplines.PageTitle" xml:space="preserve">
     <value>Оберіть дисципліни — FlowOS</value>
   </data>
+  <data name="Disciplines.PageHint" xml:space="preserve">
+    <value>Оберіть напрями, які вас цікавлять.</value>
+  </data>
   <data name="Disciplines.Title" xml:space="preserve">
     <value>Ваш фокус навчання</value>
   </data>
