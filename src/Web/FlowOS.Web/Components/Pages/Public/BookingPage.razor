@@ -162,7 +162,7 @@ else if (_state == BookState.SignInRequired)
         <section class="bk-sheet" aria-labelledby="bk-sheet-title">
             <div class="bk-sheet-grip" aria-hidden="true"></div>
             <a class="bk-sheet-close flow-round-key" href="@ScrimHref" aria-label="@Localizer["Detail.Close"]">×</a>
-            <h1 class="bk-sheet-title" id="bk-sheet-title">@Slot.Title</h1>
+            <h2 class="bk-sheet-title" id="bk-sheet-title">@Slot.Title</h2>
             @if (Slot.InstructorName is { } sheetTeacher && !string.IsNullOrWhiteSpace(sheetTeacher))
             {
                 <p class="bk-sheet-sub bk-slot-teacher">@sheetTeacher</p>
@@ -519,7 +519,7 @@ else if (_state == BookState.OwnClass)
         <section class="bk-sheet" aria-labelledby="bk-sheet-title">
             <div class="bk-sheet-grip" aria-hidden="true"></div>
             <a class="bk-sheet-close flow-round-key" href="@ScrimHref" aria-label="@Localizer["Detail.Close"]">×</a>
-            <h1 class="bk-sheet-title" id="bk-sheet-title">@Slot.Title</h1>
+            <h2 class="bk-sheet-title" id="bk-sheet-title">@Slot.Title</h2>
             @if (Slot.InstructorName is { } ownTeacher && !string.IsNullOrWhiteSpace(ownTeacher))
             {
                 <p class="bk-sheet-sub bk-slot-teacher">@ownTeacher</p>
@@ -624,7 +624,7 @@ else
         <section class="bk-sheet" aria-labelledby="bk-sheet-title">
             <div class="bk-sheet-grip" aria-hidden="true"></div>
             <a class="bk-sheet-close flow-round-key" href="@ScrimHref" aria-label="@Localizer["Detail.Close"]">×</a>
-            <h1 class="bk-sheet-title" id="bk-sheet-title">@Slot.Title</h1>
+            <h2 class="bk-sheet-title" id="bk-sheet-title">@Slot.Title</h2>
             @if (Slot.InstructorName is { } readyTeacher && !string.IsNullOrWhiteSpace(readyTeacher))
             {
                 <p class="bk-sheet-sub bk-slot-teacher">@readyTeacher</p>
