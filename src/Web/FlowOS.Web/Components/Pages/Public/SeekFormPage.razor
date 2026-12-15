@@ -371,8 +371,8 @@ else if (_target is { } target)
             _waysOpen = true;
             if (QueryPhone == FlowOS.Web.Account.SeekFormDoor.StepCode && Http is not null)
             {
-                PhoneKey = FlowOS.Web.Account.AccountEndpoints.DoorPendingPhone(Http, DataProtection);
-                ResendSecondsLeft = FlowOS.Web.Account.AccountEndpoints.DoorResendSecondsLeft(Http, DataProtection);
+                PhoneKey = FlowOS.Web.Account.SeekFormDoor.PendingPhone(Http, DataProtection);
+                ResendSecondsLeft = FlowOS.Web.Account.SeekFormDoor.ResendSecondsLeft(Http, DataProtection);
             }
         }
 

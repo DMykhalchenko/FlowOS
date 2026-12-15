@@ -530,9 +530,12 @@ public static class AccountEndpoints
         // COOKIE. The query copy exists only so the screen can say which number the code went to; if
         // step two trusted it, anyone could post a code against any number they liked and the cookie
         // would be decoration.
-        StorePendingRegistration(ctx, PendingRegistration.Protect(dataProtection,
+        var sealedPending = PendingRegistration.Protect(dataProtection,
             new PendingRegistration(phoneKey.Value, inviteToken, returnUrl,
-                (ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow(), seekName)));
+                (ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow(), seekName));
+        StorePendingRegistration(ctx, sealedPending);
+        if (seekName is not null)
+            SeekFormDoor.StoreScreenHint(ctx, sealedPending);
 
         return Results.Redirect(PhoneDoorUrl(phase: "code", returnUrl: returnUrl));
     }
@@ -997,8 +1000,11 @@ public static class AccountEndpoints
         PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[PendingRegistrationCookie])
             ?.SecondsUntilResend((ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow()) ?? 0;
 
-    private static void ClearPendingRegistration(HttpContext ctx) =>
+    private static void ClearPendingRegistration(HttpContext ctx)
+    {
         ctx.Response.Cookies.Delete(PendingRegistrationCookie, new CookieOptions { Path = "/account" });
+        SeekFormDoor.ClearScreenHint(ctx);
+    }
 
     private static async Task<IResult> HandleCreateStudio(
         HttpContext ctx,

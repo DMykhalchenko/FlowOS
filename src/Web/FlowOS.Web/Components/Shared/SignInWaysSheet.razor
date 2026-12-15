@@ -57,11 +57,11 @@ else if (_phoneStep == SeekFormDoor.StepCode)
         <p class="ws-foot">@Localizer["SignInWays.CodeFoot"]</p>
         <AuthSubmit Label="@Localizer["SignInWays.CodeSend"]" />
     </form>
-    <form method="post" action="/account/sign-in/phone/resend" class="ws-resend">
-        <button type="submit" class="auth-resend-key">@Localizer["SignIn.Resend"]</button>
+    <form method="post" action="/account/sign-in/phone/resend" class="ws-resend" id="auth-resend" data-remaining="@ResendSecondsLeft">
+        <button type="submit" class="ws-resend-key" disabled="@(ResendSecondsLeft > 0)">@Localizer["SignIn.Resend"]</button>
         @if (ResendSecondsLeft > 0)
         {
-            <span class="ws-resend-wait">@Localizer["SignIn.ResendIn", $"{ResendSecondsLeft / 60}:{ResendSecondsLeft % 60:00}"]</span>
+            <span class="ws-resend-wait" data-resend-wait>@Localizer["SignIn.ResendIn", $"{ResendSecondsLeft / 60}:{ResendSecondsLeft % 60:00}"]</span>
         }
     </form>
 }

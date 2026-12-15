@@ -58,6 +58,8 @@ public sealed class SeekFormPhoneDoorTests(RegisterFacetWebFactory factory) : IC
         var to = sent.Headers.Location?.OriginalString;
         Assert.Contains("phone=code", to);
         Assert.DoesNotContain("/account/sign-in", to);
+        // The form's page never receives the door's `/account` cookie, so the code step reads the number and the wait from this one.
+        Assert.Contains(sent.Headers.GetValues("Set-Cookie"), c => c.StartsWith("flowos_seek_door=", StringComparison.Ordinal) && c.Contains("path=/;", StringComparison.OrdinalIgnoreCase));
 
         var code = System.Text.RegularExpressions.Regex.Match(Assert.Single(_factory.Sms.Sent).Text, @"\d{4,8}").Value;
         var confirmed = await client.PostAsync("/account/sign-in/phone/confirm",
