@@ -56,7 +56,7 @@ public sealed class ClassRosterClientTests
 
     private static Fixture Setup(
         IReadOnlyList<ScheduleSlot>? annasOtherSlots = null, TenantId? slotTenant = null, bool olhaCancelled = false,
-        bool annaPaidInCash = false, bool olhaOnMembership = false, bool teacherIsHost = false, long? annaOwesUnpaid = null, bool routeByOwner = false, bool slotInHall = false, Membership? olhasMembership = null)
+        bool annaPaidInCash = false, bool olhaOnMembership = false, bool teacherIsHost = false, long? annaOwesUnpaid = null, bool routeByOwner = false, bool slotInHall = false, Membership? olhasMembership = null, bool olhaPaysAtStudio = false)
     {
         var teacher = PlatformActorId.New();
         var host = PlatformActorId.New();
@@ -81,6 +81,8 @@ public sealed class ClassRosterClientTests
         var annaBooking = Book(anna, attribution: AttributionInfo.Capture("qr", "flowos", null, null, null, null), bookedThrough: BookedThrough.PublicPage);
         annaBooking.SetStudentNote("коліно", Now);
         var olhaBooking = Book(olha, membershipId: olhasMembership is not null ? olhasMembership.Id.Value : olhaOnMembership ? Guid.NewGuid() : null, attribution: AttributionInfo.Capture("instagram", null, null, null, null, null), bookedThrough: BookedThrough.App);
+        if (olhaPaysAtStudio)
+            olhaBooking.ChoosePayAtStudio();
         if (olhaCancelled)
             olhaBooking.Cancel(Now, start, TimeSpan.FromHours(2), "client_request");
 
@@ -463,6 +465,17 @@ public sealed class ClassRosterClientTests
 
         var unlimitedView = await Setup(olhasMembership: unlimited).Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None);
         Assert.Null(unlimitedView?.Rows.SingleOrDefault(r => r.Payment == BookingPaymentMark.Membership)?.MembershipTotal);
+    }
+
+    [Fact]
+    public async Task ASeatThatChoseToPayAtTheStudio_ReachesTheRowAsPayAtStudio_AndTheOtherDoesNot()
+    {
+        var f = Setup(olhaPaysAtStudio: true);
+
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None);
+
+        Assert.True(view!.Rows.Single(r => r.ClientId == f.Olha.Id.Value).PayAtStudio);
+        Assert.False(view.Rows.Single(r => r.ClientId == f.Anna.Id.Value).PayAtStudio);
     }
 
     [Fact]

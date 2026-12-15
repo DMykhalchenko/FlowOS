@@ -277,6 +277,10 @@
                         @* #11577 (board EventOwnerSolo, PayOnSiteSolo), #11698 (EventOwnerRented, EventOwnerRentedPast) — a seat of her own class that is not paid: the right-hand «на місці» is the tap target that opens «Прийняти оплату». *@
                         <button type="button" class="eov-pay eov-pay--tap" disabled="@Busy" @onclick="() => OnMarkPaid.InvokeAsync(row)">@if (IsPartlyPaid(row)) { @Localizer["EventOwner.StillOwed", Money(row.OwedKopecks)]<br /> }@Localizer["EventOwner.OnSpot"]</button>
                         break;
+                    case BookingPaymentMark.None or BookingPaymentMark.AwaitingPayment when row.PayAtStudio && !IsPartlyPaid(row):
+                        @* #8370 (boards EventOwnerLeads, EventOwnerBooked) — a seat the person chose to settle at the studio says so beside «не оплачено»; where the owner can take the money the tap above says the same. *@
+                        <span class="eov-pay">@Localizer["EventOwner.OnSpot"]</span>
+                        break;
                 }
                 @if (ShowsSource)
                 {
