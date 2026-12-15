@@ -8,7 +8,6 @@
 @using FlowOS.Web.Settings
 @using Microsoft.AspNetCore.WebUtilities
 @using Microsoft.Extensions.Primitives
-@inject FlowOS.Web.Relationships.ProposeSessionState ProposeSession
 @inject IActiveFeedStore FeedStore
 @inject ActiveFacetRoles FacetRoles
 @inject FlowOS.Web.Access.ISpaceAccessClient SpaceAccess
@@ -96,16 +95,17 @@ else
                                             }
                                         </div>
                                     }
-                                    @PlaceTiles(MenuPlaceKind.Learning)
+                                    @* D52-X101 (#12972, boards MenuPlacesLearnFive, DeskMenuPlacesLearnFive): the tile «Викладачі» is the one door to teachers, spaces, favourites and the search. *@
+                                    <a class="dp-tile" href="@TeachersHref" @onclick="NavigateAsync" data-testid="menu-teachers" data-track-click="@TileOpenEvent" data-track-click-facet="@FacetOf(MenuPlaceKind.Learning)" data-track-click-tile="my-teachers"><FlowIcon Name="collaboration" Size="24" Decorative="true" /><span class="dp-t-name">@Shared["Menu.TeachersTile"]</span></a>
                                 </div>
                                 <div class="dp-pills">
-                                    @* D52-X44 (#11629, board MenuPlacesLearnMemberships): «Мої абонементи» is the first chip of «Навчання», before the all-about. *@
-                                    <a class="dp-pill" href="/me/memberships" data-testid="menu-my-memberships" @onclick="NavigateAsync"><FlowIcon Name="membership" Size="18" Decorative="true" />@Shared["Menu.D.MyMemberships"]</a>
-                                    @* D52-X29 / D52-X29a (#11658, boards MenuPlacesLearnPropose, DeskMenuPlacesLearnPropose): «Запропонувати» opens the sheet of the same name, which the shell root draws
-                                       (ProposeSessionSheet) — the launcher closes under it. «Налаштування» is a pill from 768 px only (D52-X29b): on a phone it is the row of «Усе про навчання». *@
-                                    <button type="button" class="dp-pill" data-testid="menu-propose" @onclick="ProposeAsync"><FlowIcon Name="plus" Size="18" Decorative="true" />@Shared["Menu.D.Propose"]</button>
-                                    @AllAbout("Menu.D.AllAboutLearning")
-                                    <a class="dp-pill dp-pill--desk" href="@SettingsPlaces.Href(SettingsPlace.Learn)" data-testid="menu-learn-settings" @onclick="NavigateAsync"><FlowIcon Name="gear-rays" Size="18" Decorative="true" />@Shared["Nav.Settings"]</a>
+                                    <a class="dp-pill" href="/me/memberships" data-testid="menu-my-memberships" @onclick="NavigateAsync"><FlowIcon Name="membership" Size="18" Decorative="true" />@Shared["Menu.D.PillMemberships"]</a>
+                                    <a class="dp-pill" href="/me/payments" data-testid="menu-my-payments" @onclick="NavigateAsync"><FlowIcon Name="card" Size="18" Decorative="true" />@Shared["Menu.D.PillPayments"]</a>
+                                    @if (ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek))
+                                    {
+                                        <a class="dp-pill" href="@FlowOS.Web.Relationships.SeekRoutes.MyRequestsPath" data-testid="menu-my-requests" @onclick="NavigateAsync"><FlowIcon Name="search" Size="18" Decorative="true" />@Shared["Menu.D.PillRequests"]</a>
+                                    }
+                                    <a class="dp-pill" href="@SettingsPlaces.Href(SettingsPlace.Learn)" data-testid="menu-learn-settings" @onclick="NavigateAsync"><FlowIcon Name="gear-rays" Size="18" Decorative="true" />@Shared["Nav.Settings"]</a>
                                 </div>
                             </section>
                         }
@@ -385,6 +385,8 @@ else
 
     private void CloseAll() => _showAll = false;
 
+    private string TeachersHref => OwnPageHref(FlowOS.Web.Settings.SettingsTree.StudentPeople) ?? $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.StudentPeople}";
+
     private RenderFragment AllAbout(string labelKey) => @<button type="button" class="dp-pill" data-testid="menu-all-about" @onclick="OpenAll"><FlowIcon Name="dots" Size="18" Decorative="true" />@Shared[labelKey]</button>;
 
     // D52-N14: the six tiles of a place — the priority list by availability (the same sources as the rows of «Усе про …», no second copy of the rules), then the rows of «Усе про …» as the fallback.
@@ -409,20 +411,10 @@ else
         var facts = _menu.Facts;
         bool Has(string href) => all is not null && all.Groups.Any(g => g.Rows.Any(r => r.Href == href));
         static string Group(string id) => $"/me/feed?group={id}";
-        string Setting(string id) => OwnPageHref(id) ?? $"{FacetRoutes.Settings}?active={id}";
         string? Count(int? n) => n is > 0 ? n.Value.ToString(System.Globalization.CultureInfo.CurrentCulture) : null;
 
         switch (place)
         {
-            case MenuPlaceKind.Learning:
-                return
-                [
-                    new("favorites", Localizer["Feed.GroupFavorites"].Value, Group(FeedGroupPolicy.FavoritesId), "heart", _menu.HoldsFavorites),
-                    new("find-classes", Shared["Menu.D.FindClasses"].Value, "/practitioners", "compass"),
-                    new("my-teachers", Shared["Menu.D.TileMyTeachers"].Value, Setting(FlowOS.Web.Settings.SettingsTree.StudentPeople), "collaboration", Has(Setting(FlowOS.Web.Settings.SettingsTree.StudentPeople))),
-                    new("my-spaces", Shared["Menu.Spaces"].Value, Group(FeedGroupPolicy.SpacesId), "building", Has(Group(FeedGroupPolicy.SpacesId))),
-                    new("plans", Shared["Menu.D.TilePlans"].Value, PlansPage, "route", facts.Plans.Count > 0),
-                ];
             case MenuPlaceKind.Teaching:
                 return
                 [
@@ -608,12 +600,6 @@ else
             return;
         _closing = true;
         await OnNavigate.InvokeAsync();
-    }
-
-    private async Task ProposeAsync()
-    {
-        ProposeSession.Open();
-        await CloseAsync();
     }
 
     private async Task CloseAsync()

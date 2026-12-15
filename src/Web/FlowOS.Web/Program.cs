@@ -540,6 +540,7 @@ builder.Services.AddScoped<FlowOS.Web.Memberships.TeacherAbonementForBooking>();
 // #6336 — the checkout step for the Telegram bot and the public JSON booking API.
 builder.Services.AddScoped<FlowOS.Web.Payments.SelfServiceBookingCheckout>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
+builder.Services.AddScoped<IMembershipUsageClient, MembershipUsageClient>();
 builder.Services.AddScoped<IMembershipSaleClient, MembershipSaleClient>();
 builder.Services.AddScoped<FlowOS.Web.Payments.IMembershipExtensionPaymentClient, FlowOS.Web.Payments.MembershipExtensionPaymentClient>();
 // #3741 — the storefront membership-purchase surface (/s/{Slug}/buy/{PlanId}). Composes Platform, Memberships,
