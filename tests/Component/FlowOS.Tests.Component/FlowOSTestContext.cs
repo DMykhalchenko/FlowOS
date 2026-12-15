@@ -901,10 +901,6 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPlatformPreferenceAsync(Guid actorId, string notificationType, NotificationChannel channel, bool isEnabled, CancellationToken ct)
             => throw new NotSupportedException();
 
-        public Task<IReadOnlyList<FlowOS.Web.Notifications.TenantNotificationView>> GetInWindowAsync(
-            Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
-            => Task.FromResult<IReadOnlyList<FlowOS.Web.Notifications.TenantNotificationView>>([]);
-
         public Task<FlowOS.Web.Notifications.NotificationsAdminResult<IReadOnlyList<FlowOS.Modules.Notifications.Application.Queries.NotificationDto>>> GetPendingAsync(Guid tenantId, CancellationToken ct)
             => throw new NotSupportedException();
 
