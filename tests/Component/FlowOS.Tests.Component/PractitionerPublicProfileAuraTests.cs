@@ -686,8 +686,8 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-hero-book")));
 
-        // #6745 — ".pub-session-when" is the row's lead fact, the same d MMM, HH:mm string the CTA names.
-        var when = cut.Find(".pub-session-when").TextContent.Trim();
+        // #6745 / D52-X99 — the row's lead fact is its time, the same HH:mm the CTA names.
+        var when = cut.Find("#pub-sessions .sbd-time").TextContent.Trim();
         Assert.NotEmpty(when);
         Assert.Contains(when, cut.Find(".pub-hero-book").TextContent);
     }
@@ -705,7 +705,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
     {
         _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-session-row")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#pub-sessions .sbd-row")));
         return cut;
     }
 
@@ -718,7 +718,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         var cut = RenderSessions();
 
-        var rows = cut.FindAll(".pub-session-row");
+        var rows = cut.FindAll("#pub-sessions .sbd-row");
         Assert.Equal($"/p/slug?book={_schedule.Sessions[0].SlotId}", rows[0].GetAttribute("href"));
         Assert.Equal($"/events/{_schedule.Sessions[1].SlotId}/book", rows[1].GetAttribute("href"));
     }
@@ -813,7 +813,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
     // #6745 — the heading is computed over the whole fetched list, so «show more» cannot change it.
     [Fact]
-    public void Sessions_HeadingBadgeDoesNotChangeWhenShowMoreRevealsADifferingRow()
+    public void Sessions_HeadingBadgeIsDecidedOverTheWholeRead_NotOverTheRowsDrawnFirst()
     {
         for (var i = 1; i <= 5; i++)
         {
@@ -826,36 +826,32 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll(".pub-sessions-trial"));
         Assert.Equal(5, cut.FindAll(".pub-session-trial").Count);
-
-        cut.Find(".pub-sessions-more").Click();
-
-        Assert.Empty(cut.FindAll(".pub-sessions-trial"));
-        Assert.Equal(5, cut.FindAll(".pub-session-trial").Count);
+        Assert.Equal(6, cut.FindAll("#pub-sessions .sbd-row").Count);
     }
 
-    // #6756 — when sits above how much in the right column; title and studio are separate lines on the left.
+    // D52-X99 — a row is time · title over the place · the price key; the day is the header above the group, not a column of the row.
     [Fact]
-    public void SessionRow_StacksTimeOverPriceOnTheRight_AndTitleOverStudioOnTheLeft()
+    public void SessionRow_PutsTimeFirst_TitleOverStudioInTheMiddle_AndThePriceLast()
     {
         AddSession("synteza", null, 1);
         AddSession(null, null, 2, priceKopecks: null);
 
         var cut = RenderSessions();
 
-        var rows = cut.FindAll(".pub-session-row");
+        var rows = cut.FindAll("#pub-sessions .sbd-row");
         Assert.All(rows, r =>
         {
-            var side = r.QuerySelector(".pub-session-side")!.Children;
-            Assert.Equal(2, side.Length);
-            Assert.Contains("pub-session-when", side[0].ClassName);
-            Assert.Contains("pub-session-price", side[1].ClassName);
-
-            var info = r.QuerySelector(".pub-session-info")!.Children;
-            Assert.Contains("pub-session-title", info[0].ClassName);
-            Assert.Contains("pub-session-studio", info[1].ClassName);
-            Assert.DoesNotContain("·", info[0].TextContent);
+            Assert.Equal(3, r.Children.Length);
+            Assert.Contains("sbd-time", r.Children[0].ClassName);
+            Assert.Contains("sbd-what", r.Children[1].ClassName);
+            Assert.Contains("sbd-price", r.Children[2].ClassName);
+            var what = r.Children[1].Children;
+            Assert.Contains("sbd-title", what[0].ClassName);
+            Assert.Contains("sbd-where", what[1].ClassName);
+            Assert.DoesNotContain("·", what[0].TextContent);
         });
-        Assert.Contains("Hatha", cut.Find(".pub-session-title").TextContent);
+        Assert.Contains("Hatha", cut.Find("#pub-sessions .sbd-title").TextContent);
+        Assert.NotEmpty(cut.FindAll("#pub-sessions .sbd-head"));
     }
 
     [Fact]
@@ -869,10 +865,9 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".pub-hero-book"));
     }
 
-    // #5496 — a busy practitioner's Sessions region stops at 5 rows on first render (measured on
-    // staging: 10 rows already ran 804px against a 900px viewport) and offers "show more" instead.
+    // D52-X99 (#9873 layer 5) — the whole read is drawn: no five-row cap and no «show more» key (the strip of days is the way down the list).
     [Fact]
-    public void SessionsList_CapsAtFiveRows_AndShowsTheMoreKey()
+    public void SessionsList_ShowsTheWholeRead_WithNoCapAndNoMoreKey()
     {
         _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
         for (var i = 0; i < 8; i++)
@@ -884,44 +879,14 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal(5, cut.FindAll(".pub-session-row").Count);
-            Assert.NotEmpty(cut.FindAll(".pub-sessions-more"));
-        });
+        cut.WaitForAssertion(() => Assert.Equal(8, cut.FindAll("#pub-sessions .sbd-row").Count));
+        Assert.Empty(cut.FindAll(".pub-sessions-more"));
+        Assert.Equal(7, cut.FindAll("#pub-sessions .sbd-day").Count);
     }
 
-    // The other half: clicking "show more" reveals the rest of the already-fetched list, with no
-    // second query — FakePublicScheduleClient.GetUpcomingClassesByInstructorAsync is not re-invoked
-    // by this test, only the render is re-asserted after the click.
+    // How the list is drawn must not decide the CTA: the sticky CTA books the true soonest session, the first of the read.
     [Fact]
-    public void SessionsList_ShowMore_RevealsTheRest()
-    {
-        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
-        for (var i = 0; i < 8; i++)
-        {
-            _schedule.Sessions.Add(new PublicPractitionerSessionDto(
-                Guid.NewGuid(), "synteza", "Синтез", $"Class {i}",
-                DateTimeOffset.UtcNow.AddDays(i + 1), DateTimeOffset.UtcNow.AddDays(i + 1).AddHours(1)));
-        }
-
-        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-sessions-more")));
-
-        cut.Find(".pub-sessions-more").Click();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal(8, cut.FindAll(".pub-session-row").Count);
-            Assert.Empty(cut.FindAll(".pub-sessions-more"));
-        });
-    }
-
-    // The cap bounds the LIST, not the CTA: the sticky CTA must still book the true soonest session
-    // even when it sits outside the 5 visible rows (it never does today, since it's always the first
-    // row — this guards against VisibleSessions ever leaking into NextSession by accident).
-    [Fact]
-    public void StickyCta_StillBooksTheSoonestSession_WhenSessionsListIsCapped()
+    public void StickyCta_StillBooksTheSoonestSession_WhenSessionsListIsLong()
     {
         var soonest = Guid.NewGuid();
         _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
@@ -1167,7 +1132,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
     }
 
     [Fact]
-    public void DeskFrame_TheScheduleRow_SaysDayTimeTitleStudioAndPrice_AndLeadsToTheBooking()
+    public void DeskFrame_TheScheduleRow_SaysTimeTitleStudioAndPrice_UnderItsDay_AndLeadsToTheBooking()
     {
         _client.Profile = RichProfile();
         var paid = SessionOn("Yin вечірня", new DateTimeOffset(2031, 3, 12, 17, 0, 0, TimeSpan.Zero), price: 25_000);
@@ -1179,14 +1144,15 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var rows = cut.FindAll(".pds-row");
+            var rows = cut.FindAll(".pub-desk-panel .sbd-row");
             Assert.Equal(2, rows.Count);
+            Assert.Equal(2, cut.FindAll(".pub-desk-panel .sbd-head").Count);
             Assert.Equal($"/p/slug?book={paid.SlotId}", rows[0].GetAttribute("href"));
-            Assert.Equal("Yin вечірня", rows[0].QuerySelector(".pds-title")!.TextContent.Trim());
-            Assert.Equal("Простір Йоги", rows[0].QuerySelector(".pds-where")!.TextContent.Trim());
-            Assert.Equal("250\u00A0₴", rows[0].QuerySelector(".pds-price")!.TextContent.Trim());
-            Assert.Contains("pds-price--free", rows[1].QuerySelector(".pds-price")!.ClassList);
-            Assert.All(rows, r => Assert.Contains("flow-price-key", r.QuerySelector(".pds-price")!.ClassList));   // D52-K14 N6 — the desktop row's price is the same raised key
+            Assert.Equal("Yin вечірня", rows[0].QuerySelector(".sbd-title")!.TextContent.Trim());
+            Assert.Equal("Простір Йоги", rows[0].QuerySelector(".sbd-where")!.TextContent.Trim());
+            Assert.Equal("250\u00A0₴", rows[0].QuerySelector(".sbd-price")!.TextContent.Trim());
+            Assert.Contains("sbd-price--free", rows[1].QuerySelector(".sbd-price")!.ClassList);
+            Assert.All(rows, r => Assert.Contains("flow-price-key", r.QuerySelector(".sbd-price")!.ClassList));   // D52-K14 N6 — the desktop row's price is the same raised key
         });
     }
 
@@ -1203,7 +1169,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         {
             Assert.Equal("page", cut.Find(".pub-desk-tab[href$='tab=about']").GetAttribute("aria-current"));
             Assert.Equal("Веду віньясу з 2012.", cut.Find(".pub-desk-panel .pub-bio").TextContent.Trim());
-            Assert.Empty(cut.FindAll(".pds-row"));
+            Assert.Empty(cut.FindAll(".pub-desk-panel .sbd-row"));
         });
     }
 
@@ -1216,7 +1182,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pds-row")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-desk-panel .sbd-row")));
     }
 
     // «Зв'язок» (board DeskPublicContact): Telegram says «Написати», every other network «Відкрити»; the address is shown without its scheme and www.

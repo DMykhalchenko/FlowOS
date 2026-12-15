@@ -696,6 +696,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioClasses.Book" xml:space="preserve">
     <value>Book</value>
   </data>
+  <data name="PractitionerPublic.ScheduleDays" xml:space="preserve">
+    <value>Days of the schedule</value>
+  </data>
   <data name="StudioClasses.Today" xml:space="preserve">
     <value>Today</value>
   </data>
@@ -1356,9 +1359,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="PractitionerPublic.PrimaryCta" xml:space="preserve">
     <value>Book: {0}</value>
-  </data>
-  <data name="PractitionerPublic.ShowMoreSessions" xml:space="preserve">
-    <value>Show more</value>
   </data>
   <data name="Settings.PageTitle" xml:space="preserve">
     <value>Account Settings</value>
