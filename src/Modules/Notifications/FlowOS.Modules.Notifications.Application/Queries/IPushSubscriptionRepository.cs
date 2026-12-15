@@ -21,4 +21,8 @@ public interface IPushSubscriptionRepository
     Task RemoveAsync(PushSubscription subscription, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    // AUD-NOTI-012 / #8689 — the save of a registration: false when another writer registered the same endpoint first (the unique index
+    // refused this one). The tracker is cleared, so the caller loads again and finds the winner.
+    Task<bool> TrySaveRegistrationAsync(CancellationToken cancellationToken);
 }

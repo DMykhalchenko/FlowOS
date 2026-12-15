@@ -12,6 +12,9 @@ namespace FlowOS.Modules.Notifications.Domain.Entities;
 public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
+    // AUD-NOTI-013 / #8689 — idempotent only inside ONE loaded instance: the set is not stored and the row has no concurrency token. The guarantee is
+    // that one dispatcher per channel serialises the attempts on a row, and a row closed by an earlier save refuses the next one by its state
+    // (NotificationAttemptSerialisationTests). Persisting the keys needs the digest key `{Id}:digest` to change first (AUD-NOTI-020).
     private readonly HashSet<string> _processedAttemptKeys = new(StringComparer.OrdinalIgnoreCase);
 
     public NotificationId Id { get; private set; }
