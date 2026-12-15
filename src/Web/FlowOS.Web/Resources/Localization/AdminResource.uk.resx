@@ -12380,4 +12380,37 @@
   <data name="Teachers.Filter.WhereAll" xml:space="preserve">
     <value>усюди</value>
   </data>
+  <data name="Teachers.Key.Write" xml:space="preserve">
+    <value>Написати</value>
+  </data>
+  <data name="Teachers.Key.Ask" xml:space="preserve">
+    <value>Запит</value>
+  </data>
+  <data name="Teachers.Key.More" xml:space="preserve">
+    <value>Ще</value>
+  </data>
+  <data name="Teachers.Key.Book" xml:space="preserve">
+    <value>Записатися</value>
+  </data>
+  <data name="Teachers.Key.Find" xml:space="preserve">
+    <value>Знайти</value>
+  </data>
+  <data name="Teachers.More.Page" xml:space="preserve">
+    <value>Сторінка викладача</value>
+  </data>
+  <data name="Teachers.More.Abonements" xml:space="preserve">
+    <value>Абонементи</value>
+  </data>
+  <data name="Teachers.More.Share" xml:space="preserve">
+    <value>Поділитися</value>
+  </data>
+  <data name="Teachers.More.Close" xml:space="preserve">
+    <value>Закрити контакти</value>
+  </data>
+  <data name="Teachers.Fav.Add" xml:space="preserve">
+    <value>В обране</value>
+  </data>
+  <data name="Teachers.Fav.Remove" xml:space="preserve">
+    <value>З обраного</value>
+  </data>
 </root>

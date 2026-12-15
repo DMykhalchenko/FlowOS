@@ -8,6 +8,8 @@ using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Web.People;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Relationships;
+using FlowOS.Web.Components;
+using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +27,7 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
     private readonly FakeFollowed _followed = new();
     private readonly FakeDiscover _discover = new();
     private readonly FakeCity _city = new();
+    private readonly FakeFollow _follow = new();
     private readonly Guid _me = Guid.NewGuid();
 
     public MyTeachersViewTests()
@@ -33,6 +36,7 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         Services.AddSingleton<IFollowedPractitionersClient>(_followed);
         Services.AddSingleton<IDiscoverClient>(_discover);
         Services.AddSingleton<IViewerProfileCityClient>(_city);
+        Services.AddSingleton<IFollowClient>(_follow);
         foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
             JSInterop.SetupModule($"./js/{module}.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
     }
@@ -319,6 +323,92 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert], .flow-error-state, button")));
         Assert.Empty(cut.FindAll(".mtv-name"));
+    }
+
+    [Fact]
+    public async Task TheCard_HasFourKeys_AskAndBookGoThroughThePublicPage_AndMoreHoldsFourRows()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар")], []);
+        _client.Card = new MyTeacherCardDto(0, null, null, "maria-bondar");
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?teacher=" + Maria.Value);
+
+        var cut = RenderView();
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var keys = dock.Current!.Keys!;
+            Assert.Equal(["Write", "Request", "More", "Book"], keys.Select(k => k.Label).ToArray());
+            Assert.Equal(4, Assert.Single(keys, k => k.Menu is not null).Menu!.Count);
+            Assert.All(keys.Where(k => k.Menu is null), k => Assert.True(k.Enabled));
+        });
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Request").OnClick.InvokeAsync());
+        Assert.EndsWith("/p/maria-bondar/шукаю", Uri.UnescapeDataString(Services.GetRequiredService<NavigationManager>().Uri));
+    }
+
+    [Fact]
+    public void TheCard_WithoutASlug_DisablesTheKeysThatNeedThePublicPage_ButKeepsWrite()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар")], []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?teacher=" + Maria.Value);
+
+        var cut = RenderView();
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var keys = dock.Current!.Keys!;
+            Assert.False(keys.Single(k => k.Label == "Request").Enabled);
+            Assert.False(keys.Single(k => k.Label == "Book").Enabled);
+            Assert.True(keys.Single(k => k.Label == "Write").Enabled);
+        });
+    }
+
+    [Fact]
+    public void TheStar_AddsToFavorites_AndTakesAwayAgain()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар")], []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?teacher=" + Maria.Value);
+
+        var cut = RenderView();
+        cut.WaitForAssertion(() => Assert.Equal("false", cut.Find("[data-action=toggle-favorite]").GetAttribute("aria-pressed")?.ToLowerInvariant()));
+        cut.Find("[data-action=toggle-favorite]").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal((Maria, true), Assert.Single(_follow.Calls)));
+    }
+
+    [Fact]
+    public void ThePage_OffersFindAsItsKey_AndNoDeadInvite()
+    {
+        var cut = RenderView();
+        var actions = Services.GetRequiredService<ShellActionsState>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var list = actions.Current!.Actions;
+            Assert.Equal(["Find"], list.Select(a => a.Label).ToArray());
+            Assert.Equal("/шукаю", list.Single(a => a.Label == "Find").Href);
+        });
+    }
+
+    private sealed class FakeFollow : IFollowClient
+    {
+        public List<(PlatformActorId Teacher, bool Follow)> Calls { get; } = [];
+
+        public Task<bool> IsFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task SetFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<bool> IsFollowingStudioAsync(PlatformActorId student, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId studio, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task SetFollowingStudioAsync(PlatformActorId student, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId studio, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<bool> IsFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken) => Task.FromResult(false);
+
+        public Task SetFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, bool follow, CancellationToken cancellationToken)
+        {
+            Calls.Add((followed, follow));
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> FollowsAnyoneAsync(PlatformActorId follower, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 
     private static PractitionerSearchResultReadModel Found(PlatformActorId actor, string name, string slug, string discipline) =>
