@@ -233,6 +233,21 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TheOpenCard_IsThePanelBesideTheList_AndItsRowIsMarked()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар"), Teacher(Olena, "Олена Коваль")], []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?teacher=" + Maria.Value);
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find(".fmd.fmd-detail-open .fmd-detail [data-sheet=teacher-card]")));
+        var open = cut.FindAll("button.mtv-row.mtv-row--on");
+        Assert.Single(open);
+        Assert.Equal(Maria.Value.ToString(), open[0].GetAttribute("data-teacher"));
+        Assert.Equal("true", open[0].GetAttribute("aria-current"));
+    }
+
+    [Fact]
     public void WhatTheySee_OpensTheSharingSheet_FromTheCard()
     {
         _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар", phone: true)], []);
