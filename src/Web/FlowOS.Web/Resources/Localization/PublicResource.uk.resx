@@ -4570,6 +4570,9 @@
   <data name="Purchase.Terms.Unlimited" xml:space="preserve">
     <value>Безліміт</value>
   </data>
+  <data name="Purchase.Terms.FromSpace" xml:space="preserve">
+    <value>Від простору</value>
+  </data>
   <data name="Purchase.Terms.Validity" xml:space="preserve">
     <value>Строк дії: {0} дн. від дня оплати</value>
   </data>

@@ -4567,6 +4567,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Purchase.Terms.Unlimited" xml:space="preserve">
     <value>Unlimited</value>
   </data>
+  <data name="Purchase.Terms.FromSpace" xml:space="preserve">
+    <value>From the space</value>
+  </data>
   <data name="Purchase.Terms.Validity" xml:space="preserve">
     <value>Valid for {0} days from the day of payment</value>
   </data>
