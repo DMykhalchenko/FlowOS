@@ -24,21 +24,36 @@ public sealed record RentedClassFacts(
 
 internal static class RentedClassFactsReader
 {
-    // A class carries no link to its rental request (a slot stores no creation instant and no lease either), so the rental is found the way the lease's class list
-    // finds a class: by the fields both sides have — this studio's hall, the renter, and a confirmed window that holds the class.
-    internal static async Task<RentedClassFacts?> ReadAsync(IServiceProvider sp, ScheduleSlot slot, TenantId landlord, CancellationToken cancellationToken)
+    // #8360: the link is derived, never stored, so a rental that is cancelled or whose window moves off the class stops covering it on the next read. True when a confirmed rental
+    // of this studio's hall, by the class's own leader, holds the class — the class is then the renter's, and whoever owns only the space is told a count (D50-E6).
+    internal static async Task<bool> IsRentedOutAsync(IServiceProvider sp, ScheduleSlot slot, CancellationToken cancellationToken) =>
+        slot.TenantId is { } landlord && await FindConfirmedRentalAsync(sp, slot, landlord, cancellationToken).ConfigureAwait(false) is not null;
+
+    private static async Task<HallRentalRequest?> FindConfirmedRentalAsync(IServiceProvider sp, ScheduleSlot slot, TenantId landlord, CancellationToken cancellationToken)
     {
         if (slot.HallId is not { } hallId || slot.Owner.Kind != SlotOwnerKind.Practitioner)
             return null;
 
         var renter = new PlatformActorId(slot.Owner.Id);
         var range = slot.ScheduledRange;
-        var request = (await sp.GetRequiredService<IHallRentalRequestRepository>()
+        return (await sp.GetRequiredService<IHallRentalRequestRepository>()
                 .ListForLandlordAsync(landlord, cancellationToken).ConfigureAwait(false))
             .Where(r => r.Status == HallRentalStatus.Confirmed && r.HallId == hallId.Value && r.RequesterActorId == renter
                 && r.WindowStartUtc <= range.StartUtc && r.WindowEndUtc >= range.EndUtc)
             .OrderBy(r => r.WindowStartUtc)
             .FirstOrDefault();
+    }
+
+    // A class carries no link to its rental request (a slot stores no creation instant and no lease either), so the rental is found the way the lease's class list
+    // finds a class: by the fields both sides have — this studio's hall, the renter, and a confirmed window that holds the class.
+    internal static async Task<RentedClassFacts?> ReadAsync(IServiceProvider sp, ScheduleSlot slot, TenantId landlord, CancellationToken cancellationToken)
+    {
+        if (slot.HallId is null || slot.Owner.Kind != SlotOwnerKind.Practitioner)
+            return null;
+
+        var renter = new PlatformActorId(slot.Owner.Id);
+        var range = slot.ScheduledRange;
+        var request = await FindConfirmedRentalAsync(sp, slot, landlord, cancellationToken).ConfigureAwait(false);
 
         long? rent = null;
         var paid = false;
