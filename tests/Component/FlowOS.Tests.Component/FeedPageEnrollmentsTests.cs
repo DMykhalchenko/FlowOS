@@ -175,6 +175,68 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
         Assert.Equal("Олена Коваль · steps", row.QuerySelector(".epr-sub")!.TextContent.Trim());
     }
 
+    private static EnrollmentFeedItem FormItem(string form, string title, string status = "Active", int? levelIndex = null, IReadOnlyList<string>? levels = null,
+        int hoursMinutes = 0, int? goalMinutes = null)
+    {
+        var tenantId = TenantId.New();
+        return new EnrollmentFeedItem(new StudentEnrollmentSummary(
+            tenantId.Value, "Flow Studio",
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Studio(tenantId),
+            Guid.NewGuid(), Guid.NewGuid(), title, status,
+            new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero), null, RequiredTotal: 0, RequiredComplete: 0, OwnerName: "Марія Бондар",
+            Form: form, LevelName: levelIndex is { } i && levels is not null ? levels[i] : null, LevelIndex: levelIndex, LevelCount: levels?.Count ?? 0,
+            HoursMinutes: hoursMinutes, HoursGoalMinutes: goalMinutes, Levels: levels));
+    }
+
+    // #9736 — board Learning, the LEVELS form: the current level's name at the right, «who · kind», every level as a labelled cell — the earlier
+    // ones full, the current one part-filled and bold, the later ones empty.
+    [Fact]
+    public void EnrollmentsCell_LevelsPlanRow_NamesTheCurrentLevel_AndDrawsEveryLevelWithTheCurrentOneMarked()
+    {
+        var item = FormItem("Levels", "Скрипка для дорослих", levelIndex: 1, levels: ["Початковий", "Базовий", "Середній"]);
+        var cut = RenderFeed(new EnrollmentsOnlyFeedStore([item]));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".epr")));
+        var row = cut.Find(".epr");
+        Assert.Equal("Базовий", row.QuerySelector(".epr-progress")!.TextContent.Trim());
+        Assert.Equal("Марія Бондар · levels", row.QuerySelector(".epr-sub")!.TextContent.Trim());
+        var levels = row.QuerySelectorAll(".epr-level");
+        Assert.Equal(["Початковий", "Базовий", "Середній"], levels.Select(l => l.QuerySelector(".epr-level-name")!.TextContent.Trim()));
+        Assert.Contains("epr-level--done", levels[0].ClassName);
+        Assert.Contains("epr-level--now", levels[1].ClassName);
+        Assert.Contains("epr-level--next", levels[2].ClassName);
+        Assert.Empty(row.QuerySelectorAll(".epr-seg"));
+        Assert.Empty(row.QuerySelectorAll("progress"));
+    }
+
+    [Fact]
+    public void EnrollmentsCell_LevelsPlanRow_OfAFinishedPlan_IsFullThroughout()
+    {
+        var item = FormItem("Levels", "Скрипка", status: "Completed", levelIndex: 2, levels: ["Початковий", "Базовий", "Середній"]);
+        var cut = RenderFeed(new EnrollmentsOnlyFeedStore([item]));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".epr")));
+        Assert.Equal(3, cut.Find(".epr").QuerySelectorAll(".epr-level--done").Length);
+    }
+
+    // #9736 — the HOURS form: «12 з 40 год» at the right, «who · kind», one continuous bar.
+    [Fact]
+    public void EnrollmentsCell_HoursPlanRow_ShowsHoursDoneOfTheGoal_AndAContinuousBar()
+    {
+        var item = FormItem("Hours", "Медитація: 40 годин", hoursMinutes: 12 * 60, goalMinutes: 40 * 60);
+        var cut = RenderFeed(new EnrollmentsOnlyFeedStore([item]));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".epr")));
+        var row = cut.Find(".epr");
+        Assert.Equal("12 of 40 h", row.QuerySelector(".epr-progress")!.TextContent.Trim());
+        Assert.Equal("Марія Бондар · practice hours", row.QuerySelector(".epr-sub")!.TextContent.Trim());
+        var bar = row.QuerySelector("progress.epr-bar")!;
+        Assert.Equal("2400", bar.GetAttribute("max"));
+        Assert.Equal("720", bar.GetAttribute("value"));
+        Assert.Empty(row.QuerySelectorAll(".epr-seg"));
+        Assert.Empty(row.QuerySelectorAll(".epr-level"));
+    }
+
     [Fact]
     public void EnrollmentsCell_Search_FiltersRowsByTitle()
     {

@@ -96,3 +96,33 @@
     outline: var(--focus-ring);
     outline-offset: -2px;
 }
+
+/* #9736 — Learning board, the LEVELS form: one cell per level, a 6px bar over an 11px name; the earlier levels full, the current one
+   part-filled (60%, the board's marker for «here») and bold, the later ones empty. */
+.epr-levels {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 6px;
+    margin: 8px 0 0 16px;
+}
+
+.epr-level-bar {
+    --epr-fill: 0%;
+    display: block;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--take) var(--epr-fill, 0%), var(--line-row) var(--epr-fill, 0%));
+}
+
+.epr-level-name {
+    display: block;
+    margin-top: 4px;
+    font: 400 var(--text-xs)/1.3 var(--sans);
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.epr-level--done .epr-level-bar { --epr-fill: 100%; }
+.epr-level--now .epr-level-bar { --epr-fill: 60%; }
+.epr-level--now .epr-level-name { font-weight: 700; }
