@@ -77,7 +77,7 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Rows_AreOrderedByTheNextClass_ATeacherWithNoneComesLast_AndASpaceIsReadOnly()
+    public void Rows_AreOrderedByTheNextClass_ATeacherWithNoneComesLast_AndASpaceOpensItsCard()
     {
         _client.Data = new MyTeachersDto(
             [
@@ -96,7 +96,7 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
             Assert.Equal("4", cut.Find("[data-testid=my-teachers-count]").TextContent);
             Assert.Equal(2, cut.FindAll("[data-testid=my-teachers-next]").Count);
             Assert.Contains("хатха · онлайн", cut.Find("[data-teacher='" + Olena.Value + "']").TextContent);
-            Assert.Equal("div", cut.Find("[data-space]").TagName.ToLowerInvariant());
+            Assert.Equal("button", cut.Find("[data-space]").TagName.ToLowerInvariant());
         });
     }
 
@@ -329,7 +329,7 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Equal(["Олена Коваль", "Марія Бондар"], cut.FindAll(".mtv-name").Select(n => n.TextContent).ToArray());
-            Assert.Equal("/p/olena-koval", cut.Find("[data-person='" + Olena.Value + "']").GetAttribute("href"));
+            Assert.Equal("button", cut.Find("[data-person='" + Olena.Value + "']").TagName.ToLowerInvariant());
             Assert.Equal("2", cut.Find("[data-testid=my-teachers-count]").TextContent);
         });
     }
@@ -495,6 +495,90 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert], .flow-error-state, button")));
         Assert.Empty(cut.FindAll(".mtv-name"));
+    }
+
+    // D52-X100 (boards DeskMyTeachersSpace, DeskMyTeachersPublic, MyTeacherCardSpace, MyTeacherCardPublic): every row opens a card, not only the teachers of «Мої».
+    [Fact]
+    public async Task ASpaceOfMine_OpensItsCard_WithWriteAndPageAndBook_AndTheUrlHoldsIt()
+    {
+        var tenant = Guid.NewGuid();
+        var start = new DateTimeOffset(2031, 3, 4, 18, 0, 0, TimeSpan.Zero);
+        _client.Data = new MyTeachersDto([], [new MySpaceRowDto(tenant, "Простір Дихання", "dyhannia")]);
+        _schedule.GetCatalogScheduleAsync(default!, default).ReturnsForAnyArgs(new CatalogSchedule(new Dictionary<Guid, CatalogSubjectSchedule>(),
+            new Dictionary<Guid, CatalogSubjectSchedule> { [tenant] = new([new CatalogClass(Guid.NewGuid(), "dyhannia", "Простір Дихання", "Віньяса", start, start.AddHours(1), null, 10, 5, null, false, false)], false, false, null) }));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=mine");
+
+        var cut = RenderView();
+        cut.WaitForAssertion(() => cut.Find("[data-space]").Click());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("space=" + tenant, Services.GetRequiredService<NavigationManager>().Uri);
+            Assert.Equal("space", cut.Find("[data-sheet=plain-card]").GetAttribute("data-kind"));
+            Assert.Contains("Віньяса", cut.Find("[data-sheet=plain-card] [data-fact=next]").TextContent);
+            Assert.Equal("/s/dyhannia", cut.Find("[data-fact=schedule]").GetAttribute("href"));
+            Assert.Equal(["Write", "Page", "More", "Book"], dock.Current!.Keys!.Select(k => k.Label).ToArray());
+        });
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Page").OnClick.InvokeAsync());
+        Assert.EndsWith("/s/dyhannia", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task AFavourite_OpensItsCard_WithPageFavouriteAndBook_AndTheFavouriteKeyTogglesTheMark()
+    {
+        _followed.Rows = [new FollowedPractitionerRow(Olena, "Олена Коваль", "olena-koval", ["хатха"])];
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=followed");
+
+        var cut = RenderView();
+        cut.WaitForAssertion(() => cut.Find("[data-person='" + Olena.Value + "']").Click());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("person", cut.Find("[data-sheet=plain-card]").GetAttribute("data-kind"));
+            Assert.Equal("/p/olena-koval", cut.Find("[data-fact=schedule]").GetAttribute("href"));
+            Assert.Equal(["Page", "Favourited", "Book"], dock.Current!.Keys!.Select(k => k.Label).ToArray());
+        });
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Favourited").OnClick.InvokeAsync());
+        Assert.Contains((Olena, false), _follow.Calls);
+    }
+
+    [Fact]
+    public async Task ANearbySpace_OpensItsCard_WithoutAFavouriteKey_AndBookGoesToItsPage()
+    {
+        var tenant = Guid.NewGuid();
+        _studios.GetListableStudiosAsync(default, default, default, default, default).ReturnsForAnyArgs(([new StudioDirectoryListItemDto("Синтез Йога", "syntez", "Поділ", TenantId: tenant)], false));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=nearby");
+
+        var cut = RenderView();
+        cut.WaitForAssertion(() => cut.Find("[data-person='" + tenant + "']").Click());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("space", cut.Find("[data-sheet=plain-card]").GetAttribute("data-kind"));
+            Assert.Equal(["Page", "Book"], dock.Current!.Keys!.Select(k => k.Label).ToArray());
+        });
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Book").OnClick.InvokeAsync());
+        Assert.EndsWith("/s/syntez", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public void ANearbyCard_StaysOpenWhenAFilterWouldHideItsRow_AndClosesBackToTheList()
+    {
+        _discover.Rows = [Found(Olena, "Олена Коваль", "olena-koval", "хатха")];
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=nearby&person=" + Olena.Value);
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() => Assert.Equal("person", cut.Find("[data-sheet=plain-card]").GetAttribute("data-kind")));
+        cut.Find("[data-sheet=plain-card]");
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=nearby");
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-sheet=plain-card]")));
     }
 
     [Fact]

@@ -12434,6 +12434,27 @@
   <data name="Teachers.Key.More" xml:space="preserve">
     <value>More</value>
   </data>
+  <data name="Teachers.Card.KickerSpace" xml:space="preserve">
+    <value>Space</value>
+  </data>
+  <data name="Teachers.Card.KickerPerson" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Teachers.Card.Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Teachers.Card.ScheduleOpen" xml:space="preserve">
+    <value>All classes on the page</value>
+  </data>
+  <data name="Teachers.Key.Page" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="Teachers.Key.Favorite" xml:space="preserve">
+    <value>Favourite</value>
+  </data>
+  <data name="Teachers.Key.Favorited" xml:space="preserve">
+    <value>Favourited</value>
+  </data>
   <data name="Teachers.Key.Book" xml:space="preserve">
     <value>Book</value>
   </data>

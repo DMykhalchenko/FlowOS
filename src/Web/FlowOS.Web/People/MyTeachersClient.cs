@@ -58,7 +58,7 @@ public sealed record MyTeacherCardDto(int AttendedCount, DateTimeOffset? LastAtt
 
 public sealed record MyTeacherAbonementDto(string PlanName, int RemainingVisits, bool IsUnlimited, DateTimeOffset ValidUntil);
 
-public sealed record MySpaceRowDto(Guid TenantId, string Name);
+public sealed record MySpaceRowDto(Guid TenantId, string Name, string? Slug = null);
 
 public sealed record MyTeachersDto(IReadOnlyList<MyTeacherRowDto> Teachers, IReadOnlyList<MySpaceRowDto> Spaces);
 
@@ -117,7 +117,7 @@ public sealed class MyTeachersClient : IMyTeachersClient
         {
             var tenant = await tenants.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
             if (tenant is not null)
-                spaces.Add(new MySpaceRowDto(tenantId.Value, tenant.Name));
+                spaces.Add(new MySpaceRowDto(tenantId.Value, tenant.Name, tenant.Slug));
         }
 
         // #11449 — the repositories return no order: teachers by the name read on the row, spaces by theirs; a teacher with no profile name last.
