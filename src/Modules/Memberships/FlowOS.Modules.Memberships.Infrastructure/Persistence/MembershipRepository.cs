@@ -9,6 +9,8 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence;
 
 public sealed class MembershipRepository : IMembershipRepository
 {
+    private const string ConsumedVisitAttendanceIndex = "ux_membership_consumed_visits_attendance";
+
     private readonly MembershipsDbContext _db;
     public MembershipRepository(MembershipsDbContext db) => _db = db;
 
@@ -75,6 +77,14 @@ public sealed class MembershipRepository : IMembershipRepository
             await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (DbUpdateConcurrencyException)
+        {
+            _db.ChangeTracker.Clear();
+            throw new InvalidOperationException(MembershipConflict.Code);
+        }
+        // #8679 — the SAME attendance drawn by two writers at once: the loser's insert of the consumed visit meets the winner's row before its
+        // own version check runs, so it surfaces as the unique index's 23505. It is the same lost race: the retry finds the draw already there
+        // and answers idempotently, instead of a raw DbUpdateException reaching the caller.
+        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: ConsumedVisitAttendanceIndex })
         {
             _db.ChangeTracker.Clear();
             throw new InvalidOperationException(MembershipConflict.Code);

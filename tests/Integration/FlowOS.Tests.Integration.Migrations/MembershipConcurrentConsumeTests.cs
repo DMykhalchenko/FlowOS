@@ -102,4 +102,45 @@ public sealed class MembershipConcurrentConsumeTests(SharedPostgresContainer pos
         Assert.Equal(0, stored.RemainingVisits);
         Assert.Single(stored.ConsumedVisits);
     }
+
+    // #8679 (2) — the SAME attendance drawn by two writers at once. The loser must not surface a raw DbUpdateException (the unique
+    // index's 23505): the row version refuses its save, the command runs again from a fresh load and finds the draw already there,
+    // which is the idempotent outcome. One visit is spent, nobody throws.
+    [Fact]
+    public async Task TwoHandlersRacing_ForTheSameAttendance_SpendOneVisitAndNeitherThrows()
+    {
+        var tenant = TenantId.New();
+        var membership = Membership.Create(tenant, MembershipClientId.New(), "Pack of five", 5, Now.AddYears(-1), Now.AddYears(5));
+        await using (var seed = new MembershipsDbContext(Options()))
+        {
+            seed.Memberships.Add(membership);
+            await seed.SaveChangesAsync();
+        }
+
+        var attendance = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+
+        async Task<Exception?> ConsumeAsync()
+        {
+            await using var ctx = new MembershipsDbContext(Options());
+            var handler = new ConsumeVisitHandler(new MembershipRepository(ctx));
+            try
+            {
+                await handler.HandleAsync(new ConsumeVisitCommand(tenant, membership.Id, attendance, booking, Today), CancellationToken.None);
+                return null;
+            }
+            catch (Exception ex)
+            {
+                return ex;
+            }
+        }
+
+        var outcomes = await Task.WhenAll(ConsumeAsync(), ConsumeAsync());
+
+        Assert.All(outcomes, o => Assert.Null(o));
+        await using var check = new MembershipsDbContext(Options());
+        var stored = await check.Memberships.SingleAsync(m => m.Id == membership.Id);
+        Assert.Equal(4, stored.RemainingVisits);
+        Assert.Single(stored.ConsumedVisits);
+    }
 }
