@@ -197,7 +197,7 @@ public sealed class MyTeachersSettingsBodyTests : FlowOSTestContext
     [InlineData("+380671231245", "+380 67 ••• 12 45")]
     [InlineData("0671234567", "0671234567")]
     public void MaskPhone_KeepsTheOperatorAndTheLastFourDigits(string phone, string expected) =>
-        Assert.Equal(expected, MyTeachersSettingsBody.MaskPhone(phone));
+        Assert.Equal(expected, MyTeacherShareSheet.MaskPhone(phone));
 
     private static MyTeacherRowDto Teacher(PlatformActorId id, string name, bool phone = false, string? email = "student@example.com") =>
         new(id, name, null, DisclosedPhone: "+380671231245", DisclosedEmail: email, PhoneVisible: phone, EmailVisible: false);

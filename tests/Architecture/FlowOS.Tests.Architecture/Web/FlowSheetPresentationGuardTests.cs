@@ -35,7 +35,7 @@ public sealed class FlowSheetPresentationGuardTests
         ["Components/Pages/Practitioner/VenuesPage.razor"] = (1, Kind.Confirmation),
         ["Components/Pages/Scheduling/EventWizardHost.razor"] = (1, Kind.Confirmation),
         ["Components/Shared/RefundSheet.razor"] = (1, Kind.Confirmation),
-        ["Components/Shared/Settings/MyTeachersSettingsBody.razor"] = (1, Kind.Confirmation),
+        ["Components/Shared/Settings/MyTeacherShareSheet.razor"] = (1, Kind.Confirmation),
         ["Components/Shared/Settings/TelegramSettingsBody.razor"] = (2, Kind.Confirmation),
 
         ["Components/Pages/Practitioner/EnrolPlanSheet.razor"] = (1, Kind.ShortChoice),
