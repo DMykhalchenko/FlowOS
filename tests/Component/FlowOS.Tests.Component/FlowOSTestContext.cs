@@ -184,6 +184,7 @@ public abstract class FlowOSTestContext : BunitContext
         var liveBroker = new FlowOS.Web.LiveSignals.LiveSignalBroker(Microsoft.Extensions.Logging.Abstractions.NullLogger<FlowOS.Web.LiveSignals.LiveSignalBroker>.Instance);
         LiveBroker = liveBroker;
         Services.AddSingleton(new FlowOS.Web.Scheduling.StudioHomeHandoff(TimeProvider.System));
+        Services.AddSingleton(new FlowOS.Web.Scheduling.StudioHomeBeneathCache(TimeProvider.System));
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.LiveSignals.ILiveSignals>(liveBroker);
         Services.AddSingleton(new FlowOS.Web.LiveSignals.CircuitLiveSignals(
             liveBroker,

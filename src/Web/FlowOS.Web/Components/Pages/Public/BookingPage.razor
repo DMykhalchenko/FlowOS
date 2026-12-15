@@ -30,6 +30,7 @@
 @using Microsoft.Extensions.DependencyInjection
 @inject IPublicScheduleClient Schedule
 @inject IStudioPublicHomeClient StudioHome
+@inject StudioHomeBeneathCache BeneathCache
 @inject IEventDetailClient EventDetail
 @inject NavigationManager Nav
 @inject CreateBookingHandler BookingHandler
@@ -1408,7 +1409,14 @@ else
     {
         try
         {
-            var home = await StudioHome.GetAsync(Slug, CancellationToken.None);
+            // #8969 — the same read the space page beneath this sheet makes: one per minute per space, not one per open of a booking.
+            if (!BeneathCache.TryGetHome(Slug, out var home))
+            {
+                home = await StudioHome.GetAsync(Slug, CancellationToken.None);
+                if (home is not null)
+                    BeneathCache.PutHome(Slug, home);
+            }
+
             var priced = home?.Plans.Where(p => p.IsActive && p.PriceKopecks > 0 && (!IsIndividual || p.CoversIndividualSessions)).Select(p => p.PriceKopecks).ToList();
             return priced is { Count: > 0 } ? priced.Min() : null;
         }
