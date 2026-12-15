@@ -6147,6 +6147,9 @@
   <data name="EventFollower.Full" xml:space="preserve">
     <value>Місць немає</value>
   </data>
+  <data name="EventFollower.OrMembership" xml:space="preserve">
+    <value>або з абонемента простору</value>
+  </data>
   <data name="EventFollower.Price" xml:space="preserve">
     <value>Ціна</value>
   </data>

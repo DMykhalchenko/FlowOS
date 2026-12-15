@@ -54,7 +54,10 @@
     @if (PriceKopecks is { } price)
     {
         <h3 class="efv-label">@Localizer["EventFollower.Price"]</h3>
-        <p class="efv-value">@(price == 0 ? Localizer["Detail.Free"].Value : PublicPriceDisplay.Format(price))</p>
+        <p class="efv-value">@(price == 0 ? Localizer["Detail.Free"].Value : PublicPriceDisplay.Format(price))@if (CoveredBySpaceMembership && price > 0)
+            {
+                <text> · @Localizer["EventFollower.OrMembership"]</text>
+            }</p>
     }
 
     @* The choice a booking asks for (when to pay), exactly as the class sheet draws it: «Записатися» below acts on it, so it is on screen. Nothing is drawn when there is no choice to make. *@
@@ -91,6 +94,9 @@
     // Only whether there is room — a follower is never told how many are booked.
     [Parameter] public bool HasSpots { get; set; }
     [Parameter] public long? PriceKopecks { get; set; }
+
+    /// <summary>#8363: the space sells a membership plan that covers this class — the price line then adds «або з абонемента простору» (D52-E5). Never set from the viewer's own memberships.</summary>
+    [Parameter] public bool CoveredBySpaceMembership { get; set; }
 
     // Who the follow is of: the teacher when the person follows them, otherwise the space. The link names the KIND, not the person — a name is not declined by code, and who leads is the row above.
     [Parameter] public bool FollowedIsTeacher { get; set; } = true;

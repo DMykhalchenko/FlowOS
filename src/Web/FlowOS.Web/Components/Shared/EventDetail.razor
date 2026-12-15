@@ -149,6 +149,7 @@
                            TeacherProfileSlug="@_model.InstructorProfileSlug"
                            HasSpots="@(_model.Capacity > _model.Booked)"
                            PriceKopecks="@NewcomerPriceKopecks"
+                           CoveredBySpaceMembership="@_spaceMembershipCovers"
                            FollowedIsTeacher="@_followedIsTeacher"
                            Busy="@_busy"
                            Notice="@_notice"
@@ -1464,6 +1465,8 @@
     // the follow is of — the teacher when the viewer follows them, otherwise the space — so «Не стежити» stops the follow that put the class here.
     private bool _followerView;
     private bool _followedIsTeacher;
+    // #8363: the space sells a plan that covers this class, read once per load and only for a follow.
+    private bool _spaceMembershipCovers;
 
     // The stored relation is written by the outbox AFTER a booking, so right after the viewer's own action it still says «only a follow»: what the viewer just did wins. Their own
     // booking is known here (_myBookingId), a queue place is remembered from the join; and while a step of the sheet is open (confirming a booking, paying) the step's own body is
@@ -2672,6 +2675,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
             var followerView = false;
             var followedIsTeacher = false;
+            var spaceMembershipCovers = false;
             FlowOS.Web.Scheduling.EventAccessResult? accessResult = null;
             if (model is not null && _actor is { } viewerForAccess)
             {
@@ -2680,7 +2684,11 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
                 _bookedCountVisible = access.View.Fields.HasFlag(FlowOS.Web.Scheduling.EventField.BookedCount) || !access.View.Visible;
                 followerView = access.FollowsOnly;
                 if (followerView)
+                {
                     followedIsTeacher = model.InstructorActorId is { } leader && await Follows.IsFollowingActorAsync(viewerForAccess, new PlatformActorId(leader), CancellationToken.None);
+                    spaceMembershipCovers = model.TenantId is { } space
+                        && await Services.GetRequiredService<FlowOS.Web.Scheduling.ISpaceMembershipCoverageClient>().CoversAsync(space, SlotId, CancellationToken.None);
+                }
             }
 
             if (gen != _gen) return; // a newer load superseded this one
@@ -2704,6 +2712,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             _seriesDates = seriesDates;
             _seriesDatesOpen = false;
             _followedIsTeacher = followedIsTeacher;
+            _spaceMembershipCovers = spaceMembershipCovers;
             _ownerRoster = null;
             _model = model;
             _myMark = myMark;

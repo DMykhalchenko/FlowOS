@@ -1708,6 +1708,7 @@ builder.Services.AddScoped<FlowOS.Web.Errors.IErrorPageIdentityClient, FlowOS.We
 // #2570 — the caller the Telegram module never had: connect (deep link) and disconnect (the revoke
 // handler that was registered and called by nobody).
 builder.Services.AddScoped<FlowOS.Web.Telegram.ITelegramConnectClient, FlowOS.Web.Telegram.TelegramConnectClient>();
+builder.Services.AddScoped<FlowOS.Web.Scheduling.ISpaceMembershipCoverageClient, FlowOS.Web.Scheduling.SpaceMembershipCoverageClient>();
 // #3708 — the same caller shape as Telegram above, for the Facebook/Instagram delivery row.
 builder.Services.AddScoped<IMessengerConnectClient, MessengerConnectClient>();
 builder.Services.AddScoped<IPlatformMessengerConnectClient, PlatformMessengerConnectClient>();

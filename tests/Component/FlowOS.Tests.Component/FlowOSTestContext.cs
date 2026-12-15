@@ -402,6 +402,7 @@ public abstract class FlowOSTestContext : BunitContext
         // #2570 — the settings body now asks WHERE a notification would go before asking which ones you
         // want. In a component test nobody has connected Telegram, and the studio has no bot.
         Services.AddScoped<FlowOS.Web.Telegram.ITelegramConnectClient, NullTelegramConnectClient>();
+        Services.AddScoped<FlowOS.Web.Scheduling.ISpaceMembershipCoverageClient, NullSpaceMembershipCoverageClient>();
 
         // #3708 — the second delivery row, same default-unavailable shape as Telegram above: no studio
         // Page connected in a component test.
@@ -1563,6 +1564,11 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<bool> DisconnectAsync(
             FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(false);
+    }
+
+    private sealed class NullSpaceMembershipCoverageClient : FlowOS.Web.Scheduling.ISpaceMembershipCoverageClient
+    {
+        public Task<bool> CoversAsync(Guid tenantId, Guid slotId, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 
     private sealed class NullTelegramConnectClient : FlowOS.Web.Telegram.ITelegramConnectClient
