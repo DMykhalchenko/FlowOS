@@ -31,6 +31,18 @@ public sealed class SubscribePushHandlerTests
         public Task AddAsync(PushSubscription s, CancellationToken ct) { Store.Add(s); return Task.CompletedTask; }
         public Task RemoveAsync(PushSubscription s, CancellationToken ct) { Store.Remove(s); return Task.CompletedTask; }
         public Task SaveChangesAsync(CancellationToken ct) { Saves++; return Task.CompletedTask; }
+        public Action? LoseTheRaceOnce { get; set; }
+        public Task<bool> TrySaveRegistrationAsync(CancellationToken ct)
+        {
+            if (LoseTheRaceOnce is { } race)
+            {
+                LoseTheRaceOnce = null;
+                race();
+                return Task.FromResult(false);
+            }
+            Saves++;
+            return Task.FromResult(true);
+        }
     }
 
     private readonly FakeRepo _repo = new();
@@ -73,5 +85,24 @@ public sealed class SubscribePushHandlerTests
         var sub = Assert.Single(_repo.Store);
         Assert.Equal(second, sub.ActorId);
         Assert.Equal("p2", sub.P256dh);
+    }
+
+    // AUD-NOTI-012 / #8689 — the unique index refused this registration because another tab got there first: the handler reloads, finds the
+    // winner's row and refreshes it instead of failing.
+    [Fact]
+    public async Task ALostRaceOnTheEndpoint_FindsTheWinner_AndRefreshesIt()
+    {
+        var actor = PlatformActorId.New();
+        _repo.LoseTheRaceOnce = () =>
+        {
+            _repo.Store.Clear();
+            _repo.Store.Add(PushSubscription.Register(actor, "https://push.example.com/a", "winner", "winner", "Chrome", Now));
+        };
+
+        var result = await Handler().HandleAsync(new SubscribePushCommand(actor, "https://push.example.com/a", "mine", "mine", "Firefox"), default);
+
+        var row = Assert.Single(_repo.Store);
+        Assert.Same(row, result);
+        Assert.Equal("mine", row.P256dh);
     }
 }
