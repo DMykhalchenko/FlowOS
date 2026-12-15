@@ -7,10 +7,6 @@
     .mtv { padding: 26px 40px 0; }
 }
 
-@media (min-width: 1024px) {
-    .mtv { max-width: 840px; }
-}
-
 .mtv-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .mtv-title { margin: 0; font-family: var(--display); font-size: 24px; font-weight: 600; line-height: 1.1; color: var(--sumi); }
 
