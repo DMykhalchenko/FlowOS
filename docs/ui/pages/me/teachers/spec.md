@@ -16,4 +16,4 @@ Tabs «Мої · Обрані · Поруч» (`?tab=`), a search, and on «По
 
 **Card.** The rows «Наступне», «Відвідування», «Абонемент», «Що бачить»; the heart beside the name adds or takes away «В обране». Four keys — «Написати», «Запит» (the «Шукаю» form to this teacher), «Ще», main «Записатися» (the next class at `/me/event/{id}`, else `/p/{slug}`). «Ще»: «Сторінка викладача» (only with a public page), «Абонементи», «Поділитися», «Закрити контакти». From 1024 px the keys stand in the panel foot (`FlowPanelActions`).
 
-**Page keys.** «Запросити» — the share sheet, or a copied link, with the text and `/bring-flowos`; «Знайти» — the «Шукаю» form. In the head from 1024 px, in the dock's «Дії» below.
+**Page keys.** «Запросити» — the share sheet, or a copied link, with the text and the link of «Почати безкоштовно» in the landing block «Викладачам» (`/account/sign-in?intent=teach`); «Знайти» — the «Шукаю» form. In the head from 1024 px, in the dock's «Дії» below.

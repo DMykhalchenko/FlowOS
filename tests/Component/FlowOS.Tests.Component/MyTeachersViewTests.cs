@@ -364,6 +364,22 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task Invite_HandsTheShareSheetTheLandingStartLink_AndTheText()
+    {
+        var module = JSInterop.SetupModule($"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.Setup<string>("shareOrCopy", _ => true).SetResult("shared");
+        var cut = RenderView();
+        var actions = Services.GetRequiredService<ShellActionsState>();
+        cut.WaitForAssertion(() => Assert.Contains(actions.Current!.Actions, a => a.Label == "Invite"));
+
+        await cut.InvokeAsync(() => actions.Current!.Actions.Single(a => a.Label == "Invite").OnClick.InvokeAsync());
+
+        var call = Assert.Single(module.Invocations["shareOrCopy"]);
+        Assert.EndsWith("/account/sign-in?intent=teach", (string)call.Arguments[0]!);
+        Assert.Contains("FlowOS", (string)call.Arguments[2]!);
+    }
+
+    [Fact]
     public void TheCard_WithoutASlug_DisablesTheKeysThatNeedThePublicPage_ButKeepsWrite()
     {
         _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар")], []);
