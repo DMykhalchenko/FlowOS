@@ -11218,4 +11218,28 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Membership.Usage.MissedCharged" xml:space="preserve">
     <value>missed · charged</value>
   </data>
+  <data name="MyMemberships.Detail.Sub" xml:space="preserve">
+    <value>{0} · valid until {1}</value>
+  </data>
+  <data name="MyMemberships.Detail.Covers" xml:space="preserve">
+    <value>Applies to</value>
+  </data>
+  <data name="MyMemberships.Detail.Term" xml:space="preserve">
+    <value>Term</value>
+  </data>
+  <data name="MyMemberships.Scope.Group" xml:space="preserve">
+    <value>group</value>
+  </data>
+  <data name="MyMemberships.Scope.Individual" xml:space="preserve">
+    <value>individual</value>
+  </data>
+  <data name="MyMemberships.Scope.Online" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="MyMemberships.Scope.Events" xml:space="preserve">
+    <value>events and workshops</value>
+  </data>
+  <data name="MyMemberships.Scope.Offsite" xml:space="preserve">
+    <value>off-site</value>
+  </data>
 </root>

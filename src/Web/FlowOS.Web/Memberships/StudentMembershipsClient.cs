@@ -31,7 +31,9 @@ public sealed record StudentMembershipView(
     bool IsPaused,
     bool IsFinished,
     // D52-X45 (#6274): where a student goes to use what the membership entitles to — the space's public schedule (/s/{slug}/classes).
-    string SpaceSlug = "");
+    string SpaceSlug = "",
+    // D52-X98 (#12978): the areas the plan covers, shown as «Діє на» in the detail panel.
+    PlanScope Scope = PlanScopes.Default);
 
 public interface IStudentMembershipsClient
 {
@@ -79,7 +81,7 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
             var m = row.Membership;
             result.Add(new StudentMembershipView(
                 m.Id, row.TenantId, space.Name, m.PlanName, m.RemainingVisits, row.TotalVisits, m.IsUnlimited, m.Status, m.ValidFrom, m.ValidUntil,
-                m.IsValidToday == true, m.IsExpiring == true, m.HasLapsed == true, row.NotStarted, row.IsPaused, row.IsFinished, space.Slug));
+                m.IsValidToday == true, m.IsExpiring == true, m.HasLapsed == true, row.NotStarted, row.IsPaused, row.IsFinished, space.Slug, m.Scope));
         }
 
         return result;

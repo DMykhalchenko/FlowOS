@@ -11224,4 +11224,28 @@
   <data name="Membership.Usage.MissedCharged" xml:space="preserve">
     <value>пропуск · списано</value>
   </data>
+  <data name="MyMemberships.Detail.Sub" xml:space="preserve">
+    <value>{0} · дійсний до {1}</value>
+  </data>
+  <data name="MyMemberships.Detail.Covers" xml:space="preserve">
+    <value>Діє на</value>
+  </data>
+  <data name="MyMemberships.Detail.Term" xml:space="preserve">
+    <value>Строк</value>
+  </data>
+  <data name="MyMemberships.Scope.Group" xml:space="preserve">
+    <value>групові</value>
+  </data>
+  <data name="MyMemberships.Scope.Individual" xml:space="preserve">
+    <value>індивідуальні</value>
+  </data>
+  <data name="MyMemberships.Scope.Online" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
+  <data name="MyMemberships.Scope.Events" xml:space="preserve">
+    <value>події та майстер-класи</value>
+  </data>
+  <data name="MyMemberships.Scope.Offsite" xml:space="preserve">
+    <value>виїзні</value>
+  </data>
 </root>
