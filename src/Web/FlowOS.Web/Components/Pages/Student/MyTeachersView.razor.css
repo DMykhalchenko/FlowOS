@@ -75,6 +75,6 @@
 .mtv-tabs { margin-bottom: 8px; }
 a.mtv-row { text-decoration: none; color: inherit; }
 
-.mtv-star { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px 0; padding: 0; border: 0; background: none; color: var(--sumi-3); cursor: pointer; vertical-align: middle; }
-.mtv-star[aria-pressed="true"] { color: var(--take-ink); }
-.mtv-star:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.mtv-heart { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px 0; padding: 0; border: 0; background: none; color: var(--sumi-3); cursor: pointer; vertical-align: middle; }
+.mtv-heart[aria-pressed="true"] { color: var(--take-ink); }
+.mtv-heart:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }

@@ -348,6 +348,22 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task Book_OpensTheNextClass_WhenThereIsOne_AndThePublicPageWhenNot()
+    {
+        var slot = Guid.NewGuid();
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар") with { NextClassUtc = new DateTimeOffset(2031, 3, 4, 18, 0, 0, TimeSpan.Zero), NextClassTitle = "Йога", NextSlotId = slot }], []);
+        _client.Card = new MyTeacherCardDto(0, null, null, "maria-bondar");
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?teacher=" + Maria.Value);
+
+        var cut = RenderView();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book"));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Book").OnClick.InvokeAsync());
+        Assert.EndsWith("/me/event/" + slot, Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
     public void TheCard_WithoutASlug_DisablesTheKeysThatNeedThePublicPage_ButKeepsWrite()
     {
         _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар")], []);
@@ -362,6 +378,7 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
             Assert.False(keys.Single(k => k.Label == "Request").Enabled);
             Assert.False(keys.Single(k => k.Label == "Book").Enabled);
             Assert.True(keys.Single(k => k.Label == "Write").Enabled);
+            Assert.Equal(3, keys.Single(k => k.Menu is not null).Menu!.Count);
         });
     }
 
@@ -379,7 +396,7 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ThePage_OffersFindAsItsKey_AndNoDeadInvite()
+    public void ThePage_OffersInviteAndFindAsItsKeys_InviteIsAnActionNotTheHostsPath()
     {
         var cut = RenderView();
         var actions = Services.GetRequiredService<ShellActionsState>();
@@ -387,7 +404,8 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var list = actions.Current!.Actions;
-            Assert.Equal(["Find"], list.Select(a => a.Label).ToArray());
+            Assert.Equal(["Invite", "Find"], list.Select(a => a.Label).ToArray());
+            Assert.Null(list.Single(a => a.Label == "Invite").Href);
             Assert.Equal("/шукаю", list.Single(a => a.Label == "Find").Href);
         });
     }

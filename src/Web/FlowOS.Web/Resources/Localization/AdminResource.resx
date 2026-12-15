@@ -12413,4 +12413,13 @@
   <data name="Teachers.Fav.Remove" xml:space="preserve">
     <value>Remove from favorites</value>
   </data>
+  <data name="Teachers.Key.Invite" xml:space="preserve">
+    <value>Invite</value>
+  </data>
+  <data name="Teachers.Invite.Title" xml:space="preserve">
+    <value>FlowOS</value>
+  </data>
+  <data name="Teachers.Invite.Text" xml:space="preserve">
+    <value>I book my classes through FlowOS. It has its own schedule and booking by one link — give it a try:</value>
+  </data>
 </root>

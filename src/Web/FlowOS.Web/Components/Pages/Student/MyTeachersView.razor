@@ -179,7 +179,7 @@
                     <span class="mtv-avatar mtv-avatar--big" aria-hidden="true">@Initials(row.DisplayName)</span>
                     <div class="mtv-card-who">
                         <h2 class="mtv-card-name">@row.DisplayName
-                            <button type="button" class="mtv-star" data-action="toggle-favorite" aria-pressed="@(IsFavorite(row) ? "true" : "false")" disabled="@_favoriteBusy"
+                            <button type="button" class="mtv-heart" data-action="toggle-favorite" aria-pressed="@(IsFavorite(row) ? "true" : "false")" disabled="@_favoriteBusy"
                                     aria-label="@Localizer[IsFavorite(row) ? "Teachers.Fav.Remove" : "Teachers.Fav.Add"]" @onclick="() => ToggleFavoriteAsync(row)">
                                 <FlowIcon Name="heart" Size="18" />
                             </button>
@@ -251,6 +251,7 @@
                 <p class="mtv-foot">@Localizer["Teachers.Card.Foot"]</p>
             </div>
             <SheetDockKeys Keys="CardKeys(row)" />
+            <FlowPanelActions />
         </FlowSheet>
     }
 }
@@ -397,19 +398,27 @@
     {
         var slug = _card?.Slug;
         void Go(string url) => Nav.NavigateTo(url);
+        List<DockMenuItem> menu = [
+            new DockMenuItem(Localizer["Teachers.More.Page"], "person_add", EventCallback.Factory.Create(this, () => Go($"/p/{slug}")), "teacher-more-page"),
+            new DockMenuItem(Localizer["Teachers.More.Abonements"], "card", EventCallback.Factory.Create(this, () => Go("/me/memberships")), "teacher-more-abonements"),
+            new DockMenuItem(Localizer["Teachers.More.Share"], "share", EventCallback.Factory.Create(this, () => ShareAsync(row, slug)), "teacher-more-share"),
+            new DockMenuItem(Localizer["Teachers.More.Close"], "person_off", EventCallback.Factory.Create(this, () => Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["sees"] = "1", ["remove"] = "1" }))), "teacher-more-close"),
+        ];
+        if (slug is null)
+            menu.RemoveAt(0);
         return
         [
             new DockKey(Localizer["Teachers.Key.Write"], "mail", EventCallback.Factory.Create(this, () => Go($"/me/messages/c/new?with={row.ActorId.Value}"))),
             new DockKey(Localizer["Teachers.Key.Ask"], "search", EventCallback.Factory.Create(this, () => Go(MyTeachersRoutes.SeekTeacher(slug!))), Enabled: slug is not null),
-            new DockKey(Localizer["Teachers.Key.More"], "more", default, Menu:
-            [
-                new DockMenuItem(Localizer["Teachers.More.Page"], "person_add", EventCallback.Factory.Create(this, () => Go($"/p/{slug}")), "teacher-more-page"),
-                new DockMenuItem(Localizer["Teachers.More.Abonements"], "card", EventCallback.Factory.Create(this, () => Go("/me/memberships")), "teacher-more-abonements"),
-                new DockMenuItem(Localizer["Teachers.More.Share"], "share", EventCallback.Factory.Create(this, () => ShareAsync(row, slug)), "teacher-more-share"),
-                new DockMenuItem(Localizer["Teachers.More.Close"], "person_off", EventCallback.Factory.Create(this, () => Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["sees"] = "1", ["remove"] = "1" }))), "teacher-more-close"),
-            ]),
-            new DockKey(Localizer["Teachers.Key.Book"], "check", EventCallback.Factory.Create(this, () => Go($"/p/{slug}")), DockKeyKind.Primary, Enabled: slug is not null),
+            new DockKey(Localizer["Teachers.Key.More"], "more", default, Menu: menu),
+            new DockKey(Localizer["Teachers.Key.Book"], "check", EventCallback.Factory.Create(this, () => Go(row.NextSlotId is { } slot ? MyTeachersRoutes.Class(slot) : $"/p/{slug}")), DockKeyKind.Primary, Enabled: slug is not null || row.NextSlotId is not null),
         ];
+    }
+
+    private async Task InviteAsync()
+    {
+        var module = await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", PublicSite.Origin(Nav.BaseUri) + MyTeachersRoutes.Bring, Localizer["Teachers.Invite.Title"].Value, Localizer["Teachers.Invite.Text"].Value);
     }
 
     private async Task ShareAsync(MyTeacherRowDto row, string? slug)
@@ -421,9 +430,10 @@
         await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", PublicSite.Origin(Nav.BaseUri) + "/p/" + slug, row.DisplayName);
     }
 
-    // «Запросити» of the board is not here: its path (the host's invite search) answers a student with «Немає доступу», so a key to it would be a dead one — an open question for the owner (D52-X93).
+    // «Запросити» is not the host's invite path (it answers a student with «Немає доступу»): the student invites their own teacher into FlowOS through the share sheet (D52-X94).
     private IReadOnlyList<DockPageAction> PageActions() =>
     [
+        new DockPageAction(Localizer["Teachers.Key.Invite"], "person_add", OnClick: EventCallback.Factory.Create(this, InviteAsync), HeadLabel: Localizer["Teachers.Key.Invite"]),
         new DockPageAction(Localizer["Teachers.Key.Find"], "search", Create: true, Href: MyTeachersRoutes.Seek, HeadLabel: Localizer["Teachers.Key.Find"]),
     ];
 

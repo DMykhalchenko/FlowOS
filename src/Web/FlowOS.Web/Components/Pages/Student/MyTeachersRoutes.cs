@@ -6,5 +6,9 @@ internal static class MyTeachersRoutes
 {
     public const string Seek = "/шукаю";
 
+    public static string Class(Guid slotId) => $"/me/event/{slotId}";
+
+    public const string Bring = "/bring-flowos";
+
     public static string SeekTeacher(string slug) => $"/p/{slug}/шукаю";
 }
