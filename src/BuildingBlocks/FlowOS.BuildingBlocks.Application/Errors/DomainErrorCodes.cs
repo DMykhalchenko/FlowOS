@@ -460,6 +460,7 @@ public static class DomainErrorCodes
         public const string SubjectRequired = "action_item.subject_required";
         public const string DeadlineBeforeVisible = "action_item.deadline_before_visible";
         public const string SpaceRecipientTenantMismatch = "action_item.space_recipient_tenant_mismatch";
+        public const string StudioLessRequiresActorRecipient = "action_item.studio_less_requires_actor_recipient";
     }
 
     public static class Shop

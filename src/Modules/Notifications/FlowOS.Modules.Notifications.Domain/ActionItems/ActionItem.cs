@@ -74,6 +74,10 @@ public sealed class ActionItem : INullableTenantOwned, IHasDomainEvents
         if (recipient.IsSpace && tenantId?.Value != recipient.Id)
             throw new InvalidOperationException("action_item.space_recipient_tenant_mismatch");
 
+        // #8690, as DEC-366 for a request: no studio means no CRM, so a `client:` ref cannot be addressed without one.
+        if (tenantId is null && !(FlowOS.Modules.Notifications.Domain.ValueObjects.RecipientRef.TryParse(recipient.Value, out var parsed) && parsed.IsActor))
+            throw new InvalidOperationException("action_item.studio_less_requires_actor_recipient");
+
         if (subjectId == Guid.Empty)
             throw new InvalidOperationException("action_item.subject_required");
 

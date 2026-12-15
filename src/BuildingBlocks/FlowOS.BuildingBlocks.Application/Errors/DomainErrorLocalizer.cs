@@ -381,6 +381,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.ActionItem.SubjectRequired] = "Для завдання потрібно вказати, до чого воно належить.",
         [DomainErrorCodes.ActionItem.DeadlineBeforeVisible] = "Строк виконання не може бути раніше, ніж завдання стане видимим.",
         [DomainErrorCodes.ActionItem.SpaceRecipientTenantMismatch] = "Простір-одержувач завдання має збігатися зі студією завдання.",
+        [DomainErrorCodes.ActionItem.StudioLessRequiresActorRecipient] = "Завдання без студії можна дати лише людині, а не клієнту студії.",
         [DomainErrorCodes.PushSubscription.ActorRequired] = "Для push-підписки потрібно вказати особу.",
         [DomainErrorCodes.PushSubscription.FieldTooLong] = "Дані push-підписки задовгі.",
 
@@ -1050,6 +1051,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.ActionItem.SubjectRequired] = "An action item must say what it is about.",
         [DomainErrorCodes.ActionItem.DeadlineBeforeVisible] = "The deadline cannot be earlier than the moment the action item becomes visible.",
         [DomainErrorCodes.ActionItem.SpaceRecipientTenantMismatch] = "The space an action item is addressed to must be the action item's own studio.",
+        [DomainErrorCodes.ActionItem.StudioLessRequiresActorRecipient] = "An action item without a studio can only be given to a person, not to a studio's client.",
         [DomainErrorCodes.PushSubscription.ActorRequired] = "A push subscription needs a person.",
         [DomainErrorCodes.PushSubscription.FieldTooLong] = "The push subscription data is too long.",
 
