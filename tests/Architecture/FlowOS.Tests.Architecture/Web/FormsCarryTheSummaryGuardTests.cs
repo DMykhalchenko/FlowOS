@@ -7,7 +7,7 @@ namespace FlowOS.Tests.Architecture.Web;
 /// <c>FlowFormSummary</c>. A control joins the summary by registering (<c>FlowLineField</c>, <c>FlowTextarea</c> and <c>FlowDateTimeField</c> do); one that does not — a
 /// checkbox, a picker, a date-time field — is simply not named. So the rule this guard holds is the one that can be held without a design for those
 /// controls: a page whose form is built ONLY from registering controls must carry the summary, or its first error never takes the focus. A form that
-/// also holds an unregistered control is left out on purpose (the summary would count fewer fields than the form has errors) until that control
+/// also holds an unregistered control (one with a validated value of its own) is left out on purpose (the summary would count fewer fields than the form has errors) until that control
 /// registers; the day it does, remove it from <see cref="UnregisteredControl"/> and this guard asks for the summary on the forms that use it.
 /// Heuristic by design: it reads the source, not the runtime.
 /// </summary>
@@ -73,11 +73,25 @@ public sealed partial class FormsCarryTheSummaryGuardTests
         const string source = """
             <EditForm EditContext="_editContext">
                 <FlowLineField Label="A" />
-                <FlowCheckbox Label="I agree" />
+                <OptionPicker TValue="string" />
             </EditForm>
             """;
 
         Assert.False(Offends(source));
+    }
+
+    [Fact]
+    public void Scanner_FlagsARegisteringFormThatHoldsOnlyACheckboxOrAnOgImagePicker()
+    {
+        const string source = """
+            <EditForm EditContext="_editContext">
+                <FlowLineField Label="A" />
+                <FlowCheckbox Label="I agree" />
+                <OgImagePicker />
+            </EditForm>
+            """;
+
+        Assert.True(Offends(source));
     }
 
     [Fact]
@@ -107,9 +121,13 @@ public sealed partial class FormsCarryTheSummaryGuardTests
     [GeneratedRegex(@"<(FlowLineField|FlowTextarea|FlowDateTimeField)\b")]
     private static partial Regex RegisteringControl();
 
-    // Every control a form can hold that is NOT a registrant: OptionPicker, FlowCheckbox, the time field, every picker, a segmented control, an
-    // InputX of the framework. A new control type on a form is unregistered until it joins the registry, which is the safe default.
-    [GeneratedRegex(@"<(OptionPicker|FlowCheckbox|FlowTimeField|FlowSegmented|DisciplineMultiSelect|AddressMapPicker|OgImagePicker|Flow\w*Picker|Input\w+)\b")]
+    // Every control a form can hold that is NOT a registrant: OptionPicker, the time field, every picker, a segmented control, an InputX of the framework.
+    // A new control type on a form is unregistered until it joins the registry, which is the safe default.
+    //
+    // Two are not on the list because they hold no validated value of their own (#8110): FlowCheckbox is a plain Value/ValueChanged well with no
+    // FieldIdentifier (the slug-change acknowledgement is a page flag, not a model field), and OgImagePicker writes a field whose own FlowLineField
+    // already registers. A form holding only these and registering controls has every error it can show named by the summary.
+    [GeneratedRegex(@"<(OptionPicker|FlowTimeField|FlowSegmented|DisciplineMultiSelect|AddressMapPicker|Flow\w*Picker|Input\w+)\b")]
     private static partial Regex UnregisteredControl();
 
     private static IEnumerable<string> FormFiles() =>
