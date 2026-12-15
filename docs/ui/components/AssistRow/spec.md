@@ -22,7 +22,7 @@ Two things separate it from an event row, and both are deliberate:
 | parameter | type | notes |
 |---|---|---|
 | `Icon` | `string` *(required)* | `FlowIcon` name for the neutral action avatar. |
-| `Title` | `string` *(required)* | The take-coloured action title. **Truncates with an ellipsis** — see *A title that does not fit* below. |
+| `Title` | `string` *(required)* | The take-coloured action title. **Truncates with an ellipsis** (the `Types` variant wraps) — see *A title that does not fit* below. |
 | `Context` | `string?` | Eyebrow above the title. |
 | `Detail` | `string?` | A **fact or state** under the title, at most **40 characters** (uk), one line — see *Detail: a fact, not a caption* below. An action row has none. |
 | `Href` | `string?` | Navigation target — used when `OnClick` is not set. |
@@ -113,6 +113,8 @@ never a Solar glyph name at a call site. A glyph taken from the Solar *linear* s
 `@iconify-json/solar`, already the registry's declared source) in the registry's `_meta`.
 
 ## A title that does not fit (#5169)
+
+**Exception — the `Types` variant (#12903, boards `NotifTypes`, `NotifSpaceDefaults`).** A switch row is not a unit the feed or the drum lays out by, and its title is the whole meaning of the row («Email увімкнено за замовчуванням»), so there the title wraps to the next line and is never cut off, like its `Detail` (owner 27.11, #11551; board ratified 15.12). Everywhere else the rule below stands.
 
 **The title clips to one line and ends in an ellipsis** — the same `white-space: nowrap; overflow:
 hidden; text-overflow: ellipsis` the `Detail` line has always carried. Owner ruling, Danylo,

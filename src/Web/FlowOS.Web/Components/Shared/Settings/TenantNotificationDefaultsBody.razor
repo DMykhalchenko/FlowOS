@@ -31,7 +31,7 @@ else if (_tenantId != Guid.Empty)
     }
     <div class="tnd-cat">@Shared["Notifications.TenantDefaults.Title"]</div>
     <div class="tnd-list">
-        <AssistRow Variant="Settings" Icon="settings"
+        <AssistRow Variant="Types" Icon="settings"
                    Title="@Shared["Notifications.TenantDefaults.Operational"].Value">
             <Trailing>
                 <FlowSwitch Checked="@_defaults.OperationalEnabled"
@@ -44,7 +44,7 @@ else if (_tenantId != Guid.Empty)
 
     <div class="tnd-cat">@Shared["Notifications.TenantDefaults.Channels"]</div>
     <div class="tnd-list">
-        <AssistRow Variant="Settings" Icon="mail"
+        <AssistRow Variant="Types" Icon="mail"
                    Title="@Shared["Notifications.TenantDefaults.Email"].Value">
             <Trailing>
                 <FlowSwitch Checked="@_defaults.EmailEnabledByDefault"
@@ -53,7 +53,7 @@ else if (_tenantId != Guid.Empty)
                             OnToggle="@(() => SaveAsync(_defaults with { EmailEnabledByDefault = !_defaults.EmailEnabledByDefault }))" />
             </Trailing>
         </AssistRow>
-        <AssistRow Variant="Settings" Icon="telegram"
+        <AssistRow Variant="Types" Icon="telegram"
                    Title="@Shared["Notifications.TenantDefaults.Telegram"].Value">
             <Trailing>
                 <FlowSwitch Checked="@_defaults.TelegramEnabledByDefault"
@@ -69,7 +69,7 @@ else if (_tenantId != Guid.Empty)
        window saves as a unit (enable + times), unlike the on/off rows above. *@
     <div class="tnd-cat">@Shared["Notifications.TenantDefaults.QuietHours"]</div>
     <div class="tnd-list tnd-quiet-hours">
-        <AssistRow Variant="Settings" Icon="moon"
+        <AssistRow Variant="Types" Icon="moon"
                    Title="@Shared["Notifications.TenantDefaults.QuietHoursEnable"].Value">
             <Trailing>
                 <FlowSwitch Checked="@_defaults.QuietHoursEnabled"

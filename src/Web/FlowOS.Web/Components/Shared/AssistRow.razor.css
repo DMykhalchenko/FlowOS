@@ -191,6 +191,9 @@
 
 .asr--types .asr-title {
     color: var(--sumi);
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
 }
 
 .asr--types .asr-detail {
