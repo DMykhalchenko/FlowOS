@@ -69,6 +69,21 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
         });
     }
 
+    // D52-X102 (boards MySeekRequests, DeskMySeekRequests): the green key «Створити» at the head, to the general «Шукаю» form.
+    [Fact]
+    public void TheHead_HasTheCreateKey_ToTheGeneralSeekForm()
+    {
+        _client.Rows = [Row(MySeekRequestState.Live)];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var key = cut.Find(".msr-head-row a[href='" + SeekRoutes.GeneralPath + "']");
+            Assert.Contains("Create", key.TextContent);
+        });
+    }
+
     private FlowOS.Web.Components.ShellDockState Dock => Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
 
     private FlowOS.Web.Components.DockKey Key(string role) => Dock.Current!.Keys!.Single(k => k.Role == role);

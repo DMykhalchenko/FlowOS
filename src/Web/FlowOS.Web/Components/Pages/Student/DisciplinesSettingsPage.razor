@@ -2,12 +2,17 @@
 @page "/me/settings/disciplines"
 @layout MainLayout
 @attribute [Authorize]
-@inject NavigationManager Nav
+@using FlowOS.Web.Components.Shared.Settings
+@inject IStringLocalizer<AdminResource> Admin
+@inject IStringLocalizer<PublicResource> Localizer
 
-@* The student's disciplines gate lives inside the unified settings tree now (#6951, epic #6941): «Учень →
-   Дисципліни» detects the first-run gate itself and locks every other category and the nav-dock. This route
-   survives as the redirect StudentMeLayout and every older link still point at (closes #1890's tracker). *@
+@* «Дисципліни» of a student as a page of the menu «Навчання» (D52-X102, #12978; boards MyDisciplines, DeskMyDisciplines): the tile «Дисципліни» opens it,
+   there is no level «Налаштування» above it and no tree beside it. The body is the one the settings tree used to host (a student has no first-run gate, #6959). *@
 
-@code {
-    protected override void OnInitialized() => Nav.NavigateTo("/settings?active=disciplines", replace: true);
-}
+<PageTitle>@Localizer["Disciplines.SectionDisciplines"] — FlowOS</PageTitle>
+<main class="dsp">
+    <div class="dsp-eyebrow">@Admin["MySeek.Eyebrow"]</div>
+    <h1 class="dsp-title">@Localizer["Disciplines.SectionDisciplines"]</h1>
+    <p class="dsp-hint">@Localizer["Disciplines.PageHint"]</p>
+    <StudentDisciplinesSettingsBody />
+</main>

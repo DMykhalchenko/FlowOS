@@ -17,7 +17,6 @@ public static class SettingsList
 {
     public const string WhatsNew = "whats-new";
     public const string Feedback = "feedback";
-    public const string Favourites = "favourites";
 
     // The account categories the boards give a row of their own (boards Settings, DeskSettings, #9134).
     private static readonly SettingsListRow[] AccountRows =
@@ -77,8 +76,6 @@ public static class SettingsList
     private static readonly SettingsListRow[] LearnPlaceRows =
     [
         new("disciplines", SettingsSection.Student, "Disciplines.SectionDisciplines", [SettingsTree.Disciplines]),
-        // «Обране» (D23-T4, DEC-256, boards SettingsPlaceLearn / DeskSettingsPlaceLearn, #7442): it replaces «Підписки»; it has no body of its own and opens the «Обране» cell of the feed.
-        new(Favourites, SettingsSection.Student, "Feed.GroupFavorites", [], Route: "/me/feed?group=favorites"),
     ];
 
     public static IReadOnlyList<SettingsListRow> PlaceRows(SettingsPlace place) => place switch

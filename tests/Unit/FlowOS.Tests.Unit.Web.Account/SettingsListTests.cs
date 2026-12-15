@@ -188,10 +188,9 @@ public sealed class SettingsListTests
     }
 
     [Fact]
-    public void ThePlaceRows_OfLearning_AreDisciplinesAndTheFavourites_TheLatterAnOpenRouteToTheFeedCell()
+    public void ThePlaceRows_OfLearning_AreOnlyTheDisciplines_TheFavouritesLeftWithD52X102()
     {
-        Assert.Equal(["disciplines", "favourites"], SettingsList.VisibleForPlace(SettingsPlace.Learn, Context(AppFacet.Student)).Select(r => r.Id).ToArray());
-        Assert.Equal("/me/feed?group=favorites", SettingsList.PlaceRows(SettingsPlace.Learn).Single(r => r.Id == "favourites").Route);
+        Assert.Equal(["disciplines"], SettingsList.VisibleForPlace(SettingsPlace.Learn, Context(AppFacet.Student)).Select(r => r.Id).ToArray());
     }
 
     [Fact]
