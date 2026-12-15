@@ -7,7 +7,7 @@ route: /me/teachers
 minutes: 3
 updated: 2026-12-15
 flag: Release.Relationships.TeachersPage
-related: [student-contacts, seek-a-teacher]
+related: [student-contacts]
 steps:
   - title: Відкрийте «Викладачі»
     text: "Меню → «Навчання» → «Викладачі». Три вкладки: «Мої» — ті, з ким ви записані або займалися, «Обрані» — кого ви додали сердечком, «Поруч» — публічні викладачі й простори вашого міста."
