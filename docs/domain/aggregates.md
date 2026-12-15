@@ -563,7 +563,9 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 - Invariants:
   - unique per (tenant, recipient, type, subject kind, subject id), also when the tenant is null (`NULLS NOT DISTINCT`)
   - the recipient is a person (`actor:`), the identity a studio holds for them (`client:`) or **the space** (`space:<tenantId>`, D24-Q9a): a studio-level item is one item for the space, shown on read to whoever the people-of-a-space contract names; a space item's tenant is the space (`action_item.space_recipient_tenant_mismatch`)
+  - an item with no tenant goes only to an `actor:`: a `client:` recipient needs the studio that holds the client (`action_item.studio_less_requires_actor_recipient`, #8690, as DEC-366 for a notification request)
   - a recipient and a subject are required (`action_item.recipient_required`, `action_item.subject_required`)
+  - resolving looks an item up by type, subject kind and subject id, **with no tenant**, by the owner's decision of 2026-12-15 (#8690): the subject id is a globally unique id of the thing the event is about, the callers are internal events that carry no studio of their own, and a studio-less person's item has none to give. A tenant parameter would change every caller and mean nothing for that person
   - the deadline is not before the moment the item becomes visible (`action_item.deadline_before_visible`)
   - a closed item never reopens: `Done` and `Expired` are terminal, closing twice changes nothing
   - for `RefundOwed` only, `VisibleFrom` is when the obligation arose, and a later obligation on the same payment replaces the closed item with a new one (#12322): the old row is removed, never reopened, and a redelivery of the same or an earlier obligation changes nothing. The same holds for the closing side (#12331): a return or a credit closes only an item whose obligation arose no later than the event itself, so a redelivered return of an earlier obligation leaves the later one open
