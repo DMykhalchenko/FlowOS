@@ -24,6 +24,7 @@
 @using Microsoft.JSInterop
 @inject IStudioPublicHomeClient StudioHome
 @inject StudioHomeHandoff Handoff
+@inject StudioHomeBeneathCache BeneathCache
 @inject IFollowClient FollowClient
 @inject IPublicContentClient PublicContent
 @inject StudioTime StudioTime
@@ -626,20 +627,42 @@ else
         }
 
         _loading = true;
-        _home = await StudioHome.GetAsync(Slug, CancellationToken.None);
+        // #8969 — under a booking sheet the page is dimmed backdrop: a read of a minute ago will do, and a booking opens without re-reading the space.
+        if (Embedded && BeneathCache.TryGetHome(Slug, out var beneathHome))
+        {
+            _home = beneathHome;
+            _off = null;
+        }
+        else
+        {
+            _home = await StudioHome.GetAsync(Slug, CancellationToken.None);
+            if (Embedded && _home is not null)
+                BeneathCache.PutHome(Slug, _home);
+        }
+
         _off = _home is null ? await StudioHome.GetSpaceStatusAsync(Slug, CancellationToken.None) : null;
 
         // Sequential, and only once the studio resolved. Both clients open their own DI child scope
         // (ADR-0014), so running them together would be safe — but a suspended or unknown tenant
         // renders the public 404, and listing its pages would be a read the page never shows.
-        _pages = _home is null
-            ? []
-            : await PublicContent.ListPublishedPagesAsync(Slug, CancellationToken.None);
+        if (Embedded && _home is not null && BeneathCache.TryGetExtras(Slug, out var beneathPages, out var beneathPlans))
+        {
+            (_pages, _learningPlans) = (beneathPages, beneathPlans);
+        }
+        else
+        {
+            _pages = _home is null
+                ? []
+                : await PublicContent.ListPublishedPagesAsync(Slug, CancellationToken.None);
 
-        if (Http is not null)
-            Handoff.Put(Slug, _home, _off, _pages);
+            if (Http is not null)
+                Handoff.Put(Slug, _home, _off, _pages);
 
-        await LoadLearningPlansAsync();
+            await LoadLearningPlansAsync();
+            if (Embedded && _home is not null)
+                BeneathCache.PutExtras(Slug, _pages, _learningPlans);
+        }
+
         await ResolveFollowStateAsync();
 
         _loading = false;

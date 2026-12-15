@@ -1185,7 +1185,7 @@ This is a source of truth for:
 - Aggregate: PaymentProviderConnection (repository-scoped by (TenantId, Provider) — never TenantId alone — #2345)
 - Rule: A `PaymentProviderConnection` belongs to exactly one `(TenantId, Provider)` pair; cross-tenant read/mutate is forbidden.
 - Severity: Critical
-- Error Code: `tenant.isolation_violation`
+- Error Code: n/a — structural, not thrown: every read goes through `PaymentProviderConnectionRepository`, which compares both halves of the owner and the provider, so another owner's row is simply not found. (`tenant.isolation_violation` was named here and is thrown nowhere — AUD-PAYM-024.)
 
 ### INV-PAY-014
 - Context: Payments
@@ -1409,6 +1409,14 @@ This is a source of truth for:
 - Error Code: `payment.actor_not_payee`
 - Note: Covered by `PayeeAuthorizationTests` (venue admin, payee and a third party, per command). On the class sheet's pay step the person is asked too (#11722, `WalkInPaymentClient`): money a practitioner is the payee of is taken by that practitioner alone — no venue host or conductor — in cash whatever the studio's own cash setting (D52-X48); `WalkInPaymentClientRentedPayeeTests`. A terminal is the payee's too (D52-X49, #11727): charge, refund and the bank's status read use the payee's own connection, so the studio's phone or desk terminal never takes a practitioner's money. The status of a charge by its id is told to the payee alone (#11731, `HostPaymentClient.GetTerminalChargeStatusAsync`): that practitioner, or a host of the payee studio; `HostPaymentClientTerminalStatusTests`. The return page of the terminal reads the same way (`TerminalReturnClient`, #11731): a practitioner's attempt is found by payee, with no claim of the studio, so their handoff names that page; `TerminalReturnClientTests`.
 
+
+### INV-PAY-041
+- Context: Payments (enforced — `Order.Erase`, `Payment.Erase`, `ErasePaymentRecordsForClientHandler` and `StoredPaymentMethod.EraseToken` / `EraseStoredPaymentTokensHandler`; ruled in `docs/architecture/data-retention.md` → *Payments ruling (#8697)*; AUD-PAYM-024)
+- Aggregate: Order, Payment, StoredPaymentMethod
+- Rule: Erasing a client anonymises their payment rows in place and never deletes one. `Order` and `Payment` lose `ClientId` (a per-row placeholder), the display name, the free text that can carry a name and the raw provider payload, and keep every amount, status, provider reference and timestamp, so `OutstandingKopecks` and the settlement arithmetic read the same before and after. `StoredPaymentMethod.EraseToken` clears the charge-capable `ProviderToken` and revokes the method, keeping `TokenHash` and `Display` as the audit trail. Only the requesting studio's rows are erased. Repeating the erasure is a no-op; the outbox log is not rewritten.
+- Severity: High
+- Error Code: n/a — idempotent, not an error.
+- Note: Covered by `PaymentEraseTests`, `OrderEraseTests`, `ErasePaymentRecordsPersistenceTests` and `ErasePersonClientsHandlerTests`.
 ---
 
 ## Notifications

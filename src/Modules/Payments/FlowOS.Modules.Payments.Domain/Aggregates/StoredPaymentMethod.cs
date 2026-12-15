@@ -63,7 +63,7 @@ public sealed class StoredPaymentMethod : ITenantOwned, IHasDomainEvents
     // (LiqPay's callback yields a two-character suffix, Monobank's a four-character one), or EMPTY when the
     // provider gave no mask at all (#8701) — never a made-up digit string. Anything longer could be a PAN.
     private static bool IsMaskedDisplay(MaskedCardDisplay display) =>
-        !string.IsNullOrWhiteSpace(display.Brand)
+        CardBrand.IsKnown(display.Brand)
         && display.Last4 is { Length: 0 or (>= 2 and <= 4) }
         && display.ExpiryMonth is null or >= 1 and <= 12
         && display.ExpiryYear is null or >= 2000 and <= 2100;

@@ -155,16 +155,21 @@ public sealed class CreateMonobankInvoiceHandler
             .FindAsync(order.Payee, PaymentProvider.Monobank, CancellationToken.None)
             .ConfigureAwait(false);
 
-        if (connection is { Status: PaymentProviderConnectionStatus.Connected })
-            connection.MarkVerified(DateTimeOffset.UtcNow);
-
         // #4612 — the existence check at the top of this handler is a read, and two callers for the same
         // OrderId can both pass it and both arrive here. The loser trips uq_payments_tenant_order_id, and
         // before this it escaped as a DbUpdateException the endpoint had nothing to do with: an unhandled
-        // 500. It now gets the answer the sequential case gets. The stamp above rides in this same commit
-        // deliberately (INV-PAY-012), which is why the try is on the SAVE and not on the add.
+        // 500. It now gets the answer the sequential case gets. The try is on the SAVE, not on the add.
         if (!await _repository.TrySaveChangesAsync(payment, CancellationToken.None).ConfigureAwait(false))
             throw new InvalidOperationException(DomainErrorCodes.Payment.OrderIdExists);
+
+        // AUD-PAYM-028 (#9069) — the stamp used to ride the payment's commit. The connection now has a row version, so a stamp that
+        // lost a race with another writer of the row would fail the commit of an invoice monobank has already minted; it is written
+        // after the payment, on its own, and a lost race drops only the stamp (the same shape as the callback paths).
+        if (connection is { Status: PaymentProviderConnectionStatus.Connected })
+        {
+            connection.MarkVerified(DateTimeOffset.UtcNow);
+            await _connections.TrySaveVerificationStampAsync(CancellationToken.None).ConfigureAwait(false);
+        }
 
         return new MonobankInvoiceResult(pageUrl, payment.Id.Value, invoiceId);
     }

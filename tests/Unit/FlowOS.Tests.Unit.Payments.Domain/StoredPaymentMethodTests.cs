@@ -64,6 +64,25 @@ public sealed class StoredPaymentMethodTests
         => Assert.Equal(last4, SaveWith(new MaskedCardDisplay("Visa", last4, null, null)).Display.Last4);
 
     [Theory]
+    [InlineData("Maestro")]
+    [InlineData("visa")]
+    [InlineData("4731 1850 0000 1902")]
+    public void Save_WithABrandTheSystemDoesNotKnow_IsRefused(string brand)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            SaveWith(new MaskedCardDisplay(brand, "1902", null, null)));
+
+        Assert.Equal("payment_method.raw_card_data_forbidden", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("Visa")]
+    [InlineData("Mastercard")]
+    [InlineData("Unknown")]
+    public void Save_WithAKnownBrand_IsAccepted(string brand)
+        => Assert.Equal(brand, SaveWith(new MaskedCardDisplay(brand, "1902", null, null)).Display.Brand);
+
+    [Theory]
     [InlineData("")]
     [InlineData("   ")]
     public void Save_WithoutBrand_IsRefused(string brand)

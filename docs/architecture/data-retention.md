@@ -199,7 +199,13 @@ into a `recipient_has_no_email` log line nobody reads.
 
 ### The open ruling — erase vs anonymise, per module
 
-**This is the blocking prerequisite for any automated erasure, and it does not exist yet.** Deleting a
+**Status per module (AUD-PAYM-024, #9069):** the ruling below is made module by module, not once. **Ruled and
+shipped: Payments** ([*Payments ruling (#8697)*](#payments-ruling-8697): `Order` and `Payment` anonymised in place,
+`StoredPaymentMethod` stays after `EraseToken`; invariant `INV-PAY-041`) and **Notifications**
+([*Notifications ruling (#8685)*](#notifications-ruling-8685)). The rows of the draft table that do not name a ruling
+are still the open part, and the sentence that follows is true of those rows only.
+
+**For every row that has no ruling, this is the blocking prerequisite for any automated erasure, and it does not exist yet.** Deleting a
 person across Booking, Attendance, CRM, Payments and the trust ledger is large and irreversible, and
 some of it almost certainly must be **anonymised** rather than deleted: a sealed attendance record and a
 trust signal are *other people's* history too, and erasing them rewrites someone else's past.

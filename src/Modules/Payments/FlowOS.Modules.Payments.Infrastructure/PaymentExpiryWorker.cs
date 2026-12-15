@@ -63,17 +63,20 @@ internal sealed class PaymentExpiryWorker : PeriodicWorker
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly UnattemptedOrderSweepOptions _unattemptedSweep;
     private readonly ILogger<PaymentExpiryWorker> _logger;
+    private readonly TimeProvider _clock;
 
     public PaymentExpiryWorker(
         WorkerHeartbeatContext heartbeat,
         IServiceScopeFactory scopeFactory,
         UnattemptedOrderSweepOptions unattemptedSweep,
-        ILogger<PaymentExpiryWorker> logger)
+        ILogger<PaymentExpiryWorker> logger,
+        TimeProvider? clock = null)
         : base(heartbeat, logger)
     {
         _scopeFactory = scopeFactory;
         _unattemptedSweep = unattemptedSweep;
         _logger = logger;
+        _clock = clock ?? TimeProvider.System;
     }
 
     // Sweeps immediately, before the first tick: a deploy is exactly when a backlog left by an outage
@@ -89,7 +92,7 @@ internal sealed class PaymentExpiryWorker : PeriodicWorker
         var handler = scope.ServiceProvider.GetRequiredService<ExpireStalePaymentsHandler>();
 
         var expired = await handler
-            .HandleAsync(new ExpireStalePaymentsCommand(DateTimeOffset.UtcNow, Ttl), cancellationToken)
+            .HandleAsync(new ExpireStalePaymentsCommand(_clock.GetUtcNow(), Ttl), cancellationToken)
             .ConfigureAwait(false);
 
         if (expired > 0)
@@ -99,7 +102,7 @@ internal sealed class PaymentExpiryWorker : PeriodicWorker
         // was FOR", and a second worker would be a second thing to forget to register.
         var lapsed = await scope.ServiceProvider
             .GetRequiredService<LapseFailedPaymentsHandler>()
-            .HandleAsync(new LapseFailedPaymentsCommand(DateTimeOffset.UtcNow, FailureGrace), cancellationToken)
+            .HandleAsync(new LapseFailedPaymentsCommand(_clock.GetUtcNow(), FailureGrace), cancellationToken)
             .ConfigureAwait(false);
 
         if (lapsed > 0)
@@ -113,7 +116,7 @@ internal sealed class PaymentExpiryWorker : PeriodicWorker
             .GetRequiredService<LapseUnattemptedOrdersHandler>()
             .HandleAsync(
                 new LapseUnattemptedOrdersCommand(
-                    DateTimeOffset.UtcNow, UnattemptedTtl, _unattemptedSweep.AnnouncedSubjectPrefixes),
+                    _clock.GetUtcNow(), UnattemptedTtl, _unattemptedSweep.AnnouncedSubjectPrefixes),
                 cancellationToken)
             .ConfigureAwait(false);
 

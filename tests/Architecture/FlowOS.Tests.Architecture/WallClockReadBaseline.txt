@@ -93,12 +93,9 @@ src/Modules/Payments/FlowOS.Modules.Payments.Application/Commands/RotatePaymentP
 src/Modules/Payments/FlowOS.Modules.Payments.Application/Commands/SaveStoredPaymentMethodCommand.cs	1
 src/Modules/Payments/FlowOS.Modules.Payments.Application/Commands/SetPaymentTimingPolicyCommand.cs	1
 src/Modules/Payments/FlowOS.Modules.Payments.Application/Commands/SetTrialClassPolicyCommand.cs	1
-src/Modules/Payments/FlowOS.Modules.Payments.Application/Commands/SettleRefundCommand.cs	1
 src/Modules/Payments/FlowOS.Modules.Payments.Application/Commands/UpdatePayoutDestinationCommand.cs	1
 src/Modules/Payments/FlowOS.Modules.Payments.Application/Orders/OrderProvisioner.cs	1
-src/Modules/Payments/FlowOS.Modules.Payments.Domain/Aggregates/Payment.cs	1
 src/Modules/Payments/FlowOS.Modules.Payments.Infrastructure/MonobankInvoiceReconciliationWorker.cs	2
-src/Modules/Payments/FlowOS.Modules.Payments.Infrastructure/PaymentExpiryWorker.cs	3
 src/Modules/Payments/FlowOS.Modules.Payments.Infrastructure/RefundReconciliationWorker.cs	1
 src/Modules/Payments/FlowOS.Modules.Payments.Infrastructure/TerminalChargeReconciliationWorker.cs	1
 src/Modules/Payments/FlowOS.Modules.Payments.Infrastructure/TerminalRefundReconciliationWorker.cs	1
