@@ -47,7 +47,6 @@ public sealed class StoredPaymentMethodTests
     [Theory]
     [InlineData("4111111111111111")]
     [InlineData("41111")]
-    [InlineData("")]
     [InlineData("1")]
     public void Save_WithLast4OutsideTwoToFourCharacters_IsRefused(string last4)
     {
@@ -60,7 +59,7 @@ public sealed class StoredPaymentMethodTests
     [Theory]
     [InlineData("1902")]
     [InlineData("50")]
-    [InlineData("0000")]
+    [InlineData("")]
     public void Save_WithLast4TheCallbacksProduce_IsAccepted(string last4)
         => Assert.Equal(last4, SaveWith(new MaskedCardDisplay("Visa", last4, null, null)).Display.Last4);
 

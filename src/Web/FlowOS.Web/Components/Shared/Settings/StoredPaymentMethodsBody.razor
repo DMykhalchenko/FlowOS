@@ -142,7 +142,9 @@ else
         }
     }
 
-    private string CardTitle(StoredPaymentMethodDto method) => $"{method.Brand} •••• {method.Last4}";
+    // An empty mask means the provider gave none: the brand alone, never invented digits (#8701).
+    private string CardTitle(StoredPaymentMethodDto method) =>
+        method.Last4.Length == 0 ? method.Brand : $"{method.Brand} •••• {method.Last4}";
 
     // «До MM/РР» only when the flow that persisted the card actually supplied an expiry — both fields
     // stay null otherwise (MaskedCardDisplay: neither provider's webhook returns full expiry today).

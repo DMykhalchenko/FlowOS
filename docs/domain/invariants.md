@@ -1301,7 +1301,7 @@ This is a source of truth for:
 
 ### INV-PAY-027
 - Context: Payments (enforced — `StoredPaymentMethod.Save`, #8694; AUD-PAYM-004; the shape rule of INV-PAY-005)
-- Rule: The masked display a stored payment method is saved with is a mask, never card data: `Brand` is not blank, `Last4` is **2 to 4 characters**, and an expiry, when present, has a month 1-12 and a year 2000-2100. Anything else is refused at `Save`, before the row exists.
+- Rule: The masked display a stored payment method is saved with is a mask, never card data: `Brand` is not blank, `Last4` is what the provider gave — **2 to 4 characters** — or **empty** when it gave no mask (never a made-up «0000», #8701; the screen then shows the brand alone), and an expiry, when present, has a month 1-12 and a year 2000-2100. Anything else is refused at `Save`, before the row exists.
 - Severity: Critical
 - Error Code: `payment_method.raw_card_data_forbidden`
 - Note: Two characters is allowed on purpose: LiqPay's `sender_card_mask2` yields a two-character suffix, Monobank's `maskedPan` a four-character one, and both callers fall back to the `"0000"` placeholder when the mask is missing. The author's choice, not an owner ruling: the rule bounds length, it does not require digits, so a provider mask that ends in a non-digit still saves. Before this, only `display_last4 varchar(4)` stopped a full number, as an unhandled `DbUpdateException` after the aggregate had accepted it.
