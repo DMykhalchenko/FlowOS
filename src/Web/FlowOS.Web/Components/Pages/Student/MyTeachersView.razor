@@ -124,14 +124,14 @@
                     @foreach (var space in spaces)
                     {
                         <li>
-                            <div class="mtv-row mtv-row--static" data-space="@space.TenantId">
+                            <button type="button" class="mtv-row @(SpaceParam == space.TenantId ? "mtv-row--on" : null)" data-space="@space.TenantId" aria-current="@(SpaceParam == space.TenantId ? "true" : null)" @onclick="() => OpenSpace(space.TenantId)">
                                 <span class="mtv-avatar mtv-avatar--space" aria-hidden="true">@Initials(space.Name)</span>
                                 <span class="mtv-main">
                                     <span class="mtv-name">@space.Name</span>
                                     <span class="mtv-sub mtv-sub--rows">@Localizer["Teachers.SpaceKind"]</span>
                                 </span>
                                 <span class="mtv-col">@Localizer["Teachers.SpaceKind"]</span>
-                            </div>
+                            </button>
                         </li>
                     }
                 </ul>
@@ -194,7 +194,56 @@
 </main>
 </Master>
 <Detail>
-    @if (Selected is { } row && !Sees)
+    @if (Plain is { } plain && !Sees)
+    {
+        @* D52-X100 / boards DeskMyTeachersSpace, DeskMyTeachersPublic, MyTeacherCardSpace, MyTeacherCardPublic: every other row opens the same plate, shorter: who, the schedule, the next class. *@
+        <div class="mtv-card" data-sheet="plain-card" data-kind="@(plain.IsSpace ? "space" : "person")">
+            <p class="mtv-kicker">@Localizer[plain.IsSpace ? "Teachers.Card.KickerSpace" : "Teachers.Card.KickerPerson"]</p>
+            <div class="mtv-card-head">
+                <span class="mtv-avatar mtv-avatar--big @(plain.IsSpace ? "mtv-avatar--space" : null)" aria-hidden="true">@Initials(plain.Name)</span>
+                <div class="mtv-card-who">
+                    <h2 class="mtv-card-name">@plain.Name</h2>
+                    @if (plain.IsSpace)
+                    {
+                        <span class="mtv-sub">@Localizer["Teachers.SpaceKind"]</span>
+                    }
+                    else if (plain.Disciplines.Count > 0)
+                    {
+                        <span class="mtv-sub">@string.Join(" · ", plain.Disciplines)</span>
+                    }
+                </div>
+            </div>
+            @if (plain.Href is not null)
+            {
+                <a class="mtv-fact mtv-fact--key" data-fact="schedule" href="@plain.Href">
+                    <span class="mtv-fact-label">@Localizer["Teachers.Card.Schedule"]</span>
+                    <span class="mtv-fact-body"><span class="mtv-fact-main">@Localizer["Teachers.Card.ScheduleOpen"]</span></span>
+                    <FlowIcon Name="chevron-right" Size="16" />
+                </a>
+            }
+            <dl class="mtv-facts">
+                <div class="mtv-fact" data-fact="next">
+                    <dt>@Localizer["Teachers.Card.Next"]</dt>
+                    <dd>
+                        @if (_plainSchedule is null)
+                        {
+                            <FlowSkeleton Lines="1" />
+                        }
+                        else if (_plainSchedule.Nearest.FirstOrDefault() is { } nearest)
+                        {
+                            <span class="mtv-fact-main">@WhenLong(nearest.StartUtc) · @nearest.Title</span>
+                        }
+                        else
+                        {
+                            <span class="mtv-fact-main mtv-fact-main--none">@Localizer["Teachers.Card.NextNone"]</span>
+                        }
+                    </dd>
+                </div>
+            </dl>
+        </div>
+        <SheetDockKeys Keys="PlainKeys(plain)" />
+    }
+    else if (Selected is { } row && !Sees)
     {
         @* D46-N6 / board DeskMyTeachers: from 768 px the card is the plate beside the list (FlowMasterDetail, 520 px); below it the same body rises as the bottom sheet. *@
         <div class="mtv-card" data-sheet="teacher-card">
@@ -297,6 +346,12 @@
     [SupplyParameterFromQuery(Name = "teacher")]
     private Guid? TeacherParam { get; set; }
 
+    [SupplyParameterFromQuery(Name = "space")]
+    private Guid? SpaceParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "person")]
+    private Guid? PersonParam { get; set; }
+
     [SupplyParameterFromQuery(Name = "tab")]
     private string? TabParam { get; set; }
 
@@ -335,8 +390,28 @@
     private int TabIndex => Tab switch { TabFollowed => 1, TabNearby => 2, _ => 0 };
 
     private bool Sees => SeesParam == "1";
-    private bool CardOpen => Selected is not null && !Sees;
+    private bool CardOpen => (Selected is not null || Plain is not null) && !Sees;
     private bool Removing => Sees && RemoveParam == "1";
+
+    // Every row that is not a teacher of «Мої» opens the plain card: a space of «Мої» (?space=), a favourite or a row of «Поруч» (?person=).
+    private sealed record PlainSubject(Guid Id, string Name, bool IsSpace, bool Mine, string? Href, IReadOnlyList<string> Disciplines);
+
+    private PlainSubject? Plain
+    {
+        get
+        {
+            if (SpaceParam is { } spaceId)
+                return _data?.Spaces.Where(x => x.TenantId == spaceId).Select(x => new PlainSubject(x.TenantId, x.Name, true, true, x.Slug is null ? null : $"/s/{x.Slug}", [])).FirstOrDefault();
+
+            if (PersonParam is not { } id)
+                return null;
+
+            if (_followed.FirstOrDefault(f => f.ActorId.Value == id) is { } fav)
+                return new PlainSubject(fav.ActorId.Value, fav.DisplayName, false, false, fav.Slug is null ? null : $"/p/{fav.Slug}", fav.Disciplines ?? []);
+
+            return AllNearby().Where(r => r.Id == id).Select(r => new PlainSubject(r.Id, r.Name, r.IsSpace, false, r.Href, r.Disciplines)).FirstOrDefault();
+        }
+    }
 
     private MyTeacherRowDto? Selected =>
         TeacherParam is { } id ? _data?.Teachers.FirstOrDefault(t => t.ActorId.Value == id) : null;
@@ -355,6 +430,8 @@
             _nearbyRequested = true;
             await LoadNearbyAsync();
         }
+
+        await LoadPlainScheduleAsync();
 
         if (TeacherParam is not { } id || _studentId is not { } student)
         {
@@ -380,6 +457,39 @@
             Logger.LogError(ex, "The card of a teacher could not be read");
             if (_cardOf == id)
                 _card = new MyTeacherCardDto(0, null, null);
+        }
+    }
+
+    private Guid? _plainScheduleOf;
+    private CatalogSubjectSchedule? _plainSchedule;
+
+    // The next class of the subject of the plain card, read when it opens (the catalogue's own batch read, one subject).
+    private async Task LoadPlainScheduleAsync()
+    {
+        if (Plain is not { } plain)
+        {
+            _plainScheduleOf = null;
+            _plainSchedule = null;
+            return;
+        }
+
+        if (_plainScheduleOf == plain.Id)
+            return;
+
+        _plainScheduleOf = plain.Id;
+        _plainSchedule = null;
+        try
+        {
+            var request = new CatalogScheduleRequest(plain.IsSpace ? [] : [plain.Id], plain.IsSpace ? [plain.Id] : [], Clock.GetUtcNow());
+            var schedule = await Schedule.GetCatalogScheduleAsync(request, CancellationToken.None);
+            if (_plainScheduleOf == plain.Id)
+                _plainSchedule = (plain.IsSpace ? schedule.ByTenant : schedule.ByActor).GetValueOrDefault(plain.Id) ?? CatalogSubjectSchedule.Empty;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The next class of a row could not be read");
+            if (_plainScheduleOf == plain.Id)
+                _plainSchedule = CatalogSubjectSchedule.Empty;
         }
     }
 
@@ -450,6 +560,69 @@
             new DockKey(Localizer["Teachers.Key.More"], "more", default, Menu: menu),
             new DockKey(Localizer["Teachers.Key.Book"], "check", EventCallback.Factory.Create(this, () => Go(row.NextSlotId is { } slot ? MyTeachersRoutes.Class(slot) : $"/p/{slug}")), DockKeyKind.Primary, Enabled: slug is not null || row.NextSlotId is not null),
         ];
+    }
+
+    // The plain card's keys (boards MyTeacherCardSpace, MyTeacherCardPublic): a space of «Мої» «Написати · Сторінка · Ще · Записатися»; any other row «Сторінка · В обране · Записатися» (a space has no favourite mark).
+    private IReadOnlyList<DockKey> PlainKeys(PlainSubject plain)
+    {
+        void Go(string url) => Nav.NavigateTo(url);
+        var enabled = plain.Href is not null;
+        var page = new DockKey(Localizer["Teachers.Key.Page"], "arrow-right", EventCallback.Factory.Create(this, () => Go(plain.Href!)), Enabled: enabled);
+        var book = new DockKey(Localizer["Teachers.Key.Book"], "check", EventCallback.Factory.Create(this, () => Go(plain.Href!)), DockKeyKind.Primary, Enabled: enabled);
+        if (plain.Mine)
+        {
+            List<DockMenuItem> menu = [new DockMenuItem(Localizer["Teachers.More.Share"], "share", EventCallback.Factory.Create(this, () => SharePlainAsync(plain)), "teacher-more-share")];
+            return
+            [
+                new DockKey(Localizer["Teachers.Key.Write"], "mail", EventCallback.Factory.Create(this, () => Go($"/me/messages/c/new?space={plain.Id}"))),
+                page,
+                new DockKey(Localizer["Teachers.Key.More"], "more", default, Menu: enabled ? menu : []),
+                book,
+            ];
+        }
+
+        if (plain.IsSpace)
+            return [page, book];
+
+        var favorite = _followed.Any(f => f.ActorId.Value == plain.Id);
+        return
+        [
+            page,
+            new DockKey(Localizer[favorite ? "Teachers.Key.Favorited" : "Teachers.Key.Favorite"], "heart", EventCallback.Factory.Create(this, () => TogglePlainFavoriteAsync(plain)), Enabled: !_favoriteBusy),
+            book,
+        ];
+    }
+
+    private async Task SharePlainAsync(PlainSubject plain)
+    {
+        if (plain.Href is null)
+            return;
+
+        var module = await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", PublicSite.Origin(Nav.BaseUri) + plain.Href, plain.Name);
+    }
+
+    private async Task TogglePlainFavoriteAsync(PlainSubject plain)
+    {
+        if (_favoriteBusy || _studentId is not { } me)
+            return;
+
+        _favoriteBusy = true;
+        try
+        {
+            var target = !_followed.Any(f => f.ActorId.Value == plain.Id);
+            var rejection = await FlowOS.Web.Errors.DomainAction.TryAsync(() => FollowClient.SetFollowingActorAsync(me, new PlatformActorId(plain.Id), target, CancellationToken.None));
+            if (rejection is null)
+                _followed = await Followed.GetAsync(me, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "The favorite mark of a row could not be changed");
+        }
+        finally
+        {
+            _favoriteBusy = false;
+        }
     }
 
     private async Task InviteAsync()
@@ -636,29 +809,38 @@
         var teachers = (_nearby ?? []).Where(p => _studentId is not { } me || p.ActorId != me.Value)
             .Where(p => _who != WhoSpaces)
             .Where(p => _directions.Count == 0 || p.Disciplines.Any(d => _directions.Contains(d.Name, StringComparer.OrdinalIgnoreCase)))
-            .Select(p =>
-            {
-                var facts = _nearbySchedule?.ByActor.GetValueOrDefault(p.ActorId);
-                var next = facts?.Nearest.FirstOrDefault();
-                return new NearbyRow(p.ActorId, p.DisplayName, $"/p/{p.ProfileSlug}", false, [.. p.Disciplines.Select(d => d.Name)], next?.StudioName, facts?.HasOnline ?? false, next?.StartUtc);
-            });
+            .Select(NearbyTeacherRow);
         var spaces = _who == WhoTeachers || _directions.Count > 0 || _online == OnlineOnly
             ? []
-            : _nearbySpaces.Select(x => new NearbyRow(x.TenantId, x.Name, $"/s/{x.Slug}", true, [], x.AddressLocality, false, _nearbySchedule?.ByTenant.GetValueOrDefault(x.TenantId)?.Nearest.FirstOrDefault()?.StartUtc));
+            : _nearbySpaces.Select(NearbySpaceRow);
         return Matching(teachers.Where(r => _online switch { OnlineOnly => r.Online, OnlineOffline => !r.Online, _ => true }).Concat(spaces)
                 .OrderBy(r => r.Next ?? DateTimeOffset.MaxValue).ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase), r => r.Name);
     }
 
+    // The same rows with no narrowing: the card of a row stays open when a filter would hide the row.
+    private IEnumerable<NearbyRow> AllNearby() =>
+        (_nearby ?? []).Where(p => _studentId is not { } me || p.ActorId != me.Value).Select(NearbyTeacherRow).Concat(_nearbySpaces.Select(NearbySpaceRow));
+
+    private NearbyRow NearbyTeacherRow(PractitionerSearchResultReadModel p)
+    {
+        var facts = _nearbySchedule?.ByActor.GetValueOrDefault(p.ActorId);
+        var next = facts?.Nearest.FirstOrDefault();
+        return new NearbyRow(p.ActorId, p.DisplayName, $"/p/{p.ProfileSlug}", false, [.. p.Disciplines.Select(d => d.Name)], next?.StudioName, facts?.HasOnline ?? false, next?.StartUtc);
+    }
+
+    private NearbyRow NearbySpaceRow(StudioDirectoryListItemDto x) =>
+        new(x.TenantId, x.Name, $"/s/{x.Slug}", true, [], x.AddressLocality, false, _nearbySchedule?.ByTenant.GetValueOrDefault(x.TenantId)?.Nearest.FirstOrDefault()?.StartUtc);
+
     private Task SelectTab(int index)
     {
         var tab = index switch { 1 => TabFollowed, 2 => TabNearby, _ => TabMine };
-        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["tab"] = tab, ["teacher"] = null, ["sees"] = null, ["remove"] = null }));
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["tab"] = tab, ["teacher"] = null, ["space"] = null, ["person"] = null, ["sees"] = null, ["remove"] = null }));
         return Task.CompletedTask;
     }
 
     private RenderFragment PublicRow(string name, string? slug, IReadOnlyList<string>? disciplines, Guid id) => __builder =>
     {
-        <a class="mtv-row" href="@(slug is null ? null : $"/p/{slug}")" data-person="@id">
+        <button type="button" class="mtv-row @(PersonParam == id ? "mtv-row--on" : null)" data-person="@id" aria-current="@(PersonParam == id ? "true" : null)" @onclick="() => OpenPerson(id)">
             <span class="mtv-avatar" aria-hidden="true">@Initials(name)</span>
             <span class="mtv-main">
                 <span class="mtv-name">@name</span>
@@ -667,7 +849,7 @@
                     <span class="mtv-sub">@string.Join(" · ", disciplines)</span>
                 }
             </span>
-        </a>
+        </button>
     };
 
     // One row of «Поруч» (boards MyTeachersNearby, MyTeachersNearbyFilter): a public teacher or a space of the city, with the nearest class they hold in the public schedule.
@@ -678,7 +860,7 @@
         var direction = row.IsSpace ? Localizer["Teachers.SpaceKind"].Value : string.Join(" · ", row.Disciplines);
         var place = row.Online && string.IsNullOrWhiteSpace(row.Place) ? Localizer["Teachers.Online"].Value : row.Place;
         var sub = string.Join(" · ", new[] { direction, place }.Where(x => !string.IsNullOrEmpty(x)));
-        <a class="mtv-row" href="@row.Href" data-person="@row.Id">
+        <button type="button" class="mtv-row @(PersonParam == row.Id ? "mtv-row--on" : null)" data-person="@row.Id" aria-current="@(PersonParam == row.Id ? "true" : null)" @onclick="() => OpenPerson(row.Id)">
             <span class="mtv-avatar @(row.IsSpace ? "mtv-avatar--space" : null)" aria-hidden="true">@Initials(row.Name)</span>
             <span class="mtv-main">
                 <span class="mtv-name">@row.Name</span>
@@ -693,7 +875,7 @@
             {
                 <span class="mtv-when" data-testid="my-teachers-next">@When(next)</span>
             }
-        </a>
+        </button>
     };
 
     private IEnumerable<T> Matching<T>(IEnumerable<T> rows, Func<T, string> name) =>
@@ -703,7 +885,13 @@
     private static DateTimeOffset NextSort(MyTeacherRowDto t) => t.NextClassUtc ?? DateTimeOffset.MaxValue;
 
     private void Open(PlatformActorId teacher) =>
-        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["teacher"] = teacher.Value, ["sees"] = null, ["remove"] = null }));
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["teacher"] = teacher.Value, ["space"] = null, ["person"] = null, ["sees"] = null, ["remove"] = null }));
+
+    private void OpenSpace(Guid tenantId) =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["space"] = tenantId, ["teacher"] = null, ["person"] = null, ["sees"] = null, ["remove"] = null }));
+
+    private void OpenPerson(Guid id) =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["person"] = id, ["teacher"] = null, ["space"] = null, ["sees"] = null, ["remove"] = null }));
 
     private void OpenSees() =>
         Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["sees"] = "1", ["remove"] = null }));
@@ -719,7 +907,7 @@
 
     private Task CloseCardAsync()
     {
-        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["teacher"] = null, ["sees"] = null, ["remove"] = null }));
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["teacher"] = null, ["space"] = null, ["person"] = null, ["sees"] = null, ["remove"] = null }));
         return Task.CompletedTask;
     }
 

@@ -63,6 +63,7 @@
 .mtv-fact-main--none { color: var(--sumi-3); }
 .mtv-fact-sub { font-size: 13px; color: var(--sumi-3); }
 .mtv-fact--key { cursor: pointer; }
+a.mtv-fact--key { text-decoration: none; }
 .mtv-fact--key:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 @media (hover: hover) { .mtv-fact--key:hover { background: var(--state-hover); } }
 .mtv-foot { margin: 12px 0 0; font-size: 13px; line-height: 1.4; color: var(--sumi-3); }
