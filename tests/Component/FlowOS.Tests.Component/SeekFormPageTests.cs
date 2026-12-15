@@ -191,7 +191,7 @@ public sealed class SeekFormPageTests : FlowOSTestContext
         Assert.Equal(["Google", "Phone", "Other ways"], rows);
         Assert.Equal("Facebook, passkey", cut.FindAll("button.ws-row").Single(b => b.TextContent.Contains("Other ways", StringComparison.Ordinal)).QuerySelector(".ws-row-hint")!.TextContent.Trim());
         // D52-X95 (#12891): «Phone» is a step of this sheet, not a link to the sign-in page; the door's answer comes back here with the chips and `send=1`.
-        Assert.Empty(cut.FindAll("a.ws-row").Where(a => a.TextContent.Contains("Phone", StringComparison.Ordinal)));
+        Assert.DoesNotContain(cut.FindAll("a.ws-row"), a => a.TextContent.Contains("Phone", StringComparison.Ordinal));
         cut.Find("[data-testid=ws-phone-row]").Click();
         var back = cut.Find("form[action='/account/sign-in/phone'] input[name=ReturnUrl]").GetAttribute("value");
         Assert.Equal("/s/dykhannia/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?format=Group&days=2&parts=4&send=1", back);
