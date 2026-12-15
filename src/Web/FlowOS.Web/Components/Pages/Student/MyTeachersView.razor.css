@@ -8,7 +8,7 @@
 }
 
 @media (min-width: 1024px) {
-    .mtv { max-width: 760px; padding-inline: 0; }
+    .mtv { max-width: 840px; }
 }
 
 .mtv-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
