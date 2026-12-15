@@ -117,9 +117,4 @@ public sealed class ActOccurrenceRepositoryQuerySplittingTests(SharedPostgresCon
         Assert.Single(occurrence.IssuedSignals);
         Assert.Equal(expectedEdges, occurrence.ComposedLedgerEdges.Count);
     }
-
-    private sealed class AlwaysAssembled : IPresenceProof
-    {
-        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
-    }
 }

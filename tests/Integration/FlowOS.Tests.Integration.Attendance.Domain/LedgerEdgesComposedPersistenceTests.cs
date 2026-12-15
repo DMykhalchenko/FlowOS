@@ -57,14 +57,14 @@ public sealed class LedgerEdgesComposedPersistenceTests(SharedPostgresContainer 
         await using (var ctx = new AttendanceDbContext(Options()))
         {
             var sealer = new SealActOccurrenceHandler(
-                new ActOccurrenceRepository(ctx), new AssembledProof(),
+                new ActOccurrenceRepository(ctx), new AlwaysAssembled(),
                 new NoConsumption(), new NoNotification());
             raised = (await sealer.HandleAsync(new SealActOccurrenceCommand(tenant, opened.Id, host), CancellationToken.None)).RaisedEligibilities;
         }
 
         Assert.NotEmpty(raised);
         Assert.Empty((await ReloadAsync(tenant, opened.Id)).ComposedLedgerEdges);
-        Assert.NotEmpty((await ReloadAsync(tenant, opened.Id)).PendingLedgerEdges(new AssembledProof()));
+        Assert.NotEmpty((await ReloadAsync(tenant, opened.Id)).PendingLedgerEdges(new AlwaysAssembled()));
 
         for (var send = 0; send < 2; send++)
         {
@@ -75,7 +75,7 @@ public sealed class LedgerEdgesComposedPersistenceTests(SharedPostgresContainer 
 
         var stored = await ReloadAsync(tenant, opened.Id);
         Assert.Equal(raised.Count, stored.ComposedLedgerEdges.Count);
-        Assert.Empty(stored.PendingLedgerEdges(new AssembledProof()));
+        Assert.Empty(stored.PendingLedgerEdges(new AlwaysAssembled()));
     }
 
     private async Task<ActOccurrence> ReloadAsync(TenantId tenant, ActOccurrenceId id)
@@ -92,10 +92,5 @@ public sealed class LedgerEdgesComposedPersistenceTests(SharedPostgresContainer 
     private sealed class NoNotification : IClassClosedNotificationPort
     {
         public Task NotifyClosedAsync(TenantId? tenantId, Guid occurrenceId, Guid slotId, IReadOnlyList<Guid> participantActorIds, IReadOnlyList<Guid> presentActorIds, CancellationToken cancellationToken) => Task.CompletedTask;
-    }
-
-    private sealed class AssembledProof : IPresenceProof
-    {
-        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
     }
 }

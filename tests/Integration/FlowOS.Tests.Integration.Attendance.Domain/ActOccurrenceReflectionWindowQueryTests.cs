@@ -123,9 +123,4 @@ public sealed class ActOccurrenceReflectionWindowQueryTests(SharedPostgresContai
         await ctx.SaveChangesAsync();
         return (tenant, student);
     }
-
-    private sealed class AlwaysAssembled : IPresenceProof
-    {
-        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
-    }
 }
