@@ -31,8 +31,9 @@
 }
 
 .shs {
+    --shs-top: 200px;
     position: fixed;
-    inset: 200px 0 0;
+    inset: var(--shs-top) 0 0;
     z-index: 31;
     box-sizing: border-box;
     padding: 10px 20px 24px;
@@ -61,30 +62,59 @@
 }
 
 .shs--short {
-    inset: 270px 0 0;
+    --shs-top: 270px;
 }
 
 .shs--low {
-    inset: 360px 0 0;
+    --shs-top: 360px;
 }
 
 .shs--tall {
-    inset: 40px 0 0;
+    --shs-top: 40px;
 }
 
-/* A plain head is not a box of its own: every other sheet lays out as before. */
+/* D52-H2 (#9929, boards SpaceSched, SpacePlans, SpaceHalls, SpaceCond): the handle, the title and the space's line stay while the list scrolls under them. The head is the sheet's own
+   face: the sheet's gradient is drawn over the sheet's height (the viewport less `--shs-top`), the head pinned at the sheet's top draws the same gradient at the same size from the same edge, so the rows
+   slide under it and no tone shows at its edges. It bleeds over the sheet's 20 px side padding and reaches up over its 10 px top padding (a sticky offset is measured from the content box). */
 .shs-head {
-    display: contents;
-}
-
-.shs-head--pinned {
-    display: block;
     position: sticky;
     top: -10px;
     z-index: 2;
-    margin-top: -10px;
-    padding: 10px 0 12px;
-    background: var(--sticky-face, var(--sheet-top));
+    margin: -10px -20px 0;
+    padding: 10px 20px 12px;
+    background:
+        var(--sheet-grad) 0 0 / 100% calc(100vh - var(--shs-top)) no-repeat,
+        var(--sticky-face, var(--sheet-top));
+}
+
+@supports (height: 100dvh) {
+    .shs-head {
+        background-size: 100% calc(100dvh - var(--shs-top));
+    }
+}
+
+/* The thin line under the head appears while the list is scrolled — a scroll-driven animation; a browser without it simply never shows the line. */
+.shs-head::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+    opacity: 0;
+}
+
+@supports (animation-timeline: scroll()) {
+    .shs-head::after {
+        animation: shs-head-line linear both;
+        animation-timeline: scroll(nearest block);
+        animation-range: 0 24px;
+    }
+}
+
+@keyframes shs-head-line {
+    to { opacity: 1; }
 }
 
 .shs-handle {
@@ -174,5 +204,13 @@
 
     .shs--center .shs-handle {
         display: none;
+    }
+
+    /* The card's height follows its content, so there is no sheet height to draw the gradient over: the head keeps the flat face and the card's own 28 px side padding. */
+    .shs--center .shs-head {
+        top: -18px;
+        margin: -18px -28px 0;
+        padding: 18px 28px 12px;
+        background: var(--sticky-face, var(--sheet-top));
     }
 }
