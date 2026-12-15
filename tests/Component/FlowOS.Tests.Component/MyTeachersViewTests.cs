@@ -91,6 +91,58 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         });
     }
 
+    // The search is the «Пошук» pill of the filter row (boards DeskMyTeachers, MyTeachersNearbyFilter): the pill opens a card with the field.
+    private static void Search(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string text)
+    {
+        if (cut.FindAll("input[name='filter-search']").Count == 0)
+            cut.Find(".ff-pill[data-category=search]").Click();
+        cut.Find("input[name='filter-search']").Change(text);
+    }
+
+    [Fact]
+    public void Mine_DrawsTheFiveFilterPills_AndTheRowCarriesItsDirectionAndPlace()
+    {
+        _client.Data = new MyTeachersDto(
+            [
+                Teacher(Olena, "Олена Коваль", next: Far.AddDays(1), disciplines: ["хатха"], place: "Простір Дихання"),
+                Teacher(Darina, "Дарина Руденко", next: Far.AddDays(2), disciplines: ["хатха"], online: true),
+            ],
+            [new MySpaceRowDto(Guid.NewGuid(), "Простір Дихання")]);
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(["search", "direction", "where", "who", "online"], cut.FindAll(".ff-pill").Select(p => p.GetAttribute("data-category")!).ToArray());
+            Assert.Contains("хатха · Простір Дихання", cut.Find("[data-teacher='" + Olena.Value + "']").TextContent);
+            Assert.Contains("хатха · online", cut.Find("[data-teacher='" + Darina.Value + "']").TextContent);
+            Assert.Equal(["Who", "Direction", "Where", "Next"], cut.FindAll(".mtv-cols > span").Select(c => c.TextContent).ToArray());
+        });
+    }
+
+    [Theory]
+    [InlineData("online", "Online only", "Дарина Руденко")]
+    [InlineData("online", "In person only", "Олена Коваль")]
+    [InlineData("who", "Spaces", "Простір Дихання")]
+    [InlineData("who", "Teachers", "Олена Коваль,Дарина Руденко")]
+    [InlineData("where", "Простір Дихання", "Олена Коваль")]
+    public void Mine_NarrowsByTheChosenPill_AndASpaceHasNoPlaceOrOnlineFact(string category, string label, string expected)
+    {
+        _client.Data = new MyTeachersDto(
+            [
+                Teacher(Olena, "Олена Коваль", next: Far.AddDays(1), disciplines: ["хатха"], place: "Простір Дихання"),
+                Teacher(Darina, "Дарина Руденко", next: Far.AddDays(2), disciplines: ["хатха"], online: true),
+            ],
+            [new MySpaceRowDto(Guid.NewGuid(), "Простір Дихання")]);
+        var cut = RenderView();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".mtv-name").Count));
+
+        cut.Find($".ff-pill[data-category={category}]").Click();
+        cut.FindAll(".ff-pop .seg-item, .ff-pop .ff-chip").First(b => b.TextContent.Trim() == label).Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(expected.Split(','), cut.FindAll(".mtv-name").Select(n => n.TextContent).ToArray()));
+    }
+
     [Fact]
     public void TheSearch_NarrowsTheRowsByName_AndSaysSoWhenNobodyMatches()
     {
@@ -98,11 +150,11 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         var cut = RenderView();
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("button.mtv-row").Count));
 
-        cut.Find("[data-testid=my-teachers-search]").Input("коваль");
+        Search(cut, "коваль");
 
         cut.WaitForAssertion(() => Assert.Equal("Олена Коваль", Assert.Single(cut.FindAll(".mtv-name")).TextContent));
 
-        cut.Find("[data-testid=my-teachers-search]").Input("ящик");
+        Search(cut, "ящик");
 
         cut.WaitForAssertion(() =>
         {
@@ -268,7 +320,7 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         _followed.Rows = [new FollowedPractitionerRow(Olena, "Олена Коваль", "olena-koval", null), new FollowedPractitionerRow(Maria, "Марія Бондар", "maria-bondar", null)];
         var cut = RenderView();
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".mtv-name").Count));
-        cut.Find("[data-testid=my-teachers-search]").Input("олен");
+        Search(cut, "олен");
 
         cut.WaitForAssertion(() => Assert.Equal(["Олена Коваль"], cut.FindAll(".mtv-name").Select(n => n.TextContent).ToArray()));
     }
@@ -495,9 +547,9 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
 
     private static readonly DateTimeOffset Far = new(2031, 6, 10, 15, 0, 0, TimeSpan.Zero);
 
-    private static MyTeacherRowDto Teacher(PlatformActorId id, string name, bool phone = false, DateTimeOffset? next = null, string? nextTitle = null, IReadOnlyList<string>? disciplines = null) =>
+    private static MyTeacherRowDto Teacher(PlatformActorId id, string name, bool phone = false, DateTimeOffset? next = null, string? nextTitle = null, IReadOnlyList<string>? disciplines = null, string? place = null, bool online = false) =>
         new(id, name, null, DisclosedPhone: "+380671231245", DisclosedEmail: null, PhoneVisible: phone, EmailVisible: false,
-            Disciplines: disciplines, NextClassUtc: next, NextClassTitle: nextTitle);
+            Disciplines: disciplines, NextClassUtc: next, NextClassTitle: nextTitle, NextClassPlace: place, NextClassOnline: online);
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderView()
     {
