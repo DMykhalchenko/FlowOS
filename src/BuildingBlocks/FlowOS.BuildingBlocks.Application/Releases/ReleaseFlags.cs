@@ -326,6 +326,14 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "Gift memberships (#11551, DEC-426): the plan's «Подарунок» group, the gift purchase, the activation page, the expiry and the seller's view. Dark in production until the whole path is walked on staging; then the flag goes.");
 
+    /// <summary>The plan's own «Умови користування» (#10850, owner 2026-11-18): the text field of the plan form and the section of the buy page that shows it. Built as a stack of layers and dark until both are merged
+    /// and walked: a field the buyer never reads, or a section no studio can fill, means nothing.</summary>
+    public static readonly ReleaseFlag MembershipsPlanTerms = new(
+        name: "Release.Memberships.PlanTerms",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The plan's «Умови користування» (#10850): the text on the plan form and the section of the buy page. Dark in production until both are walked on staging; then the flag goes.");
+
     /// <summary>A teacher with no space sells their own abonement (#12666, DEC-417): the menu row «Мої абонементи», «Продати абонемент» on the student card, the sale awaiting the money in the
     /// teacher's «Оплати», and its redemption at a class. Built as a stack of layers and dark until all of them are merged and walked: a list of abonement kinds that nobody can sell means nothing.</summary>
     public static readonly ReleaseFlag MembershipsTeacherSales = new(
@@ -415,5 +423,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The third-party app consent page (ADR-0028, #12887). Dark until the screen that revokes an app's access exists and the first app is admitted (#6636).");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, SchedulingOwnDisciplineCheck, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, MembershipsTeacherGift, MembershipsTeacherSales, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, RelationshipsTeachersPage, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity, PaymentsProviderReceipt, DeveloperPlatformAppConsent];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, SchedulingOwnDisciplineCheck, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, MembershipsPlanTerms, MembershipsTeacherGift, MembershipsTeacherSales, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, RelationshipsTeachersPage, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity, PaymentsProviderReceipt, DeveloperPlatformAppConsent];
 }

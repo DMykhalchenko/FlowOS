@@ -808,11 +808,26 @@
   <data name="CreateMembershipPlan.GiftNote" xml:space="preserve">
     <value>Строк абонемента почнеться з активації подарунка. Неактивований подарунок можна повернути покупцю за вашими правилами повернення.</value>
   </data>
+  <data name="CreateMembershipPlan.Pause" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="CreateMembershipPlan.PauseGroupHint" xml:space="preserve">
+    <value>продовжує строк</value>
+  </data>
+  <data name="CreateMembershipPlan.Terms" xml:space="preserve">
+    <value>Умови користування</value>
+  </data>
+  <data name="CreateMembershipPlan.TermsHint" xml:space="preserve">
+    <value>бачить покупець перед оплатою</value>
+  </data>
+  <data name="CreateMembershipPlan.TermsText" xml:space="preserve">
+    <value>Текст для покупця</value>
+  </data>
   <data name="CreateMembershipPlan.PauseDays" xml:space="preserve">
-    <value>Пауза, днів</value>
+    <value>Днів паузи</value>
   </data>
   <data name="CreateMembershipPlan.PauseHint" xml:space="preserve">
-    <value>0 — без паузи. Пауза продовжує строк на стільки днів, скільки вона тривала.</value>
+    <value>Пауза продовжує строк на ці дні. 0 — абонемент без паузи.</value>
   </data>
   <data name="CreateMembershipPlan.CreatePlan" xml:space="preserve">
     <value>Створити</value>
