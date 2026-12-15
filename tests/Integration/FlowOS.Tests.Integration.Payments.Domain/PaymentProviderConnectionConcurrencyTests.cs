@@ -62,4 +62,39 @@ public sealed class PaymentProviderConnectionConcurrencyTests(SharedPostgresCont
         var stored = await read.PaymentProviderConnections.SingleAsync(c => c.Owner.Id == owner.Id);
         Assert.Equal(PaymentProviderConnectionStatus.Connected, stored.Status);
     }
+
+    // A review of this change (#12964) found that two payment callbacks of one studio stamp the same row; with the row version
+    // the second would throw before its payment was settled. The stamp save now answers false and leaves nothing behind.
+    [Fact]
+    public async Task TwoStampsOfOneConnection_TheLoserIsToldFalse_AndALaterSaveOfTheSameContextStillWorks()
+    {
+        var tenant = TenantId.New();
+        var owner = ConnectionOwner.Studio(tenant);
+        await using (var seed = new PaymentsDbContext(Options()))
+        {
+            seed.PaymentProviderConnections.Add(PaymentProviderConnection.Connect(
+                owner, PaymentProvider.LiqPay, new ProviderCredential("enc:first"), null, Guid.NewGuid(), At));
+            await seed.SaveChangesAsync();
+        }
+
+        await using var firstCtx = new PaymentsDbContext(Options());
+        await using var secondCtx = new PaymentsDbContext(Options());
+        var first = new PaymentProviderConnectionRepository(firstCtx);
+        var second = new PaymentProviderConnectionRepository(secondCtx);
+        var stampedFirst = await first.FindAsync(owner, PaymentProvider.LiqPay, CancellationToken.None);
+        var stampedSecond = await second.FindAsync(owner, PaymentProvider.LiqPay, CancellationToken.None);
+
+        stampedFirst!.MarkVerified(At.AddMinutes(1));
+        stampedSecond!.MarkVerified(At.AddMinutes(2));
+
+        Assert.True(await first.TrySaveVerificationStampAsync(CancellationToken.None));
+        Assert.False(await second.TrySaveVerificationStampAsync(CancellationToken.None));
+
+        Assert.DoesNotContain(secondCtx.ChangeTracker.Entries(), e => e.State is EntityState.Modified or EntityState.Added);
+        await secondCtx.SaveChangesAsync();
+
+        await using var read = new PaymentsDbContext(Options());
+        var stored = await read.PaymentProviderConnections.SingleAsync(c => c.Owner.Id == owner.Id);
+        Assert.Equal(At.AddMinutes(1), stored.LastVerifiedAt);
+    }
 }
