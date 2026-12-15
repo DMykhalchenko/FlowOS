@@ -48,7 +48,10 @@ public sealed record MyTeacherRowDto(
     IReadOnlyList<string>? Disciplines = null,
     DateTimeOffset? NextClassUtc = null,
     string? NextClassTitle = null,
-    Guid? NextSlotId = null);
+    Guid? NextSlotId = null,
+    // The class's place line and whether it has an online room: the «Де» of the desk board and the «Онлайн» filter. Null / false when no class is booked.
+    string? NextClassPlace = null,
+    bool NextClassOnline = false);
 
 // «Відвідування» (the classes of this teacher the student attended) and «Абонемент» (the current abonement this teacher sold to the student; never a space's).
 public sealed record MyTeacherCardDto(int AttendedCount, DateTimeOffset? LastAttendedAt, MyTeacherAbonementDto? Abonement, string? Slug = null);
@@ -101,7 +104,7 @@ public sealed class MyTeachersClient : IMyTeachersClient
                 phone, email,
                 PhoneVisible: visible.Phone && phone is not null, EmailVisible: visible.Email && email is not null,
                 Disciplines: [.. (profileOfTeacher?.Disciplines ?? []).Select(d => d.Name)],
-                NextClassUtc: next?.StartUtc, NextClassTitle: next?.Title, NextSlotId: next?.SlotId));
+                NextClassUtc: next?.StartUtc, NextClassTitle: next?.Title, NextSlotId: next?.SlotId, NextClassPlace: next?.Place, NextClassOnline: next?.Online ?? false));
         }
 
         // A space is listed only where a CRM Client is linked to this person: a booking on a practitioner's own slot

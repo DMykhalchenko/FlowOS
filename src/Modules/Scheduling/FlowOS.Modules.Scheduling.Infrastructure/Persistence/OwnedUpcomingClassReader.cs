@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -31,7 +32,7 @@ public sealed class OwnedUpcomingClassReader : IOwnedUpcomingClassReader
 
         return rows
             .OrderBy(s => s.ScheduledRange.StartUtc)
-            .Select(s => new OwnedUpcomingClass(s.Id.Value, s.Title, s.ScheduledRange.StartUtc))
+            .Select(s => new OwnedUpcomingClass(s.Id.Value, s.Title, s.ScheduledRange.StartUtc, s.Location, s.Format != ClassFormat.InPerson))
             .FirstOrDefault();
     }
 }
