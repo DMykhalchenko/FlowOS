@@ -232,7 +232,7 @@ Re-search at STOP 1 (full dump of 8,595 issues and PRs, local grep on title and 
 **Done (branch `task/attendance-test-gaps-8611`, nine tests, each guard verified by temporary removal):** M24 `act.cannot_resolve_to_pending`; M23 `ConfirmOwnPresence`/`DeclineOwnPresence` on a sealed and an abandoned occurrence; M26 `JoinBySelfAttest` before the seal and outside the window, plus the 48 h boundary. This branch is the PR for those rows.
 **Definition of done for what remains**
 - [ ] M20 the key `act.occurrence_already_open` asserted at the handler — written with the I3 fix (it changes that handler).
-- [ ] M03 `uq_attendance_records_tenant_booking` — retire the frozen `AttendanceRecord` with its index (DEC-145 follow-up) or accept it untested; a domain test is not possible.
+- [x] M03 `uq_attendance_records_tenant_booking` — accepted untested (#10592, 2026-12-15): the frozen `AttendanceRecord` is written by nothing (`AttendanceRecord.Create`'s only caller went in #5767), so no path can break its index, and a domain test is not possible; it is still READ (`AttendanceRecordEmptinessProbe`, `PersonalDataProjectionBackfillJob`), so dropping the table is a production migration with readers to retire first, the owner's call, and belongs to DEC-145's follow-up, not here.
 - [ ] `ReassignParticipantSubject` on an Abandoned occurrence → `act.occurrence_abandoned` — with the I6 fix.
 - [ ] Tidy-ups from AUD-ATT-015: drop `ConductedAttendedCountFilterTests` (a copy of the predicate), move or rename `AttendanceTenantIsolationIntegrationTests`, one shared `AlwaysAssembled` for the Domain tests.
 **Target milestone:** M5 - Practitioner Platform  **Project:** FlowOS Roadmap

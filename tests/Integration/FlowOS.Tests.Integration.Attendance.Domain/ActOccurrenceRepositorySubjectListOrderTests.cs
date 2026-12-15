@@ -87,9 +87,4 @@ public sealed class ActOccurrenceRepositorySubjectListOrderTests(SharedPostgresC
 
         return (earlier, later);
     }
-
-    private sealed class AlwaysAssembled : IPresenceProof
-    {
-        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
-    }
 }

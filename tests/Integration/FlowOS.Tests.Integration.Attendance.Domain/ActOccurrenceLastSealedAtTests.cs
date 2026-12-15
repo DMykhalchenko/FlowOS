@@ -70,9 +70,4 @@ public sealed class ActOccurrenceLastSealedAtTests(SharedPostgresContainer postg
         Assert.Equal(later!.Value.UtcDateTime, last[busy].UtcDateTime, TimeSpan.FromMilliseconds(1));
         Assert.Empty(await new ActOccurrenceRepository(ctx).LastSealedAtForTenantsAsync([], CancellationToken.None));
     }
-
-    private sealed class AlwaysAssembled : IPresenceProof
-    {
-        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
-    }
 }

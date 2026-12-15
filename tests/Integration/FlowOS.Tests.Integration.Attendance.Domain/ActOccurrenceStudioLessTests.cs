@@ -253,9 +253,4 @@ public sealed class ActOccurrenceStudioLessTests(SharedPostgresContainer postgre
         occurrence.SealOnTimeout(new AlwaysAssembled());
         return occurrence;
     }
-
-    private sealed class AlwaysAssembled : IPresenceProof
-    {
-        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
-    }
 }

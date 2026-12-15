@@ -113,9 +113,4 @@ public sealed class ActOccurrenceConcurrentSealTests(SharedPostgresContainer pos
         var stored = await new ActOccurrenceRepository(verify).FindAsync(id, tenant, CancellationToken.None);
         Assert.Equal(OccurrenceStatus.Sealed, stored!.Status);
     }
-
-    private sealed class AlwaysAssembled : IPresenceProof
-    {
-        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
-    }
 }

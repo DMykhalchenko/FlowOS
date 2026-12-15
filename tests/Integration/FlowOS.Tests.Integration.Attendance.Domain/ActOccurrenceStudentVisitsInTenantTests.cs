@@ -249,9 +249,4 @@ public sealed class ActOccurrenceStudentVisitsInTenantTests(SharedPostgresContai
         ctx.ActOccurrences.Add(occurrence);
         await ctx.SaveChangesAsync();
     }
-
-    private sealed class AlwaysAssembled : IPresenceProof
-    {
-        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
-    }
 }
