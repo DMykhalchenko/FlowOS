@@ -103,6 +103,16 @@ public sealed class MembershipPlanTests
         Assert.Equal(364, (until - from).Days);
     }
 
+    // #8679 (3) — the price has an upper sanity bound; the bound itself is allowed.
+    [Fact]
+    public void Create_PriceAboveTheBound_Throws_AndTheBoundItselfIsAllowed()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => Plan(price: MembershipPlan.PriceKopecksMax + 1));
+        Assert.Equal("membership.plan_price_invalid", ex.Message);
+
+        Assert.Equal(MembershipPlan.PriceKopecksMax, Plan(price: MembershipPlan.PriceKopecksMax).PriceKopecks);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
