@@ -141,10 +141,18 @@
         {
             nameof(CollaborationStatus.Invited) when CanAnswer => string.Format(Admin["Collaborations.SheetInvitedSub"].Value, when).TrimEnd(' ', '·'),
             nameof(CollaborationStatus.Invited) => string.Format(Admin["Collaborations.SheetRequestSub"].Value, when).Replace("  ", " "),
-            nameof(CollaborationStatus.Paused) => PausedByTheSpace ? Admin["Collaborations.CaptionPausedBySpace"].Value : Admin["Collaborations.CaptionPausedByYou"].Value,
-            _ => Admin["Collaborations.CaptionActive"].Value,
+            nameof(CollaborationStatus.Paused) => PausedByTheSpace
+                ? Dated("Collaborations.SheetPausedBySpaceOn", "Collaborations.CaptionPausedBySpace", Collaboration.PausedAt)
+                : Dated("Collaborations.SheetPausedByYouOn", "Collaborations.CaptionPausedByYou", Collaboration.PausedAt),
+            _ => Dated("Collaborations.SheetActiveSince", "Collaborations.CaptionActive", Collaboration.ActivatedAt),
         };
     }
+
+    // #9801 — the caption with the day it began (boards CollaborationSheet, CollaborationPausedSheet); a row that predates the date keeps the bare caption.
+    private string Dated(string withDate, string bare, DateTimeOffset? at) =>
+        at is { } when
+            ? string.Format(Admin[withDate].Value, when.ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture))
+            : Admin[bare].Value;
 
     private DockKey Key(string label, string icon, EventCallback onClick, DockKeyKind kind = DockKeyKind.Default) =>
         new(label, icon, onClick, kind, Enabled: !Busy);

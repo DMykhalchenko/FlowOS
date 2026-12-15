@@ -8834,6 +8834,15 @@
   <data name="Collaborations.CaptionRequestSent" xml:space="preserve">
     <value>request sent · waiting for an answer</value>
   </data>
+  <data name="Collaborations.SheetActiveSince" xml:space="preserve">
+    <value>collaboration active · since {0}</value>
+  </data>
+  <data name="Collaborations.SheetPausedBySpaceOn" xml:space="preserve">
+    <value>the space paused the collaboration · {0}</value>
+  </data>
+  <data name="Collaborations.SheetPausedByYouOn" xml:space="preserve">
+    <value>you paused the collaboration · {0}</value>
+  </data>
   <data name="Collaborations.CaptionActive" xml:space="preserve">
     <value>collaboration active</value>
   </data>

@@ -45,6 +45,8 @@ internal sealed class StudioCollaborationConfiguration : IEntityTypeConfiguratio
         // #5609 — existing rows predate this column; the migration backfills them to its own run time
         // (StudioCollaboration.InvitedAt carries the honesty note).
         b.Property(x => x.InvitedAt).HasColumnName("invited_at");
+        b.Property(x => x.ActivatedAt).HasColumnName("activated_at");
+        b.Property(x => x.PausedAt).HasColumnName("paused_at");
 
         b.Ignore(x => x.DomainEvents);
 

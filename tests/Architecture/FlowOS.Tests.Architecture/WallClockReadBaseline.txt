@@ -140,7 +140,7 @@ src/Modules/Practitioner/FlowOS.Modules.Practitioner.Application/Feeds/EnablePra
 src/Modules/Practitioner/FlowOS.Modules.Practitioner.Application/Feeds/RegeneratePractitionerFeedTokenHandler.cs	1
 src/Modules/Practitioner/FlowOS.Modules.Practitioner.Application/Queries/ExportTrustHistoryQuery.cs	1
 src/Modules/Practitioner/FlowOS.Modules.Practitioner.Domain/Aggregates/PractitionerProfile.cs	13
-src/Modules/Practitioner/FlowOS.Modules.Practitioner.Domain/Collaborations/StudioCollaboration.cs	4
+src/Modules/Practitioner/FlowOS.Modules.Practitioner.Domain/Collaborations/StudioCollaboration.cs	3
 src/Modules/Practitioner/FlowOS.Modules.Practitioner.Domain/HostFacet/HostFacetActivation.cs	2
 src/Modules/Practitioner/FlowOS.Modules.Practitioner.Domain/Integrations/PractitionerIntegration.cs	2
 src/Modules/Practitioner/FlowOS.Modules.Practitioner.Domain/Mastery/DisciplineMastery.cs	1
