@@ -271,7 +271,7 @@
                         <span class="eov-pay">@Localizer["EventOwner.PaidMark"]<br />@Money(row.PaidKopecks)</span>
                         break;
                     case BookingPaymentMark.Membership:
-                        <span class="eov-pay">@Localizer["EventOwner.Membership"]</span>
+                        <span class="eov-pay">@MembershipText(row)</span>
                         break;
                     case BookingPaymentMark.None or BookingPaymentMark.AwaitingPayment when CanMarkPaid(row):
                         @* #11577 (board EventOwnerSolo, PayOnSiteSolo), #11698 (EventOwnerRented, EventOwnerRentedPast) — a seat of her own class that is not paid: the right-hand «на місці» is the tap target that opens «Прийняти оплату». *@
@@ -521,6 +521,11 @@
     }
 
     // The sheet's line under the name (board EventStudentActions): «оплачено 300 ₴ · сторінка · нотатка: …», each part only when there is one.
+    // «абонемент 3 з 8» when the count is known (#8369), the bare word for an unlimited one or one the roster could not read.
+    private string MembershipText(ClassRosterRow row) => row is { MembershipUsed: { } used, MembershipTotal: { } total }
+        ? string.Format(Localizer["EventOwner.MembershipCount"].Value, used, total)
+        : Localizer["EventOwner.Membership"].Value;
+
     private string RowLine(ClassRosterRow row)
     {
         var parts = new List<string>();
@@ -530,7 +535,7 @@
                 parts.Add($"{Localizer["EventOwner.PaidMark"]} {Money(row.PaidKopecks)}");
                 break;
             case BookingPaymentMark.Membership:
-                parts.Add(Localizer["EventOwner.Membership"].Value);
+                parts.Add(MembershipText(row));
                 break;
             case BookingPaymentMark.AwaitingPayment:
                 parts.Add(Localizer[IsPartlyPaid(row) ? "EventOwner.PartlyPaid" : "EventOwner.Unpaid"].Value);
