@@ -34,3 +34,17 @@
 .mm-empty { margin-top: 20px; }
 .mm-empty-title { margin: 0; padding: 14px 0; border-bottom: 1px solid var(--line-1); font-size: 15px; color: var(--sumi-3); }
 .mm-empty-line { margin: 14px 0 0; font-size: 14px; line-height: 1.45; color: var(--sumi); }
+
+a.mm-row { text-decoration: none; }
+a.mm-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+/* D52-X98 (#12978, board MyMembershipDetail / DeskMyMemberships): the panel of the picked membership — what is left, what it covers, the term. */
+.mm-sheet { padding: 4px 0 24px; }
+.mm-sheet-title { margin: 0; font-family: var(--display); font-weight: 600; font-size: 24px; line-height: 1.1; color: var(--sumi); }
+.mm-sheet-sub { margin: 2px 0 0; font-size: 14px; color: var(--sumi-3); }
+.mm-sheet-amount { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; padding: 10px 0; border-top: 1px solid var(--line-1); border-bottom: 1px solid var(--line-1); }
+.mm-sheet-count { flex: 1 1 0; font-family: var(--display); font-size: 30px; font-weight: 600; color: var(--sumi); font-variant-numeric: tabular-nums; }
+.mm-sheet-rows { margin: 0; }
+.mm-sheet-row { display: flex; justify-content: space-between; gap: 16px; min-height: 44px; align-items: center; border-bottom: 1px solid var(--line-1); }
+.mm-sheet-row dt { font-size: 14px; color: var(--sumi-3); }
+.mm-sheet-row dd { margin: 0; font-size: 15px; text-align: right; color: var(--sumi); }

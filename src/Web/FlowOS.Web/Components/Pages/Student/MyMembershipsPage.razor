@@ -4,11 +4,13 @@
 @attribute [Authorize]
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Memberships.Domain.ValueObjects
 @using FlowOS.Web.Memberships
 @using FlowOS.Web.Profile
 @using FlowOS.Web.Scheduling
 @inject IStudentMembershipsClient Memberships
 @inject StudioTime Studio
+@inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 
@@ -69,6 +71,31 @@
     </div>
 </section>
 
+@if (!_loading && !_failed)
+{
+    <FlowWideAutoSelect Query="membership" FirstId="@(_active.Concat(_finished).FirstOrDefault()?.MembershipId.ToString())" Picked="@(MembershipParam is not null)" />
+}
+
+@if (Selected is { } selected)
+{
+    <FlowSheet OnClose="CloseAsync" Label="@selected.PlanName">
+        <div class="mm-sheet" data-sheet="membership">
+            <h2 class="mm-sheet-title">@selected.PlanName</h2>
+            <p class="mm-sheet-sub">@Localizer["MyMemberships.Detail.Sub", selected.SpaceName, Day(selected.ValidUntil)]</p>
+            <div class="mm-sheet-amount">
+                <span class="mm-sheet-count">@Main(selected)</span>
+                @{ var state = Sub(selected); }
+                <span class="mm-sub @(state.Alert ? "mm-sub--alert" : null)">@state.Text</span>
+            </div>
+            <dl class="mm-sheet-rows">
+                <div class="mm-sheet-row"><dt>@Localizer["MyMemberships.Detail.Covers"]</dt><dd data-field="covers">@Covers(selected.Scope)</dd></div>
+                <div class="mm-sheet-row"><dt>@Localizer["MyMemberships.Detail.Term"]</dt><dd data-field="term">@Day(selected.ValidFrom) – @Day(selected.ValidUntil)</dd></div>
+            </dl>
+            <p class="mm-note">@Localizer["MyMemberships.PaymentsNote.Before"]<a class="mm-link" href="/me/payments">@Localizer["MyMemberships.PaymentsNote.Link"]</a>@Localizer["MyMemberships.PaymentsNote.After"]</p>
+        </div>
+    </FlowSheet>
+}
+
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
@@ -78,6 +105,33 @@
     private List<StudentMembershipView> _finished = [];
     private bool _loading = true;
     private bool _failed;
+
+    [SupplyParameterFromQuery(Name = "membership")]
+    private Guid? MembershipParam { get; set; }
+
+    private StudentMembershipView? Selected => MembershipParam is { } id ? _rows.FirstOrDefault(r => r.MembershipId == id) : null;
+
+    private Task CloseAsync()
+    {
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("membership", (Guid?)null), new NavigationOptions { ReplaceHistoryEntry = true });
+        return Task.CompletedTask;
+    }
+
+    private string Covers(PlanScope scope)
+    {
+        var parts = new List<string>();
+        foreach (var (flag, key) in new[]
+        {
+            (PlanScope.Group, "MyMemberships.Scope.Group"), (PlanScope.Individual, "MyMemberships.Scope.Individual"), (PlanScope.Online, "MyMemberships.Scope.Online"),
+            (PlanScope.EventsAndWorkshops, "MyMemberships.Scope.Events"), (PlanScope.Offsite, "MyMemberships.Scope.Offsite"),
+        })
+        {
+            if (scope.HasFlag(flag))
+                parts.Add(Localizer[key].Value);
+        }
+
+        return string.Join(" · ", parts);
+    }
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
@@ -147,7 +201,7 @@
     }
 
     private RenderFragment MembershipRow(StudentMembershipView row) =>
-        @<div class="mm-row @(row.IsFinished ? "mm-row--finished" : null)" role="listitem" data-membership="@row.MembershipId">
+        @<a class="mm-row @(row.IsFinished ? "mm-row--finished" : null)" role="listitem" data-membership="@row.MembershipId" href="@Nav.GetUriWithQueryParameter("membership", row.MembershipId)">
             <span class="mm-main">
                 <span class="mm-what">@row.PlanName</span>
                 <span class="mm-where">@Meta(row)</span>
@@ -157,5 +211,5 @@
                 @{ var sub = Sub(row); }
                 <span class="mm-sub @(sub.Alert ? "mm-sub--alert" : null)">@sub.Text</span>
             </span>
-        </div>;
+        </a>;
 }

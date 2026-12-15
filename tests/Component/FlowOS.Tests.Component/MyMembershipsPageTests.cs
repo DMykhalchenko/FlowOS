@@ -23,6 +23,9 @@ public sealed class MyMembershipsPageTests : FlowOSTestContext
     {
         Services.AddSingleton(_client);
         Services.AddSingleton(new StudioTime(new ConfigurationBuilder().Build()));
+        JSInterop.Setup<bool>("flowosIsNarrow").SetResult(true);
+        foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
+            JSInterop.SetupModule($"./js/{module}.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
     }
 
     private static StudentMembershipView Held(string plan, string space, int left, int total, bool unlimited = false, bool expiring = false, bool lapsed = false, bool notStarted = false,
@@ -124,5 +127,33 @@ public sealed class MyMembershipsPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Equal("/me/payments", cut.Find(".mm-note a").GetAttribute("href")));
+    }
+
+    [Fact]
+    public void ARow_OpensItsPanel_WithWhatItCoversAndTheTerm()
+    {
+        var row = Held("Абонемент · 8 занять", "Простір Дихання", 5, 8) with { Scope = FlowOS.Modules.Memberships.Domain.ValueObjects.PlanScope.Group | FlowOS.Modules.Memberships.Domain.ValueObjects.PlanScope.Online };
+        Holds(row);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/memberships?membership=" + row.MembershipId);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("group · online", cut.Find("[data-sheet=membership] [data-field=covers]").TextContent.Trim());
+            Assert.Contains("12 December", cut.Find("[data-sheet=membership] [data-field=term]").TextContent);
+            Assert.Contains("?membership=" + row.MembershipId, cut.Find("[data-membership]").GetAttribute("href"));
+        });
+    }
+
+    [Fact]
+    public void WithNothingPicked_OnAPhone_NoPanelIsOpen()
+    {
+        Holds(Held("Абонемент · 8 занять", "Простір Дихання", 5, 8));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".mm-row")));
+        Assert.Empty(cut.FindAll("[data-sheet=membership]"));
     }
 }
