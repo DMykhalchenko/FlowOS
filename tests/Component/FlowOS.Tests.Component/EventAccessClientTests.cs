@@ -2,6 +2,9 @@
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.HostLeases;
+using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -21,6 +24,7 @@ public sealed class EventAccessClientTests
     private readonly ISpaceAuthority _spaces = Substitute.For<ISpaceAuthority>();
     private readonly IScheduleSlotRepository _slots = Substitute.For<IScheduleSlotRepository>();
     private readonly IFollowedOccurrences _followed = Substitute.For<IFollowedOccurrences>();
+    private readonly IHallRentalRequestRepository _rentals = Substitute.For<IHallRentalRequestRepository>();
     private readonly ScheduleSlot _slot;
     private readonly EventAccessClient _client;
 
@@ -33,6 +37,7 @@ public sealed class EventAccessClientTests
 
         var services = new ServiceCollection();
         services.AddSingleton(_slots);
+        services.AddSingleton(_rentals);
         services.AddScoped(_ => new PersonOccurrenceReader(_rows, _spaces, _slots, _followed));
         _client = new EventAccessClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
@@ -97,5 +102,67 @@ public sealed class EventAccessClientTests
         var result = await _client.GetAsync(_person, _slot.Id.Value, CancellationToken.None);
 
         Assert.True(result.View.Shows(EventField.BookedCount));
+    }
+
+    // #8360 — a class of a renter in the studio's hall is read as rented out through the confirmed rental that holds it: the hall owner gets the count and no names;
+    // their own class in the same hall keeps the space view; a cancelled rental covers nothing.
+    private static readonly DateTimeOffset RentalAnchor = new(2100, 3, 1, 9, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset RentedStart = RentalAnchor.AddDays(10).AddHours(10);
+
+    private (ScheduleSlot Slot, HallRentalRequest Request) RentersClass(bool cancelled = false, bool windowMissesClass = false)
+    {
+        var renter = PlatformActorId.New();
+        var hall = HallId.New();
+        var slot = ScheduleSlot.Create(
+            _space, "Віньяса", new TimeRange(RentedStart, RentedStart.AddHours(1)), 12, "yoga", hallId: hall, ownedBy: SlotOwner.Practitioner(renter));
+        slot.OpenBooking();
+        var windowStart = windowMissesClass ? RentedStart.AddDays(1) : RentedStart;
+        var request = HallRentalRequest.Request(_space, renter, hall.Value, windowStart, windowStart.AddHours(1), freeCancelHours: 24, now: RentalAnchor);
+        request.Confirm(40000, HostLeaseId.New(), RentalAnchor);
+        if (cancelled)
+            request.Cancel(RentalParty.Requester, "test", RentalAnchor);
+
+        _slots.FindByIdAsync(slot.Id, Arg.Any<CancellationToken>()).Returns(slot);
+        _rentals.ListForLandlordAsync(_space, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<HallRentalRequest>>([request]));
+        _spaces.IsOwnerOrAdminAsync(_person, _space, Arg.Any<CancellationToken>()).Returns(true);
+        _followed.ListAsync(_person, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns([]);
+        return (slot, request);
+    }
+
+    [Fact]
+    public async Task TheOwnerOfAHallRentedToATeacher_SeesTheRentedHallView_ACountAndNoNames()
+    {
+        var (slot, _) = RentersClass();
+
+        var result = await _client.GetAsync(_person, slot.Id.Value, CancellationToken.None);
+
+        Assert.True(result.View.Shows(EventField.BookedCount));
+        Assert.False(result.View.Shows(EventField.Names));
+        Assert.True(result.View.Allows(EventAction.CancelRental));
+    }
+
+    [Fact]
+    public async Task TheOwnerOfTheSpace_SeesTheSpaceViewOfTheirOwnClassInTheSameHall()
+    {
+        _spaces.IsOwnerOrAdminAsync(_person, _space, Arg.Any<CancellationToken>()).Returns(true);
+        _rentals.ListForLandlordAsync(_space, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<HallRentalRequest>>([]));
+
+        var result = await _client.GetAsync(_person, _slot.Id.Value, CancellationToken.None);
+
+        Assert.True(result.View.Shows(EventField.Names));
+        Assert.False(result.View.Allows(EventAction.CancelRental));
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task ARentalThatIsCancelledOrWhoseWindowMissesTheClass_NoLongerMakesItTheRenters(bool cancelled, bool windowMissesClass)
+    {
+        var (slot, _) = RentersClass(cancelled, windowMissesClass);
+
+        var result = await _client.GetAsync(_person, slot.Id.Value, CancellationToken.None);
+
+        Assert.True(result.View.Shows(EventField.Names));
+        Assert.False(result.View.Allows(EventAction.CancelRental));
     }
 }
