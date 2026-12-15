@@ -28,6 +28,11 @@ public interface IBookingRepository
     Task<IReadOnlyList<BookingAggregate>> GetByIdsAsync(IReadOnlyCollection<BookingId> ids, CancellationToken cancellationToken)
         => throw new NotSupportedException("GetByIdsAsync must be implemented by the real repository.");
 
+    // #9907 — the bookings of ONE tenant that were admitted on a studio membership, whatever their status, for the membership sheet's «Заплановано» (the Confirmed ones whose class
+    // has not started). Scoped by the tenant, so a membership id of another studio answers nothing. Default member so the test fakes stay unchanged; the real repository answers.
+    Task<IReadOnlyList<BookingAggregate>> GetByMembershipAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken)
+        => throw new NotSupportedException("GetByMembershipAsync must be implemented by the real repository.");
+
     Task<int> CountByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken);
 
     // Cross-tenant by design (#2017) — a student's own bookings span studios; the relationship
