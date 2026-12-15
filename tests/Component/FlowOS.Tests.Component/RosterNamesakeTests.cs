@@ -169,6 +169,30 @@ public sealed class RosterNamesakeTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TheView_DrawsTheMembershipCount_OnlyWhenItIsKnown()
+    {
+        var rows = new[]
+        {
+            new ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Софія", false, "Confirmed", null, BookingPaymentMark.Membership, null, MembershipUsed: 3, MembershipTotal: 8),
+            new ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Ірина Шевчук", false, "Confirmed", null, BookingPaymentMark.Membership, null),
+        };
+        var roster = new ClassRosterView(ClassRosterRole.LeaderAndSpace, 12, 2, 0, 0, 2, 0, 0, rows, []);
+
+        var cut = Render<EventOwnerView>(p => p
+            .Add(c => c.Title, "Вечірня віньяса")
+            .Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
+            .Add(c => c.SpaceName, "Простір Дихання").Add(c => c.HallName, "Світлий зал")
+            .Add(c => c.LeaderName, "Марія Бондар")
+            .Add(c => c.Roster, roster)
+            .Add(c => c.OnAdd, EventCallback.Empty));
+
+        var marks = cut.FindAll(".eov-pay").Select(m => m.TextContent.Trim()).ToArray();
+        Assert.Contains("membership 3 of 8", marks);
+        Assert.Contains("membership", marks);
+        Assert.Equal(1, marks.Count(m => m.Contains(" of ")));
+    }
+
+    [Fact]
     public void TheView_DrawsTheTailOrHidden_AfterARepeatedName_AndLeavesAUniqueRowUnchanged()
     {
         var rows = new[]
