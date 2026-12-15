@@ -267,6 +267,47 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         });
     }
 
+    // #9801 — boards CollaborationSheet and CollaborationPausedSheet: the caption carries the day the state began; a row that predates the date has the bare caption.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> OpenTheSheetOf(CollaborationDto dto)
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient { Own = [dto] });
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cs-sub")));
+        return cut;
+    }
+
+    [Fact]
+    public void TheSheetOfAnActiveCollaboration_SaysSinceWhenItBecameActive()
+    {
+        var cut = OpenTheSheetOf(MakeDto(Guid.NewGuid(), "Active") with { ActivatedAt = new DateTimeOffset(2026, 5, 12, 9, 0, 0, TimeSpan.Zero) });
+
+        Assert.Equal("collaboration active · since 12 May", cut.Find(".cs-sub").TextContent.Trim());
+    }
+
+    [Fact]
+    public void TheSheetOfARowWithoutTheDate_HasTheBareCaption()
+    {
+        var cut = OpenTheSheetOf(MakeDto(Guid.NewGuid(), "Active"));
+
+        Assert.Equal("collaboration active", cut.Find(".cs-sub").TextContent.Trim());
+    }
+
+    [Fact]
+    public void TheSheetOfAPausedCollaboration_SaysWhoPausedItAndWhen()
+    {
+        var bySpace = OpenTheSheetOf(MakeDto(Guid.NewGuid(), "Paused") with { PausedBy = CollaborationPartyRole.Studio, PausedAt = new DateTimeOffset(2026, 10, 20, 9, 0, 0, TimeSpan.Zero) });
+        Assert.Equal("the space paused the collaboration · 20 October", bySpace.Find(".cs-sub").TextContent.Trim());
+    }
+
+    [Fact]
+    public void TheSheetOfACollaborationYouPaused_SaysSoWithTheDate()
+    {
+        var cut = OpenTheSheetOf(MakeDto(Guid.NewGuid(), "Paused") with { PausedBy = CollaborationPartyRole.Practitioner, PausedAt = new DateTimeOffset(2026, 10, 20, 9, 0, 0, TimeSpan.Zero) });
+
+        Assert.Equal("you paused the collaboration · 20 October", cut.Find(".cs-sub").TextContent.Trim());
+    }
+
     [Fact]
     public void PausedByTeacher_SheetOffersResume()
     {
