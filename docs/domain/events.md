@@ -1144,7 +1144,7 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Producer Context: Notifications
 - Consumer Contexts: Automation, Integrations, Analytics
 - Required Data: TenantId, NotificationId, Channel, TemplateKey, RecipientRef, RequestedAtUtc
-- Tenant Requirements: TenantId required
+- Tenant Requirements: TenantId required, except a request with no studio (null, DEC-366)
 - Idempotency Considerations: dedupe by business correlation id + channel
 
 ### NotificationSent
@@ -1164,6 +1164,89 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Required Data: TenantId, NotificationId, Channel, FailureCode, FailedAtUtc
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by attempt id
+
+### NotificationUndeliverable
+- Classification: Domain Event
+- Description: The request has no address on its channel and will never be retried (terminal, INV-NTF-003).
+- Producer Context: Notifications
+- Consumer Contexts: none registered (the outbox marks it handled with no subscriber)
+- Required Data: TenantId (null for a request with no studio), NotificationId, Channel, FailureCode, OccurredAtUtc, AttemptKey
+- Tenant Requirements: TenantId null for a request or person with no studio (DEC-361, DEC-366)
+- Idempotency Considerations: attempt key
+
+### ActionItemChanged
+- Classification: Domain Event
+- Description: An action item of a recipient was opened, resolved or expired (`ActionItemChange`: Opened, Resolved, Expired); the signal behind the live «Потребує дії» list.
+- Producer Context: Notifications
+- Consumer Contexts: none registered (the outbox marks it handled with no subscriber)
+- Required Data: TenantId (null for a person with no studio), ActionItemId, RecipientRef, Change, OccurredAtUtc
+- Tenant Requirements: TenantId null for a request or person with no studio (DEC-361, DEC-366)
+- Idempotency Considerations: item id and change
+
+### PushSubscriptionRegistered
+- Classification: Domain Event
+- Description: A device registered a Web Push endpoint for a person.
+- Producer Context: Notifications
+- Consumer Contexts: none registered (the outbox marks it handled with no subscriber)
+- Required Data: SubscriptionId, ActorId, RegisteredAtUtc
+- Tenant Requirements: platform-scoped: carries an actor, never a TenantId
+- Idempotency Considerations: endpoint is unique
+
+### NotificationPreferenceUpdated
+- Classification: Domain Event
+- Description: A person set a preference for a notification type and channel inside a studio.
+- Producer Context: Notifications
+- Consumer Contexts: none registered (the outbox marks it handled with no subscriber)
+- Required Data: TenantId, PreferenceId, RecipientId, NotificationType, Channel, IsEnabled
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: last write wins
+
+### PlatformNotificationPreferenceUpdated
+- Classification: Domain Event
+- Description: A person set a preference for a notification type and channel on the platform level (no studio).
+- Producer Context: Notifications
+- Consumer Contexts: none registered (the outbox marks it handled with no subscriber)
+- Required Data: ActorId, PreferenceId, NotificationType, Channel, IsEnabled
+- Tenant Requirements: platform-scoped: carries an actor, never a TenantId
+- Idempotency Considerations: last write wins
+
+### PlatformQuietHoursUpdated
+- Classification: Domain Event
+- Description: A person changed their quiet hours.
+- Producer Context: Notifications
+- Consumer Contexts: none registered (the outbox marks it handled with no subscriber)
+- Required Data: ActorId, IsEnabled, Start, End, TimeZoneId
+- Tenant Requirements: platform-scoped: carries an actor, never a TenantId
+- Idempotency Considerations: last write wins
+
+### PlatformDigestPreferenceUpdated
+- Classification: Domain Event
+- Description: A person changed the cadence of their digest.
+- Producer Context: Notifications
+- Consumer Contexts: none registered (the outbox marks it handled with no subscriber)
+- Required Data: ActorId, Cadence
+- Tenant Requirements: platform-scoped: carries an actor, never a TenantId
+- Idempotency Considerations: last write wins
+
+### TenantNotificationDefaultsUpdated
+- Classification: Domain Event
+- Description: A studio changed which channels are on by default.
+- Producer Context: Notifications
+- Consumer Contexts: none registered (the outbox marks it handled with no subscriber)
+- Required Data: TenantId, OperationalEnabled, EmailEnabledByDefault, TelegramEnabledByDefault
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: last write wins
+
+### TenantDefaultQuietHoursUpdated
+- Classification: Domain Event
+- Description: A studio changed its default quiet hours.
+- Producer Context: Notifications
+- Consumer Contexts: none registered (the outbox marks it handled with no subscriber)
+- Required Data: TenantId, Enabled, Start, End, TimeZoneId
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: last write wins
+
+Note (#8688): `NotificationRequested`, `NotificationSent` and `NotificationFailed` carry a nullable `TenantId` too — null for a request with no studio (DEC-366). «Consumer Contexts: none registered» is the state of the outbox census at the time of writing and goes stale; the census command is in `domain-event-outbox.md`.
 
 ## Commerce
 

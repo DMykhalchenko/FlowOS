@@ -11,7 +11,7 @@ Trace ID: TRC-NOTIFICATION-ARCH-001
 - Recipient: target identity/contact endpoint.
 - DeliveryAttempt: single send attempt with outcome.
 - Campaign: grouped multi-message communication flow.
-- ActionItem: a notification with an open action for its recipient — type, recipient, a reference to the subject, deadline, status `open / done / expired`, tenant-owned (DEC-203, D14-H7). It is the source of «Потребує дії»; the inbox shows a closed one as an informational row.
+- ActionItem: a notification with an open action for its recipient — type, recipient, a reference to the subject, deadline, status `open / done / expired`, `INullableTenantOwned` — the tenant is empty for a person with no studio (DEC-203, D14-H7 as amended by DEC-361). It is the source of «Потребує дії»; the inbox shows a closed one as an informational row.
 
 ## Channels
 
