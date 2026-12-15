@@ -1,0 +1,215 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Дисципліни» учня by the boards MyDisciplines / DeskMyDisciplines (D52-X102, #12978): the chosen ones on top as chips, the directions as rows
+   («N обрано ›»), a tap on a direction opens its chips — the panel on the right from 1024 px (FlowSheet), a sheet below. The direction is a URL place:
+   ?direction=<key>. Every change is saved at once, as in the settings body (page-canon §5a, #5611); a student has no first-run gate (#6959). *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.BuildingBlocks.Domain.Contact
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Web.Student
+@implements IDisposable
+@inject IStudentClient StudentClient
+@inject ICatalogueReader Catalogue
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject FlowOS.Web.Account.IAccountIdentityReader Identities
+
+<p class="sdb-hint">@string.Format(CultureInfo.CurrentCulture, Localizer["Disciplines.PageHint"].Value, DisciplineSelectionLimit.Max, _selected.Count)</p>
+
+<label class="sdb-search">
+    <FlowIcon Name="search" Size="18" />
+    <input type="search" class="sdb-search-input" value="@_search" @oninput="OnSearch" maxlength="60"
+           placeholder="@Localizer["Disciplines.Find"]" aria-label="@Localizer["Disciplines.Find"]" />
+</label>
+
+@if (_error is not null)
+{
+    <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+}
+
+@if (Searching)
+{
+    <div class="sdb-chips" data-block="found">
+        @foreach (var entry in Matches)
+        {
+            @Chip(entry)
+        }
+    </div>
+    @if (Matches.Count == 0)
+    {
+        <p class="sdb-muted">@Localizer["Disciplines.NothingFound"]</p>
+    }
+}
+else
+{
+    @if (Chosen.Count > 0)
+    {
+        <div class="sdb-head" data-block="chosen"><span>@Localizer["Disciplines.Chosen"]</span><span>@Chosen.Count</span></div>
+        <div class="sdb-chips">
+            @foreach (var entry in Chosen)
+            {
+                @Chip(entry)
+            }
+        </div>
+    }
+
+    <div class="sdb-head"><span>@Localizer["Disciplines.Directions"]</span></div>
+    @foreach (var direction in _directions)
+    {
+        var count = ChosenIn(direction.Key);
+        <button type="button" class="sdb-row @(string.Equals(direction.Key, DirectionParam, StringComparison.OrdinalIgnoreCase) ? "sdb-row--on" : "")"
+                data-direction="@direction.Key" @onclick="() => OpenDirection(direction.Key)">
+            <span class="sdb-row-body">
+                <span class="sdb-row-name">@Display(direction.NameUk, direction.NameEn)</span>
+                <span class="sdb-row-line">@FamilyLine(direction)</span>
+            </span>
+            @if (count > 0)
+            {
+                <span class="sdb-row-count">@string.Format(CultureInfo.CurrentCulture, Localizer["Disciplines.ChosenCount"].Value, count)</span>
+            }
+            <span class="sdb-row-chevron" aria-hidden="true"><FlowIcon Name="chevron-right" Size="18" /></span>
+        </button>
+    }
+}
+
+@if (SelectedDirection is { } selected && !Searching)
+{
+    <FlowSheet OnClose="CloseAsync" Label="@Display(selected.NameUk, selected.NameEn)">
+        <div class="sdb-sheet" data-sheet="direction" data-direction="@selected.Key">
+            <div class="sdb-sheet-kicker">@Localizer["Disciplines.Direction"]</div>
+            <h2 class="sdb-sheet-title">@Display(selected.NameUk, selected.NameEn)</h2>
+            <p class="sdb-sheet-sub">@string.Format(CultureInfo.CurrentCulture, Localizer["Disciplines.DirectionCount"].Value, ChosenIn(selected.Key), InDirection(selected.Key).Count, _selected.Count, DisciplineSelectionLimit.Max)</p>
+            <div class="sdb-chips">
+                @foreach (var entry in InDirection(selected.Key))
+                {
+                    @Chip(entry)
+                }
+            </div>
+        </div>
+    </FlowSheet>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [SupplyParameterFromQuery(Name = "direction")]
+    private string? DirectionParam { get; set; }
+
+    private string? _error;
+    private string _search = string.Empty;
+    private PlatformActorId? _actor;
+    private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyList<CatalogueGroup> _directions = [];
+    private IReadOnlyList<CatalogueEntry> _entries = [];
+
+    private bool Searching => !string.IsNullOrWhiteSpace(_search);
+
+    private IReadOnlyList<CatalogueEntry> Matches => CatalogueSearch.Match(_entries, _search);
+
+    private IReadOnlyList<CatalogueEntry> Chosen =>
+        _entries.Where(e => _selected.Contains(e.Key)).OrderBy(e => Display(e.NameUk, e.NameEn), StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    private CatalogueGroup? SelectedDirection =>
+        DirectionParam is { Length: > 0 } key ? _directions.FirstOrDefault(d => string.Equals(d.Key, key, StringComparison.OrdinalIgnoreCase)) : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+        _directions = Catalogue.GetGroups(CatalogueKind.Discipline);
+        _entries = Catalogue.GetAll(CatalogueKind.Discipline);
+        _actor = await GetActorIdAsync();
+        if (_actor is { } actor && await StudentClient.GetOwnProfileAsync(actor, CancellationToken.None) is { } profile)
+            foreach (var name in profile.DisciplinePreferences)
+                _selected.Add(name);
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+        _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+
+    private RenderFragment Chip(CatalogueEntry entry) => @<button type="button" role="checkbox" aria-checked="@(_selected.Contains(entry.Key) ? "true" : "false")"
+            class="sdb-chip @(_selected.Contains(entry.Key) ? "sdb-chip--on" : "")" data-discipline="@entry.Key" @onclick="() => ToggleAsync(entry.Key)">
+        <span class="sdb-dot flow-el-@((entry.Presentation ?? string.Empty).ToLowerInvariant())" aria-hidden="true"></span>@Display(entry.NameUk, entry.NameEn)
+    </button>;
+
+    private string Display(string uk, string en) =>
+        string.Equals(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, "uk", StringComparison.OrdinalIgnoreCase) ? uk : en;
+
+    private IReadOnlyList<CatalogueEntry> InDirection(string key) =>
+        _entries.Where(e => string.Equals(e.Group, key, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    private int ChosenIn(string key) => InDirection(key).Count(e => _selected.Contains(e.Key));
+
+    private string FamilyLine(CatalogueGroup direction) =>
+        direction.Families is { Count: > 0 } families
+            ? string.Join(" · ", families.Select(f => Display(f.NameUk, f.NameEn).ToLower(CultureInfo.CurrentCulture)))
+            : string.Join(" · ", InDirection(direction.Key).Take(4).Select(e => Display(e.NameUk, e.NameEn).ToLower(CultureInfo.CurrentCulture)));
+
+    private void OnSearch(ChangeEventArgs e) => _search = e.Value?.ToString() ?? string.Empty;
+
+    private void OpenDirection(string key) => Nav.NavigateTo(Nav.GetUriWithQueryParameter("direction", key));
+
+    private Task CloseAsync()
+    {
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("direction", (string?)null));
+        return Task.CompletedTask;
+    }
+
+    private async Task ToggleAsync(string key)
+    {
+        _error = null;
+        var wasChosen = _selected.Contains(key);
+
+        // The profile keeps at least one discipline (student.at_least_one_discipline_required): the last one is not taken off, and the person is told why.
+        if (wasChosen && _selected.Count == 1)
+        {
+            _error = Localizer["Disciplines.AtLeastOne"].Value;
+            return;
+        }
+
+        if (wasChosen)
+            _selected.Remove(key);
+        else if (_selected.Count < DisciplineSelectionLimit.Max)
+            _selected.Add(key);
+        else
+            return;
+
+        if (!await SaveAsync())
+        {
+            if (wasChosen) _selected.Add(key); else _selected.Remove(key);
+        }
+    }
+
+    private async Task<bool> SaveAsync()
+    {
+        try
+        {
+            if (_actor is not { } actor) return false;
+            await StudentClient.SetDisciplinePreferencesAsync(actor, await GetDisplayNameAsync(actor), [.. _selected], CancellationToken.None);
+            return true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+            return false;
+        }
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    private async Task<string> GetDisplayNameAsync(PlatformActorId actor)
+    {
+        var identity = await Identities.ReadAsync(actor, CancellationToken.None);
+        return identity?.DisplayName ?? Shared["Facet.Student"].Value;
+    }
+}
