@@ -476,7 +476,9 @@ button.dka-plaque {
 .dka--typing .dka-tint {
     top: auto;
     height: 96px;
-    background: linear-gradient(0deg, var(--key-face) 40%, transparent);
+    background: linear-gradient(0deg,
+        var(--key-face) 40%,
+        transparent);
 }
 
 .dka--typing .dka-col {
