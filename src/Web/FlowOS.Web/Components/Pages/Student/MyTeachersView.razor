@@ -8,6 +8,8 @@
 @using FlowOS.Web.Components.Shared.Settings
 @using FlowOS.Web.Relationships
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Platform
+@using FlowOS.Web.Scheduling
 @using FlowOS.Modules.Practitioner.Application.Queries
 @implements IDisposable
 @inject IMyTeachersClient Client
@@ -17,6 +19,8 @@
 @inject IJSRuntime JS
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IDiscoverClient Discover
+@inject IPublicStudioDirectoryClient Studios
+@inject IPublicScheduleClient Schedule
 @inject FlowOS.Web.Geo.IViewerProfileCityClient CityClient
 @inject NavigationManager Nav
 @inject TimeProvider Clock
@@ -155,10 +159,19 @@
                     {
                         <p class="mtv-muted flow-list-scroll" data-testid="my-teachers-nearby-empty">@Localizer["Teachers.NearbyEmpty"]</p>
                     }
-                    <ul class="mtv-list flow-list-scroll">
-                        @foreach (var person in nearby)
+                    else
+                    {
+                        <div class="mtv-cols" aria-hidden="true">
+                            <span class="mtv-cols-who">@Localizer["Teachers.Col.Who"]</span>
+                            <span>@Localizer["Teachers.Filter.Direction"]</span>
+                            <span>@Localizer["Teachers.Filter.Where"]</span>
+                            <span class="mtv-cols-next">@Localizer["Teachers.Col.Next"]</span>
+                        </div>
+                    }
+                    <ul class="mtv-list mtv-table flow-list-scroll">
+                        @foreach (var nbRow in nearby)
                         {
-                            <li>@PublicRow(person.DisplayName, person.ProfileSlug, [.. person.Disciplines.Select(d => d.Name)], person.ActorId)</li>
+                            <li>@NearbyRowView(nbRow)</li>
                         }
                     </ul>
                 }
@@ -286,6 +299,8 @@
     private Guid? _cardOf;
     private IReadOnlyList<FollowedPractitionerRow> _followed = [];
     private IReadOnlyList<PractitionerSearchResultReadModel>? _nearby;
+    private IReadOnlyList<StudioDirectoryListItemDto> _nearbySpaces = [];
+    private CatalogSchedule? _nearbySchedule;
     private bool _nearbyFailed;
     private bool _favoriteBusy;
     private bool _nearbyRequested;
@@ -457,12 +472,32 @@
                 _cityRead = true;
             }
 
-            _nearby = await Discover.SearchPractitionersAsync(null, null, _whereAll || string.IsNullOrWhiteSpace(_city) ? null : _city, null, 60, CancellationToken.None);
+            var locality = _whereAll || string.IsNullOrWhiteSpace(_city) ? null : _city;
+            _nearby = await Discover.SearchPractitionersAsync(null, null, locality, null, 60, CancellationToken.None);
+            await LoadNearbyFactsAsync(locality);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.LogError(ex, "The teachers nearby could not be read");
             _nearbyFailed = true;
+        }
+    }
+
+    // The spaces of the city and the nearest class of every row, in one batch (the catalogue's own read). Either failing leaves the people listed without them: the rows need neither to be shown.
+    private async Task LoadNearbyFactsAsync(string? locality)
+    {
+        _nearbySpaces = [];
+        _nearbySchedule = null;
+        try
+        {
+            _nearbySpaces = (await Studios.GetListableStudiosAsync(60, CancellationToken.None, locality)).Items;
+            var actors = (_nearby ?? []).Select(p => p.ActorId).Distinct().ToList();
+            var tenants = _nearbySpaces.Where(x => x.TenantId != Guid.Empty).Select(x => x.TenantId).Distinct().ToList();
+            _nearbySchedule = await Schedule.GetCatalogScheduleAsync(new CatalogScheduleRequest(actors, tenants, Clock.GetUtcNow()), CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The spaces or the schedule of the nearby tab could not be read");
         }
     }
 
@@ -496,6 +531,8 @@
                 if (!string.IsNullOrWhiteSpace(_city))
                     nearby.Add(new FilterCategory("where", Localizer["Teachers.Filter.Where"], "location-pin", FilterCategoryKind.Single,
                         [new FilterOption("city", _city), new FilterOption(AllKey, Localizer["Teachers.Filter.WhereAll"])], _whereAll ? [AllKey] : [], DefaultKey: "city"));
+                nearby.Add(WhoCategory());
+                nearby.Add(OnlineCategory());
                 return nearby;
             }
 
@@ -507,15 +544,19 @@
                 direction,
                 new FilterCategory("where", Localizer["Teachers.Filter.Where"], "location-pin", FilterCategoryKind.Single,
                     [new FilterOption(AllKey, Localizer["Teachers.Filter.WhereAll"]), .. places.Select(p => new FilterOption(p, p))], _place is null ? [] : [_place], DefaultKey: AllKey),
-                new FilterCategory("who", Localizer["Teachers.Filter.Who"], "clients", FilterCategoryKind.Single,
-                    [new FilterOption(AllKey, Localizer["Teachers.Filter.WhoAll"]), new FilterOption(WhoTeachers, Localizer["Teachers.Filter.WhoTeachers"]), new FilterOption(WhoSpaces, Localizer["Teachers.Filter.WhoSpaces"])],
-                    _who is null ? [] : [_who], DefaultKey: AllKey),
-                new FilterCategory("online", Localizer["Teachers.Filter.Online"], "compass", FilterCategoryKind.Single,
-                    [new FilterOption(AllKey, Localizer["Teachers.Filter.OnlineAll"]), new FilterOption(OnlineOnly, Localizer["Teachers.Filter.OnlineOnly"]), new FilterOption(OnlineOffline, Localizer["Teachers.Filter.OnlineOffline"])],
-                    _online is null ? [] : [_online], DefaultKey: AllKey),
+                WhoCategory(),
+                OnlineCategory(),
             ];
         }
     }
+
+    private FilterCategory WhoCategory() => new("who", Localizer["Teachers.Filter.Who"], "clients", FilterCategoryKind.Single,
+        [new FilterOption(AllKey, Localizer["Teachers.Filter.WhoAll"]), new FilterOption(WhoTeachers, Localizer["Teachers.Filter.WhoTeachers"]), new FilterOption(WhoSpaces, Localizer["Teachers.Filter.WhoSpaces"])],
+        _who is null ? [] : [_who], DefaultKey: AllKey);
+
+    private FilterCategory OnlineCategory() => new("online", Localizer["Teachers.Filter.Online"], "compass", FilterCategoryKind.Single,
+        [new FilterOption(AllKey, Localizer["Teachers.Filter.OnlineAll"]), new FilterOption(OnlineOnly, Localizer["Teachers.Filter.OnlineOnly"]), new FilterOption(OnlineOffline, Localizer["Teachers.Filter.OnlineOffline"])],
+        _online is null ? [] : [_online], DefaultKey: AllKey);
 
     private async Task OnFilterChangeAsync(FilterChange change)
     {
@@ -575,10 +616,24 @@
 
     private string? PlaceOf(MyTeacherRowDto t) => t.NextClassOnline && string.IsNullOrWhiteSpace(t.NextClassPlace) ? Localizer["Teachers.Online"].Value : t.NextClassPlace;
 
-    private IEnumerable<PractitionerSearchResultReadModel> NearbyRows() =>
-        Matching((_nearby ?? []).Where(p => _studentId is not { } me || p.ActorId != me.Value)
-                .Where(p => _directions.Count == 0 || p.Disciplines.Any(d => _directions.Contains(d.Name, StringComparer.OrdinalIgnoreCase))),
-            p => p.DisplayName);
+    // A space has no direction, so a narrowing on one leaves it out; a teacher is online when any class in the schedule is, and the place is the nearest class's own space.
+    private IEnumerable<NearbyRow> NearbyRows()
+    {
+        var teachers = (_nearby ?? []).Where(p => _studentId is not { } me || p.ActorId != me.Value)
+            .Where(p => _who != WhoSpaces)
+            .Where(p => _directions.Count == 0 || p.Disciplines.Any(d => _directions.Contains(d.Name, StringComparer.OrdinalIgnoreCase)))
+            .Select(p =>
+            {
+                var facts = _nearbySchedule?.ByActor.GetValueOrDefault(p.ActorId);
+                var next = facts?.Nearest.FirstOrDefault();
+                return new NearbyRow(p.ActorId, p.DisplayName, $"/p/{p.ProfileSlug}", false, [.. p.Disciplines.Select(d => d.Name)], next?.StudioName, facts?.HasOnline ?? false, next?.StartUtc);
+            });
+        var spaces = _who == WhoTeachers || _directions.Count > 0 || _online == OnlineOnly
+            ? []
+            : _nearbySpaces.Select(x => new NearbyRow(x.TenantId, x.Name, $"/s/{x.Slug}", true, [], x.AddressLocality, false, _nearbySchedule?.ByTenant.GetValueOrDefault(x.TenantId)?.Nearest.FirstOrDefault()?.StartUtc));
+        return Matching(teachers.Where(r => _online switch { OnlineOnly => r.Online, OnlineOffline => !r.Online, _ => true }).Concat(spaces)
+                .OrderBy(r => r.Next ?? DateTimeOffset.MaxValue).ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase), r => r.Name);
+    }
 
     private Task SelectTab(int index)
     {
@@ -598,6 +653,32 @@
                     <span class="mtv-sub">@string.Join(" · ", disciplines)</span>
                 }
             </span>
+        </a>
+    };
+
+    // One row of «Поруч» (boards MyTeachersNearby, MyTeachersNearbyFilter): a public teacher or a space of the city, with the nearest class they hold in the public schedule.
+    private sealed record NearbyRow(Guid Id, string Name, string Href, bool IsSpace, IReadOnlyList<string> Disciplines, string? Place, bool Online, DateTimeOffset? Next);
+
+    private RenderFragment NearbyRowView(NearbyRow row) => __builder =>
+    {
+        var direction = row.IsSpace ? Localizer["Teachers.SpaceKind"].Value : string.Join(" · ", row.Disciplines);
+        var place = row.Online && string.IsNullOrWhiteSpace(row.Place) ? Localizer["Teachers.Online"].Value : row.Place;
+        var sub = string.Join(" · ", new[] { direction, place }.Where(x => !string.IsNullOrEmpty(x)));
+        <a class="mtv-row" href="@row.Href" data-person="@row.Id">
+            <span class="mtv-avatar @(row.IsSpace ? "mtv-avatar--space" : null)" aria-hidden="true">@Initials(row.Name)</span>
+            <span class="mtv-main">
+                <span class="mtv-name">@row.Name</span>
+                @if (sub.Length > 0)
+                {
+                    <span class="mtv-sub mtv-sub--rows">@sub</span>
+                }
+            </span>
+            <span class="mtv-col">@direction</span>
+            <span class="mtv-col">@place</span>
+            @if (row.Next is { } next)
+            {
+                <span class="mtv-when" data-testid="my-teachers-next">@When(next)</span>
+            }
         </a>
     };
 
