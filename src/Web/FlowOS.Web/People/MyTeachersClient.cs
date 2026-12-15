@@ -7,6 +7,8 @@ using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Web.Memberships;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Profile;
 using FlowOS.Web.Student;
@@ -24,6 +26,9 @@ public interface IMyTeachersClient
     // Show = null returns the channel to the student's global setting. Refused for a closed channel.
     Task SetDisclosureAsync(PlatformActorId studentId, PlatformActorId teacherId, TeacherContactDisclosureKind channel, bool? show, CancellationToken cancellationToken);
 
+    // The card of one teacher (#12907, board MyTeacherCard): the rows «Відвідування» and «Абонемент». Read when the card opens, not for every row of the list.
+    Task<MyTeacherCardDto> GetCardAsync(PlatformActorId studentId, PlatformActorId teacherId, CancellationToken cancellationToken);
+
     // One-way (INV-REL-007): the edge row and the bookings stay, the contact and the right to write go.
     Task RemoveAsync(PlatformActorId studentId, PlatformActorId teacherId, CancellationToken cancellationToken);
 }
@@ -38,7 +43,16 @@ public sealed record MyTeacherRowDto(
     string? DisclosedPhone,
     string? DisclosedEmail,
     bool PhoneVisible,
-    bool EmailVisible);
+    bool EmailVisible,
+    // #12907 — the row of «Мої»: the teacher's disciplines and the student's next booked class with them (board MyTeachers). Trailing and defaulted, so the callers that build a row without them are unchanged.
+    IReadOnlyList<string>? Disciplines = null,
+    DateTimeOffset? NextClassUtc = null,
+    string? NextClassTitle = null);
+
+// «Відвідування» (the classes of this teacher the student attended) and «Абонемент» (the current abonement this teacher sold to the student; never a space's).
+public sealed record MyTeacherCardDto(int AttendedCount, DateTimeOffset? LastAttendedAt, MyTeacherAbonementDto? Abonement);
+
+public sealed record MyTeacherAbonementDto(string PlanName, int RemainingVisits, bool IsUnlimited, DateTimeOffset ValidUntil);
 
 public sealed record MySpaceRowDto(Guid TenantId, string Name);
 
@@ -73,15 +87,20 @@ public sealed class MyTeachersClient : IMyTeachersClient
         var faces = await sp.GetRequiredService<IPersonAvatarClient>()
             .GetManyAsync([.. teacherIds], cancellationToken).ConfigureAwait(false);
 
+        var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
+        var people = sp.GetRequiredService<IPeopleClient>();
         var teachers = new List<MyTeacherRowDto>(teacherIds.Count);
         foreach (var teacher in teacherIds.DistinctBy(t => t.Value))
         {
             var visible = await reads.HandleAsync(new GetStudentContactForTeacherQuery(teacher, studentId), cancellationToken).ConfigureAwait(false);
-            var name = (await practitioners.GetOwnProfileAsync(teacher, cancellationToken).ConfigureAwait(false))?.DisplayName ?? string.Empty;
+            var profileOfTeacher = await practitioners.GetOwnProfileAsync(teacher, cancellationToken).ConfigureAwait(false);
+            var next = await people.GetTeacherStudentNextClassAsync(teacher, studentId, now, cancellationToken).ConfigureAwait(false);
             teachers.Add(new MyTeacherRowDto(
-                teacher, name, MediaUrlOf(faces.GetValueOrDefault(teacher.Value)),
+                teacher, profileOfTeacher?.DisplayName ?? string.Empty, MediaUrlOf(faces.GetValueOrDefault(teacher.Value)),
                 phone, email,
-                PhoneVisible: visible.Phone && phone is not null, EmailVisible: visible.Email && email is not null));
+                PhoneVisible: visible.Phone && phone is not null, EmailVisible: visible.Email && email is not null,
+                Disciplines: [.. (profileOfTeacher?.Disciplines ?? []).Select(d => d.Name)],
+                NextClassUtc: next?.StartUtc, NextClassTitle: next?.Title));
         }
 
         // A space is listed only where a CRM Client is linked to this person: a booking on a practitioner's own slot
@@ -101,6 +120,28 @@ public sealed class MyTeachersClient : IMyTeachersClient
         return new MyTeachersDto(
             [.. teachers.ByName(t => t.DisplayName, t => t.ActorId.Value)],
             [.. spaces.ByName(s => s.Name, s => s.TenantId)]);
+    }
+
+    public async Task<MyTeacherCardDto> GetCardAsync(PlatformActorId studentId, PlatformActorId teacherId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var acts = await sp.GetRequiredService<GetStudentActsWithTeacherHandler>()
+            .HandleAsync(new GetStudentActsWithTeacherQuery(teacherId, studentId), cancellationToken).ConfigureAwait(false);
+        var sold = await sp.GetRequiredService<ITeacherMembershipPlansClient>()
+            .GetSoldToAsync(teacherId, studentId, cancellationToken).ConfigureAwait(false);
+
+        // The one that is running now: active, not past its end, with a visit left or no limit; the latest end wins when two overlap.
+        var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
+        var current = sold
+            .Where(m => m.Status == nameof(MembershipStatus.Active) && m.ValidUntil > now && (m.IsUnlimited || m.RemainingVisits > 0))
+            .OrderByDescending(m => m.ValidUntil)
+            .FirstOrDefault();
+
+        return new MyTeacherCardDto(
+            acts.Count, acts.LastAt,
+            current is null ? null : new MyTeacherAbonementDto(current.PlanName, current.RemainingVisits, current.IsUnlimited, current.ValidUntil));
     }
 
     public async Task SetDisclosureAsync(PlatformActorId studentId, PlatformActorId teacherId, TeacherContactDisclosureKind channel, bool? show, CancellationToken cancellationToken)

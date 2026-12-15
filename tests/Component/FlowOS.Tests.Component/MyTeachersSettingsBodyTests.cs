@@ -230,6 +230,9 @@ public sealed class MyTeachersSettingsBodyTests : FlowOSTestContext
         public Task<MyTeachersDto> GetAsync(PlatformActorId studentId, CancellationToken cancellationToken) =>
             FailReads ? throw new InvalidOperationException("boom") : Task.FromResult(Data);
 
+        public Task<MyTeacherCardDto> GetCardAsync(PlatformActorId studentId, PlatformActorId teacherId, CancellationToken cancellationToken) =>
+            Task.FromResult(new MyTeacherCardDto(0, null, null));
+
         public Task SetDisclosureAsync(PlatformActorId studentId, PlatformActorId teacherId, TeacherContactDisclosureKind channel, bool? show, CancellationToken cancellationToken)
         {
             if (FailWrites) throw new InvalidOperationException("relationships.channel_closed");

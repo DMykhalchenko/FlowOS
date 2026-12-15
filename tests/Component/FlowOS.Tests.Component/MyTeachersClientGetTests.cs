@@ -6,10 +6,12 @@ using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Web.Memberships;
 using FlowOS.Web.People;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Profile;
@@ -31,6 +33,9 @@ public sealed class MyTeachersClientGetTests
     private readonly IStudentProfileRepository _profiles = Substitute.For<IStudentProfileRepository>();
     private readonly IPractitionerClient _practitioners = Substitute.For<IPractitionerClient>();
     private readonly IPersonAvatarClient _faces = Substitute.For<IPersonAvatarClient>();
+    private readonly IPeopleClient _people = Substitute.For<IPeopleClient>();
+    private readonly ITeacherClientRepository _acts = Substitute.For<ITeacherClientRepository>();
+    private readonly ITeacherMembershipPlansClient _plans = Substitute.For<ITeacherMembershipPlansClient>();
     private readonly IClientRepository _clients = Substitute.For<IClientRepository>();
     private readonly ITenantRepository _tenants = Substitute.For<ITenantRepository>();
     private readonly UserManager<FlowOSUser> _users = Substitute.For<UserManager<FlowOSUser>>(Substitute.For<IUserStore<FlowOSUser>>(), null, null, null, null, null, null, null, null);
@@ -50,11 +55,18 @@ public sealed class MyTeachersClientGetTests
 
         var services = new ServiceCollection();
         services.AddSingleton(_edges).AddSingleton(_profiles).AddSingleton(_practitioners).AddSingleton(_faces)
-            .AddSingleton(_clients).AddSingleton(_tenants).AddSingleton(_users);
+            .AddSingleton(_clients).AddSingleton(_tenants).AddSingleton(_users).AddSingleton(_people).AddSingleton(_acts).AddSingleton(_plans)
+            .AddSingleton<TimeProvider>(new FixedClock(Anchor));
+        services.AddScoped<GetStudentActsWithTeacherHandler>();
         services.AddScoped<GetTeachersWithOpenChannelForStudentHandler>();
         services.AddScoped<GetStudentProfileHandler>();
         services.AddScoped<GetStudentContactForTeacherHandler>();
         return new MyTeachersClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     private PlatformActorId Teacher(string? name, bool openEdge = true)
@@ -112,6 +124,84 @@ public sealed class MyTeachersClientGetTests
         Assert.True(row.PhoneVisible);
         Assert.True(row.EmailVisible);
     }
+
+    [Fact]
+    public async Task ARow_CarriesTheTeachersDisciplines_AndTheStudentsNextClassWithThem()
+    {
+        StudentSharing(phone: true, email: true);
+        Account("+380671234567", "nina@example.com");
+        var teacher = Teacher("Олена Коваль");
+        _practitioners.GetOwnProfileAsync(teacher, Arg.Any<CancellationToken>()).Returns(
+            new PractitionerProfileDto(Guid.NewGuid(), teacher.Value, "Олена Коваль", "slug", "Active", [new DisciplineDto("Хатха", "Movement", "wood"), new DisciplineDto("Віньяса", "Movement", "wood")], [], null, null, Anchor));
+        _people.GetTeacherStudentNextClassAsync(teacher, Student, Anchor, Arg.Any<CancellationToken>()).Returns(new StudentNextClass(Anchor.AddDays(2), "Хатха"));
+
+        var row = Assert.Single((await Sut().GetAsync(Student, CancellationToken.None)).Teachers);
+
+        Assert.Equal(["Хатха", "Віньяса"], row.Disciplines);
+        Assert.Equal(Anchor.AddDays(2), row.NextClassUtc);
+        Assert.Equal("Хатха", row.NextClassTitle);
+    }
+
+    [Fact]
+    public async Task ATeacherWithNoClassBooked_HasNoNextClass()
+    {
+        StudentSharing(phone: true, email: true);
+        Account("+380671234567", "nina@example.com");
+        Teacher("Олена Коваль");
+
+        var row = Assert.Single((await Sut().GetAsync(Student, CancellationToken.None)).Teachers);
+
+        Assert.Null(row.NextClassUtc);
+        Assert.Null(row.NextClassTitle);
+    }
+
+    [Fact]
+    public async Task TheCard_CountsTheClassesAttended_AndNamesTheLastOne()
+    {
+        var teacher = PlatformActorId.New();
+        _acts.GetActSummaryAsync(teacher, Student, Arg.Any<CancellationToken>()).Returns((12, (DateTimeOffset?)Anchor.AddDays(-6)));
+        _plans.GetSoldToAsync(teacher, Student, Arg.Any<CancellationToken>()).Returns([]);
+
+        var card = await Sut().GetCardAsync(Student, teacher, CancellationToken.None);
+
+        Assert.Equal(12, card.AttendedCount);
+        Assert.Equal(Anchor.AddDays(-6), card.LastAttendedAt);
+        Assert.Null(card.Abonement);
+    }
+
+    [Fact]
+    public async Task TheCard_ShowsTheAbonementRunningNow_NotAnEndedOneNorAnEmptyOne()
+    {
+        var teacher = PlatformActorId.New();
+        _acts.GetActSummaryAsync(teacher, Student, Arg.Any<CancellationToken>()).Returns((0, (DateTimeOffset?)null));
+        _plans.GetSoldToAsync(teacher, Student, Arg.Any<CancellationToken>()).Returns(
+        [
+            Sold("Закінчений", remaining: 4, until: Anchor.AddDays(-1)),
+            Sold("Порожній", remaining: 0, until: Anchor.AddDays(30)),
+            Sold("Дві з восьми", remaining: 3, until: Anchor.AddDays(36)),
+        ]);
+
+        var card = await Sut().GetCardAsync(Student, teacher, CancellationToken.None);
+
+        var abonement = Assert.IsType<MyTeacherAbonementDto>(card.Abonement);
+        Assert.Equal("Дві з восьми", abonement.PlanName);
+        Assert.Equal(3, abonement.RemainingVisits);
+    }
+
+    [Fact]
+    public async Task TheCard_ShowsAnUnlimitedAbonement_EvenWithNoVisitsCounted()
+    {
+        var teacher = PlatformActorId.New();
+        _acts.GetActSummaryAsync(teacher, Student, Arg.Any<CancellationToken>()).Returns((0, (DateTimeOffset?)null));
+        _plans.GetSoldToAsync(teacher, Student, Arg.Any<CancellationToken>()).Returns([Sold("Безліміт", remaining: 0, until: Anchor.AddDays(10), unlimited: true)]);
+
+        var card = await Sut().GetCardAsync(Student, teacher, CancellationToken.None);
+
+        Assert.True(Assert.IsType<MyTeacherAbonementDto>(card.Abonement).IsUnlimited);
+    }
+
+    private static FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipDto Sold(string plan, int remaining, DateTimeOffset until, bool unlimited = false) =>
+        new(Guid.NewGuid(), Student.Value, plan, remaining, unlimited, nameof(MembershipStatus.Active), Anchor.AddDays(-30), until, FlowOS.Modules.Memberships.Domain.ValueObjects.PlanScope.Group);
 
     [Fact]
     public async Task AChannelTheStudentDoesNotShare_HasNoValueAndIsNotVisible()
