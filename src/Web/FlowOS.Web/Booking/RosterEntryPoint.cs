@@ -6,7 +6,7 @@ namespace FlowOS.Web.Booking;
 
 /// <summary>
 /// #7635 (DEC-341, board EventDesk) — the one word in the host's roster that says where a person booked: «QR», «віджет»,
-/// «карти» when the arrival carried that entry point's mark, otherwise the door the booking was made through — «через /s»
+/// «карти» when the arrival carried that entry point's mark, otherwise the door the booking was made through — «сторінка» (D52-X62)
 /// or «застосунок». Null when neither is known (a staff booking, a row from before the door was recorded): the cell stays empty.
 /// </summary>
 public enum RosterEntryPoint

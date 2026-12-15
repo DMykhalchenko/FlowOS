@@ -6341,7 +6341,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>maps</value>
   </data>
   <data name="EventOwner.Source.PublicPage" xml:space="preserve">
-    <value>via /s</value>
+    <value>page</value>
   </data>
   <data name="EventOwner.Source.App" xml:space="preserve">
     <value>app</value>
