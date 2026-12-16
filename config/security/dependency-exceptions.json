@@ -28,5 +28,8 @@
     "xunit.extensibility.execution": "xUnit v3 migration is filed: #11846",
     "Polly.Extensions.Http": "transitive through OpenIddict.*.SystemNetHttp (Microsoft.Extensions.Http.Polly); goes when OpenIddict drops it"
   },
-  "semgrep": {}
+  "semgrep": {
+    "csharp.lang.security.sqli.csharp-sqli.csharp-sqli:src/Web/FlowOS.Web/MigrationHistoryBackfill.cs": "only the schema name is interpolated (a parameter cannot name a schema), and RunAsync passes three literals; values are bound parameters",
+    "csharp.lang.security.sqli.csharp-sqli.csharp-sqli:src/Web/FlowOS.Web/ProCutoverGrandfatherBackfill.cs": "schema, table, column and filter come from the compile-time UsageTables list, never from input"
+  }
 }
