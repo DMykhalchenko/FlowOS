@@ -617,8 +617,8 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
         Assert.Contains("оплатили", paidCell);
     }
 
-    // #7635 (board EventDesk) — «звідки»: the space reads where each person booked, a quiet cell when nothing is known; the header names the
-    // columns at 1440. A leader who is not the space, and a class of her own, draw no column at all.
+    // #7635, #13014 (boards EventDesk*) — the space reads where each person booked, on the line under the name beside the payment; the header names it at 1440.
+    // A leader who is not the space, and a class of her own, read the payment there and no source.
     [Fact]
     public void TheSpace_ReadsWhereEachPersonBooked_TheLeaderAndAnOwnClassDoNot()
     {
@@ -629,25 +629,26 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
             Row("Ірина Шевчук", BookingPaymentMark.Paid, paid: 30000),
         };
 
-        var (cells, head) = InUk(() =>
+        var (under, head, leaderUnder, ownUnder) = InUk(() =>
         {
             var cut = Draw(SpaceRoster(rows));
-            return (cut.FindAll(".eov-src").Select(e => e.TextContent).ToList(), cut.Find(".eov-cols").TextContent);
+            var leader = Draw(Roster(rows) with { Role = ClassRosterRole.Leader });
+            var own = Render<EventOwnerView>(p => p
+                .Add(c => c.Title, "Ранкова йога").Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
+                .Add(c => c.LeaderName, "Олена Коваль").Add(c => c.OwnClass, true).Add(c => c.YouLead, true)
+                .Add(c => c.Roster, Roster(rows)).Add(c => c.OnAdd, EventCallback.Empty));
+            return (Under(cut), cut.Find(".eov-cols").TextContent, Under(leader), Under(own));
         });
-        var forLeader = Draw(Roster(rows) with { Role = ClassRosterRole.Leader });
-        var ownClass = Render<EventOwnerView>(p => p
-            .Add(c => c.Title, "Ранкова йога").Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
-            .Add(c => c.LeaderName, "Олена Коваль").Add(c => c.OwnClass, true).Add(c => c.YouLead, true)
-            .Add(c => c.Roster, Roster(rows)).Add(c => c.OnAdd, EventCallback.Empty));
 
-        Assert.Equal(["QR", "застосунок", ""], cells);
-        var queued = Draw(SpaceRoster(rows, queued: 1));
-        queued.Find(".eov-more").Click();
-        Assert.Equal(rows.Length + 1, queued.FindAll(".eov-src").Count);
+        static List<string> Under(IRenderedComponent<EventOwnerView> cut) =>
+            cut.FindAll(".eov-under").Select(e => e.TextContent.Replace('\u00a0', ' ').Replace('\u202f', ' ')).ToList();
+
+        Assert.Equal(["оплачено 300 ₴ · QR", "абонемент · застосунок", "оплачено 300 ₴"], under);
+        Assert.Equal(["оплачено 300 ₴", "абонемент", "оплачено 300 ₴"], leaderUnder);
+        Assert.Equal(leaderUnder, ownUnder);
         Assert.Equal("ім’я · оплата · звідки", head);
-        Assert.Empty(forLeader.FindAll(".eov-src"));
+        var forLeader = Draw(Roster(rows) with { Role = ClassRosterRole.Leader });
         Assert.Empty(forLeader.FindAll(".eov-cols"));
-        Assert.Empty(ownClass.FindAll(".eov-src"));
     }
 
     // ── EventOwnerBooked: the owner of the space is booked on a class someone else leads ──────────────────────────────────────────────

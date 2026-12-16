@@ -267,8 +267,8 @@
     text-align: right;
 }
 
-/* #7635 (board EventDesk) — «звідки»: a 1440 column in the payment cell's type; the phone boards draw none. */
-.eov-src,
+/* #13014 (boards EventDesk*) — from 1024 px the panel is 520 px (D52-X98): payment and «звідки» are one line under the name, not two columns beside it. */
+.eov-under,
 .eov-cols {
     display: none;
 }
@@ -280,9 +280,8 @@
 }
 
 @media (min-width: 1024px) {
-    .eov-src {
+    .eov-under {
         display: block;
-        flex: 0 0 86px;
         font: 13px/1.3 var(--sans);
         color: var(--sumi-2);
     }
@@ -293,6 +292,23 @@
 
     .eov-hint--phone {
         display: none;
+    }
+
+    .eov-row--booked {
+        flex-wrap: wrap;
+    }
+
+    .eov-row--booked > .eov-pay {
+        display: none;
+    }
+
+    /* A payment the leader can take stays a key: its own line under the name, past the face. */
+    .eov-row--booked > .eov-pay--tap {
+        display: block;
+        order: 1;
+        flex-basis: 100%;
+        padding-left: 46px;
+        text-align: left;
     }
 }
 
