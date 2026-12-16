@@ -5931,6 +5931,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="ClassRow.StateEnded" xml:space="preserve">
     <value>finished</value>
   </data>
+  <data name="ClassRow.StateIndividual" xml:space="preserve">
+    <value>Individual</value>
+  </data>
   <data name="ClassRow.StateAttended" xml:space="preserve">
     <value>attended</value>
   </data>

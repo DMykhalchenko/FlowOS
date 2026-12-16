@@ -123,6 +123,13 @@
     color: var(--take-ink);
 }
 
+/* #13029 (boards ActualIndividual, DeskActualIndividual): the word stands where «n/m» stands in a group row, quieter than a state. */
+.cr-s--individual {
+    color: var(--sumi-2);
+    font-size: 13px;
+    font-weight: 400;
+}
+
 .cr-s--queued {
     color: var(--sumi-2);
 }

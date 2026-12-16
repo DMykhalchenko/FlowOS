@@ -655,6 +655,12 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
         font: 13px var(--sans);
         color: var(--sumi-2);
     }
+
+    /* One width for the state on every row, so «Індивідуальне» does not push the hall column (board DeskActualIndividual, #13029). */
+    .fd ::deep .cr-s {
+        min-width: 100px;
+        justify-content: flex-end;
+    }
 }
 
 /* Boards TabletSplit / DeskActual (#7320): from 768 the list stays beside the panel and the row whose detail is open is tinted —

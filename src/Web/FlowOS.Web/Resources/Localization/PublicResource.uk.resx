@@ -5934,6 +5934,9 @@
   <data name="ClassRow.StateEnded" xml:space="preserve">
     <value>завершено</value>
   </data>
+  <data name="ClassRow.StateIndividual" xml:space="preserve">
+    <value>Індивідуальне</value>
+  </data>
   <data name="ClassRow.StateAttended" xml:space="preserve">
     <value>було</value>
   </data>
