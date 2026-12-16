@@ -4,7 +4,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 
 @* D52-D1 (#10828, boards DeskAddressStep / DeskHallEvening — the step shell): what a STEP of a panel is made of, drawn once. «‹ <where it came from>» on top (the green sentence-case link of the
-   desk boards), the step's title, its content, and the panel's foot — the round keys «Назад · <action>» in a rounded plate that is the panel's last row. A host puts this INSIDE the panel
+   desk boards), the step's title, its content, and the panel's foot — the round keys «Назад · <action>» under a hairline, the panel's last row. A host puts this INSIDE the panel
    (or pane) it replaces the content of; it opens no sheet of its own. Below 1024 px the same two keys are the shell dock's, so the foot is not drawn and the dock says them (HiddenOnDesktop). *@
 <div class="psc @(UpLinkOnDeskOnly ? "psc--up-desk" : null)">
     @if (!string.IsNullOrEmpty(ParentTitle))
