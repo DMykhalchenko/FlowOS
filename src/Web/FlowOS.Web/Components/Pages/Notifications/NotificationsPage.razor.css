@@ -39,6 +39,11 @@
     gap: var(--space-3, 16px);
 }
 
+/* #13037 (D52-K10b): the key's label hangs under the key, so the head keeps the room for it (5px + its 15px line) — without it «Прочитати» lay on the list's scrollbar. */
+@media (min-width: 1024px) {
+    .mn-header:has(.fha) { padding-bottom: 20px; }
+}
+
 .mn-title {
     margin: 0;
     font-family: var(--display);
