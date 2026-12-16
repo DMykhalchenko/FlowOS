@@ -45,4 +45,5 @@ Release.Platform.ProLimits
 Release.Platform.MetricsByCity
 Release.Payments.ProviderReceipt
 Release.DeveloperPlatform.AppConsent
+Release.DeveloperPlatform.Console
 Release.DeveloperPlatform.StudioApps

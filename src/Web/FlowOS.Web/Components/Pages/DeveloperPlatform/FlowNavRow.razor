@@ -1,0 +1,48 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+
+@* One row of the developer console (boards DevApps, DevApp): a title, a second line, a word on the right. With OnClick the whole row is a button with a chevron; with OnAction only the word on the right is. *@
+@if (OnClick.HasDelegate)
+{
+    <button type="button" class="dvr dvr--open" @onclick="OnClick">
+        @Words
+        @if (!string.IsNullOrEmpty(Right))
+        {
+            <span class="dvr-right dvr-right--@Tone">@Right</span>
+        }
+        <span class="dvr-chevron" aria-hidden="true">›</span>
+    </button>
+}
+else
+{
+    <div class="dvr">
+        @Words
+        @if (OnAction.HasDelegate)
+        {
+            <button type="button" class="dvr-act" @onclick="OnAction">@ActionText</button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Sub { get; set; }
+    [Parameter] public string? Right { get; set; }
+
+    /// <summary><c>take</c> (green, bold) or <c>quiet</c>.</summary>
+    [Parameter] public string Tone { get; set; } = "quiet";
+
+    [Parameter] public EventCallback OnClick { get; set; }
+    [Parameter] public string? ActionText { get; set; }
+    [Parameter] public EventCallback OnAction { get; set; }
+
+    private RenderFragment Words => __builder =>
+    {
+        <span class="dvr-words">
+            <span class="dvr-title">@Title</span>
+            @if (!string.IsNullOrEmpty(Sub))
+            {
+                <span class="dvr-sub">@Sub</span>
+            }
+        </span>
+    };
+}

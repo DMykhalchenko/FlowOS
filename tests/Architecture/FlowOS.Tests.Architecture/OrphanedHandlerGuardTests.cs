@@ -87,19 +87,6 @@ public sealed class OrphanedHandlerGuardTests
     // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
-        // #13019: the developer console, layer 1 of the stack. Their caller is the console at /developer, layer 2 of the same issue.
-        ["RegisterDeveloperHandler"] = "#13019 — the /developer console, the next layer of the same issue",
-        ["SetDeveloperSelfSuspensionHandler"] = "#13019 — the /developer console, the next layer of the same issue",
-        ["RegisterAppHandler"] = "#13019 — the /developer console, the next layer of the same issue",
-        ["SetAppRedirectUriHandler"] = "#13019 — the /developer console, the next layer of the same issue",
-        ["SetAppWebhookUrlHandler"] = "#13019 — the /developer console, the next layer of the same issue",
-        ["IssueAppClientSecretHandler"] = "#13019 — the /developer console, the next layer of the same issue",
-        ["RetireAppClientSecretHandler"] = "#13019 — the /developer console, the next layer of the same issue",
-        ["AddAppVersionHandler"] = "#13019 — the /developer console, the next layer of the same issue",
-        ["SetAppVisibilityHandler"] = "#13019 — the /developer console, the next layer of the same issue",
-        ["DeprecateAppVersionHandler"] = "#13019 — the /developer console, the next layer of the same issue",
-        ["RespondToAppReportHandler"] = "#13019 — the /developer console, the next layer of the same issue",
-        ["ReadDeveloperConsoleHandler"] = "#13019 — the /developer console, the next layer of the same issue",
         ["ListStudioAppsHandler"] = "#13020 — the studio screen of apps, the next layer of the same issue",
         ["ReadStudioAppHandler"] = "#13020 — the studio screen of apps, the next layer of the same issue",
         ["RevokeStudioAppHandler"] = "#13020 — the studio screen of apps, the next layer of the same issue",

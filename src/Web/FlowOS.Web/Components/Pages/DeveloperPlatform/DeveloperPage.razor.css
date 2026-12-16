@@ -1,0 +1,92 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards DevRegister / DevApps / DevApp (390) and DeskDevApps (1440), #13019. */
+.dvp {
+    padding: 14px 16px 24px;
+}
+
+.dvp-kicker,
+.dvp-caps {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.dvp-title {
+    margin: 6px 0 0;
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.dvp-lead {
+    margin: 12px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.dvp-group {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 34px;
+    margin: 14px 0 2px;
+}
+
+.dvp ::deep .dvp-add {
+    min-height: 34px;
+    padding: 0 14px;
+    border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
+    border-radius: 17px;
+    background: color-mix(in srgb, var(--take) 24%, transparent);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.dvp ::deep .dvp-link {
+    padding-inline: 0;
+}
+
+.dvp ::deep .dvp-wide {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 22px;
+    border: 1px solid var(--take);
+    border-radius: 23px;
+    background: var(--take);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent-ink-light);
+    text-shadow: none;
+}
+
+[data-theme="dark"] .dvp ::deep .dvp-wide {
+    color: var(--ink-on-take);
+}
+
+/* DeskDevApps: the list in 290px, the card beside it in 760px, no panel around either. */
+@media (min-width: 1024px) {
+    .dvp-desk {
+        display: grid;
+        grid-template-columns: 290px minmax(0, 760px);
+        gap: 40px;
+        align-items: start;
+        padding: 12px 8px;
+    }
+
+    .dvp-desk > .dvp {
+        padding-inline: 0;
+    }
+}
+
+@media (max-width: 1023.98px) {
+    .dvp-desk--open > .dvp-list {
+        display: none;
+    }
+}

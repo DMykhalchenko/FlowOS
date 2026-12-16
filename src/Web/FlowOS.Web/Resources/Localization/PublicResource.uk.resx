@@ -11251,4 +11251,271 @@
   <data name="MyMemberships.Scope.Offsite" xml:space="preserve">
     <value>виїзні</value>
   </data>
+  <data name="Dev.Title" xml:space="preserve">
+    <value>Кабінет розробника</value>
+  </data>
+  <data name="Dev.Register.Lead" xml:space="preserve">
+    <value>Застосунок працює поза FlowOS і читає дані простору через API, коли простір дав на це дозвіл.</value>
+  </data>
+  <data name="Dev.Register.Ask" xml:space="preserve">
+    <value>Щоб зареєструвати застосунок, назвіть себе так, як простори бачитимуть вас на сторінці дозволу.</value>
+  </data>
+  <data name="Dev.Register.Name" xml:space="preserve">
+    <value>Назва розробника</value>
+  </data>
+  <data name="Dev.Register.Submit" xml:space="preserve">
+    <value>Зареєструватися</value>
+  </data>
+  <data name="Dev.Account.Sub" xml:space="preserve">
+    <value>обліковий запис розробника</value>
+  </data>
+  <data name="Dev.Account.Suspended" xml:space="preserve">
+    <value>призупинено</value>
+  </data>
+  <data name="Dev.Account.Since" xml:space="preserve">
+    <value>Обліковий запис розробника з {0}.</value>
+  </data>
+  <data name="Dev.Account.SuspendNote" xml:space="preserve">
+    <value>Призупинення зупиняє всі ваші застосунки в усіх просторах. Простори, які їх установили, доведеться просити про дозвіл знову.</value>
+  </data>
+  <data name="Dev.Account.Suspend" xml:space="preserve">
+    <value>Призупинити обліковий запис</value>
+  </data>
+  <data name="Dev.Suspended.Self" xml:space="preserve">
+    <value>Ви призупинили обліковий запис. Ваші застосунки не працюють, поки ви його не відновите.</value>
+  </data>
+  <data name="Dev.Suspended.Restore" xml:space="preserve">
+    <value>Відновити</value>
+  </data>
+  <data name="Dev.Suspended.Platform" xml:space="preserve">
+    <value>Обліковий запис призупинив FlowOS. Причина: {0}</value>
+  </data>
+  <data name="Dev.Suspended.OperatorOnly" xml:space="preserve">
+    <value>Відновити його може лише оператор FlowOS. Відповідь на скаргу напишіть у картці застосунку.</value>
+  </data>
+  <data name="Dev.Apps" xml:space="preserve">
+    <value>Застосунки</value>
+  </data>
+  <data name="Dev.Apps.Add" xml:space="preserve">
+    <value>+ Застосунок</value>
+  </data>
+  <data name="Dev.Apps.Empty" xml:space="preserve">
+    <value>Тут буде ваш перший застосунок.</value>
+  </data>
+  <data name="Dev.Apps.Draft" xml:space="preserve">
+    <value>чернетка без версії</value>
+  </data>
+  <data name="Dev.Apps.Version" xml:space="preserve">
+    <value>версія {0}</value>
+  </data>
+  <data name="Dev.Apps.Private" xml:space="preserve">
+    <value>приватний</value>
+  </data>
+  <data name="Dev.Apps.Public" xml:space="preserve">
+    <value>публічний</value>
+  </data>
+  <data name="Dev.NewApp.Title" xml:space="preserve">
+    <value>Новий застосунок</value>
+  </data>
+  <data name="Dev.NewApp.Lead" xml:space="preserve">
+    <value>Назву побачать простори на сторінці дозволу. Адреси, ключі та версії додасте в картці.</value>
+  </data>
+  <data name="Dev.NewApp.Name" xml:space="preserve">
+    <value>Назва застосунку</value>
+  </data>
+  <data name="Dev.NewApp.Create" xml:space="preserve">
+    <value>Створити</value>
+  </data>
+  <data name="Dev.App.Kicker" xml:space="preserve">
+    <value>Застосунок</value>
+  </data>
+  <data name="Dev.App.Connection" xml:space="preserve">
+    <value>Підключення</value>
+  </data>
+  <data name="Dev.App.ReturnUrl" xml:space="preserve">
+    <value>Адреса повернення</value>
+  </data>
+  <data name="Dev.App.WebhookUrl" xml:space="preserve">
+    <value>Адреса вебхуків</value>
+  </data>
+  <data name="Dev.App.NotSet" xml:space="preserve">
+    <value>не вказано</value>
+  </data>
+  <data name="Dev.App.Keys" xml:space="preserve">
+    <value>Ключі</value>
+  </data>
+  <data name="Dev.App.AddKey" xml:space="preserve">
+    <value>+ Ключ</value>
+  </data>
+  <data name="Dev.App.Key" xml:space="preserve">
+    <value>Ключ від {0}</value>
+  </data>
+  <data name="Dev.App.KeyOnce" xml:space="preserve">
+    <value>значення показуємо лише один раз</value>
+  </data>
+  <data name="Dev.App.Revoke" xml:space="preserve">
+    <value>Відкликати</value>
+  </data>
+  <data name="Dev.App.Versions" xml:space="preserve">
+    <value>Версії</value>
+  </data>
+  <data name="Dev.App.AddVersion" xml:space="preserve">
+    <value>+ Версія</value>
+  </data>
+  <data name="Dev.App.Version" xml:space="preserve">
+    <value>Версія {0}</value>
+  </data>
+  <data name="Dev.App.Visibility" xml:space="preserve">
+    <value>Видимість</value>
+  </data>
+  <data name="Dev.App.Private" xml:space="preserve">
+    <value>Приватний</value>
+  </data>
+  <data name="Dev.App.Public" xml:space="preserve">
+    <value>Публічний</value>
+  </data>
+  <data name="Dev.App.PrivateSub" xml:space="preserve">
+    <value>встановити можуть лише ваші простори</value>
+  </data>
+  <data name="Dev.App.PublicSub" xml:space="preserve">
+    <value>встановити може будь-який простір</value>
+  </data>
+  <data name="Dev.Status.PendingReview" xml:space="preserve">
+    <value>на перевірці</value>
+  </data>
+  <data name="Dev.Status.Published" xml:space="preserve">
+    <value>опубліковано</value>
+  </data>
+  <data name="Dev.Status.Rejected" xml:space="preserve">
+    <value>відхилена</value>
+  </data>
+  <data name="Dev.Status.Deprecated" xml:space="preserve">
+    <value>застаріла</value>
+  </data>
+  <data name="Dev.Short.SchedulingRead" xml:space="preserve">
+    <value>розклад</value>
+  </data>
+  <data name="Dev.Short.BookingRead" xml:space="preserve">
+    <value>записи</value>
+  </data>
+  <data name="Dev.Short.AttendanceRead" xml:space="preserve">
+    <value>відвідування</value>
+  </data>
+  <data name="Dev.Short.MembershipRead" xml:space="preserve">
+    <value>абонементи</value>
+  </data>
+  <data name="Dev.Short.ClientReadBasic" xml:space="preserve">
+    <value>імена учнів</value>
+  </data>
+  <data name="Dev.Short.ClientReadFull" xml:space="preserve">
+    <value>профілі учнів</value>
+  </data>
+  <data name="Dev.Return.Lead" xml:space="preserve">
+    <value>Сюди сторінка дозволу повертає простір із кодом. Адреса має збігатися з тією, яку надсилає застосунок.</value>
+  </data>
+  <data name="Dev.Webhook.Lead" xml:space="preserve">
+    <value>Сюди FlowOS надсилатиме події всіх просторів, які встановили застосунок. Порожнє поле вимикає вебхуки.</value>
+  </data>
+  <data name="Dev.Url" xml:space="preserve">
+    <value>Адреса https</value>
+  </data>
+  <data name="Dev.Secret.Title" xml:space="preserve">
+    <value>Новий ключ</value>
+  </data>
+  <data name="Dev.Secret.Lead" xml:space="preserve">
+    <value>Скопіюйте ключ зараз. Після закриття побачити його вже не вийде.</value>
+  </data>
+  <data name="Dev.Secret.Copy" xml:space="preserve">
+    <value>Скопіювати</value>
+  </data>
+  <data name="Dev.Secret.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Dev.Revoke.Title" xml:space="preserve">
+    <value>Відкликати ключ?</value>
+  </data>
+  <data name="Dev.Revoke.Lead" xml:space="preserve">
+    <value>Ключ від {0} перестане працювати одразу. Якщо застосунок користується ним, спершу додайте новий ключ і замініть його.</value>
+  </data>
+  <data name="Dev.NewVersion.Title" xml:space="preserve">
+    <value>Нова версія</value>
+  </data>
+  <data name="Dev.NewVersion.Lead" xml:space="preserve">
+    <value>Що застосунок просить у простору. Ширший набір простори приймають заново.</value>
+  </data>
+  <data name="Dev.NewVersion.SelfService" xml:space="preserve">
+    <value>Цю версію можна опублікувати одразу.</value>
+  </data>
+  <data name="Dev.NewVersion.Review" xml:space="preserve">
+    <value>Повні профілі учнів і публічні застосунки перевіряє FlowOS.</value>
+  </data>
+  <data name="Dev.NewVersion.Publish" xml:space="preserve">
+    <value>Опублікувати</value>
+  </data>
+  <data name="Dev.NewVersion.Submit" xml:space="preserve">
+    <value>На перевірку</value>
+  </data>
+  <data name="Dev.Version.Published" xml:space="preserve">
+    <value>Опублікована {0}.</value>
+  </data>
+  <data name="Dev.Version.Sent" xml:space="preserve">
+    <value>Надіслана на перевірку {0}.</value>
+  </data>
+  <data name="Dev.Version.Rejected" xml:space="preserve">
+    <value>Відхилена {0}.</value>
+  </data>
+  <data name="Dev.Version.Deprecated" xml:space="preserve">
+    <value>Застаріла з {0}.</value>
+  </data>
+  <data name="Dev.Version.Reason" xml:space="preserve">
+    <value>Причина: {0}</value>
+  </data>
+  <data name="Dev.Version.Fix" xml:space="preserve">
+    <value>Виправте набір і додайте нову версію.</value>
+  </data>
+  <data name="Dev.Version.Waiting" xml:space="preserve">
+    <value>Поки FlowOS перевіряє версію, нову додати не можна.</value>
+  </data>
+  <data name="Dev.Version.DeprecatedNote" xml:space="preserve">
+    <value>Застарілу версію простори більше не встановлюють.</value>
+  </data>
+  <data name="Dev.Version.Deprecate" xml:space="preserve">
+    <value>Позначити застарілою</value>
+  </data>
+  <data name="Dev.Visibility.Note" xml:space="preserve">
+    <value>Публічним можна зробити застосунок, усі опубліковані версії якого перевірив FlowOS.</value>
+  </data>
+  <data name="Dev.Reports" xml:space="preserve">
+    <value>Скарги</value>
+  </data>
+  <data name="Dev.Report.FromSpace" xml:space="preserve">
+    <value>Скарга простору</value>
+  </data>
+  <data name="Dev.Report.FromPlatform" xml:space="preserve">
+    <value>Скарга FlowOS</value>
+  </data>
+  <data name="Dev.Report.Waiting" xml:space="preserve">
+    <value>{0} · чекає вашої відповіді</value>
+  </data>
+  <data name="Dev.Report.Answered" xml:space="preserve">
+    <value>{0} · відповідь надіслано</value>
+  </data>
+  <data name="Dev.Report.Lead" xml:space="preserve">
+    <value>Вашу відповідь прочитає той, хто розглядає скаргу.</value>
+  </data>
+  <data name="Dev.Report.Answer" xml:space="preserve">
+    <value>Ваша відповідь</value>
+  </data>
+  <data name="Dev.Report.Send" xml:space="preserve">
+    <value>Надіслати</value>
+  </data>
+  <data name="Dev.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="Dev.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Dev.Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
 </root>

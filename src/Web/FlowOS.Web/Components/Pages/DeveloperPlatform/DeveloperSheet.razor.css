@@ -1,0 +1,109 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The sheets of the developer console, #13019. */
+.dvs {
+    padding: 0 4px 12px;
+}
+
+.dvs-over {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.dvs-title {
+    margin: 4px 0 0;
+    font-family: var(--display);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.dvs-note,
+.dvs-text {
+    margin: 12px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.dvs-text {
+    color: var(--sumi);
+}
+
+.dvs-secret {
+    margin: 16px 0 0;
+    padding: 14px;
+    border: 1px solid var(--line-row);
+    border-radius: 14px;
+    font-family: monospace;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.dvs-scopes {
+    display: flex;
+    flex-direction: column;
+    margin-top: 8px;
+}
+
+.dvs-scopes ::deep > * {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    border-bottom: 1px solid var(--line-row);
+}
+.dvs-rows {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dvs-rows li {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.dvs-choices ::deep .dvs-choice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.dvs-choice-words {
+    display: flex;
+    flex-direction: column;
+}
+
+.dvs-sub {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.dvs ::deep .dvs-wide {
+    width: 100%;
+    margin-top: 18px;
+}
+
+.dvs ::deep .dvs-textkey {
+    width: auto;
+    min-height: 44px;
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--take-ink);
+}
+
+.dvs ::deep .dvs-textkey--leave {
+    color: var(--rose-ink);
+}

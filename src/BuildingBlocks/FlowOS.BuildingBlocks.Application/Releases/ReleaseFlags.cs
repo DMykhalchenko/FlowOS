@@ -423,6 +423,13 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The third-party app consent page (ADR-0028, #12887). Dark until the screen that revokes an app's access exists and the first app is admitted (#6636).");
 
+    /// <summary>The developer console <c>/developer</c> (#13019): a developer registers, adds an app, its addresses, keys and versions. Dark until the first app is admitted (#6636).</summary>
+    public static readonly ReleaseFlag DeveloperPlatformConsole = new(
+        name: "Release.DeveloperPlatform.Console",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The developer console (#13019, ADR-0028). On at staging; dark in production until third-party apps open (#6636).");
+
     /// <summary>The studio's screen of third-party apps in «Інтеграції» (<c>/settings?active=apps</c>, #13020): the apps it installed, what each was allowed, the
     /// deliveries that ended Failed, revoking an app and reporting one. It merges dark.</summary>
     public static readonly ReleaseFlag DeveloperPlatformStudioApps = new(
@@ -431,5 +438,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The studio screen of installed third-party apps: list, one app, revoke, report (ADR-0028, #13020). Dark until the first app is admitted (#6636); then it goes together with AppConsent.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, SchedulingOwnDisciplineCheck, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, MembershipsPlanTerms, MembershipsTeacherGift, MembershipsTeacherSales, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, RelationshipsTeachersPage, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity, PaymentsProviderReceipt, DeveloperPlatformAppConsent, DeveloperPlatformStudioApps];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, SchedulingOwnDisciplineCheck, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, MembershipsPlanTerms, MembershipsTeacherGift, MembershipsTeacherSales, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, RelationshipsTeachersPage, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity, PaymentsProviderReceipt, DeveloperPlatformAppConsent, DeveloperPlatformStudioApps, DeveloperPlatformConsole];
 }
