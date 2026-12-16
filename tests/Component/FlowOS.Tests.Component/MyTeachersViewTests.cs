@@ -34,6 +34,7 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
     private readonly Guid _me = Guid.NewGuid();
     private readonly IPublicStudioDirectoryClient _studios = Substitute.For<IPublicStudioDirectoryClient>();
     private readonly IPublicScheduleClient _schedule = Substitute.For<IPublicScheduleClient>();
+    private readonly FlowOS.Web.Profile.IPersonAvatarClient _faces = Substitute.For<FlowOS.Web.Profile.IPersonAvatarClient>();
 
     public MyTeachersViewTests()
     {
@@ -44,6 +45,8 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         Services.AddSingleton<IFollowClient>(_follow);
         Services.AddSingleton(_studios);
         Services.AddSingleton(_schedule);
+        Services.AddSingleton(_faces);
+        _faces.GetManyAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, string>());
         _studios.GetListableStudiosAsync(default, default, default, default, default).ReturnsForAnyArgs(([], false));
         _schedule.GetCatalogScheduleAsync(default!, default).ReturnsForAnyArgs(new CatalogSchedule(new Dictionary<Guid, CatalogSubjectSchedule>(), new Dictionary<Guid, CatalogSubjectSchedule>()));
         foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
@@ -150,6 +153,34 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         cut.FindAll(".ff-pop .seg-item, .ff-pop .ff-chip").First(b => b.TextContent.Trim() == label).Click();
 
         cut.WaitForAssertion(() => Assert.Equal(expected.Split(','), cut.FindAll(".mtv-name").Select(n => n.TextContent).ToArray()));
+    }
+
+    [Fact]
+    public void ATeacherWithAPhoto_ShowsItInTheRowAndInTheCard_AndOneWithoutKeepsTheInitials()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар", avatarUrl: "/media/abc123"), Teacher(Olena, "Олена Коваль")], []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/teachers?tab=mine&teacher={Maria.Value}");
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll("button.mtv-row");
+            Assert.Contains("/media/abc123", Assert.Single(rows[0].QuerySelectorAll("img")).GetAttribute("src"));
+            Assert.Empty(rows[1].QuerySelectorAll("img"));
+            Assert.Equal("ОК", rows[1].QuerySelector(".mtv-avatar")!.TextContent);
+            Assert.Contains("/media/abc123", Assert.Single(cut.Find("[data-sheet=teacher-card]").QuerySelectorAll(".mtv-avatar--big img")).GetAttribute("src"));
+        });
+    }
+
+    [Fact]
+    public void AFollowedTeacherWithAPhoto_ShowsItInTheFavouritesRow()
+    {
+        _followed.Rows = [new FollowedPractitionerRow(Olena, "Олена Коваль")];
+        _faces.GetManyAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, string> { [Olena.Value] = "def456" });
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=followed");
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() => Assert.Contains("/media/def456", Assert.Single(cut.FindAll("button.mtv-row img")).GetAttribute("src")));
     }
 
     [Fact]
@@ -737,8 +768,8 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
 
     private static readonly DateTimeOffset Far = new(2031, 6, 10, 15, 0, 0, TimeSpan.Zero);
 
-    private static MyTeacherRowDto Teacher(PlatformActorId id, string name, bool phone = false, DateTimeOffset? next = null, string? nextTitle = null, IReadOnlyList<string>? disciplines = null, string? place = null, bool online = false) =>
-        new(id, name, null, DisclosedPhone: "+380671231245", DisclosedEmail: null, PhoneVisible: phone, EmailVisible: false,
+    private static MyTeacherRowDto Teacher(PlatformActorId id, string name, bool phone = false, DateTimeOffset? next = null, string? nextTitle = null, IReadOnlyList<string>? disciplines = null, string? place = null, bool online = false, string? avatarUrl = null) =>
+        new(id, name, avatarUrl, DisclosedPhone: "+380671231245", DisclosedEmail: null, PhoneVisible: phone, EmailVisible: false,
             Disciplines: disciplines, NextClassUtc: next, NextClassTitle: nextTitle, NextClassPlace: place, NextClassOnline: online);
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderView()

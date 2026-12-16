@@ -13,6 +13,7 @@
 @using FlowOS.Modules.Practitioner.Application.Queries
 @implements IDisposable
 @inject IMyTeachersClient Client
+@inject IPersonAvatarClient PersonAvatar
 @inject IFollowedPractitionersClient Followed
 @inject ShellActionsState DockActions
 @inject FlowOS.Web.Student.IFollowClient FollowClient
@@ -104,7 +105,7 @@
                     {
                         <li>
                             <button type="button" class="mtv-row @(TeacherParam == teacher.ActorId.Value ? "mtv-row--on" : null)" data-teacher="@teacher.ActorId.Value" aria-current="@(TeacherParam == teacher.ActorId.Value ? "true" : null)" @onclick="() => Open(teacher.ActorId)">
-                                <span class="mtv-avatar" aria-hidden="true">@Initials(teacher.DisplayName)</span>
+                                @Face(teacher.DisplayName, teacher.AvatarUrl, false, false)
                                 <span class="mtv-main">
                                     <span class="mtv-name">@teacher.DisplayName</span>
                                     @if (SubLine(teacher) is { Length: > 0 } subLine)
@@ -200,7 +201,7 @@
         <div class="mtv-card" data-sheet="plain-card" data-kind="@(plain.IsSpace ? "space" : "person")">
             <p class="mtv-kicker">@Localizer[plain.IsSpace ? "Teachers.Card.KickerSpace" : "Teachers.Card.KickerPerson"]</p>
             <div class="mtv-card-head">
-                <span class="mtv-avatar mtv-avatar--big @(plain.IsSpace ? "mtv-avatar--space" : null)" aria-hidden="true">@Initials(plain.Name)</span>
+                @Face(plain.Name, plain.IsSpace ? null : FaceOf(plain.Id), true, plain.IsSpace)
                 <div class="mtv-card-who">
                     <h2 class="mtv-card-name">@plain.Name</h2>
                     @if (plain.IsSpace)
@@ -249,7 +250,7 @@
         <div class="mtv-card" data-sheet="teacher-card">
                 <p class="mtv-kicker">@Localizer["Teachers.Card.Kicker"]</p>
                 <div class="mtv-card-head">
-                    <span class="mtv-avatar mtv-avatar--big" aria-hidden="true">@Initials(row.DisplayName)</span>
+                    @Face(row.DisplayName, row.AvatarUrl, true, false)
                     <div class="mtv-card-who">
                         <h2 class="mtv-card-name">@row.DisplayName
                             <button type="button" class="mtv-heart" data-action="toggle-favorite" aria-pressed="@(IsFavorite(row) ? "true" : "false")" disabled="@_favoriteBusy"
@@ -505,6 +506,7 @@
         {
             _data = _studentId is { } id ? await Client.GetAsync(id, CancellationToken.None) : new MyTeachersDto([], []);
             _followed = _studentId is { } who ? await Followed.GetAsync(who, CancellationToken.None) : [];
+            await LoadFacesAsync();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -662,6 +664,7 @@
             var locality = _whereAll || string.IsNullOrWhiteSpace(_city) ? null : _city;
             _nearby = await Discover.SearchPractitionersAsync(null, null, locality, null, 60, CancellationToken.None);
             await LoadNearbyFactsAsync(locality);
+            await LoadFacesAsync();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -841,7 +844,7 @@
     private RenderFragment PublicRow(string name, string? slug, IReadOnlyList<string>? disciplines, Guid id) => __builder =>
     {
         <button type="button" class="mtv-row @(PersonParam == id ? "mtv-row--on" : null)" data-person="@id" aria-current="@(PersonParam == id ? "true" : null)" @onclick="() => OpenPerson(id)">
-            <span class="mtv-avatar" aria-hidden="true">@Initials(name)</span>
+            @Face(name, FaceOf(id), false, false)
             <span class="mtv-main">
                 <span class="mtv-name">@name</span>
                 @if (disciplines is { Count: > 0 })
@@ -861,7 +864,7 @@
         var place = row.Online && string.IsNullOrWhiteSpace(row.Place) ? Localizer["Teachers.Online"].Value : row.Place;
         var sub = string.Join(" · ", new[] { direction, place }.Where(x => !string.IsNullOrEmpty(x)));
         <button type="button" class="mtv-row @(PersonParam == row.Id ? "mtv-row--on" : null)" data-person="@row.Id" aria-current="@(PersonParam == row.Id ? "true" : null)" @onclick="() => OpenPerson(row.Id)">
-            <span class="mtv-avatar @(row.IsSpace ? "mtv-avatar--space" : null)" aria-hidden="true">@Initials(row.Name)</span>
+            @Face(row.Name, row.IsSpace ? null : FaceOf(row.Id), false, row.IsSpace)
             <span class="mtv-main">
                 <span class="mtv-name">@row.Name</span>
                 @if (sub.Length > 0)
@@ -941,6 +944,40 @@
         (true, false) => Localizer["MyTeachers.Row.Phone"],
         (false, true) => Localizer["MyTeachers.Row.Email"],
         _ => Localizer["MyTeachers.Row.MessagesOnly"],
+    };
+
+    // The faces of the people listed under «Обрані» and «Поруч» — «Мої» carries its own on the row. A person with no photo is simply absent: the initials disc stays.
+    private IReadOnlyDictionary<Guid, string> _faces = new Dictionary<Guid, string>();
+
+    private string? FaceOf(Guid actorId) => _faces.TryGetValue(actorId, out var mediaRef) && !string.IsNullOrEmpty(mediaRef) ? $"/media/{mediaRef}" : null;
+
+    private async Task LoadFacesAsync()
+    {
+        try
+        {
+            var ids = _followed.Select(f => f.ActorId)
+                .Concat((_nearby ?? []).Select(p => new PlatformActorId(p.ActorId)))
+                .DistinctBy(a => a.Value)
+                .ToList();
+            _faces = await PersonAvatar.GetManyAsync(ids, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The faces of the listed teachers could not be read");
+        }
+    }
+
+    private RenderFragment Face(string name, string? photo, bool big, bool space) => __builder =>
+    {
+        var cls = $"mtv-avatar{(big ? " mtv-avatar--big" : null)}{(space ? " mtv-avatar--space" : null)}";
+        if (!string.IsNullOrEmpty(photo))
+        {
+            <span class="@cls mtv-avatar--photo" aria-hidden="true"><img src="@MediaImage.Src(photo, MediaVariant.Thumbnail)" alt="" loading="lazy" decoding="async" /></span>
+        }
+        else
+        {
+            <span class="@cls" aria-hidden="true">@Initials(name)</span>
+        }
     };
 
     private static string Initials(string name)

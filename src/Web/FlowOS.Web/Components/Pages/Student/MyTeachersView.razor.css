@@ -27,6 +27,8 @@
 
 .mtv-avatar { width: 34px; height: 34px; flex: none; border-radius: 17px; background: var(--take-lo); color: var(--sumi); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
 .mtv-avatar--space { border-radius: 9px; background: var(--paper-deep); }
+.mtv-avatar--photo { overflow: hidden; padding: 0; }
+.mtv-avatar--photo > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .mtv-avatar--big { width: 56px; height: 56px; border-radius: 28px; font-size: 18px; }
 .mtv-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 .mtv-name { font-size: 16px; }
