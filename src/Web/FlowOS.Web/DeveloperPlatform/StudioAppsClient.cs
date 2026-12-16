@@ -8,7 +8,7 @@ using FlowOS.Modules.Platform.Application.Tenants;
 namespace FlowOS.Web.DeveloperPlatform;
 
 // The studio's own screen for the apps it installed (#13020): each call from a fresh scope (ADR-0014).
-public sealed class StudioAppsClient(IServiceScopeFactory scopes) : IStudioAppsClient
+public sealed class StudioAppsClient(IServiceScopeFactory scopes, ILogger<StudioAppsClient> logger) : IStudioAppsClient
 {
     public async Task<IReadOnlyList<StudioAppRow>> ListAsync(PlatformActorId actor, TenantId space, CancellationToken cancellationToken)
     {
@@ -42,8 +42,9 @@ public sealed class StudioAppsClient(IServiceScopeFactory scopes) : IStudioAppsC
                 .HandleAsync(actor, space, installation, cancellationToken).ConfigureAwait(false);
             return true;
         }
-        catch (InvalidOperationException)
+        catch (InvalidOperationException ex)
         {
+            logger.LogWarning("A studio app action was refused for space {Space}: {Code}", space, ex.Message);
             return false;
         }
     }
@@ -58,8 +59,9 @@ public sealed class StudioAppsClient(IServiceScopeFactory scopes) : IStudioAppsC
                 .HandleAsync(actor, space, installation, description, cancellationToken).ConfigureAwait(false);
             return true;
         }
-        catch (InvalidOperationException)
+        catch (InvalidOperationException ex)
         {
+            logger.LogWarning("A studio app action was refused for space {Space}: {Code}", space, ex.Message);
             return false;
         }
     }

@@ -114,4 +114,26 @@ public sealed class StudioAppsSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Простір Дихання", cut.Find(".sas-sub").TextContent));
         _client.DidNotReceive().RevokeAsync(Arg.Any<PlatformActorId>(), Arg.Any<TenantId>(), Arg.Any<AppInstallationId>(), Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public void OpeningAnotherApp_WhileTheRevokeQuestionIsOpen_StartsFromItsCard_AndNothingIsRevoked()
+    {
+        Installs(
+            new StudioAppRow(_schedule, "Розклад на сайті", "Студія Код", Installed, 0),
+            new StudioAppRow(_attendance, "Облік відвідувань", "Студія Код", Installed, 0));
+        Card(_schedule, "Розклад на сайті");
+        Card(_attendance, "Облік відвідувань");
+        var cut = RenderBody(_schedule);
+        cut.WaitForAssertion(() => cut.Find("button.sas-revoke-open").Click());
+        cut.WaitForAssertion(() => Assert.Contains("Простір Дихання", cut.Find(".sas-sub").TextContent));
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/apps?app={_attendance.Value}");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Облік відвідувань", cut.Find(".sas-title").TextContent);
+            Assert.NotEmpty(cut.FindAll("button.sas-revoke-open"));
+        });
+        _client.DidNotReceive().RevokeAsync(Arg.Any<PlatformActorId>(), Arg.Any<TenantId>(), Arg.Any<AppInstallationId>(), Arg.Any<CancellationToken>());
+    }
 }

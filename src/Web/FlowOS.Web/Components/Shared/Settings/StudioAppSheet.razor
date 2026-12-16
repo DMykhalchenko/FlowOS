@@ -13,6 +13,7 @@
 @inject IStringLocalizer<PublicResource> Public
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<StudioAppSheet> Logger
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 <LeaderDetailFrame OnClose="OnClose" Keys="Keys()">
     <div class="sas">
@@ -37,7 +38,7 @@
         else
         {
             <div class="sas-title">@_detail.AppName</div>
-            <p class="sas-sub">@string.Format(Admin["Settings.Apps.InstalledOn"].Value, _detail.DeveloperName, _detail.InstalledAt.ToString("d MMMM", Culture))</p>
+            <p class="sas-sub">@string.Format(Admin["Settings.Apps.InstalledOn"].Value, _detail.DeveloperName, StudioTime.ToDisplay(_detail.InstalledAt).ToString("d MMMM", Culture))</p>
 
             <h3 class="sas-eyebrow">@Admin["Settings.Apps.Allowed"]</h3>
             @foreach (var group in Groups)
@@ -56,7 +57,7 @@
                 {
                     <div class="sas-fail">
                         <span class="sas-fail-name">@EventLabel(failed.EventName)</span>
-                        <span class="sas-fail-line">@string.Format(Admin["Settings.Apps.FailedLine"].Value, failed.FailedAt.ToString("d MMMM, HH:mm", Culture))</span>
+                        <span class="sas-fail-line">@string.Format(Admin["Settings.Apps.FailedLine"].Value, StudioTime.ToDisplay(failed.FailedAt).ToString("d MMMM, HH:mm", Culture))</span>
                     </div>
                 }
                 <p class="sas-note">@Admin["Settings.Apps.FailedNote"]</p>
@@ -67,7 +68,7 @@
                 <h3 class="sas-eyebrow">@Admin["Settings.Apps.ReportedTitle"]</h3>
                 <div class="sas-fail">
                     <span class="sas-fail-name">@Admin["Settings.Apps.ReportedLine"]</span>
-                    <span class="sas-fail-line">@string.Format(Admin["Settings.Apps.ReportedSub"].Value, reportedAt.ToString("d MMMM", Culture))</span>
+                    <span class="sas-fail-line">@string.Format(Admin["Settings.Apps.ReportedSub"].Value, StudioTime.ToDisplay(reportedAt).ToString("d MMMM", Culture))</span>
                 </div>
             }
             else

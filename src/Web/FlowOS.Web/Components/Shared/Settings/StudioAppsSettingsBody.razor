@@ -13,6 +13,7 @@
 @inject IStudioAppsClient Apps
 @inject IStringLocalizer<AdminResource> Admin
 @inject NavigationManager Nav
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 @{ RenderFragment list = @<div class="sapps-body">
     <div class="sapps-head">
@@ -47,7 +48,7 @@
                         <a class="sapps-main" name="studio-app-open" href="@AppHref(row.InstallationId)">
                             <span class="sapps-text">
                                 <span class="sapps-name">@row.AppName</span>
-                                <span class="sapps-caption">@string.Format(Admin["Settings.Apps.RowSince"].Value, row.DeveloperName, row.InstalledAt.ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture))</span>
+                                <span class="sapps-caption">@string.Format(Admin["Settings.Apps.RowSince"].Value, row.DeveloperName, StudioTime.ToDisplay(row.InstalledAt).ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture))</span>
                             </span>
                             @if (row.FailedDeliveries > 0)
                             {
@@ -68,7 +69,7 @@
     <FlowMasterDetail Sheet="true" DetailOpen="true" OnDismiss="Close">
         <Master>@list</Master>
         <Detail>
-            <StudioAppSheet Space="space" Actor="actor" Installation="installation" OnChanged="LoadAsync" OnClose="Close" />
+            <StudioAppSheet @key="installation" Space="space" Actor="actor" Installation="installation" OnChanged="LoadAsync" OnClose="Close" />
         </Detail>
     </FlowMasterDetail>
 }

@@ -25,6 +25,7 @@
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicOrigin
 @inject FlowOS.Web.Components.ShellDockState Dock
 @inject FlowOS.Web.DeveloperPlatform.IStudioAppsClient StudioApps
+@inject Microsoft.Extensions.Logging.ILogger<IntegrationsSettingsBody> Logger
 @implements IDisposable
 
 @if (_forbidden)
@@ -527,8 +528,9 @@ else
 
             _appsCount = (await StudioApps.ListAsync(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(actor), tenant, CancellationToken.None)).Count;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "The count of studio apps could not be read for tenant {TenantId}", _tenantId);
             _appsCount = null;
         }
     }
