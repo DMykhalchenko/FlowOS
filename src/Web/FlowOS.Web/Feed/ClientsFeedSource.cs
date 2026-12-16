@@ -76,7 +76,6 @@ internal sealed class ClientsFeedSource
                 c.LinkedActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null,
                 SummaryOf(visits, c.Id), ClientSegments.Of(SummaryOf(visits, c.Id), now),
                 memberships.TryGetValue(c.Id, out var membership) ? membership : null,
-                c.RelationshipStartedAt >= now - ClientSegments.Threshold,
                 awaiting.TryGetValue(c.Id, out var owes) ? owes : null))
             .ToList();
     }

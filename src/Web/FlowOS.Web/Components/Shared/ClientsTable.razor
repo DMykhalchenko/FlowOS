@@ -9,7 +9,7 @@
 @* «Учні» as the table of the board DeskStudents (owner 2026-10-22, #8286 step 1): one row per person across the column — the avatar (dashed for a person with no account), the name and, under it, what is known; at the
    right, the state. ONLY the columns that have data are drawn (the owner: «пустые колонки не рисуй»): the membership line waits for its reader (#8286). «Останнє» and «Відв.» (step 4) come from the attendance read and are drawn, like «Звідки», when the caller says so — a person who has never visited has empty cells, never a zero.
    «Звідки» (D27-S1) is drawn when the caller says so — FeedPage asks of the whole loaded list, not of the rows a search leaves, so typing in the search box does not make the column come and go. A row
-   whose origin is unknown has an empty cell — no chip, never a guess (the owner, 2026-10-22). The state word is «чекає N ₴» for a person with an unpaid booking, else «Запросити» for a person with no account, else «закінчується» (a membership within 14 days of its end, DEC-277 D27-S7), else «нова» (a relationship that began within the segments' 30 days). A row opens the client, as the card always did. *@
+   whose origin is unknown has an empty cell — no chip, never a guess (the owner, 2026-10-22). The state word is «чекає N ₴» for a person with an unpaid booking, else «Запросити» for a person with no account, else «закінчується» (a membership within 14 days of its end, DEC-277 D27-S7), else «нова» (the person is in the «Нові» segment — the tab's own count, a first visit within 30 days, D27-S3/K5). A row opens the client, as the card always did. *@
 <div class="@("ct" + (ShowOrigin ? " ct--origin" : string.Empty) + (ShowVisits ? " ct--visits" : string.Empty))" role="list" aria-label="@Localizer["Feed.GroupClients"]">
     @* The header names the columns for the eye; the rows are buttons whose own text is their name — no table roles on a button (they would be announced as rows of a table the buttons cannot be cells of). *@
     <div class="ct-head" aria-hidden="true">
@@ -56,7 +56,7 @@
                 <span class="ct-last">@(c.Visits is { } last ? LastVisit(last.LastVisitUtc) : string.Empty)</span>
                 <span class="ct-visits">@(c.Visits?.Visits.ToString(CultureInfo.CurrentCulture) ?? string.Empty)</span>
             }
-            <span class="ct-state">@if (c.Awaiting is { } owes){@Localizer["Feed.ClientsAwaiting", UahText(owes.Kopecks)]}else if (noAccount){@Localizer["Feed.ClientsInvite"]}else if (c.Membership is { EndsSoon: true }){@Localizer["Feed.ClientsEnding"]}else if (c.IsNewRelationship){@Localizer["Feed.ClientsNewState"]}</span>
+            <span class="ct-state">@if (c.Awaiting is { } owes){@Localizer["Feed.ClientsAwaiting", UahText(owes.Kopecks)]}else if (noAccount){@Localizer["Feed.ClientsInvite"]}else if (c.Membership is { EndsSoon: true }){@Localizer["Feed.ClientsEnding"]}else if (c.Segment == ClientSegment.New){@Localizer["Feed.ClientsNewState"]}</span>
         </button>
     }
 </div>
@@ -96,7 +96,7 @@
                 var noAccount = c.Client.LinkedActorId is null;
                 <button type="button" class="@("cp-row cp-open" + (c.Client.Id == CreatedId ? " cp-row--created" : string.Empty))" @onclick="@(() => OnOpen.InvokeAsync(c))">
                     <span class="@("cp-av" + (noAccount ? " cp-av--none" : string.Empty))" aria-hidden="true">@if (!string.IsNullOrEmpty(c.FaceRef)) {<img class="cp-photo" src="@($"/media/{c.FaceRef}")" alt="" loading="lazy" />} else {@Initials(c.DisplayName)}</span>
-                    <span class="cp-who"><span class="cp-name">@c.DisplayName</span>@if (noAccount){<span class="cp-tag">@Localizer["Feed.ClientsInvite"]</span>}else if (c.IsNewRelationship){<span class="cp-tag">@Localizer["Feed.ClientsNewState"]</span>}</span>
+                    <span class="cp-who"><span class="cp-name">@c.DisplayName</span>@if (noAccount){<span class="cp-tag">@Localizer["Feed.ClientsInvite"]</span>}else if (c.Segment == ClientSegment.New){<span class="cp-tag">@Localizer["Feed.ClientsNewState"]</span>}</span>
                     @if (c.Membership is { } membership)
                     {
                         var ending = membership.EndsSoon;
