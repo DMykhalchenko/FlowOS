@@ -11459,6 +11459,33 @@
   <data name="MySeek.Sheet.Level" xml:space="preserve">
     <value>Рівень</value>
   </data>
+  <data name="MySeek.Col.Request" xml:space="preserve">
+    <value>Запит</value>
+  </data>
+  <data name="MySeek.Col.To" xml:space="preserve">
+    <value>Кому</value>
+  </data>
+  <data name="MySeek.Col.Until" xml:space="preserve">
+    <value>Діє</value>
+  </data>
+  <data name="MySeek.Col.State" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="MySeek.Sheet.Kicker" xml:space="preserve">
+    <value>Запит · {0}</value>
+  </data>
+  <data name="MySeek.Sheet.AddressedTeacher" xml:space="preserve">
+    <value>адресовано: {0}</value>
+  </data>
+  <data name="MySeek.Sheet.AddressedSpace" xml:space="preserve">
+    <value>адресовано простору «{0}»</value>
+  </data>
+  <data name="MySeek.Sheet.AddressedAll" xml:space="preserve">
+    <value>адресовано всім викладачам</value>
+  </data>
+  <data name="MySeek.Sheet.Note" xml:space="preserve">
+    <value>Запит діє 30 днів. Подовжити чи скасувати можна тут.</value>
+  </data>
   <data name="MySeek.Renew" xml:space="preserve">
     <value>Подовжити на 30 днів</value>
   </data>
