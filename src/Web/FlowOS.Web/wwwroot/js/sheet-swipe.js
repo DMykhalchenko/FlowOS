@@ -26,6 +26,13 @@ export function verdict(dx, dy, raised, overflows, fromHead) {
     return null;
 }
 
+// #13048: what makes a gesture «a scroll». A finger pulling DOWN on a sheet whose content stands at its top does not scroll anything, but iOS rubber-bands that scroller and
+// fires `scroll` with a scrollTop at or below 0 — counting it made the swipe «a scroll», and the sheet needed a second try (or the handle). Only content that actually moved
+// down from its top (scrollTop above 0) is a scroll. Pure, so it is tested without a DOM.
+export function isContentScroll(scrollTop) {
+    return typeof scrollTop === 'number' && scrollTop > 0;
+}
+
 export function attach(el, dotNet) {
     if (!el || !dotNet) return;
     detach(el);
@@ -76,8 +83,8 @@ export function attach(el, dotNet) {
     const onTouchStart = e => { const t = e.touches[0]; if (t) start(t.clientX, t.clientY, e.target); };
     const onTouchEnd = e => { const t = e.changedTouches[0]; if (t) end(t.clientX, t.clientY); };
     const onTouchCancel = () => { armed = false; };
-    // scroll does not bubble but is capturable: any scrollTop change under the finger makes the gesture a scroll.
-    const onScroll = () => { scrolled = true; };
+    // scroll does not bubble but is capturable: content that moved away from its top under the finger makes the gesture a scroll (an overscroll bounce does not, #13048).
+    const onScroll = e => { if (isContentScroll(e.target && e.target.scrollTop)) scrolled = true; };
     // From 640px a sheet is a centred dialog with no swipe (component-canon §4d), so a mouse drag there is
     // a text selection, not a dismissal.
     const phone = () => window.matchMedia('(max-width: 599px)').matches;
