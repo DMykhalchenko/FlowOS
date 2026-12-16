@@ -275,3 +275,8 @@
     font-weight: 700;
     margin-bottom: 10px;
 }
+
+a.isb-line {
+    text-decoration: none;
+    color: inherit;
+}

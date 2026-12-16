@@ -30,6 +30,7 @@ public sealed class MenuOwnPagesTests : FlowOSTestContext
     [InlineData(SettingsTree.MembershipPlans, "/admin/memberships/plans")]
     [InlineData(SettingsTree.SpacePages, "/admin/content")]
     [InlineData(SettingsTree.Pages, "/practitioner/content")]
+    [InlineData(SettingsDeepLinks.StudioAppsId, "/admin/apps")]
     public void TheSixIds_HaveAnOwnPage_AndNoOtherIdDoes(string id, string route)
     {
         Assert.Equal(route, SettingsDeepLinks.OwnPageFor(id));
