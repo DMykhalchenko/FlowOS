@@ -20,6 +20,11 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
             Now.AddDays(-200), Now.AddDays(-1), acts, [PersonAction.Hide], Source: PersonSource.InPerson, ContactShared: true);
 
     private int _failingReads;
+    private IReadOnlyList<PersonRowDto> _followers = [];
+
+    private static PersonRowDto Follower(bool channelOpen = false) =>
+        new(new PlatformActorId(Guid.NewGuid()), "Maria Bondar", null, PersonRelation.Follower, false, false, channelOpen,
+            null, null, 0, [PersonAction.BlockFollower]);
     private FakePeople _people = default!;
     private FakeInvites _invites = default!;
     private FakeSales _sales = new([]);
@@ -29,7 +34,7 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         Services.AddSingleton<TimeProvider>(new FixedClock(Now));
         Services.AddScoped<ITeacherInvitationClient>(_ => _invites = new FakeInvites(classes ?? [], invited ?? []));
         Services.AddScoped<FlowOS.Web.Memberships.ITeacherMembershipPlansClient>(_ => _sales);
-        Services.AddScoped<IPeopleClient>(_ => _people = new FakePeople(students, phone, next, note, choices ?? []) { LastPayment = paid, FailingReads = _failingReads });
+        Services.AddScoped<IPeopleClient>(_ => _people = new FakePeople(students, phone, next, note, choices ?? []) { LastPayment = paid, FailingReads = _failingReads, Followers = _followers });
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
@@ -81,6 +86,51 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         var cut = RenderCard([student], student.ActorId.Value);
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".tc > .fpa .fpa-key").Count));
+    }
+
+    // #13035, board MyStudentFollower — a follower is not a student: the name, why they are listed, and nothing of a student's record.
+    [Fact]
+    public void AFollowersCardNamesThemAndWhyTheyAreListed_AndNothingOfAStudent()
+    {
+        var follower = Follower();
+        _followers = [follower];
+        var cut = RenderCard([Row(true)], follower.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.Equal("Maria Bondar", cut.Find("[data-testid=my-student-card-name]").TextContent));
+        Assert.Contains("Keeps your page in favorites", cut.Find("[data-testid=my-student-card-from]").TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=my-student-card-write]"));
+        Assert.Empty(cut.FindAll("[data-testid=my-student-card-note]"));
+        Assert.Empty(cut.FindAll("[data-testid=my-student-card-visits]"));
+        Assert.Empty(cut.FindAll("[data-testid=my-student-card-enrol]"));
+    }
+
+    [Fact]
+    public void AFollowerWithAnOpenChannelCanBeWrittenTo()
+    {
+        var follower = Follower(channelOpen: true);
+        _followers = [follower];
+        var cut = RenderCard([], follower.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.Equal($"/me/messages/c/new?with={follower.ActorId.Value}", cut.Find("[data-testid=my-student-card-write]").GetAttribute("href")));
+    }
+
+    // Boards MyStudentFollowerMore → MyStudentFollowerBlock: «Ще», then the block is named and confirmed.
+    [Fact]
+    public void AFollowerIsBlockedFromTheMoreSheetAfterAConfirmation()
+    {
+        var follower = Follower();
+        _followers = [follower];
+        var cut = RenderCard([], follower.ActorId.Value);
+
+        // The panel's foot draws «Ще» alone: «Назад» is the page's own back, and a follower is not invited to a class.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".tc > .fpa .fpa-key")));
+        cut.Find(".tc > .fpa .fpa-key").Click();
+        cut.WaitForAssertion(() => Assert.Equal("Block follower", cut.Find("[data-testid=student-more-remove]").TextContent));
+        cut.Find("[data-testid=student-more-remove]").Click();
+        Assert.Null(_people.Executed);
+        cut.Find("[data-testid=student-more-confirm]").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(PersonAction.BlockFollower, _people.Executed));
     }
 
     [Fact]
@@ -667,11 +717,16 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         public int FailingReads { get; set; }
 
         public Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken) =>
-            FailingReads > 0 && FailingReads-- > 0 ? throw new InvalidOperationException("read failed") : Task.FromResult(new PeoplePageDto(students, students.Count, new PeopleCountsDto(students.Count, 0, 0, 0, 0)));
+            FailingReads > 0 && FailingReads-- > 0 ? throw new InvalidOperationException("read failed") : Task.FromResult(query.Relation == PeopleRelationFilter.Followers
+                ? new PeoplePageDto(Followers, Followers.Count, new PeopleCountsDto(students.Count, 0, Followers.Count, 0, 0))
+                : new PeoplePageDto(students, students.Count, new PeopleCountsDto(students.Count, 0, Followers.Count, 0, 0)));
 
         public Task<StudentNextClass?> GetTeacherStudentNextClassAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(next);
 
         public StudentLastPayment? LastPayment { get; set; }
+
+        public IReadOnlyList<PersonRowDto> Followers { get; set; } = [];
+
 
         public Task<StudentLastPayment?> GetTeacherStudentLastPaymentAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(LastPayment);
 
