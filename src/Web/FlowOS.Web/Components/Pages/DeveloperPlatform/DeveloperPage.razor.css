@@ -1,0 +1,53 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards DevRegister / DevApps / DevApp (390) and DeskDevApps (1440), #13019. */
+.dvp {
+    padding: 14px 16px 24px;
+}
+
+.dvp-kicker,
+.dvp-caps {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.dvp-title {
+    margin: 6px 0 0;
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.dvp-lead {
+    margin: 12px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.dvp-group {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 34px;
+    margin: 14px 0 2px;
+}
+
+.dvp ::deep .dvp-add {
+    min-height: 34px;
+    border-radius: 17px;
+}
+
+.dvp ::deep .dvp-link {
+    padding-inline: 0;
+}
+
+.dvp ::deep .dvp-wide {
+    width: 100%;
+    margin-top: 22px;
+}
