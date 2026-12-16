@@ -4394,6 +4394,8 @@ Email: {Email}
   <data name="MyStudents.ContactShared" xml:space="preserve">
     <value>розкрито</value>
   </data>
+  <data name="MyStudents.NameOnly" xml:space="preserve"><value>лише імʼя</value></data>
+  <data name="MyStudents.NameOnlyDesk" xml:space="preserve"><value>лише імʼя · дані у студії</value></data>
   <data name="MyStudents.ContactNotShared" xml:space="preserve">
     <value>не розкрито</value>
   </data>

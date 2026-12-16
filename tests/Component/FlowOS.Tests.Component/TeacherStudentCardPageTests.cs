@@ -73,6 +73,16 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=my-student-card-write]"));
     }
 
+    // #13035 — from 768 px the dock gives way to the foot of the panel, so the card draws it: without it «Ще · Записати» floated under the list.
+    [Fact]
+    public void TheCardsKeysStandAtTheFootOfItsPanel()
+    {
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".tc > .fpa .fpa-key").Count));
+    }
+
     [Fact]
     public void APersonWhoIsNotInTheTeachersListIsNotShown()
     {

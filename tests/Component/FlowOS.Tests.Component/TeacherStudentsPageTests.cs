@@ -83,6 +83,20 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
         Assert.Equal(["Тиша · studio", "rental · Поділ", "online", "in person", "in person · plan 3 of 8", "plan 0 of 4"], cut.FindAll("[data-testid=my-student-source]").Select(t => t.TextContent));
     }
 
+    // #13035, D27-T3 — a studio's student is a name and a count for the teacher: the row says the details are the studio's, not that the person withheld them.
+    [Fact]
+    public void AStudiosStudentWithNoTieOfTheirOwnSaysTheDetailsAreTheStudios()
+    {
+        var cut = RenderPage([
+            Row("In Studio", 90, 1, channelOpen: false) with { Source = PersonSource.Studio, PlaceName = "Тиша" },
+            Row("Also Mine", 90, 2) with { Source = PersonSource.Studio, PlaceName = "Тиша" }]);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=my-student-row]").Count));
+        Assert.Equal(["—", "not shared"], cut.FindAll(".ts-col-contact").Select(c => c.TextContent));
+        Assert.Equal(["Тиша · studio · name only", "Тиша · studio"], cut.FindAll("[data-testid=my-student-source]").Select(t => t.TextContent));
+        Assert.Equal("name only · details are with the studio", Assert.Single(cut.FindAll("[data-testid=my-student-name-only]")).TextContent);
+    }
+
     [Fact]
     public void APersonWithNoNameAndNoOpenContactIsNotInTheList_AndTheCountsLeaveThemOut()
     {
