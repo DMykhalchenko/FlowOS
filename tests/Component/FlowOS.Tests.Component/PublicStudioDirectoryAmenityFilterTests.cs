@@ -51,6 +51,11 @@ public sealed class PublicStudioDirectoryAmenityFilterTests
         services.AddScoped(_ => slots);
         services.AddScoped(_ => places);
         services.AddScoped<FlowOS.Modules.Platform.Application.Tenants.IWithheldTenants>(_ => new NoWithheldTenants());
+        var halls = Substitute.For<IHallRepository>();
+        halls.GetByTenantAsync(Arg.Any<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<FlowOS.Modules.Scheduling.Domain.Entities.Hall>>([]));
+        services.AddScoped(_ => halls);
+        services.AddScoped<GetHallsHandler>();
         return new PublicStudioDirectoryClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
 

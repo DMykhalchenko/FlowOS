@@ -287,6 +287,7 @@
                     {
                         <CatalogCard IsSpace="true" Href="@($"/s/{studio.Slug}")" Name="@studio.Name"
                                      Initials="@NameInitials.Of(studio.Name)" ImageSrc="@StudioLogoSrc(studio.LogoRef)"
+                                     CoverSrc="@studio.CoverSrc" CoverFocusX="@studio.CoverFocusX" CoverFocusY="@studio.CoverFocusY"
                                      Eyebrow="@StudioEyebrow(studio, card.Schedule)" Line="@StudioLine(card.Schedule)" Schedule="@card.Schedule" />
                     }
                 }

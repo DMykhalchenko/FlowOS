@@ -258,7 +258,10 @@ URL), `teachers` or `studios`; `?feed=studios` keeps meaning what it meant. A ce
 of the page itself: city and years from the practitioner profile (#7572), the locality from the tenant, the classes from
 `IPublicScheduleClient.GetCatalogScheduleAsync` — **one batch read for the whole window** (#7573), never one per card.
 
-**Not drawn yet (no source, so no pixel — each is its own issue):** the main photo in the catalog public data (until it lands the cover is the aura — #9108, same DTO as the profile hero, layers of #7319), the follower and
+**A space's cover (#13032)** is the photo its own page opens on: the first of its gallery (with its cover focus), or a hall's photo when
+the gallery is empty; with neither, the aura.
+
+**Not drawn yet (no source, so no pixel — each is its own issue):** the follower and
 class counts in the head (D36-P4 hides them on the phone anyway), the place line («Онлайн і на Подолі»), the space type, and the
 conditions line (D19-S3 — «показывается, когда появится публичный read model»; there is none).
 
