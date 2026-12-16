@@ -8,6 +8,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Public
 @inject IJSRuntime JS
+@inject ILogger<EventWizardChoiceSheet> Logger
 
 @* #7431 — the sheet of a wizard choice, as the boards EventOrg («Хто організовує») and EventTeach («Хто веде») draw it on a phone: a serif title, one line per choice (the leading
    mark, the name, the role on the right, a tick on the chosen one), an optional action at the foot, and the dock «Назад · Обрати». A tap on a line marks it; nothing changes
@@ -142,8 +143,8 @@ else if (_wide is false)
             _placed = true;
             _self = DotNetObjectReference.Create(this);
             var module = _module!;
-            await module.InvokeVoidAsync("place", _token, _pop, Anchor);
-            await module.InvokeVoidAsync("watchOutside", _token, _pop, _self, Anchor);
+            await OptionalJsModule.InvokeVoidAsync(module, Logger, "place", _token, _pop, Anchor);
+            await OptionalJsModule.InvokeVoidAsync(module, Logger, "watchOutside", _token, _pop, _self, Anchor);
             // The focus goes to the list itself, so Esc is heard and a pointer open draws no ring round a row; a key user tabs into the rows (SelectDesk: the ring is the keyboard cursor).
             await _pop.FocusAsync(preventScroll: true);
         }

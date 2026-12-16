@@ -163,8 +163,18 @@ else if (_tenantId != Guid.Empty)
             return;
         _quietHoursTimeZoneResolved = true;
 
-        var tz = await JS.InvokeAsync<string>("flowosResolvedTimeZone");
-        if (!string.IsNullOrWhiteSpace(tz) && !_defaults.QuietHoursEnabled && _defaults.QuietHoursTimeZoneId != tz)
+        string? tz;
+        try
+        {
+            tz = await JS.InvokeAsync<string>("flowosResolvedTimeZone");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // #11152 — no zone from the browser (a closed circuit, or a page without the script): the studio's own zone stays.
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(tz) &&!_defaults.QuietHoursEnabled && _defaults.QuietHoursTimeZoneId != tz)
         {
             _defaults = _defaults with { QuietHoursTimeZoneId = tz };
             StateHasChanged();

@@ -42,7 +42,7 @@
         if (_map is null)
             return null;
 
-        var position = await _map.InvokeAsync<PickedPosition?>("getPosition");
+        var position = await OptionalJsModule.InvokeAsync<PickedPosition?>(_map, Logger, "getPosition");
         return position is null ? null : GeoCoordinates.Create(position.Lat, position.Lng);
     }
 

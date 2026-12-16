@@ -926,7 +926,17 @@ else
             return;
         _quietHoursTimeZoneResolved = true;
 
-        var tz = await JS.InvokeAsync<string>("flowosResolvedTimeZone");
+        string? tz;
+        try
+        {
+            tz = await JS.InvokeAsync<string>("flowosResolvedTimeZone");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // #11152 — no zone from the browser (a closed circuit, or a page without the script) is the «nothing resolved» case below.
+            tz = null;
+        }
+
         if (string.IsNullOrWhiteSpace(tz))
         {
             StateHasChanged();

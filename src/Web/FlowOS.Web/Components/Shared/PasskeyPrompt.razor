@@ -57,15 +57,22 @@
         if (!firstRender || !_shouldOffer)
             return;
 
-        _consentDecided = await JS.InvokeAsync<bool>("flowosPasskeyPrompt.isConsentDecided");
-        if (_consentDecided)
+        try
         {
-            StateHasChanged();
-            return;
-        }
+            _consentDecided = await JS.InvokeAsync<bool>("flowosPasskeyPrompt.isConsentDecided");
+            if (_consentDecided)
+            {
+                StateHasChanged();
+                return;
+            }
 
-        _selfReference = DotNetObjectReference.Create(this);
-        await JS.InvokeVoidAsync("flowosPasskeyPrompt.onConsentChanged", _selfReference);
+            _selfReference = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("flowosPasskeyPrompt.onConsentChanged", _selfReference);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // #11152 — the prompt is an offer: a closed circuit or a page without its script leaves it as it is.
+        }
     }
 
     [JSInvokable]

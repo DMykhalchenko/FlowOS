@@ -61,6 +61,22 @@ public sealed class PasskeyPromptTests : FlowOSTestContext
         Assert.Empty(cut.Nodes);
     }
 
+    // #11152 — the browser already gone (JSDisconnectedException) or a page without the prompt script (JSException) while the first render asks it
+    // whether consent is decided: the offer stays withheld and the circuit lives; before, the exception escaped OnAfterRenderAsync.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhenTheConsentQuestionCannotBeAsked_TheBannerIsWithheldAndNothingThrows(bool circuitGone)
+    {
+        UseClient(new FakePasskeyPromptClient(shouldOffer: true));
+        Exception failure = circuitGone ? new Microsoft.JSInterop.JSDisconnectedException("circuit already gone") : new Microsoft.JSInterop.JSException("flowosPasskeyPrompt is not defined");
+        JSInterop.Setup<bool>("flowosPasskeyPrompt.isConsentDecided").SetException(failure);
+
+        var cut = Render<PasskeyPrompt>(p => p.AddCascadingValue(AuthenticatedState()));
+
+        Assert.Empty(cut.FindAll("section.pp"));
+    }
+
     // No AuthenticationStateTask at all (unauthenticated/anonymous render) must not throw and must
     // render nothing — same posture as every gated system surface in this file.
     [Fact]

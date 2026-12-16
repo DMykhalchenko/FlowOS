@@ -508,7 +508,9 @@
     // #11774 — the popover's module is imported once and the import is kept: two callers that overlap share it, and a disposal while it is in flight can still release what arrives. A failed import is forgotten so the next call tries again.
     private async Task<IJSObjectReference> PopModuleAsync()
     {
+#pragma warning disable BL0016 // #11152 — the try/catch just below takes the failure of this cached import, and so do both callers (IsDesktopAsync, OnAfterRenderAsync)
         _popImport ??= JS.InvokeAsync<IJSObjectReference>("import", $"./js/option-popover.js?v={FlowOS.Web.AssetVersion.Current}").AsTask();
+#pragma warning restore BL0016
         try
         {
             return _popModule = await _popImport;

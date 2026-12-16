@@ -353,7 +353,9 @@ else
     {
         // While a step of this panel is on screen the street field is not drawn: the text is in _street and the field shows it when it comes back.
         if (_placesModule is not null && !_mapStep && !_pickingDistrict)
+#pragma warning disable BL0016 // #11152 — both callers run from a click (a picked point, a chosen suggestion): a closed circuit has no event to handle
             await _placesModule.InvokeVoidAsync("setInputValue", _streetFieldRef, _street);
+#pragma warning restore BL0016
     }
 
     // Invoked from the JS module after its own debounce — the typed value never round-trips per keystroke, only the prediction list does.
@@ -374,7 +376,9 @@ else
         if (_placesHandle is null || _placesModule is null)
             return;
 
+#pragma warning disable BL0016 // #11152 — runs from a click on a suggestion: a closed circuit has no event to handle, so there is no disconnect to guard against
         var resolved = await _placesHandle.InvokeAsync<ResolvedPlace?>("resolve", placeId, MapsApiKey);
+#pragma warning restore BL0016
 
         // The provider could not resolve the choice: keep what was typed and capture no coordinates — the free-text path, not an error.
         if (resolved is null)

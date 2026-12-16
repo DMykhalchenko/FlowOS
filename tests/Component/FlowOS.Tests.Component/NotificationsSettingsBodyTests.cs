@@ -1151,6 +1151,25 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(new TimeOnly(23, 0), _client.LastQuietHoursStart));
     }
 
+    // #11152 — no zone from the browser (the circuit gone, or a page without the script) is the «nothing resolved» case: the stored zone stays and nothing throws.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void QuietHours_WhenTheBrowserZoneCannotBeRead_KeepTheStoredZone(bool circuitGone)
+    {
+        Exception failure = circuitGone ? new Microsoft.JSInterop.JSDisconnectedException("circuit already gone") : new Microsoft.JSInterop.JSException("flowosResolvedTimeZone is not defined");
+        JSInterop.Setup<string>("flowosResolvedTimeZone").SetException(failure);
+        _client.QuietHours = new QuietHoursDto(true, new TimeOnly(22, 0), new TimeOnly(7, 0), "UTC");
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+
+        cut.WaitForAssertion(() =>
+        {
+            var fields = cut.FindComponents<FlowOS.Web.Components.Shared.FlowTimeField>();
+            Assert.Equal("22:00", fields[0].Instance.Value);
+            Assert.Equal("07:00", fields[1].Instance.Value);
+        });
+    }
+
     [Fact]
     public void TheSwitch_IsDisabled_WhenNoChannelOfTheRowIsConnected()
     {
