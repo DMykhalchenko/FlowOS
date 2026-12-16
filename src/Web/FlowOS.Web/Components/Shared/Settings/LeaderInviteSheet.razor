@@ -73,7 +73,7 @@
 
         @if (_message is not null)
         {
-            <p class="lis-message" role="alert">@_message</p>
+            <p class="lis-message" role="alert" tabindex="-1" @ref="_alert">@_message</p>
         }
         </ChildContent>
       </SheetListFrame>
@@ -98,8 +98,20 @@
     private bool _busy;
     private string? _message;
     private CancellationTokenSource? _typing;
+    private ElementReference _alert;
+    private bool _showAlert;
 
     protected override Task OnInitializedAsync() => SearchAsync();
+
+    // The refusal stands under the whole list, past the fold of the sheet: focusing it scrolls it into view (#13028).
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_showAlert || _message is null)
+            return;
+
+        _showAlert = false;
+        await _alert.FocusAsync();
+    }
 
     private async Task OnInput(ChangeEventArgs e)
     {
@@ -126,7 +138,10 @@
         _message = null;
         try
         {
-            _rows = await Invites.SearchAsync(TenantId, _query, CancellationToken.None);
+            var found = await Invites.SearchAsync(TenantId, _query, CancellationToken.None);
+            // The domain refuses an invitation of yourself to your own space, so the owner who also teaches is not offered to themselves (#13028).
+            var self = (await PartyAsync()).ActorId?.Value;
+            _rows = [.. found.Where(r => r.ActorId != self)];
         }
         catch (Exception ex)
         {
@@ -148,11 +163,7 @@
         _message = null;
         try
         {
-            var user = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
-            var party = user is null
-                ? FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationParty.Caller(null, null)
-                : CollaborationPartyResolver.From(user);
-            await Invites.InviteAsync(TenantId, party, row.ProfileId, row.ActorId, CancellationToken.None);
+            await Invites.InviteAsync(TenantId, await PartyAsync(), row.ProfileId, row.ActorId, CancellationToken.None);
 
             // The row says so at once; the list behind the sheet reloads.
             _rows = [.. _rows.Select(r => r.ProfileId == row.ProfileId ? r with { State = TeacherInviteState.Pending } : r)];
@@ -161,18 +172,26 @@
         catch (InvalidOperationException ex)
         {
             // A domain refusal is shown, not swallowed — the sheet stays open and says why.
+            Logger.LogWarning("The invitation was refused for tenant {TenantId}: {Code}", TenantId, ex.Message);
             _message = DomainErrorLocalizer.Localize(ex.Message);
+            _showAlert = true;
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "The invitation failed for tenant {TenantId}", TenantId);
             _message = Shared["Common.UnexpectedError"];
+            _showAlert = true;
         }
         finally
         {
             _busy = false;
         }
     }
+
+    private async Task<FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationParty> PartyAsync() =>
+        AuthenticationStateTask is null
+            ? FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationParty.Caller(null, null)
+            : CollaborationPartyResolver.From((await AuthenticationStateTask).User);
 
     private static string Initials(string name)
     {

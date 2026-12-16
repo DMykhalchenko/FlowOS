@@ -610,6 +610,44 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         Assert.DoesNotContain("заняття", cut.Find(".lis").TextContent);                               // no «веде N занять» (D52-N7)
     }
 
+    // #13028: the owner who also teaches was listed in their own search, and the press was refused.
+    [Fact]
+    public void InviteTeacher_DoesNotOfferTheSignedInPersonToThemselves()
+    {
+        Returns();
+        var invites = InviteClient();
+        var me = Invitable("Оксана Галаєнко");
+        invites.SearchAsync(_tenant, Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([me, Invitable("Олена Дмитренко")]));
+        AddAuthorization().SetAuthorized("owner").SetClaims(new System.Security.Claims.Claim("platform_actor_id", me.ActorId.ToString()));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[name=leader-invite-head]")));
+
+        cut.Find("button[name=leader-invite-head]").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".lis-row")));
+        Assert.DoesNotContain("Оксана Галаєнко", cut.Find(".lis").TextContent);
+    }
+
+    // #13028: a refusal stands under the whole list, so it takes the focus and the sheet scrolls to it.
+    [Fact]
+    public void InviteTeacher_ARefusal_IsShownAndBroughtIntoView()
+    {
+        Returns();
+        var invites = InviteClient();
+        invites.SearchAsync(_tenant, Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([Invitable("Олена Дмитренко")]));
+        invites.InviteAsync(_tenant, Arg.Any<CollaborationParty>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new InvalidOperationException("practitioner.collaboration_already_exists")));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => cut.Find("button[name=leader-invite-head]").Click());
+
+        cut.WaitForAssertion(() => cut.Find("button[name=leader-invite-teacher]").Click());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".lis-message[role=alert]")));
+        cut.WaitForAssertion(() => JSInterop.VerifyFocusAsyncInvoke());
+    }
+
     [Fact]
     public void InviteTeacher_Invite_CallsTheClientWithTheProfile_AndTheRowWaitsAtOnce()
     {
