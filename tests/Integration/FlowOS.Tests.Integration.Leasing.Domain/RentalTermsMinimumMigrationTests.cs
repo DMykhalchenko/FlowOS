@@ -38,7 +38,7 @@ public sealed class RentalTermsMinimumMigrationTests(SharedPostgresContainer pos
         await using (var ctx = new LeasingDbContext(Options()))
         {
             await ctx.GetService<IMigrator>().MigrateAsync(PreviousMigration);
-            await ctx.Database.ExecuteSqlInterpolatedAsync(
+            await ctx.Database.ExecuteSqlAsync(
                 $"""
                 INSERT INTO leasing.rental_terms
                     (id, tenant_id, hour_price_kopecks, evening_price_kopecks, evening_from, confirmation, free_cancel_hours,

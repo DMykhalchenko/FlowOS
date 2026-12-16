@@ -39,7 +39,7 @@ public sealed class TenantPremisesProfilePersistenceTests(SharedPostgresContaine
         await using (var ctx = new PlatformDbContext(Options()))
         {
             await ctx.GetService<IMigrator>().MigrateAsync(previousMigration);
-            await ctx.Database.ExecuteSqlInterpolatedAsync(
+            await ctx.Database.ExecuteSqlAsync(
                 $"""INSERT INTO platform.tenants (id, name, slug, status) VALUES ({id}, 'Legacy', {"legacy-" + id.ToString("N")}, 0)""");
         }
 

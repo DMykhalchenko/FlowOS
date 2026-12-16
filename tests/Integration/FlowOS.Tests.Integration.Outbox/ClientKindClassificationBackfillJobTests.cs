@@ -63,7 +63,7 @@ public sealed class ClientKindClassificationBackfillJobTests : IClassFixture<Out
             // Overwrite client_id to the CRM client's id directly -- the migration writes 'PlatformActor'
             // unconditionally, so this is exactly the shape a pre-#4644 row is in: client_id names a real
             // CRM client, but client_kind still says PlatformActor.
-            await payments.Database.ExecuteSqlInterpolatedAsync(
+            await payments.Database.ExecuteSqlAsync(
                 $"UPDATE payments.orders SET client_id = {client.Id.Value} WHERE id = {order.Id.Value}");
         }
 
@@ -128,7 +128,7 @@ public sealed class ClientKindClassificationBackfillJobTests : IClassFixture<Out
         {
             payments.Orders.Add(order);
             await payments.SaveChangesAsync();
-            await payments.Database.ExecuteSqlInterpolatedAsync(
+            await payments.Database.ExecuteSqlAsync(
                 $"UPDATE payments.orders SET client_id = {client.Id.Value} WHERE id = {order.Id.Value}");
         }
 

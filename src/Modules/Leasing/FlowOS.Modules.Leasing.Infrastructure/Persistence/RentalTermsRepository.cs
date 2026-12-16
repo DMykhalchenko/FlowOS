@@ -24,7 +24,7 @@ public sealed class RentalTermsRepository : IRentalTermsRepository
 
         var key = $"rentable-halls:{landlordTenantId.Value}";
         await _db.Database
-            .ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken)
+            .ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken)
             .ConfigureAwait(false);
     }
 

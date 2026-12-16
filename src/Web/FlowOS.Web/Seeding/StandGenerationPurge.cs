@@ -109,7 +109,7 @@ internal sealed partial class StandGenerationPurge
     // The record stays (name, history, consents); only the link to the purged actor goes, and it is made again by the next booking.
     private async Task<int> UnlinkClientsAsync(Guid actorId, CancellationToken cancellationToken) =>
         await _services.GetRequiredService<CrmDbContext>().Database
-            .ExecuteSqlInterpolatedAsync($"UPDATE crm.clients SET linked_actor_id = NULL WHERE linked_actor_id = {actorId}", cancellationToken).ConfigureAwait(false);
+            .ExecuteSqlAsync($"UPDATE crm.clients SET linked_actor_id = NULL WHERE linked_actor_id = {actorId}", cancellationToken).ConfigureAwait(false);
 
     private async Task<int> EraseEverywhereAsync(OwnerKind kind, Guid owner, CancellationToken cancellationToken)
     {

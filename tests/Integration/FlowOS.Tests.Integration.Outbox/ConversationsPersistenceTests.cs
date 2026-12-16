@@ -208,7 +208,7 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
         var sent = await Sender(db).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "Plain"), default);
 
         await using var write = NewContext();
-        var ex = await Assert.ThrowsAnyAsync<Exception>(() => write.Database.ExecuteSqlInterpolatedAsync(
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => write.Database.ExecuteSqlAsync(
             $"UPDATE conversations.messages SET context_kind = 'class' WHERE id = {sent.MessageId.Value}"));
 
         Assert.Contains("ck_messages_context_both_or_neither", ex.ToString(), StringComparison.Ordinal);

@@ -31,7 +31,7 @@ public sealed class RentalRulesMoveMigrationTests(SharedPostgresContainer postgr
         new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(_connectionString).Options;
 
     private static Task Insert(LeasingDbContext ctx, Guid studio, Guid? hall, int confirmation, int freeCancel, long hourPrice, string? rentableSince, bool rentable, string updatedAt) =>
-        ctx.Database.ExecuteSqlInterpolatedAsync(
+        ctx.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO leasing.rental_terms
                 (id, tenant_id, hall_id, hour_price_kopecks, evening_price_kopecks, evening_from, confirmation, free_cancel_hours,

@@ -28,7 +28,7 @@ public static class HallWindowLock
 
         var key = Key(landlordTenantId, hallId);
         await database
-            .ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken)
+            .ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken)
             .ConfigureAwait(false);
 
         return owned;

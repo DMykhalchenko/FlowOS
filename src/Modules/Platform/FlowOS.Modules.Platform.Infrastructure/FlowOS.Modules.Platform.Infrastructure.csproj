@@ -26,7 +26,6 @@
     <!-- #6035 — Act/licence-contract PDF rendering (PdfSharpSigningDocumentRenderer). -->
     <PackageReference Include="PDFsharp" />
     <!-- #5356 — CAdES/PKCS#7 SignedCms verification for FileKeyVerifier. -->
-    <PackageReference Include="System.Security.Cryptography.Pkcs" />
   </ItemGroup>
 
   <ItemGroup>

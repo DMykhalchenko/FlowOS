@@ -288,7 +288,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
 
         await using (var ctx = new LeasingDbContext(Options()))
         {
-            await ctx.Database.ExecuteSqlInterpolatedAsync(
+            await ctx.Database.ExecuteSqlAsync(
                 $"UPDATE leasing.hall_rental_requests SET window_start_utc = window_start_utc + interval '10 minutes', window_end_utc = window_end_utc + interval '10 minutes' WHERE id = {pending.Id.Value}");
         }
 

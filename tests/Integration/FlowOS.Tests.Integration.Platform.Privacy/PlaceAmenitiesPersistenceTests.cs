@@ -145,7 +145,7 @@ public sealed class PlaceAmenitiesPersistenceTests(SharedPostgresContainer postg
         {
             // The columns have a default of '[]' in the migration; a row inserted without naming them is
             // exactly what an existing tenant's row looks like after the migration runs.
-            await raw.Database.ExecuteSqlInterpolatedAsync(
+            await raw.Database.ExecuteSqlAsync(
                 $"""INSERT INTO platform.place_characteristics (tenant_id, disciplines_welcomed) VALUES ({tenant}, '[]'::jsonb)""");
         }
 

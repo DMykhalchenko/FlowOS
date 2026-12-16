@@ -104,7 +104,7 @@ public sealed class NotificationRetentionAndSubjectScrubTests : IClassFixture<Ou
         {
             seed.Notifications.AddRange(old, recent);
             await seed.SaveChangesAsync();
-            await seed.Database.ExecuteSqlInterpolatedAsync(
+            await seed.Database.ExecuteSqlAsync(
                 $"update notifications.notification_requests set requested_at_utc = {cutoff.AddDays(-1)} where id = {old.Id.Value}");
         }
 

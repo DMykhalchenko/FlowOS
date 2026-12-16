@@ -18,7 +18,6 @@
     </PackageReference>
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
     <PackageReference Include="Testcontainers.PostgreSql" />
-    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
   </ItemGroup>
   <ItemGroup>
     <!-- #4236 — SharedPostgresContainer (the reuse-enabled fixture every RequiresContainer project shares); #11449 — the order of a list is a database question. -->
