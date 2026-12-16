@@ -103,6 +103,40 @@
     color: var(--sumi-3);
 }
 
+/* Boards MyStudentFollower / DeskMyStudentFollower (#13035): the panel names a follower above the name, the phone under it; why they are listed stands in a dashed box. */
+.tc-kicker {
+    display: none;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.tc-origin {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 16px;
+    padding: 12px 14px;
+    border: 1px dashed var(--line-row);
+    border-radius: 14px;
+}
+
+.tc-origin-k {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.tc-origin-v {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
 .tc-acts {
     display: flex;
     gap: 8px;
@@ -278,8 +312,13 @@
         margin: 0 -28px;
     }
 
-    .tc-back {
+    .tc-back,
+    .tc-sub--follower {
         display: none;
+    }
+
+    .tc-kicker {
+        display: block;
     }
 
     .tc-line--desk {

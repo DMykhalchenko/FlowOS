@@ -57,14 +57,14 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
         Assert.Equal(all, TeacherStudentSegments.Narrow(all, TeacherStudentSegments.All, Now));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(IReadOnlyList<PersonRowDto> students, int followers = 0, IReadOnlyList<BookedPersonDto>? booked = null)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(IReadOnlyList<PersonRowDto> students, int followers = 0, IReadOnlyList<BookedPersonDto>? booked = null, IReadOnlyList<PersonRowDto>? followerRows = null, Guid? selected = null)
     {
         Services.AddSingleton<TimeProvider>(new FixedClock(Now));
-        Services.AddScoped<IPeopleClient>(_ => new FakePeople(students, followers) { FailingReads = _failingReads, Booked = booked ?? [] });
+        Services.AddScoped<IPeopleClient>(_ => new FakePeople(students, followers) { FailingReads = _failingReads, Booked = booked ?? [], FollowerRows = followerRows ?? [] });
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<TeacherStudentsPage>());
+            .AddChildContent<TeacherStudentsPage>(c => c.Add(p => p.SelectedPersonId, selected)));
     }
 
     [Fact]
@@ -277,8 +277,21 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
         Assert.All(cut.FindAll(".ts-tabs .fgb-tab"), tab => Assert.NotEmpty(tab.QuerySelectorAll(".fgb-count")));
     }
 
+    // #13035, board DeskMyStudentFollower — a follower's row opens their card, and beside that card the list stands on «Followers» with the row marked.
+    [Fact]
+    public void AFollowersRowOpensTheirCard_AndBesideItTheListStandsOnFollowers()
+    {
+        var follower = Row("Maria", 5, null, acts: 0);
+        var cut = RenderPage([Row("A", 90, 3)], followers: 1, followerRows: [follower], selected: follower.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.Equal($"/practitioner/students/{follower.ActorId.Value}", cut.Find("[data-testid=my-follower-open]").GetAttribute("href")));
+        Assert.Equal("true", cut.Find("[data-testid=my-follower-open]").GetAttribute("aria-current"));
+    }
+
     private sealed class FakePeople(IReadOnlyList<PersonRowDto> students, int followers) : IPeopleClient
     {
+        public IReadOnlyList<PersonRowDto> FollowerRows { get; set; } = [];
+
         // #10732 — the first N reads fail, so the error state and its retry can be tested.
         public int FailingReads { get; set; }
 
@@ -288,7 +301,7 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
 
         public Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken) =>
             FailingReads > 0 && FailingReads-- > 0 ? throw new InvalidOperationException("read failed") : Task.FromResult(query.Relation == PeopleRelationFilter.Followers
-                ? new PeoplePageDto([], 0, new PeopleCountsDto(students.Count, 0, followers, 0, 0))
+                ? new PeoplePageDto(FollowerRows, FollowerRows.Count, new PeopleCountsDto(students.Count, 0, followers, 0, 0))
                 : new PeoplePageDto(students, students.Count, new PeopleCountsDto(students.Count, 0, followers, 0, 0)));
 
         public Task<PeoplePageDto> GetStudentPeopleAsync(PlatformActorId studentId, PeopleQuery query, CancellationToken cancellationToken) => throw new NotSupportedException();
