@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# FlowOS#11158 — the weekly security report: a Semgrep OSS scan (SARIF), a CycloneDX SBOM, the NuGet package report
+# (vulnerable, deprecated, outdated) and the licence check, with one summary line.
+#
+# Report only, never a required check: a finding is a warning on a green run; a report that could not be produced
+# fails it. The pull_request trigger runs it only for a change to the report itself, so the change is exercised before
+# it merges. CodeQL is not here: GitHub's default setup runs it (docs/process/security-scanning.md).
+name: Weekly security report
+
+"on":
+  schedule:
+    # Sunday 09:30 UTC, after the weekly mutation run (07:30).
+    - cron: "30 9 * * 0"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/security-weekly.yml
+      - scripts/security/dependency-report.ps1
+      - config/security/dependency-exceptions.json
+
+concurrency:
+  group: security-weekly-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ${{ github.event.repository.private && 'ubicloud-standard-4-ubuntu-2404' || 'ubuntu-24.04' }}
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: false
+
+      # Before anything is restored or installed, so the scan reads the repository and not its packages.
+      - name: Semgrep
+        shell: bash
+        run: |
+          pipx install semgrep==1.189.0
+          mkdir -p artifacts/security
+          semgrep scan --config p/csharp --config p/dockerfile --config p/secrets --metrics=off \
+            --sarif-output=artifacts/security/semgrep.sarif --quiet
+
+      - name: Restore
+        run: dotnet restore FlowOS.sln
+
+      # The lock file carries no licence for its older entries; the installed packages do.
+      - name: npm ci
+        run: npm ci --ignore-scripts
+
+      - name: Dependency report
+        shell: pwsh
+        run: ./scripts/security/dependency-report.ps1 -OutDir artifacts/security -Sarif artifacts/security/semgrep.sarif
+
+      - name: Upload Semgrep SARIF
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: semgrep-sarif
+          path: artifacts/security/semgrep.sarif
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
+
+      - name: Upload SBOM
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: sbom-cyclonedx
+          path: artifacts/security/sbom.cdx.json
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
+
+      - name: Upload package report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: package-report
+          path: artifacts/security/packages.md
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
+
+      - name: Upload licence report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: licence-report
+          path: artifacts/security/licences.md
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true

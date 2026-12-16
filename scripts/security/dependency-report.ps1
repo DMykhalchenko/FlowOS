@@ -20,15 +20,18 @@ param(
     [string]$RepoRoot,
     [string]$OutDir,
     [string]$InputDir,
-    [string]$PackagesDir
+    [string]$PackagesDir,
+    [string]$Sarif
 )
 
 $ErrorActionPreference = "Stop"
 if (-not $RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path }
 if (-not $OutDir) { $OutDir = Join-Path $RepoRoot "artifacts/dependencies" }
-if (-not $PackagesDir) {
-    $PackagesDir = @($env:NUGET_PACKAGES, (Join-Path $RepoRoot ".flowos-tooling/nuget/packages"), (Join-Path $HOME ".nuget/packages")) |
-        Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+# A machine can restore into more than one folder (NUGET_PACKAGES, the repo-local one, the user's), so each package is looked up in all.
+$packageDirs = if ($PackagesDir) { @($PackagesDir) }
+else {
+    @($env:NUGET_PACKAGES, (Join-Path $RepoRoot ".flowos-tooling/nuget/packages"), (Join-Path $HOME ".nuget/packages")) |
+        Where-Object { $_ -and (Test-Path -LiteralPath $_) }
 }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
@@ -75,8 +78,9 @@ function Get-NuGetLicense {
     param([string]$Id, [string]$Version)
 
     $lower = $Id.ToLowerInvariant()
-    $nuspec = Join-Path $PackagesDir "$lower/$($Version.ToLowerInvariant())/$lower.nuspec"
-    if (-not (Test-Path -LiteralPath $nuspec)) { return $null }
+    $nuspec = $packageDirs | ForEach-Object { Join-Path $_ "$lower/$($Version.ToLowerInvariant())/$lower.nuspec" } |
+        Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if (-not $nuspec) { return $null }
     [xml]$xml = Get-Content -LiteralPath $nuspec -Raw
     $metadata = $xml.package.metadata
     if ($metadata.license -and $metadata.license.type -eq "expression") { return [string]$metadata.license.InnerText }
@@ -188,18 +192,37 @@ $md += @("", "## Outdated", "", "| Package | Resolved | Latest |", "|---|---|---
 $md += foreach ($p in $outdated) { "| $($p.id) | $($p.version) | $($p.entry.latestVersion) |" }
 $md | Set-Content -LiteralPath (Join-Path $OutDir "packages.md")
 
+# --- Semgrep -------------------------------------------------------------------------------------
+# The scan is another step's; here its findings join the one line. A named SARIF file that is not there is a week that did not scan.
+$semgrep = @()
+if ($Sarif) {
+    $scan = Get-Content -LiteralPath $Sarif -Raw | ConvertFrom-Json -AsHashtable
+    $semgrep = @(foreach ($run in $scan.runs) {
+            foreach ($result in @($run.results)) {
+                # `nosemgrep` in the code arrives as a suppressed result.
+                if (-not $result -or $result.suppressions) { continue }
+                $path = $result.locations[0].physicalLocation.artifactLocation.uri
+                @{ rule = $result.ruleId; path = $path; line = $result.locations[0].physicalLocation.region.startLine; reason = $exceptions.semgrep["$($result.ruleId):$path"] }
+            }
+        })
+}
+
 # --- One line ------------------------------------------------------------------------------------
 $newVulnerable = @($vulnerable | Where-Object { -not $_.reason })
 $newDeprecated = @($deprecated | Where-Object { -not $_.reason })
 $summary = "Dependencies: $($components.Count) components; not accepted: $($newVulnerable.Count) vulnerable, $($newDeprecated.Count) deprecated, $($newLicences.Count) licences; $($outdated.Count) outdated"
+$newSemgrep = @($semgrep | Where-Object { -not $_.reason })
+if ($Sarif) { $summary += "; Semgrep: $($newSemgrep.Count) not accepted of $($semgrep.Count)" }
 Write-Host $summary
 foreach ($r in $newVulnerable) { Write-Host "  vulnerable: $($r.id) $($r.version) $($r.severity) $($r.advisory)" }
 foreach ($r in $newDeprecated) { Write-Host "  deprecated: $($r.id) $($r.version) $($r.why)" }
 foreach ($c in $newLicences) { Write-Host "  licence: $($c.ecosystem):$($c.id) $($c.version) $($c.license ?? 'unknown')" }
 
+foreach ($r in $newSemgrep) { Write-Host "  semgrep: $($r.rule) $($r.path):$($r.line)" }
+
 if ($env:GITHUB_STEP_SUMMARY) { Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value $summary }
 if ($env:GITHUB_ACTIONS) {
-    $level = if ($newVulnerable -or $newDeprecated -or $newLicences) { "warning" } else { "notice" }
+    $level = if ($newVulnerable -or $newDeprecated -or $newLicences -or $newSemgrep) { "warning" } else { "notice" }
     Write-Host "::$level title=Dependency report::$summary"
 }
 exit 0
