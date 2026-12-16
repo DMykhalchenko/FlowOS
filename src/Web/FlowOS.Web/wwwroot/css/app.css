@@ -252,6 +252,19 @@ body:has(.fsh-scrim) .fpa {
     z-index: 31;
 }
 
+/* #13035 — a sheet that hides the dock brings its own keys, so the student card's foot behind it stays under the scrim. */
+body:has(.fsh-sheet--nodock) .tc > .fpa {
+    z-index: auto;
+}
+
+/* #13035 — from 768 to 1023 px the student card is the whole page and scrolls inside itself (from 1024 the list-page rules do this): no dock, so no room is kept for it under the card's keys. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    .flow-content:has(.tcs) {
+        padding-bottom: 0;
+        overflow: hidden;
+    }
+}
+
 /* #11241 (board DeskIntegrationsTelegramOn) — a sheet that brings its own foot (an EnterOver sheet with <FlowPanelActions /> inside it, from 1024 px a side panel) draws the dock's keys itself;
    the foot of the page's panel behind it draws the same keys, so a strip of it showed beside the sheet. While such a sheet is open, only its foot is drawn. */
 @media (min-width: 1024px) {

@@ -156,10 +156,14 @@
                                         {
                                             <span class="ts-sub ts-sub--desk">@string.Format(Shared["MyStudents.Plan"].Value, plan.Done, plan.Total)</span>
                                         }
+                                        else if (NameOnly(row))
+                                        {
+                                            <span class="ts-sub ts-sub--desk" data-testid="my-student-name-only">@Shared["MyStudents.NameOnlyDesk"]</span>
+                                        }
                                     }
                                 </span>
                                 <span class="ts-col ts-col-where">@(row.ActCount == 0 ? null : SourceOnly(row))</span>
-                                <span class="ts-col ts-col-contact">@(row.ContactShared ? Shared["MyStudents.ContactShared"].Value : Shared["MyStudents.ContactNotShared"].Value)</span>
+                                <span class="ts-col ts-col-contact">@(NameOnly(row) ? "—" : row.ContactShared ? Shared["MyStudents.ContactShared"].Value : Shared["MyStudents.ContactNotShared"].Value)</span>
                                 <span class="ts-last">@LastVisit(row)</span>
                                 <span class="ts-col ts-col-n">@row.ActCount</span>
                             </a>
@@ -190,11 +194,15 @@ else
     {
         var source = SourceOnly(row);
         if (row.Plan is not { } plan)
-            return source;
+            return NameOnly(row) ? source + " · " + Shared["MyStudents.NameOnly"].Value : source;
 
         var progress = string.Format(Shared["MyStudents.Plan"].Value, plan.Done, plan.Total);
         return source is null ? progress : source + " · " + progress;
     }
+
+    // D27-T3 (DEC-278): of a student of a studio's class the teacher gets the name and the count only — the contacts stay the studio's, so the row says that rather than «не розкрито».
+    // An open channel is the teacher's own tie to the person, and then the contact is theirs to disclose.
+    private static bool NameOnly(PersonRowDto row) => row.Source == PersonSource.Studio && !row.ChannelOpen && !row.ContactShared;
 
     private string? SourceOnly(PersonRowDto row) => row.Source switch
     {

@@ -4421,6 +4421,8 @@ Submitted: {SubmittedAt}</value>
   <data name="MyStudents.ContactShared" xml:space="preserve">
     <value>shared</value>
   </data>
+  <data name="MyStudents.NameOnly" xml:space="preserve"><value>name only</value></data>
+  <data name="MyStudents.NameOnlyDesk" xml:space="preserve"><value>name only · details are with the studio</value></data>
   <data name="MyStudents.ContactNotShared" xml:space="preserve">
     <value>not shared</value>
   </data>
