@@ -378,7 +378,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
     }
 
     private static ClientFeedItem Item(ClientDto client, ClientMembershipSummary? membership, bool isNew) =>
-        new(client, $"{client.FirstName} {client.LastName}", "Активний", Membership: membership, IsNewRelationship: isNew);
+        new(client, $"{client.FirstName} {client.LastName}", "Активний", Membership: membership, Segment: isNew ? ClientSegment.New : null);
 
     private static ClientFeedItem Item(ClientDto client, ClientVisitSummary? visits) =>
         new(client, $"{client.FirstName} {client.LastName}", "Активний", Visits: visits);
