@@ -214,16 +214,20 @@
         grid-template-columns: minmax(0, 1fr) clamp(380px, calc(100vw - 920px), 520px);
         grid-template-rows: minmax(0, 1fr);
         gap: 28px;
-        padding: 12px 12px 12px 24px;
+        padding: 0 12px 12px 4px;
     }
 
+    /* The list page's own `margin: 0 auto` would shrink a grid item to its content: the column fills what the grid gives it, up to the board's 760 (#13003). */
     .tcs ::deep .ts--beside {
         display: flex;
         flex-direction: column;
         min-height: 0;
+        width: 100%;
+        max-width: 760px;
+        margin: 0;
     }
 
-    /* #13003, board DeskMyStudents: the card is the right-hand panel — 520 px at 1440 (it narrows to 380 as the window does), 12 px from the page's top, right and bottom edges, the sheet's gradient, a 28 px
+    /* #13003, board DeskMyStudents: the card is the right-hand panel — 520 px at 1440 (it narrows to 380 as the window does), 12 px from the window's top (the content area's own 12), right and bottom edges, the sheet's gradient, a 28 px
        corner and a light shadow (the same surface as the calendar's open class, D13-L5); the list takes the rest (760 at 1440). */
     .tc {
         align-self: stretch;
