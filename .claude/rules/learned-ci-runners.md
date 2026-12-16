@@ -15,6 +15,11 @@ Scoped to the workflows, `dev.ps1` and the compose files: loaded when one is ope
 
 ## Entries
 
+### A new `uses:` fails the whole workflow at start, and no PR check shows it
+- **Symptom:** `mutation.yml` passed review and `ci`, then its first run ended in seconds with «This run likely failed because of a workflow file issue» (#11156).
+- **Cause / check:** the repository allows only listed actions (`actions/download-artifact` is not one). Before adding a `uses:`, find it in another workflow of `.github/workflows`; otherwise use the runner's `gh`. A workflow already on `main` can be dispatched on a branch (`gh workflow run <file> --ref <branch>`), so prove a change there before the PR.
+- 2026-12-17 · Brushka
+
 ### A workflow can be dispatched only from `main`, so its first real run is the measurement — and the run's log is the instrument
 - **Symptom:** four dispatches of `e2e.yml` on 25.11 each failed for a different reason, each only visible in the run: the image build, the redirect loop, a silent hang.
 - **Cause / check:** `gh workflow run <file> --ref main` needs the file on `main`; nothing local reproduces a runner (docker, no podman, a non-root container user). Write what the run needs to explain itself BEFORE it goes down: `dev.ps1` writes the web log to `artifacts/e2e-web.log` before `compose down`, the workflow uploads it `if: always()`. Read a cancelled run too: `gh run view <id> --log` is partial but kept; sort the lines by time and look for the last result line before a silence.
