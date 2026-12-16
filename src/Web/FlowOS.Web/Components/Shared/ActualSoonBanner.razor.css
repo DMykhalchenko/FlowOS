@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Board ActualSoon: a take-tinted strip, radius 18, the minutes in the display face on the left, a 34px «Маршрут» pill and a 32px ✕. */
+/* Board ActualSoon (#13031): 12px above, 18px to the «Потребує дії» label that stands below (the label has no top margin of its own here). A take-tinted strip, radius 18, the minutes in the display face on the left, a 34px «Маршрут» pill and a 32px ✕. */
 .soon {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 12px 16px 0;
+    margin: 12px 16px 18px;
     padding: 12px 4px 12px 14px;
     border: 1px solid var(--take);
     border-radius: 18px;
