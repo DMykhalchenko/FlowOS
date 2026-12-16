@@ -3655,7 +3655,9 @@
         {
             skeletonDelayCts.Cancel();
             _showSkeleton = false;
+            #pragma warning disable BL0012 // #11152 — awaited from several paths of the feed, not only from an event handler
             StateHasChanged();
+            #pragma warning restore BL0012
         }
         catch (ObjectDisposedException)
         {

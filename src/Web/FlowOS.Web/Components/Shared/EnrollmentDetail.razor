@@ -287,7 +287,6 @@
     {
         _confirming = true;
         _withdrawError = null;
-        StateHasChanged();
         return Task.CompletedTask;
     }
 
@@ -297,7 +296,6 @@
         _confirming = false;
         _withdrawError = null;
         RefreshDock();
-        StateHasChanged();
         return Task.CompletedTask;
     }
 

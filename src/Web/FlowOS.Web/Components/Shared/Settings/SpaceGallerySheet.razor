@@ -33,7 +33,9 @@
     protected override void OnInitialized()
         => _source = GalleryEditorSources.ForSpace(SettingsClient, CoverFocusClient, Tenant, dto => OnChanged.InvokeAsync(dto));
 
+    #pragma warning disable BL0012 // #11152 — the empty callback is the re-render: GalleryEditor.OnStateChanged re-renders only a receiver that has a delegate
     private void StateChanged() => StateHasChanged();
+    #pragma warning restore BL0012
 
     private Task CloseAsync() => OnClose.InvokeAsync();
 

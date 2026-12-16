@@ -1922,7 +1922,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         StateHasChanged();
         await Task.Delay(2000);
         _shareCopied = false;
-        StateHasChanged();
     }
 
     // #4471 — does the VIEWING PRACTITIONER (the instructor teaching this class) have a personal-calendar
@@ -2337,7 +2336,9 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         }
 
         _busy = true;
+        #pragma warning disable BL0012 // #11152 — also called from OnAfterRenderAsync (the feed joins at once), which does not re-render by itself
         RefreshDock(); StateHasChanged();
+        #pragma warning restore BL0012
         try
         {
             _join = await Client.JoinOnlineAsync(SlotId, viewer, CancellationToken.None);
@@ -2362,7 +2363,9 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             _join = FlowOS.Web.Booking.OnlineJoinResult.NotAvailable;
         }
         _busy = false;
+        #pragma warning disable BL0012 // #11152 — also called from OnAfterRenderAsync (the feed joins at once), which does not re-render by itself
         RefreshDock(); StateHasChanged();
+        #pragma warning restore BL0012
     }
     // The booking domain wants a reason code on every cancellation; the student is not asked for one (#9045), so
     // theirs is a fixed code, the way a reschedule carries «reschedule».
@@ -2847,7 +2850,9 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         }
         RefreshDock();
         // A dock-key reload (e.g. waitlist) originates in FlowDock — re-render EventDetail explicitly.
+        #pragma warning disable BL0012 // #11152 — the render after a failed or finished command is what the tests read; the method is also awaited from lifecycle paths
         StateHasChanged();
+        #pragma warning restore BL0012
     }
 
     // The event actions live on the contextual nav-dock (#2004) — keys change by booking state, so the
@@ -3547,7 +3552,9 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         if (await RosterClient.CountRentalCancelClassesAsync(tenantId, SlotId, _actor.GetValueOrDefault(), CancellationToken.None) is not { } count)
         {
             _notice = Localizer["Detail.RentCancel.Refused"];
+            #pragma warning disable BL0012 // #11152 — EventDetailPageTests fail without this render: its order against the step change is what the test reads
             StateHasChanged();
+            #pragma warning restore BL0012
             return;
         }
 
@@ -3619,7 +3626,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _busy = true;
         _notice = null;
         RefreshDock();
-        StateHasChanged();
         try
         {
             await Client.OpenClassAsync(ActingTenant is { } tenantId ? new TenantId(tenantId) : null, _actor.GetValueOrDefault(), SlotId, CancellationToken.None);
@@ -3635,7 +3641,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     // #6125 — a pre-class add-participant door, the ownership + not-yet-begun gates the dock key had; OpenAddParticipantFromDock re-checks both.
@@ -3725,7 +3730,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             if (_step == Step.Pause)
             {
                 _pauseBooked = availability?.BookedCount;
-                StateHasChanged();
             }
         }
         catch (Exception ex)
@@ -4028,7 +4032,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _busy = true;
         _notice = null;
         RefreshDock();
-        StateHasChanged();
         try
         {
             if (await RosterClient.CancelBySpaceAsync(tenant, SlotId, row.BookingId, viewer, CancellationToken.None))
@@ -4048,7 +4051,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     // #11577, #11698 — «на місці» on a seat of her own class: with no studio it is a mark on the booking; in a rented hall the seat is paid through its order, so it opens that booking's pay step.
@@ -4130,7 +4132,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
         _busy = true;
         _notice = null;
-        StateHasChanged();
         try
         {
             await SubstitutionApi.ReportLeaderCannotComeAsync(actor, tenantId, SlotId, CancellationToken.None);
@@ -4147,7 +4148,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     private Task OpenLeaderAdd()
@@ -4251,7 +4251,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
         _notice = null;
         _busy = true;
-        RefreshDock(); StateHasChanged();
+        RefreshDock();
         try
         {
             // #6523 — host-only step (_canEdit-gated), never reachable on a venue-less slot.
@@ -4269,7 +4269,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             _notice = DomainErrorLocalizer.Localize(ex.Message);
         }
         _busy = false;
-        RefreshDock(); StateHasChanged();
+        RefreshDock();
     }
 
     // Removing a row here cancels the booking it just created (a same-session correction, not the
@@ -4282,7 +4282,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
         _notice = null;
         _busy = true;
-        RefreshDock(); StateHasChanged();
+        RefreshDock();
         try
         {
             // #6523 — host-only step (_canEdit-gated), never reachable on a venue-less slot.
@@ -4297,7 +4297,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             _notice = DomainErrorLocalizer.Localize(ex.Message);
         }
         _busy = false;
-        RefreshDock(); StateHasChanged();
+        RefreshDock();
     }
 
     // #2847 — opens the reschedule step and loads the tenant's candidate slots (its own async load, unlike
@@ -4312,14 +4312,12 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _rescheduleLoading = true;
         _step = Step.Reschedule;
         RefreshDock();
-        StateHasChanged();
 
         var now = DateTimeOffset.UtcNow;
         // #6523 — reachable only with an own confirmed booking (_myBookingId), never true on a
         // venue-less slot (no booking flow wired there yet).
         _rescheduleCandidates = await Reschedule.GetCandidateSlotsAsync(_model.TenantId!.Value, SlotId, now, now.AddDays(30), CancellationToken.None);
         _rescheduleLoading = false;
-        StateHasChanged();
     }
 
     private void SelectNewSlot(Guid slotId)
@@ -4337,7 +4335,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         var newSlot = _selectedNewSlotId.Value;
         _step = Step.None;
         _busy = true;
-        RefreshDock(); StateHasChanged();
+        RefreshDock();
         var outcome = await Reschedule.RescheduleAsync(SlotId, _myBookingId.Value, newSlot, _actor.Value, CancellationToken.None);
         _busy = false;
         _notice = outcome switch
@@ -4499,7 +4497,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
         _busy = true;
         RefreshDock();
-        StateHasChanged();
         var outcome = await Reschedule.WithdrawTransferProposalAsync(host, proposal, CancellationToken.None);
         _busy = false;
         // A proposal already answered or lapsed is the state the host asked for; the reload shows what it is now.
@@ -4507,7 +4504,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         await LoadAsync();
         await OnBookingChanged.InvokeAsync();
         RefreshDock();
-        StateHasChanged();
     }
 
     // Captured at ConfirmTransfer time — see its own comment. Null before any transfer has run this visit.
@@ -4551,7 +4547,9 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         {
             _offerWaysOpen = false;
             RefreshDock();
+            #pragma warning disable BL0012 // #11152 — EventDetailPageTests fail without this render: its order against the step change is what the test reads
             StateHasChanged();
+            #pragma warning restore BL0012
             return;
         }
 
@@ -4571,7 +4569,9 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
                 await LoadRosterAsync();
             else if (returnTo == Step.None)
                 await ReloadSignUpsAsync();
+            #pragma warning disable BL0012 // #11152 — EventDetailPageTests fail without this render: its order against the step change is what the test reads
             StateHasChanged();
+            #pragma warning restore BL0012
             return;
         }
 
@@ -4591,7 +4591,9 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _ownPayRow = null;
         _ownPayReady = false;
         RefreshDock();
+        #pragma warning disable BL0012 // #11152 — EventDetailPageTests fail without this render: its order against the step change is what the test reads
         StateHasChanged();
+        #pragma warning restore BL0012
     }
 
     // ── #6362 — add a person by phone + the code they say aloud ─────────────────────────────────────
@@ -4701,7 +4703,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _busy = true;
         _phoneAddError = null;
         RefreshDock();
-        StateHasChanged();
 
         var result = await PhoneAdd.SendCodeAsync(SlotId, _actor.Value, _phoneAddPhone, CancellationToken.None);
         _busy = false;
@@ -4716,7 +4717,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             _phoneAddError = PhoneAddErrorMessage(result.ErrorCode);
         }
         RefreshDock();
-        StateHasChanged();
     }
 
     private async Task ConfirmPhoneAddAsync()
@@ -4725,7 +4725,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _busy = true;
         _phoneAddError = null;
         RefreshDock();
-        StateHasChanged();
 
         var result = await PhoneAdd.ConfirmAsync(SlotId, _actor.Value, _phoneAddPhone, _phoneAddCode, _phoneAddName, CancellationToken.None);
         _busy = false;
@@ -4747,7 +4746,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             _phoneAddError = PhoneAddErrorMessage(result.ErrorCode);
         }
         RefreshDock();
-        StateHasChanged();
     }
 
     // #6365 — DEC-057's surrogate visitor: no phone, no code, straight into the same phase 3 the phone
@@ -4760,7 +4758,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _busy = true;
         _phoneAddError = null;
         RefreshDock();
-        StateHasChanged();
 
         var label = string.IsNullOrWhiteSpace(_visitorLabel) ? null : _visitorLabel.Trim();
 
@@ -4801,7 +4798,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     // ── #6362 PR 4b — taking a walk-in's payment ────────────────────────────────────────────────────────
@@ -4848,7 +4844,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         if (_busy || _payState is not { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable }) return;
         EnterPayMethod();
         RefreshDock();
-        StateHasChanged();
     }
 
     private bool PayMethodEnabled(PayMethod method) => !_busy && _payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable } state && method switch
@@ -4887,7 +4882,9 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _phoneAddPhase = PhoneAddPhase.Added;
         _phoneAddError = null;
         RefreshDock();
+        #pragma warning disable BL0012 // #11152 — EventDetailPageTests fail without this render: its order against the step change is what the test reads
         StateHasChanged();
+        #pragma warning restore BL0012
         return Task.CompletedTask;
     }
 
@@ -5321,7 +5318,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _payTiming = picked ?? _payTiming;
         _offerWaysOpen = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     private void OpenOfferWays()
@@ -5329,7 +5325,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         if (_busy || PayTimings.Length < 2) return;
         _offerWaysOpen = true;
         RefreshDock();
-        StateHasChanged();
     }
 
     private async Task TakeSeatAsync()
@@ -5347,7 +5342,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _busy = true;
         _notice = null;
         RefreshDock();
-        StateHasChanged();
         var declined = await Client.DeclineMyOfferAsync(SlotId, offer.EntryId, actor, CancellationToken.None);
         _busy = false;
         _offerDismissed = true;
@@ -5389,7 +5383,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     private void SelectPayWay(PayWaySheet.PayWayKey way)
     {
         _payWay = way;
-        StateHasChanged();
     }
 
     // «Карткою» goes on to the hosted checkout. «На місці» keeps the seat and leaves the payment for the studio, so the step simply closes.
@@ -5405,7 +5398,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _payChoosing = false;
         _step = Step.None;
         RefreshDock();
-        StateHasChanged();
     }
 
     private async Task OpenPayFromDock(bool keepNotice = false, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider? provider = null)
@@ -5575,7 +5567,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _notice = null;
         _conductLoading = true;
         RefreshDock();
-        StateHasChanged();
 
         await LoadRosterAsync();
 
@@ -5589,7 +5580,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         }
 
         RefreshDock();
-        StateHasChanged();
     }
 
     // DEC-147 (#6362) — the host and the teacher are named relative to the viewer: «Ви» for whichever of them
@@ -5760,7 +5750,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         if (_model is null || _actor is null || _conductBusy || row.ActorId is not { } actorId || _roster?.OccurrenceId is not { } occurrenceId) return;
         _conductBusy = true;
         _notice = null;
-        StateHasChanged();
         var result = await AttendanceClient.RemoveWalkInAfterSealAsync(_model.TenantId!.Value, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
         if (!result.IsSuccess)
@@ -5809,7 +5798,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         if (_conductBusy || _actor is not { } viewer || !_rosterPayments.Owed.TryGetValue(row.PartId, out var owed) || owed <= 0) return;
         _conductBusy = true;
         _notice = null;
-        StateHasChanged();
         var subject = row.BookingId is { } bookingId
             ? FlowOS.Web.Attendance.ClassPaymentSubject.Booking(bookingId)
             : FlowOS.Web.Attendance.ClassPaymentSubject.WalkIn(row.PartId);
@@ -5876,7 +5864,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         if (_model is null || _actor is null || _conductBusy || _roster?.OccurrenceId is not { } occurrenceId) return;
         _conductBusy = true;
         _notice = null;
-        StateHasChanged();
         var result = await AttendanceClient.MarkAllStudentsPresentAsync(_model.TenantId, occurrenceId, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
         if (!result.IsSuccess)
@@ -5907,7 +5894,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     {
         if (_model is null || _actor is null || _conductBusy) return;
         _conductBusy = true;
-        StateHasChanged();
         if (!await WriteHostWordAsync())
         {
             _conductBusy = false;
@@ -6001,12 +5987,10 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         {
             _walkInCandidates = [];
             _walkInSearching = false;
-            StateHasChanged();
             return;
         }
 
         _walkInSearching = true;
-        StateHasChanged();
 
         // Debounce. Every keystroke otherwise runs an unindexable triple-Contains scan plus a COUNT over
         // the tenant's client book, across a Blazor Server circuit — the generation counter below discards
@@ -6022,7 +6006,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
         _walkInCandidates = candidates;
         _walkInSearching = false;
-        StateHasChanged();
     }
 
     // Everyone the occurrence already holds a part for. The aggregate refuses a subject that already holds
@@ -6106,7 +6089,9 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         if (_busy || _actor is not { } actor || _myQueueEntry is not { } entry) return;
         _queueExitPending = true;
         _myQueueEntry = null;
+        #pragma warning disable BL0012 // #11152 — EventDetailPageTests fail without this render: its order against the step change is what the test reads
         RefreshDock(); StateHasChanged();
+        #pragma warning restore BL0012
 
         var client = Client;
         var changed = OnBookingChanged;
@@ -6166,7 +6151,9 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         if (_busy) return;
         if (_actor is null) { _notice = Localizer["Detail.LoginRequired"]; return; }
         _busy = true;
+        #pragma warning disable BL0012 // #11152 — EventDetailPageTests fail without this render: its order against the step change is what the test reads
         RefreshDock(); StateHasChanged();
+        #pragma warning restore BL0012
         var outcome = await Client.JoinWaitlistAsync(SlotId, _actor.Value, CancellationToken.None);
         _busy = false;
         // #3812 — same belt-to-suspenders as ConfirmBookingAsync: the dock key is withheld once the
@@ -6275,7 +6262,9 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         if (_myBookingId is null) return;
         _step = Step.None;
         _busy = true;
+        #pragma warning disable BL0012 // #11152 — EventDetailPageTests fail without this render: its order against the step change is what the test reads
         RefreshDock(); StateHasChanged();
+        #pragma warning restore BL0012
         var outcome = await Client.CancelAsync(SlotId, _myBookingId.Value, StudentCancelReasonCode, CancellationToken.None);
         _busy = false;
         _notice = outcome switch

@@ -233,7 +233,9 @@
         {
             _busy = false;
             _state = PageState.Ready;
+            #pragma warning disable BL0012 // #11152 — only caller is OnAfterRenderAsync, which does not re-render by itself
             StateHasChanged();
+            #pragma warning restore BL0012
         }
     }
 

@@ -250,7 +250,6 @@ else
     {
         _cancelNotice = null;
         _confirmingCancel = true;
-        StateHasChanged();
         return Task.CompletedTask;
     }
 
@@ -258,7 +257,6 @@ else
     {
         _cancelNotice = null;
         _confirmingWriteOff = true;
-        StateHasChanged();
         return Task.CompletedTask;
     }
 
@@ -281,7 +279,6 @@ else
         _busy = true;
         _notice = null;
         RefreshDock();
-        StateHasChanged();
 
         try
         {
@@ -302,7 +299,6 @@ else
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     // «Скасувати борг» — from the confirmation step: the order is voided (reason host.dismissed); refused once money is collected, and the step says why.
@@ -379,7 +375,6 @@ else
         _busy = true;
         _notice = null;
         RefreshDock();
-        StateHasChanged();
 
         try
         {
@@ -417,7 +412,6 @@ else
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     public void Dispose() => Dock.Exit(_dockToken);

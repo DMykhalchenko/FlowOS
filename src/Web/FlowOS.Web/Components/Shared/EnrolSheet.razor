@@ -157,7 +157,6 @@
         _busy = true;
         _notice = null;
         RefreshDock();
-        StateHasChanged();
 
         try
         {
@@ -178,7 +177,6 @@
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     public void Dispose() => Dock.Exit(_dockToken);

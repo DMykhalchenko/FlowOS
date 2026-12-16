@@ -484,7 +484,9 @@
         _numbersFailed = !students.Ok || !week.Ok;
         if (_numbersFailed)
             Logger.LogWarning("Reading the card numbers of studio {StudioId} failed: {Students} {Week}", StudioId, students.Error, week.Error);
+        #pragma warning disable BL0012 // #11152 — called from OnAfterRenderAsync, which does not re-render by itself
         StateHasChanged();
+        #pragma warning restore BL0012
     }
 
     // «Ліміти»: the plan's limit and the space's use in one line (owner answer 2026-11-26). Its own failure: the row says it could not read, never «no limit».
@@ -511,7 +513,9 @@
         _limitsFailed = !result.Ok;
         if (_limitsFailed)
             Logger.LogWarning("Reading the limits of studio {StudioId} failed: {Error}", StudioId, result.Error);
+        #pragma warning disable BL0012 // #11152 — called from OnAfterRenderAsync, which does not re-render by itself
         StateHasChanged();
+        #pragma warning restore BL0012
     }
 
     private string LimitsLine(StudioLimits limits)
@@ -811,7 +815,9 @@
         _paymentsFailed = !result.Ok;
         if (_paymentsFailed)
             Logger.LogWarning("Reading the payment connections of studio {StudioId} failed: {Error}", StudioId, result.Error);
+        #pragma warning disable BL0012 // #11152 — called from OnAfterRenderAsync, which does not re-render by itself
         StateHasChanged();
+        #pragma warning restore BL0012
     }
 
     private async Task LoadIntegrationsAsync()
@@ -822,7 +828,9 @@
         _integrationsFailed = !result.Ok;
         if (_integrationsFailed)
             Logger.LogWarning("Reading the integrations of studio {StudioId} failed: {Error}", StudioId, result.Error);
+        #pragma warning disable BL0012 // #11152 — called from OnAfterRenderAsync, which does not re-render by itself
         StateHasChanged();
+        #pragma warning restore BL0012
     }
 
     // «Не працює» would need a recorded failure with a date; with none the row says none was recorded — never «works».
@@ -840,7 +848,9 @@
         _telegramFailed = !result.Ok;
         if (_telegramFailed)
             Logger.LogWarning("Reading the Telegram bot of studio {StudioId} failed: {Error}", StudioId, result.Error);
+        #pragma warning disable BL0012 // #11152 — called from OnAfterRenderAsync, which does not re-render by itself
         StateHasChanged();
+        #pragma warning restore BL0012
     }
 
     private string TelegramStatusName(StudioTelegramBot bot) => bot.IsEnabled

@@ -138,7 +138,6 @@
         _busy = true;
         _notice = null;
         RefreshDock();
-        StateHasChanged();
 
         var length = _suggestion.EndUtc - _suggestion.StartUtc;
         var startUtc = StudioTime.FromWallClock(_model.StartLocal);
@@ -162,7 +161,6 @@
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     public void Dispose() => Dock.Exit(_dockToken);
