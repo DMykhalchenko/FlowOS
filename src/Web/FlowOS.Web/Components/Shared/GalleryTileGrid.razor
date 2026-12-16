@@ -80,7 +80,14 @@
     {
         if (!firstRender) return;
         _self = DotNetObjectReference.Create(this);
-        await Js.InvokeVoidAsync("flowosGalleryReorder.attach", _root, _self);
+        try
+        {
+            await Js.InvokeVoidAsync("flowosGalleryReorder.attach", _root, _self);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // #11152 — reordering by drag is an extra: a closed circuit or a page without the script leaves the grid as it is, and the keys still reorder.
+        }
     }
 
     [JSInvokable]

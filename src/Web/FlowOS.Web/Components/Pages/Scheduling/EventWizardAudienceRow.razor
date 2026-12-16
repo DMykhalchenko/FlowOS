@@ -124,8 +124,8 @@ else if (_open && _wide is false)
 
         _placed = true;
         _self = DotNetObjectReference.Create(this);
-        await _module.InvokeVoidAsync("place", _token, _pop, _button);
-        await _module.InvokeVoidAsync("watchOutside", _token, _pop, _self, _button);
+        await OptionalJsModule.InvokeVoidAsync(_module, Logger, "place", _token, _pop, _button);
+        await OptionalJsModule.InvokeVoidAsync(_module, Logger, "watchOutside", _token, _pop, _self, _button);
         await _pop.FocusAsync(preventScroll: true);
     }
 

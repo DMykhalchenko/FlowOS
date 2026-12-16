@@ -17,7 +17,17 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
-        var theme = await JS.InvokeAsync<string>("flowosTheme.get");
+        string theme;
+        try
+        {
+            theme = await JS.InvokeAsync<string>("flowosTheme.get");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // #11152 — a closed circuit or a page without theme.js: the switch keeps its light default.
+            return;
+        }
+
         _isDark = theme == "dark";
         StateHasChanged();
     }
@@ -25,6 +35,8 @@
     private async Task Toggle()
     {
         _isDark = !_isDark;
+#pragma warning disable BL0016 // #11152 — runs from a click: a closed circuit has no event to handle, so there is no disconnect to guard against
         await JS.InvokeVoidAsync("flowosTheme.set", _isDark ? "dark" : "light");
+#pragma warning restore BL0016
     }
 }

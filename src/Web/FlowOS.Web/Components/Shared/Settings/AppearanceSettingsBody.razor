@@ -66,7 +66,9 @@
     private async Task SetThemeAsync(string mode)
     {
         _themeMode = mode;
+#pragma warning disable BL0016 // #11152 — runs from a click: a closed circuit has no event to handle, so there is no disconnect to guard against
         await JS.InvokeVoidAsync("flowosTheme.setMode", mode);
+#pragma warning restore BL0016
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

@@ -1761,9 +1761,12 @@
         await SyncSheetCloseAsync();
     }
 
+    // #11152 — every caller (ReadHoursAsync, ReadFilterPrefAsync, SaveHoursAsync, SaveFilterPrefAsync) catches JSException and JSDisconnectedException around this import.
+#pragma warning disable BL0016
     private async Task<IJSObjectReference> PrefsModuleAsync() =>
         _prefsModule ??= await JS.InvokeAsync<IJSObjectReference>(
             "import", $"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
+#pragma warning restore BL0016
 
     // #8459 — the filter row's choices are a device setting: restored once per mount, saved on every change. A failed or blocked read means nothing chosen.
     private sealed record StoredFilter(string[]? Sources, string[]? Formats, string[]? Statuses, string[]? Disciplines);

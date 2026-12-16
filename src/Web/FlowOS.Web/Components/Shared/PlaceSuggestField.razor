@@ -150,7 +150,9 @@
         if (_placesHandle is null || _placesModule is null)
             return;
 
+#pragma warning disable BL0016 // #11152 — runs from a click on a suggestion: a closed circuit has no event to handle, so there is no disconnect to guard against
         var resolved = await _placesHandle.InvokeAsync<ResolvedPlace?>("resolve", placeId, MapsApiKey);
+#pragma warning restore BL0016
 
         // Unresolvable choice: keep what was typed, apply nothing. Same free-text fallback the street
         // row uses — the field never blocks on a provider it cannot trust.
@@ -163,7 +165,9 @@
             return;
 
         Value = locality;
+#pragma warning disable BL0016 // #11152 — runs from a click on a suggestion: a closed circuit has no event to handle, so there is no disconnect to guard against
         await _placesModule.InvokeVoidAsync("setInputValue", _fieldRef, locality);
+#pragma warning restore BL0016
         await ValueChanged.InvokeAsync(locality);
     }
 
