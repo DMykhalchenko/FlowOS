@@ -231,7 +231,7 @@ public sealed class WaitlistSubjectPersistenceTests(SharedPostgresContainer post
         var clientId = Guid.NewGuid();
         await using (var raw = NewContext())
         {
-            await raw.Database.ExecuteSqlInterpolatedAsync(
+            await raw.Database.ExecuteSqlAsync(
                 $"""
                 INSERT INTO booking.waitlist_entries (id, tenant_id, client_id, slot_id, status, "position", joined_at_utc)
                 VALUES ({entryId}, {tenantId}, {clientId}, {slotId}, 0, 1, {Now})

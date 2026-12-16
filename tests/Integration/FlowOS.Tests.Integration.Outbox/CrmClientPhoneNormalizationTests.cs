@@ -54,7 +54,7 @@ public sealed class CrmClientPhoneNormalizationTests : IClassFixture<OutboxFixtu
         await using var crm = Crm();
         crm.Clients.Add(client);
         await crm.SaveChangesAsync();
-        await crm.Database.ExecuteSqlInterpolatedAsync(
+        await crm.Database.ExecuteSqlAsync(
             $"UPDATE crm.clients SET phone = {storedPhone} WHERE id = {client.Id.Value}");
 
         return client;
@@ -126,7 +126,7 @@ public sealed class CrmClientPhoneNormalizationTests : IClassFixture<OutboxFixtu
         {
             crm.Clients.Add(client);
             await crm.SaveChangesAsync();
-            await crm.Database.ExecuteSqlInterpolatedAsync(
+            await crm.Database.ExecuteSqlAsync(
                 $"UPDATE crm.clients SET phone = '0633401101' WHERE id = {client.Id.Value}");
         }
 

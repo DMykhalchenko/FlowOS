@@ -17,7 +17,7 @@ internal sealed class EfHiddenActorProjection : IHiddenActorProjection, IPractit
     // One atomic statement, not a load-modify-save: two events for the same actor delivered at once (the live drain and the start-up replay can overlap) cannot lose the higher version,
     // because the update only happens where the stored version is OLDER (ADR-0029: a constraint-style mechanism, not a row lock). A repeated or older event matches no row and changes nothing.
     public async Task ApplyAsync(PlatformActorId actorId, int level, long version, CancellationToken cancellationToken) =>
-        await _db.Database.ExecuteSqlInterpolatedAsync(
+        await _db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO practitioner.hidden_actors (actor_id, level, version)
             VALUES ({actorId.Value}, {level}, {version})
@@ -29,7 +29,7 @@ internal sealed class EfHiddenActorProjection : IHiddenActorProjection, IPractit
 
     // Set once: a second mark keeps the first moment. The moment is the database's own clock, so the projection needs nothing but its context.
     public async Task MarkSeededAsync(CancellationToken cancellationToken) =>
-        await _db.Database.ExecuteSqlInterpolatedAsync(
+        await _db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO practitioner.hiding_projection_state (id, seeded_at_utc)
             VALUES ({HidingProjectionState.SingleRowId}, now())

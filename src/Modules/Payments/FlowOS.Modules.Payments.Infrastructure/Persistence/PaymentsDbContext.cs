@@ -29,7 +29,7 @@ public sealed class PaymentsDbContext : DbContext
             _lockTransaction = await Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
         await Database
-            .ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken)
+            .ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken)
             .ConfigureAwait(false);
     }
 

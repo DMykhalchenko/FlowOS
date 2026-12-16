@@ -24,7 +24,7 @@ public sealed class BookingWidgetSettingsRepository : IBookingWidgetSettingsRepo
     {
         var defaultColour = WidgetColour.Default.Hex;
         var defaultStep = nameof(WidgetFirstStep.Discipline);
-        await _db.Database.ExecuteSqlInterpolatedAsync(
+        await _db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO booking.booking_widget_settings (tenant_id, colour_hex, first_step, updated_at, origins)
             VALUES ({tenantId.Value}, {defaultColour}, {defaultStep}, {now}, ARRAY[]::text[])

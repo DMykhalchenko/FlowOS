@@ -80,7 +80,7 @@ public sealed class StudioCollaborationDatesPersistenceTests : IClassFixture<Out
         await using (var db = Db()) { db.StudioCollaborations.Add(collaboration); await db.SaveChangesAsync(); }
 
         await using var raw = Db();
-        await raw.Database.ExecuteSqlInterpolatedAsync(
+        await raw.Database.ExecuteSqlAsync(
             $"UPDATE practitioner.studio_collaborations SET status = {(int)CollaborationStatus.Active}, activated_at = NULL, paused_at = NULL WHERE id = {collaboration.Id.Value}");
 
         await using var read = Db();

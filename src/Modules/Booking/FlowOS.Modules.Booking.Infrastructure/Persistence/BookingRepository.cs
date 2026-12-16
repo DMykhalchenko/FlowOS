@@ -395,7 +395,7 @@ public sealed class BookingRepository : IBookingRepository
     }
 
     private Task AcquireSlotCapacityLockAsync(SlotId slotId, CancellationToken cancellationToken)
-        => _db.Database.ExecuteSqlInterpolatedAsync(
+        => _db.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock({SlotCapacityLockClass}, hashtext({slotId.Value.ToString()}))",
             cancellationToken);
 

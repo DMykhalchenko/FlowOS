@@ -51,7 +51,7 @@ public sealed class SchedulingDbContext : DbContext
         foreach (var entry in touched.Where(e => e.State is EntityState.Modified or EntityState.Deleted))
         {
             var slotId = entry.Entity.Id.Value;
-            await Database.ExecuteSqlInterpolatedAsync(
+            await Database.ExecuteSqlAsync(
                 $"DELETE FROM scheduling.slot_leader_windows WHERE slot_id = {slotId}", cancellationToken).ConfigureAwait(false);
         }
 
