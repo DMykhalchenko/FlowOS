@@ -179,9 +179,11 @@
 
     private Task CloseAsync() => OnClose.InvokeAsync();
 
+#pragma warning disable BL0016 // #11152 — both run from a key press: a closed circuit has no event to handle, so there is no disconnect to guard against
     private async Task SubmitAsync() => await Js.InvokeVoidAsync("flowosSubmitForm", FormId);
 
     private async Task ResendAsync() => await Js.InvokeVoidAsync("flowosSubmitForm", ResendFormId);
+#pragma warning restore BL0016
 
     public void Dispose()
     {

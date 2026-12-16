@@ -82,6 +82,11 @@ dotnet_diagnostic.CA2016.severity = none
 [src/Web/FlowOS.Web/LiveSignals/CircuitLiveSignals.cs]
 dotnet_diagnostic.BL0013.severity = none
 
+# #11152 (SDK 11 only): BL0016 asks for a try/catch around a JS interop call. Both stores pass every call through their own TryAsync (a closed circuit, a page without the script and a prerender
+# all answer «nothing stored» and are logged), and BL0016 does not see a try/catch around a lambda. The .razor files that are guarded the same way carry the reason beside the call, as a #pragma.
+[src/Web/FlowOS.Web/{Drafts/DraftStore,Offline/OfflineSnapshotStore}.cs]
+dotnet_diagnostic.BL0016.severity = none
+
 [src/Web/FlowOS.Web/{MigrationHistoryBackfill,ProCutoverGrandfatherBackfill}.cs]
 dotnet_diagnostic.CA2100.severity = none
 

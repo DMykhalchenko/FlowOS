@@ -52,7 +52,9 @@
         {
             if (_map is not null)
             {
+#pragma warning disable BL0016 // #11152 — inside DisposeQuietlyAsync, which takes a closed circuit; BL0016 does not see a guard around a lambda
                 await _map.InvokeVoidAsync("dispose");
+#pragma warning restore BL0016
                 await _map.DisposeAsync();
             }
 

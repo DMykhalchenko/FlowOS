@@ -593,8 +593,10 @@
         await JsInteropTeardown.DisposeQuietlyAsync(async () =>
         {
             // By token: the elements may already be off the page (a component torn down with its popover open).
+#pragma warning disable BL0016 // #11152 — inside DisposeQuietlyAsync, which takes a closed circuit; BL0016 does not see a guard around a lambda
             await _popModule.InvokeVoidAsync("unwatchOutside", _listId);
             await _popModule.InvokeVoidAsync("unplace", _listId);
+#pragma warning restore BL0016
         });
     }
 
@@ -658,7 +660,9 @@
         {
             var id = _focusId;
             _focusId = null;
+#pragma warning disable BL0016 // #11152 — passed to FocusQuietlyAsync, which takes a closed circuit; BL0016 does not see a guard around a lambda
             await FocusQuietlyAsync(() => JS.InvokeVoidAsync("flowosDialog.focus", id).AsTask());
+#pragma warning restore BL0016
         }
     }
 

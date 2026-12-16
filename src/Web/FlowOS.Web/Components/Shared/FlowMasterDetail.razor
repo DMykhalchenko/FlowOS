@@ -148,7 +148,9 @@
             await JsInteropTeardown.DisposeQuietlyAsync(async () =>
             {
                 if (_panelOpen)
+#pragma warning disable BL0016 // #11152 — inside DisposeQuietlyAsync, which takes a closed circuit; BL0016 does not see a guard around a lambda
                     await _focus.InvokeVoidAsync("close", _focusToken);
+#pragma warning restore BL0016
                 await _focus.DisposeAsync();
             });
         if (_swipe is null)
