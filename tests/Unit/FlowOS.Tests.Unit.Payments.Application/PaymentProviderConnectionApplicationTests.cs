@@ -5,6 +5,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Payments.Application;
@@ -419,6 +420,53 @@ public sealed class PaymentProviderConnectionApplicationTests
         var dto = Assert.Single(result);
         Assert.Equal(expectedDemo, dto.IsDemoPlaceholder);
         Assert.DoesNotContain("private-secret", dto.ToString());
+    }
+
+    // #10997 — a test key says so by itself; an ordinary key says nothing until the provider has answered with its test status.
+    [Theory]
+    [InlineData("sandbox_i00000000", false, true)]
+    [InlineData("i12345678901", false, false)]
+    [InlineData("i12345678901", true, true)]
+    public async Task GetConnections_LiqPay_SaysTestModeOnATestKeyOrASeenSandboxAnswer(string publicKey, bool sandboxSeen, bool expected)
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        var studio = ConnectionOwner.Studio(Tenant);
+        await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
+            new ConnectPaymentProviderCommand(
+                studio, PaymentProvider.LiqPay,
+                FlowOS.Modules.Payments.Domain.ValueObjects.LiqPayCredential.Create("private-secret", publicKey).Encode(), null, UserId),
+            CancellationToken.None);
+        if (sandboxSeen)
+            (await repo.FindAsync(studio, PaymentProvider.LiqPay, CancellationToken.None))!
+                .RecordProviderMode(testMode: true, new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero));
+
+        var result = await new GetPaymentProviderConnectionsQueryHandler(repo, encryption).HandleAsync(
+            new GetPaymentProviderConnectionsQuery(studio), CancellationToken.None);
+
+        Assert.Equal(expected, Assert.Single(result).IsTestMode);
+    }
+
+    // #10997 — a credential this server cannot decrypt (a lost key ring) leaves the row readable instead of taking the settings screen down.
+    [Fact]
+    public async Task GetConnections_LiqPay_AnUnreadableCredential_StillListsTheConnection()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var studio = ConnectionOwner.Studio(Tenant);
+        await new ConnectPaymentProviderHandler(repo, new FakeCredentialEncryptionService()).HandleAsync(
+            new ConnectPaymentProviderCommand(
+                studio, PaymentProvider.LiqPay,
+                FlowOS.Modules.Payments.Domain.ValueObjects.LiqPayCredential.Create("private-secret", "i12345678901").Encode(), null, UserId),
+            CancellationToken.None);
+        var unreadable = Substitute.For<FlowOS.Modules.Payments.Application.Security.ICredentialEncryptionService>();
+        unreadable.Decrypt(default!, default).ReturnsForAnyArgs<string>(_ => throw new System.Security.Cryptography.CryptographicException());
+
+        var result = await new GetPaymentProviderConnectionsQueryHandler(repo, unreadable).HandleAsync(
+            new GetPaymentProviderConnectionsQuery(studio), CancellationToken.None);
+
+        var dto = Assert.Single(result);
+        Assert.Equal("Connected", dto.Status);
+        Assert.False(dto.IsTestMode);
     }
 
     // Without an encryption service (the couple of manual constructions that predate #6427) the handler

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Security.Cryptography;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -27,7 +28,14 @@ public sealed class GetPaymentProviderConnectionsQueryHandler
     public async Task<IReadOnlyList<PaymentProviderConnectionDto>> HandleAsync(GetPaymentProviderConnectionsQuery query, CancellationToken cancellationToken)
     {
         var connections = await _repository.GetByOwnerAsync(query.Owner, cancellationToken).ConfigureAwait(false);
-        return connections.Select(c => PaymentProviderConnectionDto.From(c, ResolveTerminalId(c), IsDemoPlaceholder(c))).ToList();
+        return connections.Select(c =>
+        {
+            var publicKey = ResolveLiqPayPublicKey(c);
+            return PaymentProviderConnectionDto.From(
+                c, ResolveTerminalId(c), LiqPayCredential.IsPlaceholderKey(publicKey),
+                c.Provider == PaymentProvider.LiqPay && c.Status == PaymentProviderConnectionStatus.Connected
+                    && (c.TestModeSeenAt is not null || LiqPayCredential.IsSandboxKey(publicKey)));
+        }).ToList();
     }
 
     // #6427 — the connected state shows the MT terminal id (docs/ui/pages/admin/settings/spec.md), decoded
@@ -43,7 +51,7 @@ public sealed class GetPaymentProviderConnectionsQueryHandler
             var plaintext = _encryption.Decrypt(c.CredentialRef.CipherText, c.Owner);
             return MonobankTerminalCredential.Decode(plaintext).TerminalId;
         }
-        catch (InvalidOperationException)
+        catch (Exception ex) when (ex is InvalidOperationException or CryptographicException)
         {
             // A malformed stored credential must not take the whole settings tab down — the status row
             // simply omits the id.
@@ -51,24 +59,22 @@ public sealed class GetPaymentProviderConnectionsQueryHandler
         }
     }
 
-    // #6668 — the demo-space signal. A seeded demo tenant's LiqPay credential is a declared placeholder
-    // (#3881): the connection is Connected, so the pay-flow resolver used to offer «pay now», and the checkout
-    // then refused it. Decoded here, beside ResolveTerminalId, because this is the only read that already
-    // opens a stored credential; the flag is all that leaves the method (INV-PAY-010).
-    private bool IsDemoPlaceholder(PaymentProviderConnection c)
+    // #6668 / #10997 — the public key of a connected LiqPay credential, read for two flags (a seeded demo placeholder, a
+    // test key); only the flags leave the query (INV-PAY-010). A seeded demo tenant's connection is Connected but its
+    // checkout refuses (#3881), so the booking surfaces must not offer «pay now» against it.
+    private string? ResolveLiqPayPublicKey(PaymentProviderConnection c)
     {
         if (_encryption is null || c.Provider != PaymentProvider.LiqPay || c.Status != PaymentProviderConnectionStatus.Connected)
-            return false;
+            return null;
 
         try
         {
-            var plaintext = _encryption.Decrypt(c.CredentialRef.CipherText, c.Owner);
-            return LiqPayCredential.IsPlaceholderKey(LiqPayCredential.Decode(plaintext).PublicKey);
+            return LiqPayCredential.Decode(_encryption.Decrypt(c.CredentialRef.CipherText, c.Owner)).PublicKey;
         }
-        catch (InvalidOperationException)
+        catch (Exception ex) when (ex is InvalidOperationException or CryptographicException)
         {
-            // A malformed stored credential is not a demo one — the checkout refuses it on its own terms.
-            return false;
+            // A malformed or unreadable stored credential raises neither flag — the checkout refuses it on its own terms.
+            return null;
         }
     }
 }

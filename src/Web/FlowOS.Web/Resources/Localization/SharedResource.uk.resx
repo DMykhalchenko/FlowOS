@@ -724,6 +724,9 @@
   <data name="PaymentsSettings.StateConnected" xml:space="preserve">
     <value>Підключено</value>
   </data>
+  <data name="PaymentsSettings.TestMode" xml:space="preserve">
+    <value>Тестовий режим — платежі не проводяться</value>
+  </data>
   <data name="PaymentsSettings.Payout" xml:space="preserve">
     <value>Виплати</value>
   </data>

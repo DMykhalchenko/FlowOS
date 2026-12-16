@@ -240,6 +240,34 @@ public sealed class PaymentProviderConnectionTests
         Assert.Null(c.LastVerifiedAt);
     }
 
+    // #10997 — the provider's test status marks the connection, its real one clears it, and a repeat changes nothing.
+    [Fact]
+    public void RecordProviderMode_FollowsWhatTheProviderLastSaid()
+    {
+        var c = Connected();
+
+        Assert.False(c.RecordProviderMode(testMode: false, Now));
+        Assert.True(c.RecordProviderMode(testMode: true, Now));
+        Assert.False(c.RecordProviderMode(testMode: true, Now.AddDays(1)));
+        Assert.Equal(Now, c.TestModeSeenAt);
+        Assert.True(c.RecordProviderMode(testMode: false, Now.AddDays(2)));
+        Assert.Null(c.TestModeSeenAt);
+    }
+
+    [Fact]
+    public void TestModeSeen_BelongsToTheCredential_SoEveryReplacementClearsIt()
+    {
+        var rotated = Connected();
+        rotated.RecordProviderMode(testMode: true, Now);
+        rotated.RotateCredential(Credential("rotated-ciphertext"), Now);
+        Assert.Null(rotated.TestModeSeenAt);
+
+        var dropped = Connected();
+        dropped.RecordProviderMode(testMode: true, Now);
+        dropped.Disconnect(Now);
+        Assert.Null(dropped.TestModeSeenAt);
+    }
+
     [Fact]
     public void RotateCredential_ClearsTheOldCredentialsVerification()
     {

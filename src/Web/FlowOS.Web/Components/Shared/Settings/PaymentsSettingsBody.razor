@@ -268,6 +268,10 @@ else if (_actorId != Guid.Empty)
             var row = _rows[provider];
             <div class="ps-sub">
                 <div class="ps-sub-head">@ProviderLabel(provider)</div>
+            @if (row.Connection is { Status: "Connected", IsTestMode: true })
+            {
+                <p class="ps-test-mode" role="status">@Shared["PaymentsSettings.TestMode"]</p>
+            }
             @if (!string.IsNullOrWhiteSpace(row.Message))
             {
                 <p class="flow-inline-message @(row.IsError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@row.Message</p>

@@ -59,6 +59,16 @@ public readonly record struct LiqPayCredential
     public static bool IsPlaceholderKey(string? publicKey)
         => publicKey is not null && publicKey.StartsWith(PlaceholderPrefix, StringComparison.Ordinal);
 
+    /// <summary>The prefix LiqPay gives the key pair of an account in test mode.</summary>
+    public const string SandboxPrefix = "sandbox_";
+
+    /// <summary>
+    /// #10997 — whether a public key is one of LiqPay's test keys. For TELLING the studio only: nothing is refused on it,
+    /// for the reason <see cref="PlaceholderPrefix"/> gives.
+    /// </summary>
+    public static bool IsSandboxKey(string? publicKey)
+        => publicKey is not null && publicKey.StartsWith(SandboxPrefix, StringComparison.Ordinal);
+
     /// <summary>The single opaque plaintext string carried through <see cref="ProviderCredential"/>.</summary>
     public string Encode() => JsonSerializer.Serialize(new Payload(PrivateKey, PublicKey));
 

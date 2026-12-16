@@ -724,6 +724,9 @@
   <data name="PaymentsSettings.StateConnected" xml:space="preserve">
     <value>Connected</value>
   </data>
+  <data name="PaymentsSettings.TestMode" xml:space="preserve">
+    <value>Test mode — payments are not processed</value>
+  </data>
   <data name="PaymentsSettings.Payout" xml:space="preserve">
     <value>Payout</value>
   </data>

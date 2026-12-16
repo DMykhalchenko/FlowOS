@@ -97,6 +97,15 @@
     cursor: default;
 }
 
+/* #10997 (board PayProvidersTestMode) — under the provider's name while its payments move no money. */
+.ps-test-mode {
+    margin: 2px 0 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--rose-ink);
+}
+
 .ps-intro {
     margin: 4px 0 8px;
     font-size: 12px;

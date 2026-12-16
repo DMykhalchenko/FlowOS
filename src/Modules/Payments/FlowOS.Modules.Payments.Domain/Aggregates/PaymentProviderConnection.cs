@@ -28,6 +28,8 @@ public sealed class PaymentProviderConnection : IHasDomainEvents
     public DateTimeOffset UpdatedAt { get; private set; }
     public DateTimeOffset? DisconnectedAt { get; private set; }
     public DateTimeOffset? LastVerifiedAt { get; private set; }
+    // #10997 — when the provider first answered with its test status for this credential; null once it reports real money.
+    public DateTimeOffset? TestModeSeenAt { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -88,6 +90,7 @@ public sealed class PaymentProviderConnection : IHasDomainEvents
         UpdatedAt = now;
         DisconnectedAt = null;
         LastVerifiedAt = null;
+        TestModeSeenAt = null;
 
         _events.Add(new PaymentProviderConnected(Owner, Id, Provider, connectedByUserId, now));
     }
@@ -101,6 +104,7 @@ public sealed class PaymentProviderConnection : IHasDomainEvents
         CredentialVersion++;
         UpdatedAt = now;
         LastVerifiedAt = null;
+        TestModeSeenAt = null;
 
         _events.Add(new PaymentProviderCredentialRotated(Owner, Id, Provider, CredentialVersion, now));
     }
@@ -133,6 +137,19 @@ public sealed class PaymentProviderConnection : IHasDomainEvents
         _events.Add(new PaymentProviderVerified(Owner, Id, Provider, now));
     }
 
+    // #10997 — a merchant switched to test mode in the provider's cabinet keeps its ordinary keys, so only the provider's own
+    // answers tell. Like the stamp above it belongs to the credential and leaves UpdatedAt alone. Returns whether anything changed.
+    public bool RecordProviderMode(bool testMode, DateTimeOffset now)
+    {
+        RequireConnected();
+
+        if (testMode == TestModeSeenAt is not null)
+            return false;
+
+        TestModeSeenAt = testMode ? now : null;
+        return true;
+    }
+
     // Idempotent — a repeat Disconnect on an already-Disconnected row is a safe no-op, mirroring
     // ExternalAccount.Disconnect's precedent (INV-PAY-014).
     public void Disconnect(DateTimeOffset now, string? reasonCode = null)
@@ -144,6 +161,7 @@ public sealed class PaymentProviderConnection : IHasDomainEvents
         DisconnectedAt = now;
         UpdatedAt = now;
         LastVerifiedAt = null;
+        TestModeSeenAt = null;
 
         _events.Add(new PaymentProviderDisconnected(Owner, Id, Provider, now, reasonCode));
     }

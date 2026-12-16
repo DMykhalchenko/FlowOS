@@ -16,11 +16,13 @@ public sealed record PaymentProviderConnectionDto(
     // reads as Connected but can never charge, so the booking surfaces must not offer «pay now» against it.
     // Decoded server-side by the query handler and only ever a flag — the key itself never leaves it. Trailing
     // and optional, like TerminalId, so every positional construction of this record is unchanged.
-    bool IsDemoPlaceholder = false)
+    bool IsDemoPlaceholder = false,
+    // #10997 — a LiqPay connection whose payments do not move money: a test key, or the provider's test status was seen.
+    bool IsTestMode = false)
 {
-    public static PaymentProviderConnectionDto From(PaymentProviderConnection c, string? terminalId = null, bool isDemoPlaceholder = false) => new(
+    public static PaymentProviderConnectionDto From(PaymentProviderConnection c, string? terminalId = null, bool isDemoPlaceholder = false, bool isTestMode = false) => new(
         c.Id.Value, c.Provider.ToString(), c.Status.ToString(), c.CredentialVersion,
         c.PayoutDestination?.MaskedAccountDisplay, c.PayoutDestination?.RecipientDisplayName,
         c.ConnectedByUserId, c.ConnectedAt, c.UpdatedAt,
-        c.DisconnectedAt, c.LastVerifiedAt, terminalId, isDemoPlaceholder);
+        c.DisconnectedAt, c.LastVerifiedAt, terminalId, isDemoPlaceholder, isTestMode);
 }

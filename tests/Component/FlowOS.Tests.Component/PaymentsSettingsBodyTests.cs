@@ -484,6 +484,27 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
             }));
     }
 
+    // #10997 (board PayProvidersTestMode) — a LiqPay connection in test mode says so; a live one says nothing.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ConnectedLiqPay_ShowsTheTestModeLineOnlyInTestMode(bool testMode)
+    {
+        var at = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+        var connection = new PaymentProviderConnectionDto(
+            Guid.NewGuid(), "LiqPay", "Connected", 1,
+            null, null, Guid.NewGuid(), at, at, null, null, IsTestMode: testMode);
+        EnableEveryProvider();
+
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([connection]), tenant: new TenantId(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Connected", cut.Markup);
+            Assert.Equal(testMode ? 1 : 0, cut.FindAll(".ps-test-mode").Count);
+        });
+    }
+
     // #4337 — accepting money online is Pro (owner decision 2026-08-23, #4333). A Free studio's
     // NOT-CONNECTED provider groups keep their header and intro (the capability stays visible) and replace
     // the credential fields + Connect with ONE AssistRow to the plan-comparison page. The masked credential
