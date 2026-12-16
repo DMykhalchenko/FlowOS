@@ -221,6 +221,7 @@ public sealed class MyPaymentsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
+            Assert.Single(cut.FindAll(".fsh-sheet.fsh-sheet--beside-list"));
             var sheet = cut.Find("[data-sheet='payment']").TextContent;
             Assert.Contains("Абонемент · 8 занять", sheet);
             Assert.Contains("Простір Дихання · 12 November", sheet);

@@ -13,6 +13,11 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 
 ## Entries
 
+### A probe that clicks a key by its text presses the same word BEHIND the sheet
+- **Symptom:** «Відкликати» ran and the key stayed (#13019): the row link behind the sheet and the sheet's confirm key share the label, and the first visible match was the row.
+- **Cause / check:** take the LAST visible match, or scope to the sheet; take labels from the resx (the key read «На перевірку», the probe waited for another word and reported FAIL). Assert the state change, never the click.
+- 2026-12-16 · Brushka
+
 ### A scratch request that «stopped being listed» was the evening tariff, not a regression
 - **Symptom:** the host's «Шукають зал» block vanished after a rebuild though the probe fixture was unchanged (#12320 layer 4).
 - **Cause / check:** the request (19:00, ceiling 400 ₴) is read against `RentalTerms.PriceOf`, and the demo hall's evening price is 600 ₴ from 18:00. Before debugging the page, set `max_hour_price_kopecks = null`: if the block returns, the fit rule is the answer.

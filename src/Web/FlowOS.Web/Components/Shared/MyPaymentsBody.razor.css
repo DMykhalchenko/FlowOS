@@ -72,3 +72,8 @@ a.mp-row { text-decoration: none; }
     justify-content: space-between;
     gap: 12px;
 }
+
+/* #13036 (D52-X103, owner 16.12): beside the panel the column ends 28 px before it. From 1366 the panel is 520 px, 16 px from the edge (760 px of list at 1440, as the board; wider, the column grows, as «Учні»).
+   Below 1366 the panel is 440 px and 12 px from the edge, so the column gives way only while it is open. */
+@media (min-width: 1366px) { .flow-shell--rail .mp { max-width: calc(100vw - 704px); } }
+@media (min-width: 1024px) and (max-width: 1365.98px) { .flow-shell--rail:has(.fsh-sheet--beside-list) .mp { max-width: min(760px, calc(100vw - 616px)); } }

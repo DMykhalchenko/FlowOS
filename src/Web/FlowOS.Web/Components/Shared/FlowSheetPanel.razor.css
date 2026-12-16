@@ -164,6 +164,14 @@
     }
 }
 
+/* #13036 (D52-X98, boards DeskMyPayments, DeskMyMemberships, DeskMySeekRequests): the panel that stands beside a list page is 520 px, 16 px from the edges. Below 1366 the 440 px above stands. */
+@media (min-width: 1366px) {
+    .fsh-sheet.fsh-sheet--beside-list:not(.fsh-sheet--centered):not(.fsh-sheet--full) {
+        inset: 16px 16px 16px auto;
+        width: 520px;
+    }
+}
+
 @keyframes fsh-aside-in {
     from { opacity: 0; transform: translateX(16px); }
     to { opacity: 1; transform: translateX(0); }

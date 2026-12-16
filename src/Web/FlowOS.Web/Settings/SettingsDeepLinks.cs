@@ -50,6 +50,8 @@ public static class SettingsDeepLinks
     public const string MyTeachersRoute = "/me/teachers";
     public const string SpacePagesRoute = "/admin/content";
     public const string TeacherPagesRoute = "/practitioner/content";
+    public const string StudioAppsId = "apps";
+    public const string StudioAppsRoute = "/admin/apps";
 
     public static string? OwnPageFor(string? active) => active?.ToLowerInvariant() switch
     {
@@ -59,6 +61,7 @@ public static class SettingsDeepLinks
         SettingsTree.SpacePages => SpacePagesRoute,
         SettingsTree.Pages => TeacherPagesRoute,
         SettingsTree.MembershipPlans => MembershipPlansRoute,
+        StudioAppsId => StudioAppsRoute,
         _ => null,
     };
 
