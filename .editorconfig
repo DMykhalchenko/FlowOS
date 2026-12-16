@@ -72,6 +72,10 @@ dotnet_diagnostic.RCS1213.severity = warning
 # name is an IDENTIFIER and cannot be parameterised, so there is no fix to apply — only a narrower
 # scope. Kept at warning everywhere else: a new interpolation of anything user-reachable into raw SQL
 # is exactly what this rule is here to stop.
+# #11152 (SDK 11 only): the report lines of this console command are written after a cancellation too, so the token is deliberately not forwarded to WriteLineAsync.
+[src/Web/FlowOS.Web/Account/ReviewAccountCommand.cs]
+dotnet_diagnostic.CA2016.severity = none
+
 [src/Web/FlowOS.Web/{MigrationHistoryBackfill,ProCutoverGrandfatherBackfill}.cs]
 dotnet_diagnostic.CA2100.severity = none
 

@@ -86,7 +86,8 @@ public sealed class InstagramLoginClient : IInstagramLoginClient
             JsonElement root;
             try
             {
-                root = JsonDocument.Parse(body).RootElement.Clone();
+                using var document = JsonDocument.Parse(body);
+                root = document.RootElement.Clone();
             }
             catch (JsonException ex)
             {
