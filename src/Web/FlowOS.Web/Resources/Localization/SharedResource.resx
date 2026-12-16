@@ -4793,6 +4793,33 @@ Submitted: {SubmittedAt}</value>
   <data name="EnrolPlan.AlreadyOn.Many" xml:space="preserve">
     <value>{0} steps · {1} is already on this plan</value>
   </data>
+  <data name="MyStudents.FollowerKicker" xml:space="preserve">
+    <value>Follower</value>
+  </data>
+  <data name="MyStudents.FollowerSub" xml:space="preserve">
+    <value>follower</value>
+  </data>
+  <data name="MyStudents.FromFollower" xml:space="preserve">
+    <value>Keeps your page in favorites</value>
+  </data>
+  <data name="MyStudents.FromFollowerNote" xml:space="preserve">
+    <value>joins your students after a class of yours</value>
+  </data>
+  <data name="MyStudents.Block" xml:space="preserve">
+    <value>Block follower</value>
+  </data>
+  <data name="MyStudents.BlockHint" xml:space="preserve">
+    <value>{0} will no longer see your events.</value>
+  </data>
+  <data name="MyStudents.BlockTitle" xml:space="preserve">
+    <value>Block this follower?</value>
+  </data>
+  <data name="MyStudents.BlockText" xml:space="preserve">
+    <value>{0} will no longer see your events. You can unblock in the «Blocked» filter.</value>
+  </data>
+  <data name="MyStudents.BlockConfirm" xml:space="preserve">
+    <value>Block</value>
+  </data>
   <data name="StudentMore.Key" xml:space="preserve">
     <value>More</value>
   </data>

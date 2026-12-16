@@ -4766,6 +4766,33 @@ Email: {Email}
   <data name="EnrolPlan.AlreadyOn.Many" xml:space="preserve">
     <value>{0} кроків · {1} вже на цьому плані</value>
   </data>
+  <data name="MyStudents.FollowerKicker" xml:space="preserve">
+    <value>Підписник</value>
+  </data>
+  <data name="MyStudents.FollowerSub" xml:space="preserve">
+    <value>підписник</value>
+  </data>
+  <data name="MyStudents.FromFollower" xml:space="preserve">
+    <value>Тримає вашу сторінку в обраному</value>
+  </data>
+  <data name="MyStudents.FromFollowerNote" xml:space="preserve">
+    <value>у списку учнів зʼявиться після вашого заняття</value>
+  </data>
+  <data name="MyStudents.Block" xml:space="preserve">
+    <value>Заблокувати підписника</value>
+  </data>
+  <data name="MyStudents.BlockHint" xml:space="preserve">
+    <value>{0} більше не бачитиме ваших подій.</value>
+  </data>
+  <data name="MyStudents.BlockTitle" xml:space="preserve">
+    <value>Заблокувати підписника?</value>
+  </data>
+  <data name="MyStudents.BlockText" xml:space="preserve">
+    <value>{0} більше не бачитиме ваших подій. Розблокувати можна у фільтрі «Заблоковані».</value>
+  </data>
+  <data name="MyStudents.BlockConfirm" xml:space="preserve">
+    <value>Заблокувати</value>
+  </data>
   <data name="StudentMore.Key" xml:space="preserve">
     <value>Ще</value>
   </data>
