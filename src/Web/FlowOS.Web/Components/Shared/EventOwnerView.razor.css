@@ -191,6 +191,8 @@
     gap: 6px;
     font: 600 15px/1.3 var(--sans);
     color: var(--sumi);
+    /* #13010 — a nickname with no space has to break inside its column: `anywhere`, not `break-word`, because only it lets the text item of this flex line shrink. */
+    overflow-wrap: anywhere;
 }
 
 /* D52-X59 — the namesake's tail after the name: smaller, quieter, digits in fixed width so «•• 45 67» lines up; it never wraps inside itself. */
