@@ -312,7 +312,10 @@
 
     private async Task<PlatformActorId?> ViewerActorAsync()
     {
+        // #11152 — read to learn who the viewer is; signing in or out navigates, so the component is built again.
+#pragma warning disable BL0013
         var user = (await AuthState.GetAuthenticationStateAsync()).User;
+#pragma warning restore BL0013
         return Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actor) ? new PlatformActorId(actor) : null;
     }
 

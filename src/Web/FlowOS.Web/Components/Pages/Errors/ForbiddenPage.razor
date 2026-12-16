@@ -51,8 +51,11 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // #11152 — read once to know whether and who is signed in; signing in or out navigates, so the page is built again.
+#pragma warning disable BL0013
         var state = await AuthState.GetAuthenticationStateAsync();
-        _signedIn = state.User.Identity?.IsAuthenticated == true;
+#pragma warning restore BL0013
+        _signedIn =state.User.Identity?.IsAuthenticated == true;
         if (_signedIn && Guid.TryParse(state.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             _identity = await Identity.GetAsync(userId, CancellationToken.None);
     }

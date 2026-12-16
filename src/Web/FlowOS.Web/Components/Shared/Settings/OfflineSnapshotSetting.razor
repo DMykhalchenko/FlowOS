@@ -36,7 +36,10 @@
         if (!firstRender || !ReleaseGate.IsEnabled(ReleaseFlags.PwaOfflineSnapshot))
             return;
 
+        // #11152 — read once to learn whose snapshot this is; signing in or out navigates, so the setting is built again.
+#pragma warning disable BL0013
         var user = (await AuthState.GetAuthenticationStateAsync()).User;
+#pragma warning restore BL0013
         if (!Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out _actor))
             return;
 
