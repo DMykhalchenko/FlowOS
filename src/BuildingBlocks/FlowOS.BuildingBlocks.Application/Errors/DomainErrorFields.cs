@@ -90,6 +90,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.DeveloperPlatform.ReportNotFound] = Names.General,
         [DomainErrorCodes.DeveloperPlatform.DecisionNoteInvalid] = Names.General,
         [DomainErrorCodes.DeveloperPlatform.DeveloperResponseMissing] = Names.General,
+        [DomainErrorCodes.DeveloperPlatform.StudioAppNotFound] = Names.General,
+        [DomainErrorCodes.DeveloperPlatform.SpaceManagerRequired] = Names.General,
         [DomainErrorCodes.DeveloperPlatform.ConsentInvalid] = Names.General,
         [DomainErrorCodes.DeveloperPlatform.InstallationRevoked] = Names.General,
         [DomainErrorCodes.Content.ClosingActionRequired] = Names.General,
