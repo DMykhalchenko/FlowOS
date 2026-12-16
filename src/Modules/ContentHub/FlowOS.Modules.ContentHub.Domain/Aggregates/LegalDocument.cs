@@ -136,12 +136,12 @@ public sealed class LegalDocument : IHasDomainEvents, IPlatformGlobal
         if (Status != LegalDocumentStatus.Announced)
             throw new InvalidOperationException("legal.invalid_status_transition");
 
-        if (EffectiveFrom is not { } from || from > now)
+        if (EffectiveFrom is null || EffectiveFrom > now)
             throw new InvalidOperationException("legal.activation_not_due");
 
         Status = LegalDocumentStatus.Published;
         UpdatedAt = now;
-        _events.Add(new LegalDocumentActivated(Id, Kind, Version, from, now));
+        _events.Add(new LegalDocumentActivated(Id, Kind, Version, EffectiveFrom.Value, now));
     }
 
     /// <summary>
