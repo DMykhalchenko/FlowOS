@@ -178,6 +178,28 @@
     }
 }
 
+/* #13057 (owner 16.12, boards DeskMySeekRequests, ActionBarDeskActual; #11660 is the sheets that have no foot at all): the foot of a side panel is its last row, pinned to the panel's bottom edge, with the hairline above it. The panel is a scroller, not a
+   flex column, so FlowPanelActions drawn inside it stood right under the content (and scrolled away with a long one). A panel that brings a foot is a column: a short body leaves the foot at the bottom, a long
+   one scrolls above it (sticky). Only the plain foot: the variants (fpa--wide, fpa--own, fpa--none) place themselves. */
+@media (min-width: 1024px) {
+    .fsh-sheet:not(.fsh-sheet--centered):not(.fsh-sheet--full):has(> .fpa:not([class*="fpa--"])) {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .fsh-sheet:not(.fsh-sheet--centered):not(.fsh-sheet--full):has(> .fpa:not([class*="fpa--"])) > :not(.fpa) {
+        flex: none;
+    }
+
+    .fsh-sheet:not(.fsh-sheet--centered):not(.fsh-sheet--full) > ::deep .fpa:not([class*="fpa--"]) {
+        position: sticky;
+        bottom: 0;
+        margin: auto -28px 0;
+        padding: 14px 28px 20px;
+        background: var(--sheet-bottom);
+    }
+}
+
 @keyframes fsh-aside-in {
     from { opacity: 0; transform: translateX(16px); }
     to { opacity: 1; transform: translateX(0); }
