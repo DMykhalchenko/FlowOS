@@ -37,13 +37,13 @@ public sealed class PlatformBillingWebhookOriginTests(PlatformBillingWebFactory 
     {
         await PostAsync(LiqPayData("order-origin-present"), signature: "forged", new Dictionary<string, string>
         {
-            ["CF-Connecting-IP"] = "185.35.145.5",
-            ["X-Forwarded-For"] = "185.35.145.5, 172.19.0.4",
+            ["CF-Connecting-IP"] = "185.35.145.5", // flowos-guard:allow — made-up client address of the fixture, no host of ours
+            ["X-Forwarded-For"] = "185.35.145.5, 172.19.0.4", // flowos-guard:allow — made-up client address of the fixture, no host of ours
         });
 
         var line = SingleCallbackLogLine();
-        Assert.Contains("CF-Connecting-IP 185.35.145.5", line, StringComparison.Ordinal);
-        Assert.Contains("X-Forwarded-For 185.35.145.5, 172.19.0.4", line, StringComparison.Ordinal);
+        Assert.Contains("CF-Connecting-IP 185.35.145.5", line, StringComparison.Ordinal); // flowos-guard:allow — made-up client address of the fixture, no host of ours
+        Assert.Contains("X-Forwarded-For 185.35.145.5, 172.19.0.4", line, StringComparison.Ordinal); // flowos-guard:allow — made-up client address of the fixture, no host of ours
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public sealed class PlatformBillingWebhookOriginTests(PlatformBillingWebFactory 
         const string signature = "forged-signature-value";
         var before = _factory.Logs.Snapshot().Count;
 
-        await PostAsync(data, signature, new Dictionary<string, string> { ["CF-Connecting-IP"] = "185.35.145.6" });
+        await PostAsync(data, signature, new Dictionary<string, string> { ["CF-Connecting-IP"] = "185.35.145.6" }); // flowos-guard:allow — made-up client address of the fixture, no host of ours
 
         var written = _factory.Logs.Snapshot().Skip(before).ToList();
         Assert.NotEmpty(written);
