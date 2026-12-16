@@ -107,6 +107,12 @@ Each connected provider row: state line, payout row (masked destination or empty
 rotate-credential editor, and **Disconnect** (destructive). Not-connected: connect intro + credential
 field(s) + **Connect**.
 
+**LiqPay test mode (#10997, board `PayProvidersTestMode`):** a connected LiqPay shows «Тестовий режим —
+платежі не проводяться» under the provider's name, and nothing in live mode. Test mode means: the stored
+public key starts with `sandbox_`, or LiqPay has answered with the status `sandbox` for this connection (a
+cabinet switched to test mode keeps its ordinary keys); a later `success`, a key change or a disconnect
+clears the latter.
+
 **Credential shapes:** PrivatBankTerminal = clid + signing key (two-part); LiqPay = private key + public
 key (secondary `type=text`); MonobankTerminal = single token; Monobank = single. Live-mirror resolution
 (`CredentialLive` / `SecondaryLive`) keeps autofill correct (#5568).

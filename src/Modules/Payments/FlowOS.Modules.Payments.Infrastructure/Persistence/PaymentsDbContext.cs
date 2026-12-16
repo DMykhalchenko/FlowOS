@@ -168,6 +168,7 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(c => c.UpdatedAt).HasColumnName("updated_at");
             b.Property(c => c.DisconnectedAt).HasColumnName("disconnected_at");
             b.Property(c => c.LastVerifiedAt).HasColumnName("last_verified_at");
+            b.Property(c => c.TestModeSeenAt).HasColumnName("test_mode_seen_at");
             // ADR-0029 / AUD-PAYM-028 (#9069) — xmin-backed optimistic concurrency, as on Payment (#5064): two writers
             // of one connection (a rotate and a disconnect, say) no longer overwrite each other; the loser's save throws.
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();

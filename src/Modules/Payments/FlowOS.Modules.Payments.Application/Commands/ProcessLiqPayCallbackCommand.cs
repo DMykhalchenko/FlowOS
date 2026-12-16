@@ -77,6 +77,7 @@ public sealed class ProcessLiqPayCallbackHandler
     internal async Task<(PaymentDto Payment, bool Applied)> ProcessAsync(ProcessLiqPayCallbackCommand command, CancellationToken cancellationToken)
     {
         // #10937 B11 — a `sandbox` status settles nothing unless the environment allows it: from here on it is an unrecognised status, which leaves the payment unchanged and says so.
+        var reportedStatus = command.Status;
         if (command.Status is "sandbox" && !_policy.AllowSandboxSuccess)
             command = command with { Status = SandboxIgnoredStatus };
 
@@ -161,6 +162,7 @@ public sealed class ProcessLiqPayCallbackHandler
         if (connection is { Status: PaymentProviderConnectionStatus.Connected })
         {
             connection.MarkVerified(now);
+            RecordMode(connection, reportedStatus, now);
 
             // #5064 — committed on its OWN, decoupled from payment's save cycle below, rather than bundled
             // into the same transaction as before. Payment now carries an xmin concurrency token and may
@@ -182,6 +184,18 @@ public sealed class ProcessLiqPayCallbackHandler
             await QueueForReplayAsync(payment, payee, command, cancellationToken).ConfigureAwait(false);
 
         return (PaymentDto.From(current), applied);
+    }
+
+    // #10997 — only `sandbox` and `success` say which mode the account is in; every other status leaves what was known.
+    private static bool RecordMode(PaymentProviderConnection connection, string status, DateTimeOffset now)
+        => status is "sandbox" or "success" && connection.RecordProviderMode(status is "sandbox", now);
+
+    // #10997 — the same fact learned from the status the sweeps ask for, which carries no signature to verify.
+    internal async Task RecordModeAsync(ConnectionOwner payee, string status, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var connection = await _connections.FindAsync(payee, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
+        if (connection is { Status: PaymentProviderConnectionStatus.Connected } && RecordMode(connection, status, now))
+            await _connections.TrySaveVerificationStampAsync(cancellationToken).ConfigureAwait(false);
     }
 
     // #12366 — the one path a provider's word takes onto the ledger, shared by the verified callback and the status the sweeps ask for.

@@ -95,6 +95,8 @@ public sealed class CheckLiqPayChargeHandler
         if (body is null || !TryReadStatus(body, out var word, out var errorCode))
             return Answer.Unknown;
 
+        await RecordModeAsync(payment, payee, word, now, cancellationToken).ConfigureAwait(false);
+
         if (word is "success" || (word is "sandbox" && _policy.AllowSandboxSuccess))
             return await SettleAsync(payment, body, now, cancellationToken).ConfigureAwait(false);
 
@@ -112,6 +114,20 @@ public sealed class CheckLiqPayChargeHandler
         _logger.LogInformation(
             "LiqPay reports {Status} for payment {PaymentId} (tenant {TenantId}); not closed this tick.", word, payment.Id, payment.TenantId.Value);
         return Answer.Unknown;
+    }
+
+    // #10997 — a note about the account, never worth the answer about the money: a paid charge is still recorded.
+    private async Task RecordModeAsync(Payment payment, ConnectionOwner payee, string word, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _callback.RecordModeAsync(payee, word, now, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "LiqPay mode of payee {Payee} could not be stored (payment {PaymentId}, tenant {TenantId}).", payee, payment.Id, payment.TenantId.Value);
+            _payments.DiscardUnsaved();
+        }
     }
 
     private async Task<Answer> SettleAsync(Payment payment, string body, DateTimeOffset now, CancellationToken cancellationToken)

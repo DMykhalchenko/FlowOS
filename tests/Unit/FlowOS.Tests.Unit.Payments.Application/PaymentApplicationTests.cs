@@ -4714,6 +4714,45 @@ public sealed class PaymentApplicationTests
         return connection;
     }
 
+    // #10997 — the sandbox word is kept on the connection although it settles nothing, and a real success takes it back.
+    [Fact]
+    public async Task ProcessLiqPayCallback_SandboxMarksTheConnectionAsInTestMode_AndASuccessClearsIt()
+    {
+        var sig = new FakeSignatureService();
+        var connection = ConnectedTo(PaymentProvider.LiqPay);
+        var repo = new FakePaymentRepository();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-mode");
+        var handler = LiqPayCallback(repo, sig, Connections(connection));
+
+        var held = await handler.HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-mode", "sandbox", null), CancellationToken.None);
+
+        Assert.Equal(nameof(PaymentStatus.Pending), held.Status);
+        Assert.NotNull(connection.TestModeSeenAt);
+
+        await handler.HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-mode", "success", null), CancellationToken.None);
+
+        Assert.Null(connection.TestModeSeenAt);
+    }
+
+    [Fact]
+    public async Task ExpireStalePayments_ASandboxStatusAnswer_MarksTheConnectionAsInTestMode()
+    {
+        var sig = new FakeSignatureService();
+        var connection = ConnectedTo(PaymentProvider.LiqPay);
+        var repo = new FakePaymentRepository();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-mode-check");
+        var check = new CheckLiqPayChargeHandler(
+            repo, new FakeOrderRepository(), new FakeLiqPayStatusClient { Answer = id => $"{{\"order_id\":\"{id}\",\"status\":\"sandbox\"}}" },
+            LiqPayCallback(repo, sig, Connections(connection)), LiqPayCallbackPolicy.Default, NullLogger<CheckLiqPayChargeHandler>.Instance);
+
+        await new ExpireStalePaymentsHandler(repo, check, NullLogger<ExpireStalePaymentsHandler>.Instance)
+            .HandleAsync(SweepTwoDaysFromNow(), CancellationToken.None);
+
+        Assert.NotNull(connection.TestModeSeenAt);
+    }
+
     private static PaymentProviderConnection ConnectedTo(PaymentProvider provider) =>
         PaymentProviderConnection.Connect(
             ConnectionOwner.Studio(Tenant), provider, new ProviderCredential("ciphertext"), payoutDestination: null, Guid.NewGuid(), DateTimeOffset.UtcNow);
