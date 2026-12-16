@@ -72,6 +72,16 @@ dotnet_diagnostic.RCS1213.severity = warning
 # name is an IDENTIFIER and cannot be parameterised, so there is no fix to apply — only a narrower
 # scope. Kept at warning everywhere else: a new interpolation of anything user-reachable into raw SQL
 # is exactly what this rule is here to stop.
+# #11152 (SDK 11 only): the report lines of this console command are written after a cancellation too, so the token is deliberately not forwarded to WriteLineAsync.
+[src/Web/FlowOS.Web/Account/ReviewAccountCommand.cs]
+dotnet_diagnostic.CA2016.severity = none
+
+# #11152 (SDK 11 only): BL0013 asks a component that reads the signed-in person to subscribe to AuthenticationStateChanged. This service reads the person once, when a circuit starts, to learn WHO
+# the live signals are for; signing in or out is a full navigation that starts a new circuit. (The .razor files that do the same carry the reason beside the call, as a #pragma: the editorconfig
+# section of a .razor file is not applied to the code the Razor compiler generates, measured on SDK 11.0.100.)
+[src/Web/FlowOS.Web/LiveSignals/CircuitLiveSignals.cs]
+dotnet_diagnostic.BL0013.severity = none
+
 [src/Web/FlowOS.Web/{MigrationHistoryBackfill,ProCutoverGrandfatherBackfill}.cs]
 dotnet_diagnostic.CA2100.severity = none
 

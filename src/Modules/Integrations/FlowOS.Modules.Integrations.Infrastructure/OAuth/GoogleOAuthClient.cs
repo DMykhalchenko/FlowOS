@@ -78,7 +78,8 @@ public sealed class GoogleOAuthClient : IGoogleOAuthClient
         JsonElement root;
         try
         {
-            root = JsonDocument.Parse(body).RootElement;
+            using var document = JsonDocument.Parse(body);
+            root = document.RootElement.Clone();
         }
         catch (JsonException ex)
         {

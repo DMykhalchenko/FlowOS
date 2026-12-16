@@ -216,7 +216,10 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // #11152 — read once to learn whose details these are; signing in or out navigates, so the body is built again.
+#pragma warning disable BL0013
         var auth = await AuthState.GetAuthenticationStateAsync();
+#pragma warning restore BL0013
         if (!TryGetUserId(auth.User, out var userId)) return;
 
         _userId = userId;

@@ -157,7 +157,8 @@ public sealed class LiqPayRefundProvider : IRefundProvider
         try
         {
             var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            root = JsonDocument.Parse(body).RootElement;
+            using var document = JsonDocument.Parse(body);
+            root = document.RootElement.Clone();
         }
         catch (JsonException)
         {

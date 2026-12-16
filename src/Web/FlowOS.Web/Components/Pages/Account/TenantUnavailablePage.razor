@@ -74,7 +74,10 @@
         if (_state != "suspended")
             return;
 
+        // #11152 — read once to learn whose space this is; signing in or out navigates, so the page is built again.
+#pragma warning disable BL0013
         var user = (await AuthState.GetAuthenticationStateAsync()).User;
+#pragma warning restore BL0013
         var raw = user.FindFirstValue("tenant_id") ?? user.FindFirstValue("tenantId");
         if (raw is not null && TenantId.TryParse(raw, out var tenantId))
             _space = await SuspendedSpace.GetAsync(tenantId, CancellationToken.None);
