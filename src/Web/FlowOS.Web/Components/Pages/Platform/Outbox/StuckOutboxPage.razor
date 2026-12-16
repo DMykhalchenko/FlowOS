@@ -146,7 +146,6 @@
     private async Task LoadAsync()
     {
         _state = PageState.Loading;
-        StateHasChanged();
 
         var section = await Outbox.ListStuckAsync(CancellationToken.None);
         _access = section.Access;

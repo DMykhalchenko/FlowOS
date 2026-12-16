@@ -666,9 +666,11 @@
     {
         if (_isMutating || _editContext is null) return;
 
-        if (!_editContext.Validate())
+#pragma warning disable CS0618 // #11152 — ValidateAsync exists only on net11; take it when FlowOsTfm moves
+        var valid = _editContext.Validate();
+#pragma warning restore CS0618
+        if (!valid)
         {
-            StateHasChanged();
             return;
         }
 
@@ -678,14 +680,12 @@
         {
             _isSuccess = false;
             _message = Localizer["LearningPathEditor.StepTitleRequired"];
-            StateHasChanged();
             return;
         }
 
         _isMutating = true;
         _message = null;
         RefreshDock();
-        StateHasChanged();
 
         try
         {
@@ -739,7 +739,6 @@
         {
             _isMutating = false;
             RefreshDock();
-            StateHasChanged();
         }
     }
 
@@ -800,7 +799,6 @@
         _isMutating = true;
         _message = null;
         RefreshDock();
-        StateHasChanged();
 
         try
         {
@@ -827,7 +825,6 @@
         {
             _isMutating = false;
             RefreshDock();
-            StateHasChanged();
         }
     }
 
@@ -837,7 +834,6 @@
         _isMutating = true;
         _message = null;
         RefreshDock();
-        StateHasChanged();
 
         try
         {
@@ -862,7 +858,6 @@
         {
             _isMutating = false;
             RefreshDock();
-            StateHasChanged();
         }
     }
 
@@ -872,7 +867,6 @@
         _isMutating = true;
         _message = null;
         RefreshDock();
-        StateHasChanged();
 
         try
         {
@@ -897,7 +891,6 @@
         {
             _isMutating = false;
             RefreshDock();
-            StateHasChanged();
         }
     }
 

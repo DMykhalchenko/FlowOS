@@ -143,7 +143,6 @@
         // The key is NOT disabled while the action runs: a disabled button drops the focus to the document, and after a
         // refusal (done = false) nobody would put it back. `_busy` is what refuses a second press.
         _busy = true;
-        StateHasChanged();
 
         var done = false;
         try
@@ -153,8 +152,6 @@
         finally
         {
             _busy = false;
-            if (!_disposed)
-                StateHasChanged();
         }
 
         if (done && !string.IsNullOrWhiteSpace(DoneAnnouncement))

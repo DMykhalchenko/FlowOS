@@ -292,7 +292,6 @@
         _busy = true;
         _notice = null;
         RefreshDock();
-        StateHasChanged();
 
         try
         {
@@ -315,7 +314,6 @@
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     // The refund is attested by whoever pressed the key — the audit trail is that identity, so it is read

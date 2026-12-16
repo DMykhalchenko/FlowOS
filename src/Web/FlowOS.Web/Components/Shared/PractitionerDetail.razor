@@ -922,7 +922,6 @@
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     private async Task WithdrawAsync()
@@ -933,7 +932,6 @@
         _busy = true;
         _notice = null;
         RefreshDock();
-        StateHasChanged();
 
         try
         {
@@ -956,7 +954,6 @@
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     private async Task PauseAsync()
@@ -967,7 +964,6 @@
         _busy = true;
         _notice = null;
         RefreshDock();
-        StateHasChanged();
 
         try
         {
@@ -990,7 +986,6 @@
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     private async Task ResumeAsync()
@@ -1001,7 +996,6 @@
         _busy = true;
         _notice = null;
         RefreshDock();
-        StateHasChanged();
 
         try
         {
@@ -1024,7 +1018,6 @@
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     // Invoked from the DOCK — outside this component's event context — so the explicit StateHasChanged
@@ -1033,7 +1026,6 @@
     {
         _askingEnd = true;
         RefreshDock();
-        StateHasChanged();
         return Task.CompletedTask;
     }
 
@@ -1045,7 +1037,6 @@
         _busy = true;
         _notice = null;
         RefreshDock();
-        StateHasChanged();
 
         try
         {
@@ -1068,7 +1059,6 @@
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     // Invoked from the DOCK — same reasoning as AskEndReason: outside this component's own event
@@ -1086,7 +1076,6 @@
         _askingRequest = true;
         _requestNotice = null;
         RefreshDock();
-        StateHasChanged();
         return Task.CompletedTask;
     }
 
@@ -1101,7 +1090,6 @@
         _busy = true;
         _requestNotice = null;
         RefreshDock();
-        StateHasChanged();
 
         try
         {
@@ -1134,7 +1122,6 @@
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     // Invoked from the DOCK — outside this component's own event context, so the explicit StateHasChanged is what
@@ -1147,7 +1134,6 @@
         // placeholder as if nothing were chosen — so the only choice is the choice.
         _recommendStudioId ??= _recommendStudios.Count == 1 ? _recommendStudios[0].StudioId.ToString() : null;
         RefreshDock();
-        StateHasChanged();
         return Task.CompletedTask;
     }
 
@@ -1157,7 +1143,6 @@
     {
         _recommendStudioId = studioId;
         RefreshDock();
-        StateHasChanged();
     }
 
     // No OnResolved-style callback: sending a signal changes nothing about the PractitionerFeedItemDto this sheet
@@ -1172,7 +1157,6 @@
         _busy = true;
         _recommendNotice = null;
         RefreshDock();
-        StateHasChanged();
 
         try
         {
@@ -1205,7 +1189,6 @@
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     // #6780 — one press, no confirmation. A refusal (a repeat, or the recommendation closing meanwhile) removes the
@@ -1241,7 +1224,6 @@
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     private string OwnRecommendationWord(OwnRecommendationRow rec) => rec.Status switch
@@ -1274,7 +1256,6 @@
         {
             _busy = false;
             RefreshDock();
-            StateHasChanged();
         }
     }
 
@@ -1291,7 +1272,6 @@
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     // Forward navigation to the class (page-canon §3), NOT a second sheet on this one (§6b).

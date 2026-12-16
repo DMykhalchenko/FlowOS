@@ -179,7 +179,6 @@
         _busy = true;
         _notice = null;
         RefreshDock();
-        StateHasChanged();
         try
         {
             // Asked again at the moment of the write: the key is drawn for the owner and the administrators, and a merge is not reversible.
@@ -202,7 +201,6 @@
         {
             _busy = false;
             RefreshDock();
-            StateHasChanged();
         }
     }
 

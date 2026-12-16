@@ -561,7 +561,6 @@
         _sheetRowNumber = null;
         if (_sheetToken != 0) Dock.Exit(_sheetToken);
         _sheetToken = 0;
-        StateHasChanged();
     }
 
     // The sheet steps on to the next row the table could not settle, so the host walks the list instead of reopening it.
@@ -607,7 +606,6 @@
             if (parsed?.Draft is null)
             {
                 _sheetError = parsed?.ParseError is { } error ? Localize(error) : Shared["Common.UnexpectedError"].Value;
-                StateHasChanged();
                 return;
             }
 
@@ -621,7 +619,6 @@
         {
             Logger.LogError(ex, "Schedule import row fix failed for tenant {TenantId}", _tenantId.Value.Value);
             _sheetError = Shared["Common.UnexpectedError"].Value;
-            StateHasChanged();
         }
     }
 

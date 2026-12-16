@@ -313,7 +313,6 @@
     private async Task RefreshFromSignalAsync()
     {
         await RefreshUnreadCountAsync();
-        StateHasChanged();
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)

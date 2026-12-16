@@ -1063,7 +1063,10 @@
         if (_context is null || _plan is null || _isSubmitting || AuthenticationStateTask is null || !Giftable || !_context.IsBookingOpen)
             return;
 
-        if (!_giftForm.Validate())
+#pragma warning disable CS0618 // #11152 — ValidateAsync exists only on net11; take it when FlowOsTfm moves
+        var valid = _giftForm.Validate();
+#pragma warning restore CS0618
+        if (!valid)
             return;
 
         var auth = await AuthenticationStateTask;

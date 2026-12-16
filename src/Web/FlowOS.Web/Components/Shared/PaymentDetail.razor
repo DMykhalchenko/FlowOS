@@ -575,7 +575,6 @@
             _contactPhone = view.ClientPhone;
             _contactEmail = view.ClientEmail;
         }
-        StateHasChanged();
     }
 
     private async Task<PlatformActorId?> ResolveViewerAsync()
@@ -675,7 +674,6 @@
         _busy = true;
         _notice = null;
         RefreshDock();
-        StateHasChanged();
 
         try
         {
@@ -696,7 +694,6 @@
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     // D52-X17 (#11261) — «Зарахувати»: the payment is kept as paid. The page that owns this sheet reloads its row through OnCredited (OnSettled where it names none).
@@ -708,7 +705,6 @@
         _busy = true;
         _notice = null;
         RefreshDock();
-        StateHasChanged();
 
         try
         {
@@ -729,7 +725,6 @@
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     // #12414 — the host looked in the provider's cabinet. «Повернення пройшло» records the refund; «Не пройшло» fails the attempt, the payment owes it again and the sheet closes, as UnconfirmedRefundSheet does.
@@ -780,7 +775,6 @@
         _notice = null;
         _awaitingVerification = false;
         RefreshDock();
-        StateHasChanged();
 
         try
         {
@@ -839,7 +833,6 @@
 
         _busy = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     // #6441 — mirrors MainLayout.razor's unread-badge poll (PeriodicTimer + linked CancellationTokenSource).

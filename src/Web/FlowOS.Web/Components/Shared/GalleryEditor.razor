@@ -186,7 +186,6 @@
         _editingRef = galleryRef;
         _editingCover = index == 0;
         ClearMessage();
-        StateHasChanged();
         await _editUpload.OpenForEditAsync($"/media/{galleryRef}", $"{galleryRef}.jpg");
     }
 

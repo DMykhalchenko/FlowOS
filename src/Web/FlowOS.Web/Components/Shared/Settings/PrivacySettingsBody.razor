@@ -233,7 +233,6 @@ else
         if (_exportBusy) return;
         _exportBusy = true;
         _exportError = null;
-        StateHasChanged();
 
         try
         {
@@ -259,7 +258,6 @@ else
         if (_deletionBusy) return;
         _deletionBusy = true;
         _deletionError = null;
-        StateHasChanged();
 
         try
         {

@@ -632,7 +632,6 @@
 
         _actionBusy = true;
         _actionError = null;
-        StateHasChanged();
 
         // A catch-all, same shape as SubscriptionsPage's own mutation calls — ISubscriptionAdminClient
         // already turns every domain refusal into a Result (SubscriptionAdminClient's own
@@ -698,7 +697,6 @@
         finally
         {
             _actionBusy = false;
-            StateHasChanged();
         }
     }
 

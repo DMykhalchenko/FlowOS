@@ -582,7 +582,9 @@
     // "new tab" while the code navigated — the comment was the stale half.)
     private async Task StartPhoneVerificationAsync()
     {
+#pragma warning disable BL0013 // #11152 — read once at the press; sign-in and sign-out are a full navigation, so no subscription is needed
         var auth = await AuthState.GetAuthenticationStateAsync();
+#pragma warning restore BL0013
         var user = await UserManager.GetUserAsync(auth.User);
         if (user is null)
             return;

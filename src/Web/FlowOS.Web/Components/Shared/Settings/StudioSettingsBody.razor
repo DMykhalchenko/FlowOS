@@ -944,7 +944,6 @@
     private void OnGalleryChanged(StudioSettingsDto settings)
     {
         _galleryRefs = settings.GalleryRefs?.ToList() ?? [];
-        StateHasChanged();
     }
 
     private async Task SaveInfoAsync()
