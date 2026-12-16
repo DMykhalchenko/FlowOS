@@ -72,7 +72,7 @@
 
 @if (Selected is { } selected)
 {
-    <FlowSheet OnClose="CloseAsync" Label="@Title(selected)">
+    <FlowSheet OnClose="CloseAsync" Label="@Title(selected)" CssClass="fsh-sheet--beside-list">
         <div class="msr-sheet" data-sheet="request" data-request="@selected.Id">
             <h2 class="msr-sheet-title">@Title(selected)</h2>
             <p class="msr-sheet-sub">@SheetSub(selected)</p>
