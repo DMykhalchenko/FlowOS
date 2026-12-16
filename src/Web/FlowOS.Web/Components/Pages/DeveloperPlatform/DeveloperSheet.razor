@@ -36,7 +36,7 @@
                 <p class="dvs-note">@Localizer["Dev.Account.SuspendNote"]</p>
                 @if (!Account!.IsSuspended)
                 {
-                    <FlowButton Class="dvs-wide" Style="FlowButtonStyle.Destructive" Disabled="_busy" Text="@Localizer["Dev.Account.Suspend"]" Click="SuspendAsync" />
+                    <FlowButton Class="dvs-textkey dvs-textkey--leave" Style="FlowButtonStyle.Ghost" Disabled="_busy" Text="@Localizer["Dev.Account.Suspend"]" Click="SuspendAsync" />
                 }
                 break;
 
@@ -58,7 +58,7 @@
             case DeveloperSheetKind.Secret:
                 <p class="dvs-note">@Localizer["Dev.Secret.Lead"]</p>
                 <p class="dvs-secret" data-testid="developer-secret">@Secret</p>
-                <FlowButton Class="dvs-wide" Style="FlowButtonStyle.Secondary" Text="@Localizer["Dev.Secret.Copy"]" Click="CopyAsync" />
+                <FlowButton Class="dvs-textkey" Style="FlowButtonStyle.Ghost" Text="@Localizer["Dev.Secret.Copy"]" Click="CopyAsync" />
                 break;
 
             case DeveloperSheetKind.RevokeKey:

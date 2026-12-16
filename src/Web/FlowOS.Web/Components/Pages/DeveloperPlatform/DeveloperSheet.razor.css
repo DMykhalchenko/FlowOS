@@ -34,7 +34,10 @@
 }
 
 .dvs-secret {
-    margin: 14px 0 0;
+    margin: 16px 0 0;
+    padding: 14px;
+    border: 1px solid var(--line-row);
+    border-radius: 14px;
     font-family: monospace;
     font-size: 14px;
     overflow-wrap: anywhere;
@@ -47,6 +50,12 @@
     margin-top: 8px;
 }
 
+.dvs-scopes ::deep > * {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    border-bottom: 1px solid var(--line-row);
+}
 .dvs-rows {
     margin: 8px 0 0;
     padding: 0;
@@ -81,4 +90,20 @@
 .dvs ::deep .dvs-wide {
     width: 100%;
     margin-top: 18px;
+}
+
+.dvs ::deep .dvs-textkey {
+    width: auto;
+    min-height: 44px;
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--take-ink);
+}
+
+.dvs ::deep .dvs-textkey--leave {
+    color: var(--rose-ink);
 }

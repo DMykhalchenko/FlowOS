@@ -38,29 +38,29 @@ else if (_failed)
 }
 else if (_view is null)
 {
-    <div class="dvp">
-        <h1 class="dvp-title">@Localizer["Dev.Title"]</h1>
-        <p class="dvp-lead">@Localizer["Dev.Register.Lead"]</p>
-        <p class="dvp-lead">@Localizer["Dev.Register.Ask"]</p>
-        <FlowLineField Label="@Localizer["Dev.Register.Name"]" Value="@_name" MaxLength="DeveloperAccount.DisplayNameMaxLength" OnLiveInput="v => _name = v ?? string.Empty" />
-        @if (_error is not null)
-        {
-            <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
-        }
-        <FlowButton Class="dvp-wide" Disabled="_busy" Text="@Localizer["Dev.Register.Submit"]" Click="RegisterAsync" />
+    <div class="dvp-desk">
+        <div class="dvp">
+            <h1 class="dvp-title">@Localizer["Dev.Title"]</h1>
+            <p class="dvp-lead">@Localizer["Dev.Register.Lead"]</p>
+            <p class="dvp-lead">@Localizer["Dev.Register.Ask"]</p>
+            <FlowLineField Label="@Localizer["Dev.Register.Name"]" Value="@_name" MaxLength="DeveloperAccount.DisplayNameMaxLength" OnLiveInput="v => _name = v ?? string.Empty" />
+            @if (_error is not null)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+            }
+            <FlowButton Class="dvp-wide" Disabled="_busy" Text="@Localizer["Dev.Register.Submit"]" Click="RegisterAsync" />
+        </div>
     </div>
 }
 else
 {
-    <FlowMasterDetail DetailOpen="Open is not null">
-        <Master>@ListPane</Master>
-        <Detail>
-            @if (Open is { } app)
-            {
-                @Card(app)
-            }
-        </Detail>
-    </FlowMasterDetail>
+    <div class="dvp-desk @(Open is null ? null : "dvp-desk--open")">
+        @ListPane
+        @if (Open is { } app)
+        {
+            @Card(app)
+        }
+    </div>
 }
 
 @if (_sheet is { } sheet)
@@ -211,7 +211,7 @@ else
     {
         var account = _view!.Account;
         var blocked = account.IsSuspended && account.SuspensionKind != DeveloperSuspensionKind.Self;
-        <div class="dvp">
+        <div class="dvp dvp-list">
             <h1 class="dvp-title">@Localizer["Dev.Title"]</h1>
             <FlowNavRow Title="@account.DisplayName" Sub="@Localizer["Dev.Account.Sub"]" Right="@(account.IsSuspended ? Localizer["Dev.Account.Suspended"].Value : null)"
                         OnClick="() => Show(DeveloperSheetKind.Account)" />
