@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# FlowOS#11156 — weekly mutation testing: one job per domain module that has a Domain unit-test project, then one
+# job that compares the scores with config/quality/mutation-baseline.json.
+#
+# Not a gate and not a required check. A score below its baseline is a warning on a green run; a module that
+# produced no report fails the run, so a week that did not measure never reads as a good one. Like nightly.yml this
+# file declares no Stryker arguments: `./dev.ps1 mutate` is the one entry point.
+name: Weekly mutation testing
+
+"on":
+  schedule:
+    # Sunday 07:30 UTC, after the weekly e2e (03:30) and dast (05:30) runs.
+    - cron: "30 7 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  modules:
+    runs-on: ${{ github.event.repository.private && 'ubicloud-standard-2-ubuntu-2404' || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: List domain modules
+        id: list
+        shell: pwsh
+        run: '"list=$(./scripts/tooling/mutation-summary.ps1 -List)" >> $env:GITHUB_OUTPUT'
+
+  mutate:
+    needs: modules
+    runs-on: ${{ github.event.repository.private && 'ubicloud-standard-4-ubuntu-2404' || 'ubuntu-24.04' }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        module: ${{ fromJSON(needs.modules.outputs.list) }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: false
+
+      - name: dev.ps1 mutate
+        shell: pwsh
+        env:
+          MODULE: ${{ matrix.module }}
+        run: ./dev.ps1 mutate -Module $env:MODULE
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: mutation-${{ matrix.module }}
+          path: artifacts/mutation/${{ matrix.module }}
+          if-no-files-found: ignore
+          retention-days: 14
+          overwrite: true
+
+  summary:
+    needs: mutate
+    if: ${{ !cancelled() }}
+    runs-on: ${{ github.event.repository.private && 'ubicloud-standard-2-ubuntu-2404' || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Download reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: mutation-*
+          path: artifacts/mutation
+
+      - name: Compare with the baseline
+        shell: pwsh
+        run: ./scripts/tooling/mutation-summary.ps1

@@ -1,0 +1,26 @@
+{
+  "comment": "Weekly mutation scores (#11156), measured 2026-12-16. A score below its value turns the run amber; raising a value is a normal PR. ratcheted false = listed, not judged.",
+  "modules": {
+    "Attendance": {"score": 95.0},
+    "Booking": {"score": 86.72},
+    "Compliance": {"score": 100.0},
+    "ContentHub": {"score": 72.89},
+    "Conversations": {"score": 85.77},
+    "CRM": {"score": 77.63},
+    "DeveloperPlatform": {"score": 72.6},
+    "Gamification": {"score": 82.42},
+    "Integrations": {"score": 65.28},
+    "LearningPaths": {"score": 75.23},
+    "Leasing": {"score": 92.46},
+    "Memberships": {"score": 84.5},
+    "Messenger": {"score": 80.0},
+    "Notifications": {"score": 80.26},
+    "Payments": {"score": 82.21, "ratcheted": false},
+    "Platform": {"score": 85.55},
+    "Practitioner": {"score": 77.64},
+    "Relationships": {"score": 88.91},
+    "Scheduling": {"score": 82.78},
+    "Shop": {"score": 75.0},
+    "Telegram": {"score": 71.28}
+  }
+}
