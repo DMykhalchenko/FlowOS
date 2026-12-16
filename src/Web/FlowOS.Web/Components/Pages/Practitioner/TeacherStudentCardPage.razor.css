@@ -127,13 +127,6 @@
     color: var(--sumi);
 }
 
-@media (min-width: 1024px) {
-    .tc {
-        max-width: 640px;
-        margin: 0 auto;
-    }
-}
-
 .tc-note {
     display: block;
     margin-top: 12px;
@@ -218,10 +211,10 @@
        the card column scrolls on its own, so neither takes the other with it. */
     .tcs {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 380px;
+        grid-template-columns: minmax(0, 1fr) clamp(380px, calc(100vw - 920px), 520px);
         grid-template-rows: minmax(0, 1fr);
-        gap: 32px;
-        padding: 12px 24px 0;
+        gap: 28px;
+        padding: 12px 12px 12px 24px;
     }
 
     .tcs ::deep .ts--beside {
@@ -230,16 +223,19 @@
         min-height: 0;
     }
 
+    /* #13003, board DeskMyStudents: the card is the right-hand panel — 520 px at 1440 (it narrows to 380 as the window does), 12 px from the page's top, right and bottom edges, the sheet's gradient, a 28 px
+       corner and a light shadow (the same surface as the calendar's open class, D13-L5); the list takes the rest (760 at 1440). */
     .tc {
-        align-self: start;
-        margin-top: 16px;
-        max-height: calc(100% - 16px);
+        align-self: stretch;
+        margin: 0;
         min-height: 0;
         overflow-x: hidden;
         overflow-y: auto;
-        padding: 14px 20px 24px;
+        padding: 26px 28px 24px;
         border: 1px solid var(--line-row);
-        border-radius: 18px;
+        border-radius: 28px;
+        background: var(--sheet-grad);
+        box-shadow: var(--shadow-md);
         box-sizing: border-box;
     }
 
