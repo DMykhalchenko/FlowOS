@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.DeveloperPlatform.Application.Misconduct;
+using FlowOS.Modules.DeveloperPlatform.Domain.Apps;
+using FlowOS.Modules.DeveloperPlatform.Domain.Misconduct;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlowOS.Modules.DeveloperPlatform.Infrastructure.Persistence;
+
+internal sealed class EfAppMisconductRepository(DeveloperPlatformDbContext db) : IAppMisconductRepository
+{
+    public Task<AppMisconductReport?> FindReportAsync(AppMisconductReportId id, CancellationToken cancellationToken) =>
+        db.AppMisconductReports.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<AppMisconductReport>> GetReportsOfAppsAsync(
+        IReadOnlyCollection<AppRegistrationId> appIds, CancellationToken cancellationToken) =>
+        await db.AppMisconductReports.Where(r => appIds.Contains(r.AppId)).OrderByDescending(r => r.FiledAt)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<AppMisconductResponse>> GetResponsesAsync(
+        IReadOnlyCollection<AppMisconductReportId> reportIds, CancellationToken cancellationToken) =>
+        await db.AppMisconductResponses.Where(r => reportIds.Contains(r.ReportId)).OrderBy(r => r.RespondedAt)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public void Add(AppMisconductResponse response) => db.AppMisconductResponses.Add(response);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+}

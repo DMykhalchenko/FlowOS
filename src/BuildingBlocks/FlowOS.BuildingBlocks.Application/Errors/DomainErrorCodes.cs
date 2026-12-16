@@ -41,6 +41,7 @@ public static class DomainErrorCodes
         public const string ReviewerInvalid = "developer_platform.reviewer_invalid";
         public const string DecisionInvalid = "developer_platform.decision_invalid";
         public const string ReportNotFound = "developer_platform.report_not_found";
+        public const string AccountNotFound = "developer_platform.account_not_found";
         public const string DecisionNoteInvalid = "developer_platform.decision_note_invalid";
         public const string DeveloperResponseMissing = "developer_platform.developer_response_missing";
     }
