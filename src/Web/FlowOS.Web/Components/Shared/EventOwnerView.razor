@@ -251,7 +251,7 @@
         @foreach (var row in Visible)
         {
             var acts = HasActions(row);
-            <div class="eov-row@(acts ? " eov-row--acts" : string.Empty)" data-testid="eov-row">
+            <div class="eov-row eov-row--booked@(acts ? " eov-row--acts" : string.Empty)" data-testid="eov-row">
                 @if (acts)
                 {
                     @* #12188 layer 3 (boards EventStudentActions, EventStudentActionsPhoneHidden; D52-X65) — the host of the space opens a booked row: at 390 a sheet of its actions. *@
@@ -282,10 +282,6 @@
                         <span class="eov-pay">@Localizer["EventOwner.OnSpot"]</span>
                         break;
                 }
-                @if (ShowsSource)
-                {
-                    <span class="eov-src" data-testid="eov-src">@(row.Source is { } source ? Localizer[$"EventOwner.Source.{source}"].Value : string.Empty)</span>
-                }
                 @if (acts)
                 {
                     @* Board EventDesk — at 1440 the row carries «Написати» and «⋯», which opens the same actions as a menu. *@
@@ -313,11 +309,6 @@
                     <span class="eov-face" aria-hidden="true">@Face(waiting.FaceRef, NameInitials.Of(waiting.Name))</span>
                     <span class="eov-row-tx"><span class="eov-name">@Named(waiting.Name)</span></span>
                     <span class="eov-pay">@waiting.Position</span>
-                    @if (ShowsSource)
-                    {
-                        @* An empty cell keeps the position under the payment column; a queued person has not booked anywhere yet. *@
-                        <span class="eov-src"></span>
-                    }
                 </div>
             }
         }
@@ -364,6 +355,11 @@
                 @if (!string.IsNullOrWhiteSpace(row.Note))
                 {
                     <span class="eov-note">@Localizer["EventOwner.Note", row.Note]</span>
+                }
+                @if (UnderName(row) is { Length: > 0 } under)
+                {
+                    @* #13014 (boards EventDesk*) — in the 520 px panel the payment and «звідки» stand under the name; the phone boards keep the payment on the right. *@
+                    <span class="eov-under" data-testid="eov-under">@under</span>
                 }
             </span>
     };
@@ -529,6 +525,28 @@
     private string MembershipText(ClassRosterRow row) => row is { MembershipUsed: { } used, MembershipTotal: { } total }
         ? string.Format(Localizer["EventOwner.MembershipCount"].Value, used, total)
         : Localizer["EventOwner.Membership"].Value;
+
+    // Board EventDesk «оплачено 300 ₴ · сторінка». A payment the leader can take is a key on its own line, so it is not repeated here.
+    private string UnderName(ClassRosterRow row)
+    {
+        var parts = new List<string>();
+        switch (row.Payment)
+        {
+            case BookingPaymentMark.Paid:
+                parts.Add($"{Localizer["EventOwner.PaidMark"]} {Money(row.PaidKopecks)}");
+                break;
+            case BookingPaymentMark.Membership:
+                parts.Add(MembershipText(row));
+                break;
+            case BookingPaymentMark.None or BookingPaymentMark.AwaitingPayment when !CanMarkPaid(row) && row.PayAtStudio && !IsPartlyPaid(row):
+                parts.Add(Localizer["EventOwner.OnSpot"].Value);
+                break;
+        }
+
+        if (ShowsSource && row.Source is { } source)
+            parts.Add(Localizer[$"EventOwner.Source.{source}"].Value);
+        return string.Join(" · ", parts);
+    }
 
     private string RowLine(ClassRosterRow row)
     {
