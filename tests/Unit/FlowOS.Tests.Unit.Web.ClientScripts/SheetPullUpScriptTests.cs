@@ -51,6 +51,23 @@ public sealed class SheetPullUpScriptTests
     [InlineData(90, 90)]
     public void AShortOrNotDominantlyVerticalDrag_DoesNothing(double dx, double dy) => Assert.Null(Verdict(dx, dy));
 
+    // #13048: a downward pull on a sheet whose content stands at its top makes iOS fire `scroll` with a scrollTop at or below 0 (the rubber band); that is not a scroll of the content, and counting it
+    // made the swipe need a second try.
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(-12, false)]
+    [InlineData(1, true)]
+    [InlineData(240, true)]
+    public void OnlyContentThatMovedDownFromItsTop_IsAScroll(double scrollTop, bool expected)
+    {
+        _js.SetValue("top", scrollTop);
+
+        Assert.Equal(expected, _js.Evaluate("sheet.isContentScroll(top)").AsBoolean());
+    }
+
+    [Fact]
+    public void AScrollEventWithoutAScrollTop_IsNotAScroll() => Assert.False(_js.Evaluate("sheet.isContentScroll(undefined)").AsBoolean());
+
     private static Engine Load()
     {
         const string relative = "src/Web/FlowOS.Web/wwwroot/js/sheet-swipe.js";

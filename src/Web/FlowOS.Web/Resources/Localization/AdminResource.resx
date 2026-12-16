@@ -11459,6 +11459,33 @@
   <data name="MySeek.Sheet.Level" xml:space="preserve">
     <value>Level</value>
   </data>
+  <data name="MySeek.Col.Request" xml:space="preserve">
+    <value>Request</value>
+  </data>
+  <data name="MySeek.Col.To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="MySeek.Col.Until" xml:space="preserve">
+    <value>Valid</value>
+  </data>
+  <data name="MySeek.Col.State" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="MySeek.Sheet.Kicker" xml:space="preserve">
+    <value>Request · {0}</value>
+  </data>
+  <data name="MySeek.Sheet.AddressedTeacher" xml:space="preserve">
+    <value>addressed to {0}</value>
+  </data>
+  <data name="MySeek.Sheet.AddressedSpace" xml:space="preserve">
+    <value>addressed to the space “{0}”</value>
+  </data>
+  <data name="MySeek.Sheet.AddressedAll" xml:space="preserve">
+    <value>addressed to all teachers</value>
+  </data>
+  <data name="MySeek.Sheet.Note" xml:space="preserve">
+    <value>A request is valid for 30 days. You can renew or cancel it here.</value>
+  </data>
   <data name="MySeek.Renew" xml:space="preserve">
     <value>Extend by 30 days</value>
   </data>

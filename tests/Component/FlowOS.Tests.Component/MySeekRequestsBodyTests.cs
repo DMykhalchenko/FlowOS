@@ -85,12 +85,79 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
         });
     }
 
+    // DeskMySeekRequests, DeskMySeekRequestsDone (#13038): from 1024 px the groups are tabs and each row is a line of a table.
+    [Fact]
+    public void TheWideScreen_HasTabsWithCounts_AndTheTableCells()
+    {
+        _client.Rows =
+        [
+            Row(MySeekRequestState.Live),
+            Row(MySeekRequestState.Ending, teacher: "Марія Б."),
+            Row(MySeekRequestState.SessionAppeared),
+        ];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(["Active 2", "Finished 1"], cut.FindAll(".msr-tabs .seg-text").Select(t => t.TextContent).ToList());
+            Assert.Equal(["true", "false"], cut.FindAll(".msr-tabs .seg-item").Select(t => t.GetAttribute("aria-checked")).ToList());
+            Assert.Equal(["Request", "To", "Valid"], cut.FindAll(".msr-cols span").Select(c => c.TextContent).ToList());
+            var rows = cut.FindAll("button.msr-row");
+            Assert.Equal("Tue, Thu · evening · Простір Дихання", Cell(rows[0], "what"));
+            Assert.Equal("until 3 January", Cell(rows[0], "until"));
+            Assert.Equal("ending", Cell(rows[1], "until"));
+            Assert.NotNull(rows[1].QuerySelector(".msr-until--rose"));
+            Assert.Null(rows[0].Closest(".msr-group--off"));
+            Assert.NotNull(rows[2].Closest(".msr-group--off"));
+        });
+    }
+
+    [Fact]
+    public void TheFinishedTab_IsAUrlPlace_AndDropsThePickedRequest()
+    {
+        var live = Row(MySeekRequestState.Live);
+        _client.Rows = [live, Row(MySeekRequestState.Faded, ended: new DateTimeOffset(2026, 11, 2, 12, 0, 0, TimeSpan.Zero))];
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/me/requests?request=" + live.Id);
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => cut.FindAll(".msr-tabs .seg-item")[1].Click());
+
+        Assert.EndsWith("/me/requests?tab=done", nav.Uri);
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", cut.FindAll(".msr-tabs .seg-item")[1].GetAttribute("aria-checked"));
+            Assert.Equal("Status", cut.FindAll(".msr-cols span")[2].TextContent);
+        });
+    }
+
+    [Fact]
+    public void TheCard_SaysUntilWhenToWhomItIsAddressed()
+    {
+        var row = Row(MySeekRequestState.Ending) with { ToSpace = "Простір Дихання" };
+        _client.Rows = [row];
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/requests?request=" + row.Id);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Request · valid until 3 January", cut.Find(".msr-sheet-kicker").TextContent);
+            Assert.Equal("addressed to the space “Простір Дихання” · ending", cut.Find("[data-line='addressed']").TextContent);
+            Assert.Equal("Tospace", cut.Find(".msr-line.msr-wide").TextContent);
+            Assert.Equal("true", cut.Find("button.msr-row").GetAttribute("aria-current"));
+        });
+    }
+
+    private static string Cell(AngleSharp.Dom.IElement row, string cell) => row.QuerySelector($"[data-cell='{cell}']")!.TextContent;
+
     private FlowOS.Web.Components.ShellDockState Dock => Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
 
     private FlowOS.Web.Components.DockKey Key(string role) => Dock.Current!.Keys!.Single(k => k.Role == role);
 
     private static string Side(AngleSharp.Dom.IElement row) =>
-        row.QuerySelector(".msr-side-top")!.TextContent + "|" + row.QuerySelector(".msr-side-sub")!.TextContent;
+        row.QuerySelector(".msr-side .msr-side-top")!.TextContent + "|" + row.QuerySelector(".msr-side .msr-side-sub")!.TextContent;
 
     [Fact]
     public void NoRequests_SaysSo_AndDrawsNoGroup()
@@ -146,7 +213,7 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
             var sheet = cut.Find("[data-sheet='request']");
             Assert.Equal("Hatha · group", sheet.QuerySelector(".msr-sheet-title")!.TextContent);
             Assert.Equal("All teachers · valid until 3 January", sheet.QuerySelector(".msr-sheet-sub")!.TextContent);
-            Assert.Equal(["WhenTue, Thu · evening", "WhereПростір Дихання", "LevelBeginner"], sheet.QuerySelectorAll(".msr-line").Select(l => l.TextContent).ToList());
+            Assert.Equal(["WhenTue, Thu · evening", "WhereПростір Дихання", "LevelBeginner"], sheet.QuerySelectorAll(".msr-line:not(.msr-wide)").Select(l => l.TextContent).ToList());
             Assert.Empty(sheet.QuerySelectorAll("button"));
         });
         // D52-K1/K20: the two actions are keys of the sheet's dock — «Скасувати запит» first, the main key «Подовжити» on the right.
@@ -180,7 +247,7 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("Марія Б. · faded 2 November", cut.Find(".msr-sheet-sub").TextContent));
         Assert.Empty(cut.FindAll("[data-sheet='request'] button"));
         Assert.Null(Dock.Current);
-        Assert.Equal(2, cut.FindAll(".msr-line").Count);
+        Assert.Equal(2, cut.FindAll(".msr-line:not(.msr-wide)").Count);
     }
 
     [Fact]
