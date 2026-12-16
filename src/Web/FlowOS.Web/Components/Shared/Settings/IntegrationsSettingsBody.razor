@@ -24,6 +24,7 @@
 @inject IStudioSettingsClient StudioSettings
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicOrigin
 @inject FlowOS.Web.Components.ShellDockState Dock
+@inject FlowOS.Web.DeveloperPlatform.IStudioAppsClient StudioApps
 @implements IDisposable
 
 @if (_forbidden)
@@ -88,7 +89,7 @@ else
         {
             <p class="isb-loading" aria-busy="true">@Localizer["IntegrationsSettings.Loading"]</p>
         }
-        else if (!OtherItems.Any() && BusinessItem is null)
+        else if (!OtherItems.Any() && BusinessItem is null && !AppsEnabled)
         {
             <p class="isb-empty">@Localizer["IntegrationsSettings.Empty"]</p>
         }
@@ -120,6 +121,20 @@ else
                             <span class="isb-line-state @StateClass(item)">@StateLabel(item)</span>
                         </div>
                     }
+                }
+                @if (AppsEnabled)
+                {
+                    @* Board SpaceApps (#13020): «Застосунки · 2 встановлено ›» is the last row under «Інші підключення»; it opens the page of the apps the space allowed. *@
+                    <a class="isb-line isb-line-open" name="studio-apps-row" href="@FlowOS.Web.Settings.SettingsDeepLinks.StudioAppsRoute">
+                        <span class="isb-line-body">
+                            <span class="isb-line-name">@Localizer["Settings.Apps.Title"]</span>
+                        </span>
+                        @if (_appsCount is { } installed)
+                        {
+                            <span class="isb-line-state">@string.Format(Localizer["Settings.Apps.RowCount"].Value, installed)</span>
+                        }
+                        <FlowIcon Name="chevron-right" Size="16" />
+                    </a>
                 }
             </section>
 
@@ -372,6 +387,9 @@ else
     }
 
     private TenantId? _tenantId;
+    private int? _appsCount;
+
+    private bool AppsEnabled => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.DeveloperPlatformStudioApps);
     private IReadOnlyList<TenantIntegrationAdminItem>? _items;
     private string? _message;
     private bool _isError;
@@ -490,6 +508,28 @@ else
         {
             _message = Localizer["IntegrationsSettings.LoadFailed"];
             _isError = true;
+        }
+
+        await LoadAppsCountAsync();
+    }
+
+    // The count on the row of «Застосунки»; a person who may not manage the apps, or a failed read, gets the row without it.
+    private async Task LoadAppsCountAsync()
+    {
+        if (!AppsEnabled || Part != IntegrationsPart.Others || _tenantId is not { } tenant || AuthenticationStateTask is null)
+            return;
+
+        try
+        {
+            var user = (await AuthenticationStateTask).User;
+            if (!Guid.TryParse(user.FindFirst(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId)?.Value, out var actor))
+                return;
+
+            _appsCount = (await StudioApps.ListAsync(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(actor), tenant, CancellationToken.None)).Count;
+        }
+        catch (Exception)
+        {
+            _appsCount = null;
         }
     }
 

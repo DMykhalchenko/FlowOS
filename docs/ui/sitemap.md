@@ -283,6 +283,7 @@ genuinely distinct `/platform/*` carve-out (see below).
 | `/admin/content` | `Admin/Content/ContentHubPage.razor` | redirect | → `/settings?active=space-pages` — **the studio page catalogue is «Простір → Сторінки студії» (`ContentPagesSettingsBody`), #6954 (epic #6941); reverses #2510/#2473's fold-to-feed**. Public render routes `/pages/{TenantSlug}/{Slug}` unchanged |
 | `/admin/content/new` | `Admin/Content/CreateContentPage.razor` | `drill-in` | gate / auth |
 | `/admin/content/{Id:guid}` | `Admin/Content/EditContentPage.razor` | `drill-in` | gate / auth |
+| `/admin/apps` | `Admin/Apps/StudioAppsPage.razor` | `page` | the apps a space allowed in: what each may see, the events it did not get, revoke, report; the old `/settings?active=apps` leaves for it; behind `Release.DeveloperPlatform.StudioApps` (#13020) |
 | `/admin/learning-paths` | `Admin/LearningPaths/LearningPathsPage.razor` | `page` | a space's plans, the body of the settings category as a page of its own (D52-N17, #10622); the old `/settings?active=space-learning-paths` leaves for it — **#9575** |
 | `/admin/learning-paths/new` | `Admin/LearningPaths/CreateLearningPathPage.razor` | `drill-in` | gate / auth — reachable from Простір → Плани навчання студії (`?active=space-learning-paths`, #7034) create trigger, and lands on the new plan's own sheet `/admin/learning-paths/{id}` (#12528); no legacy list route to redirect (spec-first, #5241, epic #4900) |
 | `/admin/learning-paths/{Id:guid}` | `Admin/LearningPaths/CreateLearningPathPage.razor` | `drill-in` | gate / auth |

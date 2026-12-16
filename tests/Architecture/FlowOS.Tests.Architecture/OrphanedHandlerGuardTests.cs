@@ -87,10 +87,6 @@ public sealed class OrphanedHandlerGuardTests
     // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
-        ["ListStudioAppsHandler"] = "#13020 — the studio screen of apps, the next layer of the same issue",
-        ["ReadStudioAppHandler"] = "#13020 — the studio screen of apps, the next layer of the same issue",
-        ["RevokeStudioAppHandler"] = "#13020 — the studio screen of apps, the next layer of the same issue",
-        ["ReportStudioAppHandler"] = "#13020 — the studio screen of apps, the next layer of the same issue",
         // #9266 (DEC-417): a teacher's own packages, layer 3 of the stack. The commands are the application half of «створити план /
         // продати / списати візит»; their callers are the package form and the redemption path on a studio-less class (the
         // StudioLessOccurrence flag, #7393), which are the later layers of this same issue — they leave this list when wired.

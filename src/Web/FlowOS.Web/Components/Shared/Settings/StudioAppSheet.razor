@@ -1,0 +1,240 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The card of one installed app (boards SpaceApp, SpaceAppReported, SpaceAppRevoke, SpaceAppReport; #13020): what the space allowed it, the events it did not get, «Поскаржитися» and «Відкликати дозвіл».
+   Revoking asks once (a sheet with its two keys); a report is a sheet with one field. Every call goes through StudioAppsClient. *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.DeveloperPlatform.Application.StudioApps
+@using FlowOS.Modules.DeveloperPlatform.Domain.Apps
+@using FlowOS.Modules.DeveloperPlatform.Domain.Installations
+@using FlowOS.Web.DeveloperPlatform
+@inject IStudioAppsClient Apps
+@inject IStringLocalizer<AdminResource> Admin
+@inject IStringLocalizer<PublicResource> Public
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<StudioAppSheet> Logger
+
+<LeaderDetailFrame OnClose="OnClose" Keys="Keys()">
+    <div class="sas">
+        @if (_loading)
+        {
+            <div aria-busy="true"><FlowSkeleton Lines="3" /></div>
+        }
+        else if (_detail is null)
+        {
+            <FlowErrorState Title="@Admin["Settings.Apps.LoadError"]" OnRetry="LoadAsync" />
+        }
+        else if (_mode == SheetMode.Revoke)
+        {
+            <div class="sas-title">@Admin["Settings.Apps.RevokeTitle"]</div>
+            <p class="sas-sub">@string.Format(Admin["Settings.Apps.RevokeText"].Value, _spaceName)</p>
+        }
+        else if (_mode == SheetMode.Report)
+        {
+            <FlowTextarea Label="@Admin["Settings.Apps.ReportQuestion"]" Name="studio-app-report" Rows="4" @bind-Value="_description" />
+            <p class="sas-sub">@Admin["Settings.Apps.ReportHint"]</p>
+        }
+        else
+        {
+            <div class="sas-title">@_detail.AppName</div>
+            <p class="sas-sub">@string.Format(Admin["Settings.Apps.InstalledOn"].Value, _detail.DeveloperName, _detail.InstalledAt.ToString("d MMMM", Culture))</p>
+
+            <h3 class="sas-eyebrow">@Admin["Settings.Apps.Allowed"]</h3>
+            @foreach (var group in Groups)
+            {
+                <div class="sas-group">@Public[group.Key]</div>
+                @foreach (var scope in group.Scopes)
+                {
+                    <div class="sas-can"><span class="sas-tick" aria-hidden="true">✓</span><span>@Public[$"Consent.Scope.{scope}"]</span></div>
+                }
+            }
+
+            @if (_detail.FailedDeliveries.Count > 0)
+            {
+                <h3 class="sas-eyebrow">@Admin["Settings.Apps.NotDelivered"]</h3>
+                @foreach (var failed in _detail.FailedDeliveries)
+                {
+                    <div class="sas-fail">
+                        <span class="sas-fail-name">@EventLabel(failed.EventName)</span>
+                        <span class="sas-fail-line">@string.Format(Admin["Settings.Apps.FailedLine"].Value, failed.FailedAt.ToString("d MMMM, HH:mm", Culture))</span>
+                    </div>
+                }
+                <p class="sas-note">@Admin["Settings.Apps.FailedNote"]</p>
+            }
+
+            @if (_detail.ReportedAt is { } reportedAt)
+            {
+                <h3 class="sas-eyebrow">@Admin["Settings.Apps.ReportedTitle"]</h3>
+                <div class="sas-fail">
+                    <span class="sas-fail-name">@Admin["Settings.Apps.ReportedLine"]</span>
+                    <span class="sas-fail-line">@string.Format(Admin["Settings.Apps.ReportedSub"].Value, reportedAt.ToString("d MMMM", Culture))</span>
+                </div>
+            }
+            else
+            {
+                <FlowButton Class="sas-link sas-report-open" Style="FlowButtonStyle.Ghost" Text="@Admin["Settings.Apps.Report"]" Click="() => SetMode(SheetMode.Report)" />
+            }
+            <FlowButton Class="sas-link sas-link-bad sas-revoke-open" Style="FlowButtonStyle.Ghost" Text="@Admin["Settings.Apps.Revoke"]" Click="() => SetMode(SheetMode.Revoke)" />
+        }
+
+        @if (_message is not null)
+        {
+            <p class="sas-message" role="alert">@_message</p>
+        }
+    </div>
+</LeaderDetailFrame>
+
+@code {
+    private enum SheetMode { Card, Revoke, Report }
+
+    private static readonly AppScope[] SpaceScopes = [AppScope.SchedulingRead, AppScope.BookingRead, AppScope.AttendanceRead, AppScope.MembershipRead];
+    private static readonly AppScope[] StudentScopes = [AppScope.ClientReadBasic, AppScope.ClientReadFull];
+
+    [Parameter, EditorRequired] public TenantId Space { get; set; }
+
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter, EditorRequired] public AppInstallationId Installation { get; set; }
+
+    /// <summary>Raised after the access was revoked or a report filed, so the list behind the card reloads.</summary>
+    [Parameter, EditorRequired] public EventCallback OnChanged { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private StudioAppDetail? _detail;
+    private string _spaceName = string.Empty;
+    private SheetMode _mode = SheetMode.Card;
+    private string _description = string.Empty;
+    private bool _loading = true;
+    private bool _busy;
+    private string? _message;
+    private AppInstallationId _loadedFor;
+
+    private static System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.CurrentUICulture;
+
+    // The groups of the board, in its order; full profiles carry the names, so the basic row is not listed beside them.
+    private IEnumerable<(string Key, IEnumerable<AppScope> Scopes)> Groups
+    {
+        get
+        {
+            var scopes = _detail!.Scopes;
+            var space = SpaceScopes.Where(scopes.Contains).ToList();
+            var students = StudentScopes.Where(s => scopes.Contains(s) && (s != AppScope.ClientReadBasic || !scopes.Contains(AppScope.ClientReadFull))).ToList();
+            if (space.Count > 0)
+                yield return ("Consent.Group.Space", space);
+            if (students.Count > 0)
+                yield return ("Consent.Group.Students", students);
+        }
+    }
+
+    private string EventLabel(string eventName) => Admin[$"Settings.Apps.Event.{eventName}"] is { ResourceNotFound: false } found ? found.Value : eventName;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor == Installation && _detail is not null)
+            return;
+        _loadedFor = Installation;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            _detail = await Apps.ReadAsync(Actor, Space, Installation, CancellationToken.None);
+            _spaceName = await Apps.SpaceNameAsync(Space, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Reading the installed app {Installation} of the space {Space} failed", Installation, Space);
+            _detail = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void SetMode(SheetMode mode)
+    {
+        _mode = mode;
+        _message = null;
+    }
+
+    // The two keys of a sheet: «Скасувати» steps back to the card, the other acts. ONE handler per key for the whole sheet, because the frame re-hands the dock a key only when its label or state changes.
+    private IReadOnlyList<DockKey> Keys() => _mode switch
+    {
+        SheetMode.Revoke =>
+        [
+            new DockKey(Admin["Settings.Apps.Cancel"].Value, "close", EventCallback.Factory.Create(this, () => SetMode(SheetMode.Card)), Enabled: !_busy),
+            new DockKey(Admin["Settings.Apps.RevokeKey"].Value, "check", EventCallback.Factory.Create(this, RevokeAsync), DockKeyKind.Destructive, Enabled: !_busy),
+        ],
+        SheetMode.Report =>
+        [
+            new DockKey(Admin["Settings.Apps.Cancel"].Value, "close", EventCallback.Factory.Create(this, () => SetMode(SheetMode.Card)), Enabled: !_busy),
+            new DockKey(Admin["Settings.Apps.SendKey"].Value, "check", EventCallback.Factory.Create(this, ReportAsync), Enabled: !_busy),
+        ],
+        _ => [],
+    };
+
+    private async Task RevokeAsync()
+    {
+        _busy = true;
+        _message = null;
+        try
+        {
+            if (!await Apps.RevokeAsync(Actor, Space, Installation, CancellationToken.None))
+            {
+                _message = Shared["Common.UnexpectedError"];
+                return;
+            }
+
+            await OnChanged.InvokeAsync();
+            await OnClose.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Revoking the app {Installation} of the space {Space} failed", Installation, Space);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ReportAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_description))
+        {
+            _message = Admin["Settings.Apps.ReportEmpty"];
+            return;
+        }
+
+        _busy = true;
+        _message = null;
+        try
+        {
+            if (!await Apps.ReportAsync(Actor, Space, Installation, _description.Trim(), CancellationToken.None))
+            {
+                _message = Shared["Common.UnexpectedError"];
+                return;
+            }
+
+            _description = string.Empty;
+            _mode = SheetMode.Card;
+            await LoadAsync();
+            await OnChanged.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reporting the app {Installation} of the space {Space} failed", Installation, Space);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

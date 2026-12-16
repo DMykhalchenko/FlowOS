@@ -1,0 +1,133 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Застосунки» of a space (#13020; boards SpaceApps, SpaceAppsEmpty, SpaceApp, SpaceAppReported, SpaceAppRevoke, SpaceAppReport): the apps a person of another company was allowed into the space, each with
+   what it was allowed and the events it did not get. A row opens the app's card (a panel from 768 px, a sheet below, as in «Доступи»). The owner and the administrators manage it; each call goes
+   through StudioAppsClient from its own scope (ADR-0014). *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.DeveloperPlatform.Application.StudioApps
+@using FlowOS.Modules.DeveloperPlatform.Domain.Installations
+@using FlowOS.Web.DeveloperPlatform
+@using Microsoft.AspNetCore.Components.Authorization
+@inherits TenantCatalogBody
+@inject IStudioAppsClient Apps
+@inject IStringLocalizer<AdminResource> Admin
+@inject NavigationManager Nav
+
+@{ RenderFragment list = @<div class="sapps-body">
+    <div class="sapps-head">
+        <h1 class="sapps-title">@Admin["Settings.Apps.Title"]</h1>
+    </div>
+    @if (Loading)
+    {
+        <div aria-busy="true">
+            <FlowSkeleton Lines="3" />
+        </div>
+    }
+    else if (Failed)
+    {
+        <FlowErrorState Title="@Admin["Settings.Apps.LoadError"]" OnRetry="LoadAsync" />
+    }
+    else if (_rows.Count == 0)
+    {
+        <div class="sapps-empty">
+            <div class="sapps-empty-title">@Admin["Settings.Apps.EmptyTitle"]</div>
+            <p class="sapps-empty-body">@Admin["Settings.Apps.EmptyBody"]</p>
+        </div>
+    }
+    else
+    {
+        <p class="sapps-intro">@Admin["Settings.Apps.Intro"]</p>
+        <section class="sapps-group">
+            <h3 class="sapps-eyebrow">@Admin["Settings.Apps.Installed"]</h3>
+            <ul class="sapps-list">
+                @foreach (var row in _rows)
+                {
+                    <li class="sapps-row">
+                        <a class="sapps-main" name="studio-app-open" href="@AppHref(row.InstallationId)">
+                            <span class="sapps-text">
+                                <span class="sapps-name">@row.AppName</span>
+                                <span class="sapps-caption">@string.Format(Admin["Settings.Apps.RowSince"].Value, row.DeveloperName, row.InstalledAt.ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture))</span>
+                            </span>
+                            @if (row.FailedDeliveries > 0)
+                            {
+                                <span class="sapps-failed">@FailedText(row.FailedDeliveries)</span>
+                            }
+                            <FlowIcon Name="chevron-right" Size="16" />
+                        </a>
+                    </li>
+                }
+            </ul>
+            <p class="sapps-hint">@Admin["Settings.Apps.Hint"]</p>
+        </section>
+    }
+</div>; }
+
+@if (_open is { } installation && _actor is { } actor && Tenant is { } space)
+{
+    <FlowMasterDetail Sheet="true" DetailOpen="true" OnDismiss="Close">
+        <Master>@list</Master>
+        <Detail>
+            <StudioAppSheet Space="space" Actor="actor" Installation="installation" OnChanged="LoadAsync" OnClose="Close" />
+        </Detail>
+    </FlowMasterDetail>
+}
+else
+{
+    @list
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [SupplyParameterFromQuery(Name = "app")] public Guid? AppId { get; set; }
+
+    private IReadOnlyList<StudioAppRow> _rows = [];
+    private PlatformActorId? _actor;
+    private AppInstallationId? _open;
+
+    private const string Route = "/admin/apps";
+
+    private static string AppHref(AppInstallationId id) => $"{Route}?app={id.Value}";
+
+    // The card is the address `?app=<id>`: a row is a link, so the card can be linked to and the back button closes it.
+    private void Close() => Nav.NavigateTo(Route);
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        _open = AppId is { } requested && _rows.Any(r => r.InstallationId.Value == requested) ? new AppInstallationId(requested) : null;
+    }
+
+    // One, few or many in Ukrainian; the neutral copy has one and the rest.
+    private string FailedText(int count)
+    {
+        var uk = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk";
+        var key = (uk, count % 10, count % 100) switch
+        {
+            (true, 1, not 11) => "Settings.Apps.FailedOne",
+            (true, >= 2 and <= 4, not (>= 12 and <= 14)) => "Settings.Apps.FailedFew",
+            (false, _, _) when count == 1 => "Settings.Apps.FailedOne",
+            _ => "Settings.Apps.FailedMany",
+        };
+        return string.Format(Admin[key].Value, count);
+    }
+
+    protected override string LoadFailureMessage => "Loading the studio's apps failed.";
+
+    protected override async Task<Action> FetchAsync(TenantId? tenant)
+    {
+        var user = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
+        PlatformActorId? actor = Guid.TryParse(user?.FindFirst(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId)?.Value, out var id) ? new PlatformActorId(id) : null;
+        if (tenant is not { } space || actor is not { } who)
+            return () => { _rows = []; _actor = null; };
+
+        var rows = await Apps.ListAsync(who, space, CancellationToken.None);
+        return () =>
+        {
+            _rows = rows;
+            _actor = who;
+            _open = AppId is { } requested && rows.Any(r => r.InstallationId.Value == requested) ? new AppInstallationId(requested) : null;
+        };
+    }
+}

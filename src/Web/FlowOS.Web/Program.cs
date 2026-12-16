@@ -177,6 +177,7 @@ builder.Services.AddComplianceInfrastructure(builder.Configuration);
 builder.Services.AddDeveloperPlatformInfrastructure(builder.Configuration);
 builder.Services.AddSingleton<ConsentClient>();
 builder.Services.AddSingleton<IDeveloperConsoleClient, DeveloperConsoleClient>();
+builder.Services.AddSingleton<FlowOS.Web.DeveloperPlatform.IStudioAppsClient, FlowOS.Web.DeveloperPlatform.StudioAppsClient>();
 builder.Services.AddOptions<PublicApiRateLimitOptions>().BindConfiguration(PublicApiRateLimitOptions.SectionName);
 builder.Services.AddSingleton<PublicApiLimits>();
 builder.Services.AddWebhookEventHandlers();
