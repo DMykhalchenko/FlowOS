@@ -103,3 +103,15 @@ Measured live at 1440 and 1920 px (rail on): the body box of the feed, the calen
 | wwwroot/css/app.css | .flow-create-form | 640px | keep | forms and the wizard — DeskWizard |
 
 **Not decided here (a defect for the screen's holder, not a guess):** the width of «Зали» when `DeskHalls` reaches `main` (~1100 px aligned to the heading); the settings and account width by `DeskSettings`; the conversation's 1100 px by its board.
+
+## Re-measure 2026-12-15 (#12938)
+
+| File | Class | Was | Decision | Board |
+|---|---|---|---|---|
+| Components/Pages/Student/MyMembershipsPage.razor.css | .mm | 540px | 760px from 1024 (#12942) | DeskMyMemberships — the 760 column of «Учні» (D52-X98) |
+| Components/Shared/MyPaymentsBody.razor.css | .mp | 540px | 760px from 1024 (#12942) | DeskMyPayments — as above |
+| Components/Shared/Settings/MyTeachersSettingsBody.razor.css | .mt | 540px | 760px from 1024 | DeskMyTeachers: the list column is 760 |
+| Components/Shared/MySeekRequestsBody.razor.css | .msr | 540px | 760px from 1024 (already) | DeskMySeekRequests: the list column is 760 |
+| Components/Pages/Student/MyPlansPage.razor.css | .mpl | 760px | keep | DeskMyPlans sets `max-width: 760px` on the body |
+| Components/Pages/Notifications/MessagesPage.razor.css | .ms-shell | 560px | not decided | the boards DeskInboxEmpty and DeskChat* draw a 400 px list beside the conversation, not a centred column: a master-detail change, for its own board PR |
+| Components/Pages/Practitioner/TeacherStudentCardPage.razor.css | .tc | 640px | not decided | DeskMyStudents draws the card as a right panel of 520 next to the 760 list; this standalone route has no desk board |
