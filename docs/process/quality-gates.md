@@ -33,6 +33,9 @@ FlowOS quality-tool chain roles:
     computed and discarded — `EnableNETAnalyzers` + `AnalysisLevel=latest` produce them in every
     build; Debug simply did not fail on them. `ci` now builds with `-p:FlowOsStrictWarnings=true`
     instead, so the same diagnostics gate at the same threshold, counted once.
+  - **One compilation, in Release (#11154).** `ci` builds the solution with `-c Release`, tests that build,
+    and the publish check reuses it (`dotnet publish --no-build`, without the container's `-r linux-x64`).
+    `./dev.ps1 ci -Configuration Debug` still compiles a second time for the publish check.
   - `style` went with it because nothing reaches its threshold: `dotnet format style` gates at
     `warn`, and `.editorconfig` puts IDE rules at `suggestion` with no individual `IDE####` raised.
     Raise one and this gate no longer sees it — add `-p:EnforceCodeStyleInBuild=true` to the `ci`

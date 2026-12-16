@@ -19,7 +19,7 @@ public sealed class DockKeyLimitGuardTests
     {
         var offenders = Directory.EnumerateFiles(Path.Combine(RepoRoot, "src"), "*.*", SearchOption.AllDirectories)
             .Where(f => (f.EndsWith(".razor") || f.EndsWith(".cs")) && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
-            .Where(f => Regex.IsMatch(File.ReadAllText(f), @"OverLimit|\w*Waiver\s*[:=]"))
+            .Where(f => Regex.IsMatch(File.ReadAllText(f), @"OverLimit|Waiver\s*[:=]"))
             .Select(f => Path.GetRelativePath(RepoRoot, f))
             .ToList();
 
