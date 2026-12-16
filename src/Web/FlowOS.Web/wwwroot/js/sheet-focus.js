@@ -11,6 +11,8 @@
 //   focus  → a focus that arrives from OUTSIDE (a script, a screen reader's virtual cursor, the dock) is pulled back
 //            to where it last was inside, by one document-level focusin guard on the TOPMOST sheet only. The page
 //            behind is not made inert; this is a guard, not a wall;
+//   beside → from 1024px a panel that stands beside its list (.fsh-sheet--beside-list, #13054) is not modal: the focus
+//            moves in on open and is free to go back to the list;
 //   close  → the focus returns to the control that opened the sheet, if that control is still on the page.
 //
 // A control that is no longer connected (the sheet was opened from a row the page has since replaced) is not
@@ -29,6 +31,8 @@ const shown = node => !node.hidden
     && node.getClientRects().length > 0
     && getComputedStyle(node).visibility !== 'hidden';
 
+const beside = el => !!el.classList?.contains('fsh-sheet--beside-list') && window.matchMedia('(min-width: 1024px)').matches;
+
 function onFocusIn(e) {
     const top = stack[stack.length - 1];
     if (!top || !top.el.isConnected) return;
@@ -37,6 +41,7 @@ function onFocusIn(e) {
         top.last = e.target;
         return;
     }
+    if (beside(top.el)) return;
     // The control that last held the focus may have been re-rendered away; the title is always there.
     const back = top.last.isConnected && top.el.contains(top.last) ? top.last : top.target;
     back.focus({ preventScroll: true });
@@ -63,6 +68,7 @@ export function attach(el, titleId) {
     unbind(el);
 
     const opener = document.activeElement;
+    if (beside(el)) el.setAttribute('aria-modal', 'false');
 
     const named = titleId ? document.getElementById(titleId) : null;
     const target = named && el.contains(named) ? named : el;
@@ -70,7 +76,7 @@ export function attach(el, titleId) {
         target.setAttribute('tabindex', '-1');
 
     const onKeyDown = e => {
-        if (e.key !== 'Tab') return;
+        if (e.key !== 'Tab' || beside(el)) return;
 
         const stops = Array.from(el.querySelectorAll(FOCUSABLE)).filter(shown);
         if (stops.length === 0) {

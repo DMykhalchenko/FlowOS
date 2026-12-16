@@ -146,6 +146,33 @@ public sealed class SheetFocusTests
         Assert.Equal("other", Active(js));
     }
 
+    // #13054 — from 1024px the panel beside a list is not modal; below it the same panel is a sheet like any other.
+    private static string Beside(bool wide) =>
+        "var window = { matchMedia: function () { return { matches: " + (wide ? "true" : "false") + " }; } };"
+        + "sheet.classList = { contains: function (c) { return c === 'fsh-sheet--beside-list'; } };";
+
+    [Fact]
+    public void APanelBesideItsList_OnAWideScreen_LetsTheFocusAndTabOut()
+    {
+        var js = Load();
+        js.Execute(Beside(wide: true) + "attach(sheet, 't'); opener.focus();");
+
+        Assert.Equal("opener", Active(js));
+        Assert.Equal("false", js.Evaluate("sheet.attrs['aria-modal']").AsString());
+        js.Execute("last.focus();");
+        Assert.False(js.Evaluate("press('Tab', false)").AsBoolean());
+    }
+
+    [Fact]
+    public void APanelBesideItsList_OnAPhone_StaysModal()
+    {
+        var js = Load();
+        js.Execute(Beside(wide: false) + "attach(sheet, 't'); opener.focus();");
+
+        Assert.Equal("title", Active(js));
+        Assert.True(js.Evaluate("sheet.attrs['aria-modal'] === undefined").AsBoolean());
+    }
+
     [Fact]
     public void OnlyTheTopmostSheetGuardsTheFocus()
     {
