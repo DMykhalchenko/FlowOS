@@ -14,6 +14,7 @@ using FlowOS.Modules.DeveloperPlatform.Application.Apps;
 using FlowOS.Modules.DeveloperPlatform.Application.Consent;
 using FlowOS.Modules.DeveloperPlatform.Application.DeveloperConsole;
 using FlowOS.Modules.DeveloperPlatform.Application.Misconduct;
+using FlowOS.Modules.DeveloperPlatform.Application.StudioApps;
 using FlowOS.Modules.DeveloperPlatform.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -52,6 +53,10 @@ public static class DeveloperPlatformInfrastructureExtensions
         services.AddScoped<DeprecateAppVersionHandler>();
         services.AddScoped<RespondToAppReportHandler>();
         services.AddScoped<ReadDeveloperConsoleHandler>();
+        services.AddScoped<ListStudioAppsHandler>();
+        services.AddScoped<ReadStudioAppHandler>();
+        services.AddScoped<RevokeStudioAppHandler>();
+        services.AddScoped<ReportStudioAppHandler>();
         services.AddScoped<IssueApiTokensHandler>();
         services.AddScoped<ResolveApiCallerHandler>();
         services.AddScoped<DescribeConsentHandler>();

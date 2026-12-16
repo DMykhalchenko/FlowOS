@@ -44,6 +44,8 @@ public static class DomainErrorCodes
         public const string AccountNotFound = "developer_platform.account_not_found";
         public const string DecisionNoteInvalid = "developer_platform.decision_note_invalid";
         public const string DeveloperResponseMissing = "developer_platform.developer_response_missing";
+        public const string StudioAppNotFound = "developer_platform.studio_app_not_found";
+        public const string SpaceManagerRequired = "developer_platform.space_manager_required";
     }
 
     public static class Tenant
