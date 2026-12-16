@@ -19,7 +19,12 @@ public sealed record StudioDirectoryListItemDto(
     string? LogoRef = null,
     // #7574 — the join key of the catalog's batch schedule read (CatalogScheduleRequest.TenantIds); the catalog card is the head of /s and
     // its nearest classes belong to this tenant. Trailing and defaulted: the positional test fakes stay valid.
-    Guid TenantId = default);
+    Guid TenantId = default,
+    // #13032 — the card's cover, the photo the space's own page opens on (its gallery first, then a hall's), as a "/media/{ref}" src;
+    // null draws the aura. The focus is the point of the space's OWN first photo, so a hall's photo keeps the centre.
+    string? CoverSrc = null,
+    double CoverFocusX = 0.5,
+    double CoverFocusY = 0.5);
 
 public interface IPublicStudioDirectoryClient
 {
@@ -164,7 +169,25 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
             listable = listable.Take(take).ToList();
         }
 
-        return (listable.Select(t => new StudioDirectoryListItemDto(t.Name, t.Slug, t.AddressLocality, t.LogoRef, t.Id.Value)).ToList(), hasMore);
+        var items = new List<StudioDirectoryListItemDto>(listable.Count);
+        foreach (var tenant in listable)
+            items.Add(await CardAsync(sp, tenant, cancellationToken).ConfigureAwait(false));
+
+        return (items, hasMore);
+    }
+
+    // #13032 — halls are read only for a space with no gallery of its own, one read per such card of the window.
+    private static async Task<StudioDirectoryListItemDto> CardAsync(IServiceProvider sp, Tenant tenant, CancellationToken cancellationToken)
+    {
+        var card = new StudioDirectoryListItemDto(tenant.Name, tenant.Slug, tenant.AddressLocality, tenant.LogoRef, tenant.Id.Value);
+
+        if (tenant.Gallery.Count > 0)
+            return card with { CoverSrc = $"/media/{tenant.Gallery.First().Key}", CoverFocusX = tenant.CoverFocusX, CoverFocusY = tenant.CoverFocusY };
+
+        var halls = await sp.GetRequiredService<GetHallsHandler>()
+            .HandleAsync(new GetHallsQuery(tenant.Id), cancellationToken).ConfigureAwait(false);
+
+        return card with { CoverSrc = halls.Select(h => h.PhotoUrl).FirstOrDefault(url => url is not null) };
     }
 
     public async Task<int> CountListableStudiosAsync(string? addressLocality, CancellationToken cancellationToken)

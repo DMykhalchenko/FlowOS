@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Catalogue;
+using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Catalogue;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Web.Platform;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
@@ -33,7 +35,7 @@ public sealed class PublicStudioDirectoryCityTests
         return JsonCityReference.FromJson(File.ReadAllText(Path.Combine(dir!, "config", "catalogues", "cities.json")));
     }
 
-    private static PublicStudioDirectoryClient Client(IReadOnlyList<Tenant> tenants)
+    private static PublicStudioDirectoryClient Client(IReadOnlyList<Tenant> tenants, IHallRepository? halls = null)
     {
         var tenantRepo = Substitute.For<ITenantRepository>();
         tenantRepo.ListActiveAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>(), Arg.Any<string?>())
@@ -60,6 +62,14 @@ public sealed class PublicStudioDirectoryCityTests
         services.AddScoped(_ => pages);
         services.AddScoped(_ => slots);
         services.AddSingleton<ICityReference>(RealCities());
+        if (halls is null)
+        {
+            halls = Substitute.For<IHallRepository>();
+            halls.GetByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Hall>>([]));
+        }
+
+        services.AddScoped(_ => halls);
+        services.AddScoped<GetHallsHandler>();
         services.AddScoped<IWithheldTenants>(_ => new NoWithheldTenants());
         return new PublicStudioDirectoryClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
@@ -124,6 +134,38 @@ public sealed class PublicStudioDirectoryCityTests
 
         Assert.Equal(2, (await client.GetListableTenantIdsAsync("Киев", CancellationToken.None)).Count);
         Assert.Equal([tenants[3].Id], await client.GetListableTenantIdsAsync("Невідоме село", CancellationToken.None));
+    }
+
+    // #13032 — the catalogue card opens on the same photo as the space's page: its gallery first, then a hall's.
+    [Fact]
+    public async Task TheCover_IsTheFirstOfTheGallery_WithItsFocus()
+    {
+        var tenant = Studio("A", "Київ");
+        tenant.AddGalleryItem(new MediaRef("u.a.front"));
+        tenant.AddGalleryItem(new MediaRef("u.a.second"));
+        tenant.SetCoverFocus(CoverFocus.From(0.25, 0.75));
+
+        var (items, _) = await Client([tenant]).GetListableStudiosAsync(take: 10, CancellationToken.None);
+
+        var card = Assert.Single(items);
+        Assert.Equal("/media/u.a.front", card.CoverSrc);
+        Assert.Equal((0.25, 0.75), (card.CoverFocusX, card.CoverFocusY));
+    }
+
+    [Fact]
+    public async Task WithoutAGallery_TheCoverIsAHallsPhoto_AndWithNeitherThereIsNone()
+    {
+        var withHall = Studio("A", "Київ");
+        var bare = Studio("B", "Київ");
+        var hall = Hall.Create(withHall.Id, "Велика зала", 10, photoUrl: "/media/u.a.hall");
+        var halls = Substitute.For<IHallRepository>();
+        halls.GetByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult<IReadOnlyList<Hall>>((TenantId)call[0] == withHall.Id ? [hall] : []));
+
+        var (items, _) = await Client([withHall, bare], halls).GetListableStudiosAsync(take: 10, CancellationToken.None);
+
+        Assert.Equal("/media/u.a.hall", items[0].CoverSrc);
+        Assert.Null(items[1].CoverSrc);
     }
 
     private sealed class NoWithheldTenants : IWithheldTenants
