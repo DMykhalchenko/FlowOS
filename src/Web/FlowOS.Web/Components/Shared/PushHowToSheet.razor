@@ -3,7 +3,7 @@
    only in the app from the home screen). It only tells; the permission is the phone's. Closing is FlowSheet's — swipe, Esc, the scrim — and the one key is the main one in the middle, with no label (D52-K20, K1). *@
 @inject IStringLocalizer<SharedResource> Shared
 
-@* D52-D1 (#10828, board DeskPushHowTo): from 1024 px the instruction is the PANEL's content — «‹ <where it came from>» on top (the host says), the instruction, one main round key «Готово» in the plate at the foot, no «Назад»
+@* D52-D1 (#10828, board DeskPushHowTo): from 1024 px the instruction is the PANEL's content — «‹ <where it came from>» on top (the host says), the instruction, one main round key «Готово» at the foot, no «Назад»
    (the «‹» leads back). Below 1024 px nothing changed: the bottom sheet with its one main key in the middle, no label (D52-K20). *@
 <FlowSheet Label="@Shared["Push.HowTo.Title"].Value" LabelledBy="ph-title" OnClose="OnClose" CssClass="ph-sheet" HidesDock="true">
     <PanelStepChrome ParentTitle="@ParentTitle" UpLinkOnDeskOnly="true" Title="@Shared["Push.HowTo.Title"].Value" TitleId="ph-title"

@@ -72,15 +72,14 @@
         min-height: 100%;
     }
 
-    /* The shell of the desk boards DeskHallRules / DeskHallEvening / DeskHallPrice: the round keys sit in a rounded plate that is the panel's last row, inset from its edges. */
+    /* The panel's foot (boards DeskHallRules, DeskHallEvening, DeskHallPrice; #13061): the last row, edge to edge, pinned under a hairline, as PanelStepChrome's. */
     .hrs-foot {
         display: block;
-        margin: auto -14px 12px;
-        padding: 12px 20px 10px;
+        margin: auto -28px 0;
+        padding: 14px 28px 18px;
         position: sticky;
-        bottom: 12px;
-        border-radius: 22px;
-        border: 1px solid var(--glass-border);
-        background: var(--paper-1);
+        bottom: 0;
+        border-top: 1px solid var(--line-row);
+        background: var(--sheet-bottom, var(--paper-1));
     }
 }

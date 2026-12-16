@@ -11,7 +11,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 
 @* D52-D1 (#10828, board DeskHelpStep): from 1024 px the help is the PANEL's content — over a panel that is already open it takes that panel's place (the panel under it is hidden, FlowSheetPanel.razor.css), with «‹ <that panel's title>»
-   on top and one round key «Назад» in the plate; with no panel open it is the panel over the page. Below 1024 px nothing changed: the bottom sheet, no link, no key. *@
+   on top and one round key «Назад» in the foot; with no panel open it is the panel over the page. Below 1024 px nothing changed: the bottom sheet, no link, no key. *@
 @if (Article is { } article)
 {
     <FlowSheet Label="@Localizer["Help.Sheet.Eyebrow"]" OnClose="CloseAsync" CssClass="hsh">
