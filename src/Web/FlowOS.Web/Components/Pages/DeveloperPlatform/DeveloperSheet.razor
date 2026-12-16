@@ -84,7 +84,7 @@
                         <p class="dvs-note">@string.Format(Localizer["Dev.Version.Published"].Value, Date(version.DecidedAt ?? version.SubmittedAt))</p>
                         @Words(version)
                         <p class="dvs-note">@Localizer["Dev.Version.DeprecatedNote"]</p>
-                        <FlowButton Class="dvs-wide" Style="FlowButtonStyle.Secondary" Disabled="_busy" Text="@Localizer["Dev.Version.Deprecate"]" Click="DeprecateAsync" />
+                        <FlowButton Class="dvs-textkey dvs-textkey--leave" Style="FlowButtonStyle.Ghost" Disabled="_busy" Text="@Localizer["Dev.Version.Deprecate"]" Click="DeprecateAsync" />
                         break;
                     case AppVersionStatus.PendingReview:
                         <p class="dvs-note">@string.Format(Localizer["Dev.Version.Sent"].Value, Date(version.SubmittedAt))</p>

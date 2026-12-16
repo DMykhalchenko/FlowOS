@@ -51,6 +51,9 @@
 
 .dvp ::deep .dvp-link {
     padding-inline: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--take-ink);
 }
 
 .dvp ::deep .dvp-wide {
