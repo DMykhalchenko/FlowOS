@@ -1,0 +1,35 @@
+{
+  "comment": "Findings of the weekly dependency report that were looked at and accepted (#11158). Key: ecosystem:package for a licence, advisory URL for a vulnerability, package id for a deprecation, ruleId:path for Semgrep. Every entry carries its reason.",
+  "licences": {
+    "nuget:Bogus": "MIT (LICENSE file in the package); the demo and stand seed",
+    "nuget:Portable.BouncyCastle": "the Bouncy Castle licence, MIT text; upstream bc-csharp is MIT. Comes with WebPush",
+    "nuget:SixLabors.ImageSharp": "Six Labors Split License: Apache-2.0 for use in an open-source project; only the E2E screenshot comparison",
+    "nuget:Validation": "MS-PL; test projects only (through Xunit.SkippableFact)",
+    "nuget:WebPush": "MPL-2.0 (upstream repository), on the allow-list; the package declares only a URL",
+    "nuget:xunit.abstractions": "Apache-2.0 (xunit license.txt); test projects only",
+    "nuget:Xunit.SkippableFact": "MS-PL; test projects only",
+    "npm:argparse": "Python-2.0; a lint tool's dependency, not shipped",
+    "npm:mdn-data": "CC0-1.0; a lint tool's dependency, not shipped"
+  },
+  "advisories": {
+    "https://github.com/advisories/GHSA-v76p-62qx-wwq2": "ImageSharp 3.1.12: only the E2E screenshot comparison reads our own PNGs; the fixed lines need a paid licence to build (FlowOS.UI.E2E.Tests.csproj)",
+    "https://github.com/advisories/GHSA-gwg2-r3hj-4w44": "ImageSharp 3.1.12: only the E2E screenshot comparison reads our own PNGs; the fixed lines need a paid licence to build (FlowOS.UI.E2E.Tests.csproj)",
+    "https://github.com/advisories/GHSA-j3p4-wp97-rph4": "ImageSharp 3.1.12: only the E2E screenshot comparison reads our own PNGs; the fixed lines need a paid licence to build (FlowOS.UI.E2E.Tests.csproj)",
+    "https://github.com/advisories/GHSA-j9gm-c75j-xc9q": "ImageSharp 3.1.12: only the E2E screenshot comparison reads our own PNGs; the fixed lines need a paid licence to build (FlowOS.UI.E2E.Tests.csproj)",
+    "https://github.com/advisories/GHSA-wmxv-xphr-5c9g": "ImageSharp 3.1.12: only the E2E screenshot comparison reads our own PNGs; the fixed lines need a paid licence to build (FlowOS.UI.E2E.Tests.csproj)",
+    "https://github.com/advisories/GHSA-jjfr-hcj7-qf5w": "ImageSharp 3.1.12: only the E2E screenshot comparison reads our own PNGs; the fixed lines need a paid licence to build (FlowOS.UI.E2E.Tests.csproj)",
+    "https://github.com/advisories/GHSA-pgww-w46g-26qg": "AngleSharp: suppressed with its reason in Directory.Build.props until HtmlSanitizer moves; AngleSharpAdvisorySuppressionTests guards it"
+  },
+  "deprecated": {
+    "xunit": "xUnit v3 migration is filed: #11846",
+    "xunit.assert": "xUnit v3 migration is filed: #11846",
+    "xunit.core": "xUnit v3 migration is filed: #11846",
+    "xunit.extensibility.core": "xUnit v3 migration is filed: #11846",
+    "xunit.extensibility.execution": "xUnit v3 migration is filed: #11846",
+    "Polly.Extensions.Http": "transitive through OpenIddict.*.SystemNetHttp (Microsoft.Extensions.Http.Polly); goes when OpenIddict drops it"
+  },
+  "semgrep": {
+    "csharp.lang.security.sqli.csharp-sqli.csharp-sqli:src/Web/FlowOS.Web/MigrationHistoryBackfill.cs": "only the schema name is interpolated (a parameter cannot name a schema), and RunAsync passes three literals; values are bound parameters",
+    "csharp.lang.security.sqli.csharp-sqli.csharp-sqli:src/Web/FlowOS.Web/ProCutoverGrandfatherBackfill.cs": "schema, table, column and filter come from the compile-time UsageTables list, never from input"
+  }
+}

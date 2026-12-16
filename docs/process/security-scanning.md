@@ -173,6 +173,23 @@ The first analyses of `main` left 69 open alerts (8 high, 61 medium). Each one w
 
 Scorecard's own SAST alert clears as commits land with a CodeQL result. Fuzzing and CII Best Practices are open decisions for the owner.
 
+## Weekly report (#11158)
+
+`.github/workflows/security-weekly.yml` runs on Sunday, by hand, and on a pull request that changes the report itself.
+It is report-only: a finding is a warning on a green run, and a report that could not be produced fails it.
+
+| Artifact | What it holds |
+|---|---|
+| `semgrep-sarif` | Semgrep OSS scan with the `p/csharp`, `p/dockerfile` and `p/secrets` rule sets |
+| `sbom-cyclonedx` | every NuGet and npm component the solution resolves, `pro/` included |
+| `package-report` | vulnerable, deprecated and outdated NuGet packages |
+| `licence-report` | licences checked against the allow-list of `dependency-review.yml` |
+
+The one summary line is on the run page. A finding that was looked at and accepted goes, with its reason, into
+`config/security/dependency-exceptions.json`; a Semgrep finding can also be silenced in the code with `nosemgrep`.
+The script is `scripts/security/dependency-report.ps1`, its test `tests/Scripts/Test-DependencyReport.ps1`.
+CodeQL is not part of it: GitHub's default setup already runs it.
+
 ## Image scanning — adopted (#4210)
 
 The sections above cover SCA (managed NuGet dependencies) and SAST (our own code). Neither says
