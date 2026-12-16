@@ -25,4 +25,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Web\FlowOS.Web\FlowOS.Web.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- #11155 — what the three web integration assemblies share is linked, not referenced: a collection
+         definition is found only in the assembly that declares it, and the factories stay internal. -->
+    <Compile Include="..\Web.Shared\*.cs" />
+    <Content Include="..\Web.Shared\xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
