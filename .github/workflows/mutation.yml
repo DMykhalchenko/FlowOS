@@ -80,17 +80,24 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ${{ github.event.repository.private && 'ubicloud-standard-2-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 1
 
+      # The repository allows only listed actions and `download-artifact` is not one of them (the whole workflow
+      # fails at start), so the reports of this run are fetched with the runner's own GitHub CLI. A run with no
+      # report at all must still reach the comparison, which names every missing module and fails.
       - name: Download reports
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with:
-          pattern: mutation-*
-          path: artifacts/mutation
+        shell: bash
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'mutation-*' --dir artifacts/mutation
 
       - name: Compare with the baseline
         shell: pwsh
