@@ -30,8 +30,8 @@
    tint its last tile row. *@
 @if (!Sheets.DockHidden)
 {
-<div class="dock-fade @(MenuOpen ? "is-hidden" : "") @(UnderBareSheet ? "dock--under-sheet" : "")" aria-hidden="true"></div>
-<nav class="dock-wrap flow-bottom-bar @(UnderBareSheet ? "dock--under-sheet" : "") @(IsLocked ? "is-locked" : "") @(Dock.ContextActive ? "has-context" : "") @(ActionsOpen ? "is-actions-open" : "") @(Dock.ContextActive && Dock.Current!.HiddenOnDesktop ? "dock-wrap--panel-acts" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(IsLocked ? "true" : null)" @onkeydown="OnDockKeyDown">
+<div class="dock-fade @(MenuOpen || Typing ? "is-hidden" : "") @(UnderBareSheet ? "dock--under-sheet" : "")" aria-hidden="true"></div>
+<nav class="dock-wrap flow-bottom-bar @(UnderBareSheet ? "dock--under-sheet" : "") @(IsLocked ? "is-locked" : "") @(Dock.ContextActive ? "has-context" : "") @(ActionsOpen ? "is-actions-open" : "") @(Typing ? "dock--typing" : "") @(Dock.ContextActive && Dock.Current!.HiddenOnDesktop ? "dock-wrap--panel-acts" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(IsLocked ? "true" : null)" @onkeydown="OnDockKeyDown">
     @if (IsLocked)
     {
         @* #6289 — the hint is an accessible name, not a title=: a title on an aria-hidden node reached
@@ -117,7 +117,7 @@
     </div>
     @if (ActionsOpen && Actions.Current is { } page)
     {
-        <div class="dka" id="dock-actions">
+        <div class="@(Typing ? "dka dka--typing" : "dka")" id="dock-actions">
             <div class="dka-scrim" @onclick="CloseActions" aria-hidden="true"></div>
             <div class="dka-tint" aria-hidden="true"></div>
             <div class="dka-col" role="menu" tabindex="-1" @ref="_col" aria-label="@(InFilter ? Localizer["Nav.ActionsFilter"] : Localizer["Panel.Actions"])">
@@ -128,7 +128,7 @@
                         var c = category;
                         var open = _facet == c.Id;
                         var lit = c.IsNarrowed || open;
-                        <div class="@(open && c.Kind != FilterCategoryKind.Search && c.Options.Count > FacetRowMax ? "dka-row dka-row--tall" : "dka-row")" data-facet="@c.Id">
+                        <div class="@(open && c.Kind == FilterCategoryKind.Search ? "dka-row dka-row--search" : open && c.Options.Count > FacetRowMax ? "dka-row dka-row--tall" : "dka-row")" data-facet="@c.Id">
                             @if (open && c.Kind == FilterCategoryKind.Search)
                             {
                                 <input type="search" class="dka-field" @ref="_searchField" value="@(c.Selected.FirstOrDefault() ?? string.Empty)" aria-label="@c.Label"
@@ -464,6 +464,10 @@ else if (_warmMenu)
     private bool HasActionsKey => Actions.Current is not null && !Dock.ContextActive;
     private bool ActionsOpen => _actionsOpen && HasActionsKey && !IsLocked && !MenuOpen;
     private bool InFilter => _inFilter && Actions.Current?.Filter is not null;
+
+    // D52-K5c (boards DockActionsSearchKeyboard): while the «Пошук» field is open the keyboard is up, so the dock and the other facet rows are not drawn — one search bar stands above the keyboard.
+    private bool Typing => ActionsOpen && InFilter && _facet is { } facet
+        && Actions.Current!.Filter!.Categories.Any(c => c.Id == facet && c.Kind == FilterCategoryKind.Search);
 
     private void ToggleActions()
     {
