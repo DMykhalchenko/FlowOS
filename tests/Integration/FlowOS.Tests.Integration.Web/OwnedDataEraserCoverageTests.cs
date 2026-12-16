@@ -139,7 +139,7 @@ public sealed class OwnedDataEraserRealSchemaTests : IAsyncLifetime
             }
 
             // Every module first: the outbox table is created by one module's migration and mapped by all of them, so a plan run right after its own migration can meet a table not yet there.
-            foreach (var db in contexts)
+            foreach (var db in contexts.Where(c => c.Database.GetMigrations().Any())) // EF 11 throws for a context with none (#11153)
                 await db.Database.MigrateAsync();
 
             var failures = new List<string>();

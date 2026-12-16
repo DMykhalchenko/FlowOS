@@ -58,7 +58,11 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
         foreach (var context in _app.ContextTypes)
         {
             using var scope = _app.Services.CreateScope();
-            await ((DbContext)scope.ServiceProvider.GetRequiredService(context)).Database.MigrateAsync();
+            // A context with no migrations of its own (the outbox's, whose table a module's migration creates) has nothing to apply,
+            // and EF 11 throws on the attempt (#11153).
+            var database = ((DbContext)scope.ServiceProvider.GetRequiredService(context)).Database;
+            if (database.GetMigrations().Any())
+                await database.MigrateAsync();
         }
     }
 
