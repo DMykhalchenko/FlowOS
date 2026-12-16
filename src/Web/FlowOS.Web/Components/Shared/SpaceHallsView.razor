@@ -332,7 +332,9 @@
         {
             await JsInteropTeardown.DisposeQuietlyAsync(async () =>
             {
+#pragma warning disable BL0016 // #11152 — inside DisposeQuietlyAsync, which takes a closed circuit; BL0016 does not see a guard around a lambda
                 await _swipeModule.InvokeVoidAsync("detach", _main);
+#pragma warning restore BL0016
                 await _swipeModule.DisposeAsync();
             });
         }

@@ -660,8 +660,10 @@
         await JsInteropTeardown.DisposeQuietlyAsync(async () =>
         {
             // By token: the elements may already be off the page (a component torn down with its popover open).
+#pragma warning disable BL0016 // #11152 — inside DisposeQuietlyAsync, which takes a closed circuit; BL0016 does not see a guard around a lambda
             await _popModule.InvokeVoidAsync("unwatchOutside", _listId);
             await _popModule.InvokeVoidAsync("unplace", _listId);
+#pragma warning restore BL0016
         });
     }
 
@@ -804,7 +806,9 @@
         if (module is null) return;
         await JsInteropTeardown.DisposeQuietlyAsync(async () =>
         {
+#pragma warning disable BL0016 // #11152 — inside DisposeQuietlyAsync, which takes a closed circuit; BL0016 does not see a guard around a lambda
             await module.InvokeVoidAsync("unobserve", _inlineRef);
+#pragma warning restore BL0016
             await module.DisposeAsync();
         });
     }

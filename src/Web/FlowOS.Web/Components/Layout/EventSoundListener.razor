@@ -93,7 +93,10 @@
             if (await IsQuietNowAsync())
                 return;
 
+            // #11152 — inside this try: the catch below takes a closed circuit; BL0016 does not see a try around a lambda.
+#pragma warning disable BL0016
             await InvokeAsync(async () => await JS.InvokeAsync<bool>("flowosSounds.notify", EventSoundRules.ClientName(sound)));
+#pragma warning restore BL0016
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
