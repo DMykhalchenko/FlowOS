@@ -4,6 +4,8 @@
 @layout LandingLayout
 @attribute [AllowAnonymous]
 @using FlowOS.Web.Partners
+@using FlowOS.BuildingBlocks.Application.Releases
+@inject IReleaseFlagGate ReleaseGate
 @using FlowOS.Web.SEO
 
 <PageTitle>@PartnersCopy.Title — FlowOS</PageTitle>
@@ -72,5 +74,9 @@
             <li>@PartnersCopy.NextCoreBefore<a class="pt-link" href="@PartnersCopy.RepositoryUrl">@PartnersCopy.NextCoreLink</a>@PartnersCopy.NextCoreAfter</li>
         </ol>
         <p class="pt-join">@PartnersCopy.JoinBefore<a class="pt-link" href="@($"mailto:{PartnersCopy.JoinEmail}")">@PartnersCopy.JoinEmail</a>@PartnersCopy.JoinAfter</p>
+        @if (ReleaseGate.IsEnabled(ReleaseFlags.DeveloperPlatformConsole))
+        {
+            <p class="pt-join"><a class="pt-link" href="/developer">@PartnersCopy.DeveloperConsole</a></p>
+        }
     </section>
 </article>
