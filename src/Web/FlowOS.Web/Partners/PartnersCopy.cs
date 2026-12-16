@@ -58,6 +58,9 @@ internal static class PartnersCopy
     public const string NextCoreAfter = " відкритий під Apache-2.0 уже зараз. Ваші прийняті зміни зараховуються на шляху до місця представника співавторів серед власників конституції FlowOS.";
     public const string RepositoryUrl = "https://github.com/DMykhalchenko/FlowOS";
 
+    // #13019, boards PR #13023: the way into the developer console.
+    public const string DeveloperConsole = "Кабінет розробника";
+
     public const string JoinBefore = "Щоб долучитися, напишіть на ";
     public const string JoinEmail = "contacts@flowos.in.ua";
     public const string JoinAfter = ": чим ви займаєтеся і кого з викладачів чи просторів знаєте.";

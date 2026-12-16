@@ -106,6 +106,30 @@ public sealed class FlowClassRowTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cr-mk"));
     }
 
+    // #13029 (boards ActualIndividual, DeskActualIndividual, spec → An individual session has no meter): a seat of one has no «n/m», and the empty slot moved the row.
+    [Fact]
+    public void AnIndividualClass_SaysItsWordWhereTheFigureStands_NotAfterTheTeacher()
+    {
+        var cut = Render(Item(booked: 0) with { IsIndividual = true });
+
+        var slot = cut.Find(".cr-s");
+        Assert.Equal("Individual", slot.TextContent.Trim());
+        Assert.Contains("cr-s--individual", slot.ClassList);
+        Assert.Equal(["Марія Б."], cut.FindAll(".cr-w").Select(w => w.TextContent).ToArray());
+    }
+
+    [Fact]
+    public void AnIndividualClassWithAStateOfItsOwn_KeepsThatState()
+    {
+        var cut = Render(Item(booked: 1, bookingId: Guid.NewGuid()) with { IsIndividual = true });
+
+        Assert.DoesNotContain("Individual", cut.Find(".cr-s").TextContent);
+        Assert.DoesNotContain("cr-s--individual", cut.Find(".cr-s").ClassList);
+    }
+
+    [Fact]
+    public void AGroupClass_HasNoIndividualWord() => Assert.DoesNotContain("cr-s--individual", Render(Item(booked: 5)).Find(".cr-s").ClassList);
+
     [Fact]
     public void AClassNobodyWaitsFor_DrawsNoQueueMark() => Assert.Empty(Render(Item(booked: 12, queue: 0)).FindAll(".cr-mk--queue"));
 

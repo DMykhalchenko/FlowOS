@@ -11459,6 +11459,33 @@
   <data name="MySeek.Sheet.Level" xml:space="preserve">
     <value>Level</value>
   </data>
+  <data name="MySeek.Col.Request" xml:space="preserve">
+    <value>Request</value>
+  </data>
+  <data name="MySeek.Col.To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="MySeek.Col.Until" xml:space="preserve">
+    <value>Valid</value>
+  </data>
+  <data name="MySeek.Col.State" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="MySeek.Sheet.Kicker" xml:space="preserve">
+    <value>Request · {0}</value>
+  </data>
+  <data name="MySeek.Sheet.AddressedTeacher" xml:space="preserve">
+    <value>addressed to {0}</value>
+  </data>
+  <data name="MySeek.Sheet.AddressedSpace" xml:space="preserve">
+    <value>addressed to the space “{0}”</value>
+  </data>
+  <data name="MySeek.Sheet.AddressedAll" xml:space="preserve">
+    <value>addressed to all teachers</value>
+  </data>
+  <data name="MySeek.Sheet.Note" xml:space="preserve">
+    <value>A request is valid for 30 days. You can renew or cancel it here.</value>
+  </data>
   <data name="MySeek.Renew" xml:space="preserve">
     <value>Extend by 30 days</value>
   </data>
@@ -12505,5 +12532,188 @@
   </data>
   <data name="Teachers.Invite.Text" xml:space="preserve">
     <value>I book my classes through FlowOS. It has its own schedule and booking by one link — give it a try:</value>
+  </data>
+  <data name="Settings.Apps.Title" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="Settings.Apps.Intro" xml:space="preserve">
+    <value>These apps were not made by FlowOS. Each one sees only what you allowed it.</value>
+  </data>
+  <data name="Settings.Apps.Installed" xml:space="preserve">
+    <value>Installed</value>
+  </data>
+  <data name="Settings.Apps.Hint" xml:space="preserve">
+    <value>A new app shows up here once you allow it access.</value>
+  </data>
+  <data name="Settings.Apps.EmptyTitle" xml:space="preserve">
+    <value>No apps here yet</value>
+  </data>
+  <data name="Settings.Apps.EmptyBody" xml:space="preserve">
+    <value>An app you allow access to the space will appear here.</value>
+  </data>
+  <data name="Settings.Apps.RowSince" xml:space="preserve">
+    <value>{0} · since {1}</value>
+  </data>
+  <data name="Settings.Apps.FailedOne" xml:space="preserve">
+    <value>{0} failure</value>
+  </data>
+  <data name="Settings.Apps.FailedFew" xml:space="preserve">
+    <value>{0} failures</value>
+  </data>
+  <data name="Settings.Apps.FailedMany" xml:space="preserve">
+    <value>{0} failures</value>
+  </data>
+  <data name="Settings.Apps.DetailTitle" xml:space="preserve">
+    <value>Space app</value>
+  </data>
+  <data name="Settings.Apps.InstalledOn" xml:space="preserve">
+    <value>{0} · installed {1}</value>
+  </data>
+  <data name="Settings.Apps.Allowed" xml:space="preserve">
+    <value>Allowed</value>
+  </data>
+  <data name="Settings.Apps.NotDelivered" xml:space="preserve">
+    <value>Not delivered</value>
+  </data>
+  <data name="Settings.Apps.FailedLine" xml:space="preserve">
+    <value>{0} · the app did not respond</value>
+  </data>
+  <data name="Settings.Apps.FailedNote" xml:space="preserve">
+    <value>After several attempts we stop sending the event. Tell the app's developer.</value>
+  </data>
+  <data name="Settings.Apps.Report" xml:space="preserve">
+    <value>Report a problem</value>
+  </data>
+  <data name="Settings.Apps.ReportedTitle" xml:space="preserve">
+    <value>Report</value>
+  </data>
+  <data name="Settings.Apps.ReportedLine" xml:space="preserve">
+    <value>Report sent</value>
+  </data>
+  <data name="Settings.Apps.ReportedSub" xml:space="preserve">
+    <value>{0} · the FlowOS team is looking at it</value>
+  </data>
+  <data name="Settings.Apps.Revoke" xml:space="preserve">
+    <value>Revoke access</value>
+  </data>
+  <data name="Settings.Apps.RevokeTitle" xml:space="preserve">
+    <value>Revoke access?</value>
+  </data>
+  <data name="Settings.Apps.RevokeText" xml:space="preserve">
+    <value>The app loses access to the space “{0}” at once. Its key stops working and no new events are sent to it. To get access back, the app asks for permission again.</value>
+  </data>
+  <data name="Settings.Apps.ReportSheetTitle" xml:space="preserve">
+    <value>Report an app</value>
+  </data>
+  <data name="Settings.Apps.ReportQuestion" xml:space="preserve">
+    <value>What happened?</value>
+  </data>
+  <data name="Settings.Apps.ReportHint" xml:space="preserve">
+    <value>The FlowOS team will review it. Describe what exactly happened.</value>
+  </data>
+  <data name="Settings.Apps.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Settings.Apps.RevokeKey" xml:space="preserve">
+    <value>Revoke</value>
+  </data>
+  <data name="Settings.Apps.SendKey" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="Settings.Apps.LoadError" xml:space="preserve">
+    <value>The apps could not be loaded.</value>
+  </data>
+  <data name="Settings.Apps.RowCount" xml:space="preserve">
+    <value>{0} installed</value>
+  </data>
+  <data name="Settings.Apps.Event.ScheduleCreated" xml:space="preserve">
+    <value>New schedule</value>
+  </data>
+  <data name="Settings.Apps.Event.ScheduleUpdated" xml:space="preserve">
+    <value>Schedule changed</value>
+  </data>
+  <data name="Settings.Apps.Event.SlotSeriesOpened" xml:space="preserve">
+    <value>A series of classes opened</value>
+  </data>
+  <data name="Settings.Apps.Event.SlotInstructorAssigned" xml:space="preserve">
+    <value>Teacher assigned to a class</value>
+  </data>
+  <data name="Settings.Apps.Event.HallUpdated" xml:space="preserve">
+    <value>Hall changed</value>
+  </data>
+  <data name="Settings.Apps.Event.AvailabilityBlockRecorded" xml:space="preserve">
+    <value>Time closed in the schedule</value>
+  </data>
+  <data name="Settings.Apps.Event.BookingCreated" xml:space="preserve">
+    <value>Class booking</value>
+  </data>
+  <data name="Settings.Apps.Event.BookingConfirmed" xml:space="preserve">
+    <value>Booking confirmed</value>
+  </data>
+  <data name="Settings.Apps.Event.BookingCancelled" xml:space="preserve">
+    <value>Booking cancelled</value>
+  </data>
+  <data name="Settings.Apps.Event.WaitlistEntryCreated" xml:space="preserve">
+    <value>Added to the waiting list</value>
+  </data>
+  <data name="Settings.Apps.Event.WaitlistPromoted" xml:space="preserve">
+    <value>Place from the waiting list</value>
+  </data>
+  <data name="Settings.Apps.Event.WaitlistPromotionExpired" xml:space="preserve">
+    <value>Place from the waiting list expired</value>
+  </data>
+  <data name="Settings.Apps.Event.TrialClassClaimed" xml:space="preserve">
+    <value>Trial class</value>
+  </data>
+  <data name="Settings.Apps.Event.MembershipPurchaseRequested" xml:space="preserve">
+    <value>Membership requested</value>
+  </data>
+  <data name="Settings.Apps.Event.MembershipPurchaseCompleted" xml:space="preserve">
+    <value>Membership bought</value>
+  </data>
+  <data name="Settings.Apps.Event.MembershipPurchaseCancelled" xml:space="preserve">
+    <value>Membership purchase cancelled</value>
+  </data>
+  <data name="Settings.Apps.Event.MembershipActivated" xml:space="preserve">
+    <value>Membership activated</value>
+  </data>
+  <data name="Settings.Apps.Event.MembershipSuspended" xml:space="preserve">
+    <value>Membership paused</value>
+  </data>
+  <data name="Settings.Apps.Event.MembershipPlanCreated" xml:space="preserve">
+    <value>New membership kind</value>
+  </data>
+  <data name="Settings.Apps.Event.MembershipPlanUpdated" xml:space="preserve">
+    <value>Membership kind changed</value>
+  </data>
+  <data name="Settings.Apps.Event.VisitConsumed" xml:space="preserve">
+    <value>Visit used</value>
+  </data>
+  <data name="Settings.Apps.Event.AttendanceMarked" xml:space="preserve">
+    <value>Attendance marked</value>
+  </data>
+  <data name="Settings.Apps.Event.ParticipantMarkedPresent" xml:space="preserve">
+    <value>Participant marked present</value>
+  </data>
+  <data name="Settings.Apps.Event.OrderPlaced" xml:space="preserve">
+    <value>Shop order</value>
+  </data>
+  <data name="Settings.Apps.Event.OrderCancelled" xml:space="preserve">
+    <value>Order cancelled</value>
+  </data>
+  <data name="Settings.Apps.Event.ProductCreated" xml:space="preserve">
+    <value>New product</value>
+  </data>
+  <data name="Settings.Apps.Event.HostLeaseProposed" xml:space="preserve">
+    <value>Hall rental proposed</value>
+  </data>
+  <data name="Settings.Apps.Event.HostLeaseActivated" xml:space="preserve">
+    <value>Hall rental started</value>
+  </data>
+  <data name="Settings.Apps.Event.HostLeaseEnded" xml:space="preserve">
+    <value>Hall rental ended</value>
+  </data>
+  <data name="Settings.Apps.ReportEmpty" xml:space="preserve">
+    <value>Describe what happened.</value>
   </data>
 </root>

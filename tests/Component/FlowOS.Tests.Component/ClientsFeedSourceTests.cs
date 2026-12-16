@@ -190,13 +190,12 @@ public sealed class ClientsFeedSourceTests
     }
 
     [Fact]
-    public async Task GetAsync_ARelationshipWithinThirtyDaysIsNew_AnOlderOneIsNot()
+    public async Task GetAsync_ARecentRelationshipWithNoVisitIsNotNew()
     {
-        var items = (await Source(Client("N", "New", joined: Now.AddDays(-29)), Client("O", "Old", joined: Now.AddDays(-31)))
-            .GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None)).Cast<ClientFeedItem>().ToDictionary(i => i.DisplayName);
+        var item = Assert.Single(await Source(Client("N", "New", joined: Now.AddDays(-1)))
+            .GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None));
 
-        Assert.True(items["N New"].IsNewRelationship);
-        Assert.False(items["O Old"].IsNewRelationship);
+        Assert.Null(((ClientFeedItem)item).Segment);
     }
 
     [Fact]

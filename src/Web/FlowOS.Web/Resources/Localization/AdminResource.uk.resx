@@ -11459,6 +11459,33 @@
   <data name="MySeek.Sheet.Level" xml:space="preserve">
     <value>Рівень</value>
   </data>
+  <data name="MySeek.Col.Request" xml:space="preserve">
+    <value>Запит</value>
+  </data>
+  <data name="MySeek.Col.To" xml:space="preserve">
+    <value>Кому</value>
+  </data>
+  <data name="MySeek.Col.Until" xml:space="preserve">
+    <value>Діє</value>
+  </data>
+  <data name="MySeek.Col.State" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="MySeek.Sheet.Kicker" xml:space="preserve">
+    <value>Запит · {0}</value>
+  </data>
+  <data name="MySeek.Sheet.AddressedTeacher" xml:space="preserve">
+    <value>адресовано: {0}</value>
+  </data>
+  <data name="MySeek.Sheet.AddressedSpace" xml:space="preserve">
+    <value>адресовано простору «{0}»</value>
+  </data>
+  <data name="MySeek.Sheet.AddressedAll" xml:space="preserve">
+    <value>адресовано всім викладачам</value>
+  </data>
+  <data name="MySeek.Sheet.Note" xml:space="preserve">
+    <value>Запит діє 30 днів. Подовжити чи скасувати можна тут.</value>
+  </data>
   <data name="MySeek.Renew" xml:space="preserve">
     <value>Подовжити на 30 днів</value>
   </data>
@@ -12505,5 +12532,188 @@
   </data>
   <data name="Teachers.Invite.Text" xml:space="preserve">
     <value>Я записуюсь на заняття через FlowOS. Там свій розклад і запис за одним посиланням — спробуйте:</value>
+  </data>
+  <data name="Settings.Apps.Title" xml:space="preserve">
+    <value>Застосунки</value>
+  </data>
+  <data name="Settings.Apps.Intro" xml:space="preserve">
+    <value>Ці застосунки зробили не в FlowOS. Кожен бачить лише те, що ви йому дозволили.</value>
+  </data>
+  <data name="Settings.Apps.Installed" xml:space="preserve">
+    <value>Встановлені</value>
+  </data>
+  <data name="Settings.Apps.Hint" xml:space="preserve">
+    <value>Новий застосунок з’являється тут, коли ви дозволите йому доступ.</value>
+  </data>
+  <data name="Settings.Apps.EmptyTitle" xml:space="preserve">
+    <value>Тут поки немає застосунків</value>
+  </data>
+  <data name="Settings.Apps.EmptyBody" xml:space="preserve">
+    <value>Застосунок, якому ви дозволите доступ до простору, з’явиться тут.</value>
+  </data>
+  <data name="Settings.Apps.RowSince" xml:space="preserve">
+    <value>{0} · з {1}</value>
+  </data>
+  <data name="Settings.Apps.FailedOne" xml:space="preserve">
+    <value>{0} збій</value>
+  </data>
+  <data name="Settings.Apps.FailedFew" xml:space="preserve">
+    <value>{0} збої</value>
+  </data>
+  <data name="Settings.Apps.FailedMany" xml:space="preserve">
+    <value>{0} збоїв</value>
+  </data>
+  <data name="Settings.Apps.DetailTitle" xml:space="preserve">
+    <value>Застосунок простору</value>
+  </data>
+  <data name="Settings.Apps.InstalledOn" xml:space="preserve">
+    <value>{0} · встановлено {1}</value>
+  </data>
+  <data name="Settings.Apps.Allowed" xml:space="preserve">
+    <value>Дозволено</value>
+  </data>
+  <data name="Settings.Apps.NotDelivered" xml:space="preserve">
+    <value>Не доставлено</value>
+  </data>
+  <data name="Settings.Apps.FailedLine" xml:space="preserve">
+    <value>{0} · застосунок не відповів</value>
+  </data>
+  <data name="Settings.Apps.FailedNote" xml:space="preserve">
+    <value>Після кількох спроб подію більше не надсилаємо. Повідомте розробника застосунку.</value>
+  </data>
+  <data name="Settings.Apps.Report" xml:space="preserve">
+    <value>Поскаржитися</value>
+  </data>
+  <data name="Settings.Apps.ReportedTitle" xml:space="preserve">
+    <value>Скарга</value>
+  </data>
+  <data name="Settings.Apps.ReportedLine" xml:space="preserve">
+    <value>Скаргу надіслано</value>
+  </data>
+  <data name="Settings.Apps.ReportedSub" xml:space="preserve">
+    <value>{0} · її розглядає команда FlowOS</value>
+  </data>
+  <data name="Settings.Apps.Revoke" xml:space="preserve">
+    <value>Відкликати дозвіл</value>
+  </data>
+  <data name="Settings.Apps.RevokeTitle" xml:space="preserve">
+    <value>Відкликати дозвіл?</value>
+  </data>
+  <data name="Settings.Apps.RevokeText" xml:space="preserve">
+    <value>Застосунок одразу втратить доступ до простору «{0}». Його ключ перестане працювати, нові події йому не надсилатимуться. Щоб повернути доступ, застосунок попросить дозвіл ще раз.</value>
+  </data>
+  <data name="Settings.Apps.ReportSheetTitle" xml:space="preserve">
+    <value>Скарга на застосунок</value>
+  </data>
+  <data name="Settings.Apps.ReportQuestion" xml:space="preserve">
+    <value>Що сталося?</value>
+  </data>
+  <data name="Settings.Apps.ReportHint" xml:space="preserve">
+    <value>Скаргу розгляне команда FlowOS. Опишіть, що саме сталося.</value>
+  </data>
+  <data name="Settings.Apps.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Settings.Apps.RevokeKey" xml:space="preserve">
+    <value>Відкликати</value>
+  </data>
+  <data name="Settings.Apps.SendKey" xml:space="preserve">
+    <value>Надіслати</value>
+  </data>
+  <data name="Settings.Apps.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити застосунки.</value>
+  </data>
+  <data name="Settings.Apps.RowCount" xml:space="preserve">
+    <value>{0} встановлено</value>
+  </data>
+  <data name="Settings.Apps.Event.ScheduleCreated" xml:space="preserve">
+    <value>Новий розклад</value>
+  </data>
+  <data name="Settings.Apps.Event.ScheduleUpdated" xml:space="preserve">
+    <value>Зміна розкладу</value>
+  </data>
+  <data name="Settings.Apps.Event.SlotSeriesOpened" xml:space="preserve">
+    <value>Відкрито серію занять</value>
+  </data>
+  <data name="Settings.Apps.Event.SlotInstructorAssigned" xml:space="preserve">
+    <value>Призначено викладача</value>
+  </data>
+  <data name="Settings.Apps.Event.HallUpdated" xml:space="preserve">
+    <value>Зміна залу</value>
+  </data>
+  <data name="Settings.Apps.Event.AvailabilityBlockRecorded" xml:space="preserve">
+    <value>Закрито час у розкладі</value>
+  </data>
+  <data name="Settings.Apps.Event.BookingCreated" xml:space="preserve">
+    <value>Запис на заняття</value>
+  </data>
+  <data name="Settings.Apps.Event.BookingConfirmed" xml:space="preserve">
+    <value>Підтвердження запису</value>
+  </data>
+  <data name="Settings.Apps.Event.BookingCancelled" xml:space="preserve">
+    <value>Скасування запису</value>
+  </data>
+  <data name="Settings.Apps.Event.WaitlistEntryCreated" xml:space="preserve">
+    <value>Запис у лист очікування</value>
+  </data>
+  <data name="Settings.Apps.Event.WaitlistPromoted" xml:space="preserve">
+    <value>Місце з листа очікування</value>
+  </data>
+  <data name="Settings.Apps.Event.WaitlistPromotionExpired" xml:space="preserve">
+    <value>Місце з листа очікування спливло</value>
+  </data>
+  <data name="Settings.Apps.Event.TrialClassClaimed" xml:space="preserve">
+    <value>Пробне заняття</value>
+  </data>
+  <data name="Settings.Apps.Event.MembershipPurchaseRequested" xml:space="preserve">
+    <value>Запит на абонемент</value>
+  </data>
+  <data name="Settings.Apps.Event.MembershipPurchaseCompleted" xml:space="preserve">
+    <value>Купівля абонемента</value>
+  </data>
+  <data name="Settings.Apps.Event.MembershipPurchaseCancelled" xml:space="preserve">
+    <value>Скасування купівлі абонемента</value>
+  </data>
+  <data name="Settings.Apps.Event.MembershipActivated" xml:space="preserve">
+    <value>Активація абонемента</value>
+  </data>
+  <data name="Settings.Apps.Event.MembershipSuspended" xml:space="preserve">
+    <value>Призупинення абонемента</value>
+  </data>
+  <data name="Settings.Apps.Event.MembershipPlanCreated" xml:space="preserve">
+    <value>Новий вид абонемента</value>
+  </data>
+  <data name="Settings.Apps.Event.MembershipPlanUpdated" xml:space="preserve">
+    <value>Зміна виду абонемента</value>
+  </data>
+  <data name="Settings.Apps.Event.VisitConsumed" xml:space="preserve">
+    <value>Списано візит</value>
+  </data>
+  <data name="Settings.Apps.Event.AttendanceMarked" xml:space="preserve">
+    <value>Відмітка відвідування</value>
+  </data>
+  <data name="Settings.Apps.Event.ParticipantMarkedPresent" xml:space="preserve">
+    <value>Учасника відмічено присутнім</value>
+  </data>
+  <data name="Settings.Apps.Event.OrderPlaced" xml:space="preserve">
+    <value>Замовлення в магазині</value>
+  </data>
+  <data name="Settings.Apps.Event.OrderCancelled" xml:space="preserve">
+    <value>Скасування замовлення</value>
+  </data>
+  <data name="Settings.Apps.Event.ProductCreated" xml:space="preserve">
+    <value>Новий товар</value>
+  </data>
+  <data name="Settings.Apps.Event.HostLeaseProposed" xml:space="preserve">
+    <value>Пропозиція оренди залу</value>
+  </data>
+  <data name="Settings.Apps.Event.HostLeaseActivated" xml:space="preserve">
+    <value>Оренда залу почалась</value>
+  </data>
+  <data name="Settings.Apps.Event.HostLeaseEnded" xml:space="preserve">
+    <value>Оренда залу закінчилась</value>
+  </data>
+  <data name="Settings.Apps.ReportEmpty" xml:space="preserve">
+    <value>Опишіть, що сталося.</value>
   </data>
 </root>

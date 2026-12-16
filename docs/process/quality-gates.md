@@ -33,6 +33,9 @@ FlowOS quality-tool chain roles:
     computed and discarded — `EnableNETAnalyzers` + `AnalysisLevel=latest` produce them in every
     build; Debug simply did not fail on them. `ci` now builds with `-p:FlowOsStrictWarnings=true`
     instead, so the same diagnostics gate at the same threshold, counted once.
+  - **One compilation, in Release (#11154).** `ci` builds the solution with `-c Release`, tests that build,
+    and the publish check reuses it (`dotnet publish --no-build`, without the container's `-r linux-x64`).
+    `./dev.ps1 ci -Configuration Debug` still compiles a second time for the publish check.
   - `style` went with it because nothing reaches its threshold: `dotnet format style` gates at
     `warn`, and `.editorconfig` puts IDE rules at `suggestion` with no individual `IDE####` raised.
     Raise one and this gate no longer sees it — add `-p:EnforceCodeStyleInBuild=true` to the `ci`
@@ -624,6 +627,14 @@ exits.
 - Measured locally (n=2 each): Outbox 154/157 s → 62/65 s, Platform.Privacy 69/69 s → 22/21 s,
   Integration.Web 188/203 s → 179/180 s (its time is dominated by building a host per fixture, not by
   migrations). Pinned by `TemplateDatabaseTests` (`tests/Integration/FlowOS.Tests.Integration.TestKit/`).
+
+## Web integration tests: three assemblies (#11155)
+
+`Integration.Web.Accounts` holds sign-in, accounts, phone, social and Telegram doors; `Integration.Web.Studio` holds studio
+integrations, permissions, conversations, the operator and the public API; `Integration.Web` holds the rest. A test goes where
+the factories and fakes it uses live. What all three share is in `tests/Integration/Web.Shared/` and is compiled into each
+(a collection definition is found only in the assembly that declares it). The shared `xunit.runner.json` runs four threads:
+on a 16-thread host the single assembly took 945 s with xUnit's default and 618 s with four (measured 2026-12-16).
 
 ## Local vs CI
 

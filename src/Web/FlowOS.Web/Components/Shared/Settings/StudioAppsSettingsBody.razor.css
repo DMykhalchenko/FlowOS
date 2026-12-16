@@ -1,0 +1,125 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Застосунки» list (boards SpaceApps, SpaceAppsEmpty): the «Доступи» measure — a muted eyebrow, 60px rows with a hairline, a red count of failed deliveries on a row. */
+
+.sapps-body {
+    display: flex;
+    flex-direction: column;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.sapps-head { margin: 0 0 var(--space-3); }
+
+.sapps-title {
+    margin: 0;
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.sapps-intro {
+    margin: 0 0 4px;
+    font: 400 15px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+@media (max-width: 767.98px) {
+    .sapps-body {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .sapps-title { font-size: 24px; }
+}
+
+.sapps-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.sapps-eyebrow {
+    margin: 20px 0 2px;
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.sapps-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sapps-row {
+    border-bottom: 1px solid var(--line-row);
+    color: var(--sumi);
+}
+
+.sapps-main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 60px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.sapps-main:focus-visible {
+    outline: 2px solid var(--sumi);
+    outline-offset: -2px;
+}
+
+.sapps-text {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.sapps-name {
+    font: 600 16px/1.3 var(--sans);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sapps-caption {
+    font: 400 13px/1.3 var(--sans);
+    color: var(--sumi-3);
+}
+
+.sapps-failed {
+    flex: none;
+    font: 700 13px/1.2 var(--sans);
+    color: var(--rose-ink);
+}
+
+.sapps-hint {
+    margin: 12px 0 0;
+    font: 400 13px/1.3 var(--sans);
+    color: var(--sumi-3);
+}
+
+.sapps-empty {
+    padding: var(--space-6) 0;
+    text-align: center;
+}
+
+.sapps-empty-title {
+    font: 600 18px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.sapps-empty-body {
+    margin: 4px 0 0;
+    font: 400 15px/1.3 var(--sans);
+    color: var(--sumi-2);
+}

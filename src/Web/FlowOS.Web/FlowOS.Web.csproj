@@ -7,6 +7,8 @@
     <InternalsVisibleTo Include="FlowOS.Tests.Component" />
     <!-- #7698 — MockupsScenarioTests boots the host with the mockups seed profile and re-runs the internal scenario. -->
     <InternalsVisibleTo Include="FlowOS.Tests.Integration.Web" />
+    <InternalsVisibleTo Include="FlowOS.Tests.Integration.Web.Accounts" />
+    <InternalsVisibleTo Include="FlowOS.Tests.Integration.Web.Studio" />
   </ItemGroup>
 
   <ItemGroup>

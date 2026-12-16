@@ -1,0 +1,45 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/admin/apps"
+@layout MainLayout
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Components.Shared.Settings
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IReleaseFlagGate ReleaseGate
+@inject NavigationManager Nav
+
+@* «Застосунки» of a space — a page of its own (#13020, boards SpaceApps, SpaceAppsEmpty, SpaceApp, SpaceAppReported, SpaceAppRevoke, SpaceAppReport): the apps allowed into the space, what each may
+   see, the events it did not get; revoking and reporting. Behind Release.DeveloperPlatform.StudioApps. The `/settings?active=apps` link leaves for this page (SettingsDeepLinks.OwnPageFor). *@
+
+@if (_ready)
+{
+    <PageTitle>@Localizer["Settings.Apps.Title"] — FlowOS</PageTitle>
+    <StudioAppsSettingsBody Tenant="_tenantId" />
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _ready;
+    private TenantId? _tenantId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!ReleaseGate.IsEnabled(ReleaseFlags.DeveloperPlatformStudioApps))
+        {
+            Nav.NotFound();
+            return;
+        }
+
+        if (AuthState is not null)
+        {
+            var user = (await AuthState).User;
+            var raw = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
+            _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? new TenantId(g) : null;
+        }
+
+        _ready = true;
+    }
+}

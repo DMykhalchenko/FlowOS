@@ -17,7 +17,7 @@
 @if (_mapStep)
 {
     @* D52-D1 (#10828, board DeskAddressStep): from 1024 px «Обрати на мапі» replaces this pane's content — «‹ Адреса заняття» on top, the map, the round keys «Назад · Обрати». The address typed so far stays in this component. *@
-    <div class="cps" role="region" aria-label="@Shared["AddressMapPicker.StepTitle"]" @onkeydown="OnStepKey">
+    <div class="cps cps--step" role="region" aria-label="@Shared["AddressMapPicker.StepTitle"]" @onkeydown="OnStepKey">
         <PanelStepChrome ParentTitle="@Shared["ClassPlace.Title"].Value" Title="@Shared["AddressMapPicker.StepTitle"].Value"
                          ActionLabel="@Shared["AddressMapPicker.Choose"].Value" OnBack="CloseMapStep" OnAction="ChooseMapStepAsync">
             <AddressMapStep @ref="_mapStepRef" Value="_geo" Address="@_address" />

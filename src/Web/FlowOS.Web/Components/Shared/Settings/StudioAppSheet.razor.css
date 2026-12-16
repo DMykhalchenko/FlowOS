@@ -1,0 +1,95 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The card of one installed app (boards SpaceApp, SpaceAppReported, SpaceAppRevoke, SpaceAppReport): the «Доступи» card's title and line, ticked rows, the events not delivered, two text links. */
+
+.sas {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sas-title {
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.sas-sub {
+    margin: 2px 0 8px;
+    font: 400 15px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.sas-eyebrow {
+    margin: 16px 0 2px;
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.sas-group {
+    margin: 8px 0 0;
+    font: 600 14px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.sas-can {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 42px;
+    border-bottom: 1px solid var(--line-row);
+    font: 400 15px/1.3 var(--sans);
+}
+
+.sas-tick {
+    color: var(--take-ink);
+    font-weight: 700;
+}
+
+.sas-fail {
+    display: flex;
+    flex-direction: column;
+    min-height: 52px;
+    justify-content: center;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.sas-fail-name {
+    font: 600 15px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.sas-fail-line {
+    font: 400 13px/1.3 var(--sans);
+    color: var(--sumi-3);
+}
+
+.sas-note {
+    margin: 8px 0 0;
+    font: 400 13px/1.3 var(--sans);
+    color: var(--sumi-3);
+}
+
+.sas ::deep .sas-link {
+    align-self: flex-start;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: 600 15px/1.3 var(--sans);
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.sas ::deep .sas-link-bad { color: var(--rose-ink); }
+
+.sas ::deep .sas-link:focus-visible {
+    outline: 2px solid var(--sumi);
+    outline-offset: 2px;
+}
+
+.sas-message {
+    margin: 8px 0 0;
+    font: 400 14px/1.3 var(--sans);
+    color: var(--rose-ink);
+}

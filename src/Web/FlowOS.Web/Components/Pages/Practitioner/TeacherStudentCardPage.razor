@@ -27,6 +27,7 @@
 <div class="tcs flow-list-page--desk">
 <TeacherStudentsPage SelectedPersonId="PersonId" />
 <main class="tc">
+    <div class="tc-body">
     <a class="tc-back" href="/practitioner/students">@Shared["MyStudentCard.Back"]</a>
 
     @if (_state == LoadState.Failed)
@@ -37,6 +38,31 @@
     else if (_state == LoadState.Loading)
     {
         <FlowSkeleton Lines="4" />
+    }
+    else if (_follower is { } follower)
+    {
+        @* Boards MyStudentFollower / DeskMyStudentFollower (#13035): a person who only follows the teacher — the name, «Написати» while the channel is open, and why they are listed. Nothing of a student's record. *@
+        <span class="tc-kicker" data-testid="my-student-card-kicker">@Shared["MyStudents.FollowerKicker"]</span>
+        <div class="tc-head">
+            <span class="tc-disc" aria-hidden="true">@if (!string.IsNullOrEmpty(follower.AvatarUrl)) {<img class="tc-photo" src="@follower.AvatarUrl" alt="" loading="lazy" />} else {@Initials(follower)}</span>
+            <span class="tc-who">
+                <h1 class="tc-name" data-testid="my-student-card-name">@NameOf(follower)</h1>
+                <span class="tc-sub tc-sub--follower" data-testid="my-student-card-sub">@Shared["MyStudents.FollowerSub"]</span>
+            </span>
+        </div>
+
+        @if (follower.ChannelOpen)
+        {
+            <div class="tc-acts">
+                <a class="tc-act tc-act--primary" href="/me/messages/c/new?with=@follower.ActorId.Value" data-testid="my-student-card-write">@Shared["MyStudentCard.Write"]</a>
+            </div>
+        }
+
+        <div class="tc-origin" data-testid="my-student-card-from">
+            <span class="tc-origin-k">@Shared["MyStudentCard.From"]</span>
+            <span class="tc-origin-v">@Shared["MyStudents.FromFollower"]</span>
+            <span class="tc-from-v--sub">@Shared["MyStudents.FromFollowerNote"]</span>
+        </div>
     }
     else if (_row is not { } row)
     {
@@ -186,12 +212,20 @@
             </div>
         }
     }
+    </div>
+    @* D52-K1, board DeskMyStudents: from 768 px «Ще · Записати» are the foot of the panel, outside what scrolls; a phone keeps them in the dock. *@
+    <FlowPanelActions />
 </main>
 </div>
 
 @if (_moreOpen && _row is { } leaving)
 {
     <StudentMoreSheet StudentName="@NameOf(leaving)" Busy="_moreBusy" Failed="_moreFailed" OnRemove="RemoveAsync" OnClose="CloseMore" />
+}
+
+@if (_moreOpen && _follower is { } blocking)
+{
+    <StudentMoreSheet Follower="true" StudentName="@NameOf(blocking)" Busy="_moreBusy" Failed="_moreFailed" OnRemove="BlockAsync" OnClose="CloseMore" />
 }
 
 @if (_inviteOpen && _row is { } inviting)
@@ -218,6 +252,7 @@
 
     private LoadState _state = LoadState.Loading;
     private PersonRowDto? _row;
+    private PersonRowDto? _follower;
     private string? _phone;
     private ContactAskState _askState = ContactAskState.None;
     private bool _askBusy;
@@ -275,6 +310,13 @@
             var page = await PeopleClient.GetTeacherPeopleAsync(teacherId, new PeopleQuery(PeopleRelationFilter.Clients, PeopleStateFilter.All, 0, 500), CancellationToken.None);
             _row = page.Rows.FirstOrDefault(r => r.ActorId.Value == PersonId && TeacherStudentSegments.IsListed(r));
             _teacher = teacherId;
+            // A person who is not on the students' list may still be on «Підписники»: that row opens its own, smaller card.
+            _follower = null;
+            if (_row is null)
+            {
+                var followers = await PeopleClient.GetTeacherPeopleAsync(teacherId, new PeopleQuery(PeopleRelationFilter.Followers, PeopleStateFilter.All, 0, 500), CancellationToken.None);
+                _follower = followers.Rows.FirstOrDefault(r => r.ActorId.Value == PersonId);
+            }
             if (_row is not null)
                 _note = await PeopleClient.GetTeacherStudentNoteAsync(teacherId, _row.ActorId, CancellationToken.None);
             if (_row is not null)
@@ -313,6 +355,8 @@
         Dock.Exit(_dockToken);
         List<DockKey> keys = [new DockKey(Shared["Common.Back"].Value, "back-arrow", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/practitioner/students")), Role: DockRoles.PageBack)];
         if (_row is { } row && row.Actions.Contains(PersonAction.Hide))
+            keys.Add(new DockKey(Shared["StudentMore.Key"].Value, "more", EventCallback.Factory.Create(this, () => _moreOpen = true)));
+        if (_follower is { } follower && follower.Actions.Contains(PersonAction.BlockFollower))
             keys.Add(new DockKey(Shared["StudentMore.Key"].Value, "more", EventCallback.Factory.Create(this, () => _moreOpen = true)));
         if (_row is { ChannelOpen: true })
             keys.Add(new DockKey(Shared["MyStudentCard.InviteDesk"].Value, "schedule", EventCallback.Factory.Create(this, OpenInviteAsync), DockKeyKind.Primary, VisibleLabel: Shared["MyStudentCard.InviteKey"].Value));
@@ -437,6 +481,30 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Taking the student off the teacher's list failed");
+            _moreFailed = true;
+        }
+        finally
+        {
+            _moreBusy = false;
+        }
+    }
+
+    // Board MyStudentFollowerBlock: the same block «Люди» offers; the person stops seeing the teacher's events.
+    private async Task BlockAsync()
+    {
+        if (_follower is null || _teacher is not { } teacher || _moreBusy)
+            return;
+
+        _moreBusy = true;
+        _moreFailed = false;
+        try
+        {
+            await PeopleClient.ExecuteTeacherActionAsync(teacher, _follower.ActorId, PersonAction.BlockFollower, CancellationToken.None);
+            Navigation.NavigateTo("/practitioner/students");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Blocking the teacher's follower failed");
             _moreFailed = true;
         }
         finally

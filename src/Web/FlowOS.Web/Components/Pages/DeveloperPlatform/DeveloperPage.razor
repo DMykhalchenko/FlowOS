@@ -1,0 +1,319 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/developer"
+@page "/developer/apps/{AppId:guid}"
+@attribute [Authorize]
+@using System.Globalization
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.Modules.DeveloperPlatform.Application.DeveloperConsole
+@using FlowOS.Modules.DeveloperPlatform.Domain.Access
+@using FlowOS.Modules.DeveloperPlatform.Domain.Accounts
+@using FlowOS.Modules.DeveloperPlatform.Domain.Apps
+@using FlowOS.Modules.DeveloperPlatform.Domain.Misconduct
+@using FlowOS.Web.DeveloperPlatform
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Scheduling
+@using FlowOS.Web.Components
+@using Microsoft.AspNetCore.Authorization
+@inject IDeveloperConsoleClient Console
+@inject IReleaseFlagGate ReleaseGate
+@inject NavigationManager Navigation
+@inject StudioTime Time
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<DeveloperPage> Logger
+
+<PageTitle>@Localizer["Dev.Title"] — FlowOS</PageTitle>
+
+@* Boards DevRegister, DevApps, DevAppsEmpty, DevAppsSuspended, DevAppsBlocked, DevApp, DevAppReport, DeskDevRegister, DeskDevApps, DeskDevAppsEmpty (#13019, ADR-0028).
+   The list and one app's card: on a phone the card takes the list's place, from the desktop width they stand side by side. *@
+@if (!_loaded)
+{
+    <div class="dvp" aria-busy="true"><FlowSkeleton Lines="4" /></div>
+}
+else if (_failed)
+{
+    <div class="dvp"><FlowErrorState Title="@Shared["Common.UnexpectedError"]" OnRetry="LoadAsync" /></div>
+}
+else if (_view is null)
+{
+    <div class="dvp-desk">
+        <div class="dvp">
+            <h1 class="dvp-title">@Localizer["Dev.Title"]</h1>
+            <p class="dvp-lead">@Localizer["Dev.Register.Lead"]</p>
+            <p class="dvp-lead">@Localizer["Dev.Register.Ask"]</p>
+            <FlowLineField Label="@Localizer["Dev.Register.Name"]" Value="@_name" MaxLength="DeveloperAccount.DisplayNameMaxLength" OnLiveInput="v => _name = v ?? string.Empty" />
+            @if (_error is not null)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+            }
+            <FlowButton Class="dvp-wide" Disabled="_busy" Text="@Localizer["Dev.Register.Submit"]" Click="RegisterAsync" />
+        </div>
+    </div>
+}
+else
+{
+    <div class="dvp-desk @(Open is null ? null : "dvp-desk--open")">
+        @ListPane
+        @if (Open is { } app)
+        {
+            @Card(app)
+        }
+    </div>
+}
+
+@if (_sheet is { } sheet)
+{
+    <DeveloperSheet @key="sheet" Kind="sheet.Kind" ActorId="_actorId" Account="_view?.Account" App="Open" SecretId="sheet.SecretId" VersionNumber="sheet.Version"
+                    Report="sheet.Report" Secret="@sheet.Secret" OnClose="CloseSheet" OnSaved="SavedAsync" OnAppCreated="CreatedAsync" />
+}
+
+@code {
+    [Parameter] public Guid? AppId { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private sealed record Sheet(DeveloperSheetKind Kind, AppClientSecretId? SecretId = null, int? Version = null, AppMisconductReport? Report = null, string? Secret = null);
+
+    private DeveloperConsoleView? _view;
+    private Sheet? _sheet;
+    private Guid _actorId;
+    private string _name = string.Empty;
+    private string? _error;
+    private bool _loaded;
+    private bool _failed;
+    private bool _busy;
+
+    private AppRegistration? Open => AppId is { } id ? _view?.Apps.FirstOrDefault(a => a.Id.Value == id) : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!ReleaseGate.IsEnabled(ReleaseFlags.DeveloperPlatformConsole))
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        var user = AuthState is null ? null : (await AuthState).User;
+        var raw = user?.FindFirst(FlowClaimTypes.PlatformActorId)?.Value ?? user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (Guid.TryParse(raw, out _actorId))
+            await LoadAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Another card under an open sheet would leave the sheet writing to it.
+        if (_sheet is { Kind: not DeveloperSheetKind.NewApp and not DeveloperSheetKind.Account } && Open is null)
+            _sheet = null;
+    }
+
+    private async Task LoadAsync()
+    {
+        _failed = false;
+        try
+        {
+            _view = await Console.ReadAsync(_actorId, CancellationToken.None);
+            // A card of somebody else's app, or of one that is gone, is not found.
+            if (AppId is not null && _view is not null && Open is null)
+                Navigation.NotFound();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Reading the developer console failed");
+            _failed = true;
+        }
+        finally
+        {
+            _loaded = true;
+        }
+    }
+
+    private Task RegisterAsync() => ActAsync(() => Console.RegisterAsync(_actorId, _name, CancellationToken.None));
+
+    private Task RestoreAsync() => ActAsync(() => Console.SetSuspendedAsync(_actorId, false, CancellationToken.None));
+
+    private async Task IssueKeyAsync(AppRegistration app)
+    {
+        string? secret = null;
+        await ActAsync(async () => secret = await Console.IssueSecretAsync(_actorId, app.Id, CancellationToken.None));
+        if (secret is not null)
+            _sheet = new Sheet(DeveloperSheetKind.Secret, Secret: secret);
+    }
+
+    private async Task ActAsync(Func<Task> act)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var rejection = await DomainAction.TryAsync(act);
+            if (rejection is null)
+                await LoadAsync();
+            else
+                _error = rejection.IsKnown ? rejection.Message : Shared["Common.UnexpectedError"].Value;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "A developer console write failed");
+            _error = Shared["Common.UnexpectedError"].Value;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Show(DeveloperSheetKind kind, AppClientSecretId? secret = null, int? version = null, AppMisconductReport? report = null)
+    {
+        _error = null;
+        _sheet = new Sheet(kind, secret, version, report);
+    }
+
+    private void CloseSheet() => _sheet = null;
+
+    private async Task SavedAsync()
+    {
+        _sheet = null;
+        await LoadAsync();
+    }
+
+    private async Task CreatedAsync(AppRegistrationId id)
+    {
+        await SavedAsync();
+        OpenApp(id);
+    }
+
+    private void OpenApp(AppRegistrationId id) => Navigation.NavigateTo($"/developer/apps/{id.Value}");
+
+    private string Date(DateTimeOffset utc) => Time.ToDisplay(utc).ToString("d MMMM", CultureInfo.CurrentUICulture);
+
+    private string Status(AppVersionStatus status) => Localizer[$"Dev.Status.{status}"].Value;
+
+    private static string Tone(AppVersionStatus status) => status == AppVersionStatus.Published ? "take" : "quiet";
+
+    // «приватний · версія 2» when the latest version is out, «версія 1» while it is not (board DevApps).
+    private string Summary(AppRegistration app)
+    {
+        if (app.Versions.MaxBy(v => v.Number) is not { } latest)
+            return Localizer["Dev.Apps.Draft"].Value;
+
+        var version = string.Format(Localizer["Dev.Apps.Version"].Value, latest.Number);
+        return latest.Status == AppVersionStatus.Published
+            ? $"{Localizer[app.Visibility == AppVisibility.Public ? "Dev.Apps.Public" : "Dev.Apps.Private"].Value} · {version}"
+            : version;
+    }
+
+    private RenderFragment ListPane => __builder =>
+    {
+        var account = _view!.Account;
+        var blocked = account.IsSuspended && account.SuspensionKind != DeveloperSuspensionKind.Self;
+        <div class="dvp dvp-list">
+            <h1 class="dvp-title">@Localizer["Dev.Title"]</h1>
+            <FlowNavRow Title="@account.DisplayName" Sub="@Localizer["Dev.Account.Sub"]" Right="@(account.IsSuspended ? Localizer["Dev.Account.Suspended"].Value : null)"
+                        OnClick="() => Show(DeveloperSheetKind.Account)" />
+            @if (blocked)
+            {
+                <p class="dvp-lead">@string.Format(Localizer["Dev.Suspended.Platform"].Value, account.SuspensionReason)</p>
+                <p class="dvp-lead">@Localizer["Dev.Suspended.OperatorOnly"]</p>
+            }
+            else if (account.IsSuspended)
+            {
+                <p class="dvp-lead">@Localizer["Dev.Suspended.Self"]</p>
+                <FlowButton Class="dvp-link" Style="FlowButtonStyle.Ghost" Disabled="_busy" Text="@Localizer["Dev.Suspended.Restore"]" Click="RestoreAsync" />
+            }
+            @if (_error is not null && Open is null)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+            }
+
+            <div class="dvp-group">
+                <h2 class="dvp-caps">@Localizer["Dev.Apps"]</h2>
+                @if (!account.IsSuspended)
+                {
+                    <FlowButton Class="dvp-add" Style="FlowButtonStyle.Secondary" Size="FlowButtonSize.Small" Text="@Localizer["Dev.Apps.Add"]" Click="() => Show(DeveloperSheetKind.NewApp)" />
+                }
+            </div>
+            @if (_view.Apps.Count == 0)
+            {
+                <p class="dvp-lead">@Localizer["Dev.Apps.Empty"]</p>
+            }
+            @foreach (var app in _view.Apps.OrderBy(a => a.RegisteredAt))
+            {
+                var latest = app.Versions.MaxBy(v => v.Number);
+                <FlowNavRow Title="@app.Name" Sub="@Summary(app)" Right="@(latest is null ? null : Status(latest.Status))"
+                            Tone="@(latest is null ? "quiet" : Tone(latest.Status))" OnClick="() => OpenApp(app.Id)" />
+            }
+        </div>
+    };
+
+    private RenderFragment Card(AppRegistration app) => __builder =>
+    {
+        var reports = _view!.Reports.Where(r => r.AppId == app.Id).OrderByDescending(r => r.FiledAt).ToList();
+        var keys = app.Secrets.Where(s => s.RetiredAt is null).OrderBy(s => s.CreatedAt).ToList();
+        <div class="dvp">
+            <p class="dvp-kicker">@Localizer["Dev.App.Kicker"]</p>
+            <h2 class="dvp-title">@app.Name</h2>
+            @if (_error is not null)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+            }
+
+            @if (reports.Count > 0)
+            {
+                <div class="dvp-group"><h3 class="dvp-caps">@Localizer["Dev.Reports"]</h3></div>
+                @foreach (var report in reports)
+                {
+                    var title = Localizer[report.FiledByStudioId is null ? "Dev.Report.FromPlatform" : "Dev.Report.FromSpace"].Value;
+                    if (_view.Responses.Any(r => r.ReportId == report.Id))
+                    {
+                        <FlowNavRow Title="@title" Sub="@string.Format(Localizer["Dev.Report.Answered"].Value, Date(report.FiledAt))" />
+                    }
+                    else
+                    {
+                        <FlowNavRow Title="@title" Sub="@string.Format(Localizer["Dev.Report.Waiting"].Value, Date(report.FiledAt))"
+                                    OnClick="() => Show(DeveloperSheetKind.Report, report: report)" />
+                    }
+                }
+            }
+
+            <div class="dvp-group"><h3 class="dvp-caps">@Localizer["Dev.App.Connection"]</h3></div>
+            <FlowNavRow Title="@Localizer["Dev.App.ReturnUrl"]" Sub="@(app.RedirectUri ?? Localizer["Dev.App.NotSet"].Value)" OnClick="() => Show(DeveloperSheetKind.ReturnUrl)" />
+            <FlowNavRow Title="@Localizer["Dev.App.WebhookUrl"]" Sub="@(app.WebhookUrl ?? Localizer["Dev.App.NotSet"].Value)" OnClick="() => Show(DeveloperSheetKind.WebhookUrl)" />
+
+            <div class="dvp-group">
+                <h3 class="dvp-caps">@Localizer["Dev.App.Keys"]</h3>
+                @if (keys.Count < AppRegistration.MaxActiveSecrets)
+                {
+                    <FlowButton Class="dvp-add" Style="FlowButtonStyle.Secondary" Size="FlowButtonSize.Small" Disabled="_busy" Text="@Localizer["Dev.App.AddKey"]" Click="() => IssueKeyAsync(app)" />
+                }
+            </div>
+            @foreach (var key in keys)
+            {
+                <FlowNavRow Title="@string.Format(Localizer["Dev.App.Key"].Value, Date(key.CreatedAt))" Sub="@Localizer["Dev.App.KeyOnce"]"
+                            ActionText="@Localizer["Dev.App.Revoke"]" OnAction="() => Show(DeveloperSheetKind.RevokeKey, secret: key.Id)" />
+            }
+
+            <div class="dvp-group">
+                <h3 class="dvp-caps">@Localizer["Dev.App.Versions"]</h3>
+                @if (app.Versions.All(v => v.Status != AppVersionStatus.PendingReview))
+                {
+                    <FlowButton Class="dvp-add" Style="FlowButtonStyle.Secondary" Size="FlowButtonSize.Small" Text="@Localizer["Dev.App.AddVersion"]" Click="() => Show(DeveloperSheetKind.NewVersion)" />
+                }
+            </div>
+            @foreach (var version in app.Versions.OrderByDescending(v => v.Number))
+            {
+                <FlowNavRow Title="@string.Format(Localizer["Dev.App.Version"].Value, version.Number)"
+                            Sub="@string.Join(", ", DeveloperScopes.Offered.Where(version.Scopes.Contains).Select(s => Localizer[$"Dev.Short.{s}"].Value))"
+                            Right="@Status(version.Status)" Tone="@Tone(version.Status)" OnClick="() => Show(DeveloperSheetKind.Version, version: version.Number)" />
+            }
+
+            <div class="dvp-group"><h3 class="dvp-caps">@Localizer["Dev.App.Visibility"]</h3></div>
+            <FlowNavRow Title="@Localizer[app.Visibility == AppVisibility.Public ? "Dev.App.Public" : "Dev.App.Private"]"
+                        Sub="@Localizer[app.Visibility == AppVisibility.Public ? "Dev.App.PublicSub" : "Dev.App.PrivateSub"]" OnClick="() => Show(DeveloperSheetKind.Visibility)" />
+        </div>
+    };
+}

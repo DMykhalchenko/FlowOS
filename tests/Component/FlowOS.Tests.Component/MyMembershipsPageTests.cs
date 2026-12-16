@@ -140,6 +140,7 @@ public sealed class MyMembershipsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
+            Assert.Single(cut.FindAll(".fsh-sheet.fsh-sheet--beside-list"));
             Assert.Equal("group · online", cut.Find("[data-sheet=membership] [data-field=covers]").TextContent.Trim());
             Assert.Contains("12 December", cut.Find("[data-sheet=membership] [data-field=term]").TextContent);
             Assert.Contains("?membership=" + row.MembershipId, cut.Find("[data-membership]").GetAttribute("href"));

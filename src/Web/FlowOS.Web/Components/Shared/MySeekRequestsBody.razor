@@ -2,7 +2,8 @@
 @* «Мої запити» (D52-X63, X63a; #12147): boards MySeekRequests (the list: «Діють», «Завершені», the foot line) and MySeekRequestSheet (a tap on a
    request: what, to whom and until when, Коли / Де / Рівень, «Подовжити на 30 днів» and «Скасувати запит» with no confirm step — a request costs
    nothing to send again). Based on «Мої оплати» (MyPaymentsBody): on 1440 the sheet is the panel on the right (FlowSheet from 1024 px). The
-   sheet is a URL place: ?request=<id>. *@
+   sheet is a URL place: ?request=<id>. From 1024 px (DeskMySeekRequests, DeskMySeekRequestsDone; D52-X102, #13038) the two groups are the tabs ?tab=done and
+   each is a table: Запит, Кому, Діє or Стан. *@
 
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -45,21 +46,38 @@
     {
         var live = _rows.Where(r => r.IsLive).ToList();
         var done = _rows.Where(r => !r.IsLive).ToList();
+        <div class="msr-tabs">
+            <FlowSegmented Tabs="true" Class="msr-seg" Items="TabItems" Counts="@([live.Count.ToString(), done.Count.ToString()])"
+                           ActiveIndex="@(ShowDone ? 1 : 0)" ActiveIndexChanged="@(index => SelectTab(done: index == 1))" AriaLabel="@Localizer["MySeek.Title"]" />
+        </div>
+        <div class="msr-cols" aria-hidden="true">
+            <span>@Localizer["MySeek.Col.Request"]</span>
+            <span>@Localizer["MySeek.Col.To"]</span>
+            <span>@Localizer[ShowDone ? "MySeek.Col.State" : "MySeek.Col.Until"]</span>
+        </div>
+        @if ((ShowDone ? done : live).Count == 0)
+        {
+            <p class="msr-muted msr-tab-empty">@Localizer["MySeek.Empty"]</p>
+        }
         @if (live.Count > 0)
         {
-            <div class="msr-head" data-group="live"><span>@Localizer["MySeek.Live"]</span><span>@live.Count</span></div>
-            @foreach (var row in live)
-            {
-                @Row(row)
-            }
+            <div class="@(ShowDone ? "msr-group msr-group--off" : "msr-group")">
+                <div class="msr-head" data-group="live"><span>@Localizer["MySeek.Live"]</span><span>@live.Count</span></div>
+                @foreach (var row in live)
+                {
+                    @Row(row)
+                }
+            </div>
         }
         @if (done.Count > 0)
         {
-            <div class="msr-head" data-group="done"><span>@Localizer["MySeek.Done"]</span><span>@done.Count</span></div>
-            @foreach (var row in done)
-            {
-                @Row(row)
-            }
+            <div class="@(ShowDone ? "msr-group" : "msr-group msr-group--off")">
+                <div class="msr-head" data-group="done"><span>@Localizer["MySeek.Done"]</span><span>@done.Count</span></div>
+                @foreach (var row in done)
+                {
+                    @Row(row)
+                }
+            </div>
         }
         <p class="msr-foot">@Localizer["MySeek.Foot"]</p>
     }
@@ -67,15 +85,17 @@
 
 @if (!_loading && !_failed)
 {
-    <FlowWideAutoSelect Query="request" FirstId="@(_rows.FirstOrDefault()?.Id.ToString())" Picked="@(RequestParam is not null)" />
+    <FlowWideAutoSelect @key="ShowDone" Query="request" FirstId="@(_rows.FirstOrDefault(r => r.IsLive != ShowDone)?.Id.ToString())" Picked="@(RequestParam is not null)" />
 }
 
 @if (Selected is { } selected)
 {
-    <FlowSheet OnClose="CloseAsync" Label="@Title(selected)">
+    <FlowSheet OnClose="CloseAsync" Label="@Title(selected)" CssClass="fsh-sheet--beside-list">
         <div class="msr-sheet" data-sheet="request" data-request="@selected.Id">
+            <p class="msr-sheet-kicker">@CardKicker(selected)</p>
             <h2 class="msr-sheet-title">@Title(selected)</h2>
-            <p class="msr-sheet-sub">@SheetSub(selected)</p>
+            <p class="msr-sheet-sub msr-narrow">@SheetSub(selected)</p>
+            <p class="msr-sheet-sub msr-wide" data-line="addressed">@Addressed(selected)</p>
             <div class="msr-line"><span class="msr-line-label">@Localizer["MySeek.Sheet.When"]</span><span class="msr-line-value">@When(selected)</span></div>
             @if (Where(selected) is { } where)
             {
@@ -85,8 +105,10 @@
             {
                 <div class="msr-line"><span class="msr-line-label">@Localizer["MySeek.Sheet.Level"]</span><span class="msr-line-value">@Public[$"Seek.Level.{level}"]</span></div>
             }
+            <div class="msr-line msr-wide"><span class="msr-line-label">@Localizer["MySeek.Col.To"]</span><span class="msr-line-value">@CardTo(selected)</span></div>
             @if (selected.IsLive)
             {
+                <p class="msr-sheet-note msr-wide">@Localizer["MySeek.Sheet.Note"]</p>
                 @if (_actFailed)
                 {
                     <p class="msr-error" role="alert">@Localizer["MySeek.ActFailed"]</p>
@@ -105,6 +127,16 @@
 
     [SupplyParameterFromQuery(Name = "request")]
     private Guid? RequestParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "tab")]
+    private string? TabParam { get; set; }
+
+    // The tab of the wide screen; a picked request names it, so a link to a finished one lands on «Завершені».
+    private bool ShowDone => Selected is { } picked ? !picked.IsLive : TabParam == DoneTab;
+
+    private const string DoneTab = "done";
+
+    private string[] TabItems => [Localizer["MySeek.Live"].Value, Localizer["MySeek.Done"].Value];
 
     private PlatformActorId? _person;
     private IReadOnlyList<MySeekRequestRow> _rows = [];
@@ -189,22 +221,31 @@
         return Task.CompletedTask;
     }
 
+    private void SelectTab(bool done) => Nav.NavigateTo(Nav.GetUriWithQueryParameters(
+        new Dictionary<string, object?> { ["tab"] = done ? DoneTab : null, ["request"] = null }));
+
     private static CultureInfo Culture => CultureInfo.CurrentCulture;
 
-    private RenderFragment Row(MySeekRequestRow row) => @<button type="button" class="@(row.IsLive ? "msr-row" : "msr-row msr-row--done")" data-request="@row.Id" data-state="@row.State" @onclick="() => Open(row)">
+    private RenderFragment Row(MySeekRequestRow row) => @<button type="button" class="@(row.IsLive ? "msr-row" : "msr-row msr-row--done")" data-request="@row.Id" data-state="@row.State" aria-current="@(RequestParam == row.Id ? "true" : "false")" @onclick="() => Open(row)">
         <span class="msr-main">
             <span class="msr-what">@Title(row)</span>
-            <span class="msr-sub">@RowSub(row)</span>
+            <span class="msr-sub msr-narrow">@RowSub(row)</span>
+            <span class="msr-sub msr-wide" data-cell="what">@TableSub(row)</span>
             @if (row.TeacherConfirmed && row.IsLive)
             {
                 <span class="msr-sub msr-sub--ok">@Localizer["MySeek.Confirmed"]</span>
             }
         </span>
-        <span class="msr-side">
+        <span class="msr-to msr-wide" data-cell="to">
+            <span class="msr-side-top">@ToTop(row)</span>
+            <span class="msr-side-sub">@ToSub(row)</span>
+        </span>
+        <span class="@(row.State == MySeekRequestState.Ending ? "msr-until msr-until--rose msr-wide" : "msr-until msr-wide")" data-cell="until">@TableState(row)</span>
+        <span class="msr-side msr-narrow">
             <span class="msr-side-top">@SideTop(row)</span>
             <span class="@(row.State == MySeekRequestState.Ending ? "msr-side-sub msr-side-sub--rose" : "msr-side-sub")">@SideSub(row)</span>
         </span>
-        <FlowIcon Name="chevron-right" Size="16" />
+        <span class="msr-narrow msr-chevron"><FlowIcon Name="chevron-right" Size="16" /></span>
     </button>;
 
     // «Хатха · групове»; a request with no discipline is named by its format alone.
@@ -260,6 +301,50 @@
         };
         return $"{to} · {end}";
     }
+
+    // The table's «Запит» cell: when and where, the date has its own column.
+    private string TableSub(MySeekRequestRow row) => row.State == MySeekRequestState.DeclinedBySpace
+        ? Localizer["MySeek.SpaceDeclined"].Value
+        : string.Join(" · ", new[] { When(row), Where(row) }.OfType<string>());
+
+    private string ToTop(MySeekRequestRow row) => row.TeacherName ?? Localizer[row.ToSpace is null ? "MySeek.ToAll" : "MySeek.ToSpace"].Value;
+
+    private string ToSub(MySeekRequestRow row) => row switch
+    {
+        { TeacherName: not null } => Localizer["MySeek.To"].Value,
+        { ToSpace: null } => Localizer["MySeek.ToAllSub"].Value,
+        _ => string.Empty,
+    };
+
+    private string TableState(MySeekRequestRow row) => row.State switch
+    {
+        MySeekRequestState.Live => Localizer["MySeek.Until", Day(row.ExpiresAtUtc)].Value,
+        _ => SideSub(row),
+    };
+
+    // «Запит · діє до 6 грудня»; a finished one says how it ended.
+    private string CardKicker(MySeekRequestRow row) => Localizer["MySeek.Sheet.Kicker", row.State switch
+    {
+        MySeekRequestState.SessionAppeared => Localizer["MySeek.Appeared"].Value,
+        MySeekRequestState.DeclinedBySpace => Localizer["MySeek.Declined"].Value,
+        MySeekRequestState.Faded when row.EndedAtUtc is { } ended => Localizer["MySeek.FadedOn", Day(ended)].Value,
+        MySeekRequestState.Faded => Localizer["MySeek.Faded"].Value,
+        _ => Localizer["MySeek.Sheet.ValidUntil", Day(row.ExpiresAtUtc)].Value,
+    }];
+
+    private string Addressed(MySeekRequestRow row)
+    {
+        var to = row switch
+        {
+            { TeacherName: { } teacher } => Localizer["MySeek.Sheet.AddressedTeacher", teacher].Value,
+            { ToSpace: { } space } => Localizer["MySeek.Sheet.AddressedSpace", space].Value,
+            _ => Localizer["MySeek.Sheet.AddressedAll"].Value,
+        };
+        return row.State == MySeekRequestState.Ending ? $"{to} · {Localizer["MySeek.Ending"].Value}" : to;
+    }
+
+    private string CardTo(MySeekRequestRow row) => row.TeacherName
+        ?? (row.ToSpace is null ? $"{Localizer["MySeek.ToAll"].Value} {Localizer["MySeek.ToAllSub"].Value}" : Localizer["MySeek.ToSpace"].Value);
 
     // «вт, чт · вечір», or «сб · 10:00» for a request with a time.
     private string When(MySeekRequestRow row)

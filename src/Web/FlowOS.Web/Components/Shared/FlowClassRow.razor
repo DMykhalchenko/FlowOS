@@ -52,6 +52,7 @@ else
     private string? _studio;
     private string? _alert;
     private string _stateText = string.Empty;
+    private bool _individualWord;
     private string _formatLabel = string.Empty;
     private string _name = string.Empty;
     private string _class = "cr";
@@ -109,7 +110,7 @@ else
 
     private RenderFragment State => __builder =>
     {
-        <span class="@("cr-s cr-s--" + _facts.State.ToString().ToLowerInvariant())">
+        <span class="@("cr-s cr-s--" + _facts.State.ToString().ToLowerInvariant() + (_individualWord ? " cr-s--individual" : string.Empty))">
             @foreach (var mark in _facts.Marks)
             {
                 <span class="@("cr-mk cr-mk--" + MarkModifier(mark))" aria-hidden="true">@MarkGlyph(mark)</span>
@@ -133,6 +134,13 @@ else
                 + (Item.LeaderReplaced ? $" · {Localizer["ClassRow.LeaderReplaced"]}" : string.Empty);
         _studio = !HideEyebrow && Item.StudioNameIsEntityName && !string.IsNullOrWhiteSpace(Item.StudioName) ? Item.StudioName : null;
         _stateText = StateText();
+        // #13029 (boards ActualIndividual, DeskActualIndividual): a seat of one has no «n/m», and an empty right-hand slot shifts the row against its neighbours, so the word stands where the figure stands.
+        // The calendar's day list keeps it as a plain word after the teacher (TypeWord) and gets no second one here.
+        _individualWord = _stateText.Length == 0 && Item.IsIndividual && string.IsNullOrEmpty(TypeWord);
+        if (_individualWord)
+        {
+            _stateText = Localizer["ClassRow.StateIndividual"].Value;
+        }
         _alert = AlertText();
         _formatLabel = Item.ClassFormat == ClassFormat.Online ? Localizer["ClassRow.FormatOnline"] : Localizer["ClassRow.FormatHybrid"];
         _class = "cr" + (_facts.Muted ? " cr--muted" : string.Empty) + (_facts.TimeStruck ? " cr--time-struck" : string.Empty)

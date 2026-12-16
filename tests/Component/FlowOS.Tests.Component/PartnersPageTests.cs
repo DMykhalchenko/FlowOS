@@ -2,6 +2,7 @@
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Partners;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -26,6 +27,18 @@ public sealed class PartnersPageTests : FlowOSTestContext
         var cut = Render<PartnersPage>();
 
         Assert.Equal(["https://github.com/DMykhalchenko/FlowOS", "mailto:contacts@flowos.in.ua"], cut.FindAll("a.pt-link").Select(a => a.GetAttribute("href")!).ToArray());
+    }
+
+    // #13019: the way into the developer console shows only while its flag is on (the flag off is the test above).
+    [Fact]
+    public void LinksTheDeveloperConsole_WhenItsFlagIsOn()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.DeveloperPlatformConsole));
+
+        var cut = Render<PartnersPage>();
+
+        Assert.Contains("/developer", cut.FindAll("a.pt-link").Select(a => a.GetAttribute("href")));
     }
 
     [Fact]

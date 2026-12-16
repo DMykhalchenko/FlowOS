@@ -9,6 +9,10 @@ public interface IAppMisconductRepository
     Task<AppMisconductReport?> FindReportAsync(AppMisconductReportId id, CancellationToken cancellationToken);
     Task<IReadOnlyList<AppMisconductReport>> GetReportsOfAppsAsync(IReadOnlyCollection<AppRegistrationId> appIds, CancellationToken cancellationToken);
     Task<IReadOnlyList<AppMisconductResponse>> GetResponsesAsync(IReadOnlyCollection<AppMisconductReportId> reportIds, CancellationToken cancellationToken);
+    Task<AppMisconductReport?> FindStudioReportAsync(Guid studioId, AppRegistrationId appId, CancellationToken cancellationToken);
+
+    void Add(AppMisconductReport report);
+
     void Add(AppMisconductResponse response);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

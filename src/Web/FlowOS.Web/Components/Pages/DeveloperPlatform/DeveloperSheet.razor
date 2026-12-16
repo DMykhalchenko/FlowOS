@@ -1,0 +1,311 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Modules.DeveloperPlatform.Application.Apps
+@using FlowOS.Modules.DeveloperPlatform.Domain.Access
+@using FlowOS.Modules.DeveloperPlatform.Domain.Accounts
+@using FlowOS.Modules.DeveloperPlatform.Domain.Apps
+@using FlowOS.Modules.DeveloperPlatform.Domain.Misconduct
+@using FlowOS.Web.DeveloperPlatform
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Scheduling
+@using FlowOS.Web.Components
+@implements IDisposable
+@inject ShellDockState Dock
+@inject IDeveloperConsoleClient Console
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject StudioTime Time
+@inject IJSRuntime JS
+@inject ILogger<DeveloperSheet> Logger
+
+@* The sheets of the developer console (boards DevAccount, DevAppNew, DevUrlError, DevReturnUrl, DevSecret, DevKeyRevoke, DevVersion, DevVersionReview, DevVersionInfo,
+   DevVersionPending, DevVersionRejected, DevVersionDeprecated, DevVisibility, DevReport). A key saves; «Скасувати» or «Закрити» leaves. *@
+<FlowSheet Label="@Title" OnClose="CloseAsync">
+    <div class="dvs">
+        @if (App is not null)
+        {
+            <p class="dvs-over">@App.Name</p>
+        }
+        <h2 class="dvs-title">@Title</h2>
+
+        @switch (Kind)
+        {
+            case DeveloperSheetKind.Account:
+                <p class="dvs-note">@string.Format(Localizer["Dev.Account.Since"].Value, Date(Account!.RegisteredAt))</p>
+                <p class="dvs-note">@Localizer["Dev.Account.SuspendNote"]</p>
+                @if (!Account!.IsSuspended)
+                {
+                    <FlowButton Class="dvs-textkey dvs-textkey--leave" Style="FlowButtonStyle.Ghost" Disabled="_busy" Text="@Localizer["Dev.Account.Suspend"]" Click="SuspendAsync" />
+                }
+                break;
+
+            case DeveloperSheetKind.NewApp:
+                <p class="dvs-note">@Localizer["Dev.NewApp.Lead"]</p>
+                <FlowLineField Label="@Localizer["Dev.NewApp.Name"]" Value="@_text" MaxLength="AppRegistration.NameMaxLength" OnLiveInput="v => _text = v ?? string.Empty" />
+                break;
+
+            case DeveloperSheetKind.ReturnUrl:
+                <p class="dvs-note">@Localizer["Dev.Return.Lead"]</p>
+                <FlowLineField Label="@Localizer["Dev.Url"]" Value="@_text" Type="url" MaxLength="AppRegistration.WebhookUrlMaxLength" OnLiveInput="v => _text = v ?? string.Empty" />
+                break;
+
+            case DeveloperSheetKind.WebhookUrl:
+                <p class="dvs-note">@Localizer["Dev.Webhook.Lead"]</p>
+                <FlowLineField Label="@Localizer["Dev.Url"]" Value="@_text" Type="url" MaxLength="AppRegistration.WebhookUrlMaxLength" OnLiveInput="v => _text = v ?? string.Empty" />
+                break;
+
+            case DeveloperSheetKind.Secret:
+                <p class="dvs-note">@Localizer["Dev.Secret.Lead"]</p>
+                <p class="dvs-secret" data-testid="developer-secret">@Secret</p>
+                <FlowButton Class="dvs-textkey" Style="FlowButtonStyle.Ghost" Text="@Localizer["Dev.Secret.Copy"]" Click="CopyAsync" />
+                break;
+
+            case DeveloperSheetKind.RevokeKey:
+                <p class="dvs-note">@string.Format(Localizer["Dev.Revoke.Lead"].Value, Date(App!.Secrets.First(s => s.Id == SecretId).CreatedAt))</p>
+                break;
+
+            case DeveloperSheetKind.NewVersion:
+                <p class="dvs-note">@Localizer["Dev.NewVersion.Lead"]</p>
+                <div class="dvs-scopes">
+                    @foreach (var scope in DeveloperScopes.Offered)
+                    {
+                        <FlowCheckbox Value="_scopes.Contains(scope)" Label="@Localizer[$"Consent.Scope.{scope}"]" ValueChanged="on => Toggle(scope, on)" />
+                    }
+                </div>
+                <p class="dvs-note">@(NeedsReview ? Localizer["Dev.NewVersion.Review"] : Localizer["Dev.NewVersion.SelfService"])</p>
+                break;
+
+            case DeveloperSheetKind.Version:
+                var version = Version;
+                @switch (version.Status)
+                {
+                    case AppVersionStatus.Published:
+                        <p class="dvs-note">@string.Format(Localizer["Dev.Version.Published"].Value, Date(version.DecidedAt ?? version.SubmittedAt))</p>
+                        @Words(version)
+                        <p class="dvs-note">@Localizer["Dev.Version.DeprecatedNote"]</p>
+                        <FlowButton Class="dvs-textkey dvs-textkey--leave" Style="FlowButtonStyle.Ghost" Disabled="_busy" Text="@Localizer["Dev.Version.Deprecate"]" Click="DeprecateAsync" />
+                        break;
+                    case AppVersionStatus.PendingReview:
+                        <p class="dvs-note">@string.Format(Localizer["Dev.Version.Sent"].Value, Date(version.SubmittedAt))</p>
+                        @Words(version)
+                        <p class="dvs-note">@Localizer["Dev.Version.Waiting"]</p>
+                        break;
+                    case AppVersionStatus.Rejected:
+                        <p class="dvs-note">@string.Format(Localizer["Dev.Version.Rejected"].Value, Date(version.DecidedAt ?? version.SubmittedAt))</p>
+                        <p class="dvs-text">@string.Format(Localizer["Dev.Version.Reason"].Value, version.RejectionReason)</p>
+                        <p class="dvs-note">@Localizer["Dev.Version.Fix"]</p>
+                        break;
+                    default:
+                        <p class="dvs-note">@string.Format(Localizer["Dev.Version.Deprecated"].Value, Date(version.DeprecatedAt ?? version.SubmittedAt))</p>
+                        @Words(version)
+                        <p class="dvs-note">@Localizer["Dev.Version.DeprecatedNote"]</p>
+                        break;
+                }
+                break;
+
+            case DeveloperSheetKind.Visibility:
+                <div class="dvs-choices" role="radiogroup" aria-label="@Title">
+                    <FlowRadio Class="dvs-choice" Checked="_visibility == AppVisibility.Private" name="dev-visibility" OnSelect="() => _visibility = AppVisibility.Private">
+                        <span class="dvs-choice-words"><span>@Localizer["Dev.App.Private"]</span><span class="dvs-sub">@Localizer["Dev.App.PrivateSub"]</span></span>
+                    </FlowRadio>
+                    <FlowRadio Class="dvs-choice" Checked="_visibility == AppVisibility.Public" name="dev-visibility" OnSelect="() => _visibility = AppVisibility.Public">
+                        <span class="dvs-choice-words"><span>@Localizer["Dev.App.Public"]</span><span class="dvs-sub">@Localizer["Dev.App.PublicSub"]</span></span>
+                    </FlowRadio>
+                </div>
+                <p class="dvs-note">@Localizer["Dev.Visibility.Note"]</p>
+                break;
+
+            case DeveloperSheetKind.Report:
+                <p class="dvs-note">@Date(Report!.FiledAt) · @Report!.Description</p>
+                <p class="dvs-note">@Localizer["Dev.Report.Lead"]</p>
+                <FlowTextarea Label="@Localizer["Dev.Report.Answer"]" Value="@_text" ValueChanged="v => _text = v ?? string.Empty" ValueExpression="() => _text" />
+                break;
+        }
+
+        @if (_error is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="developer-error">@_error</p>
+        }
+    </div>
+    @* From 768 px the dock is not drawn, so the keys are the foot of the panel (an EnterOver sheet brings its own). *@
+    <FlowPanelActions />
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public DeveloperSheetKind Kind { get; set; }
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+    [Parameter] public DeveloperAccount? Account { get; set; }
+    [Parameter] public AppRegistration? App { get; set; }
+    [Parameter] public AppClientSecretId? SecretId { get; set; }
+    [Parameter] public int? VersionNumber { get; set; }
+    [Parameter] public AppMisconductReport? Report { get; set; }
+    [Parameter] public string? Secret { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>Something was written: the page reads the console again and closes the sheet.</summary>
+    [Parameter] public EventCallback OnSaved { get; set; }
+
+    /// <summary>A new app was created: the page reads the console again and opens its card.</summary>
+    [Parameter] public EventCallback<AppRegistrationId> OnAppCreated { get; set; }
+
+    private string _text = string.Empty;
+    private readonly HashSet<AppScope> _scopes = [];
+    private AppVisibility _visibility;
+    private string? _error;
+    private bool _busy;
+    private int _dockToken;
+    private IJSObjectReference? _share;
+
+    private AppVersion Version => App!.Versions.First(v => v.Number == VersionNumber);
+
+    private bool NeedsReview => AppReviewRule.NeedsReview(App!.Visibility, _scopes);
+
+    private string Title => Kind switch
+    {
+        DeveloperSheetKind.Account => Account!.DisplayName,
+        DeveloperSheetKind.NewApp => Localizer["Dev.NewApp.Title"].Value,
+        DeveloperSheetKind.ReturnUrl => Localizer["Dev.App.ReturnUrl"].Value,
+        DeveloperSheetKind.WebhookUrl => Localizer["Dev.App.WebhookUrl"].Value,
+        DeveloperSheetKind.Secret => Localizer["Dev.Secret.Title"].Value,
+        DeveloperSheetKind.RevokeKey => Localizer["Dev.Revoke.Title"].Value,
+        DeveloperSheetKind.NewVersion => Localizer["Dev.NewVersion.Title"].Value,
+        DeveloperSheetKind.Version => string.Format(Localizer["Dev.App.Version"].Value, VersionNumber),
+        DeveloperSheetKind.Visibility => Localizer["Dev.App.Visibility"].Value,
+        _ => Localizer[Report!.FiledByStudioId is null ? "Dev.Report.FromPlatform" : "Dev.Report.FromSpace"].Value,
+    };
+
+    protected override void OnInitialized()
+    {
+        _text = Kind switch
+        {
+            DeveloperSheetKind.ReturnUrl => App!.RedirectUri ?? string.Empty,
+            DeveloperSheetKind.WebhookUrl => App!.WebhookUrl ?? string.Empty,
+            _ => string.Empty,
+        };
+        if (Kind == DeveloperSheetKind.Visibility)
+            _visibility = App!.Visibility;
+        if (Kind == DeveloperSheetKind.NewVersion && App!.Versions.MaxBy(v => v.Number) is { } latest)
+            _scopes.UnionWith(latest.Scopes.Where(DeveloperScopes.Offered.Contains));
+        RefreshDock();
+    }
+
+    private RenderFragment Words(AppVersion version) => __builder =>
+    {
+        <ul class="dvs-rows">
+            @foreach (var scope in DeveloperScopes.Offered.Where(version.Scopes.Contains))
+            {
+                <li>@Localizer[$"Consent.Scope.{scope}"]</li>
+            }
+        </ul>
+    };
+
+    private string Date(DateTimeOffset utc) => Time.ToDisplay(utc).ToString("d MMMM", CultureInfo.CurrentUICulture);
+
+    private void Toggle(AppScope scope, bool on)
+    {
+        if (on)
+            _scopes.Add(scope);
+        else
+            _scopes.Remove(scope);
+        RefreshDock();
+    }
+
+    // The board's keys: what leaves first, the main one last.
+    private void RefreshDock()
+    {
+        var (leave, save) = Kind switch
+        {
+            DeveloperSheetKind.Account or DeveloperSheetKind.Version => ("Dev.Close", null),
+            DeveloperSheetKind.Secret => (null, "Dev.Secret.Done"),
+            DeveloperSheetKind.NewApp => ("Dev.Cancel", "Dev.NewApp.Create"),
+            DeveloperSheetKind.RevokeKey => ("Dev.Cancel", "Dev.App.Revoke"),
+            DeveloperSheetKind.NewVersion => ("Dev.Cancel", NeedsReview ? "Dev.NewVersion.Submit" : "Dev.NewVersion.Publish"),
+            DeveloperSheetKind.Report => ("Dev.Cancel", "Dev.Report.Send"),
+            _ => ("Dev.Cancel", (string?)"Dev.Save"),
+        };
+
+        var keys = new List<DockKey>();
+        if (leave is not null)
+            keys.Add(new DockKey(Localizer[leave].Value, "close", EventCallback.Factory.Create(this, CloseAsync), Enabled: !_busy));
+        if (save is not null)
+            keys.Add(new DockKey(Localizer[save].Value, "check", EventCallback.Factory.Create(this, SaveAsync), DockKeyKind.Primary, Enabled: !_busy));
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task SaveAsync() => Kind switch
+    {
+        DeveloperSheetKind.Secret => CloseAsync(),
+        DeveloperSheetKind.NewApp => CreateAppAsync(),
+        DeveloperSheetKind.ReturnUrl => WriteAsync(() => Console.SetRedirectUriAsync(ActorId, App!.Id, _text.Trim(), CancellationToken.None)),
+        DeveloperSheetKind.WebhookUrl => WriteAsync(() => Console.SetWebhookUrlAsync(ActorId, App!.Id, string.IsNullOrWhiteSpace(_text) ? null : _text.Trim(), CancellationToken.None)),
+        DeveloperSheetKind.RevokeKey => WriteAsync(() => Console.RetireSecretAsync(ActorId, App!.Id, SecretId!.Value, CancellationToken.None)),
+        DeveloperSheetKind.NewVersion => WriteAsync(() => Console.AddVersionAsync(ActorId, App!.Id, [.. _scopes], CancellationToken.None)),
+        DeveloperSheetKind.Visibility => WriteAsync(() => Console.SetVisibilityAsync(ActorId, App!.Id, _visibility, CancellationToken.None)),
+        DeveloperSheetKind.Report => WriteAsync(() => Console.RespondAsync(ActorId, Report!.Id, _text, CancellationToken.None)),
+        _ => Task.CompletedTask,
+    };
+
+    private Task SuspendAsync() => WriteAsync(() => Console.SetSuspendedAsync(ActorId, true, CancellationToken.None));
+
+    private Task DeprecateAsync() => WriteAsync(() => Console.DeprecateVersionAsync(ActorId, App!.Id, VersionNumber!.Value, CancellationToken.None));
+
+    private async Task CreateAppAsync()
+    {
+        AppRegistrationId created = default;
+        if (await RunAsync(async () => created = await Console.RegisterAppAsync(ActorId, _text, CancellationToken.None)))
+            await OnAppCreated.InvokeAsync(created);
+    }
+
+    private async Task WriteAsync(Func<Task> write)
+    {
+        if (await RunAsync(write))
+            await OnSaved.InvokeAsync();
+    }
+
+    // A refusal of the domain is said in the person's words under the field; anything else is the generic line.
+    private async Task<bool> RunAsync(Func<Task> write)
+    {
+        if (_busy)
+            return false;
+
+        _busy = true;
+        _error = null;
+        RefreshDock();
+        try
+        {
+            var rejection = await DomainAction.TryAsync(write);
+            if (rejection is null)
+                return true;
+            _error = rejection.IsKnown ? rejection.Message : Shared["Common.UnexpectedError"].Value;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "A developer console write failed ({Sheet})", Kind);
+            _error = Shared["Common.UnexpectedError"].Value;
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+
+        return false;
+    }
+
+    private async Task CopyAsync()
+    {
+        _share ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        await OptionalJsModule.InvokeAsync<bool>(_share, Logger, "copyText", Secret);
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}
