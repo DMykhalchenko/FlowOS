@@ -23,6 +23,12 @@ public sealed class SheetFootPinnedGuardTests
     }
 
     [Fact]
+    public void TheContentOfTheColumn_IsReachedThroughDeep_BecauseItIsAnotherComponentsMarkup()
+    {
+        Assert.Matches(@"> ::deep :not\(\.fpa\)\s*\{\s*flex:\s*none;", FootBlock());
+    }
+
+    [Fact]
     public void ThePlainFoot_IsPinnedToTheBottomEdge_AndRunsAcrossThePanel()
     {
         var rule = Regex.Match(FootBlock(), @"> ::deep \.fpa:not\(\[class\*=""fpa--""\]\)\s*\{(?<body>[^}]*)\}");

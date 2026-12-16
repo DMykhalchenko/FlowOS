@@ -187,7 +187,7 @@
         flex-direction: column;
     }
 
-    .fsh-sheet:not(.fsh-sheet--centered):not(.fsh-sheet--full):has(> .fpa:not([class*="fpa--"])) > :not(.fpa) {
+    .fsh-sheet:not(.fsh-sheet--centered):not(.fsh-sheet--full):has(> .fpa:not([class*="fpa--"])) > ::deep :not(.fpa) {
         flex: none;
     }
 
