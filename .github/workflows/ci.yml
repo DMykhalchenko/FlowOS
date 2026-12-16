@@ -352,6 +352,9 @@ jobs:
           [ -n "$image" ] || { echo "could not read the postgres image from SharedPostgresContainer.cs"; exit 1; }
           for attempt in 1 2 3 4 5; do
             if docker pull --quiet "$image"; then exit 0; fi
+            # FlowOS#13070: Docker Hub refused the runners («toomanyrequests») on every attempt. Google's pull-through mirror
+            # serves the same official image; it is tagged with the Hub name, which is what Testcontainers looks for locally.
+            if docker pull --quiet "mirror.gcr.io/library/$image"; then docker tag "mirror.gcr.io/library/$image" "$image"; exit 0; fi
             echo "pull of $image failed (attempt $attempt), retrying in $((attempt * 10)) s"
             sleep $((attempt * 10))
           done
@@ -368,6 +371,9 @@ jobs:
           CHANGE_SCOPE: ${{ steps.scope.outputs.scope }}
           # The head of the pull request: GITHUB_SHA is GitHub's test merge of it, not a commit a check can name.
           FLOWOS_CI_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # FlowOS#13070: Ryuk is a second image from Docker Hub, pulled by Testcontainers itself. It only removes leftover
+          # containers, and this runner is thrown away after the job.
+          TESTCONTAINERS_RYUK_DISABLED: "true"
         run: ./dev.ps1 ci -ChangeScope $env:CHANGE_SCOPE
 
       # The facts of this run as one document (flowos-ops#2537): every step, the failing tests with their
