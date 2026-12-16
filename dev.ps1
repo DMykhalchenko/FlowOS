@@ -227,29 +227,28 @@ function Invoke-FastGuardRun {
     Write-Host "  [guards] SUBSET: $($names.Count) guard classes that read source text. NOT covered: the guards that reflect over the built application (handler scope, DI lifetimes, ...) — see docs/process/fast-architecture-guards.md. Run the whole project once before the PR: dotnet test $project" -ForegroundColor Yellow
 }
 
-# FlowOS#5215 — `ci` builds Debug and the container publishes Release, so an entire class of defect
-# passed the gate green and failed at `container-build`. The escalation is deliberate and lives in
-# Directory.Build.props: TreatWarningsAsErrors is true ONLY when Configuration is Release. On
-# 2026-09-06 that let a CS8618 in SubscriptionInvoice's EF constructor merge with a green `ci` and
-# leave `main` undeployable — `dotnet build FlowOS.sln` (Debug, whole solution) was green on the very
-# same commit, so no local gate could see it either.
+# FlowOS#5215 — the gate must build what SHIPS. The Containerfile publishes Release, where Directory.Build.props
+# turns warnings into errors; on 2026-09-06 a CS8618 merged with a green Debug `ci` and left `main` undeployable.
 #
-# The guard is to run the container's own command rather than to flip $Configuration: the Containerfile
-# publishes the Web project's ProjectReference closure and then asserts blazor.web.js exists, and both
-# halves are what a deploy actually depends on. Flipping the stage to Release would build the test and
-# architecture projects that way too — slower, and warnings there cannot break a deploy.
+# #11154: `ci` therefore builds the solution ONCE, in Release with strict warnings, and tests that build. This
+# check then only assembles the publish output from it (`--no-build`) and asserts the file the Containerfile
+# asserts. It does not pass `-r linux-x64`: a solution cannot be built for one runtime, and a publish for one
+# would compile Web a second time. With `-Configuration Debug` there is no Release build to reuse, so it
+# compiles one, the container's own way.
 #
-# It is the LAST step of `ci` on purpose: it is the most expensive one, and the stage's own rule is
-# that a cheaper check should fail first (#4204).
+# It is the LAST step of `ci`: a cheaper check should fail first (#4204).
 function Invoke-ReleasePublishCheck {
+    param([switch]$NoBuild)
+
     $publishDir = Join-Path ([System.IO.Path]::GetTempPath()) "flowos-ci-publish-$PID"
+
+    $buildArgs = if ($NoBuild) { @("--no-build") } else { @("-r", "linux-x64", "--self-contained", "false") }
 
     Invoke-Step -Name "Release publish (the container's own build of src/Web/FlowOS.Web)" -Action {
         try {
-            Invoke-DotNet -Arguments @(
-                "publish", "./src/Web/FlowOS.Web/FlowOS.Web.csproj",
-                "-c", "Release", "-r", "linux-x64", "--self-contained", "false",
-                "-o", $publishDir, "--nologo", "-v", "minimal")
+            Invoke-DotNet -Arguments (@(
+                    "publish", "./src/Web/FlowOS.Web/FlowOS.Web.csproj",
+                    "-c", "Release", "-o", $publishDir, "--nologo", "-v", "minimal") + $buildArgs)
 
             # The Containerfile's own `test -f` assert, kept verbatim in meaning: a publish that exits
             # 0 without writing the Blazor bundle produces an image that serves no app, and the exit
@@ -2183,6 +2182,8 @@ switch ($Stage) {
         # stage, which stays non-blocking per repo convention — is what keeps a local green and a CI
         # green meaning the same thing. Costs ~12s.
         Invoke-Security -Enforce
+        # #11154: one compilation, in the configuration that ships. An explicit -Configuration still wins.
+        if (-not $PSBoundParameters.ContainsKey('Configuration')) { $Configuration = "Release" }
         # FlowOS#5256: -StrictWarnings, so this ONE compilation is the analyzer gate. It replaces the
         # gating half of the `Format Check` step below, which used to compile the solution a second
         # time to fail on diagnostics this build had already computed and then discarded.
@@ -2207,7 +2208,7 @@ switch ($Stage) {
             Write-SkippedStep -Name "Release publish (the container's own build of src/Web/FlowOS.Web)" -Reason "change scope light"
         }
         else {
-            Invoke-ReleasePublishCheck
+            Invoke-ReleasePublishCheck -NoBuild:($Configuration -eq "Release")
             # A light run did not run every suite, so it must not leave the stamp that tells the pre-push
             # hook a full `ci` already passed on this tree.
             Write-BuildStamp -Stage "ci"

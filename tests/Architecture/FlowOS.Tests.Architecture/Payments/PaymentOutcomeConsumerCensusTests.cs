@@ -92,6 +92,10 @@ public sealed class PaymentOutcomeConsumerCensusTests
 
     private static readonly string ProgramFile = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Program.cs");
 
+    // #11154 — read once: a file-by-file search per registered handler made this class re-read the whole Web project some hundreds of times.
+    private static readonly Lazy<(string Path, string Text)[]> WebSources = new(() =>
+        [.. Directory.EnumerateFiles(WebRoot, "*.cs", SearchOption.AllDirectories).Select(f => (f, File.ReadAllText(f)))]);
+
     // #4026 — committed (not .tmp/) so a later CI-gate task can `git diff --exit-code` it across commits
     // instead of re-deriving the matrix itself.
     private static readonly string ArtifactFile = Path.Combine(
@@ -366,8 +370,7 @@ public sealed class PaymentOutcomeConsumerCensusTests
         // (ShopOrderPaymentOrderId) — if this ever goes missing, #3911's resolution and this census's
         // Shop column have gone stale together and need re-auditing, not silently passing as "still absent".
         Assert.True(
-            Directory.EnumerateFiles(WebRoot, "*.cs", SearchOption.AllDirectories)
-                .Any(f => File.ReadAllText(f).Contains("ShopOrderPaymentOrderId", StringComparison.Ordinal)),
+            WebSources.Value.Any(f => f.Text.Contains("ShopOrderPaymentOrderId", StringComparison.Ordinal)),
             "The ShopOrderPaymentOrderId subject-reference convention is gone — #3911's resolution (#6088) " +
             "and this census's Shop column need re-auditing together, not silently reading as still-unwired.");
     }
@@ -427,13 +430,12 @@ public sealed class PaymentOutcomeConsumerCensusTests
             var qualified = registration.Groups[1].Value;
             var handler = qualified[(qualified.LastIndexOf('.') + 1)..];
 
-            var file = Directory.EnumerateFiles(WebRoot, "*.cs", SearchOption.AllDirectories)
-                .FirstOrDefault(f => Regex.IsMatch(File.ReadAllText(f), $@"\bclass {Regex.Escape(handler)}\b"));
+            var declaration = new Regex($@"\bclass {Regex.Escape(handler)}\b");
+            var (file, source) = WebSources.Value.FirstOrDefault(f => declaration.IsMatch(f.Text));
 
             Assert.True(file is not null,
                 $"{handler} is registered in Program.cs but its class file was not found under src/Web/FlowOS.Web.");
 
-            var source = File.ReadAllText(file);
             var eventType = Regex.Match(source, @"EventType\s*=>\s*typeof\(([\w.]+)\)\.FullName!");
 
             // An abstract base (no EventType declaration of its own) is never registered directly, so a
