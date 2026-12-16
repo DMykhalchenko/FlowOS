@@ -3531,7 +3531,10 @@ public static class AccountEndpoints
             returnUrl.StartsWith("/\\", StringComparison.Ordinal))
             return AuthenticatedHome;
 
-        if (!Uri.IsWellFormedUriString(returnUrl, UriKind.Relative)) return AuthenticatedHome;
+        // #11153: .NET 11 refuses a percent-encoded non-ASCII character here (/s/x/%D1%88…), which .NET 10 accepts, so every address
+        // with a Ukrainian segment was lost after sign-in. The shape is checked with each encoded byte stood in by a letter that is not a
+        // hex digit, so a broken escape stays broken.
+        if (!Uri.IsWellFormedUriString(Regex.Replace(returnUrl, "%[0-9A-Fa-f]{2}", "z"), UriKind.Relative)) return AuthenticatedHome;
         return returnUrl;
     }
 }

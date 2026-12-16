@@ -1,11 +1,13 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Telegram.Domain.Entities;
 using FlowOS.Web.Telegram;
 using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -250,6 +252,18 @@ public sealed class SignInWaysWebFactory : SocialLinkWebFactory
             bindings.ListActiveByActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
                 .Returns(call => Task.FromResult<IReadOnlyList<PlatformTelegramBinding>>(Active(call.Arg<PlatformActorId>().Value)));
             services.AddScoped(_ => bindings);
+            services.AddScoped<IUserStore<FlowOSUser>, StoreWithoutPasskeyList>();
         });
     }
+}
+
+// #11153 — these accounts hold no passkey, and the in-memory provider cannot read the passkey document: on .NET 10 the list read throws
+// NotSupportedException, which the reader takes as none; on .NET 11 it throws KeyNotFoundException. The real read is proven on PostgreSQL
+// (PasskeyStoreOnPostgresTests).
+internal sealed class StoreWithoutPasskeyList(PlatformDbContext context, IdentityErrorDescriber describer)
+    : UserStore<FlowOSUser, FlowOSRole, PlatformDbContext, Guid, IdentityUserClaim<Guid>, IdentityUserRole<Guid>, IdentityUserLogin<Guid>,
+        IdentityUserToken<Guid>, IdentityRoleClaim<Guid>, IdentityUserPasskey<Guid>>(context, describer)
+{
+    public override Task<IList<UserPasskeyInfo>> GetPasskeysAsync(FlowOSUser user, CancellationToken cancellationToken) =>
+        Task.FromResult<IList<UserPasskeyInfo>>([]);
 }

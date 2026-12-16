@@ -38,43 +38,6 @@ public sealed class PasskeyIsAReserveAuthenticatorTests : IClassFixture<AccountK
 
     public PasskeyIsAReserveAuthenticatorTests(AccountKeyWebFactory factory) => _factory = factory;
 
-    /// The credential store is REACHED — not merely compiled against. Every assertion below fails, with
-    /// no exception anywhere, on a context whose model carries no passkey entity.
-    [Fact]
-    public async Task APasskey_IsStoredAgainstItsAccountAndFoundAgain()
-    {
-        using var scope = _factory.Services.CreateScope();
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
-
-        var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380506660006"));
-        var created = await users.CreateAsync(user);
-        Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
-
-        var credentialId = new byte[] { 1, 2, 3, 4 };
-        var stored = await users.AddOrUpdatePasskeyAsync(user, NewPasskey(credentialId, name: "iPhone"));
-        Assert.True(stored.Succeeded, string.Join("; ", stored.Errors.Select(e => e.Description)));
-
-        // #12557: since Identity 10.0.16 `GetPasskeysAsync` projects the fields of the JSON column, which this in-memory store cannot run; the list
-        // read is proven on PostgreSQL (`PasskeyStoreOnPostgresTests`). Here the app's own wiring must store and find the key.
-        // The lookup the DOOR makes: a credential id alone, with no account named, resolves the account.
-        // This is what lets the sign-in ask for nothing but a gesture.
-        var resolved = await users.FindByPasskeyIdAsync(credentialId);
-        Assert.NotNull(resolved);
-        Assert.Equal(user.Id, resolved.Id);
-
-        // The control, so a passing test above cannot be a store that says yes to everything.
-        Assert.Null(await users.FindByPasskeyIdAsync(new byte[] { 9, 9, 9, 9 }));
-
-        // Removal is allowed down to zero on purpose: a passkey is a RESERVE authenticator, and the
-        // account keeps its number and DEC-120 recovery. Refusing the last one would make a lost device
-        // unrevokable — the failure this feature owes protection from, not one it may cause.
-        var removed = await users.RemovePasskeyAsync(user, credentialId);
-        Assert.True(removed.Succeeded);
-        Assert.Null(await users.FindByPasskeyIdAsync(credentialId));
-    }
-
-    /// DEC-116, asserted rather than asserted-about: a passkey the platform has never seen signs nobody
-    /// in and — the half that matters — creates nobody.
     [Fact]
     public async Task AnAssertionForAnUnknownCredential_SignsNobodyInAndCreatesNoAccount()
     {
@@ -147,20 +110,4 @@ public sealed class PasskeyIsAReserveAuthenticatorTests : IClassFixture<AccountK
             .GetRequiredService<Modules.Platform.Infrastructure.Persistence.PlatformDbContext>();
         return await db.Users.CountAsync();
     }
-
-    private static UserPasskeyInfo NewPasskey(byte[] credentialId, string name) =>
-        new(
-            credentialId,
-            publicKey: [0x01],
-            createdAt: DateTimeOffset.UnixEpoch,
-            signCount: 0,
-            transports: ["internal"],
-            isUserVerified: true,
-            isBackupEligible: false,
-            isBackedUp: false,
-            attestationObject: [0x02],
-            clientDataJson: [0x03])
-        {
-            Name = name
-        };
 }

@@ -54,6 +54,10 @@ public sealed class PasskeyStoreOnPostgresTests(SharedPostgresContainer postgres
         byte[] credentialId = [1, 2, 3, 4];
         Assert.True((await users.AddOrUpdatePasskeyAsync(user, NewPasskey(credentialId, "iPhone"))).Succeeded);
 
+        // #11153: Identity 11 adds Aaguid to the document. A row written before it has no such key, and must stay readable after the upgrade.
+        await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().Database
+            .ExecuteSqlAsync($"""UPDATE public."AspNetUserPasskeys" SET "Data" = "Data" - 'Aaguid'""");
+
         var listed = Assert.Single(await users.GetPasskeysAsync(user));
         Assert.Equal("iPhone", listed.Name);
         Assert.Equal(credentialId, listed.CredentialId);
