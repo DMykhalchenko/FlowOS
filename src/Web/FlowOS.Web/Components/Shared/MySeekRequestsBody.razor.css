@@ -84,4 +84,6 @@
 /* #13036 (D52-X103, owner 16.12): beside the panel the column ends 28 px before it. From 1366 the panel is 520 px, 16 px from the edge (760 px of list at 1440, as the board; wider, the column grows, as «Учні»).
    Below 1366 the panel is 440 px and 12 px from the edge, so the column gives way only while it is open. */
 @media (min-width: 1366px) { .flow-shell--rail .msr { max-width: calc(100vw - 704px); } }
+/* #13060: an empty list opens no panel, so none has a place held for it — the column takes the full width. */
+@media (min-width: 1366px) { .flow-shell--rail .msr:has([data-state="empty"]) { max-width: none; } }
 @media (min-width: 1024px) and (max-width: 1365.98px) { .flow-shell--rail:has(.fsh-sheet--beside-list) .msr { max-width: min(760px, calc(100vw - 616px)); } }
