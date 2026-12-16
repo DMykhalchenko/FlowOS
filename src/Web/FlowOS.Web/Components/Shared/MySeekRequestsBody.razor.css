@@ -38,9 +38,47 @@
 .msr-line-value { text-align: right; color: var(--sumi); }
 .msr-error { margin: 12px 0 0; font-size: 13px; color: var(--rose-ink); }
 
+/* The cells, tabs and card lines of the wide screen; below 1024 px the two groups are the phone's (MySeekRequests). */
+.msr-wide, .msr-tabs, .msr-cols, .msr-tab-empty, .msr-sheet-kicker { display: none; }
+.msr-chevron { display: flex; flex: none; }
+
 @media (min-width: 1024px) {
-    .msr-title { font-size: 28px; }
     .msr { max-width: 760px; }
+    .msr-eyebrow, .msr-narrow, .msr-head, .msr-group--off, .msr-foot { display: none; }
+    .msr-title { margin: 0; font-size: 30px; line-height: 1; }
+    .msr-head-row { align-items: flex-end; }
+
+    /* FlowSegmented's underlined tabs, sized to their words as the board draws them (not equal halves). */
+    .msr-tabs { display: block; margin: 18px 0 0; }
+    .msr-tabs ::deep .msr-seg { width: 100%; margin: 0; gap: 22px; border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent); }
+    .msr-tabs ::deep .msr-seg .seg-item { flex: none; display: inline-flex; align-items: flex-end; margin: 0 0 -1px; padding: 0 0 10px; border-bottom: 2px solid transparent; font-size: 15px; color: var(--sumi-2); }
+    .msr-tabs ::deep .msr-seg .seg-item.seg-on { border-bottom-color: var(--take); font-weight: 700; color: var(--sumi); }
+    .msr-tabs ::deep .msr-seg .seg-line { display: none; }
+    .msr-tabs ::deep .seg-count { margin-left: 4px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+    .msr-cols { display: grid; grid-template-columns: minmax(0, 1fr) 150px 136px; column-gap: 12px; padding: 14px 0 6px; border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--sumi-2); }
+    .msr-cols > :last-child { text-align: right; }
+    .msr-tab-empty { display: block; }
+
+    .msr-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px 136px; column-gap: 12px; box-sizing: content-box; min-height: 58px; margin: 0 -12px; padding: 0 12px; border-radius: 12px; }
+    .msr-row--done { opacity: 1; }
+    .msr-row[aria-current="true"] { background: color-mix(in srgb, var(--sumi) 7%, transparent); }
+    .msr-what { font-weight: 600; }
+    .msr-sub { font-size: 12px; }
+    .msr-sub.msr-wide { display: block; }
+    .msr-to { display: flex; flex-direction: column; min-width: 0; }
+    .msr-to .msr-side-top { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .msr-until { display: block; font-size: 13px; text-align: right; color: var(--sumi-2); }
+    .msr-until--rose { color: var(--rose-ink); }
+
+    .msr-sheet-kicker { display: block; margin: 0 0 12px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-2); }
+    .msr-sheet-title { font-size: 32px; }
+    .msr-sheet-sub.msr-wide { display: block; font-size: 13px; }
+    .msr-line.msr-wide { display: flex; }
+    .msr-line { justify-content: flex-start; min-height: 52px; }
+    .msr-line-label { flex: 0 0 116px; font-size: 13px; }
+    .msr-line-value { flex: 1 1 0; min-width: 0; text-align: left; font-weight: 600; }
+    .msr-sheet-note { display: block; margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--sumi-2); }
 }
 
 /* #13036 (D52-X103, owner 16.12): beside the panel the column ends 28 px before it. From 1366 the panel is 520 px, 16 px from the edge (760 px of list at 1440, as the board; wider, the column grows, as «Учні»).
