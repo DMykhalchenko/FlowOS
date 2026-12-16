@@ -131,6 +131,7 @@
             @GiftTabs()
             <GiftFields @key="_giftForm" Context="_giftForm" ReadOnly="@(_state == PurchaseState.PayRedirect || _resume is not null)"
                         ValidUntil="@ProspectiveValidUntil(Clock.GetUtcNow(), GiftMonths)" />
+            @PlanTermsFromSpace(_plan)
             <div class="mp-section">@Localizer["Purchase.HowToPay"]</div>
             <div role="radiogroup" aria-label="@Localizer["Purchase.HowToPay"]" class="mp-ways">
                 @CardOnlyWay()
@@ -210,6 +211,7 @@
                 @GiftTabs()
             }
             @WhomRow()
+            @PlanTermsFromSpace(_plan)
 
             @* The board (BuyPlan) offers two ways to pay. «На місці» is drawn only for a space that accepts it
                (its prepay policy is not «card only») and whose host records the payment at the desk (#7542);
@@ -398,6 +400,22 @@
             <span class="mp-way-hint">@Localizer["Purchase.Way.CardHint"]</span>
         </span>
     </div>;
+
+    // Board BuyPlanTerms (#10850, owner 2026-11-18: the text is PER PLAN): «Від простору» — the space's own text for this plan, one line a bullet, above «Як оплатити» and so before the consent.
+    // Plain text written as text (never markup). Nothing is drawn for a plan with no text, or while Release.Memberships.PlanTerms is off.
+    private RenderFragment PlanTermsFromSpace(MembershipPlanDto plan) => @<text>
+        @if (ReleaseGate.IsEnabled(ReleaseFlags.MembershipsPlanTerms)
+            && plan.TermsText?.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) is { Length: > 0 } lines)
+        {
+            <div class="mp-section mp-terms-head" data-testid="plan-terms">@Localizer["Purchase.Terms.FromSpace"]</div>
+            <ul class="mp-terms-list">
+                @foreach (var line in lines)
+                {
+                    <li>@line</li>
+                }
+            </ul>
+        }
+    </text>;
 
     private RenderFragment Consent() => @<p class="mp-consent">@Localizer["Purchase.Consent.Before"]<a href="/terms">@Localizer["Purchase.Consent.Terms"]</a>@Localizer["Purchase.Consent.Between"]<a href="/refund-policy">@Localizer["Purchase.Consent.Refund"]</a>@Localizer["Purchase.Consent.After"]</p>;
 

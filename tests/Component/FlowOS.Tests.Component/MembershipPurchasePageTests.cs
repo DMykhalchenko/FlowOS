@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Releases;
 using System.Globalization;
 using System.Security.Claims;
 using Bunit;
@@ -93,6 +94,50 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
         Assert.Single(cut.FindAll("[role=radio]"));
         Assert.Contains("5", cut.Find(".mp-buy").TextContent);
         Assert.Contains("Pay", cut.Find(".mp-buy").TextContent);
+    }
+
+    // Board BuyPlanTerms (#10850): «Від простору» — the plan's own text, one bullet a line, before the way to pay, behind Release.Memberships.PlanTerms.
+    private void PlanTermsOn() => Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.MembershipsPlanTerms));
+
+    [Fact]
+    public void PlanTerms_TheSpacesTextIsShownBeforePayment_OneBulletALine_AndAsText()
+    {
+        PlanTermsOn();
+        var client = new FakePurchaseClient { Plan = ActivePlan() with { TermsText = "Пауза до 14 днів.\r\n\r\n<b>Особистий</b> і не передається." } };
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        var lines = cut.FindAll("[data-testid=plan-terms] + .mp-terms-list li").Select(li => li.TextContent).ToList();
+        Assert.Equal(["Пауза до 14 днів.", "<b>Особистий</b> і не передається."], lines);
+        Assert.Empty(cut.FindAll(".mp-terms-list b"));
+        Assert.True(cut.Markup.IndexOf("plan-terms", StringComparison.Ordinal) < cut.Markup.IndexOf("mp-ways", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void PlanTerms_FlagOff_DrawsNothing()
+    {
+        var client = new FakePurchaseClient { Plan = ActivePlan() with { TermsText = "Умови." } };
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        Assert.Empty(cut.FindAll("[data-testid=plan-terms]"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  \r\n ")]
+    public void PlanTerms_APlanWithNoText_DrawsNothing(string? text)
+    {
+        PlanTermsOn();
+        var client = new FakePurchaseClient { Plan = ActivePlan() with { TermsText = text } };
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        Assert.Empty(cut.FindAll("[data-testid=plan-terms]"));
     }
 
     // #11431 — the count in its Ukrainian form, the way the space page says it («2 заняття», not «2 занять»).

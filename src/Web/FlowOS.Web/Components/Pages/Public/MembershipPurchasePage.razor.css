@@ -236,6 +236,10 @@
 
     .mp-foot { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: auto; padding-top: 16px; }
 
+    /* Board BuyPlanTerms (#10850): «Від простору» — the space's lines for this plan, bulleted, between the payer and «Як оплатити». */
+    .mp-terms-head { margin-top: 14px; }
+    .mp-terms-list { margin: 8px 0 0; padding-inline-start: 18px; font-family: var(--sans); font-size: 13px; line-height: 1.45; color: var(--sumi-2); }
+
     .mp-consent { margin: 0 0 4px; font-family: var(--sans); font-size: 12px; line-height: 1.45; color: var(--sumi-2); }
     .mp-consent a { color: inherit; text-decoration: underline; }
 
