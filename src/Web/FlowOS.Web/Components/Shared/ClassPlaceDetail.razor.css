@@ -7,6 +7,9 @@
     .cps { padding-bottom: 100px; }
 
     .cps ::deep .fpa--wide { position: absolute; left: 20px; right: 20px; bottom: 20px; margin: 0; }
+
+    /* #13061 (board DeskAddressStep): the map step stands in a detail pane, not in a FlowSheet panel, so PanelStepChrome's foot is laid on the pane's bottom edge, edge to edge. */
+    .cps--step ::deep .psc-foot { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; }
 }
 
 .cps-title { margin: 0; font: 600 26px/1.1 var(--display); color: var(--sumi); }
