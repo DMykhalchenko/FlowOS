@@ -142,6 +142,7 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
+            Assert.Single(cut.FindAll(".fsh-sheet.fsh-sheet--beside-list"));
             var sheet = cut.Find("[data-sheet='request']");
             Assert.Equal("Hatha · group", sheet.QuerySelector(".msr-sheet-title")!.TextContent);
             Assert.Equal("All teachers · valid until 3 January", sheet.QuerySelector(".msr-sheet-sub")!.TextContent);

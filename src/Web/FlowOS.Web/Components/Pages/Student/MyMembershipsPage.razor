@@ -78,7 +78,7 @@
 
 @if (Selected is { } selected)
 {
-    <FlowSheet OnClose="CloseAsync" Label="@selected.PlanName">
+    <FlowSheet OnClose="CloseAsync" Label="@selected.PlanName" CssClass="fsh-sheet--beside-list">
         <div class="mm-sheet" data-sheet="membership">
             <h2 class="mm-sheet-title">@selected.PlanName</h2>
             <p class="mm-sheet-sub">@Localizer["MyMemberships.Detail.Sub", selected.SpaceName, Day(selected.ValidUntil)]</p>
