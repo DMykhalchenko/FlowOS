@@ -19,7 +19,7 @@ services:
   # (no Aspire AppHost). Anonymous auth, local/demo only — never in staging/prod compose, since
   # an unsecured dashboard must not be internet-exposed with tenant data. UI on http://localhost:18888.
   aspire-dashboard:
-    image: mcr.microsoft.com/dotnet/aspire-dashboard:9.5.2
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:13.6.5
     environment:
       DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
       ASPNETCORE_URLS: "http://+:18888"
