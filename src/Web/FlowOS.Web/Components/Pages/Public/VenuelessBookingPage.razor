@@ -404,7 +404,7 @@ else
     private bool _waysOpen;
 
     // The scrim and the «×» lead back to where the visitor came to this class from: the teacher's page when she has one, else the catalogue.
-    private string BackHref => _model?.InstructorProfileSlug is { } slug ? $"/p/{Uri.EscapeDataString(slug)}" : "/discover";
+    private string BackHref => _model?.InstructorProfileSlug is { } slug ? $"/p/{Uri.EscapeDataString(slug)}" : "/practitioners";
 
     private string WaysSubtitle => _model is null
         ? string.Empty

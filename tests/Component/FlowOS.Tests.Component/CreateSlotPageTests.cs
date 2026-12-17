@@ -92,7 +92,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Equal("Class not found", cut.Find(".flow-state-panel h2").TextContent));
-        Assert.Equal("/admin/schedule", cut.Find(".flow-state-panel a").GetAttribute("href"));
+        Assert.Equal("/me/feed?group=studio&view=all", cut.Find(".flow-state-panel a").GetAttribute("href"));
         Assert.Empty(cut.FindAll(".wiz"));
         Assert.DoesNotContain("Morning Flow", cut.Markup);
         Assert.False(_scheduleClient.CreateCalled);
@@ -108,7 +108,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal("Class not found", cut.Find(".flow-state-panel h2").TextContent));
         Assert.Equal("It may have been deleted, or the link is out of date.", cut.Find(".flow-state-panel p").TextContent);
-        Assert.Equal("/admin/schedule", cut.Find(".flow-state-panel a").GetAttribute("href"));
+        Assert.Equal("/me/feed?group=studio&view=all", cut.Find(".flow-state-panel a").GetAttribute("href"));
         Assert.Empty(cut.FindAll(".wiz"));
     }
 
@@ -445,7 +445,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal(id, deleted.Slot);
         Assert.NotNull(deleted.Tenant);
         Assert.Null(deleted.Actor);
-        Assert.EndsWith("/admin/schedule", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.EndsWith("/me/feed?group=studio&view=all", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     [Fact]
@@ -522,7 +522,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(1, _scheduleClient.VenuelessReads));
         Assert.Empty(cut.FindAll(".wiz"));
         Assert.Equal("Class not found", cut.Find(".flow-state-panel h2").TextContent);
-        Assert.Equal("/admin/schedule", cut.Find(".flow-state-panel a").GetAttribute("href"));    // the fixture signs in within a studio
+        Assert.Equal("/me/feed?group=studio&view=all", cut.Find(".flow-state-panel a").GetAttribute("href"));    // the fixture signs in within a studio
     }
 
     // #12640 — a personal class with only an address copies in the wizard: «Інше місце» with its address, and the new class is created there.
@@ -742,7 +742,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Not all classes were changed: 2 of 3 conflict", cut.Markup));
         Assert.Contains("The rest were changed", cut.Markup);
-        Assert.DoesNotContain(((BunitNavigationManager)Services.GetRequiredService<NavigationManager>()).History, h => h.Uri == "/admin/schedule");
+        Assert.DoesNotContain(((BunitNavigationManager)Services.GetRequiredService<NavigationManager>()).History, h => h.Uri == "/me/feed?group=studio&view=all");
     }
 
     [Fact]
@@ -1413,7 +1413,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         }
         else
         {
-            Assert.EndsWith("/admin/schedule", landed.AbsolutePath);
+            Assert.EndsWith("/me/feed", landed.AbsolutePath);
+            Assert.Contains("group=studio", landed.Query);
         }
     }
 
