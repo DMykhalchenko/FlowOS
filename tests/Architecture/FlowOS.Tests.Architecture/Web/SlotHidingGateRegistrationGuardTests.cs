@@ -14,10 +14,7 @@ public sealed class SlotHidingGateRegistrationGuardTests
     [Fact]
     public void TheCompositionRootRegistersTheGate()
     {
-        var root = Path.Combine(RepoRoot, "src/Web/FlowOS.Web");
-        var composition = string.Join(
-            '\n',
-            new[] { Path.Combine(root, "Program.cs") }.Concat(Directory.GetFiles(root, "*WebExtensions.cs", SearchOption.AllDirectories)).Select(File.ReadAllText));
+        var composition = CompositionRootText.Read(RepoRoot);
 
         Assert.Contains("ISlotHidingGate, FlowOS.Web.Adapters.SlotHidingGate", composition, StringComparison.Ordinal);
     }

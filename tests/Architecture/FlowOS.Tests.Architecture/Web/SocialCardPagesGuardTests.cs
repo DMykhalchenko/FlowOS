@@ -22,7 +22,7 @@ public sealed class SocialCardPagesGuardTests
     [Fact]
     public void TheThreeSources_AreRegistered()
     {
-        var program = Read("Program.cs");
+        var program = CompositionRootText.Read(FindRepoRoot());
 
         foreach (var source in new[] { "SpaceSocialCardSource", "InstructorSocialCardSource", "EventSocialCardSource" })
             Assert.Contains("ISocialCardSource, FlowOS.Web.SEO.SocialCards." + source + ">", program);
