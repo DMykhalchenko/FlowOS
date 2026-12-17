@@ -438,6 +438,12 @@ public static class HostWebExtensions
 
         services.AddScoped<IPaymentProviderConnectionsClient, PaymentProviderConnectionsClient>();
 
+        // net11 task 1.3 (#11827): what a page may ask of the request and of the client, answered by one scoped object that App.razor attaches the request to.
+        services.AddScoped<FlowOS.Web.PlatformServices.HttpRequestContext>();
+        services.AddScoped<FlowOS.Web.PlatformServices.IRequestContext>(sp => sp.GetRequiredService<FlowOS.Web.PlatformServices.HttpRequestContext>());
+        services.AddScoped<FlowOS.Web.PlatformServices.IClientStorage>(sp => sp.GetRequiredService<FlowOS.Web.PlatformServices.HttpRequestContext>());
+        services.AddScoped<FlowOS.Web.PlatformServices.IThemePreference, FlowOS.Web.PlatformServices.CookieThemePreference>();
+
         services.AddScoped<ITenantPaymentSettingsClient, TenantPaymentSettingsClient>();
 
         services.AddScoped<IPractitionerPaymentRulesClient, PractitionerPaymentRulesClient>();

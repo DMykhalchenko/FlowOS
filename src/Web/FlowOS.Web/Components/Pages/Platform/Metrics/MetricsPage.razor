@@ -63,6 +63,7 @@
         @SignupsSection()
         @FunnelSection()
         @SourcesSection()
+        @ActivationSection()
     }
 </section>
 
@@ -79,6 +80,8 @@
     private MetricSection<PaymentFunnelCounts>? _funnel;
     private MetricSection<FirstTouchSources>? _sources;
     private string? _selectedSource;
+    private MetricSection<TeacherActivation>? _activation;
+    private string? _selectedWeek;
     private bool _byCityOn;
     private MetricSection<IReadOnlyList<CityMetricsRow>>? _byCity;
     private OperabilitySection<WeeklySmsFigure>? _sms;
@@ -110,16 +113,18 @@
         var signups = Metrics.GetSignupsAsync(CancellationToken.None);
         var funnel = Metrics.GetPaymentFunnelAsync(_user, CancellationToken.None);
         var sources = Metrics.GetFirstTouchBookingsAsync(CancellationToken.None);
+        var activation = Metrics.GetTeacherActivationAsync(CancellationToken.None);
         _byCityOn = ReleaseGate.IsEnabled(ReleaseFlags.PlatformMetricsByCity);
         var byCity = _byCityOn ? Metrics.GetByCityAsync(CancellationToken.None) : Task.FromResult(MetricSection<IReadOnlyList<CityMetricsRow>>.Unknown());
         var sms = _byCityOn ? Week.GetSmsAsync(CancellationToken.None) : Task.FromResult(new OperabilitySection<WeeklySmsFigure>(false, null));
-        await Task.WhenAll(studios, subscriptions, signups, funnel, sources, byCity, sms);
+        await Task.WhenAll(studios, subscriptions, signups, funnel, sources, activation, byCity, sms);
 
         _studios = await studios;
         _subscriptions = await subscriptions;
         _signups = await signups;
         _funnel = await funnel;
         _sources = await sources;
+        _activation = await activation;
         _byCity = await byCity;
         _sms = await sms;
         _state = PageState.Ready;
@@ -129,6 +134,7 @@
     private async Task RetrySubscriptionsAsync() { _subscriptions = await Metrics.GetSubscriptionCountsAsync(CancellationToken.None); }
     private async Task RetrySignupsAsync() { _signups = await Metrics.GetSignupsAsync(CancellationToken.None); }
     private async Task RetrySourcesAsync() { _sources = await Metrics.GetFirstTouchBookingsAsync(CancellationToken.None); }
+    private async Task RetryActivationAsync() { _activation = await Metrics.GetTeacherActivationAsync(CancellationToken.None); }
     private async Task RetryByCityAsync() { _byCity = await Metrics.GetByCityAsync(CancellationToken.None); }
     private async Task RetrySmsAsync() { _sms = await Week.GetSmsAsync(CancellationToken.None); }
     private async Task RetryFunnelAsync() { _funnel = await Metrics.GetPaymentFunnelAsync(_user, CancellationToken.None); }
@@ -327,6 +333,110 @@
             @UnknownRow(RetrySourcesAsync)
         }
     </text>;
+
+    // #11814 (board PlatformMetricsActivation): how far the teachers of each sign-up week got — page, first class, second class, a class held on day 22–30. Sums only; a step whose period has not passed is «ще рано», never 0.
+    private RenderFragment ActivationSection() => @<text>
+        <h2 class="mt-group">@Localizer["PlatformMetrics.Activation"]</h2>
+        @if (_activation!.Access == MetricAccess.Ok)
+        {
+            var rows = _activation.Value!.Rows;
+            <p class="mt-fresh">@Localizer["PlatformMetrics.ActivationWindow"]</p>
+            @if (rows.Count == 0)
+            {
+                <p class="mt-src-empty" data-testid="activation-empty">@Localizer["PlatformMetrics.ActivationEmpty"]</p>
+            }
+            else
+            {
+                var selected = rows.FirstOrDefault(r => WeekKey(r) == _selectedWeek) ?? rows.LastOrDefault(r => r.ClassHeldInDays22To30 is not null) ?? rows[^1];
+                <div class="mt-src-grid">
+                    <div class="mt-act-scroll">
+                        <table class="mt-city mt-act" data-testid="activation">
+                            <thead>
+                                <tr>
+                                    <th scope="col">@Localizer["PlatformMetrics.ActivationWeek"]</th>
+                                    <th scope="col" class="mt-city-n">@Localizer["PlatformMetrics.ActivationRegistered"]</th>
+                                    <th scope="col" class="mt-city-n">@Localizer["PlatformMetrics.ActivationPage"]</th>
+                                    <th scope="col" class="mt-city-n">@Localizer["PlatformMetrics.ActivationClass"]</th>
+                                    <th scope="col" class="mt-city-n">@Localizer["PlatformMetrics.ActivationSecond"]</th>
+                                    <th scope="col" class="mt-city-n">@Localizer["PlatformMetrics.ActivationHeld"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in rows)
+                                {
+                                    var isSelected = WeekKey(row) == WeekKey(selected);
+                                    <tr data-testid="activation-row" data-week="@WeekKey(row)" class="@(isSelected ? "mt-act-on" : null)" aria-current="@(isSelected ? "true" : null)">
+                                        <th scope="row"><FlowButton Style="@FlowButtonStyle.Ghost" Size="@FlowButtonSize.Small" Class="mt-act-pick" Text="@WeekLabel(row)" Click="@(() => _selectedWeek = WeekKey(row))" /></th>
+                                        <td class="mt-city-n">@row.Registered.ToString("N0", CultureInfo.CurrentCulture)</td>
+                                        <td class="mt-city-n">@StepCell(row.PageReached, row)</td>
+                                        <td class="mt-city-n">@StepCell(row.ClassWithinSevenDays, row)</td>
+                                        <td class="mt-city-n">@StepCell(row.SecondClassWithinFourteenDays, row)</td>
+                                        <td class="mt-city-n">@StepCell(row.ClassHeldInDays22To30, row)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mt-src-detail" data-testid="activation-detail">
+                        <h3 class="mt-src-title">@WeekLabel(selected)</h3>
+                        <p class="mt-src-eyebrow">@Localizer["PlatformMetrics.ActivationByStep"]</p>
+                        @{
+                            var steps = new (string Name, int? Count)[]
+                            {
+                                (Localizer["PlatformMetrics.ActivationPage"].Value, selected.PageReached),
+                                (Localizer["PlatformMetrics.ActivationClass"].Value, selected.ClassWithinSevenDays),
+                                (Localizer["PlatformMetrics.ActivationSecond"].Value, selected.SecondClassWithinFourteenDays),
+                                (Localizer["PlatformMetrics.ActivationHeld"].Value, selected.ClassHeldInDays22To30),
+                            };
+                        }
+                        <svg class="mt-bars" viewBox="0 0 120 64" role="img" aria-label="@Localizer["PlatformMetrics.ActivationByStep"]">
+                            @for (var i = 0; i < steps.Length; i++)
+                            {
+                                if (steps[i].Count is not { } count) { continue; }
+                                var h = (int)Math.Round(60.0 * count / Math.Max(1, selected.Registered));
+                                <rect class="mt-bar" x="@(6 + 30 * i)" y="@(62 - h)" width="20" height="@h" rx="2" data-step="@i" data-count="@count" />
+                            }
+                        </svg>
+                        <div class="mt-bar-labels">
+                            @foreach (var step in steps)
+                            {
+                                <span>@(step.Count is null ? Localizer["PlatformMetrics.ActivationTooEarly"].Value : Percent(step.Count.Value, selected.Registered))</span>
+                            }
+                        </div>
+                        <dl class="mt-src-facts">
+                            <div><dt>@Localizer["PlatformMetrics.ActivationFactRegistered"]</dt><dd data-testid="activation-registered">@selected.Registered.ToString("N0", CultureInfo.CurrentCulture)</dd></div>
+                            <div><dt>@Localizer["PlatformMetrics.ActivationFactEnd"]</dt><dd>@StepCell(selected.ClassHeldInDays22To30, selected)</dd></div>
+                            <div><dt>@Localizer["PlatformMetrics.ActivationFactData"]</dt><dd class="mt-act-data">@Localizer["PlatformMetrics.ActivationFactDataValue"]</dd></div>
+                        </dl>
+                    </div>
+                </div>
+                <p class="mt-src-note" data-testid="activation-note">@Localizer["PlatformMetrics.ActivationNote"]</p>
+            }
+        }
+        else
+        {
+            @UnknownRow(RetryActivationAsync)
+        }
+    </text>;
+
+    private static string WeekKey(TeacherActivationRow row) => row.IsOtherWeeks ? "other" : row.WeekStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private string WeekLabel(TeacherActivationRow row)
+    {
+        if (row.IsOtherWeeks)
+            return Localizer["PlatformMetrics.ActivationOtherWeeks"].Value;
+
+        var end = row.WeekStart.AddDays(6);
+        var culture = CultureInfo.CurrentCulture;
+        return row.WeekStart.Month == end.Month
+            ? string.Format(culture, "{0}–{1}", row.WeekStart.Day, end.ToString("d MMMM", culture))
+            : string.Format(culture, "{0} – {1}", row.WeekStart.ToString("d MMMM", culture), end.ToString("d MMMM", culture));
+    }
+
+    private static string Percent(int count, int of) => of == 0 ? "0 %" : string.Format(CultureInfo.CurrentCulture, "{0} %", (int)Math.Round(100.0 * count / of));
+
+    private string StepCell(int? count, TeacherActivationRow row) =>
+        count is { } n ? string.Format(CultureInfo.CurrentCulture, "{0:N0} · {1}", n, Percent(n, row.Registered)) : Localizer["PlatformMetrics.ActivationTooEarly"].Value;
 
     private static string SourceKey(FirstTouchSourceRow row) => row.Channel?.ToString() ?? "Other";
 
