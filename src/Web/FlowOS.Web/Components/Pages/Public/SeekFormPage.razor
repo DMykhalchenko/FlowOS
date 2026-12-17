@@ -295,7 +295,8 @@ else if (_target is { } target)
 
     [SupplyParameterFromQuery(Name = "phoneError")] public string? QueryPhoneError { get; set; }
 
-    [CascadingParameter] private HttpContext? Http { get; set; }
+    [Inject] private FlowOS.Web.PlatformServices.IRequestContext RequestContext { get; set; } = default!;
+    [Inject] private IServiceProvider Services { get; set; } = default!;
 
     [PersistentState] public string? PhoneKey { get; set; }
 
@@ -369,10 +370,10 @@ else if (_target is { } target)
         if (QueryPhone is FlowOS.Web.Account.SeekFormDoor.StepPhone or FlowOS.Web.Account.SeekFormDoor.StepCode && _viewer is null)
         {
             _waysOpen = true;
-            if (QueryPhone == FlowOS.Web.Account.SeekFormDoor.StepCode && Http is not null)
+            if (QueryPhone == FlowOS.Web.Account.SeekFormDoor.StepCode && RequestContext.HasRequest)
             {
-                PhoneKey = FlowOS.Web.Account.SeekFormDoor.PendingPhone(Http, DataProtection);
-                ResendSecondsLeft = FlowOS.Web.Account.SeekFormDoor.ResendSecondsLeft(Http, DataProtection);
+                PhoneKey = FlowOS.Web.Account.SeekFormDoor.PendingPhone(RequestContext, DataProtection);
+                ResendSecondsLeft = FlowOS.Web.Account.SeekFormDoor.ResendSecondsLeft(RequestContext, DataProtection, Services);
             }
         }
 

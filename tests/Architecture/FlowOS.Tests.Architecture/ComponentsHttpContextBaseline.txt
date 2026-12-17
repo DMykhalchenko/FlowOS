@@ -1,7 +1,0 @@
-Pages/Errors/ServerErrorPage.razor
-Pages/Public/BookingPage.razor
-Pages/Public/FeedbackPage.razor
-Pages/Public/GiftRedeemPage.razor
-Pages/Public/SeekFormPage.razor
-Pages/Public/StudioPublicHomePage.razor
-Pages/Public/VenuelessBookingPage.razor

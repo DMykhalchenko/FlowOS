@@ -77,6 +77,13 @@ internal static partial class SeekFormDoor
     internal static void ClearScreenHint(HttpContext ctx) =>
         ctx.Response.Cookies.Delete(ScreenHintCookie, new CookieOptions { Path = "/" });
 
+    internal static string? PendingPhone(FlowOS.Web.PlatformServices.IRequestContext request, IDataProtectionProvider dataProtection) =>
+        PendingRegistration.Unprotect(dataProtection, request.GetCookie(ScreenHintCookie))?.PhoneKey;
+
+    internal static int ResendSecondsLeft(FlowOS.Web.PlatformServices.IRequestContext request, IDataProtectionProvider dataProtection, IServiceProvider services) =>
+        PendingRegistration.Unprotect(dataProtection, request.GetCookie(ScreenHintCookie))
+            ?.SecondsUntilResend((services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow()) ?? 0;
+
     internal static string? PendingPhone(HttpContext ctx, IDataProtectionProvider dataProtection) =>
         PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[ScreenHintCookie])?.PhoneKey;
 

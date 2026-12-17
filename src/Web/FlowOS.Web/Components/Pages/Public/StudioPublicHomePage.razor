@@ -391,7 +391,7 @@ else
     [SupplyParameterFromQuery(Name = "day")] public string? Day { get; set; }
 
     // The request is there only while the page is prerendered; the circuit that takes it over has none (the same split InvitePage reads).
-    [CascadingParameter] private HttpContext? Http { get; set; }
+    [Inject] private FlowOS.Web.PlatformServices.IRequestContext RequestContext { get; set; } = default!;
 
     private StudioPublicHome? _home;
     private IReadOnlyList<StudioContentPageLink> _pages = [];
@@ -616,7 +616,7 @@ else
     protected override async Task OnParametersSetAsync()
     {
         // #12499 — the circuit's first pass takes what the prerender read, so the page on screen is not swapped for «Завантаження…» and back.
-        if (Http is null && Handoff.TryTake(Slug, out var home, out var off, out var pages))
+        if (!RequestContext.HasRequest && Handoff.TryTake(Slug, out var home, out var off, out var pages))
         {
             (_home, _off, _pages) = (home, off, pages);
             await LoadLearningPlansAsync();
@@ -654,7 +654,7 @@ else
                 ? []
                 : await PublicContent.ListPublishedPagesAsync(Slug, CancellationToken.None);
 
-            if (Http is not null)
+            if (RequestContext.HasRequest)
                 Handoff.Put(Slug, _home, _off, _pages);
 
             await LoadLearningPlansAsync();
