@@ -293,7 +293,7 @@ else
     }
 
     // The same question, the same budget and the same orchestration as the booking page of a studio class: the per-address counter the door spends too
-    // (CircuitClientIp was captured at circuit-open — HttpContext is gone by the time this handler runs), the phone's standing, then the code.
+    // (CircuitClientIp was captured at circuit-open — the request is gone by the time this handler runs), the phone's standing, then the code.
     private async Task SubmitGuestPhoneAsync()
     {
         if (_guestSending) return;

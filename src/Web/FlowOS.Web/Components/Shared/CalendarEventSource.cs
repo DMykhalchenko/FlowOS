@@ -9,4 +9,6 @@ public enum CalendarEventSource
     Own = 0,
     FollowedTeacher = 1,
     FollowedStudio = 2,
+    // #13112 — a class of a teacher nearby whom the person does not follow; appended, never inserted.
+    Nearby = 3,
 }

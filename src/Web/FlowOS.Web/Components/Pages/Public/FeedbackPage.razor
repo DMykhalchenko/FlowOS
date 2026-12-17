@@ -167,7 +167,7 @@
     [SupplyParameterFromQuery(Name = "handed")] private string? HandedFlag { get; set; }
 
     // The request is there while the page is rendered on the server; a signed-in person has their own form with the same boards (/me/feedback).
-    [CascadingParameter] private HttpContext? Http { get; set; }
+    [Inject] private FlowOS.Web.PlatformServices.IRequestContext RequestContext { get; set; } = default!;
 
     private static readonly (string Value, string Key)[] Kinds =
     [
@@ -203,7 +203,7 @@
 
     protected override void OnInitialized()
     {
-        if (Http?.User.Identity?.IsAuthenticated == true)
+        if (RequestContext.IsAuthenticated)
             Navigation.NavigateTo("/me/feedback" + new Uri(Navigation.Uri).Query);
     }
 

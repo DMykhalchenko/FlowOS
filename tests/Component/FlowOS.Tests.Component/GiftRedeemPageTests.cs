@@ -70,11 +70,11 @@ public sealed class GiftRedeemPageTests : FlowOSTestContext
                 limiter.TryAcquireLookup(FlowOS.Web.Security.SecurityExtensions.ResolveClientIp(http));
         }
 
+        if (http is not null)
+            AttachRequest(http);
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user ?? new ClaimsPrincipal(new ClaimsIdentity()))))
-            .AddChildContent<CascadingValue<HttpContext?>>(inner => inner
-                .Add(p => p.Value, http)
-                .AddChildContent<GiftRedeemPage>(page => page.Add(p => p.Code, Code))));
+            .AddChildContent<GiftRedeemPage>(page => page.Add(p => p.Code, Code)));
 
         return cut.FindComponent<GiftRedeemPage>();
     }

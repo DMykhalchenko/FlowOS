@@ -83,9 +83,8 @@ public sealed class FeedbackPageTests : FlowOSTestContext
         NavigateTo("/feedback?screen=Payment");
         var http = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "a")], "test")) };
 
-        Render<Microsoft.AspNetCore.Components.CascadingValue<HttpContext>>(p => p
-            .Add(c => c.Value, http)
-            .AddChildContent<FeedbackPage>());
+        AttachRequest(http);
+        Render<FeedbackPage>();
 
         Assert.EndsWith("/me/feedback?screen=Payment", Services.GetRequiredService<NavigationManager>().Uri);
     }

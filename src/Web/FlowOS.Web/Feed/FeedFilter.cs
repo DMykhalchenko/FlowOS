@@ -30,6 +30,7 @@ public static class FeedFilter
         {
             CalendarEventSource.FollowedTeacher => sources.Contains(SourceTeachers),
             CalendarEventSource.FollowedStudio => sources.Contains(SourceSpaces),
+            CalendarEventSource.Nearby => true,
             _ => sources.Contains(SourceMine),
         };
 
