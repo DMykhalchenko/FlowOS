@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Application.Privacy;
 using FlowOS.BuildingBlocks.Infrastructure.Privacy;
 using FlowOS.Web.Privacy;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -51,7 +50,6 @@ using FlowOS.Web.Booking;
 using FlowOS.Web.Geo;
 using FlowOS.Web.Public;
 using FlowOS.Web.CRM;
-using FlowOS.Web.Entitlements;
 using FlowOS.Web.Memberships;
 using FlowOS.Web.Gamification;
 using FlowOS.Modules.Shop.Infrastructure;
@@ -64,7 +62,6 @@ using FlowOS.Web.Notifications;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Components;
-using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
 using FlowOS.Modules.Practitioner.Infrastructure;
 using FlowOS.Modules.Relationships.Infrastructure;
@@ -222,21 +219,7 @@ builder.Services.AddHeartbeatWorker<TelegramNotificationDispatchWorker>(
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.MessengerNotificationDispatchWorker>(
     "notifications-messenger-dispatch", FlowOS.Web.Notifications.MessengerNotificationDispatchWorker.PollInterval);
 
-// #1967 — the email channel. Declared since the beginning, implemented by nobody: every notification ever
-// requested on Email was queued, retried, and delivered to no one. It is also the FIRST channel that can reach
-// a teacher or a host at all — Telegram refuses any recipient that is not a studio's CRM client (#2671).
-builder.Services.Configure<FlowOS.Modules.Notifications.Infrastructure.Email.EmailOptions>(
-    builder.Configuration.GetSection(FlowOS.Modules.Notifications.Infrastructure.Email.EmailOptions.SectionName));
-// #8027 — IEmailSender is the recipient policy in front of the real SMTP sender (off unless the settings turn it on: staging, owner decision 2026-10-18);
-// one registration so a test can resolve it. Held-back letters settle in the sink and the call reports success, so nothing is retried.
-FlowOS.Modules.Notifications.Infrastructure.Email.EmailChannelServiceCollectionExtensions.AddEmailChannel(builder.Services);
-FlowOS.Modules.Notifications.Infrastructure.WebPush.WebPushChannelServiceCollectionExtensions.AddWebPushChannel(builder.Services);
-builder.Services.AddScoped<FlowOS.Web.Notifications.IWebPushPayloadResolver, FlowOS.Web.Notifications.WebPushPayloadResolver>();
-builder.Services.AddScoped<FlowOS.Web.Notifications.IEmailTemplateResolver, FlowOS.Web.Notifications.EmailTemplateResolver>();
-// #4124 — the HTML half of every letter (the EmailLetter shell, component-canon.md §14). Scoped, because it
-// reads the request/worker culture through its IStringLocalizer: a singleton would freeze one language.
-builder.Services.AddScoped<FlowOS.Web.Notifications.Letter.IEmailLetterComposer,
-    FlowOS.Web.Notifications.Letter.EmailLetterComposer>();
+builder.Services.AddNotificationsWeb(builder.Configuration);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.EmailNotificationDispatchWorker>(
     "notifications-email-dispatch", FlowOS.Web.Notifications.EmailNotificationDispatchWorker.CycleInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.WebPushNotificationDispatchWorker>(
@@ -258,8 +241,6 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.SlotHos
     "scheduling-slot-hosting-request-expiry", FlowOS.Web.Notifications.ActionItems.SlotHostingRequestExpirySweeper.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.SubstitutionRequestExpirySweeper>(
     "scheduling-substitution-request-expiry", FlowOS.Web.Notifications.ActionItems.SubstitutionRequestExpirySweeper.SweepInterval);
-// #7376 / DEC-232 — opens «Відкрити» for the host and the instructor of an online class 15 minutes before its start.
-builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.JoinOnlineHostItemSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.JoinOnlineHostItemService>(
     "notifications-join-online-host-item", FlowOS.Web.Notifications.ActionItems.JoinOnlineHostItemService.SweepInterval);
 // #5394 — an unconditional proof-of-life line for the log pipeline itself, so its absence in
@@ -743,26 +724,15 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.AlarmTransferService>(
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Attendance.ClassLifecycleService>(
     "attendance-class-lifecycle",
     sp => sp.GetRequiredService<IOptions<FlowOS.Web.Attendance.ClassLifecycleOptions>>().Value.PollInterval);
-// #5624 — reminds the teacher (2h) then teacher+host (24h) of a class that ended but was never closed,
-// then goes quiet and hands off to OccurrenceTimeoutService. BookingHostRecipientResolver/
-// RequestNotificationHandler are already registered above/below respectively.
-builder.Services.AddScoped<FlowOS.Web.Notifications.IStudioLessSenderNameResolver, FlowOS.Web.Notifications.StudioLessSenderNameResolver>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.UnclosedOccurrenceReminderSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Attendance.UnclosedOccurrenceReminderService>(
     "attendance-unclosed-occurrence-reminder",
     FlowOS.Web.Attendance.UnclosedOccurrenceReminderService.SweepInterval);
-// #5623 — the first of three reminders in epic #5591: a person booked on an upcoming class is reminded
-// 24h and 2h before it starts. Same shape as the sweeper/service pair above.
-builder.Services.AddScoped<FlowOS.Web.Notifications.ClassWhereLine>();
-builder.Services.AddScoped<FlowOS.Web.Notifications.ParticipantReminderSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ParticipantReminderService>(
     "notifications-participant-reminder", FlowOS.Web.Notifications.ParticipantReminderService.SweepInterval);
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
 builder.Services.AddScoped<IHiddenBannerClient, HiddenBannerClient>();
 builder.Services.AddScoped<IPersonalNotificationsClient, PersonalNotificationsClient>();
-builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.IActionItemsClient, FlowOS.Web.Notifications.ActionItems.ActionItemsClient>();
-builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.IMergeDoublePaidClient, FlowOS.Web.Notifications.ActionItems.MergeDoublePaidClient>();
-builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.IClassMoneyClient, FlowOS.Web.Notifications.ActionItems.ClassMoneyClient>();
 // #7459 (A6) — the «Вхідні» conversations, composed with names and the space's authority.
 builder.Services.AddScoped<FlowOS.Web.Conversations.IConversationsClient, FlowOS.Web.Conversations.ConversationsClient>();
 builder.Services.AddScoped<FlowOS.Web.Conversations.ITeamChatClient, FlowOS.Web.Conversations.TeamChatClient>();
@@ -773,10 +743,6 @@ builder.Services.AddScoped<FlowOS.Modules.Conversations.Application.IClassBroadc
 builder.Services.AddScoped<FlowOS.Web.Conversations.IUserTemplatesClient, FlowOS.Web.Conversations.UserTemplatesClient>();
 builder.Services.AddScoped<NotificationReadSignal>();
 builder.Services.AddScoped<FlowOS.Web.Feed.IFeedReadState, FlowOS.Web.Feed.FeedReadState>();
-// #2907 — one human-label resolver shared by the inbox and the «Сповіщення» feed cell (§8: no raw key to UI).
-builder.Services.AddScoped<FlowOS.Web.Notifications.INotificationLabelResolver, FlowOS.Web.Notifications.NotificationLabelResolver>();
-// #2876 — first-run "next step" nudge seeder, invoked from MainLayout after the active facet resolves.
-builder.Services.AddScoped<FlowOS.Web.Notifications.FirstRunNudgeService>();
 builder.Services.AddScoped<IContentAdminClient, ContentAdminClient>();
 builder.Services.AddScoped<IPublicContentClient, PublicContentClient>();
 builder.Services.AddScoped<IPlatformContentAdminClient, PlatformContentAdminClient>();
@@ -1093,13 +1059,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.MovedClassOnClassMovedPendingActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.MovedClassOnNewTimeChosenActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.MovedClassOnClassCancelledActionItemHandler>();
-// #8950 / INV-SCH-020 — «Додайте адресу заняття» for an in-person class with no studio and no place: opened by the clock behind Release.Scheduling.ClassPlaceItem,
-// closed by the place being set or the class being cancelled.
-builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.ClassPlaceItemSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.ClassPlaceItemService>(
     "notifications-class-place-item", FlowOS.Web.Notifications.ActionItems.ClassPlaceItemService.SweepInterval);
-// #7921 / DEC-362 — «Walk-in без відмітки»: a walk-in booking left without a mark ten minutes after it was made, asked of the host by the clock. Dark behind Release.Attendance.WalkInUnmarkedItem.
-builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.WalkInUnmarkedItemSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.WalkInUnmarkedItemService>(
     "notifications-walk-in-unmarked-item", FlowOS.Web.Notifications.ActionItems.WalkInUnmarkedItemService.SweepInterval);
 // D52-B1 / #10300 — «Скасувати, якщо мало записів»: the clock that checks a class at its moment, behind Release.Scheduling.MinBookingsCancel.
@@ -1109,15 +1070,12 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.MinBookingsCancelServi
     "scheduling-min-bookings-cancel", FlowOS.Web.Scheduling.MinBookingsCancelService.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.LowAttendanceWarningService>(
     "scheduling-low-attendance-warning", FlowOS.Web.Scheduling.LowAttendanceWarningService.SweepInterval);
-builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.PaymentAwaitingPastClassSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.PaymentAwaitingPastClassService>(
     "notifications-payment-awaiting-past-class", FlowOS.Web.Notifications.ActionItems.PaymentAwaitingPastClassService.SweepInterval);
-builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.PractitionerMoneySpaceItemSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.PractitionerMoneySpaceItemService>(
     "notifications-practitioner-money-space-items", FlowOS.Web.Notifications.ActionItems.PractitionerMoneySpaceItemService.SweepInterval);
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ClassPlaceOnPlaceSetActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ClassPlaceOnClassCancelledActionItemHandler>();
-builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.PaymentAwaitingResolver>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.OrderCreatedPaymentAwaitingActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentCompletedPaymentAwaitingActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.MonobankPaymentCompletedPaymentAwaitingActionItemHandler>();
@@ -1138,8 +1096,6 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.InboxChan
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.EventSoundOnNotificationRequestedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.ActionItemChangedOnActionItemChangedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.ConversationMessageOnMessageSentHandler>();
-// #9400 — the other subscriber of MessageSent: a web push to the person written to (or to a space's owner and administrators).
-builder.Services.AddScoped<FlowOS.Web.Notifications.IMessagePushContent, FlowOS.Web.Notifications.MessagePushContent>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ConversationMessagePushHandler>();
 // #9400 — the team chat's own push: only to a person the author mentioned.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.TeamMentionPushHandler>();
@@ -1225,7 +1181,6 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.Teacher
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.MembershipGiftIssuedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.TeacherGiftLapsedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.SlotLeaderReplacedNotificationHandler>();
-builder.Services.AddScoped<FlowOS.Web.Notifications.ClassMoveBookedNotifier>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ClassMovedPendingNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ClassNewTimeChosenNotificationHandler>();
 // #8129 — the time, place or price of a class changed: every person booked before the change is told once per channel (in-app + e-mail).
@@ -1694,7 +1649,6 @@ builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellActionsState>();
 builder.Services.AddScoped<FlowOS.Web.Components.LauncherMenuCache>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellNotices>();
-builder.Services.AddScoped<FlowOS.Web.Notifications.PushAskPrompt>();
 builder.Services.AddScoped<FlowOS.Web.Components.SheetHostState>();
 // The single answer to "which roles are in effect right now" (#2762) — a facet-scoped surface asks this,
 // never the raw claims. Scoped alongside the state it reads.
