@@ -1080,6 +1080,43 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fcal-pstate--week .fcal-pstate-btn"));
     }
 
+    private void QuietRequestOn() =>
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(ReleaseFlags.CalendarQuietRequest));
+
+    [Fact]
+    public async Task QuietRequest_EmptyWeekOfAStudent_IsOneQuietLineAndTheLinkToTheRequest_NoHeadingNoButton()
+    {
+        QuietRequestOn();
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-pstate--week").Count > 0);
+
+        Assert.Empty(cut.FindAll(".fcal-pstate--week .fcal-pstate-title"));
+        Assert.Empty(cut.FindAll(".fcal-pstate--week .fcal-pstate-btn"));
+        Assert.Equal(Localize("Calendar.PhoneWeekEmpty.Title"), cut.Find(".fcal-pstate--week .fcal-pstate-sub").TextContent.Trim());
+        var link = cut.Find(".fcal-pstate--week .fcal-quiet-link");
+        Assert.Equal(FlowOS.Web.Components.Pages.Student.MyTeachersRoutes.Seek, link.GetAttribute("href"));
+        Assert.Equal(Localize("Calendar.QuietRequest.Link"), link.TextContent.Trim());
+        Assert.Single(cut.FindAll(".fcal-quiet-desk"));
+    }
+
+    [Fact]
+    public async Task QuietRequest_ACreatorKeepsTheButton_AndTheFlagOffKeepsTheOldBlock()
+    {
+        QuietRequestOn();
+        var creator = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.Role, CalendarRole.Creator)
+            .Add(c => c.CreateHref, "/admin/schedule/new")
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await creator.WaitForStateAsync(() => creator.FindAll(".fcal-pstate--week").Count > 0);
+
+        Assert.NotEmpty(creator.FindAll(".fcal-pstate--week .fcal-pstate-btn--take"));
+        Assert.Empty(creator.FindAll(".fcal-quiet-link"));
+    }
+
     [Fact]
     public async Task PhoneWeek_WithAClass_DrawsNoStateBlock_AndTheStripHasItsDot()
     {

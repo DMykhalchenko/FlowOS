@@ -1095,6 +1095,8 @@
 
     .fcal-shell--phone .fcal-pstate-sub { margin-top: 4px; font-size: 14px; color: var(--sumi-2); }
 
+    .fcal-shell--phone .fcal-pstate--quiet .fcal-pstate-sub { margin-top: 0; }
+
     .fcal-shell--phone .fcal-pstate-actions { display: flex; gap: 10px; margin-top: 12px; }
 
     .fcal-shell--phone .fcal-pstate-btn {
@@ -1281,11 +1283,15 @@
 /* ── #8201 C4 — the week of DeskCalWeek, from 768 px: a time grid. Hours down the side, a column per day, a block per class with its time, one state word and its title.
    Below 768 the list of cards stays (C6). ── */
 .fcal-wgrid { display: none; }
+.fcal-quiet-desk { display: none; }
 
 @media (min-width: 768px) {
     .fcal-shell--week .fcal-week { display: none; }
 
-    .fcal-wgrid { display: block; margin-top: var(--space-2); }
+    .fcal-wgrid { display: block; position: relative; margin-top: var(--space-2); }
+
+    .fcal-quiet-desk { display: block; position: absolute; z-index: 1; top: 38%; left: 56px; right: 0; text-align: center; font-size: 14px; color: var(--sumi-2); pointer-events: none; }
+    .fcal-quiet-desk .fcal-quiet-link { pointer-events: auto; }
 
     .fcal-wgrid-head,
     .fcal-wgrid-body { display: grid; grid-template-columns: 56px repeat(7, minmax(0, 1fr)); }
@@ -1666,3 +1672,7 @@
 .fcal-pop-row .fcal-ev-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 4px; box-sizing: border-box; }
 .fcal-pop-row .fcal-ev-dot--teaching { background: var(--take); }
 .fcal-pop-row .fcal-ev-dot--space { background: var(--sumi-2); }
+
+/* #13112 (boards CalendarWeekEmptyRequest, CalendarMonthEmptyRequest): the quiet request link under an empty student's week or day. */
+.fcal-quiet-request { margin: 10px 0 0; font-size: 13px; color: var(--sumi-2); text-align: center; }
+.fcal-quiet-link { font-weight: 700; color: var(--sumi); text-decoration: underline; text-underline-offset: 3px; }

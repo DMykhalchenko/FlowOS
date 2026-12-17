@@ -177,6 +177,16 @@
         else if (_state == CalState.Loaded && _weekDays.All(d => d.Items.Count == 0))
         {
             var createOn = WeekCreateDate();
+            @if (QuietRequestOn && createOn is null)
+            {
+                @* #13112 (boards CalendarWeekEmptyRequest / DeskCalWeekEmptyRequest): the student's empty week is one quiet line and the quiet link to the request — no heading, no hint, no button. *@
+                <div class="fcal-pstate fcal-pstate--week fcal-pstate--quiet">
+                    <div class="fcal-pstate-sub">@Localizer["Calendar.PhoneWeekEmpty.Title"]</div>
+                    @QuietRequestLink()
+                </div>
+            }
+            else
+            {
             <div class="fcal-pstate fcal-pstate--week">
                 <div class="fcal-pstate-title">@Localizer["Calendar.PhoneWeekEmpty.Title"]</div>
                 <div class="fcal-pstate-sub">@Localizer[createOn is not null ? "Calendar.PhoneWeekEmpty.HintCreate" : "Calendar.PhoneWeekEmpty.Hint"]</div>
@@ -187,6 +197,7 @@
                     </div>
                 }
             </div>
+            }
         }
     }
 
@@ -397,7 +408,7 @@
                     }
                     @if (pickedDay.Items.Count == 0 && pickedRequests.Count == 0)
                     {
-                        <div class="fcal-pstate fcal-pstate--day"><div class="fcal-pstate-sub">@string.Format(CultureInfo.CurrentUICulture, Localizer["Calendar.PhoneDayEmpty.Line"].Value, pickedLabel)</div></div>
+                        <div class="fcal-pstate fcal-pstate--day@(QuietRequestOn ? " fcal-pstate--quiet" : "")"><div class="fcal-pstate-sub">@string.Format(CultureInfo.CurrentUICulture, Localizer["Calendar.PhoneDayEmpty.Line"].Value, pickedLabel)</div>@if (QuietRequestOn) { @QuietRequestLink() }</div>
                     }
                 </section>
                 @if (undated.Count > 0)
@@ -488,6 +499,11 @@
         @* #8201 C4 (DeskCalWeek): from 768 px the week is the board's time grid — hours down the side, a column per day, a block per class with its time, one state word and
            its title; below 768 the list of cards below stays (C6 changes the phone). Both are in the markup, the stylesheet shows one. *@
         <div class="fcal-wgrid">
+            @if (weekEmpty && QuietRequestOn)
+            {
+                @* #13112 (board DeskCalWeekEmptyRequest): from 768 px the empty student's week keeps its grid and says so in the middle, quietly. *@
+                <div class="fcal-quiet-desk"><div class="fcal-pstate-sub">@Localizer["Calendar.PhoneWeekEmpty.Title"]</div>@QuietRequestLink()</div>
+            }
             <div class="fcal-wgrid-head">
                 <span class="fcal-wgrid-corner"></span>
                 @foreach (var hd in _weekDays)
@@ -1135,6 +1151,11 @@
 
     // ── #8266 — the author's requests and drafts (board MyRequestsCalendar) ───────────────────────────────
     private IReadOnlyList<MyRequestRow> _myRequests = [];
+
+    // #13112 — the student's empty calendar says so quietly and links to the request («Шукаю»). A creator keeps the button and the hint.
+    private bool QuietRequestOn => Role == CalendarRole.Consumer && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarQuietRequest);
+
+    private RenderFragment QuietRequestLink() => @<p class="fcal-quiet-request">@Localizer["Calendar.QuietRequest.Lead"] <a href="@FlowOS.Web.Components.Pages.Student.MyTeachersRoutes.Seek" class="fcal-quiet-link">@Localizer["Calendar.QuietRequest.Link"]</a></p>;
 
     private bool MyRequestsOn => LoadMyRequests is not null && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarMyRequests);
 

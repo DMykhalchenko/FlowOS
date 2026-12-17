@@ -103,6 +103,14 @@ public static class ReleaseFlags
         purpose: "Requests and drafts of the author in the phone «Календар» by the board MyRequestsCalendar (#8266). Dark until the tap opens the wizard on «Перевірка» and staging shows "
             + "a real request; then the flag goes.");
 
+    /// <summary>The student's empty «Календар» (boards CalendarWeekEmptyRequest, CalendarMonthEmptyRequest, DeskCalWeekEmptyRequest, #13112): one quiet line and the quiet link «Залишити запит»
+    /// instead of the large heading and the hint. It merges dark because it replaces a ratified empty state. Flipped on by the owner after the staging walk; then the flag goes.</summary>
+    public static readonly ReleaseFlag CalendarQuietRequest = new(
+        name: "Release.Calendar.QuietRequest",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 2, 28),
+        purpose: "The student's empty calendar: a quiet line and the link to the request (#13112). Dark until the owner has read it on staging; then the flag goes.");
+
     /// <summary>Whose booking it is (DEC-276 items 2–4, #7480): a practitioner's class in a studio's hall is booked by the student's own actor under the hall's
     /// tenant, with no studio <c>Client</c> minted for the person. The call points that used to ask «does the slot have a tenant» ask the owner of the slot instead.
     /// It merges dark because the route is switched on call point by call point across several PRs, and a rented-hall booking made through the first door must
@@ -438,5 +446,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The studio screen of installed third-party apps: list, one app, revoke, report (ADR-0028, #13020). Dark until the first app is admitted (#6636); then it goes together with AppConsent.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, SchedulingOwnDisciplineCheck, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, MembershipsPlanTerms, MembershipsTeacherGift, MembershipsTeacherSales, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, RelationshipsTeachersPage, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity, PaymentsProviderReceipt, DeveloperPlatformAppConsent, DeveloperPlatformStudioApps, DeveloperPlatformConsole];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, PlatformOperatorPro, CalendarMyRequests, CalendarQuietRequest, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, SchedulingOwnDisciplineCheck, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, MembershipsPlanTerms, MembershipsTeacherGift, MembershipsTeacherSales, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, RelationshipsTeachersPage, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity, PaymentsProviderReceipt, DeveloperPlatformAppConsent, DeveloperPlatformStudioApps, DeveloperPlatformConsole];
 }
