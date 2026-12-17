@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Billing;
 using FlowOS.Web.Leasing;
 using FlowOS.BuildingBlocks.Infrastructure.Privacy;
 using FlowOS.Web.Privacy;
@@ -469,22 +470,15 @@ builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueResolver, Fl
 builder.Services.AddSingleton<FlowOS.Web.SEO.IPublicClassActivity, FlowOS.Web.SEO.PublicClassActivityReader>();
 builder.Services.AddScoped<FlowOS.Web.Platform.INearbyStudioDirectoryClient, FlowOS.Web.Platform.NearbyStudioDirectoryClient>();
 builder.Services.AddScoped<IStudentBookingClient, StudentBookingClient>();
-builder.Services.AddScoped<FlowOS.Web.Payments.IStudentPaymentHistoryClient, FlowOS.Web.Payments.StudentPaymentHistoryClient>();
+builder.Services.AddPaymentsWeb(builder.Configuration);
 builder.Services.AddScoped<IStudentWaitlistClient, StudentWaitlistClient>();
-builder.Services.AddScoped<FlowOS.Web.Memberships.IStudentMembershipsClient, FlowOS.Web.Memberships.StudentMembershipsClient>();
+builder.Services.AddMembershipsWeb(builder.Configuration);
 builder.Services.AddScoped<WaitlistSeatOfferer>();
 builder.Services.AddScoped<IBookingAdminClient, BookingAdminClient>();
-// #5622 — the event card's "did you pay for this" mark; a lighter read than EventDetailClient's
-// GetBookingPaymentStateAsync (no slot reload per row).
-builder.Services.AddScoped<FlowOS.Web.Payments.IBookingPaymentMarkClient, FlowOS.Web.Payments.BookingPaymentMarkClient>();
 builder.Services.AddScoped<FlowOS.Web.Account.IAccountIdentityReader, FlowOS.Web.Account.AccountIdentityReader>();
-builder.Services.AddScoped<FlowOS.Web.Memberships.TeacherAbonementForBooking>();
-// #6336 — the checkout step for the Telegram bot and the public JSON booking API.
-builder.Services.AddScoped<FlowOS.Web.Payments.SelfServiceBookingCheckout>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
 builder.Services.AddScoped<IMembershipUsageClient, MembershipUsageClient>();
 builder.Services.AddScoped<IMembershipSaleClient, MembershipSaleClient>();
-builder.Services.AddScoped<FlowOS.Web.Payments.IMembershipExtensionPaymentClient, FlowOS.Web.Payments.MembershipExtensionPaymentClient>();
 // #3741 — the storefront membership-purchase surface (/s/{Slug}/buy/{PlanId}). Composes Platform, Memberships,
 // CRM and Payments for one page; every operation runs in its own child scope (ADR-0014).
 builder.Services.AddScoped<IMembershipPurchaseClient, MembershipPurchaseClient>();
@@ -493,8 +487,6 @@ builder.Services.AddScoped<IGiftRedemptionClient, GiftRedemptionClient>();
 builder.Services.AddSingleton<GiftLinkRateLimiter>();
 builder.Services.AddScoped<IPaymentAdminClient, PaymentAdminClient>();
 builder.Services.AddScoped<IStudentPaymentMethodsClient, StudentPaymentMethodsClient>();
-// #4638 — the one policy that decides whether a payment bills a CRM client or its linked platform actor.
-builder.Services.AddScoped<FlowOS.Web.Payments.IPaymentPayerResolver, FlowOS.Web.Payments.PaymentPayerResolver>();
 builder.Services.AddScoped<FlowOS.Web.Student.IStudentClient, FlowOS.Web.Student.StudentClient>();
 builder.Services.AddScoped<FlowOS.Web.Student.IAccountContactClient, FlowOS.Web.Student.AccountContactClient>();
 builder.Services.AddScoped<FlowOS.Web.Student.ITrustReflectionClient, FlowOS.Web.Student.TrustReflectionClient>();
@@ -514,8 +506,7 @@ builder.Services.AddScoped<FlowOS.Web.LearningPaths.IPlanStartClient, FlowOS.Web
 builder.Services.AddScoped<FlowOS.Web.Practitioner.ITeacherVisibilityClient, FlowOS.Web.Practitioner.TeacherVisibilityClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IStudentProfileChecklistClient, FlowOS.Web.Profile.StudentProfileChecklistClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IProfileReminderClient, FlowOS.Web.Profile.ProfileReminderClient>();
-builder.Services.AddScoped<FlowOS.Web.Payments.IOnlinePaymentLimitReminderClient, FlowOS.Web.Payments.OnlinePaymentLimitReminderClient>();
-builder.Services.AddScoped<FlowOS.Web.Billing.IProCardMissingRowClient, FlowOS.Web.Billing.ProCardMissingRowClient>();
+builder.Services.AddBillingWeb(builder.Configuration);
 builder.Services.AddScoped<IPractitionerDisciplineDetailClient>(sp => (PractitionerClient)sp.GetRequiredService<IPractitionerClient>());
 builder.Services.AddScoped<ITeacherActivationClient, TeacherActivationClient>();
 builder.Services.AddScoped<IPractitionerBookingPolicyClient, PractitionerBookingPolicyClient>();
@@ -523,12 +514,7 @@ builder.Services.AddScoped<FlowOS.Web.Profile.IPersonAvatarClient, FlowOS.Web.Pr
 builder.Services.AddScoped<FlowOS.Web.Profile.IProfileHeroClient, FlowOS.Web.Profile.ProfileHeroClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IPastClassClient, FlowOS.Web.Profile.PastClassClient>();
 builder.Services.AddScoped<FlowOS.Web.Practitioner.IHostPaymentClient, FlowOS.Web.Practitioner.HostPaymentClient>();
-builder.Services.AddScoped<FlowOS.Web.Payments.ITerminalReturnClient, FlowOS.Web.Payments.TerminalReturnClient>();
 builder.Services.AddScoped<FlowOS.Web.Practitioner.ITeacherPaymentClient, FlowOS.Web.Practitioner.TeacherPaymentClient>();
-builder.Services.AddScoped<FlowOS.Web.Memberships.ITeacherMembershipPlansClient, FlowOS.Web.Memberships.TeacherMembershipPlansClient>();
-builder.Services.AddScoped<FlowOS.Web.Memberships.ITeacherGiftClient, FlowOS.Web.Memberships.TeacherGiftClient>();
-builder.Services.AddScoped<FlowOS.Web.Memberships.ITeacherGiftSalesClient, FlowOS.Web.Memberships.TeacherGiftSalesClient>();
-builder.Services.AddScoped<FlowOS.Web.Memberships.ITeacherMembershipSalesClient, FlowOS.Web.Memberships.TeacherMembershipSalesClient>();
 builder.Services.AddScoped<FlowOS.Web.Practitioner.IHostCalendarClient, FlowOS.Web.Practitioner.HostCalendarClient>();
 builder.Services.AddScoped<IDiscoverClient, DiscoverClient>();
 builder.Services.AddScoped<ITrustLedgerClient, TrustLedgerClient>();
@@ -601,12 +587,6 @@ builder.Services.AddScoped<FlowOS.Web.Practitioner.IPremisesSpaceCreator, FlowOS
 builder.Services.AddScoped<FlowOS.Web.Practitioner.PremisesWizardSession>();
 builder.Services.AddScoped<IPractitionerScheduleClient, PractitionerScheduleClient>();
 builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
-// #6443 — resolves an admin-picked class occurrence to a ClassPaymentSubject for /admin/payments/checkout.
-builder.Services.AddScoped<FlowOS.Web.Payments.IClassCheckoutClient, FlowOS.Web.Payments.ClassCheckoutClient>();
-// #6488 — lists an admin-picked client's own placed-but-unsettled Shop orders for /admin/payments/checkout.
-builder.Services.AddScoped<FlowOS.Web.Payments.IShopOrderCheckoutClient, FlowOS.Web.Payments.ShopOrderCheckoutClient>();
-// #10670 — «Посилання на оплату»: the one place a payment link is made (the sheet; the old page «Нова оплата» is removed in the next layer).
-builder.Services.AddScoped<FlowOS.Web.Payments.IPayLinkClient, FlowOS.Web.Payments.PayLinkClient>();
 
 // #4151 — the owner-supplied prices and merchant requisites behind the public /pricing page. Absent
 // configuration is a supported state, not a misconfiguration: the page renders its no-price form. A
@@ -680,20 +660,6 @@ builder.Services.AddScoped<FlowOS.Web.Gamification.IRewardRulesClient, FlowOS.We
 // #6305 — the owner-scoped lesson source for the editor's picker and AddStepAsync's DEC-146 rule-3 guard.
 builder.Services.AddScoped<ILearningPathStepContent, LearningPathStepContent>();
 builder.Services.AddScoped<IEnrollmentClient, EnrollmentClient>();
-// #3221 (3184a) — the subject's own «Підписка» read (platform subscription). Scope-isolated (ADR-0014): the
-// settings body shares the circuit's PlatformDbContext with its sibling bodies + the shell's gate query.
-builder.Services.AddScoped<FlowOS.Web.Billing.ISubscriptionBillingClient, FlowOS.Web.Billing.SubscriptionBillingClient>();
-// #5363 — the subject's own «Документи до підпису» section on the same body: the only caller of
-// StartSigningSessionCommand/SubmitSignedArtifactCommand. Scope-isolated for the same #2453 reason.
-builder.Services.AddScoped<FlowOS.Web.Billing.ISigningClient, FlowOS.Web.Billing.SigningClient>();
-// #4890 — the acceptance snapshot a purchase records. Registered HERE, not in PlatformInfrastructure,
-// because it is the only place ContentHub (publisher) and Platform (subscription) are both visible.
-builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Billing.IAcceptedTermsResolver,
-    FlowOS.Web.Billing.AcceptedTermsResolver>();
-// #6035 — the licence-contract text a signing request pins, for the same ContentHub/Platform-visibility
-// reason as IAcceptedTermsResolver immediately above.
-builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.ILicenceContractTextResolver,
-    FlowOS.Web.Billing.LicenceContractTextResolver>();
 builder.Services.AddScoped<IIntegrationsAdminClient, IntegrationsAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Integrations.ISpaceAlarmSourceClient, FlowOS.Web.Integrations.SpaceAlarmSourceClient>();
 // #10258 (G4) — the space's Google Business Profile: preview, import into the space page, booking link. Scope-isolated per operation (ADR-0014).
@@ -774,9 +740,6 @@ builder.Services.AddSingleton<FlowOS.Web.Help.IHelpShotCatalogue>(sp =>
     new FlowOS.Web.Help.WebRootHelpShotCatalogue(sp.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider));
 // #5972 — the platform home's per-queue counts; read-only, each count in its own child scope.
 builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformWorkQueueClient, FlowOS.Web.Platform.PlatformWorkQueueClient>();
-// #4571 — the PlatformAdmin subscription ledger + comp surface. Same split again: the subject's own
-// read of its subscription is ISubscriptionBillingClient, and only this one may grant a discount.
-builder.Services.AddScoped<FlowOS.Web.Billing.ISubscriptionAdminClient, FlowOS.Web.Billing.SubscriptionAdminClient>();
 // #5987 — the stuck-outbox-events page's data door: Support+ list read, Admin-only requeue (DEC-138).
 builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformOutboxAdminClient, FlowOS.Web.Platform.PlatformOutboxAdminClient>();
 
@@ -1009,7 +972,6 @@ builder.Services.AddScoped<BookingHostRecipientResolver>();
 builder.Services.AddScoped<HostChannelReachability>();
 // D52-X25/X26 (#11364) — the push request for the host-side matters, asked of PushEventCatalog.
 builder.Services.AddScoped<HostPushRequester>();
-builder.Services.AddScoped<FlowOS.Web.Payments.PayerPushActorResolver>();
 // #2559 — a cancelled booking offers its seat to the queue, and the person it went to is told. Two
 // reactions, not one: a failed message must not un-promote them, and must not promote the next one.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.WaitlistPromotionOnCancellationHandler>();
@@ -1110,10 +1072,6 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentCompl
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentAcceptedOnCancelledMembershipPurchaseHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MonobankPaymentCompletedOnCancelledMembershipPurchaseHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PosChargeCompletedOnCancelledMembershipPurchaseHandler>();
-// #5625 — reminds the client who abandoned an online checkout: 1h after the attempt, then 12h before the
-// booked class starts, then silence. ReconcileMonobankInvoicesHandler is already registered by the
-// Payments module (MonobankInvoiceReconciliationWorker's own dependency).
-builder.Services.AddScoped<FlowOS.Web.Payments.PaymentReminderSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Payments.PaymentReminderService>(
     "payment-checkout-abandoned-reminder", FlowOS.Web.Payments.PaymentReminderService.SweepInterval);
 // #3872 — the studio side of the same four settlement events, and the last leg of epic #3647: until this,
@@ -1509,7 +1467,6 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionS
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionTrialExpiredNotificationHandler>();
 // #12093 — a paid period that ended for lack of a card says what a lapsed trial says; three days before, the space is reminded once.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionEndedWithoutCardNotificationHandler>();
-builder.Services.AddScoped<FlowOS.Web.Billing.ProCardMissingReminderSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Billing.ProCardMissingReminderService>(
     "platform-pro-card-missing-reminder", FlowOS.Web.Billing.ProCardMissingReminderService.SweepInterval);
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionDiscountExpiredNotificationHandler>();
