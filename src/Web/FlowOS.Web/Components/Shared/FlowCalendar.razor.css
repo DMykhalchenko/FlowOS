@@ -1291,7 +1291,6 @@
     .fcal-wgrid { display: block; position: relative; margin-top: var(--space-2); }
 
     .fcal-quiet-desk { display: block; position: absolute; z-index: 1; top: 38%; left: 56px; right: 0; text-align: center; font-size: 14px; color: var(--sumi-2); pointer-events: none; }
-    .fcal-quiet-desk .fcal-quiet-link { pointer-events: auto; }
 
     .fcal-wgrid-head,
     .fcal-wgrid-body { display: grid; grid-template-columns: 56px repeat(7, minmax(0, 1fr)); }
@@ -1528,6 +1527,12 @@
     .fcal-header .fcal-filter-row { order: 10; flex: 1 1 100%; }
 }
 
+/* #13128 (boards DeskCalWeekEmptyRequest, DeskCalMonthRequest): the student's «Шукаю» key stands LEFT of the Тиждень · Місяць switch, in both views; the creator's «Заняття» stays at the right end (D52-K8). */
+@media (min-width: 768px) {
+    .fcal-shell--seek-key .fcal-header .fcal-head-acts { order: 6; margin-left: auto; margin-right: 10px; }
+    .fcal-shell--seek-key ::deep .fcal-seg { order: 7; margin-left: 0; }
+}
+
 /* #8849 / D52-C8, board CalendarMonthCreated: the class a person has just created, in the day list. A flat take bar and a take tint — no card, no depth. */
 .fcal-created {
     border-left: 3px solid var(--take);
@@ -1674,5 +1679,3 @@
 .fcal-pop-row .fcal-ev-dot--space { background: var(--sumi-2); }
 
 /* #13112 (boards CalendarWeekEmptyRequest, CalendarMonthEmptyRequest): the quiet request link under an empty student's week or day. */
-.fcal-quiet-request { margin: 10px 0 0; font-size: 13px; color: var(--sumi-2); text-align: center; }
-.fcal-quiet-link { font-weight: 700; color: var(--sumi); text-decoration: underline; text-underline-offset: 3px; }
