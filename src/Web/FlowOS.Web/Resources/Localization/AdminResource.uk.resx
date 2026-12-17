@@ -12716,4 +12716,55 @@
   <data name="Settings.Apps.ReportEmpty" xml:space="preserve">
     <value>Опишіть, що сталося.</value>
   </data>
+  <data name="PlatformMetrics.Activation" xml:space="preserve">
+    <value>Активація викладачів</value>
+  </data>
+  <data name="PlatformMetrics.ActivationWindow" xml:space="preserve">
+    <value>Викладачі за тижнем, коли створили профіль (з понеділка, UTC), шість повних тижнів · станом на зараз</value>
+  </data>
+  <data name="PlatformMetrics.ActivationEmpty" xml:space="preserve">
+    <value>Поки немає тижня, де три викладачі або більше.</value>
+  </data>
+  <data name="PlatformMetrics.ActivationWeek" xml:space="preserve">
+    <value>Тиждень реєстрації</value>
+  </data>
+  <data name="PlatformMetrics.ActivationRegistered" xml:space="preserve">
+    <value>Зареєстр.</value>
+  </data>
+  <data name="PlatformMetrics.ActivationPage" xml:space="preserve">
+    <value>Сторінка</value>
+  </data>
+  <data name="PlatformMetrics.ActivationClass" xml:space="preserve">
+    <value>Урок ≤ 7 д.</value>
+  </data>
+  <data name="PlatformMetrics.ActivationSecond" xml:space="preserve">
+    <value>Другий ≤ 14 д.</value>
+  </data>
+  <data name="PlatformMetrics.ActivationHeld" xml:space="preserve">
+    <value>Заняття 22–30 д.</value>
+  </data>
+  <data name="PlatformMetrics.ActivationTooEarly" xml:space="preserve">
+    <value>ще рано</value>
+  </data>
+  <data name="PlatformMetrics.ActivationOtherWeeks" xml:space="preserve">
+    <value>Інші тижні</value>
+  </data>
+  <data name="PlatformMetrics.ActivationByStep" xml:space="preserve">
+    <value>За кроками</value>
+  </data>
+  <data name="PlatformMetrics.ActivationFactRegistered" xml:space="preserve">
+    <value>Зареєстровано</value>
+  </data>
+  <data name="PlatformMetrics.ActivationFactEnd" xml:space="preserve">
+    <value>Дійшли до кінця</value>
+  </data>
+  <data name="PlatformMetrics.ActivationFactData" xml:space="preserve">
+    <value>Дані</value>
+  </data>
+  <data name="PlatformMetrics.ActivationFactDataValue" xml:space="preserve">
+    <value>станом на зараз, не знімок</value>
+  </data>
+  <data name="PlatformMetrics.ActivationNote" xml:space="preserve">
+    <value>Викладачі за тижнем, коли створили профіль; частка — від зареєстрованих того тижня. «Ще рано» — тижню ще не минув строк цього кроку: це не нуль. Тиждень менше ніж з 3 викладачів окремого рядка не має і йде в «Інші тижні», які видно від 3. Сторінка — профіль активний із справжньою адресою; урок — перший за 7 днів від реєстрації, другий за 14 від першого (уроки, що викладач веде сам, а не від імені студії); заняття — проведене, з закритою відвідуваністю, на 22–30 день. Лише суми: без імен і без окремих викладачів.</value>
+  </data>
 </root>
