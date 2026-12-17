@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
 using Bunit;
+using Bunit.TestDoubles;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -122,7 +123,7 @@ public sealed class FeedPageActualHeaderTests : FlowOSTestContext
     }
 
     [Fact]
-    public void SeekRequest_DrawsNoSheet_WithTheFlagOff_ForAHost_OrOnAnotherCell()
+    public void SeekRequest_DrawsNoSheet_WithTheFlagOff()
     {
         var off = RenderWithSheetServices(host: false, teacher: false, "&seek=request");
         off.WaitForAssertion(() => Assert.NotEmpty(off.FindAll(".fha-cell")));
@@ -148,7 +149,7 @@ public sealed class FeedPageActualHeaderTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ATeacherOnActual_GetsTheHallKey_AndItsSheetOpensInPlace()
+    public void ATeacherOnActual_GetsTheHallKey_AndNoStudentKey()
     {
         var key = RenderWithSheetServices(host: false, teacher: true, "", FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingSeekHall);
         key.WaitForAssertion(() => Assert.NotEmpty(key.FindAll(".fha-cell")));
@@ -169,6 +170,27 @@ public sealed class FeedPageActualHeaderTests : FlowOSTestContext
         var student = RenderWithSheetServices(host: false, teacher: false, "&seek=hall", FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingSeekHall);
         student.WaitForAssertion(() => Assert.NotEmpty(student.FindAll(".fha-cell")));
         Assert.Empty(student.FindAll("[data-testid='hall-seek-open'], [data-testid='hall-seek-form']"));
+    }
+
+    // Closing the sheet drops `?seek=` from the address and REPLACES the history entry, so «back» does not bring the sheet up again.
+    [Theory]
+    [InlineData(false, "request", "seek-request-form")]
+    [InlineData(true, "hall", "hall-seek-open")]
+    public void ClosingTheSheet_RemovesTheSeekParameter_ReplacesTheEntry_AndKeepsTheCell(bool teacher, string kind, string openTestId)
+    {
+        var flag = teacher ? FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingSeekHall : FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek;
+        var cut = RenderWithSheetServices(host: false, teacher: teacher, $"&seek={kind}", flag);
+        var nav = (BunitNavigationManager)Services.GetRequiredService<NavigationManager>();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll($"[data-testid='{openTestId}'], [data-testid='hall-seek-form']")));
+        var before = nav.History.Count;
+
+        cut.Find(".fsh-scrim").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll($"[data-testid='{openTestId}'], [data-testid='hall-seek-form']")));
+        Assert.DoesNotContain("seek=", nav.Uri, StringComparison.Ordinal);
+        Assert.Contains("group=" + FeedGroupPolicy.ActualId, nav.Uri, StringComparison.Ordinal);
+        Assert.Equal(before, nav.History.Count);
+        Assert.True(nav.History.First().Options.ReplaceHistoryEntry);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWithSheetServices(
