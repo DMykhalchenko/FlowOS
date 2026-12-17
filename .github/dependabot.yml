@@ -40,6 +40,30 @@ updates:
     commit-message:
       prefix: "ci"
 
+  # Base images (#11159). dependabot-core's docker file fetcher matches /dockerfile|containerfile/i and the compose fetcher
+  # /(docker-)?compose(-[\w]+)?(\.[\w-]+)?\.ya?ml/i (read from source 2026-12-17), so Containerfile, compose.yaml and
+  # compose.e2e.yaml are covered. The runtime stage stays on the floating `aspnet:10.0` on purpose (patches without a commit,
+  # Trivy at deploy); only the SDK pin and the dev-only images in compose move by PR. One grouped PR a month.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    labels:
+      - "type:chore"
+      - "dependencies"
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    labels:
+      - "type:chore"
+      - "dependencies"
+    commit-message:
+      prefix: "chore(deps)"
+
   # npm (#12642). The root package.json is the lint toolchain (eslint, stylelint, markdownlint-cli2), the axe-core + jsdom audit and
   # `ws` for the /verify scripts — dev tooling, nothing shipped. Without this entry it got no update PRs and eslint 9 ran out of support
   # unnoticed; its advisories were fixed by hand (#11945). One grouped PR a month, like the actions; a security update opens its own.

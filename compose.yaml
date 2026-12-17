@@ -19,7 +19,7 @@ services:
   # (no Aspire AppHost). Anonymous auth, local/demo only — never in staging/prod compose, since
   # an unsecured dashboard must not be internet-exposed with tenant data. UI on http://localhost:18888.
   aspire-dashboard:
-    image: mcr.microsoft.com/dotnet/aspire-dashboard:latest
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:9.5.2
     environment:
       DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
       ASPNETCORE_URLS: "http://+:18888"
@@ -39,7 +39,7 @@ services:
   # keeps it — no message reaches a real person. Those environments need a real sender configured
   # through `Email__Host` (#3676); the deploy env reference documents every `Email__*` value.
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.35.1
     ports:
       - "8025:8025"
     environment:
