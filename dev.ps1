@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "guards", "build", "test", "coverage", "integration", "e2e", "dast", "ci", "ci-fast", "nightly", "history-secrets", "format", "lint", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration", "mutate")]
+    [ValidateSet("fast", "guards", "build", "test", "coverage", "integration", "e2e", "dast", "ci", "ci-fast", "nightly", "canary", "history-secrets", "format", "lint", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration", "mutate")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -2225,6 +2225,53 @@ switch ($Stage) {
         Invoke-ContainerTest -NoBuild -CollectCoverage
         Invoke-CoverageReport
         Invoke-CoverageFigure
+    }
+    "canary" {
+        # #11160 — the net11 canary (.github/workflows/net11-canary.yml): the same solution built and tested on net11.0
+        # with the central pins moved to their 11.x line, so the net11 debt can be watched shrinking instead of met at the
+        # migration. NOT a gate: it never throws on a failing build or test, it writes artifacts/net11-canary.md|json
+        # (compile errors, warnings by code, failing tests by cause, delta to -Previous) and the workflow reports it.
+        # Production stays on net10: the pins and the SDK switch happen in THIS working copy only, which is a runner's
+        # throw-away checkout (never run it on a tree you want to keep; it rewrites Directory.Packages.props and global.json).
+        $env:FlowOsTfm = "net11.0"
+        $canaryResults = Join-Path "artifacts" "net11-test-results"
+        $canaryLog = Join-Path "artifacts" "net11-build.log"
+        New-Item -ItemType Directory -Force -Path "artifacts" | Out-Null
+
+        Invoke-Step -Name "net11 pins and SDK" -Action {
+            & pwsh -NoProfile -File (Join-Path $repoRoot "scripts/tooling/net11-pins.ps1")
+            if ($LASTEXITCODE -ne 0) { throw "net11-pins.ps1 failed." }
+            @{ sdk = @{ version = "11.0.100"; rollForward = "latestFeature" } } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $repoRoot "global.json")
+        }
+
+        $buildExit = 1
+        $testExit = ""
+        Invoke-Step -Name "net11 restore and build ($Configuration, warnings stay warnings)" -Action {
+            $restore = Invoke-DotNetCaptured -Arguments @("restore", $solutionPath, "--configfile", $nugetConfigPath)
+            $build = Invoke-DotNetCaptured -Arguments @("build", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal", "--no-restore", "-p:FlowOsStrictWarnings=false")
+            ($restore.Output + $build.Output) | Set-Content -LiteralPath $canaryLog
+            $script:buildExit = if ($restore.ExitCode -ne 0) { $restore.ExitCode } else { $build.ExitCode }
+        }
+
+        if ($buildExit -eq 0) {
+            Invoke-Step -Name "net11 tests (no container suites: the canary reads compile and unit-level debt)" -Action {
+                New-Item -ItemType Directory -Force -Path $canaryResults | Out-Null
+                $test = Invoke-DotNetCaptured -Arguments @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal", "--no-build",
+                    "--filter", "Category!=RequiresContainer&Category!=RequiresDocker&Category!=RequiresE2E&FullyQualifiedName!~FlowOS.Tests.Integration.",
+                    "--logger:trx", "--results-directory", $canaryResults)
+                $script:testExit = $test.ExitCode
+            }
+        }
+
+        Invoke-Step -Name "net11 canary report" -Action {
+            $reportArgs = @("-NoProfile", "-File", (Join-Path $repoRoot "scripts/tooling/net11-canary-report.ps1"),
+                "-BuildLog", $canaryLog, "-TrxDirectory", $canaryResults, "-Out", "artifacts",
+                "-BuildExitCode", "$buildExit", "-TestExitCode", "$testExit")
+            $previous = Join-Path "artifacts" "previous/net11-canary.json"
+            if (Test-Path -LiteralPath $previous) { $reportArgs += @("-Previous", $previous) }
+            & pwsh @reportArgs
+            if ($LASTEXITCODE -ne 0) { throw "net11-canary-report.ps1 found no build log." }
+        }
     }
     "history-secrets" {
         # #11157 — the weekly full-history scan (.github/workflows/history-secrets.yml). No restore, no build: it reads git, not code.
