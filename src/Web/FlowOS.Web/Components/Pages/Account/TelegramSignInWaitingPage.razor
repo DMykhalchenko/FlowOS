@@ -19,7 +19,7 @@
 @inject IOptions<PlatformTelegramBotOptions> BotOptions
 @inject IStringLocalizer<PublicResource> Localizer
 @inject NavigationManager Nav
-@inject IHttpContextAccessor Http
+@inject FlowOS.Web.PlatformServices.IRequestContext RequestContext
 @inject ITelegramSignInCodeRepository Codes
 
 <PageTitle>@Localizer["TelegramWaiting.Title"] — FlowOS</PageTitle>
@@ -177,7 +177,7 @@
         // the code it belongs to, or a stale one shows last attempt's digits. So the row is read, and
         // it is safe to read here for the reason this page states at the top: static SSR, no circuit,
         // so the DbContext-per-circuit race ADR-0014 is about cannot arise on this request.
-        var secret = Http.HttpContext?.Request.Cookies[TelegramSignInEndpoints.SessionCookie];
+        var secret = RequestContext.GetCookie(TelegramSignInEndpoints.SessionCookie);
         var row = string.IsNullOrWhiteSpace(secret)
             ? null
             : await Codes.FindByCodeAsync(Code, CancellationToken.None);

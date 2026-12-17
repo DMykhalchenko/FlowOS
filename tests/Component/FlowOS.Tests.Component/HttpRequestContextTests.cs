@@ -40,6 +40,21 @@ public sealed class HttpRequestContextTests
     }
 
     [Fact]
+    public void ClientIp_PrefersTheProxyHeader_AndCookiePrefixFindsAChunkedCookie()
+    {
+        var http = new DefaultHttpContext();
+        http.Request.Headers["CF-Connecting-IP"] = "203.0.113.9";
+        http.Request.Headers.Cookie = ".AspNetCore.Identity.ApplicationC1=x";
+        var context = HttpRequestContext.For(http);
+
+        Assert.Equal("203.0.113.9", context.ClientIp);
+        Assert.True(context.HasCookieWithPrefix(".AspNetCore.Identity.Application"));
+        Assert.False(context.HasCookieWithPrefix("other"));
+        Assert.Null(new HttpRequestContext().ClientIp);
+        Assert.False(new HttpRequestContext().HasCookieWithPrefix("a"));
+    }
+
+    [Fact]
     public void ThemePreference_IsDarkOnlyForTheDarkCookie()
     {
         var dark = new DefaultHttpContext();

@@ -42,11 +42,11 @@ public sealed class InvitePageRateLimitTests : FlowOSTestContext
         Services.AddSingleton(new PublicBookingCircuitClientIp { Value = Address });
         Services.AddScoped(_ => new InvitationLandingResolver(_invitations, null!, null!, null!));
 
+        if (http is not null)
+            AttachRequest(http);
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()))))
-            .AddChildContent<CascadingValue<HttpContext?>>(inner => inner
-                .Add(p => p.Value, http)
-                .AddChildContent<InvitePage>(page => page.Add(p => p.Token, "token"))));
+            .AddChildContent<InvitePage>(page => page.Add(p => p.Token, "token")));
 
         return cut.FindComponent<InvitePage>();
     }

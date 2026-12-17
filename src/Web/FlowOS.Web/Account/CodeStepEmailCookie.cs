@@ -36,9 +36,14 @@ internal static class CodeStepEmailCookie
             });
 
     /// The step, or null when the cookie is absent, expired, tampered with or sealed by a key this server no longer holds.
-    internal static Step? Read(HttpContext ctx, IDataProtectionProvider dataProtection)
+    internal static Step? Read(HttpContext ctx, IDataProtectionProvider dataProtection) =>
+        Open(ctx.Request.Cookies[CookieName], dataProtection);
+
+    internal static Step? Read(FlowOS.Web.PlatformServices.IRequestContext request, IDataProtectionProvider dataProtection) =>
+        Open(request.GetCookie(CookieName), dataProtection);
+
+    private static Step? Open(string? sealedStep, IDataProtectionProvider dataProtection)
     {
-        var sealedStep = ctx.Request.Cookies[CookieName];
         if (string.IsNullOrWhiteSpace(sealedStep))
             return null;
 

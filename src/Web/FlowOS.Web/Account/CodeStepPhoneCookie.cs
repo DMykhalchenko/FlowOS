@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Web.PlatformServices;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace FlowOS.Web.Account;
@@ -43,9 +44,14 @@ internal static class CodeStepPhoneCookie
             });
 
     /// The parsed number, or null when the cookie is absent, expired, tampered with or sealed by a key this server no longer holds.
-    internal static string? Read(HttpContext ctx, IDataProtectionProvider dataProtection, string door)
+    internal static string? Read(HttpContext ctx, IDataProtectionProvider dataProtection, string door) =>
+        Open(ctx.Request.Cookies[CookieName(door)], dataProtection, door);
+
+    internal static string? Read(IRequestContext request, IDataProtectionProvider dataProtection, string door) =>
+        Open(request.GetCookie(CookieName(door)), dataProtection, door);
+
+    private static string? Open(string? sealedPhone, IDataProtectionProvider dataProtection, string door)
     {
-        var sealedPhone = ctx.Request.Cookies[CookieName(door)];
         if (string.IsNullOrWhiteSpace(sealedPhone))
             return null;
 

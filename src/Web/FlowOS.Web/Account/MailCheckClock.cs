@@ -55,6 +55,12 @@ internal sealed record MailCheckClock(string? Address, DateTimeOffset SentAtUtc)
     internal static MailCheckClock? Read(HttpContext ctx, IDataProtectionProvider dataProtection) =>
         Open(dataProtection, ctx.Request.Cookies[CookieName]);
 
+    internal static MailCheckClock? Read(FlowOS.Web.PlatformServices.IRequestContext request, IDataProtectionProvider dataProtection) =>
+        Open(dataProtection, request.GetCookie(CookieName));
+
+    internal static int SecondsLeft(FlowOS.Web.PlatformServices.IRequestContext request, IDataProtectionProvider dataProtection, IServiceProvider services) =>
+        Read(request, dataProtection)?.SecondsUntilResend((services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow()) ?? 0;
+
     internal static MailCheckClock? Open(IDataProtectionProvider dataProtection, string? sealedPayload)
     {
         if (string.IsNullOrWhiteSpace(sealedPayload))

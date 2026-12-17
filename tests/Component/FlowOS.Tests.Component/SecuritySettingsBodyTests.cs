@@ -184,7 +184,8 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
         // #11917 — the number the code went to rides the sealed cookie of the send, never the address.
         var http = CodeStepCookieHttp.For(Services, FlowOS.Web.Account.CodeStepPhoneCookie.PhoneChange, "+380501112233");
-        var cut = Render<SecuritySettingsBody>(p => p.AddCascadingValue(http));
+        AttachRequest(http);
+        var cut = Render<SecuritySettingsBody>();
 
         cut.WaitForAssertion(() =>
         {
@@ -595,7 +596,8 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&phase=email-letter-code");
         var http = CodeStepCookieHttp.ForLetter(Services, "tg-added@flowos.test", new DateTimeOffset(2026, 12, 5, 9, 0, 0, TimeSpan.Zero));
 
-        var cut = Render<SecuritySettingsBody>(p => p.AddCascadingValue(http));
+        AttachRequest(http);
+        var cut = Render<SecuritySettingsBody>();
 
         cut.WaitForAssertion(() =>
         {

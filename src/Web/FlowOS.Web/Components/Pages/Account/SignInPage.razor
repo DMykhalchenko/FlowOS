@@ -352,8 +352,9 @@ else
     // #5976 — the request, for the one thing the page must read that is not a query value: the operator's
     // reason, which travels in a spent-once cookie and never in `?error=` (#5201). Null in an interactive
     // circuit, which reads as «no reason», i.e. the neutral text — the safe side of the two.
-    [CascadingParameter]
-    private HttpContext? Http { get; set; }
+    [Inject] private FlowOS.Web.PlatformServices.IRequestContext RequestContext { get; set; } = default!;
+    [Inject] private FlowOS.Web.PlatformServices.IClientStorage Storage { get; set; } = default!;
+    [Inject] private IServiceProvider Services { get; set; } = default!;
 
     private string? _lockReason;
 
@@ -525,14 +526,14 @@ else
         _email = PrefilledEmail;
         _phoneNumber = PrefilledPhoneNumber;
 
-        if (_codePhase && Http is not null)
+        if (_codePhase && RequestContext.HasRequest)
         {
-            ResendSecondsLeft = AccountEndpoints.DoorResendSecondsLeft(Http, DataProtection);
-            CodeStepPhone = AccountEndpoints.DoorPendingPhone(Http, DataProtection);
+            ResendSecondsLeft = AccountEndpoints.DoorResendSecondsLeft(RequestContext, DataProtection, Services.GetService<TimeProvider>() ?? TimeProvider.System);
+            CodeStepPhone = AccountEndpoints.DoorPendingPhone(RequestContext, DataProtection);
         }
 
-        if (Error == "locked_operator" && Http is not null)
-            _lockReason = FlowOS.Web.Account.OperatorLockNoticeCookie.TakeReason(Http);
+        if (Error == "locked_operator" && RequestContext.HasRequest)
+            _lockReason = FlowOS.Web.Account.OperatorLockNoticeCookie.TakeReason(RequestContext, Storage, DataProtection);
 
         // #6673 — remembered here, on the door, because every channel leaves from it; read back from the cookie
         // when the door is re-entered without the query (an error bounce, «змінити номер»), so the line and the
@@ -540,12 +541,11 @@ else
         if (RegistrationIntentCookie.TryParse(Intent, out var intent))
         {
             _intent = intent;
-            if (Http is { Response.HasStarted: false })
-                RegistrationIntentCookie.Remember(Http, intent);
+            RegistrationIntentCookie.Remember(Storage, intent);
         }
-        else if (Http is not null)
+        else if (RequestContext.HasRequest)
         {
-            _intent = RegistrationIntentCookie.Read(Http);
+            _intent = RegistrationIntentCookie.Read(RequestContext);
         }
 
         // #5523 — the way OUT of this refusal is "sign in with email and password, then adopt the

@@ -69,6 +69,12 @@ internal static class RegistrationIntentCookie
             http.Response.Cookies.Delete(Name, new CookieOptions { Path = CookiePath });
     }
 
+    internal static void Remember(FlowOS.Web.PlatformServices.IClientStorage storage, RegistrationIntent intent) =>
+        storage.TrySet(Name, ToQueryValue(intent), new FlowOS.Web.PlatformServices.ClientCookieOptions(CookiePath, Lifetime));
+
+    internal static RegistrationIntent? Read(FlowOS.Web.PlatformServices.IRequestContext request) =>
+        TryParse(request.GetCookie(Name), out var intent) ? intent : null;
+
     internal static RegistrationIntent? Read(HttpContext http) =>
         http.Request.Cookies.TryGetValue(Name, out var raw) && TryParse(raw, out var intent) ? intent : null;
 

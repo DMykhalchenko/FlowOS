@@ -12,6 +12,15 @@ public sealed record LinkVerdict(string Link, bool Refused)
     /// A request is always counted. Without one, the verdict kept for this same link stands; anything else is counted
     /// against the address the circuit was opened from.
     /// </summary>
+    public static LinkVerdict Judge(LinkVerdict? kept, string link, FlowOS.Web.PlatformServices.IRequestContext request, string? circuitIp, Func<string, bool> tryAcquire)
+    {
+        if (!request.HasRequest && kept?.Link == link)
+            return kept;
+
+        var address = request.ClientIp ?? circuitIp ?? "unknown";
+        return new LinkVerdict(link, !tryAcquire(address));
+    }
+
     public static LinkVerdict Judge(LinkVerdict? kept, string link, HttpContext? http, string? circuitIp, Func<string, bool> tryAcquire)
     {
         if (http is null && kept?.Link == link)

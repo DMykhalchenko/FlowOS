@@ -168,7 +168,8 @@ public sealed class SignInErrorBannerTests : FlowOSTestContext
                 $"{FlowOS.Web.Account.AccountEndpoints.PendingRegistrationCookie}={Uri.EscapeDataString(sealedPending)}";
         }
 
-        return Render<SignInPage>(p => p.AddCascadingValue<Microsoft.AspNetCore.Http.HttpContext>(http));
+        AttachRequest(http);
+        return Render<SignInPage>();
     }
 
     [Fact]

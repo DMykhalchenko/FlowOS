@@ -28,6 +28,11 @@ internal sealed class HttpRequestContext : IRequestContext, IClientStorage
 
     public void Attach(HttpContext http) => _http = http;
 
+    public string? ClientIp => _http is null ? null : Security.SecurityExtensions.ResolveClientIp(_http);
+
+    public bool HasCookieWithPrefix(string prefix) =>
+        _http is not null && _http.Request.Cookies.Keys.Any(k => k.StartsWith(prefix, StringComparison.Ordinal));
+
     public string? GetCookie(string name) => _http?.Request.Cookies[name];
 
     public string? GetHeader(string name) => _http is { } http && http.Request.Headers.TryGetValue(name, out var values) ? values.ToString() : null;
