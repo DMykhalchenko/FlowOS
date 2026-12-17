@@ -31,6 +31,7 @@ public sealed class HiddenActorSurfaceGuardTests
         ["src/Web/FlowOS.Web/Components/AccountSurface.cs"] = "the signed-in person's own account menu, not a list others read",
         ["src/Web/FlowOS.Web/Profile/ProfileHeroClient.cs"] = "the person's own profile page header",
         ["src/Web/FlowOS.Web/Components/Pages/Platform/Practitioners/PractitionersPage.razor"] = "the operator page that sets the hide",
+        ["src/Modules/Practitioner/FlowOS.Modules.Practitioner.Infrastructure/Persistence/EfTeacherSignupReader.cs"] = "the operator's activation cohorts count every teacher who signed up, hidden ones included, and show sums only, never a profile (#11814)",
         ["src/Web/FlowOS.Web/Leasing/HostLeaseClient.cs"] = "an authenticated studio screen: the host sees the grantee of its own lease, with a link to a profile it already knows",
     };
 

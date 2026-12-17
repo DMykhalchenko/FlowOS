@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Analytics;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Events;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Events;
 using FlowOS.Web.Security;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Platform;
@@ -62,7 +65,16 @@ public interface IMetricsAdminClient
     /// <see cref="MetricsByCity.MinSpacesPerCity"/> spaces is not named. «Unknown» when the projector has never run: every count would be a true zero over an unprojected window.
     /// </summary>
     Task<MetricSection<IReadOnlyList<CityMetricsRow>>> GetByCityAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// How far teachers got, per week of sign-up (#11814, flowos-marketing#40): page ready, a class within 7 days, a second within 14 days of the first, a class held on days 22–30. Sums only, never a person; a week of fewer than
+    /// <see cref="TeacherActivationCohorts.MinWeek"/> is folded, a step whose period has not passed is «ще рано», not zero. Read from the tables as they are now, so it is as fresh as the moment of the read.
+    /// </summary>
+    Task<MetricSection<TeacherActivation>> GetTeacherActivationAsync(CancellationToken cancellationToken);
 }
+
+/// <summary>The cohort rows and the instant they were read.</summary>
+public sealed record TeacherActivation(IReadOnlyList<TeacherActivationRow> Rows, DateTimeOffset AsOfUtc);
 
 public sealed record PaymentFunnelCounts(long Created, long Completed, long Failed, long Expired);
 
@@ -190,6 +202,46 @@ public sealed class MetricsAdminClient : IMetricsAdminClient
         {
             _logger.LogError(ex, "Reading bookings by first touch for the platform metrics page failed");
             return MetricSection<FirstTouchSources>.Unknown();
+        }
+    }
+
+    public async Task<MetricSection<TeacherActivation>> GetTeacherActivationAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var now = _clock.GetUtcNow();
+            var firstWeek = TeacherActivationCohorts.FirstWeekAt(now);
+            var since = new DateTimeOffset(firstWeek.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+
+            var signups = await scope.ServiceProvider.GetRequiredService<ITeacherSignupReader>()
+                .ListSignedUpSinceAsync(since, cancellationToken).ConfigureAwait(false);
+
+            var outbox = scope.ServiceProvider.GetRequiredService<OutboxDbContext>();
+            var eventTypes = new[] { TeacherClassActivity.CreatedEventType, TeacherClassActivity.HeldEventType };
+            var events = await outbox.Messages
+                .Where(m => eventTypes.Contains(m.EventType) && m.OccurredAtUtc >= since)
+                .OrderBy(m => m.Sequence)
+                .Select(m => new { m.EventType, m.Payload, m.OccurredAtUtc })
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            var activity = TeacherClassActivity.From(events.Select(e => (e.EventType, e.Payload, e.OccurredAtUtc)));
+            IReadOnlyList<DateTimeOffset> Times(IReadOnlyDictionary<Guid, IReadOnlyList<DateTimeOffset>> map, Guid actor) =>
+                map.TryGetValue(actor, out var list) ? list : [];
+
+            var facts = signups.Select(t => new TeacherActivationFacts(
+                t.SignedUpAtUtc,
+                t.PageReady,
+                Times(activity.CreatedByActor, t.ActorId.Value),
+                Times(activity.HeldByActor, t.ActorId.Value)));
+
+            return MetricSection<TeacherActivation>.Ok(new TeacherActivation(TeacherActivationCohorts.Fold(facts, now), now));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Reading teacher activation cohorts for the platform metrics page failed");
+            return MetricSection<TeacherActivation>.Unknown();
         }
     }
 

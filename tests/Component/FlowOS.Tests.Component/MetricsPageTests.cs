@@ -245,6 +245,10 @@ public sealed class MetricsPageTests : FlowOSTestContext
             return Task.FromResult(ByCity);
         }
 
+        public MetricSection<TeacherActivation> Activation { get; set; } = MetricSection<TeacherActivation>.Ok(new TeacherActivation([], DateTimeOffset.UnixEpoch));
+
+        public Task<MetricSection<TeacherActivation>> GetTeacherActivationAsync(CancellationToken cancellationToken) => Task.FromResult(Activation);
+
         public int StudioCalls { get; private set; }
         public int SubscriptionCalls { get; private set; }
         public int FunnelCalls { get; private set; }
