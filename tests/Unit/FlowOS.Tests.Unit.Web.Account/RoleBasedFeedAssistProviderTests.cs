@@ -20,7 +20,7 @@ public sealed class RoleBasedFeedAssistProviderTests
         Assert.NotNull(set.InlineLink);
         // #2374 — the settings-ring Disciplines tab (header gear's surface), NOT the standalone
         // onboarding-gate route (/me/settings/disciplines), which is a different UI reserved for #1746.
-        Assert.Equal("/me/settings?active=disciplines", set.InlineLink!.NavigateTo);
+        Assert.Equal("/settings?active=disciplines", set.InlineLink!.NavigateTo);
         Assert.All(set.Cards, c => Assert.False(string.IsNullOrWhiteSpace(c.NavigateTo)));
     }
 
@@ -80,7 +80,7 @@ public sealed class RoleBasedFeedAssistProviderTests
         Assert.NotNull(set);
         // #9505: «Створити» and «Запросити викладача» are pills of the header; the empty cell keeps the one card that is not.
         var card = Assert.Single(set!.Cards);
-        Assert.Equal("/discover", card.NavigateTo);
+        Assert.Equal("/practitioners", card.NavigateTo);
     }
 
     // #6502 — this cell is the Teacher's own student roster; there is no other Teacher-facing
@@ -149,7 +149,7 @@ public sealed class RoleBasedFeedAssistProviderTests
 
         Assert.NotNull(set);
         var card = Assert.Single(set.Cards);
-        Assert.Equal("/admin/settings/disciplines", card.NavigateTo);
+        Assert.Equal("/settings?active=space-disciplines", card.NavigateTo);
     }
 
     // #2733 — «Обране» (Favorites) had no entry at all, so an empty one fell through to the generic
@@ -163,7 +163,7 @@ public sealed class RoleBasedFeedAssistProviderTests
 
         Assert.NotNull(set);
         var card = Assert.Single(set.Cards);
-        Assert.Equal("/discover", card.NavigateTo);
+        Assert.Equal("/practitioners", card.NavigateTo);
     }
 
     // #2781 — an empty «Обране» has two causes and the assist must say which. Follows nobody (or unknown)
@@ -180,7 +180,7 @@ public sealed class RoleBasedFeedAssistProviderTests
         var card = Assert.Single(set!.Cards);
         Assert.Equal(expectedTitleKey, card.TitleKey);
         // Both cases still point at Discover — the difference is the MESSAGE, not the destination.
-        Assert.Equal("/discover", card.NavigateTo);
+        Assert.Equal("/practitioners", card.NavigateTo);
     }
 
     [Theory]

@@ -59,7 +59,7 @@ internal sealed class EmailLetterComposer : IEmailLetterComposer
     // truncates mid-thought more often than the inbox itself would.
     private const int PreheaderLength = 90;
 
-    private const string PreferencesRoute = "/me/settings?active=notifications";
+    private const string PreferencesRoute = "/settings?active=notifications";
     private const string PrivacyRoute = "/privacy";
     private const string WordmarkLightPath = "/brand/wordmark-light@2x.png";
     private const string WordmarkDarkPath = "/brand/wordmark-dark@2x.png";

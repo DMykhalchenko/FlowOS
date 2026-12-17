@@ -41,7 +41,7 @@ public sealed class ProCardMissingReminderSweeperTests
         Assert.Equal(6, _requested.Count);
         Assert.All(_requested, r => Assert.Equal(SubscriptionNotificationTemplateKeys.CardMissing, r.TemplateKey));
         Assert.All(_requested, r => Assert.Equal("14 січня", r.Parameters["EndsAt"]));
-        Assert.All(_requested, r => Assert.Equal("/admin/settings?active=subscription", r.Parameters[NotificationParameterKeys.TargetRoute]));
+        Assert.All(_requested, r => Assert.Equal("/settings?active=space-subscription", r.Parameters[NotificationParameterKeys.TargetRoute]));
         Assert.Equal(3, _requested.Count(r => r.RecipientRef == $"actor:{owner.Value}"));
         Assert.Equal(3, _requested.Count(r => r.RecipientRef == $"actor:{administrator.Value}"));
     }

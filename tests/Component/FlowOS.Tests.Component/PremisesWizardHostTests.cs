@@ -1805,7 +1805,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         await PressAsync(cut, 2);
 
         await _hallCreator.DidNotReceiveWithAnyArgs().CreateAsync(default, default!, default, default, default!, default);
-        Assert.EndsWith("/practitioner/settings", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.EndsWith("/settings", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     [Fact]

@@ -20,7 +20,7 @@ namespace FlowOS.Web.Integrations;
 // belongs to the space, not to whoever happens to hold the session.
 internal static class IntegrationsGoogleBusinessConnectEndpoints
 {
-    private const string SettingsReturnPath = "/admin/settings?active=integrations";
+    private const string SettingsReturnPath = "/settings?active=integrations";
     private const string UnconfiguredReturnUrl = SettingsReturnPath + "&google=unconfigured";
     private const string BusinessScope = "https://www.googleapis.com/auth/business.manage";
     private static readonly TimeSpan StateTtl = TimeSpan.FromMinutes(10);

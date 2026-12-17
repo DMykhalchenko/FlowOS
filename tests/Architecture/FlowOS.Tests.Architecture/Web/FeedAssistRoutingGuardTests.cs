@@ -55,6 +55,7 @@ public sealed class FeedAssistRoutingGuardTests
     // Assist-only destinations — they must be owned by the provider, never inlined in the page.
     // (/activate + /practitioner/profile retired with the role-expansion/setup cards — #1955/#1886.)
     [InlineData("/discover")]
+    [InlineData("/practitioners")]
     [InlineData("/practitioner/find-space")]
     [InlineData("/admin/practitioners")]
     public void FeedPage_CarriesNoAssistRoutes(string route)
@@ -63,7 +64,7 @@ public sealed class FeedAssistRoutingGuardTests
     }
 
     [Theory]
-    [InlineData("/discover")]
+    [InlineData("/practitioners")]
     public void Provider_OwnsAssistRoutes(string route)
     {
         Assert.Contains(route, Read(Provider));

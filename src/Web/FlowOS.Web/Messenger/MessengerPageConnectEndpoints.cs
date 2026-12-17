@@ -17,7 +17,7 @@ namespace FlowOS.Web.Messenger;
 internal static class MessengerPageConnectEndpoints
 {
     private const string StateCookiePrefix = "fw_msgr_page_oauth_state_";
-    private const string SettingsReturnPath = "/admin/settings";
+    private const string SettingsReturnPath = "/settings";
     private const string UnconfiguredReturnUrl = SettingsReturnPath + "?active=messenger&messenger=unconfigured";
 
     internal static IEndpointRouteBuilder MapMessengerPageConnectEndpoints(this IEndpointRouteBuilder endpoints)

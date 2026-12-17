@@ -38,7 +38,7 @@ public abstract class SubscriptionSubjectNotificationHandler : IOutboxEventHandl
     internal static readonly NotificationChannel[] Channels =
         [NotificationChannel.Email, NotificationChannel.Telegram, NotificationChannel.InApp];
 
-    internal const string StudioRoute = "/admin/settings?active=subscription";
+    internal const string StudioRoute = "/settings?active=space-subscription";
 
     private readonly ITenantHostResolver _hostResolver;
     private readonly RequestNotificationHandler _requestNotification;
@@ -99,7 +99,7 @@ public abstract class SubscriptionSubjectNotificationHandler : IOutboxEventHandl
         // land on different Settings pages and the template key alone cannot say which.
         var route = subject.Kind == SubscriptionSubjectKind.Studio
             ? StudioRoute
-            : "/practitioner/settings?active=subscription";
+            : "/settings?active=teacher-subscription";
         var withTarget = new Dictionary<string, string>(parameters) { [NotificationParameterKeys.TargetRoute] = route };
 
         foreach (var channel in Channels)

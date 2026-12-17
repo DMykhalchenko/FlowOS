@@ -20,7 +20,7 @@ namespace FlowOS.Tests.Integration.Web;
 /// </summary>
 public sealed class AddPhoneKeepingTheKeyTests : IClassFixture<AddPhoneKeepingTheKeyTests.Factory>
 {
-    private const string Back = "/me/settings?active=security";
+    private const string Back = "/settings?active=security";
 
     private readonly Factory _fixture;
     private readonly string _sourceIp = $"198.51.102.{Interlocked.Increment(ref _sourceIpCounter) % 250 + 1}";

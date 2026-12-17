@@ -183,7 +183,7 @@ internal static class PasskeyEndpoints
             return Results.Unauthorized();
 
         if (string.IsNullOrWhiteSpace(request.CredentialId))
-            return Results.Redirect("/me/settings?category=security");
+            return Results.Redirect("/settings?category=security");
 
         byte[] credentialId;
         try
@@ -192,7 +192,7 @@ internal static class PasskeyEndpoints
         }
         catch (FormatException)
         {
-            return Results.Redirect("/me/settings?category=security");
+            return Results.Redirect("/settings?category=security");
         }
 
         // A passkey is a RESERVE authenticator: with the number (the account key) or any other way in beside it, even the last
@@ -202,7 +202,7 @@ internal static class PasskeyEndpoints
             return Results.Redirect("/account/settings/security?error=last_credential");
 
         await userManager.RemovePasskeyAsync(user, credentialId);
-        return Results.Redirect("/me/settings?category=security");
+        return Results.Redirect("/settings?category=security");
     }
 
     internal sealed record PasskeyCredentialRequest(string? CredentialJson, string? Name, string? ReturnUrl);

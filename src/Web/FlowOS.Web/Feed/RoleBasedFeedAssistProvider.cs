@@ -16,14 +16,14 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         // chip picker + Close/Guide/Save-and-continue dock), reserved for the first-run hard gate
         // (#1746/#1747). An already-onboarded student tweaking their filter here belongs on the same
         // settings-ring surface the header gear opens, landed on its Disciplines tab (#2374).
-        public const string StudentDisciplines = "/me/settings?active=disciplines";
-        public const string Discover = "/discover";
+        public const string StudentDisciplines = "/settings?active=disciplines";
+        public const string Discover = "/practitioners";
         public const string FindSpace = "/practitioner/find-space";
         public const string CreateClass = "/admin/schedule/new";
-        public const string Practitioners = "/admin/practitioners";
+        public const string Practitioners = FlowOS.Web.Settings.SettingsDeepLinks.LeadersRoute;
         // The STUDIO's welcomed practices — not the viewer's own (#2724). A host asking "who fits my
         // studio" is asking about the studio's declaration, and that is where it is made.
-        public const string StudioDisciplines = "/admin/settings/disciplines";
+        public const string StudioDisciplines = "/settings?active=space-disciplines";
         // #3183 — the in-app upgrade destination: the capabilities × plans comparison. Backed by
         // PlanComparisonPage; the nav-target architecture guard enforces the page exists.
         public const string PlanComparison = "/admin/settings/billing/plans";

@@ -55,7 +55,7 @@ public sealed class FirstRunNudgesTests : FlowOSTestContext
     [Theory]
     [InlineData(NudgeTemplateKeys.StudentCompleteProfile, "/me/account")]
     [InlineData(NudgeTemplateKeys.StudentFindClass, "/me/feed")]
-    [InlineData(NudgeTemplateKeys.TeacherSetDisciplines, "/practitioner/settings/disciplines")]
+    [InlineData(NudgeTemplateKeys.TeacherSetDisciplines, "/settings?active=teach-disciplines")]
     [InlineData(NudgeTemplateKeys.TeacherCreateClass, "/admin/schedule/new")]
     [InlineData(NudgeTemplateKeys.HostCreateClass, "/admin/schedule/new")]
     [InlineData(NudgeTemplateKeys.HostInviteClients, "/admin/crm/new")]

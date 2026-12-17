@@ -1592,7 +1592,7 @@ public static class AccountEndpoints
         if (user is null)
             return Results.Redirect("/account/sign-in");
 
-        const string Back = "/me/settings?active=security";
+        const string Back = "/settings?active=security";
 
         // DEC-158 (#6913) — a form that carries no confirmation (SecureYourAccount: the eye toggle shows the typed
         // value) skips the comparison; one that carries it (Settings → Security) is still held to it.
@@ -1640,7 +1640,7 @@ public static class AccountEndpoints
         await signInManager.RefreshSignInAsync(user);
         await otherSessions.RevokeAsync(user.Id, ct);
 
-        return Results.Redirect("/me/settings?active=security&ok=signed_out_others");
+        return Results.Redirect("/settings?active=security&ok=signed_out_others");
     }
 
     // #5015 — a live support case: a host registered with a mistyped address, the confirmation letter was
@@ -1669,7 +1669,7 @@ public static class AccountEndpoints
         if (user is null)
             return Results.Redirect("/account/sign-in");
 
-        const string Back = "/me/settings?active=security";
+        const string Back = "/settings?active=security";
 
         var email = request.Email?.Trim();
         if (string.IsNullOrWhiteSpace(email))
@@ -1737,7 +1737,7 @@ public static class AccountEndpoints
         CancellationToken ct,
         bool provenByLetterCode = false)
     {
-        const string Back = "/me/settings?active=security";
+        const string Back = "/settings?active=security";
 
         // #5135 — UserName does NOT move with Email. It used to, and had to, while CreatePlatformUser set
         // UserName = email at registration; writing Email alone would then have left the person signing in
@@ -1838,7 +1838,7 @@ public static class AccountEndpoints
         string email,
         CancellationToken ct)
     {
-        const string Back = "/me/settings?active=security";
+        const string Back = "/settings?active=security";
 
         if (!user.PhoneNumberConfirmed || !AccountPhoneKey.TryCreate(user.PhoneNumber, out var phoneKey))
             return Results.Redirect($"{Back}&error=email_password_required");
@@ -1899,7 +1899,7 @@ public static class AccountEndpoints
         string email,
         CancellationToken ct)
     {
-        const string Back = "/me/settings?active=security";
+        const string Back = "/settings?active=security";
 
         var existing = await userManager.FindByEmailAsync(email);
         if (existing is not null && existing.Id != user.Id)
@@ -1940,7 +1940,7 @@ public static class AccountEndpoints
         if (user is null)
             return Results.Redirect("/account/sign-in");
 
-        const string Back = "/me/settings?active=security";
+        const string Back = "/settings?active=security";
 
         var pending = PendingAccountEmailChange.Unprotect(dataProtection, ctx.Request.Cookies[PendingAccountEmailChangeCookie]);
         var step = CodeStepEmailCookie.Read(ctx, dataProtection);
@@ -1983,7 +1983,7 @@ public static class AccountEndpoints
         if (user is null)
             return Results.Redirect("/account/sign-in");
 
-        const string Back = "/me/settings?active=security";
+        const string Back = "/settings?active=security";
 
         var pending = PendingAccountEmailChange.Unprotect(
             dataProtection, ctx.Request.Cookies[PendingAccountEmailChangeCookie]);
@@ -2064,7 +2064,7 @@ public static class AccountEndpoints
         var fromCheckMail = ctx.Request.HasFormContentType && ctx.Request.Form["back"] == MailCheckBack;
         const string CheckMailScreen = "/account/verify-email";
 
-        const string Back = "/me/settings?active=security";
+        const string Back = "/settings?active=security";
 
         if (user.EmailConfirmed)
             return Results.Redirect($"{Back}&info=already_confirmed");
@@ -2158,7 +2158,7 @@ public static class AccountEndpoints
         if (user is null)
             return Results.Redirect("/account/sign-in");
 
-        const string Back = "/me/settings?active=security";
+        const string Back = "/settings?active=security";
 
         var raw = request.NewPhoneNumber?.Trim();
         if (string.IsNullOrWhiteSpace(raw))
@@ -2269,7 +2269,7 @@ public static class AccountEndpoints
         if (user is null)
             return Results.Redirect("/account/sign-in");
 
-        const string Back = "/me/settings?active=security";
+        const string Back = "/settings?active=security";
 
         var pending = PendingAccountKeyPhoneChange.Unprotect(
             dataProtection, ctx.Request.Cookies[PendingAccountKeyPhoneChangeCookie]);

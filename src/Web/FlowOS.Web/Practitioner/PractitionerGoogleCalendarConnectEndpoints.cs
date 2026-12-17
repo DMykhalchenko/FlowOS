@@ -25,7 +25,7 @@ internal static class PractitionerGoogleCalendarConnectEndpoints
     // #4399 names its settings-ring category "googleCalendar" (GoogleCalendarSettingsBody) — every
     // redirect back from this OAuth round-trip lands on that tab, matching MessengerPageConnectEndpoints'
     // `active=messenger` convention.
-    private const string SettingsReturnPath = "/practitioner/settings?active=googleCalendar";
+    private const string SettingsReturnPath = "/settings?active=google-calendar";
     private const string UnconfiguredReturnUrl = SettingsReturnPath + "&gcal=unconfigured";
 
     internal static IEndpointRouteBuilder MapPractitionerGoogleCalendarConnectEndpoints(this IEndpointRouteBuilder endpoints)
