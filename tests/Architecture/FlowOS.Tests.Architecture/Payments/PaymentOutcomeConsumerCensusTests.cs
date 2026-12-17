@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using FlowOS.Tests.Architecture.Web;
 
 namespace FlowOS.Tests.Architecture.Payments;
 
@@ -90,7 +91,6 @@ public sealed class PaymentOutcomeConsumerCensusTests
 
     private static readonly string WebRoot = Path.Combine(RepoRoot, "src/Web/FlowOS.Web");
 
-    private static readonly string ProgramFile = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Program.cs");
 
     // #11154 — read once: a file-by-file search per registered handler made this class re-read the whole Web project some hundreds of times.
     private static readonly Lazy<(string Path, string Text)[]> WebSources = new(() =>
@@ -513,7 +513,7 @@ public sealed class PaymentOutcomeConsumerCensusTests
     /// </summary>
     private static string ProgramWithoutComments()
     {
-        var source = Regex.Replace(File.ReadAllText(ProgramFile), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var source = Regex.Replace(CompositionRootText.Read(RepoRoot), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
         return string.Join('\n', source.Split('\n').Select(line =>
         {

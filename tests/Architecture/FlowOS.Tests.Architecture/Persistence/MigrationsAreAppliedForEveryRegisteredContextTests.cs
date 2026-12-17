@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using FlowOS.Tests.Architecture.Web;
 
 namespace FlowOS.Tests.Architecture.Persistence;
 
@@ -31,7 +32,6 @@ public sealed class MigrationsAreAppliedForEveryRegisteredContextTests
 {
     private static readonly string RepoRoot = FindRepoRoot();
 
-    private static readonly string ProgramFile = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Program.cs");
 
     [Fact]
     public void EveryContextWithMigrations_IsMigratedAtStartup()
@@ -144,7 +144,7 @@ public sealed class MigrationsAreAppliedForEveryRegisteredContextTests
     /// </summary>
     private static string ProgramWithoutComments()
     {
-        var source = Regex.Replace(File.ReadAllText(ProgramFile), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var source = Regex.Replace(CompositionRootText.Read(RepoRoot), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
         return string.Join('\n', source.Split('\n').Select(line =>
         {

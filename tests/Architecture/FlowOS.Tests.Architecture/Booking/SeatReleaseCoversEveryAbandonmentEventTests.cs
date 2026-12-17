@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Tests.Architecture.Payments;
+using FlowOS.Tests.Architecture.Web;
 
 namespace FlowOS.Tests.Architecture.Booking;
 
@@ -53,7 +54,6 @@ public sealed class SeatReleaseCoversEveryAbandonmentEventTests
 
     private static readonly string WebBookingDir = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Booking");
 
-    private static readonly string ProgramFile = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Program.cs");
 
     /// <summary>
     /// Every release route exists and is wired. Without this the "no refusal is subscribed" assertion below
@@ -189,7 +189,7 @@ public sealed class SeatReleaseCoversEveryAbandonmentEventTests
     private static string ProgramWithoutComments()
     {
         // Block comments first, so a /* ... */ spanning a registration cannot survive the line pass.
-        var source = Regex.Replace(File.ReadAllText(ProgramFile), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var source = Regex.Replace(CompositionRootText.Read(RepoRoot), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
         return string.Join('\n', source.Split('\n').Select(line =>
         {
