@@ -1,4 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Embed;
+using FlowOS.Web.Analytics;
+using FlowOS.Web.Profile;
+using FlowOS.Web.ClassCatalogue;
+using FlowOS.Web.Hiding;
+using FlowOS.Web.Student;
+using FlowOS.Web.Feed;
 using FlowOS.Web.Conversations;
 using FlowOS.Web.Relationships;
 using FlowOS.Web.Seeding;
@@ -235,11 +242,7 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Observability.LoggingHeartbeatWor
 builder.Services.AddContentHubInfrastructure(builder.Configuration);
 builder.Services.AddLearningPathsInfrastructure(builder.Configuration);
 builder.Services.AddMediaCapability(builder.Configuration);
-// #7545 (D52-X20) — the link cards: drawn on the first request, named by the hash of what they show, kept in the media store. The sources of the three page types are registered with their pages (ISocialCardSource).
-builder.Services.AddSingleton<FlowOS.Web.SEO.SocialCards.SocialCardService>();
-builder.Services.AddSingleton<FlowOS.Web.SEO.SocialCards.ISocialCardSource, FlowOS.Web.SEO.SocialCards.SpaceSocialCardSource>();
-builder.Services.AddSingleton<FlowOS.Web.SEO.SocialCards.ISocialCardSource, FlowOS.Web.SEO.SocialCards.InstructorSocialCardSource>();
-builder.Services.AddSingleton<FlowOS.Web.SEO.SocialCards.ISocialCardSource, FlowOS.Web.SEO.SocialCards.EventSocialCardSource>();
+builder.Services.AddSEOWeb(builder.Configuration);
 builder.Services.AddSeedingWeb(builder.Configuration);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Seeding.StandGenerationPurgeService>("stand-generation-purge", FlowOS.Web.Seeding.StandGenerationPurgeService.CheckInterval);
 // #4871 — the «Синтез» reference studio's PII (host name, address, telephone, biography, price list)
@@ -255,10 +258,7 @@ builder.Services.AddOptions<FlowOS.Web.Studios.ReferenceTenantOptions>()
 // for an endpoint hit several times per typed address, and a hard timeout matters more — a geocoder that
 // hangs must not hold a request thread while a studio owner waits for a menu that is only an accelerator.
 builder.Services.AddSingleton<GeoSuggestionCache>();
-// #4016 — FlowAvatar's procedural nebula, cached process-wide. Singleton, not scoped: the render is a pure
-// function of the parameters in its key and the key carries no display name, so there is nothing per-circuit
-// about it and a per-circuit cache would miss on every first render of every visitor.
-builder.Services.AddSingleton<FlowOS.Web.Components.Shared.Nebula.FlowAvatarNebulaCache>();
+builder.Services.AddComponentsWeb(builder.Configuration);
 builder.Services.AddHttpClient<PhotonGeoSuggestionProvider>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(5);
@@ -285,19 +285,11 @@ builder.Services.AddHttpClient(FlowOS.Web.Maps.GoogleMapsEmbedKeyProbe.HttpClien
 builder.Services.AddSingleton<FlowOS.Web.Maps.IGoogleMapsEmbedKeyProbe, FlowOS.Web.Maps.GoogleMapsEmbedKeyProbe>();
 builder.Services.AddScoped<IAchievementUnlockPort, AchievementUnlockAdapter>();
 builder.Services.AddScoped<IPointsAwardPort, PointsAwardAdapter>();
-builder.Services.AddScoped<FlowOS.Web.Gamification.GamificationTriggerService>();
-// #6533 — LearningPaths' points triggers, moved out of LearningPaths.Infrastructure's deleted
-// GamificationPointsAdapter/IPointsPort indirection: the outbox already drains StudentEnrolled/
-// StepCompleted/EnrollmentCompleted universally, so Gamification just needs a consumer for each.
-// #9975, DEC-139 — each consuming module's consumer of SubjectHidingChanged (it feeds that module's local hidden-actors projection) and the one replay that seeds them all.
-builder.Services.AddScoped<FlowOS.Web.Hiding.SubjectHidingChangedPractitionerHandler>();
-builder.Services.AddScoped<FlowOS.Web.Hiding.SubjectHidingChangedSchedulingHandler>();
+builder.Services.AddGamificationWeb(builder.Configuration);
+builder.Services.AddHidingWeb(builder.Configuration);
 // Registered in the two-argument form and not by factory: the consumer census in docs/architecture/domain-event-outbox.md starts from exactly that form, so a handler registered any other way is one it cannot count.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Hiding.SubjectHidingChangedPractitionerHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Hiding.SubjectHidingChangedSchedulingHandler>();
-builder.Services.AddScoped<FlowOS.Web.Hiding.IHidingConsumer>(sp => sp.GetRequiredService<FlowOS.Web.Hiding.SubjectHidingChangedPractitionerHandler>());
-builder.Services.AddScoped<FlowOS.Web.Hiding.IHidingConsumer>(sp => sp.GetRequiredService<FlowOS.Web.Hiding.SubjectHidingChangedSchedulingHandler>());
-builder.Services.AddScoped<FlowOS.Web.Hiding.HidingProjectionSeeder>();
 builder.Services.AddPlatformWeb(builder.Configuration);
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnStudentEnrolledHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnStepCompletedHandler>();
@@ -340,9 +332,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<FlowOS.Web.Circuits.SuspendedCircuitHubFilter>();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthorization(FlowOSAuthorizationPolicies.Configure);
-builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, FlowOS.Web.Security.SpaceOwnerAuthorizationHandler>();
-builder.Services.AddScoped<FlowOS.Web.Security.ISpaceOwnerGuard, FlowOS.Web.Security.SpaceOwnerGuard>();
-builder.Services.AddScoped<FlowOS.Web.Security.ISpaceStaffGuard, FlowOS.Web.Security.SpaceStaffGuard>();
+builder.Services.AddSecurityWeb(builder.Configuration);
 builder.Services.AddScoped<FlowOS.Web.Access.ISpaceAccessClient, FlowOS.Web.Access.SpaceAccessClient>();
 builder.Services.AddScoped<ISuspendedSpaceClient, SuspendedSpaceClient>();
 builder.Services.AddScoped<IClientPermissionCheck, ClientPermissionCheck>();
@@ -395,14 +385,8 @@ builder.Services.AddScoped<ISlotPlaceClient, SlotPlaceClient>();
 builder.Services.AddScoped<IStudioInstructorClient, StudioInstructorClient>();
 builder.Services.AddScoped<IPublicScheduleClient, PublicScheduleClient>();
 builder.Services.AddScoped<IStudioPublicHomeClient, StudioPublicHomeClient>();
-builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueClient, FlowOS.Web.ClassCatalogue.ClassCatalogueClient>();
-builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueLinks, FlowOS.Web.ClassCatalogue.ClassCatalogueLinks>();
-builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCataloguePeers, FlowOS.Web.ClassCatalogue.ClassCataloguePeersReader>();
+builder.Services.AddClassCatalogueWeb(builder.Configuration);
 builder.Services.AddPractitionerWeb(builder.Configuration);
-builder.Services.AddSingleton<FlowOS.Web.ClassCatalogue.IClassCatalogueIndexMemory, FlowOS.Web.ClassCatalogue.ClassCatalogueIndexMemory>();
-builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueResolver, FlowOS.Web.ClassCatalogue.ClassCatalogueResolver>();
-// #10314 — who has a public class in the ±30-day window: the one read behind «may /p and /s be indexed».
-builder.Services.AddSingleton<FlowOS.Web.SEO.IPublicClassActivity, FlowOS.Web.SEO.PublicClassActivityReader>();
 builder.Services.AddScoped<IStudentBookingClient, StudentBookingClient>();
 builder.Services.AddPaymentsWeb(builder.Configuration);
 builder.Services.AddScoped<IStudentWaitlistClient, StudentWaitlistClient>();
@@ -420,29 +404,21 @@ builder.Services.AddScoped<IGiftRedemptionClient, GiftRedemptionClient>();
 builder.Services.AddSingleton<GiftLinkRateLimiter>();
 builder.Services.AddScoped<IPaymentAdminClient, PaymentAdminClient>();
 builder.Services.AddScoped<IStudentPaymentMethodsClient, StudentPaymentMethodsClient>();
-builder.Services.AddScoped<FlowOS.Web.Student.IStudentClient, FlowOS.Web.Student.StudentClient>();
-builder.Services.AddScoped<FlowOS.Web.Student.IAccountContactClient, FlowOS.Web.Student.AccountContactClient>();
-builder.Services.AddScoped<FlowOS.Web.Student.ITrustReflectionClient, FlowOS.Web.Student.TrustReflectionClient>();
+builder.Services.AddStudentWeb(builder.Configuration);
 builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
 builder.Services.AddRelationshipsWeb(builder.Configuration);
 builder.Services.AddLeasingWeb(builder.Configuration);
 builder.Services.AddScoped<FlowOS.Web.LearningPaths.IPlanSeriesClient, FlowOS.Web.LearningPaths.PlanSeriesClient>();
 builder.Services.AddScoped<FlowOS.Web.LearningPaths.IPlanStartClient, FlowOS.Web.LearningPaths.PlanStartClient>();
-builder.Services.AddScoped<FlowOS.Web.Profile.IStudentProfileChecklistClient, FlowOS.Web.Profile.StudentProfileChecklistClient>();
-builder.Services.AddScoped<FlowOS.Web.Profile.IProfileReminderClient, FlowOS.Web.Profile.ProfileReminderClient>();
+builder.Services.AddProfileWeb(builder.Configuration);
 builder.Services.AddBillingWeb(builder.Configuration);
 builder.Services.AddScoped<IPractitionerDisciplineDetailClient>(sp => (PractitionerClient)sp.GetRequiredService<IPractitionerClient>());
 builder.Services.AddScoped<ITeacherActivationClient, TeacherActivationClient>();
 builder.Services.AddScoped<IPractitionerBookingPolicyClient, PractitionerBookingPolicyClient>();
-builder.Services.AddScoped<FlowOS.Web.Profile.IPersonAvatarClient, FlowOS.Web.Profile.PersonAvatarClient>();
-builder.Services.AddScoped<FlowOS.Web.Profile.IProfileHeroClient, FlowOS.Web.Profile.ProfileHeroClient>();
-builder.Services.AddScoped<FlowOS.Web.Profile.IPastClassClient, FlowOS.Web.Profile.PastClassClient>();
 builder.Services.AddScoped<IDiscoverClient, DiscoverClient>();
 builder.Services.AddScoped<ITrustLedgerClient, TrustLedgerClient>();
 builder.Services.AddScoped<FlowOS.Web.People.IPeopleClient, FlowOS.Web.People.PeopleClient>();
 builder.Services.AddScoped<FlowOS.Web.People.IMyTeachersClient, FlowOS.Web.People.MyTeachersClient>();
-builder.Services.AddScoped<FlowOS.Web.Student.IContactSharingClient, FlowOS.Web.Student.ContactSharingClient>();
-builder.Services.AddScoped<FlowOS.Web.Student.IBookingContactClient, FlowOS.Web.Student.BookingContactClient>();
 // #6234 — an unanswered request whose window has passed stops counting against the spam cap.
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.SessionInterestExpiryWorker>(
     "relationships-session-interest-expiry", FlowOS.Web.Relationships.SessionInterestExpiryWorker.SweepInterval);
@@ -514,7 +490,7 @@ builder.Services.AddScoped<IHiddenBannerClient, HiddenBannerClient>();
 builder.Services.AddScoped<IPersonalNotificationsClient, PersonalNotificationsClient>();
 builder.Services.AddConversationsWeb(builder.Configuration);
 builder.Services.AddScoped<NotificationReadSignal>();
-builder.Services.AddScoped<FlowOS.Web.Feed.IFeedReadState, FlowOS.Web.Feed.FeedReadState>();
+builder.Services.AddFeedWeb(builder.Configuration);
 builder.Services.AddScoped<IContentAdminClient, ContentAdminClient>();
 builder.Services.AddScoped<IPublicContentClient, PublicContentClient>();
 builder.Services.AddScoped<IPlatformContentAdminClient, PlatformContentAdminClient>();
@@ -523,14 +499,12 @@ builder.Services.AddScoped<IPublicLegalDocumentClient, PublicLegalDocumentClient
 builder.Services.AddScoped<ILegalDocumentAdminClient, LegalDocumentAdminClient>();
 builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Presentation.IPosterClient, FlowOS.Web.Presentation.PosterClient>();
-// ADR-0024 §3 — the one resolver SecurityHeadersMiddleware asks before it lets a studio's site frame the widget.
-builder.Services.AddSingleton<FlowOS.Web.Embed.IEmbedFrameAncestors, FlowOS.Web.Embed.EmbedFrameAncestors>();
+builder.Services.AddEmbedWeb(builder.Configuration);
 builder.Services.AddScoped<IPublicShopClient, PublicShopClient>();
 builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
 builder.Services.AddScoped<IPublicCalendarFeedClient, PublicCalendarFeedClient>();
 builder.Services.AddScoped<IPractitionerGoogleCalendarClient, PractitionerGoogleCalendarClient>();
 builder.Services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
-builder.Services.AddScoped<FlowOS.Web.Components.Shared.ICoverFocusClient, FlowOS.Web.Components.Shared.CoverFocusClient>();
 builder.Services.AddScoped<FlowOS.Web.Settings.ISpaceSettingsFactsClient, FlowOS.Web.Settings.SpaceSettingsFactsClient>();
 builder.Services.AddScoped<FlowOS.Web.Overview.ISpaceOverviewClient, FlowOS.Web.Overview.SpaceOverviewClient>();
 builder.Services.AddScoped<FlowOS.Web.Overview.ITeacherOverviewClient, FlowOS.Web.Overview.TeacherOverviewClient>();
@@ -540,7 +514,6 @@ builder.Services.AddScoped<IPremisesClient, PremisesClient>();
 builder.Services.AddScoped<FlowOS.Web.Studios.HostProvisioning>();
 // #5242 — LearningPaths clients, scope-isolated (ADR-0014); their surface callers land in #4900's C3/C5/C6.
 builder.Services.AddScoped<ILearningPathClient, LearningPathClient>();
-builder.Services.AddScoped<FlowOS.Web.Gamification.IRewardRulesClient, FlowOS.Web.Gamification.RewardRulesClient>();
 // #6305 — the owner-scoped lesson source for the editor's picker and AddStepAsync's DEC-146 rule-3 guard.
 builder.Services.AddScoped<ILearningPathStepContent, LearningPathStepContent>();
 builder.Services.AddScoped<IEnrollmentClient, EnrollmentClient>();
@@ -552,14 +525,6 @@ builder.Services.AddScoped<IPaymentProviderConnectionsClient, PaymentProviderCon
 builder.Services.AddScoped<ITenantPaymentSettingsClient, TenantPaymentSettingsClient>();
 builder.Services.AddScoped<IPractitionerPaymentRulesClient, PractitionerPaymentRulesClient>();
 builder.Services.AddPrivacyWeb(builder.Configuration);
-// #5976 / DEC-141 §6 — how fast a security-stamp rotation («sign out everywhere», an operator lock) is noticed:
-// a cookie is re-checked against the account at most this often (Identity's default is 30 MINUTES, which
-// would leave a locked person signed in for half an hour), and an open Blazor circuit re-checks on the same
-// beat. The price is one account read per session per interval, accepted in the decision.
-builder.Services.Configure<Microsoft.AspNetCore.Identity.SecurityStampValidatorOptions>(
-    o => o.ValidationInterval = FlowOS.Web.Security.FlowOSRevalidatingAuthenticationStateProvider.Interval);
-builder.Services.AddScoped<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider,
-    FlowOS.Web.Security.FlowOSRevalidatingAuthenticationStateProvider>();
 builder.Services.AddSingleton<FlowOS.Web.WhatsNew.IChangelogSource>(
     new FlowOS.Web.WhatsNew.EmbeddedChangelogSource(typeof(Program).Assembly));
 builder.Services.AddHostedService<FlowOS.Web.WhatsNew.ReleasePublicationWorker>();
@@ -620,23 +585,8 @@ builder.Services.AddHeartbeatWorker<PersonalDataProjectionWorker>(
 builder.Services.AddAnalyticsProjection(
     builder.Configuration.GetConnectionString("Platform")
     ?? throw new InvalidOperationException("Connection string 'Platform' is required for the analytics projection worker."));
-// #5628 — IndexNow. Inert unless Seo:IndexNow:Key is a well-formed key: the options bind either way, the
-// key endpoint is not mapped without one, and the submitter returns before any HTTP call. The two
-// handlers are registered unconditionally so that turning the key on is a configuration change and not a
-// deployment shape change — a handler that exists and does nothing is cheaper to reason about than a
-// registration that silently differs between stands.
-// #11962 — conversions counted from the server for visitors who consented (GA4 Measurement Protocol). Inert without
-// Analytics:Ga4:MeasurementId and the ApiSecret from the stand's secret store: TryCount answers false and the browser markers count.
-builder.Services.Configure<FlowOS.Web.Analytics.Ga4Options>(builder.Configuration.GetSection(FlowOS.Web.Analytics.Ga4Options.SectionName));
-// Sent on the shared IDeferredWork queue (#5249), never in the request.
-builder.Services.AddSingleton<FlowOS.Web.Analytics.IServerConversions, FlowOS.Web.Analytics.ServerConversions>();
-builder.Services.AddSingleton<FlowOS.Web.Analytics.Ga4ConversionSender>();
-builder.Services.AddHttpClient(FlowOS.Web.Analytics.Ga4ConversionSender.HttpClientName, http => http.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddAnalyticsWeb(builder.Configuration);
 
-builder.Services.Configure<FlowOS.Web.SEO.IndexNow.IndexNowOptions>(
-    builder.Configuration.GetSection(FlowOS.Web.SEO.IndexNow.IndexNowOptions.SectionName));
-builder.Services.AddHttpClient<FlowOS.Web.SEO.IndexNow.IIndexNowSubmitter, FlowOS.Web.SEO.IndexNow.IndexNowSubmitter>(
-    http => http.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.SEO.IndexNow.TenantContentPagePublishedIndexNowHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.SEO.IndexNow.PlatformContentPagePublishedIndexNowHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.SEO.IndexNow.PractitionerProfileActivatedIndexNowHandler>();
@@ -1002,11 +952,6 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.Discipli
 // DEC-097 — a second, independent subscriber on OccurrenceSealed: appends the append-only
 // TeacherClientAct chain a teacher's portable client relationships are derived from (#4546).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.OccurrenceSealedTeacherClientActHandler>();
-// #7398 / DEC-248 item 8 — attendance reaches Gamification: every sealed class, and every later change of its presence, reconciles the
-// attended-visit ledger, which issues FirstAttendance / TenAttendances and the owner's «N attendances» rules.
-builder.Services.AddScoped<FlowOS.Web.Gamification.AttendedVisitsReconciler>();
-// #7335 — one person's «Навчання» read (streak, twelve weeks, badges), composed from CRM, LearningPaths and Gamification.
-builder.Services.AddScoped<FlowOS.Web.Gamification.PersonAchievementsOverviewReader>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.AttendedVisitsOnOccurrenceSealedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.AttendedVisitsOnParticipantMarkedPresentHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.AttendedVisitsOnOccurrencePresenceCorrectedHandler>();
@@ -1243,16 +1188,6 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionI
 // the signature — owner ruling on #4507).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.PeriodActSigningRequestOnSettlementHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.LicenceContractSigningRequestOnActivationHandler>();
-builder.Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
-builder.Services.AddScoped<FlowOS.Web.Components.ShellSpaceNameState>();
-builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
-builder.Services.AddScoped<FlowOS.Web.Components.ShellActionsState>();
-builder.Services.AddScoped<FlowOS.Web.Components.LauncherMenuCache>();
-builder.Services.AddScoped<FlowOS.Web.Components.ShellNotices>();
-builder.Services.AddScoped<FlowOS.Web.Components.SheetHostState>();
-// The single answer to "which roles are in effect right now" (#2762) — a facet-scoped surface asks this,
-// never the raw claims. Scoped alongside the state it reads.
-builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetRoles>();
 builder.Services.AddScoped<FlowOS.Web.WhatsNew.IWhatsNewViewClient, FlowOS.Web.WhatsNew.WhatsNewViewClient>();
 // #7293 — the one origin every absolute public link is built from (configured, else the request's).
 builder.Services.AddSingleton<FlowOS.Web.Presentation.IPublicOrigin, FlowOS.Web.Presentation.PublicOriginProvider>();
@@ -1263,44 +1198,6 @@ builder.Services.AddScoped<IPlatformMessengerConnectClient, PlatformMessengerCon
 builder.Services.AddScoped<IPractitionerInstagramClient, PractitionerInstagramClient>();
 // #3709 — the studio-admin twin: status + disconnect for the tenant's Page connection.
 builder.Services.AddScoped<IMessengerAdminClient, MessengerAdminClient>();
-// Serializes concurrent entity-picker loads on the per-circuit DbContext (#2015).
-builder.Services.AddScoped<FlowOS.Web.Components.Shared.EntityPickerLoadGate>();
-builder.Services.AddScoped<FlowOS.Web.Feed.StudentFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.StudentCommitmentFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.StudentQueuedFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.TrustReflectionFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.ClientsFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.TeacherCommitmentFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.HostCommitmentFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.TeacherFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.HostFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.IMenuFactsReader, FlowOS.Web.Feed.MenuFactsReader>();
-builder.Services.AddScoped<FlowOS.Web.Feed.NewStudentsFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.SpacesFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.PaymentsFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.TeacherPaymentsFeedSource>();
-// «Сторінки»/«Шляхи» feed sources removed with their cells (#6954): the catalogues read their clients
-// directly from ContentPagesSettingsBody / LearningPathsSettingsBody in the settings tree now.
-builder.Services.AddScoped<FlowOS.Web.Feed.EnrollmentsFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.OrdersFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.MembershipsFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.HostLeasesFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.CollaborationRequestsFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.SessionInterestFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.StudentSessionInterestFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.LeasedHallsFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.TrustLedgerFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.SlotsFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.IActiveFeedStore, FlowOS.Web.Feed.DefaultActiveFeedStore>();
-// #6172 — the header search; owns a child scope per call, so it never shares the circuit's DbContexts.
-builder.Services.AddScoped<FlowOS.Web.Feed.CrossFeedSearch>();
-builder.Services.AddSingleton<FlowOS.Web.Feed.IFeedAssistProvider, FlowOS.Web.Feed.RoleBasedFeedAssistProvider>();
-builder.Services.AddScoped<FlowOS.Web.Feed.DiscoveryFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.PractitionerDiscoveryFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.FollowedPeopleFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.FollowedStudiosFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.FollowedActorsIntentFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Student.IFollowClient, FlowOS.Web.Student.FollowClient>();
 builder.Services.AddScoped<FlowOS.Web.Admin.AdminDisciplineGateState>();
 builder.Services.AddScoped<IPasswordResetMailer, PasswordResetMailer>();
 builder.Services.AddScoped<IPhoneClaimMailer, PhoneClaimMailer>();
@@ -1318,8 +1215,6 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<DeferredWorkQueue>
 builder.Services.AddFlowOsObservability(builder.Configuration);
 builder.Services.AddFlowOsSecurity(builder.Configuration);
 builder.Services.AddScoped<FlowOS.Web.Geo.VisitorCityHint>();
-// #12756 — a subscription checkout's consented analytics visitor, captured at circuit open, and the purchase it becomes once paid.
-builder.Services.AddScoped<FlowOS.Web.Analytics.CheckoutConversionVisitor>();
 builder.Services.AddScoped<
     Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
     FlowOS.Web.Analytics.CheckoutConversionVisitorCaptureHandler>();
@@ -1331,13 +1226,9 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
     FlowOS.Web.Geo.VisitorCityCaptureHandler>();
-// #7250 — the framed booking page's language inside its circuit (ADR-0024 §6); inert for every other page.
-builder.Services.AddScoped<FlowOS.Web.Embed.EmbedCircuitCulture>();
 builder.Services.AddScoped<
     Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
     FlowOS.Web.Embed.EmbedCultureCircuitHandler>();
-builder.Services.AddScoped<FlowOS.Web.Embed.IBookingWidgetClient, FlowOS.Web.Embed.BookingWidgetClient>();
-builder.Services.AddScoped<FlowOS.Web.Embed.IWidgetBookingClient, FlowOS.Web.Embed.WidgetBookingClient>();
 // #7239 — counts circuit open/close and connection down/up, and times the gap between the last two.
 builder.Services.AddScoped<
     Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
