@@ -446,7 +446,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
 
         await PressAsync(cut, 2);
 
-        Assert.EndsWith("/practitioner/settings", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.EndsWith("/settings", Services.GetRequiredService<NavigationManager>().Uri);
 
         var again = Render<EventWizardHost>(p => p.Add(x => x.Halls, OneHall).Add(x => x.OwnerTenant, tenant));
         Assert.Equal("step", again.FindAll(".wiz-seg")[2].GetAttribute("aria-current"));

@@ -110,7 +110,7 @@ public sealed class PhoneKeyedAccountBookingTests
 
     [Fact]
     public void Nudge_LinksToTheEmailForm()
-        => Assert.Equal("/me/settings?active=security", NotificationTarget.Resolve(NudgeTemplateKeys.StudentAddEmail));
+        => Assert.Equal("/settings?active=security", NotificationTarget.Resolve(NudgeTemplateKeys.StudentAddEmail));
 
     private static FlowOSUser PhoneKeyedUser(bool phoneConfirmed)
     {

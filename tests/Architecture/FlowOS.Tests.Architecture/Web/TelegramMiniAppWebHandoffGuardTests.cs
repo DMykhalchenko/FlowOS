@@ -19,7 +19,7 @@ public sealed class TelegramMiniAppWebHandoffGuardTests
         // The dedicated target — /me/settings, not /practitioner/settings or /admin/settings, because
         // it is the one settings route with no role policy and resolves before we know which role this
         // not-yet-linked person will turn out to be.
-        Assert.Contains("'/me/settings?active=notifications'", js);
+        Assert.Contains("'/settings?active=notifications'", js);
 
         // The notLinked branch must actually pass it, not fall through to the default WEB_URL (the
         // exact regression this guard exists to catch).

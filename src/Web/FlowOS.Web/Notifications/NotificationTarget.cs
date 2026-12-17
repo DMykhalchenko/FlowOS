@@ -76,8 +76,8 @@ public static class NotificationTarget
             NudgeTemplateKeys.StudentCompleteProfile => "/me/account",
             NudgeTemplateKeys.StudentFindClass => "/me/feed",
             // The email form lives in the security section (SecuritySettingsBody → /account/change-email).
-            NudgeTemplateKeys.StudentAddEmail => "/me/settings?active=security",
-            NudgeTemplateKeys.TeacherSetDisciplines => "/practitioner/settings/disciplines",
+            NudgeTemplateKeys.StudentAddEmail => "/settings?active=security",
+            NudgeTemplateKeys.TeacherSetDisciplines => "/settings?active=teach-disciplines",
             NudgeTemplateKeys.TeacherCreateClass => "/admin/schedule/new",
             NudgeTemplateKeys.HostCreateClass => "/admin/schedule/new",
             NudgeTemplateKeys.HostInviteClients => "/admin/crm/new",

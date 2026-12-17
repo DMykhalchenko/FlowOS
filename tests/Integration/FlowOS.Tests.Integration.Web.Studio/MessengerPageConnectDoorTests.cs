@@ -41,7 +41,7 @@ public sealed class MessengerPageConnectDoorTests
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
 
         var target = Location(response);
-        Assert.StartsWith("/admin/settings", target, StringComparison.Ordinal);
+        Assert.StartsWith("/settings", target, StringComparison.Ordinal);
 
         var query = HttpUtility.ParseQueryString(target[target.IndexOf('?')..]);
         Assert.Equal("messenger", query["active"]);

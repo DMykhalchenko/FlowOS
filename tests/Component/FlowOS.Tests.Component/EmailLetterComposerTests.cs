@@ -694,7 +694,7 @@ public sealed class EmailLetterComposerTests
     {
         var html = Compose("collaboration.invited");
 
-        Assert.Contains($"{BaseUrl}/me/settings?active=notifications", html, StringComparison.Ordinal);
+        Assert.Contains($"{BaseUrl}/settings?active=notifications", html, StringComparison.Ordinal);
     }
 
     // Transactional mail is non-opt-outable, so the letter must not fabricate an unsubscribe link.

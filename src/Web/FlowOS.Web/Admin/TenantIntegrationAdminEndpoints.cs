@@ -56,7 +56,7 @@ public static class TenantIntegrationAdminEndpoints
     // #1313 — the raw-HTML status page is superseded by the Blazor «Інтеграції» settings tab (view health +
     // revoke on the studio settings ring). This GET now redirects there so there is one integrations
     // surface; the JSON /status read and the POST revoke below stay for any programmatic caller.
-    private static IResult GetPage() => Results.Redirect("/admin/settings?active=integrations");
+    private static IResult GetPage() => Results.Redirect("/settings?active=integrations");
 
     private static async Task<IResult> GetStatusAsync(
         ClaimsPrincipal user,
@@ -97,6 +97,6 @@ public static class TenantIntegrationAdminEndpoints
             new DisableTenantIntegrationCommand(tenantId, parsedProvider, parsedCapability, DateTimeOffset.UtcNow),
             cancellationToken).ConfigureAwait(false);
 
-        return disabled ? Results.Redirect("/admin/settings?active=integrations") : Results.NotFound();
+        return disabled ? Results.Redirect("/settings?active=integrations") : Results.NotFound();
     }
 }
