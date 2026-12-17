@@ -26,7 +26,7 @@
     <div class="activate-rows">
         @if (!_hasTeacher || !_hasHost)
         {
-            <AssistRow Icon="search" Title="@Localizer["Activate.Row.Find"]" Href="/discover" />
+            <AssistRow Icon="search" Title="@Localizer["Activate.Row.Find"]" Href="/practitioners" />
         }
 
         @if (!_hasTeacher)
@@ -44,7 +44,7 @@
         }
         else
         {
-            <AssistRow Icon="role-host" Title="@Localizer["Activate.Studio.Title"]" Detail="@Localizer["Activate.Studio.AlreadyActiveDesc"]" Href="/admin/crm" />
+            <AssistRow Icon="role-host" Title="@Localizer["Activate.Studio.Title"]" Detail="@Localizer["Activate.Studio.AlreadyActiveDesc"]" Href="/me/feed?group=clients" />
         }
     </div>
 

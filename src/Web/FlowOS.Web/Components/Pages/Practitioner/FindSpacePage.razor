@@ -42,7 +42,7 @@
 
     @if (!_loading && _error is null && !_noDisciplinesConfigured)
     {
-        <p class="fsp-filter flow-list-head">@string.Format(Localizer["FindSpace.YourDisciplines"].Value, _ownDisciplines) · <a class="fsp-change" href="/practitioner/settings/disciplines">@Localizer["FindSpace.Change"]</a></p>
+        <p class="fsp-filter flow-list-head">@string.Format(Localizer["FindSpace.YourDisciplines"].Value, _ownDisciplines) · <a class="fsp-change" href="/settings?active=teach-disciplines">@Localizer["FindSpace.Change"]</a></p>
     }
 
     <div class="fsp-scroll flow-list-scroll">
@@ -59,7 +59,7 @@
     {
         <div class="fsp-empty">
             <p class="fsp-empty-text">@Localizer["FindSpace.EmptyNoDisciplines"]</p>
-            <a class="fsp-pill" href="/practitioner/settings/disciplines" name="find-space-set-disciplines">@Localizer["FindSpace.EmptySetDisciplines"]</a>
+            <a class="fsp-pill" href="/settings?active=teach-disciplines" name="find-space-set-disciplines">@Localizer["FindSpace.EmptySetDisciplines"]</a>
         </div>
     }
     else

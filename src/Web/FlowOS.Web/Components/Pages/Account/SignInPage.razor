@@ -589,7 +589,7 @@ else
     private string? ComputeEffectiveReturnUrl() =>
         string.Equals(Error, "phone_held_by_another_sign_in", StringComparison.Ordinal)
             && string.IsNullOrWhiteSpace(ReturnUrl)
-            ? "/me/settings?active=security"
+            ? "/settings?active=security"
             : ReturnUrl;
 
     // #5448 — resolved here rather than in OnInitializedAsync because ReturnUrl is a QUERY parameter: an

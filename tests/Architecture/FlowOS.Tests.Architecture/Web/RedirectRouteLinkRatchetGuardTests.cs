@@ -15,8 +15,9 @@ namespace FlowOS.Tests.Architecture.Web;
 ///
 /// Five routes the registry calls redirects are real pages and are NOT in the list: <c>/admin/content</c>,
 /// <c>/practitioner/content</c>, <c>/admin/shop/products</c>, <c>/admin/memberships/plans</c>,
-/// <c>/me/settings/disciplines</c> (each renders a body). <c>/practitioner/profile/edit</c> is a real editor that only
-/// redirects some callers, so it is not here either.
+/// <c>/me/settings/disciplines</c> (each renders a body). <c>/practitioner/profile/edit</c> (a real editor) and
+/// <c>/admin/gamification</c> (a real page, redirecting only while <c>GamificationOwnerRules</c> is off, and its menu row
+/// is shown only while it is on) redirect only some callers, so they are not here either.
 /// </summary>
 public sealed class RedirectRouteLinkRatchetGuardTests
 {
@@ -27,7 +28,7 @@ public sealed class RedirectRouteLinkRatchetGuardTests
     private static readonly string[] RedirectRoutes =
     [
         "/admin", "/admin/attendance", "/admin/bookings", "/admin/bookings/waitlist", "/admin/crm",
-        "/admin/gamification", "/admin/memberships", "/admin/notifications", "/admin/payments",
+        "/admin/memberships", "/admin/notifications", "/admin/payments",
         "/admin/practitioners", "/admin/schedule", "/admin/settings", "/admin/settings/disciplines",
         "/admin/settings/messenger", "/admin/settings/studio", "/admin/settings/telegram", "/admin/shop/orders",
         "/discover", "/me/bookings", "/me/history", "/me/membership", "/me/profile", "/me/settings",

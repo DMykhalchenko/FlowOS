@@ -1973,11 +1973,11 @@
         Nav.NavigateTo(CreateUrl($"date={date:yyyy-MM-dd}"));
     }
 
-    // A consumer jumps to discovery (/discover) to find a class to join — unchanged by #2732.
+    // A consumer jumps to discovery (/practitioners) to find a class to join — unchanged by #2732.
     private void OpenFind()
     {
         ClosePanel();
-        Nav.NavigateTo("/discover");
+        Nav.NavigateTo("/practitioners");
     }
 
     // The grid BuildCells lays out and LoadAsync's fetch window (#6491) must agree on the same
