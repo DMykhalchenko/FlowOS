@@ -55,7 +55,7 @@
     // resolves for a student, a practitioner or a host alike, before we know which one this person will
     // turn out to be (that is exactly what "not linked yet" means). The site root left every visitor to
     // find this tab by hand, on a phone, per #4500's own reproduction.
-    var NOTIFICATIONS_SETTINGS_URL = window.location.origin + '/me/settings?active=notifications';
+    var NOTIFICATIONS_SETTINGS_URL = window.location.origin + '/settings?active=notifications';
     var SKELETON_DELAY_MS = 150;   // a fast response must never flash a skeleton
     var SKELETON_ROWS = 3;
 

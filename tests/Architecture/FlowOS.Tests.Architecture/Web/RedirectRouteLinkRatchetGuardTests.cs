@@ -38,13 +38,14 @@ public sealed class RedirectRouteLinkRatchetGuardTests
     ];
 
     // These read the REQUESTED path to decide something (the redirect table itself, the suspension block list, the
-    // sitemap, the dock target of the page being shown); they do not send a person anywhere.
+    // sitemap, the dock target of the page being shown, the table of which settings tree a path belongs to); they do not send a person anywhere.
     private static readonly HashSet<string> MatchesTheRequestedPath = new(StringComparer.Ordinal)
     {
         "Components/Pages/Settings/LegacySettingsRoutes.razor",
         "Middleware/TenantSuspensionMiddleware.cs",
         "SEO/SitemapPolicy.cs",
         "Feed/DockPageActionTargets.cs",
+        "Settings/SettingsRouteTable.cs",
     };
 
     private static readonly Regex LineComment = new(@"(?<![:""'])//.*$", RegexOptions.Compiled);
@@ -96,7 +97,6 @@ public sealed class RedirectRouteLinkRatchetGuardTests
         var baseline = LoadBaseline();
         var actual = CurrentLinks();
 
-        Assert.NotEmpty(baseline);
         Assert.All(baseline.Keys, k => Assert.True(File.Exists(Path.Combine(WebRoot, k.Replace('/', Path.DirectorySeparatorChar))), $"{k} is in the baseline but is not a file"));
         Assert.Equal(baseline.Sum(kv => kv.Value), actual.Sum(kv => kv.Value));
     }

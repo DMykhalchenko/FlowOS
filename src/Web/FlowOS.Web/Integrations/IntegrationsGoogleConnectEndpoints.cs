@@ -25,7 +25,7 @@ namespace FlowOS.Web.Integrations;
 //     the store durable only pays off if something actually uses it.
 internal static class IntegrationsGoogleConnectEndpoints
 {
-    private const string SettingsReturnPath = "/admin/settings?active=integrations";
+    private const string SettingsReturnPath = "/settings?active=integrations";
     private const string UnconfiguredReturnUrl = SettingsReturnPath + "&google=unconfigured";
     private static readonly TimeSpan StateTtl = TimeSpan.FromMinutes(10);
 

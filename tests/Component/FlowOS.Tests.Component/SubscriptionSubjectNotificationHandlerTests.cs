@@ -111,7 +111,7 @@ public sealed class SubscriptionSubjectNotificationHandlerTests
         Assert.Contains(attempted, a => a.Channel == NotificationChannel.InApp);
         Assert.All(attempted, a => Assert.Equal("2", a.Parameters["DunningAttempt"]));
         Assert.All(attempted, a => Assert.Equal("1\u00A0500\u00A0₴", a.Parameters["Price"]));
-        Assert.All(attempted, a => Assert.Equal("/admin/settings?active=subscription", a.Parameters[NotificationParameterKeys.TargetRoute]));
+        Assert.All(attempted, a => Assert.Equal("/settings?active=space-subscription", a.Parameters[NotificationParameterKeys.TargetRoute]));
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public sealed class SubscriptionSubjectNotificationHandlerTests
         Assert.NotEmpty(attempted);
         Assert.All(attempted, a => Assert.Equal($"actor:{actorId.Value}", a.RecipientRef));
         Assert.All(attempted, a => Assert.Equal(TenantId.Platform, a.TenantId));
-        Assert.All(attempted, a => Assert.Equal("/practitioner/settings?active=subscription", a.Parameters[NotificationParameterKeys.TargetRoute]));
+        Assert.All(attempted, a => Assert.Equal("/settings?active=teacher-subscription", a.Parameters[NotificationParameterKeys.TargetRoute]));
         await hostResolver.DidNotReceive().ResolveHostActorAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>());
     }
 
