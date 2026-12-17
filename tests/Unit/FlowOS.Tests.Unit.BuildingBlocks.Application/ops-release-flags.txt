@@ -6,6 +6,7 @@ Release.Attendance.StudioLessOccurrence
 Release.Leasing.FindHall
 Release.Notifications.ClassTermsChanged
 Release.Calendar.MyRequests
+Release.Calendar.QuietRequest
 Release.Booking.RouteByOwner
 Release.Booking.TransferProposal
 Release.Scheduling.ClassPlaceItem
