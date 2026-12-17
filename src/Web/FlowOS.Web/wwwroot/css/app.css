@@ -252,6 +252,12 @@ body:has(.fsh-scrim) .fpa {
     z-index: 31;
 }
 
+/* #11660 — a sheet that draws its own foot (FlowPanelActions inside it) shows the keys itself, so the foot of the page behind it stays under the scrim: at 768 px the sheet is a dialog
+   and the page's foot, lifted above the scrim by the rule above, drew the same keys a second time, sharp, below it. */
+body:has(.fsh-sheet .fpa) .fpa:not(.fsh-sheet .fpa) {
+    z-index: auto;
+}
+
 /* #13035 — a sheet that hides the dock brings its own keys, so the student card's foot behind it stays under the scrim. */
 body:has(.fsh-sheet--nodock) .tc > .fpa {
     z-index: auto;
