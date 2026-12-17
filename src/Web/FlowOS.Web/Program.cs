@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Seeding;
 using FlowOS.Web.Billing;
 using FlowOS.Web.Leasing;
 using FlowOS.BuildingBlocks.Infrastructure.Privacy;
@@ -189,10 +190,7 @@ builder.Services.AddScoped<ITelegramBookingPort, TelegramBookingAdapter>();
 builder.Services.AddScoped<IJwtTokenService, TelegramJwtService>();
 builder.Services.AddScoped<IssueTelegramMiniAppTokenHandler>();
 builder.Services.AddSchedulingWeb(builder.Configuration);
-// #4513 — reads CRM's Client (phone + LinkedActorId), so it lives here rather than inside the Telegram
-// module's own DI wiring (Telegram must not reference CRM directly, AGENTS.md) even though the interface
-// it implements — ITelegramUpdateHandler — is the same one the module's own handlers register below.
-builder.Services.AddScoped<FlowOS.Web.Account.IActorPhoneVerification, FlowOS.Web.Account.ActorPhoneVerification>();
+builder.Services.AddAccountWeb(builder.Configuration);
 
 // #4823 / ADR-0005 — the platform bot. Its own pipeline, with no TenantId anywhere in it (DEC-101).
 builder.Services.Configure<FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions>(
@@ -257,31 +255,8 @@ builder.Services.AddSingleton<FlowOS.Web.SEO.SocialCards.SocialCardService>();
 builder.Services.AddSingleton<FlowOS.Web.SEO.SocialCards.ISocialCardSource, FlowOS.Web.SEO.SocialCards.SpaceSocialCardSource>();
 builder.Services.AddSingleton<FlowOS.Web.SEO.SocialCards.ISocialCardSource, FlowOS.Web.SEO.SocialCards.InstructorSocialCardSource>();
 builder.Services.AddSingleton<FlowOS.Web.SEO.SocialCards.ISocialCardSource, FlowOS.Web.SEO.SocialCards.EventSocialCardSource>();
-// FlowOS#11048 layer 2 — the reset of a stand state to a new generation; reachable only through the signed stand-state door, which exists only where the verification stand is enabled.
-builder.Services.AddScoped<FlowOS.Web.Seeding.StandStateReset>();
-// FlowOS#11048 layer 3 — the weekly purge of archived generations. Registered everywhere so the heartbeat guard sees it; the worker does nothing unless the verification stand is on, and the purge itself refuses Production.
-builder.Services.AddScoped<FlowOS.Web.Seeding.StandGenerationPurge>();
+builder.Services.AddSeedingWeb(builder.Configuration);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Seeding.StandGenerationPurgeService>("stand-generation-purge", FlowOS.Web.Seeding.StandGenerationPurgeService.CheckInterval);
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.ContentHubShowcaseScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoTeacherActivationScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoTeacherPreHostScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoHostActivationScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoStudentFirstContactScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoStudentFirstBookingScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoStudentReturningScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoTeacherRegularCycleScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoHostFillingScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoStudiosWithScheduleScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoMembershipConsumptionScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoStudentMembershipEndingScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoStudentDebtScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoStudentPaymentsScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoStudentGoogleNoPhoneScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoHostFullRoomScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoHostDebtsAndRefundsScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoHostGatesAndAcquirersScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoHostProdLikeScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoTrialClassScenario>();
 // #4871 — the «Синтез» reference studio's PII (host name, address, telephone, biography, price list)
 // moved out of tracked source into config. No ValidateOnStart, unlike Pricing above: this section is read
 // only by the opt-in `reference-syntez` seed scenario and by SyntezProductionProvisioner behind its own
@@ -289,28 +264,6 @@ builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.
 // throws its own loud, specific error (ReferenceTenantOptions.Required) if invoked unconfigured.
 builder.Services.AddOptions<FlowOS.Web.Studios.ReferenceTenantOptions>()
     .Bind(builder.Configuration.GetSection(FlowOS.Web.Studios.ReferenceTenantOptions.SectionName));
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.ReferenceSyntezScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoBookableStandScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoSyntezAdScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoCollaborationScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.VerificationStandScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.VerificationStandMembershipsScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.VerificationStandExtrasScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.VerificationStandClassesScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.VerificationStandStatesScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.VerificationStandRelationsScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoHotelingScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoLearningPlansScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoSoloTeacherScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoTeacherStudentsScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoStudioClientsScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoHelpArticlesScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoHostShopScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoSyntheticPhonesScenario>();
-// #7289 — the dataset the v3.1 mockup wave is drawn on; selected only by FLOWOS_SEED_PROFILE=mockups.
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.MockupsScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.MockupsOperatorScenario>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.MockupsClassPartsScenario>();
 
 // #3537 — address suggestions are fetched by US now, not by the browser, so the geocoder call needs a
 // server-side HttpClient. A named/typed client rather than `new HttpClient()`: connection reuse matters
@@ -345,7 +298,6 @@ builder.Services.AddHttpClient(FlowOS.Web.Maps.GoogleMapsEmbedKeyProbe.HttpClien
     client.Timeout = TimeSpan.FromSeconds(5);
 });
 builder.Services.AddSingleton<FlowOS.Web.Maps.IGoogleMapsEmbedKeyProbe, FlowOS.Web.Maps.GoogleMapsEmbedKeyProbe>();
-builder.Services.AddScoped<FlowOS.Web.Seeding.SeedRunner>();
 builder.Services.AddScoped<IAchievementUnlockPort, AchievementUnlockAdapter>();
 builder.Services.AddScoped<IPointsAwardPort, PointsAwardAdapter>();
 builder.Services.AddScoped<FlowOS.Web.Gamification.GamificationTriggerService>();
@@ -361,7 +313,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Hiding.SubjectHidingC
 builder.Services.AddScoped<FlowOS.Web.Hiding.IHidingConsumer>(sp => sp.GetRequiredService<FlowOS.Web.Hiding.SubjectHidingChangedPractitionerHandler>());
 builder.Services.AddScoped<FlowOS.Web.Hiding.IHidingConsumer>(sp => sp.GetRequiredService<FlowOS.Web.Hiding.SubjectHidingChangedSchedulingHandler>());
 builder.Services.AddScoped<FlowOS.Web.Hiding.HidingProjectionSeeder>();
-builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.AccountLockHidingBackfill>();
+builder.Services.AddPlatformWeb(builder.Configuration);
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnStudentEnrolledHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnStepCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnEnrollmentCompletedHandler>();
@@ -448,7 +400,6 @@ builder.Services.AddScoped<FlowOS.Web.Offline.IOfflineSnapshotStore, FlowOS.Web.
 builder.Services.AddScoped<IOnlineJoinClient, OnlineJoinClient>();
 builder.Services.AddScoped<IRescheduleClient, RescheduleClient>();
 builder.Services.AddScoped<ICrmAdminClient, CrmAdminClient>();
-builder.Services.AddScoped<FlowOS.Modules.CRM.Application.Commands.IPlatformActorDirectory, FlowOS.Web.Account.PlatformActorDirectory>();
 builder.Services.AddScoped<IClientVisitsClient, ClientVisitsClient>();
 builder.Services.AddScoped<IClientCardFactsClient, ClientCardFactsClient>();
 builder.Services.AddScoped<IClientNoteAccess, ClientNoteAccess>();
@@ -459,7 +410,6 @@ builder.Services.AddScoped<ISlotPlaceClient, SlotPlaceClient>();
 builder.Services.AddScoped<IStudioInstructorClient, StudioInstructorClient>();
 builder.Services.AddScoped<IPublicScheduleClient, PublicScheduleClient>();
 builder.Services.AddScoped<IStudioPublicHomeClient, StudioPublicHomeClient>();
-builder.Services.AddScoped<FlowOS.Web.Platform.IPublicStudioDirectoryClient, FlowOS.Web.Platform.PublicStudioDirectoryClient>();
 builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueClient, FlowOS.Web.ClassCatalogue.ClassCatalogueClient>();
 builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueLinks, FlowOS.Web.ClassCatalogue.ClassCatalogueLinks>();
 builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCataloguePeers, FlowOS.Web.ClassCatalogue.ClassCataloguePeersReader>();
@@ -468,14 +418,12 @@ builder.Services.AddSingleton<FlowOS.Web.ClassCatalogue.IClassCatalogueIndexMemo
 builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueResolver, FlowOS.Web.ClassCatalogue.ClassCatalogueResolver>();
 // #10314 — who has a public class in the ±30-day window: the one read behind «may /p and /s be indexed».
 builder.Services.AddSingleton<FlowOS.Web.SEO.IPublicClassActivity, FlowOS.Web.SEO.PublicClassActivityReader>();
-builder.Services.AddScoped<FlowOS.Web.Platform.INearbyStudioDirectoryClient, FlowOS.Web.Platform.NearbyStudioDirectoryClient>();
 builder.Services.AddScoped<IStudentBookingClient, StudentBookingClient>();
 builder.Services.AddPaymentsWeb(builder.Configuration);
 builder.Services.AddScoped<IStudentWaitlistClient, StudentWaitlistClient>();
 builder.Services.AddMembershipsWeb(builder.Configuration);
 builder.Services.AddScoped<WaitlistSeatOfferer>();
 builder.Services.AddScoped<IBookingAdminClient, BookingAdminClient>();
-builder.Services.AddScoped<FlowOS.Web.Account.IAccountIdentityReader, FlowOS.Web.Account.AccountIdentityReader>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
 builder.Services.AddScoped<IMembershipUsageClient, MembershipUsageClient>();
 builder.Services.AddScoped<IMembershipSaleClient, MembershipSaleClient>();
@@ -527,7 +475,6 @@ builder.Services.AddScoped<FlowOS.Web.Relationships.IContactOfferClient, FlowOS.
 builder.Services.AddScoped<FlowOS.Web.Student.IBookingContactClient, FlowOS.Web.Student.BookingContactClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ITeacherStudentEdgeClient, FlowOS.Web.Relationships.TeacherStudentEdgeClient>();
 builder.Services.AddSingleton<FlowOS.Web.Relationships.TeacherInvitationRateLimiter>();
-builder.Services.AddScoped<FlowOS.Web.Account.InvitationLandingResolver>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ITeacherStudentInvitationClient, FlowOS.Web.Relationships.TeacherStudentInvitationClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISessionInterestClient, FlowOS.Web.Relationships.SessionInterestClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceSessionRequestClient, FlowOS.Web.Relationships.SpaceSessionRequestClient>();
@@ -588,12 +535,6 @@ builder.Services.AddScoped<FlowOS.Web.Practitioner.PremisesWizardSession>();
 builder.Services.AddScoped<IPractitionerScheduleClient, PractitionerScheduleClient>();
 builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 
-// #4151 — the owner-supplied prices and merchant requisites behind the public /pricing page. Absent
-// configuration is a supported state, not a misconfiguration: the page renders its no-price form. A
-// PRESENT but malformed one is not, and ValidateOnStart is what makes that fail the host instead of
-// the render — /pricing is anonymous, so a lazy binding error would be a 500 on a public page.
-builder.Services.AddOptions<FlowOS.Web.Account.VerificationStandOptions>()
-    .Bind(builder.Configuration.GetSection(FlowOS.Web.Account.VerificationStandOptions.SectionName));
 builder.Services.AddOptions<FlowOS.Web.Pricing.PricingCatalogueOptions>()
     .Bind(builder.Configuration.GetSection(FlowOS.Web.Pricing.PricingCatalogueOptions.SectionName))
     .ValidateOnStart();
@@ -667,43 +608,8 @@ builder.Services.AddScoped<IGoogleBusinessImportClient, GoogleBusinessImportClie
 builder.Services.AddScoped<IPaymentProviderConnectionsClient, PaymentProviderConnectionsClient>();
 builder.Services.AddScoped<ITenantPaymentSettingsClient, TenantPaymentSettingsClient>();
 builder.Services.AddScoped<IPractitionerPaymentRulesClient, PractitionerPaymentRulesClient>();
-builder.Services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestClient, FlowOS.Web.Privacy.PrivacyRequestClient>();
-// #3860 — the PlatformAdmin operator queue; separate from the self-service client above because every
-// read on it names other people.
-builder.Services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestAdminClient, FlowOS.Web.Privacy.PrivacyRequestAdminClient>();
-builder.Services.AddScoped<FlowOS.Web.Platform.IEmptinessCalculator, FlowOS.Web.Platform.EmptinessCalculator>();
-builder.Services.AddScoped<FlowOS.Web.Platform.IUsersAdminClient, FlowOS.Web.Platform.UsersAdminClient>();
-builder.Services.AddScoped<FlowOS.Web.Platform.IStudiosAdminClient, FlowOS.Web.Platform.StudiosAdminClient>();
-builder.Services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IStudioOwnerNameReader, FlowOS.Web.Platform.StudioOwnerNameReader>();
+builder.Services.AddPrivacyWeb(builder.Configuration);
 builder.Services.AddScoped<FlowOS.Modules.Conversations.Application.ISupportOperatorNameReader, FlowOS.Web.Conversations.SupportOperatorNameReader>();
-builder.Services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IOperatorSupportMessenger, FlowOS.Web.Platform.OperatorSupportMessenger>();
-builder.Services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IOperatorSupportThreads, FlowOS.Web.Platform.OperatorSupportThreads>();
-builder.Services.AddScoped<FlowOS.Web.Platform.IPractitionersAdminClient, FlowOS.Web.Platform.PractitionersAdminClient>();
-// #5988 — cross-tenant notification failures and SMS issuance for /platform/notifications.
-builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformNotificationsAdminClient, FlowOS.Web.Platform.NotificationsOperabilityAdminClient>();
-builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformNotificationDeliveryClient, FlowOS.Web.Platform.PlatformNotificationDeliveryClient>();
-builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformWeekClient, FlowOS.Web.Platform.PlatformWeekClient>();
-builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformAttentionClient, FlowOS.Web.Platform.PlatformAttentionClient>();
-// #5989 — cross-tenant integration failures and this process's worker heartbeats for /platform/integrations.
-builder.Services.AddScoped<FlowOS.Web.Account.ISignInProviderAvailability, FlowOS.Web.Account.SignInProviderAvailability>();
-builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformIntegrationsAdminClient, FlowOS.Web.Platform.IntegrationsOperabilityAdminClient>();
-builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformProvidersClient, FlowOS.Web.Platform.PlatformProvidersClient>();
-builder.Services.Configure<FlowOS.Web.Platform.PlatformIntegrationsOptions>(builder.Configuration.GetSection(FlowOS.Web.Platform.PlatformIntegrationsOptions.SectionName));
-// DEC-321 (#7585 layer 4) — the platform bot's «Перевірити зʼєднання»; the monobank and SMS probes are the Platform module's own.
-builder.Services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.Connections.IProviderConnectionProbe, FlowOS.Web.Platform.TelegramConnectionProbe>();
-// #5976 / DEC-141 — the operator account controls. The notifier lives in Web because it owns the channels
-// (SMTP, the platform Telegram bot); the handler that needs it is registered beside it so a host that never
-// wires one cannot resolve the handler at all.
-builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IAccountLockNotifier, FlowOS.Web.Platform.AccountLockNotifier>();
-builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.ITelegramKeyBinding, FlowOS.Web.Platform.TelegramKeyBinding>();
-builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.AccountControlHandler>();
-builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.ReviewAccountHandler>();
-// #5975, action A / DEC-137 — the account merge.
-builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Merges.MergeAccountsHandler>();
-builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Merges.ReleaseEmptyDuplicateHandler>();
-builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Hiding.CatalogueHideHandler>();
-builder.Services.AddSingleton<FlowOS.Web.Platform.SupportContactResolver>();
-builder.Services.AddScoped<FlowOS.Web.Platform.AccountLockMessageComposer>();
 // #5976 / DEC-141 §6 — how fast a security-stamp rotation («sign out everywhere», an operator lock) is noticed:
 // a cookie is re-checked against the account at most this often (Identity's default is 30 MINUTES, which
 // would leave a locked person signed in for half an hour), and an open Blazor circuit re-checks on the same
@@ -712,17 +618,6 @@ builder.Services.Configure<Microsoft.AspNetCore.Identity.SecurityStampValidatorO
     o => o.ValidationInterval = FlowOS.Web.Security.FlowOSRevalidatingAuthenticationStateProvider.Interval);
 builder.Services.AddScoped<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider,
     FlowOS.Web.Security.FlowOSRevalidatingAuthenticationStateProvider>();
-// #5976 — the choke point every sign-in door funnels through; registered AFTER Identity's own so it wins.
-builder.Services.AddScoped<Microsoft.AspNetCore.Identity.SignInManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>, FlowOS.Web.Account.FlowOSSignInManager>();
-builder.Services.AddScoped<FlowOS.Web.Account.IKnownDeviceSignInRecorder, FlowOS.Web.Account.KnownDeviceSignInRecorder>();
-builder.Services.AddScoped<FlowOS.Web.Platform.IOperatorAuditAdminClient, FlowOS.Web.Platform.OperatorAuditAdminClient>();
-builder.Services.AddScoped<FlowOS.Web.Platform.IMetricsAdminClient, FlowOS.Web.Platform.MetricsAdminClient>();
-builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformRolesAdminClient, FlowOS.Web.Platform.PlatformRolesAdminClient>();
-// #4076 — the PlatformAdmin operator queue for conversion leads, same split shape as the privacy pair
-// above: no self-service client exists on the other side because a lead has no account to view it from.
-builder.Services.AddScoped<FlowOS.Web.Platform.IConversionLeadAdminClient, FlowOS.Web.Platform.ConversionLeadAdminClient>();
-builder.Services.AddScoped<FlowOS.Web.Platform.IFeedbackAdminClient, FlowOS.Web.Platform.FeedbackAdminClient>();
-builder.Services.AddScoped<FlowOS.Web.Platform.ISupportInboxAdminClient, FlowOS.Web.Platform.SupportInboxAdminClient>();
 builder.Services.AddSingleton<FlowOS.Web.WhatsNew.IChangelogSource>(
     new FlowOS.Web.WhatsNew.EmbeddedChangelogSource(typeof(Program).Assembly));
 builder.Services.AddHostedService<FlowOS.Web.WhatsNew.ReleasePublicationWorker>();
@@ -738,10 +633,6 @@ builder.Services.AddSingleton<FlowOS.Web.Guides.IGuideCatalogue>(sp => new FlowO
 builder.Services.AddScoped<FlowOS.Web.Help.HelpSheetState>();
 builder.Services.AddSingleton<FlowOS.Web.Help.IHelpShotCatalogue>(sp =>
     new FlowOS.Web.Help.WebRootHelpShotCatalogue(sp.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider));
-// #5972 — the platform home's per-queue counts; read-only, each count in its own child scope.
-builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformWorkQueueClient, FlowOS.Web.Platform.PlatformWorkQueueClient>();
-// #5987 — the stuck-outbox-events page's data door: Support+ list read, Admin-only requeue (DEC-138).
-builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformOutboxAdminClient, FlowOS.Web.Platform.PlatformOutboxAdminClient>();
 
 // The domain-event outbox (ADR-0015, #2549). One open-generic registration attaches the drain
 // interceptor to EVERY DbContext — including ones that do not exist yet — so an aggregate's events
@@ -813,11 +704,6 @@ builder.Services.Configure<FlowOS.Web.Conversations.FounderWelcomeOptions>(
     builder.Configuration.GetSection(FlowOS.Web.Conversations.FounderWelcomeOptions.SectionName));
 builder.Services.AddSingleton<FlowOS.Web.Conversations.FounderWelcome>();
 
-// #5617 — FlowOS's own social accounts, linked from the public footer. Bound unconditionally; an unset
-// or malformed URL is dropped by the options type itself, so the footer simply carries fewer links
-// rather than needing a registration that differs per stand.
-builder.Services.Configure<FlowOS.Web.Platform.PublicSocialLinksOptions>(
-    builder.Configuration.GetSection(FlowOS.Web.Platform.PublicSocialLinksOptions.SectionName));
 
 builder.Services.AddScoped<IOutboxEventHandler, BookingConfirmedNotificationHandler>();
 // D24 / #7349 — «Потребує дії»: the events that create and close an ActionItem.
@@ -1046,11 +932,6 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ClassTe
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.AttendanceHostRegisteredParticipantNotificationHandler>();
 // #8656 — the studio hears that a present student's visit was not drawn at seal.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.VisitDrawFailedHostAlertHandler>();
-// #6976 slice 2 — ReleaseNotePublished (slice 1's publication event) had no consumer: a published window was
-// readable on the What's New page but nobody was told. This handler fans it out role-scoped and in-app,
-// behind the default-off Release.Delivery.ReleaseNotifications flag. The recipient resolver is the one Web
-// class that reads Identity for the roster (IdentityPlatformAdminResolver's sibling).
-builder.Services.AddScoped<FlowOS.Web.Platform.IReleaseAudienceRecipientResolver, FlowOS.Web.Platform.IdentityReleaseAudienceRecipientResolver>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ReleaseNotePublishedNotificationHandler>();
 // #3699 — the race-independent twin of the handler above: fires after Order.Void's own commit and
 // re-reads settlements fresh, so it catches a payment that settled between the void's read and its
@@ -1164,12 +1045,6 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.ConversionLe
 // message was collected and read by nobody. Same PlatformAdminAlerter fan-out as the conversion lead
 // directly above.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackSubmissionNotificationHandler>();
-// #6977 — the SUBMITTER-facing side: an opted-in submitter (FeedbackSubmission.SubmittedBy, DEC-160) is told
-// in-app as their feedback is addressed. The received handler shares FeedbackSubmissionCaptured with the
-// admin handler directly above — the drainer dispatches a committed event to every subscriber for its type.
-builder.Services.AddScoped<FlowOS.Web.Platform.FeedbackSubmitterNotifier>();
-builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.IFeedbackReplyDelivery, FlowOS.Web.Platform.FeedbackReplySender>();
-builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.IFeedbackSpaceHandOver, FlowOS.Web.Platform.FeedbackSpaceHandOver>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackReceivedSubmitterNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackStartedSubmitterNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackIssueLinkedSubmitterNotificationHandler>();
@@ -1207,17 +1082,6 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.Collaborat
 // #4390 — the mirror on the way out: StudioCollaboration.End() raised CollaborationEnded with zero
 // subscribers, so a departed teacher's roster row stayed linked/selectable indefinitely.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.CollaborationEndedInstructorUnlinkHandler>();
-// #3883 — a GDPR request notified nobody at either end: all four privacy events reached the outbox and
-// the drainer marked each handled-with-no-subscriber. The arrival pair alerts whoever currently holds a
-// platform admin role (the queue's own audience); the terminal pair tells the person who asked.
-builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformAdminResolver, FlowOS.Web.Platform.IdentityPlatformAdminResolver>();
-// #3915 — the shared admin fan-out (arrival and reminder), the address read while the account still
-// exists, and the sweep that finds a request nobody was told about: one alerted into an empty room, one
-// alerted and forgotten, or one created before the consumers above existed.
-builder.Services.AddScoped<FlowOS.Web.Platform.IActorAddressResolver, FlowOS.Web.Platform.IdentityActorAddressResolver>();
-// #3922 — the fan-out itself is shared by every platform-scoped alert (privacy request, conversion lead).
-builder.Services.AddScoped<FlowOS.Web.Platform.PlatformAdminAlerter>();
-builder.Services.AddScoped<FlowOS.Web.Privacy.PrivacyRequestAdminAlerter>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Privacy.UnansweredPrivacyRequestSweepWorker>(
     "privacy-unanswered-request-sweep", FlowOS.Web.Privacy.UnansweredPrivacyRequestSweepWorker.SweepInterval);
 // #4678 — begins assembly for a DataExport request the outbox never delivered to a subscriber.
@@ -1243,21 +1107,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.OwnDisc
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.NewSignInNotificationHandler>();
 // #5975 — the Telegram-binding revoke (action B) lives in the Telegram module's own DbContext.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.PlatformTelegramBindingRevokedAuditHandler>();
-// #4619 — the automated data-export path, choreographed over the outbox: assemble on request, hand the
-// link over, record delivery only when the transport accepted the message, and complete the privacy
-// request off that. Each hop is its own consumer because each is triggered by a different fact.
-//
-// The two delivery trackers subscribe to NotificationSent/NotificationFailed, which EVERY notification in
-// the platform raises — they read the notification back and return immediately unless it is the
-// export-ready one. That is the price of taking the transport's own verdict rather than an enqueue.
-builder.Services.AddScoped<FlowOS.Web.Privacy.IAccountProfileSource, FlowOS.Web.Privacy.IdentityAccountProfileSource>();
-builder.Services.AddScoped<FlowOS.Web.Privacy.DataExportPackageAssembler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.BeginDataExportPackageAssemblyHandler>();
-// Registered under its own concrete type as well (#4678): the sweep worker below resolves it directly
-// to reuse the same assembly attempt for a request the outbox never delivered to. A second scoped
-// instance per request is a stateless extra allocation, not a correctness issue — the handler carries
-// no state between calls.
-builder.Services.AddScoped<FlowOS.Web.Privacy.BeginDataExportPackageAssemblyHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportPackageDeliveredHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportPackageUndeliverableHandler>();
 // #6412 — the no-address shape of the same outcome: NotificationUndeliverable, not NotificationFailed.
@@ -1270,7 +1120,6 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.Collabo
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.ContactRequestErasureHandler>();
 // DEC-303 (#7556) — the person's own account: passkeys, tokens, then the tombstone.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PlatformAccountErasureHandler>();
-builder.Services.AddScoped<FlowOS.Web.Privacy.ErasePersonClientsHandler>();
 // Zoom Z1 (#10373) — a person Zoom connection and meeting requests go with their account.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.ZoomGdprErasureHandler>();
 // DEC-377 / #8294 — the person · occurrence read model, Scheduling's side (slice 1).
@@ -1497,15 +1346,9 @@ builder.Services.AddScoped<FlowOS.Web.Components.SheetHostState>();
 // The single answer to "which roles are in effect right now" (#2762) — a facet-scoped surface asks this,
 // never the raw claims. Scoped alongside the state it reads.
 builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetRoles>();
-// The chosen facet lives on the PERSON, not the circuit (#2583) — a fresh circuit is not a fresh person.
-// #5619 — the passkey offer banner's gating (zero passkeys + 7-day dismissal floor) and its dismiss verb.
-builder.Services.AddScoped<FlowOS.Web.Account.IPasskeyPromptClient, FlowOS.Web.Account.PasskeyPromptClient>();
 builder.Services.AddScoped<FlowOS.Web.WhatsNew.IWhatsNewViewClient, FlowOS.Web.WhatsNew.WhatsNewViewClient>();
 // #7293 — the one origin every absolute public link is built from (configured, else the request's).
 builder.Services.AddSingleton<FlowOS.Web.Presentation.IPublicOrigin, FlowOS.Web.Presentation.PublicOriginProvider>();
-builder.Services.AddSingleton<FlowOS.Modules.Platform.Application.Identity.ISmsAutofillDomain, FlowOS.Web.Presentation.SignInSmsAutofillDomain>();
-// #5720 — PersonalInfoSettingsBody's social-media-link read/write, off the circuit-scoped DbContext.
-builder.Services.AddScoped<FlowOS.Web.Account.IPersonalInfoIdentityClient, FlowOS.Web.Account.PersonalInfoIdentityClient>();
 builder.Services.AddScoped<FlowOS.Web.Errors.IErrorPageIdentityClient, FlowOS.Web.Errors.ErrorPageIdentityClient>();
 // #2570 — the caller the Telegram module never had: connect (deep link) and disconnect (the revoke
 // handler that was registered and called by nobody).
