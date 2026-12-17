@@ -18,7 +18,13 @@ public interface IRequestContext
     /// <summary>The request carries a signed-in person.</summary>
     bool IsAuthenticated { get; }
 
+    /// <summary>The address the request came from (the proxy's own header first); null without a request.</summary>
+    string? ClientIp { get; }
+
     string? GetCookie(string name);
+
+    /// <summary>A cookie whose name starts with <paramref name="prefix"/> is present (a chunked cookie has several).</summary>
+    bool HasCookieWithPrefix(string prefix);
 
     string? GetHeader(string name);
 

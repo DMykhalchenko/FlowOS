@@ -31,6 +31,22 @@ internal static class OperatorLockNoticeCookie
     }
 
     // Read AND spent: a reason shown once is not left in the browser for the next person at the keyboard.
+    internal static string? TakeReason(FlowOS.Web.PlatformServices.IRequestContext request, FlowOS.Web.PlatformServices.IClientStorage storage, IDataProtectionProvider dataProtection)
+    {
+        if (request.GetCookie(Name) is not { Length: > 0 } raw)
+            return null;
+
+        storage.TryRemove(Name, SignInPath);
+        try
+        {
+            return dataProtection.CreateProtector(Purpose).Unprotect(raw);
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            return null;
+        }
+    }
+
     internal static string? TakeReason(HttpContext http)
     {
         if (!http.Request.Cookies.TryGetValue(Name, out var raw) || string.IsNullOrEmpty(raw))

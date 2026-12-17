@@ -995,6 +995,12 @@ public static class AccountEndpoints
     internal static string? DoorPendingPhone(HttpContext ctx, IDataProtectionProvider dataProtection) =>
         PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[PendingRegistrationCookie])?.PhoneKey;
 
+    internal static string? DoorPendingPhone(FlowOS.Web.PlatformServices.IRequestContext request, IDataProtectionProvider dataProtection) =>
+        PendingRegistration.Unprotect(dataProtection, request.GetCookie(PendingRegistrationCookie))?.PhoneKey;
+
+    internal static int DoorResendSecondsLeft(FlowOS.Web.PlatformServices.IRequestContext request, IDataProtectionProvider dataProtection, TimeProvider clock) =>
+        PendingRegistration.Unprotect(dataProtection, request.GetCookie(PendingRegistrationCookie))?.SecondsUntilResend(clock.GetUtcNow()) ?? 0;
+
     /// Seconds the code step still has to wait before «Надіслати ще раз» opens; 0 when the cookie is gone.
     internal static int DoorResendSecondsLeft(HttpContext ctx, IDataProtectionProvider dataProtection) =>
         PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[PendingRegistrationCookie])
