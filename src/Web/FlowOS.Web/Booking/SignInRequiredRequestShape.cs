@@ -28,6 +28,16 @@ internal readonly record struct SignInRequiredRequestShape(
     private static readonly HashSet<string> FetchSites = ["same-origin", "same-site", "cross-site", "none"];
     private static readonly HashSet<string> FetchDests = ["document", "iframe", "frame", "empty", "embed", "object"];
 
+    public static SignInRequiredRequestShape From(FlowOS.Web.PlatformServices.IRequestContext request) =>
+        new(
+            request.HasCookieWithPrefix(IdentityCookiePrefix),
+            request.GetQuery(FosRefQueryKey) is not null,
+            Token(request.GetHeader("Sec-Fetch-Site"), FetchSites),
+            Token(request.GetHeader("Sec-Fetch-Dest"), FetchDests));
+
+    private static string Token(string? value, HashSet<string> known) =>
+        string.IsNullOrWhiteSpace(value) ? Absent : known.Contains(value) ? value : Other;
+
     public static SignInRequiredRequestShape From(HttpRequest request)
     {
         var cookiePresent = request.Cookies.Keys.Any(

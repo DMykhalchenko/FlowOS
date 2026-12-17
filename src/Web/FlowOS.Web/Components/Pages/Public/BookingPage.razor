@@ -303,7 +303,7 @@ else if (_state == BookState.SignInRequired)
             else if (_guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn || _guestRegister)
             {
                 @* Code step, a sign-in or the account switch ON — a real, scriptless form POST, the same shape the
-                   PayRedirect state's LiqPay form below uses: signing the visitor in needs an HttpContext
+                   PayRedirect state's LiqPay form below uses: signing the visitor in needs the request
                    response to write the cookie to, which an interactive circuit no longer has once it goes
                    interactive (see ReadAttributionAsync's own comment below on the same constraint). *@
                 <form method="post" action="/public/book/register" class="bk-guest-form">
@@ -848,8 +848,7 @@ else
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     // #7269 — supplied on the prerender pass only; null once the circuit is interactive.
-    [CascadingParameter]
-    private HttpContext? PrerenderHttpContext { get; set; }
+    [Inject] private FlowOS.Web.PlatformServices.IRequestContext RequestContext { get; set; } = default!;
 
     private PublicSlotDetail? Slot { get; set; }
 
@@ -1713,9 +1712,9 @@ else
             // refused it, anonymous without one means it never arrived. The circuit pass has no request, so
             // it logs only that it decided this — a circuit line with no prerender line beside it is the
             // interactive pass overriding a prerender that saw a session.
-            if (PrerenderHttpContext is { } http)
+            if (RequestContext.HasRequest)
             {
-                var shape = FlowOS.Web.Booking.SignInRequiredRequestShape.From(http.Request);
+                var shape = FlowOS.Web.Booking.SignInRequiredRequestShape.From(RequestContext);
                 Logger.LogInformation(
                     "Booking page on slot {SlotId} shows sign-in (prerender): identityCookie={IdentityCookiePresent}, fosRef={HasFosRef}, fetchSite={FetchSite}, fetchDest={FetchDest}",
                     SlotId, shape.IdentityCookiePresent, shape.HasFosRef, shape.FetchSite, shape.FetchDest);
@@ -2367,7 +2366,7 @@ else
 
         // #6246 — same counter PublicBookingGuestRegisterEndpoints' door spends for the identical question;
         // see the spec's Account enumeration paragraph. CircuitClientIp is captured once at circuit-open,
-        // since HttpContext is gone by the time this interactive event handler runs.
+        // since the request is gone by the time this interactive event handler runs.
         if (!StandingRateLimiter.TryAcquire(CircuitClientIp.Value ?? "unknown"))
         {
             _guestErrorKey = "guest_rate_limited";
@@ -2704,7 +2703,7 @@ else
 
     // Reads the visitor's first-touch UTM/referrer attribution captured client-side by
     // wwwroot/js/attribution.js (docs/architecture/seo-analytics-attribution.md). Booking confirm
-    // runs inside an already-connected InteractiveServer circuit, where HttpContext (and so the
+    // runs inside an already-connected InteractiveServer circuit, where the request (and so the
     // attribution cookie) is no longer available (#2398's ThemeCookie note applies here too) — the
     // JS interop round-trip is the only reliable read at this point.
     // #2982 — the `booked=` guid arrives in a URL the student's browser was handed by a THIRD PARTY, so

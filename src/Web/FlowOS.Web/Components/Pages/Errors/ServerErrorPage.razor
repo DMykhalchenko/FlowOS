@@ -34,10 +34,10 @@
 </div>
 
 @code {
-    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+    [Inject] private FlowOS.Web.PlatformServices.IRequestContext RequestContext { get; set; } = default!;
 
     // The page is prerendered with the request's cookies and then taken over by the circuit, which has no
-    // HttpContext — so what the prerender read is persisted across that handover, or the code would show for the
+    // request — so what the prerender read is persisted across that handover, or the code would show for the
     // length of the prerender and vanish when the circuit connects.
     [PersistentState] public string? Code { get; set; }
     [PersistentState] public string? Retry { get; set; }
@@ -45,17 +45,16 @@
 
     protected override void OnInitialized()
     {
-        if (HttpContext is not { } http)
+        if (!RequestContext.HasRequest)
             return;
 
-        var cookies = http.Request.Cookies;
-        var id = cookies[ErrorReference.CookieName];
+        var id = RequestContext.GetCookie(ErrorReference.CookieName);
         if (ErrorReference.IsValid(id))
         {
             Code = ErrorReference.Display(id!);
             SupportHref = "/feedback?message=" + Uri.EscapeDataString(Localizer["ServerError.SupportMessage", Code].Value);
         }
 
-        Retry = ErrorReference.LocalReturnPath(cookies[ErrorReference.FromCookieName]);
+        Retry = ErrorReference.LocalReturnPath(RequestContext.GetCookie(ErrorReference.FromCookieName));
     }
 }
