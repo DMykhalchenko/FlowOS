@@ -125,7 +125,7 @@ RUN dotnet publish ./src/Web/FlowOS.Web/FlowOS.Web.csproj -c Release -r linux-x6
     -p:InformationalVersion=${VERSION} \
     && test -f /app/publish/wwwroot/_framework/blazor.web.js
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 WORKDIR /app
 
 # Npgsql negotiates auth via System.Net.Security, which P/Invokes libgssapi_krb5.so.2. The .NET
