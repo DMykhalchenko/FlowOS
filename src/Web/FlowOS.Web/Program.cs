@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Leasing;
 using FlowOS.BuildingBlocks.Infrastructure.Privacy;
 using FlowOS.Web.Privacy;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -186,7 +187,7 @@ builder.Services.AddScoped<ITelegramSchedulePort, TelegramScheduleAdapter>();
 builder.Services.AddScoped<ITelegramBookingPort, TelegramBookingAdapter>();
 builder.Services.AddScoped<IJwtTokenService, TelegramJwtService>();
 builder.Services.AddScoped<IssueTelegramMiniAppTokenHandler>();
-builder.Services.AddScoped<FlowOS.Web.Scheduling.CancelClassWithOutcomesService>();
+builder.Services.AddSchedulingWeb(builder.Configuration);
 // #4513 — reads CRM's Client (phone + LinkedActorId), so it lives here rather than inside the Telegram
 // module's own DI wiring (Telegram must not reference CRM directly, AGENTS.md) even though the interface
 // it implements — ITelegramUpdateHandler — is the same one the module's own handlers register below.
@@ -309,14 +310,6 @@ builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.MockupsScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.MockupsOperatorScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.MockupsClassPartsScenario>();
-// #3058 — the single answer to "what does 19:00 mean". Singleton because it is one configured zone,
-// not per-request state; see StudioTime for why it is not a per-tenant lookup.
-builder.Services.AddSingleton<FlowOS.Web.Scheduling.StudioTime>();
-builder.Services.AddSingleton<FlowOS.Modules.Scheduling.Application.Commands.IScheduleTimeZone>(sp => sp.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>());
-// #7335 / DEC-403 — the weeks of a streak are Monday to Sunday on the same studio clock.
-builder.Services.AddSingleton<FlowOS.Modules.Gamification.Application.Rewards.IStreakTimeZone>(sp => sp.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>());
-// D52-X66 / DEC-433 (#12216) — the months of the online-payment limit, in the same studio zone as the weeks of the online-class quota.
-builder.Services.AddSingleton<FlowOS.Modules.Payments.Application.Quotas.IPaymentsTimeZone>(sp => sp.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>());
 
 // #3537 — address suggestions are fetched by US now, not by the browser, so the geocoder call needs a
 // server-side HttpClient. A named/typed client rather than `new HttpClient()`: connection reuse matters
@@ -376,8 +369,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsRe
 
 // Cross-module adapters — live in the web host, the only layer that may reference both modules.
 builder.Services.AddScoped<IMembershipValidationPort, MembershipValidationAdapter>();
-// #10012 — the booking write asks the same hiding read the lists use.
-builder.Services.AddScoped<FlowOS.Modules.Booking.Application.Hiding.ISlotHidingGate, FlowOS.Web.Adapters.SlotHidingGate>();
+builder.Services.AddBookingWeb(builder.Configuration);
 builder.Services.AddScoped<IMembershipConsumePort, MembershipConsumeAdapter>();
 // #3120 — consumption at seal. Both seal handlers take this as a REQUIRED dependency, so losing this
 // line makes them unresolvable: sealing fails visibly rather than succeeding while charging nobody.
@@ -385,10 +377,7 @@ builder.Services.AddScoped<IMembershipConsumePort, MembershipConsumeAdapter>();
 // only in Development) — fail-closed, but at first use.
 builder.Services.AddScoped<ISealedVisitConsumptionPort, SealedVisitConsumptionAdapter>();
 builder.Services.AddScoped<TeacherVisitRedemption>();
-// #3145 — prompts each participant to the closing form when a class seals. Scope-isolated like the
-// consumption port above; composes Attendance's seal handlers with Notifications (#1904).
-builder.Services.AddScoped<FlowOS.Modules.Attendance.Application.Queries.IClassClosedNotificationPort, ClassClosedNotificationAdapter>();
-builder.Services.AddScoped<FlowOS.Modules.Attendance.Application.Queries.IRosterCorrectionNotificationPort, RosterCorrectionNotificationAdapter>();
+builder.Services.AddAttendanceWeb(builder.Configuration);
 
 builder.Services.AddTenantIntegrationAdminAuthorization();
 builder.Services.AddFlowOsLocalization();
@@ -416,9 +405,6 @@ builder.Services.AddAuthorization(FlowOSAuthorizationPolicies.Configure);
 builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, FlowOS.Web.Security.SpaceOwnerAuthorizationHandler>();
 builder.Services.AddScoped<FlowOS.Web.Security.ISpaceOwnerGuard, FlowOS.Web.Security.SpaceOwnerGuard>();
 builder.Services.AddScoped<FlowOS.Web.Security.ISpaceStaffGuard, FlowOS.Web.Security.SpaceStaffGuard>();
-// DEC-281 — the platform terms and policy a guest agrees to by booking.
-builder.Services.AddScoped<FlowOS.Web.Booking.IPlatformConsentResolver, FlowOS.Web.Booking.PlatformConsentResolver>();
-builder.Services.AddScoped<FlowOS.Web.Booking.IPlatformConsentStanding, FlowOS.Web.Booking.PlatformConsentStanding>();
 builder.Services.AddScoped<FlowOS.Web.Access.ISpaceAccessClient, FlowOS.Web.Access.SpaceAccessClient>();
 builder.Services.AddScoped<ISuspendedSpaceClient, SuspendedSpaceClient>();
 builder.Services.AddScoped<IClientPermissionCheck, ClientPermissionCheck>();
@@ -459,13 +445,6 @@ builder.Services.AddScoped<IWaitlistClient, WaitlistClient>();
 builder.Services.AddScoped<FlowOS.Web.Drafts.IDraftStore, FlowOS.Web.Drafts.DraftStore>();
 builder.Services.AddScoped<FlowOS.Web.Offline.IOfflineSnapshotStore, FlowOS.Web.Offline.OfflineSnapshotStore>();
 builder.Services.AddScoped<IOnlineJoinClient, OnlineJoinClient>();
-// #7675 — the student's note for the leader of the class: written by the student, read by the leader only.
-builder.Services.AddScoped<FlowOS.Web.Booking.IBookingStudentNoteClient, FlowOS.Web.Booking.BookingStudentNoteClient>();
-builder.Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient, FlowOS.Web.Booking.ClassRosterClient>();
-builder.Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient, FlowOS.Web.Booking.OwnClassRosterClient>();
-builder.Services.AddScoped<FlowOS.Web.Booking.IOwnClassAddClient, FlowOS.Web.Booking.OwnClassAddClient>();
-builder.Services.AddScoped<FlowOS.Web.Booking.IOwnClassPaymentClient, FlowOS.Web.Booking.OwnClassPaymentClient>();
-builder.Services.AddScoped<FlowOS.Web.Booking.ILeaderAddClient, FlowOS.Web.Booking.LeaderAddClient>();
 builder.Services.AddScoped<IRescheduleClient, RescheduleClient>();
 builder.Services.AddScoped<ICrmAdminClient, CrmAdminClient>();
 builder.Services.AddScoped<FlowOS.Modules.CRM.Application.Commands.IPlatformActorDirectory, FlowOS.Web.Account.PlatformActorDirectory>();
@@ -475,13 +454,10 @@ builder.Services.AddScoped<IClientNoteAccess, ClientNoteAccess>();
 builder.Services.AddScoped<IClientMembershipsClient, ClientMembershipsClient>();
 builder.Services.AddScoped<IClientAwaitingPaymentClient, ClientAwaitingPaymentClient>();
 builder.Services.AddScoped<IScheduleAdminClient, ScheduleAdminClient>();
-builder.Services.AddScoped<FlowOS.Web.Scheduling.IMovedClassClient, FlowOS.Web.Scheduling.MovedClassClient>();
 builder.Services.AddScoped<ISlotPlaceClient, SlotPlaceClient>();
 builder.Services.AddScoped<IStudioInstructorClient, StudioInstructorClient>();
 builder.Services.AddScoped<IPublicScheduleClient, PublicScheduleClient>();
 builder.Services.AddScoped<IStudioPublicHomeClient, StudioPublicHomeClient>();
-builder.Services.AddSingleton<FlowOS.Web.Scheduling.StudioHomeHandoff>();
-builder.Services.AddSingleton<FlowOS.Web.Scheduling.StudioHomeBeneathCache>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IPublicStudioDirectoryClient, FlowOS.Web.Platform.PublicStudioDirectoryClient>();
 builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueClient, FlowOS.Web.ClassCatalogue.ClassCatalogueClient>();
 builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueLinks, FlowOS.Web.ClassCatalogue.ClassCatalogueLinks>();
@@ -501,24 +477,7 @@ builder.Services.AddScoped<IBookingAdminClient, BookingAdminClient>();
 // #5622 — the event card's "did you pay for this" mark; a lighter read than EventDetailClient's
 // GetBookingPaymentStateAsync (no slot reload per row).
 builder.Services.AddScoped<FlowOS.Web.Payments.IBookingPaymentMarkClient, FlowOS.Web.Payments.BookingPaymentMarkClient>();
-// #3006 — resolves a booked-for CRM client to the person behind it, for the staff paths that never see a
-// PlatformActorId. Composed in Web because it spans CRM and Scheduling (#1904).
-builder.Services.AddScoped<FlowOS.Web.Booking.SlotInstructorBookerCheck>();
-// #3067 — resolves a slot's start for the booking paths that hold only a SlotId, so the past-class guard
-// measures against a server-resolved instant rather than one the caller supplied.
-builder.Services.AddScoped<FlowOS.Web.Booking.SlotStartLookup>();
-builder.Services.AddScoped<FlowOS.Web.Booking.ISlotFormatLookup, FlowOS.Web.Booking.SlotFormatLookup>();
-builder.Services.AddScoped<FlowOS.Web.Booking.UsableMembershipLookup>();
-// #3257 — per-discipline free-trial eligibility, composed across Payments/Booking/Scheduling in the host.
-builder.Services.AddScoped<FlowOS.Web.Booking.TrialEligibilityLookup>();
-// DEC-133 (#5894) — the CRM client a booking resolves is built from the account, not from claims.
-builder.Services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup, FlowOS.Web.Booking.LinkedClientCommandLookup>();
 builder.Services.AddScoped<FlowOS.Web.Account.IAccountIdentityReader, FlowOS.Web.Account.AccountIdentityReader>();
-builder.Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient, FlowOS.Web.Scheduling.EventDetailClient>();
-builder.Services.AddScoped<FlowOS.Web.Booking.IBookingPersonalLinkClient, FlowOS.Web.Booking.BookingPersonalLinkClient>();
-// #6523 Part 3 — the Blazor-Server-side counterpart of VenuelessBookingEndpoints.cs's own minimal-API route.
-builder.Services.AddScoped<FlowOS.Web.Booking.IVenuelessBookingClient, FlowOS.Web.Booking.VenuelessBookingClient>();
-builder.Services.AddScoped<FlowOS.Web.Booking.ActorSlotBooker>();
 builder.Services.AddScoped<FlowOS.Web.Memberships.TeacherAbonementForBooking>();
 // #6336 — the checkout step for the Telegram bot and the public JSON booking API.
 builder.Services.AddScoped<FlowOS.Web.Payments.SelfServiceBookingCheckout>();
@@ -544,7 +503,7 @@ builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISeekFormClient, FlowOS.Web.Relationships.SeekFormClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IPublicDemandClient, FlowOS.Web.Relationships.PublicDemandClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IPublicTeacherSeekClient, FlowOS.Web.Relationships.PublicTeacherSeekClient>();
-builder.Services.AddScoped<FlowOS.Web.Leasing.IPublicHallDemandClient, FlowOS.Web.Leasing.PublicHallDemandClient>();
+builder.Services.AddLeasingWeb(builder.Configuration);
 builder.Services.AddScoped<FlowOS.Web.Relationships.SeekMatchSweep>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IMySeekRequestsClient, FlowOS.Web.Relationships.MySeekRequestsClient>();
 // #12147 layer 20 — «Усі дати ›» of a class of a series (boards DetailSeries, DetailSeriesDates).
@@ -560,9 +519,6 @@ builder.Services.AddScoped<FlowOS.Web.Billing.IProCardMissingRowClient, FlowOS.W
 builder.Services.AddScoped<IPractitionerDisciplineDetailClient>(sp => (PractitionerClient)sp.GetRequiredService<IPractitionerClient>());
 builder.Services.AddScoped<ITeacherActivationClient, TeacherActivationClient>();
 builder.Services.AddScoped<IPractitionerBookingPolicyClient, PractitionerBookingPolicyClient>();
-builder.Services.AddScoped<FlowOS.Web.Scheduling.IClassDefaultsClient, FlowOS.Web.Scheduling.ClassDefaultsClient>();
-builder.Services.AddScoped<FlowOS.Web.Scheduling.IOnlineWeekQuotaClient, FlowOS.Web.Scheduling.OnlineWeekQuotaClient>();
-builder.Services.AddScoped<FlowOS.Web.Scheduling.EventWizardSession>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IPersonAvatarClient, FlowOS.Web.Profile.PersonAvatarClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IProfileHeroClient, FlowOS.Web.Profile.ProfileHeroClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IPastClassClient, FlowOS.Web.Profile.PastClassClient>();
@@ -593,7 +549,6 @@ builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceDemandClient, FlowOS.W
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceTeacherSeekClient, FlowOS.Web.Relationships.SpaceTeacherSeekClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceLeadClient, FlowOS.Web.Relationships.SpaceLeadClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ITeacherSeekInboxClient, FlowOS.Web.Relationships.TeacherSeekInboxClient>();
-builder.Services.AddScoped<FlowOS.Web.Leasing.IHallSeekOfferClient, FlowOS.Web.Leasing.HallSeekOfferClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.TeacherSeekReach>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.TeacherSeekSweep>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IFollowedPractitionersClient, FlowOS.Web.Relationships.FollowedPractitionersClient>();
@@ -634,8 +589,6 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.NotificationRetenti
     "notifications-retention", FlowOS.Web.Notifications.NotificationRetentionWorker.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.RefundOwedActionItemBackfillWorker>(
     "refund-owed-action-item-backfill", FlowOS.Web.Notifications.ActionItems.RefundOwedActionItemBackfillWorker.SweepInterval);
-builder.Services.AddScoped<FlowOS.Modules.Scheduling.Application.Commands.IConfidentialClassDefaults, FlowOS.Web.Scheduling.ConfidentialClassDefaults>();
-builder.Services.AddScoped<FlowOS.Web.Scheduling.ConfidentialClassStamper>();
 builder.Services.AddScoped<FlowOS.BuildingBlocks.Infrastructure.Outbox.IOutboxEventHandler, FlowOS.Web.Scheduling.ConfidentialClassAudienceHandler>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.ConfidentialDefaultBackfillWorker>(
     "confidential-default-backfill", FlowOS.Web.Scheduling.ConfidentialDefaultBackfillWorker.SweepInterval);
@@ -643,51 +596,17 @@ builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();
 builder.Services.AddScoped<IInstructorInvitationClient, InstructorInvitationClient>();
 builder.Services.AddScoped<FlowOS.Web.Practitioner.ILeaderInviteClient, FlowOS.Web.Practitioner.LeaderInviteClient>();
 builder.Services.AddScoped<FlowOS.Modules.Practitioner.Application.Commands.IInstructorInvitationDelivery, InstructorInvitationDelivery>();
-builder.Services.AddScoped<FlowOS.Web.Leasing.IRentChargeClient, FlowOS.Web.Leasing.RentChargeClient>();
-builder.Services.AddScoped<FlowOS.Web.Leasing.IHostLeaseClient, FlowOS.Web.Leasing.HostLeaseClient>();
-builder.Services.AddScoped<FlowOS.Web.Leasing.IRentalTermsClient, FlowOS.Web.Leasing.RentalTermsClient>();
 builder.Services.AddScoped<FlowOS.Web.Practitioner.IPremisesHallCreator, FlowOS.Web.Practitioner.PremisesHallCreator>();
 builder.Services.AddScoped<FlowOS.Web.Practitioner.IPremisesSpaceCreator, FlowOS.Web.Practitioner.PremisesSpaceCreator>();
 builder.Services.AddScoped<FlowOS.Web.Practitioner.PremisesWizardSession>();
-// #7342 — Leasing asks which halls a studio holds (to count the rentable ones against its plan); Scheduling answers.
-builder.Services.AddScoped<FlowOS.Modules.Leasing.Application.Queries.IStudioHallDirectory, FlowOS.Web.Leasing.StudioHallDirectory>();
-builder.Services.AddScoped<FlowOS.Modules.Leasing.Application.Queries.IHallRentalRequesterGate, FlowOS.Web.Leasing.HallRentalRequesterGate>();
-builder.Services.AddScoped<FlowOS.Web.Leasing.CancelHallRentalOperation>();
-// #7361 — a teacher's search for a free hall across studios (Web composes Platform + Leasing + Scheduling).
-builder.Services.AddScoped<FlowOS.Web.Leasing.FindFreeHallsHandler>();
-builder.Services.AddSingleton<FlowOS.Web.Leasing.IFindHallClient, FlowOS.Web.Leasing.FindHallClient>();
-builder.Services.AddSingleton<FlowOS.Web.Leasing.IHallSeekMatchCardClient, FlowOS.Web.Leasing.HallSeekMatchCardClient>();
-builder.Services.AddSingleton<FlowOS.Web.Leasing.IHallSeekClient, FlowOS.Web.Leasing.HallSeekClient>();
-builder.Services.AddSingleton<FlowOS.Web.Leasing.IRentHallClient, FlowOS.Web.Leasing.RentHallClient>();
-builder.Services.AddSingleton<FlowOS.Web.Leasing.ISpaceHallsClient, FlowOS.Web.Leasing.SpaceHallsClient>();
-builder.Services.AddSingleton<FlowOS.Web.Leasing.ISpaceHallSeekClient, FlowOS.Web.Leasing.SpaceHallSeekClient>();
-builder.Services.AddSingleton<FlowOS.Web.Leasing.IHallBusyClient, FlowOS.Web.Leasing.HallBusyClient>();
-// #7337 — Leasing asks whether a hall's window is free of the studio's own classes; Scheduling answers (Web composes both).
-builder.Services.AddScoped<FlowOS.Modules.Leasing.Application.Queries.IHallWindowAvailability, FlowOS.Web.Leasing.HallWindowAvailability>();
-builder.Services.AddScoped<FlowOS.Modules.Scheduling.Application.Queries.IHallRentalClosure, FlowOS.Web.Leasing.HallRentalClosure>();
-builder.Services.AddScoped<FlowOS.Modules.Scheduling.Application.Queries.ISlotBookedCountReader, FlowOS.Web.Scheduling.SlotBookedCountReader>();
 builder.Services.AddScoped<IPractitionerScheduleClient, PractitionerScheduleClient>();
 builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
-// #6362 — add a person to a class by their phone + a code they say aloud (canon: EventDetail → Adding a person by phone).
-builder.Services.AddScoped<FlowOS.Web.Attendance.IConductorPhoneAddClient, FlowOS.Web.Attendance.ConductorPhoneAddClient>();
-builder.Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient, FlowOS.Web.Attendance.WalkInPaymentClient>();
-builder.Services.AddScoped<FlowOS.Web.Attendance.IWalkInAdmissionClient, FlowOS.Web.Attendance.WalkInAdmissionClient>();
-builder.Services.AddScoped<FlowOS.Web.Attendance.IWalkInUnmarkedClient, FlowOS.Web.Attendance.WalkInUnmarkedClient>();
 // #6443 — resolves an admin-picked class occurrence to a ClassPaymentSubject for /admin/payments/checkout.
 builder.Services.AddScoped<FlowOS.Web.Payments.IClassCheckoutClient, FlowOS.Web.Payments.ClassCheckoutClient>();
 // #6488 — lists an admin-picked client's own placed-but-unsettled Shop orders for /admin/payments/checkout.
 builder.Services.AddScoped<FlowOS.Web.Payments.IShopOrderCheckoutClient, FlowOS.Web.Payments.ShopOrderCheckoutClient>();
 // #10670 — «Посилання на оплату»: the one place a payment link is made (the sheet; the old page «Нова оплата» is removed in the next layer).
 builder.Services.AddScoped<FlowOS.Web.Payments.IPayLinkClient, FlowOS.Web.Payments.PayLinkClient>();
-builder.Services.AddSingleton<FlowOS.Web.Attendance.ConductorPhoneAddRateLimiter>();
-// #3110 — projects a sealed class's outcome into the feed (viewer's own mark / host's count). Scope-
-// isolated (ADR-0014): it opens fresh child scopes, so it never shares the circuit's DbContext.
-builder.Services.AddScoped<FlowOS.Web.Attendance.ISlotAttendanceProjectionClient, FlowOS.Web.Attendance.SlotAttendanceProjectionClient>();
-// #3142 — classes become facts by the clock. The sweeper (scoped, resolved per tick) opens an occurrence
-// with the Host part Pending for a just-started published class; the hosted service is the timer around
-// it. Behind ClassLifecycleOptions.AutoOpenEnabled (default OFF) so it ships dark and is enabled per env.
-builder.Services.Configure<FlowOS.Web.Attendance.ClassLifecycleOptions>(
-    builder.Configuration.GetSection(FlowOS.Web.Attendance.ClassLifecycleOptions.SectionName));
 
 // #4151 — the owner-supplied prices and merchant requisites behind the public /pricing page. Absent
 // configuration is a supported state, not a misconfiguration: the page renders its no-price form. A
@@ -701,16 +620,6 @@ builder.Services.AddOptions<FlowOS.Web.Pricing.PricingCatalogueOptions>()
 builder.Services.AddSingleton<
     Microsoft.Extensions.Options.IValidateOptions<FlowOS.Web.Pricing.PricingCatalogueOptions>,
     FlowOS.Web.Pricing.PricingCatalogueOptionsValidator>();
-builder.Services.AddScoped<FlowOS.Web.Attendance.ITenantHostResolver, FlowOS.Web.Attendance.IdentityTenantHostResolver>();
-builder.Services.AddScoped<FlowOS.Web.Attendance.ITenantHostLister, FlowOS.Web.Attendance.IdentityTenantHostResolver>();
-builder.Services.AddScoped<FlowOS.Web.Attendance.ClassLifecycleSweeper>();
-// #7347 — moves a class whose alarm outlasted the space's threshold. Behind AlarmTransferOptions.Enabled (default OFF): nothing raises an alarm until #7348.
-builder.Services.Configure<FlowOS.Web.Scheduling.AlarmTransferOptions>(
-    builder.Configuration.GetSection(FlowOS.Web.Scheduling.AlarmTransferOptions.SectionName));
-builder.Services.AddScoped<FlowOS.Web.Scheduling.AlarmTransferSweeper>();
-// #10378 / DEC-409 — the consumer of the alarm state: once a minute, the classes of the spaces in an alarm go into it and out of it. Behind Release.Integrations.AirAlarmSource.
-builder.Services.AddScoped<FlowOS.Web.Scheduling.AlarmConsumerSweeper>();
-builder.Services.AddScoped<FlowOS.Web.Scheduling.ISpaceAlarmNearClient, FlowOS.Web.Scheduling.SpaceAlarmNearClient>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.AlarmConsumerService>(
     "scheduling-alarm-consumer",
     sp => sp.GetRequiredService<IOptions<FlowOS.Modules.Integrations.Infrastructure.AirAlarm.AirAlarmOptions>>().Value.ConsumerInterval);
@@ -724,7 +633,6 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.AlarmTransferService>(
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Attendance.ClassLifecycleService>(
     "attendance-class-lifecycle",
     sp => sp.GetRequiredService<IOptions<FlowOS.Web.Attendance.ClassLifecycleOptions>>().Value.PollInterval);
-builder.Services.AddScoped<FlowOS.Web.Attendance.UnclosedOccurrenceReminderSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Attendance.UnclosedOccurrenceReminderService>(
     "attendance-unclosed-occurrence-reminder",
     FlowOS.Web.Attendance.UnclosedOccurrenceReminderService.SweepInterval);
@@ -750,9 +658,7 @@ builder.Services.AddScoped<IPublicPlatformContentClient, PublicPlatformContentCl
 builder.Services.AddScoped<IPublicLegalDocumentClient, PublicLegalDocumentClient>();
 builder.Services.AddScoped<ILegalDocumentAdminClient, LegalDocumentAdminClient>();
 builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
-builder.Services.AddScoped<FlowOS.Web.Booking.IBookingWidgetSettingsClient, FlowOS.Web.Booking.BookingWidgetSettingsClient>();
 builder.Services.AddScoped<FlowOS.Web.Presentation.IPosterClient, FlowOS.Web.Presentation.PosterClient>();
-builder.Services.AddScoped<FlowOS.Web.Booking.IStudioPublicLinkClient, FlowOS.Web.Booking.StudioPublicLinkClient>();
 // ADR-0024 §3 — the one resolver SecurityHeadersMiddleware asks before it lets a studio's site frame the widget.
 builder.Services.AddSingleton<FlowOS.Web.Embed.IEmbedFrameAncestors, FlowOS.Web.Embed.EmbedFrameAncestors>();
 builder.Services.AddScoped<IPublicShopClient, PublicShopClient>();
@@ -764,8 +670,6 @@ builder.Services.AddScoped<FlowOS.Web.Components.Shared.ICoverFocusClient, FlowO
 builder.Services.AddScoped<FlowOS.Web.Settings.ISpaceSettingsFactsClient, FlowOS.Web.Settings.SpaceSettingsFactsClient>();
 builder.Services.AddScoped<FlowOS.Web.Overview.ISpaceOverviewClient, FlowOS.Web.Overview.SpaceOverviewClient>();
 builder.Services.AddScoped<FlowOS.Web.Overview.ITeacherOverviewClient, FlowOS.Web.Overview.TeacherOverviewClient>();
-builder.Services.AddScoped<FlowOS.Web.Scheduling.ISpaceAlarmClient, FlowOS.Web.Scheduling.SpaceAlarmClient>();
-builder.Services.AddScoped<FlowOS.Web.Scheduling.ISpaceTaughtDisciplinesClient, FlowOS.Web.Scheduling.SpaceTaughtDisciplinesClient>();
 builder.Services.AddScoped<IHostingRequestClient, HostingRequestClient>();
 builder.Services.AddScoped<ISubstitutionClient, SubstitutionClient>();
 builder.Services.AddScoped<IPremisesClient, PremisesClient>();
@@ -776,9 +680,6 @@ builder.Services.AddScoped<FlowOS.Web.Gamification.IRewardRulesClient, FlowOS.We
 // #6305 — the owner-scoped lesson source for the editor's picker and AddStepAsync's DEC-146 rule-3 guard.
 builder.Services.AddScoped<ILearningPathStepContent, LearningPathStepContent>();
 builder.Services.AddScoped<IEnrollmentClient, EnrollmentClient>();
-builder.Services.AddScoped<FlowOS.Web.Booking.IClassInvitationClient, FlowOS.Web.Booking.ClassInvitationClient>();
-builder.Services.AddScoped<FlowOS.Web.Booking.ITransferProposalClient, FlowOS.Web.Booking.TransferProposalClient>();
-builder.Services.AddScoped<FlowOS.Web.Booking.ITeacherInvitationClient, FlowOS.Web.Booking.TeacherInvitationClient>();
 // #3221 (3184a) — the subject's own «Підписка» read (platform subscription). Scope-isolated (ADR-0014): the
 // settings body shares the circuit's PlatformDbContext with its sibling bodies + the shell's gate query.
 builder.Services.AddScoped<FlowOS.Web.Billing.ISubscriptionBillingClient, FlowOS.Web.Billing.SubscriptionBillingClient>();
@@ -793,9 +694,6 @@ builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Billing.IAccepted
 // reason as IAcceptedTermsResolver immediately above.
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.ILicenceContractTextResolver,
     FlowOS.Web.Billing.LicenceContractTextResolver>();
-// #3111 — the sign-up list with contacts. Scope-isolated like StudioSettingsClient (ADR-0014): it is
-// opened from EventDetail, which already has its own reads in flight on the circuit's DbContext.
-builder.Services.AddScoped<FlowOS.Web.Scheduling.ISignUpListClient, FlowOS.Web.Scheduling.SignUpListClient>();
 builder.Services.AddScoped<IIntegrationsAdminClient, IntegrationsAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Integrations.ISpaceAlarmSourceClient, FlowOS.Web.Integrations.SpaceAlarmSourceClient>();
 // #10258 (G4) — the space's Google Business Profile: preview, import into the space page, booking link. Scope-isolated per operation (ADR-0014).
@@ -1023,7 +921,6 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.TeacherSeekExpiredActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.SeekMatchNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.HallSeekHallAvailableNotificationHandler>();
-builder.Services.AddScoped<FlowOS.Web.Leasing.HallSeekMatchService>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.HallSeekOnHallOpenedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.HallSeekOnRentalCancelledHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.HallSeekOfferMadeNotificationHandler>();
@@ -1063,9 +960,6 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.ClassPl
     "notifications-class-place-item", FlowOS.Web.Notifications.ActionItems.ClassPlaceItemService.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.WalkInUnmarkedItemService>(
     "notifications-walk-in-unmarked-item", FlowOS.Web.Notifications.ActionItems.WalkInUnmarkedItemService.SweepInterval);
-// D52-B1 / #10300 — «Скасувати, якщо мало записів»: the clock that checks a class at its moment, behind Release.Scheduling.MinBookingsCancel.
-builder.Services.AddScoped<FlowOS.Web.Scheduling.MinBookingsCancelSweeper>();
-builder.Services.AddScoped<FlowOS.Web.Scheduling.LowAttendanceWarningSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.MinBookingsCancelService>(
     "scheduling-min-bookings-cancel", FlowOS.Web.Scheduling.MinBookingsCancelService.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.LowAttendanceWarningService>(
@@ -1431,12 +1325,6 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.Instructor
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.InstructorActorUnlinkedOccurrenceRelationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.PlatformAccountsMergedOccurrenceRelationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.OccurrenceRelationAccountErasureHandler>();
-// ... and the Booking and CRM side (slice 1b): bookings, the queue, an accepted client invitation.
-builder.Services.AddScoped<FlowOS.Web.Scheduling.OccurrenceRelationActorResolver>();
-builder.Services.AddScoped<FlowOS.Web.Scheduling.OccurrenceRelationRebuilder>();
-builder.Services.AddScoped<FlowOS.Web.Scheduling.IFollowedOccurrences, FlowOS.Web.Scheduling.FollowedOccurrences>();
-builder.Services.AddScoped<FlowOS.Web.Scheduling.PersonOccurrenceReader>();
-builder.Services.AddScoped<FlowOS.Web.Scheduling.IEventAccessClient, FlowOS.Web.Scheduling.EventAccessClient>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.BookingConfirmedOccurrenceRelationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.BookingCancelledOccurrenceRelationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.WaitlistEntryCreatedOccurrenceRelationHandler>();
@@ -1491,7 +1379,6 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Integrations.CalendarSyncRetryWor
 builder.Services.AddScoped<FlowOS.Web.Practitioner.IGoogleMeetClient, FlowOS.Web.Practitioner.GoogleMeetClient>();
 // Zoom Z1 (#10373, DEC-410): the Zoom room of an online class and the person's Zoom connection; one operation, one child scope (ADR-0014).
 builder.Services.AddScoped<FlowOS.Web.Integrations.IZoomClient, FlowOS.Web.Integrations.ZoomClient>();
-builder.Services.AddScoped<FlowOS.Web.Scheduling.PendingSlotId>();
 // #4434 — the practitioner personal Google Calendar's push sync: creates an event on
 // SlotInstructorAssigned (once the instructor's platform identity is linked, DEC-032), removes it on
 // ClassCancelled. Both outbox event types already have a handler above (the studio shared-calendar
@@ -1666,7 +1553,6 @@ builder.Services.AddScoped<FlowOS.Web.Errors.IErrorPageIdentityClient, FlowOS.We
 // #2570 — the caller the Telegram module never had: connect (deep link) and disconnect (the revoke
 // handler that was registered and called by nobody).
 builder.Services.AddScoped<FlowOS.Web.Telegram.ITelegramConnectClient, FlowOS.Web.Telegram.TelegramConnectClient>();
-builder.Services.AddScoped<FlowOS.Web.Scheduling.ISpaceMembershipCoverageClient, FlowOS.Web.Scheduling.SpaceMembershipCoverageClient>();
 // #3708 — the same caller shape as Telegram above, for the Facebook/Instagram delivery row.
 builder.Services.AddScoped<IMessengerConnectClient, MessengerConnectClient>();
 builder.Services.AddScoped<IPlatformMessengerConnectClient, PlatformMessengerConnectClient>();
@@ -1728,12 +1614,6 @@ builder.Services.AddSingleton<IDeferredWork>(sp => sp.GetRequiredService<Deferre
 builder.Services.AddHostedService(sp => sp.GetRequiredService<DeferredWorkQueue>());
 builder.Services.AddFlowOsObservability(builder.Configuration);
 builder.Services.AddFlowOsSecurity(builder.Configuration);
-// #6246 — shared by BookingPage's circuit call and PublicBookingGuestRegisterEndpoints' door; a plain
-// singleton rather than an AddRateLimiter policy because the circuit caller has no endpoint to attach one to.
-builder.Services.AddSingleton<FlowOS.Web.Booking.PublicBookingPhoneStandingRateLimiter>();
-// #6246 — captures the circuit's client IP once, at circuit-open time, for BookingPage's later interactive
-// use (HttpContext is gone by then). CircuitHandler registration is app-wide, not per-page.
-builder.Services.AddScoped<FlowOS.Web.Booking.PublicBookingCircuitClientIp>();
 builder.Services.AddScoped<FlowOS.Web.Geo.VisitorCityHint>();
 // #12756 — a subscription checkout's consented analytics visitor, captured at circuit open, and the purchase it becomes once paid.
 builder.Services.AddScoped<FlowOS.Web.Analytics.CheckoutConversionVisitor>();
