@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Conversations;
+using FlowOS.Web.Relationships;
 using FlowOS.Web.Seeding;
 using FlowOS.Web.Billing;
 using FlowOS.Web.Leasing;
@@ -192,25 +194,8 @@ builder.Services.AddScoped<IssueTelegramMiniAppTokenHandler>();
 builder.Services.AddSchedulingWeb(builder.Configuration);
 builder.Services.AddAccountWeb(builder.Configuration);
 
-// #4823 / ADR-0005 — the platform bot. Its own pipeline, with no TenantId anywhere in it (DEC-101).
-builder.Services.Configure<FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions>(
-    builder.Configuration.GetSection(FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions.SectionName));
-builder.Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramBotSender, FlowOS.Web.Telegram.PlatformTelegramBotSender>();
-builder.Services.AddScoped<FlowOS.Modules.Telegram.Application.IPlatformTelegramUpdateHandler,
-    FlowOS.Web.Telegram.PlatformTelegramVerificationHandler>();
+builder.Services.AddTelegramWeb(builder.Configuration);
 
-// #5136 — the sign-in door. Registration ORDER is deliberately not what separates it from the handler
-// above: each claims its own code shape and the other declines it, so this list may be reordered freely.
-// That is the point — the processor takes the first claimant and returns, and a boundary that depended
-// on this order would break invisibly, answering «посилання більше не діє» to a perfectly good code.
-builder.Services.AddScoped<FlowOS.Modules.Telegram.Application.IPlatformTelegramUpdateHandler,
-    FlowOS.Web.Telegram.TelegramSignInHandler>();
-builder.Services.AddScoped<FlowOS.Web.Telegram.ITelegramSignInRegistration, FlowOS.Web.Telegram.TelegramSignInRegistration>();
-builder.Services.AddScoped<FlowOS.Web.Telegram.TelegramOidcSignIn>();
-builder.Services.AddScoped<FlowOS.Web.Telegram.ITelegramKeyAccounts, FlowOS.Web.Telegram.TelegramKeyAccounts>();
-builder.Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient,
-    FlowOS.Web.Telegram.PlatformTelegramVerificationClient>();
-builder.Services.AddScoped<FlowOS.Modules.Telegram.Application.ITelegramUpdateHandler, TelegramContactSharedHandler>();
 builder.Services.AddHeartbeatWorker<TelegramNotificationDispatchWorker>(
     "notifications-telegram-dispatch", TelegramNotificationDispatchWorker.PollInterval);
 // #3710 — the Messenger channel's dispatcher. Registered here rather than in the module, like Telegram's:
@@ -413,7 +398,7 @@ builder.Services.AddScoped<IStudioPublicHomeClient, StudioPublicHomeClient>();
 builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueClient, FlowOS.Web.ClassCatalogue.ClassCatalogueClient>();
 builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueLinks, FlowOS.Web.ClassCatalogue.ClassCatalogueLinks>();
 builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCataloguePeers, FlowOS.Web.ClassCatalogue.ClassCataloguePeersReader>();
-builder.Services.AddScoped<FlowOS.Web.Practitioner.IConductedClassesClient, FlowOS.Web.Practitioner.ConductedClassesClient>();
+builder.Services.AddPractitionerWeb(builder.Configuration);
 builder.Services.AddSingleton<FlowOS.Web.ClassCatalogue.IClassCatalogueIndexMemory, FlowOS.Web.ClassCatalogue.ClassCatalogueIndexMemory>();
 builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueResolver, FlowOS.Web.ClassCatalogue.ClassCatalogueResolver>();
 // #10314 — who has a public class in the ±30-day window: the one read behind «may /p and /s be indexed».
@@ -439,19 +424,10 @@ builder.Services.AddScoped<FlowOS.Web.Student.IStudentClient, FlowOS.Web.Student
 builder.Services.AddScoped<FlowOS.Web.Student.IAccountContactClient, FlowOS.Web.Student.AccountContactClient>();
 builder.Services.AddScoped<FlowOS.Web.Student.ITrustReflectionClient, FlowOS.Web.Student.TrustReflectionClient>();
 builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
-// #12147 layer 3 — the «Шукаю» form (D52-X63): its reads and the one write, each in a scope of its own (ADR-0014).
-builder.Services.AddScoped<FlowOS.Web.Relationships.ISeekFormClient, FlowOS.Web.Relationships.SeekFormClient>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.IPublicDemandClient, FlowOS.Web.Relationships.PublicDemandClient>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.IPublicTeacherSeekClient, FlowOS.Web.Relationships.PublicTeacherSeekClient>();
+builder.Services.AddRelationshipsWeb(builder.Configuration);
 builder.Services.AddLeasingWeb(builder.Configuration);
-builder.Services.AddScoped<FlowOS.Web.Relationships.SeekMatchSweep>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.IMySeekRequestsClient, FlowOS.Web.Relationships.MySeekRequestsClient>();
-// #12147 layer 20 — «Усі дати ›» of a class of a series (boards DetailSeries, DetailSeriesDates).
-builder.Services.AddScoped<FlowOS.Web.Relationships.ISeriesDatesClient, FlowOS.Web.Relationships.SeriesDatesClient>();
 builder.Services.AddScoped<FlowOS.Web.LearningPaths.IPlanSeriesClient, FlowOS.Web.LearningPaths.PlanSeriesClient>();
 builder.Services.AddScoped<FlowOS.Web.LearningPaths.IPlanStartClient, FlowOS.Web.LearningPaths.PlanStartClient>();
-// D52-V2a (#9982) — the teacher's own visibility checklist and their new bookings by first source.
-builder.Services.AddScoped<FlowOS.Web.Practitioner.ITeacherVisibilityClient, FlowOS.Web.Practitioner.TeacherVisibilityClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IStudentProfileChecklistClient, FlowOS.Web.Profile.StudentProfileChecklistClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IProfileReminderClient, FlowOS.Web.Profile.ProfileReminderClient>();
 builder.Services.AddBillingWeb(builder.Configuration);
@@ -461,33 +437,12 @@ builder.Services.AddScoped<IPractitionerBookingPolicyClient, PractitionerBooking
 builder.Services.AddScoped<FlowOS.Web.Profile.IPersonAvatarClient, FlowOS.Web.Profile.PersonAvatarClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IProfileHeroClient, FlowOS.Web.Profile.ProfileHeroClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IPastClassClient, FlowOS.Web.Profile.PastClassClient>();
-builder.Services.AddScoped<FlowOS.Web.Practitioner.IHostPaymentClient, FlowOS.Web.Practitioner.HostPaymentClient>();
-builder.Services.AddScoped<FlowOS.Web.Practitioner.ITeacherPaymentClient, FlowOS.Web.Practitioner.TeacherPaymentClient>();
-builder.Services.AddScoped<FlowOS.Web.Practitioner.IHostCalendarClient, FlowOS.Web.Practitioner.HostCalendarClient>();
 builder.Services.AddScoped<IDiscoverClient, DiscoverClient>();
 builder.Services.AddScoped<ITrustLedgerClient, TrustLedgerClient>();
 builder.Services.AddScoped<FlowOS.Web.People.IPeopleClient, FlowOS.Web.People.PeopleClient>();
 builder.Services.AddScoped<FlowOS.Web.People.IMyTeachersClient, FlowOS.Web.People.MyTeachersClient>();
 builder.Services.AddScoped<FlowOS.Web.Student.IContactSharingClient, FlowOS.Web.Student.ContactSharingClient>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.IContactAskClient, FlowOS.Web.Relationships.ContactAskClient>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.IContactAskAnswerClient, FlowOS.Web.Relationships.ContactAskAnswerClient>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.IContactOfferClient, FlowOS.Web.Relationships.ContactOfferClient>();
 builder.Services.AddScoped<FlowOS.Web.Student.IBookingContactClient, FlowOS.Web.Student.BookingContactClient>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.ITeacherStudentEdgeClient, FlowOS.Web.Relationships.TeacherStudentEdgeClient>();
-builder.Services.AddSingleton<FlowOS.Web.Relationships.TeacherInvitationRateLimiter>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.ITeacherStudentInvitationClient, FlowOS.Web.Relationships.TeacherStudentInvitationClient>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.ISessionInterestClient, FlowOS.Web.Relationships.SessionInterestClient>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceSessionRequestClient, FlowOS.Web.Relationships.SpaceSessionRequestClient>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceDemandClient, FlowOS.Web.Relationships.SpaceDemandClient>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceTeacherSeekClient, FlowOS.Web.Relationships.SpaceTeacherSeekClient>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceLeadClient, FlowOS.Web.Relationships.SpaceLeadClient>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.ITeacherSeekInboxClient, FlowOS.Web.Relationships.TeacherSeekInboxClient>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.TeacherSeekReach>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.TeacherSeekSweep>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.IFollowedPractitionersClient, FlowOS.Web.Relationships.FollowedPractitionersClient>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.IProposeSessionClient, FlowOS.Web.Relationships.ProposeSessionClient>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.ProposeSessionState>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.ICollaborationRecommendationClient, FlowOS.Web.Relationships.CollaborationRecommendationClient>();
 // #6234 — an unanswered request whose window has passed stops counting against the spam cap.
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.SessionInterestExpiryWorker>(
     "relationships-session-interest-expiry", FlowOS.Web.Relationships.SessionInterestExpiryWorker.SweepInterval);
@@ -527,11 +482,6 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.ConfidentialDefaultBac
     "confidential-default-backfill", FlowOS.Web.Scheduling.ConfidentialDefaultBackfillWorker.SweepInterval);
 builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();
 builder.Services.AddScoped<IInstructorInvitationClient, InstructorInvitationClient>();
-builder.Services.AddScoped<FlowOS.Web.Practitioner.ILeaderInviteClient, FlowOS.Web.Practitioner.LeaderInviteClient>();
-builder.Services.AddScoped<FlowOS.Modules.Practitioner.Application.Commands.IInstructorInvitationDelivery, InstructorInvitationDelivery>();
-builder.Services.AddScoped<FlowOS.Web.Practitioner.IPremisesHallCreator, FlowOS.Web.Practitioner.PremisesHallCreator>();
-builder.Services.AddScoped<FlowOS.Web.Practitioner.IPremisesSpaceCreator, FlowOS.Web.Practitioner.PremisesSpaceCreator>();
-builder.Services.AddScoped<FlowOS.Web.Practitioner.PremisesWizardSession>();
 builder.Services.AddScoped<IPractitionerScheduleClient, PractitionerScheduleClient>();
 builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 
@@ -562,14 +512,7 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ParticipantReminder
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
 builder.Services.AddScoped<IHiddenBannerClient, HiddenBannerClient>();
 builder.Services.AddScoped<IPersonalNotificationsClient, PersonalNotificationsClient>();
-// #7459 (A6) — the «Вхідні» conversations, composed with names and the space's authority.
-builder.Services.AddScoped<FlowOS.Web.Conversations.IConversationsClient, FlowOS.Web.Conversations.ConversationsClient>();
-builder.Services.AddScoped<FlowOS.Web.Conversations.ITeamChatClient, FlowOS.Web.Conversations.TeamChatClient>();
-builder.Services.AddScoped<FlowOS.Web.Conversations.ITeamChatSettingsClient, FlowOS.Web.Conversations.TeamChatSettingsClient>();
-builder.Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient, FlowOS.Web.Conversations.SendToBookedClient>();
-builder.Services.AddScoped<FlowOS.Web.Conversations.IOwnClassBroadcastClient, FlowOS.Web.Conversations.OwnClassBroadcastClient>();
-builder.Services.AddScoped<FlowOS.Modules.Conversations.Application.IClassBroadcastAuthority, FlowOS.Web.Conversations.ClassBroadcastAuthority>();
-builder.Services.AddScoped<FlowOS.Web.Conversations.IUserTemplatesClient, FlowOS.Web.Conversations.UserTemplatesClient>();
+builder.Services.AddConversationsWeb(builder.Configuration);
 builder.Services.AddScoped<NotificationReadSignal>();
 builder.Services.AddScoped<FlowOS.Web.Feed.IFeedReadState, FlowOS.Web.Feed.FeedReadState>();
 builder.Services.AddScoped<IContentAdminClient, ContentAdminClient>();
@@ -609,7 +552,6 @@ builder.Services.AddScoped<IPaymentProviderConnectionsClient, PaymentProviderCon
 builder.Services.AddScoped<ITenantPaymentSettingsClient, TenantPaymentSettingsClient>();
 builder.Services.AddScoped<IPractitionerPaymentRulesClient, PractitionerPaymentRulesClient>();
 builder.Services.AddPrivacyWeb(builder.Configuration);
-builder.Services.AddScoped<FlowOS.Modules.Conversations.Application.ISupportOperatorNameReader, FlowOS.Web.Conversations.SupportOperatorNameReader>();
 // #5976 / DEC-141 §6 — how fast a security-stamp rotation («sign out everywhere», an operator lock) is noticed:
 // a cookie is re-checked against the account at most this often (Identity's default is 30 MINUTES, which
 // would leave a locked person signed in for half an hour), and an open Blazor circuit re-checks on the same
@@ -699,10 +641,6 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.SEO.IndexNow.TenantCo
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.SEO.IndexNow.PlatformContentPagePublishedIndexNowHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.SEO.IndexNow.PractitionerProfileActivatedIndexNowHandler>();
 
-// D52-X60a (#12102) — the founder's welcome: queued by the doors that make an account or a role, in the request's language. The account is per stand (env), absent = off.
-builder.Services.Configure<FlowOS.Web.Conversations.FounderWelcomeOptions>(
-    builder.Configuration.GetSection(FlowOS.Web.Conversations.FounderWelcomeOptions.SectionName));
-builder.Services.AddSingleton<FlowOS.Web.Conversations.FounderWelcome>();
 
 
 builder.Services.AddScoped<IOutboxEventHandler, BookingConfirmedNotificationHandler>();
@@ -1153,7 +1091,6 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Conversations.Convers
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.TelegramAccountErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.MembershipsAccountErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.PractitionerProfileAccountErasureHandler>();
-builder.Services.AddScoped<FlowOS.Modules.Practitioner.Application.Ports.IPractitionerPhotoFiles, FlowOS.Web.Practitioner.MediaPractitionerPhotoFiles>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerGiftWordsOnActivated>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerGiftWordsOnExpired>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerGiftWordsOnRefunded>();
@@ -1183,33 +1120,11 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.Schedule
 builder.Services.AddScoped<FlowOS.Web.Integrations.CalendarSyncRetryJob>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Integrations.CalendarSyncRetryWorker>(
     "calendar-sync-retry", FlowOS.Web.Integrations.CalendarSyncRetryWorker.SweepInterval);
-builder.Services.AddScoped<FlowOS.Web.Practitioner.IGoogleMeetClient, FlowOS.Web.Practitioner.GoogleMeetClient>();
 // Zoom Z1 (#10373, DEC-410): the Zoom room of an online class and the person's Zoom connection; one operation, one child scope (ADR-0014).
 builder.Services.AddScoped<FlowOS.Web.Integrations.IZoomClient, FlowOS.Web.Integrations.ZoomClient>();
-// #4434 — the practitioner personal Google Calendar's push sync: creates an event on
-// SlotInstructorAssigned (once the instructor's platform identity is linked, DEC-032), removes it on
-// ClassCancelled. Both outbox event types already have a handler above (the studio shared-calendar
-// consumer for ClassCancelled, none yet for SlotInstructorAssigned) — IOutboxEventHandler dispatch is by
-// array per event type, so registering a second handler for the same type is additive, not a replacement.
-// #4570 — the one-refresh-one-retry wrapper every practitioner-side Google Calendar call goes through:
-// a 401 on a token whose stored expiry still looks fine is refreshed once and retried once. Web-layer
-// because it composes Integrations' exception type with Practitioner's credential (AGENTS.md).
-builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerGoogleCalendarCall>();
-builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerFlowOsCalendar>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.SlotInstructorAssignedPractitionerCalendarSyncHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.ScheduleCreatedStudioLessPractitionerCalendarSyncHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.ClassCancelledPractitionerCalendarSyncHandler>();
-// #4530 — the trigger half of #4504: Scheduling's own events reach a studio's registered Telegram
-// announcement GROUPS. Registered AFTER the calendar consumers above on purpose — the drainer runs every
-// subscriber of a message inside one try, so the subscribers that keep a calendar truthful go first (see
-// StudioAnnouncementHandlerBase, which also swallows rather than poisons). ClassScheduled hangs on
-// BookingOpened, not ScheduleCreated, so a DRAFT class is never announced.
-// #4596 — the fourth key, OpenPlaceAvailable, hangs on Booking's BookingCancelled: no Scheduling event
-// says a seat was freed. Registered after WaitlistPromotionOnCancellationHandler (above) for a reason its
-// second gate depends on — by the time it runs, the freed seat has either been offered to the queue or
-// not, and it must not announce a seat that was — and after the refund consumer for the drainer's
-// one-try-per-message rule, the same as the three above.
-builder.Services.AddScoped<FlowOS.Web.Telegram.StudioAnnouncementFanOut>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.BookingOpenedStudioAnnouncementHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.ScheduleUpdatedStudioAnnouncementHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.ClassCancelledStudioAnnouncementHandler>();
@@ -1252,16 +1167,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LearningPaths.Platfor
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PlatformAccountsMergedGamificationHandler>();
 // #11580 — the teacher's plans and packages and the gifts a person bought or activated follow them to the surviving account.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.PlatformAccountsMergedMembershipsHandler>();
-// #4435 — the practitioner personal Google Calendar's pull sync: every 15 minutes, reads busy blocks off
-// each Connected integration's calendar and persists them; GetPractitionerCalendarConflictsHandler then
-// composes those against the practitioner's own Scheduling commitments (read-only conflict surfacing).
-// #4486 — the job also now writes each run's busy blocks into Scheduling's PractitionerAvailability
-// (UpdateAvailabilityBlocksCommand, #4479), which is what makes #4480's PractitionerAvailabilityGuard
-// non-inert. The Q1 scope cut this comment used to describe (no write into Scheduling) is retired.
-builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerCalendarPullSyncJob>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Practitioner.PractitionerCalendarPullSyncWorker>(
     "practitioner-calendar-pull-sync", TimeSpan.FromMinutes(15));
-builder.Services.AddScoped<FlowOS.Web.Practitioner.GetPractitionerCalendarConflictsHandler>();
 // #3736 — the membership-purchase twin of OrderOnBookingConfirmedHandler: the order exists from the
 // moment the client asks to buy a plan, priced from the purchase's frozen snapshot rather than the live
 // plan, which can be repriced or withdrawn before the payment lands.
@@ -1350,9 +1257,6 @@ builder.Services.AddScoped<FlowOS.Web.WhatsNew.IWhatsNewViewClient, FlowOS.Web.W
 // #7293 — the one origin every absolute public link is built from (configured, else the request's).
 builder.Services.AddSingleton<FlowOS.Web.Presentation.IPublicOrigin, FlowOS.Web.Presentation.PublicOriginProvider>();
 builder.Services.AddScoped<FlowOS.Web.Errors.IErrorPageIdentityClient, FlowOS.Web.Errors.ErrorPageIdentityClient>();
-// #2570 — the caller the Telegram module never had: connect (deep link) and disconnect (the revoke
-// handler that was registered and called by nobody).
-builder.Services.AddScoped<FlowOS.Web.Telegram.ITelegramConnectClient, FlowOS.Web.Telegram.TelegramConnectClient>();
 // #3708 — the same caller shape as Telegram above, for the Facebook/Instagram delivery row.
 builder.Services.AddScoped<IMessengerConnectClient, MessengerConnectClient>();
 builder.Services.AddScoped<IPlatformMessengerConnectClient, PlatformMessengerConnectClient>();
@@ -1397,7 +1301,6 @@ builder.Services.AddScoped<FlowOS.Web.Feed.FollowedPeopleFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.FollowedStudiosFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.FollowedActorsIntentFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Student.IFollowClient, FlowOS.Web.Student.FollowClient>();
-builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerGateState>();
 builder.Services.AddScoped<FlowOS.Web.Admin.AdminDisciplineGateState>();
 builder.Services.AddScoped<IPasswordResetMailer, PasswordResetMailer>();
 builder.Services.AddScoped<IPhoneClaimMailer, PhoneClaimMailer>();
@@ -1501,32 +1404,6 @@ var dbContextTypes = builder.Services
 builder.Services.AddSingleton(sp => new FlowOS.Web.Observability.PendingMigrationsHealthCheck(
     dbContextTypes, sp.GetRequiredService<IServiceScopeFactory>()));
 
-builder.Services.AddHealthChecks()
-    .AddCheck<FlowOS.Web.Observability.PendingMigrationsHealthCheck>("migrations", tags: ["deep", "migrations"])
-    .AddDbContextCheck<PlatformDbContext>("platform-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<IntegrationsDbContext>("integrations-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<SchedulingDbContext>("scheduling-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<BookingDbContext>("booking-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<CrmDbContext>("crm-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<AttendanceDbContext>("attendance-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<NotificationsDbContext>("notifications-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<MembershipsDbContext>("memberships-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<PaymentsDbContext>("payments-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<GamificationDbContext>("gamification-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<ShopDbContext>("shop-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<PractitionerDbContext>("practitioner-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<ContentHubDbContext>("content-hub-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<ContentHubPlatformDbContext>("content-hub-platform-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<TelegramDbContext>("telegram-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<LearningPathsDbContext>("learning-paths-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<RelationshipsDbContext>("relationships-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<LeasingDbContext>("leasing-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<DeveloperPlatformDbContext>("developer-platform-db", tags: ["ready", "deep"])
-    .AddCheck<FlowOS.Modules.Telegram.Infrastructure.TelegramWebhookHealthCheck>("telegram-webhook", tags: ["deep"])
-    .AddCheck<FlowOS.Modules.Telegram.Infrastructure.PlatformTelegramWebhookHealthCheck>(
-        FlowOS.Modules.Telegram.Infrastructure.PlatformTelegramWebhookHealthCheck.CheckName, tags: ["deep"])
-    .AddCheck<FlowOS.Web.Legal.LegalDocumentPublicationHealthCheck>("legal-document-publication", tags: ["deep"])
-    .AddCheck<FlowOS.Web.Hiding.HidingProjectionHealthCheck>("hiding-projections", tags: ["deep"]);
 
 var app = builder.Build();
 // #10222 / DEC-401 — `review-account create|revoke` is an operator command run INSIDE the image (flowos-ops#2735), not a route: the
