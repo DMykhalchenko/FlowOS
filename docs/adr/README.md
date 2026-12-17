@@ -65,3 +65,4 @@ Each ADR must include:
 | [0029](0029-one-concurrency-mechanism-per-kind-of-invariant.md) | One Concurrency Mechanism per Kind of Invariant — Constraint, Advisory Lock, Row Version; No Pessimistic Row Lock | Proposed |
 | [0030](0030-wallet-passes-for-bookings.md) | Wallet Passes for Bookings — Google Wallet First, Then Apple; One Platform Issuer per Platform; the Pass Is Best-Effort, the Reminder Stays the Notification | Proposed |
 | [0031](0031-offline-snapshot-of-own-data-in-indexeddb.md) | An Offline Snapshot of the Person's Own Schedule — a Narrow Read Model in IndexedDB, Off by Default, Keyed by Actor, Short-Lived | Accepted |
+| [0033](0033-ui-host-boundary-razor-class-library-and-web-contracts.md) | The UI/Host Boundary — the UI Moves to a Razor Class Library, the Clients Become Interfaces in `FlowOS.Web.Contracts`, and Contracts May Reference Module Domain/Application but Never Infrastructure | Proposed |

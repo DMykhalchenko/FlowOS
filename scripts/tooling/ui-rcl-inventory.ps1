@@ -50,8 +50,12 @@ foreach ($line in (git grep -nA1 -E '^\s*\[Inject\]' -- "$web/*.razor" "$web/*.r
 
 # One scan of every type declaration under src/: name -> the places that declare it.
 $index = @{}
-foreach ($line in (git grep -nE '\b(interface|class|record|struct|enum)\s+[A-Z][A-Za-z0-9_]*' -- 'src/*.cs')) {
-    if ($line -notmatch '^(?<f>[^:]+):\d+:.*?\b(?:interface|class|record|struct|enum)\s+(?<n>[A-Z][A-Za-z0-9_]*)') { continue }
+$declInfo = @{}
+foreach ($line in (git grep -nE '^\s*((public|internal|private|protected|file|sealed|static|abstract|readonly|partial|unsafe|ref|new)\s+)*(interface|class|record|struct|enum)\s+[A-Z][A-Za-z0-9_]*' -- 'src/*.cs')) {
+    if ($line -notmatch '^(?<f>[^:]+):\d+:\s*(?:(?:public|internal|private|protected|file|sealed|static|abstract|readonly|partial|unsafe|ref|new)\s+)*(?:interface|class|record|struct|enum)\s+(?<n>[A-Z][A-Za-z0-9_]*)') { continue }
+    if ($Matches.f -like '*/Migrations/*') { continue }
+    if (-not $declInfo.ContainsKey($Matches.n)) { $declInfo[$Matches.n] = [System.Collections.Generic.List[object]]::new() }
+    $declInfo[$Matches.n].Add([pscustomobject]@{ File = $Matches.f; Line = $line })
     if (-not $index.ContainsKey($Matches.n)) { $index[$Matches.n] = [System.Collections.Generic.HashSet[string]]::new() }
     [void]$index[$Matches.n].Add($Matches.f)
 }
@@ -92,6 +96,7 @@ function InterfaceBody([string]$text, [string]$name) {
     $text.Substring($m.Index, $i - $m.Index)
 }
 
+$namedModuleTypes = [System.Collections.Generic.HashSet[string]]::new()
 $clientRows = foreach ($f in (git grep -lE '\binterface\s+I[A-Za-z0-9]+Client\b' -- "$web/*.cs")) {
     $text = Get-Content -Raw $f
     foreach ($nm in [regex]::Matches($text, '\binterface\s+(I[A-Za-z0-9]+Client)\b')) {
@@ -100,13 +105,24 @@ $clientRows = foreach ($f in (git grep -lE '\binterface\s+I[A-Za-z0-9]+Client\b'
         $ids = [regex]::Matches($body, '\b[A-Z][A-Za-z0-9_]*\b') | ForEach-Object Value | Sort-Object -Unique
         $mods = [System.Collections.Generic.SortedSet[string]]::new()
         $bb = 0
+        $layers = [System.Collections.Generic.SortedSet[string]]::new()
+        $infra = [System.Collections.Generic.SortedSet[string]]::new()
+        $named = [System.Collections.Generic.SortedSet[string]]::new()
         foreach ($id in $ids) {
             if ($id -eq $name -or -not $index.ContainsKey($id)) { continue }
             $origins = @($index[$id] | ForEach-Object { Origin $_ } | Sort-Object -Unique)
             if ($origins -contains 'web') { continue }
+            [void]$namedModuleTypes.Add($id)
+            [void]$named.Add($id)
+            foreach ($path in $index[$id]) {
+                if ($path -match 'src/Modules/[^/]+/[^/]*\.(?<l>Domain|Application|Infrastructure)/') {
+                    [void]$layers.Add($Matches.l)
+                    if ($Matches.l -eq 'Infrastructure') { [void]$infra.Add($id) }
+                }
+            }
             foreach ($o in $origins) { if ($o -like 'module:*') { [void]$mods.Add($o.Substring(7)) } elseif ($o -eq 'buildingblocks') { $bb++ } }
         }
-        [pscustomobject]@{ Client = $name; File = $f.Substring($web.Length + 1); Injected = [int]$injects[$name]; Modules = ($mods -join ', '); ModuleCount = $mods.Count; BuildingBlocks = $bb }
+        [pscustomobject]@{ Client = $name; File = $f.Substring($web.Length + 1); Injected = [int]$injects[$name]; Modules = ($mods -join ', '); ModuleCount = $mods.Count; BuildingBlocks = $bb; Layers = ($layers -join '+'); InfraTypes = ($infra -join ', '); Named = @($named) }
     }
 }
 
@@ -149,6 +165,26 @@ Line "| ``I*Client`` whose interface body names a module type | $(@($clientRows 
 Line "| ``I*Client`` whose interface body names only Web and shared-kernel types | $(@($clientRows | Where-Object { $_.ModuleCount -eq 0 -and $_.BuildingBlocks -gt 0 }).Count) |"
 Line "| ``I*Client`` whose interface body names neither | $(@($clientRows | Where-Object { $_.ModuleCount -eq 0 -and $_.BuildingBlocks -eq 0 }).Count) |"
 Line "| Modules named by at least one client interface | $(@($clientRows | ForEach-Object { $_.Modules -split ', ' } | Where-Object { $_ } | Sort-Object -Unique).Count) |"
+foreach ($g in ($clientRows | Where-Object ModuleCount -gt 0 | Group-Object Layers | Sort-Object Count -Descending)) {
+    Line "| … of those, module types named come from: $($g.Name -replace '\+', ' + ') | $($g.Count) |"
+}
+$typeKinds = foreach ($id in $namedModuleTypes) {
+    if ($id -cnotmatch '[a-z]') { continue }
+    $d = $declInfo[$id] | Where-Object { $_.File -match 'src/Modules/[^/]+/[^/]*\.(?<l>Domain|Application)/' } | Select-Object -First 1
+    if ($null -eq $d) { continue }
+    $null = $d.File -match 'src/Modules/[^/]+/[^/]*\.(?<l>Domain|Application)/'
+    $layer = $Matches.l
+    $kind = if ($d.Line -match '\b(?<k>record\s+struct|record|struct|enum|interface|class)\s+' + [regex]::Escape($id)) { $Matches.k -replace '\s+', ' ' } else { 'other' }
+    [pscustomobject]@{ Type = $id; Layer = $layer; Kind = $kind; Aggregate = ($d.Line -match 'IHasDomainEvents|ITenantOwned|INullableTenantOwned|IPlatformOwned|IPlatformGlobal') }
+}
+Line "| Distinct module types named in client signatures (Domain / Application) | $(@($typeKinds).Count) |"
+foreach ($g in ($typeKinds | Group-Object Layer, Kind | Sort-Object Count -Descending)) { Line "| … $($g.Name -replace ', ', ' ') | $($g.Count) |" }
+$aggSet = @($typeKinds | Where-Object Aggregate | ForEach-Object Type)
+$withAgg = @($clientRows | Where-Object { @($_.Named | Where-Object { $aggSet -contains $_ }).Count -gt 0 })
+Line "| … of those, an aggregate or tenant-owned type (``$((($typeKinds | Where-Object Aggregate | ForEach-Object Type | Sort-Object) -join ', '))``) | $(@($typeKinds | Where-Object Aggregate).Count) |"
+Line "| ``I*Client`` interfaces whose body names one of those aggregate types | $($withAgg.Count) ($((($withAgg | ForEach-Object Client | Sort-Object) -join ', ')))  |"
+$frameworkRefs = @(git grep -lE 'FrameworkReference Include' -- 'src/Modules/*/*.Domain/*.csproj' 'src/Modules/*/*.Application/*.csproj' 'src/BuildingBlocks/*.Domain/*.csproj' 'src/BuildingBlocks/*.Application/*.csproj')
+Line "| Module or shared-kernel Domain/Application projects with a ``FrameworkReference`` (``$(($frameworkRefs | ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_) }) -join ', ')``) | $($frameworkRefs.Count) |"
 Line "| Files using the JS runtime: razor / other C# | $razorJs / $csJs |"
 Line "| ``wwwroot/js/*.js`` files | $($jsFiles.Count) |"
 Line "| … loaded by a ``<script src>`` in a razor file (host shell, not the component) | $($scriptTag.Count) |"
@@ -180,6 +216,13 @@ Line '|---|---|'
 $perModule = @{}
 foreach ($r in $clientRows) { foreach ($m in ($r.Modules -split ', ' | Where-Object { $_ })) { $perModule[$m] = 1 + [int]$perModule[$m] } }
 foreach ($e in ($perModule.GetEnumerator() | Sort-Object Value -Descending)) { Line "| $($e.Key) | $($e.Value) |" }
+Line
+
+Line '### c-data: clients naming a module Infrastructure type (generated)'
+Line
+Line '| Client | Infrastructure types in its interface body |'
+Line '|---|---|'
+foreach ($r in ($clientRows | Where-Object InfraTypes | Sort-Object Client)) { Line "| ``$($r.Client)`` | ``$($r.InfraTypes)`` |" }
 Line
 
 Line '### c-data: the `I*Client` interfaces (generated)'

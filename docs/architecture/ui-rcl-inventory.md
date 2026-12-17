@@ -38,10 +38,24 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | c · data (`I*Client` or a module / shared-kernel type) | 218 types, 594 injections |
 | `I*Client` interfaces declared in Web | 212 |
 | `I*Client` injected at least once | 196 |
-| `I*Client` whose interface body names a module type | 113 |
-| `I*Client` whose interface body names only Web and shared-kernel types | 5 |
-| `I*Client` whose interface body names neither | 94 |
+| `I*Client` whose interface body names a module type | 110 |
+| `I*Client` whose interface body names only Web and shared-kernel types | 6 |
+| `I*Client` whose interface body names neither | 96 |
 | Modules named by at least one client interface | 21 |
+| … of those, module types named come from: Application | 49 |
+| … of those, module types named come from: Application + Domain | 43 |
+| … of those, module types named come from: Domain | 18 |
+| Distinct module types named in client signatures (Domain / Application) | 247 |
+| … Application record | 143 |
+| … Domain enum | 47 |
+| … Domain class | 21 |
+| … Application class | 17 |
+| … Application enum | 7 |
+| … Domain record | 7 |
+| … Application interface | 5 |
+| … of those, an aggregate or tenant-owned type (`ActOccurrence, Booking, Client, ContactDisclosure, DocumentSigningRequest, FollowEdge, Hall, HostLease, MembershipPlan, Payment, PlaceCharacteristics, PractitionerProfile, ScheduleSlot, StudentProfile, StudioCollaboration, StudioInstructor, TeacherStudentEdge, Tenant, TenantFeedToken`) | 19 |
+| `I*Client` interfaces whose body names one of those aggregate types | 22 (IAttendanceAdminClient, IBookingAdminClient, ICollaborationClient, IEnrollmentClient, IEventDetailClient, IFollowClient, IHostLeaseClient, IHostPaymentClient, IInstructorInvitationClient, ILeaderInviteClient, IMembershipAdminClient, INotificationsAdminClient, IPremisesClient, IPublicScheduleClient, IPublicStudioDirectoryClient, IScheduleAdminClient, IStudentBookingClient, IStudentClient, IStudioInstructorClient, IStudiosAdminClient, ISubscriptionBillingClient, ITeacherStudentEdgeClient)  |
+| Module or shared-kernel Domain/Application projects with a `FrameworkReference` (`FlowOS.Modules.Platform.Domain`) | 1 |
 | Files using the JS runtime: razor / other C# | 79 / 8 |
 | `wwwroot/js/*.js` files | 71 |
 | … loaded by a `<script src>` in a razor file (host shell, not the component) | 38 |
@@ -185,24 +199,29 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Platform | 21 |
 | Relationships | 16 |
 | Scheduling | 15 |
-| Practitioner | 15 |
 | Payments | 13 |
-| Leasing | 10 |
+| Practitioner | 11 |
 | Booking | 9 |
 | CRM | 7 |
-| Integrations | 6 |
-| ContentHub | 6 |
 | Memberships | 6 |
-| Shop | 4 |
-| Messenger | 4 |
-| Attendance | 4 |
+| ContentHub | 6 |
+| Leasing | 6 |
+| Integrations | 5 |
 | Notifications | 4 |
+| Attendance | 4 |
+| Shop | 4 |
+| Messenger | 3 |
 | LearningPaths | 2 |
 | Conversations | 2 |
-| DeveloperPlatform | 2 |
 | Telegram | 2 |
+| DeveloperPlatform | 2 |
 | Gamification | 1 |
 | Compliance | 1 |
+
+### c-data: clients naming a module Infrastructure type (generated)
+
+| Client | Infrastructure types in its interface body |
+|---|---|
 
 ### c-data: the `I*Client` interfaces (generated)
 
@@ -226,7 +245,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `ISigningClient` | Billing/SigningClient.cs | 1 | Platform | 0 |
 | `ISubscriptionAdminClient` | Billing/SubscriptionAdminClient.cs | 3 | Platform | 1 |
 | `ISubscriptionBillingClient` | Billing/SubscriptionBillingClient.cs | 4 | Platform | 2 |
-| `IBookingAdminClient` | Booking/BookingAdminClient.cs | 2 | Attendance, Booking, Leasing, Platform, Practitioner, Scheduling | 3 |
+| `IBookingAdminClient` | Booking/BookingAdminClient.cs | 2 | Attendance, Booking, Platform, Practitioner, Scheduling | 3 |
 | `IBookingPersonalLinkClient` | Booking/BookingPersonalLinkClient.cs | 3 | — | 0 |
 | `IBookingStudentNoteClient` | Booking/BookingStudentNoteClient.cs | 0 | — | 0 |
 | `IBookingWidgetSettingsClient` | Booking/BookingWidgetSettingsClient.cs | 2 | Booking | 0 |
@@ -238,7 +257,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `IOwnClassPaymentClient` | Booking/OwnClassPaymentClient.cs | 1 | — | 0 |
 | `IOwnClassRosterClient` | Booking/OwnClassRosterClient.cs | 1 | — | 0 |
 | `IRescheduleClient` | Booking/RescheduleClient.cs | 2 | Scheduling | 1 |
-| `IStudentBookingClient` | Booking/StudentBookingClient.cs | 2 | Booking, Leasing | 2 |
+| `IStudentBookingClient` | Booking/StudentBookingClient.cs | 2 | Booking | 2 |
 | `IStudentWaitlistClient` | Booking/StudentWaitlistClient.cs | 1 | Booking | 1 |
 | `IStudioPublicLinkClient` | Booking/StudioPublicLinkClient.cs | 1 | — | 0 |
 | `ITeacherInvitationClient` | Booking/TeacherInvitationClient.cs | 1 | — | 0 |
@@ -267,7 +286,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `IDeveloperConsoleClient` | DeveloperPlatform/IDeveloperConsoleClient.cs | 2 | DeveloperPlatform | 0 |
 | `IStudioAppsClient` | DeveloperPlatform/IStudioAppsClient.cs | 3 | DeveloperPlatform | 0 |
 | `IBookingWidgetClient` | Embed/BookingWidgetClient.cs | 1 | — | 0 |
-| `IWidgetBookingClient` | Embed/WidgetBookingClient.cs | 1 | Practitioner | 0 |
+| `IWidgetBookingClient` | Embed/WidgetBookingClient.cs | 1 | — | 0 |
 | `IErrorPageIdentityClient` | Errors/ErrorPageIdentityClient.cs | 2 | — | 0 |
 | `IPublicCalendarFeedClient` | Feeds/IPublicCalendarFeedClient.cs | 2 | — | 0 |
 | `IRewardRulesClient` | Gamification/RewardRulesClient.cs | 2 | Gamification | 0 |
@@ -326,7 +345,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `ITenantPaymentSettingsClient` | Payments/TenantPaymentSettingsClient.cs | 1 | Payments | 0 |
 | `ITerminalReturnClient` | Payments/TerminalReturnClient.cs | 1 | — | 0 |
 | `IMyTeachersClient` | People/MyTeachersClient.cs | 3 | Relationships | 0 |
-| `IPeopleClient` | People/PeopleClient.cs | 4 | Practitioner | 2 |
+| `IPeopleClient` | People/PeopleClient.cs | 4 | — | 2 |
 | `IConversionLeadAdminClient` | Platform/ConversionLeadAdminClient.cs | 1 | Platform | 1 |
 | `IFeedbackAdminClient` | Platform/FeedbackAdminClient.cs | 1 | Platform | 1 |
 | `IPlatformIntegrationsAdminClient` | Platform/IntegrationsOperabilityAdminClient.cs | 1 | — | 0 |
@@ -342,8 +361,8 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `IPlatformWeekClient` | Platform/PlatformWeekClient.cs | 3 | — | 0 |
 | `IPlatformWorkQueueClient` | Platform/PlatformWorkQueueClient.cs | 3 | — | 0 |
 | `IPractitionersAdminClient` | Platform/PractitionersAdminClient.cs | 1 | — | 0 |
-| `IPublicStudioDirectoryClient` | Platform/PublicStudioDirectoryClient.cs | 2 | Platform, Practitioner, Scheduling | 2 |
-| `IStudiosAdminClient` | Platform/StudiosAdminClient.cs | 2 | Booking, Integrations, Leasing, Payments, Platform, Telegram | 3 |
+| `IPublicStudioDirectoryClient` | Platform/PublicStudioDirectoryClient.cs | 2 | Platform, Scheduling | 2 |
+| `IStudiosAdminClient` | Platform/StudiosAdminClient.cs | 2 | Booking, Integrations, Payments, Platform, Telegram | 3 |
 | `ISupportInboxAdminClient` | Platform/SupportInboxAdminClient.cs | 1 | Conversations | 1 |
 | `IUsersAdminClient` | Platform/UsersAdminClient.cs | 1 | Platform | 1 |
 | `ICollaborationClient` | Practitioner/CollaborationClient.cs | 7 | Practitioner, Scheduling | 0 |
@@ -353,10 +372,10 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `IHostCalendarClient` | Practitioner/HostCalendarClient.cs | 4 | — | 0 |
 | `IHostPaymentClient` | Practitioner/HostPaymentClient.cs | 11 | Compliance, Payments, Shop | 2 |
 | `IInstructorInvitationClient` | Practitioner/InstructorInvitationClient.cs | 2 | Practitioner, Scheduling | 0 |
-| `IPractitionerGoogleCalendarClient` | Practitioner/IPractitionerGoogleCalendarClient.cs | 1 | Practitioner | 0 |
+| `IPractitionerGoogleCalendarClient` | Practitioner/IPractitionerGoogleCalendarClient.cs | 1 | — | 0 |
 | `ILeaderInviteClient` | Practitioner/LeaderInviteClient.cs | 5 | Practitioner | 1 |
 | `IPractitionerBookingPolicyClient` | Practitioner/PractitionerBookingPolicyClient.cs | 1 | — | 0 |
-| `IPractitionerClient` | Practitioner/PractitionerClient.cs | 29 | Messenger, Practitioner | 2 |
+| `IPractitionerClient` | Practitioner/PractitionerClient.cs | 29 | Practitioner | 2 |
 | `IPractitionerDisciplineDetailClient` | Practitioner/PractitionerClient.cs | 1 | Practitioner | 0 |
 | `ITeacherActivationClient` | Practitioner/TeacherActivationClient.cs | 1 | Practitioner | 0 |
 | `ITeacherPaymentClient` | Practitioner/TeacherPaymentClient.cs | 0 | — | 0 |
@@ -390,7 +409,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `ITeacherStudentEdgeClient` | Relationships/TeacherStudentEdgeClient.cs | 1 | Relationships | 1 |
 | `ITeacherStudentInvitationClient` | Relationships/TeacherStudentInvitationClient.cs | 1 | Relationships | 0 |
 | `IClassDefaultsClient` | Scheduling/ClassDefaultsClient.cs | 3 | — | 0 |
-| `IEventDetailClient` | Scheduling/EventDetailClient.cs | 5 | Attendance, Booking, Integrations, Leasing, Payments, Scheduling | 5 |
+| `IEventDetailClient` | Scheduling/EventDetailClient.cs | 5 | Attendance, Booking, Payments, Scheduling | 5 |
 | `IHostingRequestClient` | Scheduling/HostingRequestClient.cs | 5 | — | 0 |
 | `IEventAccessClient` | Scheduling/IEventAccessClient.cs | 1 | — | 0 |
 | `IMovedClassClient` | Scheduling/MovedClassClient.cs | 1 | Scheduling | 0 |
@@ -427,7 +446,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 - **The plan's figures were low.** The plan estimated ≈190 injected clients and 68 JS-interop files. Measured: 212 `I*Client` interfaces are declared in Web and 196 of them are injected at least once; 79 `.razor` files and 8 other C# files use the JS runtime, and `wwwroot/js` holds 72 files. Risk R8 should read 196 (not ≈172) as the upper bound of HTTP implementations; the student slice will need a subset.
 - **Platform coupling is narrow.** Thirteen types, 173 injections, and `IJSRuntime` is 77 of them. `IPublicOrigin` (41) and the options and configuration types are the others. Everything else a component needs is either a neutral framework type or a Web-declared service.
-- **Data coupling is wide but shallow in signatures.** 113 client interfaces name a module type in their signatures (21 modules; Platform, Relationships, Practitioner and Scheduling lead); 94 name only Web types and could move to a contracts assembly with no module reference; 5 name only Web and shared-kernel types. This is the figure task 1.2 weighs: a contracts assembly for the 94 plus a reference to module `*.Application` and `*.Domain` for the 113, against re-declaring the module types as DTOs.
+- **Data coupling is wide but shallow in signatures.** 110 client interfaces name a module type in their signatures (21 modules; Platform, Relationships, Scheduling and Payments lead); 96 name nothing outside Web and could move to a contracts assembly with no module reference; 6 name only Web and shared-kernel types. Of the 110, 49 name only `*.Application` types, 18 only `*.Domain` types and 43 both; none names an `*.Infrastructure` type. This is the figure task 1.2 weighs (ADR-0033).
 - **Eighteen module types are injected straight from a `.razor` file** (handlers, repositories and readers: `CreateBookingHandler`, `JoinWaitlistHandler`, `IClientRepository`, …, 19 injections). They bypass the client layer, so they are not covered by the scope-isolation rule of ADR-0014 and each needs a client, or moves to one, before the UI can leave the host. The list is the `c-data: types that are not I*Client` table above, rows declared in a `module:` project.
 - **Four shared-kernel types** (`IReleaseFlagGate`, `IDisciplineTaxonomyReader`, `ICatalogueReader`, `ICityReference`) are injected 107 times. They are reachable from a library without a module reference; whether the readers' implementations stay in the host is a decision for 1.2.
 - **JavaScript splits in two.** 38 files are loaded by a `<script src>` in a razor file, in practice the host shell (`App.razor`) and the public pages: they stay with the host. 32 are imported as modules by the components that use them and travel with the UI as static web assets. One is named by no razor, C# or JS file: `offline.js` is loaded by the static `wwwroot/offline.html` and the service worker, outside the component tree. `feed-search-reveal.js` was named nowhere at all and is deleted in this change.
