@@ -335,8 +335,8 @@ belongs in the Web composition layer and is a follow-up.
 
 ## Digest (#2862, #7149)
 
-Right after quiet hours — the second block of the Account page (#7149) — a **Digest** section with a single
-inline-save toggle (**Daily digest**, off/daily). When on, a person's *digest-eligible* notifications are held to a
+Right after quiet hours — the second block of the Account page (#7149) — a **«Підсумок»** section (board `NotifTypes`, #11616) with a single
+inline-save toggle (**«Підсумок дня»**, off/daily; detail «email · лише нетермінове»). When on, a person's *digest-eligible* notifications are held to a
 daily boundary and **batched into one email** instead of arriving individually.
 
 ## Person-level Messenger block (#7121, DEC-167)
