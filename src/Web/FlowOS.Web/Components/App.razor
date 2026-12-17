@@ -222,6 +222,15 @@
 @code {
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
+    [Inject] private FlowOS.Web.PlatformServices.HttpRequestContext RequestScope { get; set; } = default!;
+
+    // The request this document is drawn for is handed to the scope's IRequestContext before any page below initialises (net11 task 1.3, #11827).
+    protected override void OnInitialized()
+    {
+        if (HttpContext is { } http)
+            RequestScope.Attach(http);
+    }
+
     // The notice and the GTM meta are by route (D40-K1), and the notice also needs the GTM container (#7533, D32-L1):
     // without one no tag can load, so there is nothing to ask consent for. An embed path is never a marketing path,
     // so this also keeps both out of the framed widget (K3).
