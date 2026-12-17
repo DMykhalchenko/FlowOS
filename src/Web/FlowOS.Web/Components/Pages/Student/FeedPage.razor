@@ -14,6 +14,7 @@
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Components.Pages.Practitioner
 @using FlowOS.Web.Relationships
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Gamification
@@ -95,6 +96,19 @@
     @if (_actorId is { } snapshotActor)
     {
         <OfflineSnapshotWriter ActorId="snapshotActor.Value" Scope="@($"{ViewFacet}|{_tenantId?.Value}")" />
+    }
+    @* #13127 (boards ActualActions*): the request keys of «Актуальне» open the form in place — a student's «Шукаю» (the sheet of «Мої запити», #13062) and a teacher's «Шукаю зал» —
+       as a sheet of this page, so the key does not take the person away. The sheet is a URL place (`?seek=`). *@
+    @if (_actorId is { } seekActor && _activeId == FeedGroupPolicy.ActualId)
+    {
+        @if (RequestedSeek == SeekRequestKey && StudentSeekOn)
+        {
+            <SeekRequestSheet Person="seekActor" OnClose="CloseSeek" OnSent="SeekSentAsync" />
+        }
+        else if (RequestedSeek == SeekHallKey && HallSeekOn)
+        {
+            <SeekHallSheet Teacher="seekActor" OnClose="CloseSeek" />
+        }
     }
     @if (_actorId is not null && _tabs.Count > 0)
     {
@@ -1612,6 +1626,24 @@
     // #9445 — /admin/crm/new lands on «Учні» with the «Додати учня» sheet open.
     [SupplyParameterFromQuery(Name = "add")]
     public bool? RequestedAdd { get; set; }
+
+    // #13127 — `?seek=request` / `?seek=hall`: the request form of the person's facet, as a sheet over «Актуальне».
+    [SupplyParameterFromQuery(Name = "seek")]
+    public string? RequestedSeek { get; set; }
+
+    private const string SeekRequestKey = "request";
+    private const string SeekHallKey = "hall";
+
+    private bool StudentSeekOn => _actualFacet == FeedRole.Student && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek);
+
+    private bool HallSeekOn => _actualFacet == FeedRole.Teacher && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingSeekHall);
+
+    private static string SeekHref(string kind) => $"/me/feed?group={FeedGroupPolicy.ActualId}&seek={kind}";
+
+    private void CloseSeek() => Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["seek"] = null }), replace: true);
+
+    // A sent request is read where it lives: «Мої запити» lists it, so the person sees the request they just made.
+    private void SeekSentAsync(Guid requestId) => Nav.NavigateTo(SeekRoutes.MyRequestsPath);
 
     // #10255 — /admin/crm/import lands on «Учні» with the «Імпорт учнів» sheet open.
     [SupplyParameterFromQuery(Name = "import")]
@@ -3783,6 +3815,14 @@
         actions.Add(new DockPageAction(Localizer["Feed.FindClasses"], "compass", Href: DockPageActionTargets.Catalogue, HeadLabel: Localizer["Feed.HeadFind"]));
         if (_actualFacet == FeedRole.Host)
             actions.Add(new DockPageAction(Localizer["Feed.InviteTeacher"], "person_add", Href: FlowOS.Web.Settings.SettingsDeepLinks.LeadersInviteRoute, HeadLabel: Localizer["Feed.HeadInvite"]));
+        // #13127 (boards ActualActionsStudent / Teacher / Space and the Desk* heads): the key of the facet's own request, after «Знайти» — ink, never the green create key.
+        if (_actorId is not null && StudentSeekOn)
+            actions.Add(new DockPageAction(Localizer["Feed.SeekRequest"], "search", Href: SeekHref(SeekRequestKey), HeadLabel: Localizer["Feed.HeadSeek"]));
+        else if (_actorId is not null && HallSeekOn)
+            actions.Add(new DockPageAction(Localizer["Feed.SeekHall"], "search", Href: SeekHref(SeekHallKey), HeadLabel: Localizer["Feed.SeekHall"]));
+        else if (_actualFacet == FeedRole.Host)
+            actions.Add(new DockPageAction(Localizer["Feed.Demand"], "search", Href: "/admin/demand", HeadLabel: Localizer["Feed.Demand"]));
+
         actions.AddRange(RoleLinkActions());
 
         // The head of «Актуальне» is what the boards draw — «Заняття», «Знайти», «Запросити» (DeskKeyStyleActual, DeskActualEmpty) and for a student «Знайти» alone (ActualStudent, ActualDone, ActualEmpty, which says

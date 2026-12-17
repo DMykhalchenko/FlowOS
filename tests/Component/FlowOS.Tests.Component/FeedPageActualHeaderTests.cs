@@ -48,7 +48,7 @@ public sealed class FeedPageActualHeaderTests : FlowOSTestContext
         var pill = Assert.Single(cut.FindAll("a.fha-cell[href*='invite=1']"));
         Assert.Equal(FlowOS.Web.Settings.SettingsDeepLinks.LeadersInviteRoute, pill.GetAttribute("href"));
         Assert.Contains("invite=1", pill.GetAttribute("href"));
-        Assert.Equal(2, cut.FindAll(".me-feed-head-acts .fha-cell").Count);
+        Assert.Equal(3, cut.FindAll(".me-feed-head-acts .fha-cell").Count);
     }
 
     [Fact]
@@ -81,8 +81,40 @@ public sealed class FeedPageActualHeaderTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a[href*='active=disciplines']"));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string cell, bool host, bool blankStudent = false)
+    // #13127 (boards ActualActionsStudent, ActualActionsSpace, DeskActualActions*) — each facet's request key sits after «Знайти»; a role with no request gets none.
+    [Fact]
+    public void AStudentOnActual_GetsTheSeekKey_ThatOpensTheFormOnTheSamePage()
     {
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, host: false, flags: FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fha-cell")));
+        var key = Assert.Single(cut.FindAll("a.fha-cell[href*='seek=request']"));
+        Assert.StartsWith("/me/feed?", key.GetAttribute("href"));
+        Assert.Empty(cut.FindAll("a.fha-cell[href='/admin/demand']"));
+    }
+
+    [Fact]
+    public void AStudent_WithTheSeekFlagOff_GetsNoSeekKey()
+    {
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, host: false);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fha-cell")));
+        Assert.Empty(cut.FindAll("a.fha-cell[href*='seek=']"));
+    }
+
+    [Fact]
+    public void AHostOnActual_GetsTheDemandKey_AndNoStudentSeekKey()
+    {
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, host: true, flags: FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fha-cell")));
+        Assert.Single(cut.FindAll("a.fha-cell[href='/admin/demand']"));
+        Assert.Empty(cut.FindAll("a.fha-cell[href*='seek=']"));
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string cell, bool host, bool blankStudent = false, params FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag[] flags)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(flags));
         var actorId = Guid.NewGuid();
         Services.AddScoped<IActiveFeedStore>(_ => new CellStore(cell, []));
         Services.AddScoped<IActionItemsClient>(_ => new NoActionItems());
