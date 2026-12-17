@@ -250,6 +250,15 @@ a.ns-menu-item { text-decoration: none; color: var(--take-ink); }
     padding-inline: 0;
 }
 
+/* #11616 (board NotifTypes): the section headers of «Окремі сповіщення» — 11px bold, 0.12em, secondary ink. */
+.ns-cat-level {
+    padding: 20px 0 2px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--sumi-2);
+}
+
 .ns-types-title {
     margin-top: 0;
     margin-bottom: 4px;

@@ -1059,7 +1059,11 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false, openTypes: true);
 
-        Assert.Equal("Digest", cut.FindAll(".ns-cat")[0].TextContent.Trim());
+        var header = cut.FindAll(".ns-cat")[0];
+        Assert.Equal("Summary", header.TextContent.Trim());
+        Assert.Contains("ns-cat-level", header.ClassName);
+        Assert.Contains("Day summary", cut.Find(".ns-digest").TextContent);
+        Assert.Contains("email · non-urgent only", cut.Find(".ns-digest").TextContent);
         Assert.Contains("Booking confirmed", cut.Markup);
         Assert.Empty(cut.FindAll(".ns-quiet-hours"));
 
