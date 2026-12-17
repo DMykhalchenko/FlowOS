@@ -303,7 +303,7 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
         var without = RenderPage(signedIn: true);
         without.WaitForAssertion(() => Assert.NotEmpty(without.FindAll(".vlb-sheet-scrim")));
-        Assert.Equal("/discover", without.Find(".vlb-sheet-scrim").GetAttribute("href"));
+        Assert.Equal("/practitioners", without.Find(".vlb-sheet-scrim").GetAttribute("href"));
     }
 
     // A date no clock will reach during a run — the page compares it with the real clock, and a test that reads the real clock fails when the clock moves (epic #8540).

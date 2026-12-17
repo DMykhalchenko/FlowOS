@@ -48,7 +48,7 @@ public sealed class SignInPhoneHeldRefusalOpensEmailSheetTests : FlowOSTestConte
         var cut = RenderAt("?error=phone_held_by_another_sign_in");
 
         var hidden = cut.Find("#af-email input[name=ReturnUrl]");
-        Assert.Equal("/me/settings?active=security", hidden.GetAttribute("value"));
+        Assert.Equal("/settings?active=security", hidden.GetAttribute("value"));
     }
 
     // A real errand (#5448's booking ReturnUrl) must survive the refusal rather than being silently

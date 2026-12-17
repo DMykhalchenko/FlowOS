@@ -44,7 +44,7 @@ else if (!Success)
                Address="@SentTo"
                Term="@Localizer["CheckMail.Term", MailCheckTerm.Text(TokenOptions.Value.TokenLifespan, Localizer)].Value"
                ResendAction="/account/resend-confirmation"
-               ChangeHref="/me/settings?active=security"
+               ChangeHref="/settings?active=security"
                SecondsLeft="@ResendSeconds">
         <input type="hidden" name="back" value="@AccountEndpoints.MailCheckBack" />
     </CheckMail>

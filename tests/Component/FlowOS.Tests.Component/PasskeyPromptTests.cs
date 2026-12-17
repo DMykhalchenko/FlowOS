@@ -149,7 +149,7 @@ public sealed class PasskeyPromptTests : FlowOSTestContext
 
         cut.Find(".pp-key-primary").Click();
 
-        Assert.EndsWith("/me/settings?active=security", nav.Uri);
+        Assert.EndsWith("/settings?active=security", nav.Uri);
     }
 
     // The dismissal floor is server-side, not a client-only hide (component-canon §15's one deliberate

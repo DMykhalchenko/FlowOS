@@ -287,7 +287,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
 
         await PressAsync(cut, 0);
 
-        Assert.EndsWith("/admin/schedule", nav.Uri);
+        Assert.EndsWith("/me/feed?group=studio&view=all", nav.Uri);
     }
 
     // #7317 S5 — «Чернетка» is wired (it saves a Draft through the page's OnSaveDraft). A draft needs only a title, so

@@ -423,7 +423,7 @@ else
                     new("my-schedule", Shared["Menu.D.MySchedule"].Value, "/practitioner/schedule", "schedule"),
                     new("my-students", Shared["Menu.MyStudents"].Value, "/practitioner/students", "clients"),
                     new("rent", Shared["Menu.D.Rent"].Value, $"{Group(FeedGroupPolicy.StudioRelationsId)}&view={FeedGroupPolicy.ViewLeases}", "key-rental", facts.Rents, Count(facts.RentDue)),
-                    new("payouts", Shared["Menu.Payouts"].Value, "/practitioner/payments", "wallet-out"),
+                    new("payouts", Shared["Menu.Payouts"].Value, "/me/feed?group=payments", "wallet-out"),
                     new("find-hall", Shared["Nav.FindHall"].Value, LauncherAccountTiles.FindHallHref, "hall-door", _menu.CanFindHall),
                     new("venues", Shared["Menu.D.TileVenues"].Value, "/practitioner/venues", "door"),
                 ];

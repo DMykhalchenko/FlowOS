@@ -1882,7 +1882,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         await assist.ClickAsync(new());
 
-        Assert.Contains("/discover", cut.Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.Contains("/practitioners", cut.Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     // #7162/component-canon §4b — an action row is titled by the act and carries no caption (#4799's mandatory
