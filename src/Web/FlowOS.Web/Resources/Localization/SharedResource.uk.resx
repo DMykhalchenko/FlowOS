@@ -1300,10 +1300,13 @@ TraceId: {TraceId}</value>
     <value>Часовий пояс</value>
   </data>
   <data name="Notifications.Digest.Title" xml:space="preserve">
-    <value>Дайджест</value>
+    <value>Підсумок</value>
   </data>
   <data name="Notifications.Digest.Enable" xml:space="preserve">
-    <value>Щоденний дайджест</value>
+    <value>Підсумок дня</value>
+  </data>
+  <data name="Notifications.Digest.Detail" xml:space="preserve">
+    <value>email · лише нетермінове</value>
   </data>
   <data name="Notifications.Digest.Subject" xml:space="preserve">
     <value>Ваш дайджест FlowOS</value>

@@ -42,10 +42,10 @@ else if (ShowsAccountExtras && _typesOpen)
 
         @* #2862 — digest: batch low-priority updates into one daily email instead of separate messages.
            Inline-save toggle (off / daily). *@
-        <div class="ns-cat ns-cat-types ns-cat-first">@Shared["Notifications.Digest.Title"]</div>
+        <div class="ns-cat ns-cat-types ns-cat-first ns-cat-level">@Shared["Notifications.Digest.Title"]</div>
         <div class="ns-list ns-digest">
             <AssistRow Variant="Types" Icon="digest"
-                       Title="@Shared["Notifications.Digest.Enable"].Value">
+                       Title="@Shared["Notifications.Digest.Enable"].Value" Detail="@Shared["Notifications.Digest.Detail"].Value">
                 <Trailing>
                     <FlowSwitch Checked="@(_digestCadence == DigestCadence.Daily)"
                                 Disabled="@_digestSaving"
@@ -60,7 +60,7 @@ else if (ShowsAccountExtras && _typesOpen)
        or e-mail when the push is off (the intro line says so, D22-R4). «Як пройшло?» is never pushed (D22-R5): a row without a switch. *@
     @foreach (var group in VisiblePushGroups)
     {
-        <div class="ns-cat ns-cat-types" data-push-group="@group">@Shared[$"Notifications.Push.Group.{group}"]</div>
+        <div class="ns-cat ns-cat-types ns-cat-level" data-push-group="@group">@Shared[$"Notifications.Push.Group.{group}"]</div>
         <div class="ns-list" data-push-list>
             @foreach (var row in VisiblePushRows(group))
             {
