@@ -1,0 +1,441 @@
+# UI coupling inventory — what the Razor UI is injected with and which JavaScript it touches
+
+Trace ID: TRC-PLAN-NET11-HYBRID-001
+
+Task 1.1 of [`docs/planning/milestone-net11-blazor-hybrid.md`](../planning/milestone-net11-blazor-hybrid.md) §6 (#11825, epic #11822). It is the input of task 1.2 (the UI/host boundary ADR) and the number that epic 3's risk R8 asks for: how many `I*Client` interfaces need an HTTP implementation. The figures below are measured on `main`; the tables between the markers are written by the query, never by hand.
+
+## Recompute
+
+```bash
+pwsh scripts/tooling/ui-rcl-inventory.ps1 -Out docs/architecture/ui-rcl-inventory.md
+```
+
+Without `-Out` the tables go to the terminal. It takes a few seconds and reads only tracked files (`git grep`). A change that adds an injected type, a client or a script moves a number; rerun it in the same PR.
+
+## What the query counts
+
+| Thing | Rule |
+|---|---|
+| Injected type | an `@inject` line in a `.razor`, or an `[Inject]` property in a `.razor`, `.razor.cs` or `.cs`, under `src/Web/FlowOS.Web`. The namespace is dropped, so `FlowOS.Web.Scheduling.StudioTime` and `StudioTime` are one type. |
+| Where a type is declared | one scan of every `interface / class / record / struct / enum` under `src/`: Web, `src/BuildingBlocks`, a module (named), or the framework when no file declares it. |
+| (a) UI service | a framework-neutral type (`IStringLocalizer`, `NavigationManager`, `ILogger`, `TimeProvider`) or a type declared in Web that is not a client. |
+| (b) platform | a named list in the script: the JS runtime, `IPublicOrigin`, `IHttpContextAccessor`, data protection, configuration and options, the host environment, DI scope access, the authentication state, `UserManager`, the circuit's client address. |
+| (c) data | every `I*Client`, and any injected type declared in a module or in the shared kernel. |
+| Module types in a client's signatures | the identifiers inside the **interface body** of the client that some file under `src/Modules` declares. A type with a Web declaration of the same name is counted as Web. The implementation in the same file is not read. |
+
+## Findings
+
+<!-- ui-rcl-inventory:begin -->
+### Summary (generated)
+
+| Measure | Count |
+|---|---|
+| Distinct injected types (`@inject` and `[Inject]` in `src/Web/FlowOS.Web`) | 305 |
+| Injections in total | 2259 |
+| a · framework-neutral (Razor class library has them) | 5 types, 1077 injections |
+| a · UI service declared in Web | 69 types, 415 injections |
+| b · platform / host | 13 types, 173 injections |
+| c · data (`I*Client` or a module / shared-kernel type) | 218 types, 594 injections |
+| `I*Client` interfaces declared in Web | 212 |
+| `I*Client` injected at least once | 196 |
+| `I*Client` whose interface body names a module type | 113 |
+| `I*Client` whose interface body names only Web and shared-kernel types | 5 |
+| `I*Client` whose interface body names neither | 94 |
+| Modules named by at least one client interface | 21 |
+| Files using the JS runtime: razor / other C# | 79 / 8 |
+| `wwwroot/js/*.js` files | 71 |
+| … loaded by a `<script src>` in a razor file (host shell, not the component) | 38 |
+| … imported as a module by C# (`js/<name>` or `OptionalJsModule.ImportAsync` with the bare name, no script tag) | 32 |
+| … imported only by another JS file | 0 |
+| … named nowhere in razor, C# or JS (`offline.js`) | 1 |
+
+### a-neutral (generated)
+
+| Type | Injections | Declared in |
+|---|---|---|
+| `IStringLocalizer` | 644 | framework |
+| `NavigationManager` | 196 | framework |
+| `ILogger` | 190 | framework |
+| `TimeProvider` | 46 | framework |
+| `ILoggerFactory` | 1 | framework |
+
+### a-ui (generated)
+
+| Type | Injections | Declared in |
+|---|---|---|
+| `StudioTime` | 126 | web |
+| `ShellDockState` | 102 | web |
+| `ShellNotices` | 20 | web |
+| `IPlatformAdminGate` | 15 | web |
+| `ActiveFacetRoles` | 11 | web |
+| `ShellActionsState` | 9 | web |
+| `IAccountIdentityReader` | 9 | web |
+| `ShellSpaceNameState` | 7 | web |
+| `IPlatformRoleGate` | 6 | web |
+| `IHelpCatalogue` | 6 | web |
+| `ShellGateState` | 6 | web |
+| `IClassCatalogueLinks` | 5 | web |
+| `IOfflineSnapshotStore` | 4 | web |
+| `SheetHostState` | 4 | web |
+| `IActiveFeedStore` | 4 | web |
+| `IClientPermissionCheck` | 3 | web |
+| `IDraftStore` | 3 | web |
+| `ProposeSessionState` | 3 | web |
+| `PractitionerGateState` | 3 | web |
+| `NotificationReadSignal` | 3 | web |
+| `AdminDisciplineGateState` | 3 | web |
+| `IGuideCatalogue` | 3 | web |
+| `PublicBookingPhoneStandingRateLimiter` | 2 | web |
+| `INotificationLabelResolver` | 2 | web |
+| `PhotonGeoSuggestionProvider` | 2 | web |
+| `PremisesWizardSession` | 2 | web |
+| `ISignInProviderAvailability` | 2 | web |
+| `IFeedReadState` | 2 | web |
+| `IClientNoteAccess` | 2 | web |
+| `HelpSheetState` | 2 | web |
+| `StudioHomeBeneathCache` | 2 | web |
+| `CircuitLiveSignals` | 2 | web |
+| `ConsentClient` | 2 | web |
+| `PushAskPrompt` | 2 | web |
+| `CrossFeedSearch` | 2 | web |
+| `LauncherMenuCache` | 1 | web |
+| `PendingSlotId` | 1 | web |
+| `TrialEligibilityLookup` | 1 | web |
+| `TeacherInvitationRateLimiter` | 1 | web |
+| `SupportContactResolver` | 1 | web |
+| `StudioHomeHandoff` | 1 | web |
+| `ISpaceOwnerGuard` | 1 | web |
+| `PersonAchievementsOverviewReader` | 1 | web |
+| `AccountLockMessageComposer` | 1 | web |
+| `InvitationLandingResolver` | 1 | web |
+| `IPremisesHallCreator` | 1 | web |
+| `EmbedCircuitCulture` | 1 | web |
+| `EntityPickerLoadGate` | 1 | web |
+| `EventWizardSession` | 1 | web |
+| `FirstRunNudgeService` | 1 | web |
+| `FlowAvatarNebulaCache` | 1 | web |
+| `GiftLinkRateLimiter` | 1 | web |
+| `IChangelogSource` | 1 | web |
+| `IClassCataloguePeers` | 1 | web |
+| `IClassCatalogueResolver` | 1 | web |
+| `IEmailTemplateResolver` | 1 | web |
+| `IEmbedFrameAncestors` | 1 | web |
+| `IFeedAssistProvider` | 1 | web |
+| `IGoogleMapsEmbedKeyProbe` | 1 | web |
+| `IHelpShotCatalogue` | 1 | web |
+| `ILearningPathStepContent` | 1 | web |
+| `ILinkedClientCommandLookup` | 1 | web |
+| `IMenuFactsReader` | 1 | web |
+| `UsableMembershipLookup` | 1 | web |
+| `IPhoneClaimService` | 1 | web |
+| `IPlatformConsentResolver` | 1 | web |
+| `IPlatformConsentStanding` | 1 | web |
+| `IPremisesSpaceCreator` | 1 | web |
+| `VisitorCityHint` | 1 | web |
+
+### b-platform (generated)
+
+| Type | Injections | Declared in |
+|---|---|---|
+| `IJSRuntime` | 77 | framework |
+| `IPublicOrigin` | 41 | web |
+| `IOptions` | 17 | framework |
+| `AuthenticationStateProvider` | 7 | framework |
+| `IDataProtectionProvider` | 6 | framework |
+| `IConfiguration` | 5 | framework |
+| `IServiceProvider` | 5 | framework |
+| `PublicBookingCircuitClientIp` | 5 | web |
+| `IAuthenticationSchemeProvider` | 4 | framework |
+| `IHostEnvironment` | 2 | framework |
+| `IServiceScopeFactory` | 2 | framework |
+| `IHttpContextAccessor` | 1 | framework |
+| `UserManager` | 1 | framework |
+
+### c-data: types that are not `I*Client` (generated)
+
+| Type | Injections | Declared in |
+|---|---|---|
+| `IReleaseFlagGate` | 59 | buildingblocks |
+| `IDisciplineTaxonomyReader` | 22 | buildingblocks |
+| `ICatalogueReader` | 14 | buildingblocks |
+| `ICityReference` | 12 | buildingblocks |
+| `SendPhoneVerificationCodeHandler` | 2 | module:Platform |
+| `ResolveOrCreateUnlinkedClientHandler` | 1 | module:CRM |
+| `ResolveOrCreateLinkedClientHandler` | 1 | module:CRM |
+| `PowerOutageWindowReader` | 1 | module:Integrations |
+| `JoinWaitlistHandler` | 1 | module:Booking |
+| `IWaitlistRepository` | 1 | module:Booking |
+| `ITenantStatusQuery` | 1 | module:Platform |
+| `ITelegramSignInCodeRepository` | 1 | module:Telegram |
+| `CreateBookingHandler` | 1 | module:Booking |
+| `IsActorSlotInstructorHandler` | 1 | module:Scheduling |
+| `IPaymentProviderRegistry` | 1 | module:Payments |
+| `IClientRepository` | 1 | module:CRM |
+| `GiveMarketingConsentHandler` | 1 | module:CRM |
+| `GetPaymentStatusByOrderIdQueryHandler` | 1 | module:Payments |
+| `GetBookingByIdQueryHandler` | 1 | module:Booking |
+| `GenerateOnlineCheckoutHandler` | 1 | module:Payments |
+| `ISmsChannelAvailability` | 1 | module:Platform |
+| `VerifyPhoneVerificationCodeHandler` | 1 | module:Platform |
+
+### c-data: modules named in `I*Client` signatures (generated)
+
+| Module | Clients naming it |
+|---|---|
+| Platform | 21 |
+| Relationships | 16 |
+| Scheduling | 15 |
+| Practitioner | 15 |
+| Payments | 13 |
+| Leasing | 10 |
+| Booking | 9 |
+| CRM | 7 |
+| Integrations | 6 |
+| ContentHub | 6 |
+| Memberships | 6 |
+| Shop | 4 |
+| Messenger | 4 |
+| Attendance | 4 |
+| Notifications | 4 |
+| LearningPaths | 2 |
+| Conversations | 2 |
+| DeveloperPlatform | 2 |
+| Telegram | 2 |
+| Gamification | 1 |
+| Compliance | 1 |
+
+### c-data: the `I*Client` interfaces (generated)
+
+| Client | File | Injected | Module types in its signatures | Shared-kernel types |
+|---|---|---|---|---|
+| `ISpaceAccessClient` | Access/SpaceAccessClient.cs | 5 | — | 0 |
+| `ISuspendedSpaceClient` | Account/ISuspendedSpaceClient.cs | 1 | — | 0 |
+| `IPasskeyPromptClient` | Account/PasskeyPromptClient.cs | 1 | — | 0 |
+| `IPersonalInfoIdentityClient` | Account/PersonalInfoIdentityClient.cs | 1 | — | 0 |
+| `IGoogleBusinessImportClient` | Admin/GoogleBusinessImportClient.cs | 2 | — | 0 |
+| `IIntegrationsAdminClient` | Admin/IntegrationsAdminClient.cs | 1 | Integrations | 0 |
+| `IPremisesClient` | Admin/PremisesClient.cs | 2 | Platform | 1 |
+| `IStudioSettingsClient` | Admin/StudioSettingsClient.cs | 20 | Platform | 2 |
+| `IAttendanceAdminClient` | Attendance/AttendanceAdminClient.cs | 1 | Attendance, CRM, Practitioner | 2 |
+| `IConductorPhoneAddClient` | Attendance/ConductorPhoneAddClient.cs | 1 | — | 0 |
+| `ISlotAttendanceProjectionClient` | Attendance/SlotAttendanceProjectionClient.cs | 0 | — | 0 |
+| `IWalkInAdmissionClient` | Attendance/WalkInAdmissionClient.cs | 0 | — | 0 |
+| `IWalkInPaymentClient` | Attendance/WalkInPaymentClient.cs | 1 | Payments | 0 |
+| `IWalkInUnmarkedClient` | Attendance/WalkInUnmarkedClient.cs | 1 | — | 0 |
+| `IProCardMissingRowClient` | Billing/ProCardMissingRowClient.cs | 1 | — | 0 |
+| `ISigningClient` | Billing/SigningClient.cs | 1 | Platform | 0 |
+| `ISubscriptionAdminClient` | Billing/SubscriptionAdminClient.cs | 3 | Platform | 1 |
+| `ISubscriptionBillingClient` | Billing/SubscriptionBillingClient.cs | 4 | Platform | 2 |
+| `IBookingAdminClient` | Booking/BookingAdminClient.cs | 2 | Attendance, Booking, Leasing, Platform, Practitioner, Scheduling | 3 |
+| `IBookingPersonalLinkClient` | Booking/BookingPersonalLinkClient.cs | 3 | — | 0 |
+| `IBookingStudentNoteClient` | Booking/BookingStudentNoteClient.cs | 0 | — | 0 |
+| `IBookingWidgetSettingsClient` | Booking/BookingWidgetSettingsClient.cs | 2 | Booking | 0 |
+| `IClassInvitationClient` | Booking/ClassInvitationClient.cs | 1 | — | 0 |
+| `IClassRosterClient` | Booking/ClassRosterClient.cs | 1 | — | 0 |
+| `IOnlineJoinClient` | Booking/IOnlineJoinClient.cs | 0 | Booking | 0 |
+| `ILeaderAddClient` | Booking/LeaderAddClient.cs | 2 | — | 0 |
+| `IOwnClassAddClient` | Booking/OwnClassAddClient.cs | 0 | — | 0 |
+| `IOwnClassPaymentClient` | Booking/OwnClassPaymentClient.cs | 1 | — | 0 |
+| `IOwnClassRosterClient` | Booking/OwnClassRosterClient.cs | 1 | — | 0 |
+| `IRescheduleClient` | Booking/RescheduleClient.cs | 2 | Scheduling | 1 |
+| `IStudentBookingClient` | Booking/StudentBookingClient.cs | 2 | Booking, Leasing | 2 |
+| `IStudentWaitlistClient` | Booking/StudentWaitlistClient.cs | 1 | Booking | 1 |
+| `IStudioPublicLinkClient` | Booking/StudioPublicLinkClient.cs | 1 | — | 0 |
+| `ITeacherInvitationClient` | Booking/TeacherInvitationClient.cs | 1 | — | 0 |
+| `ITransferProposalClient` | Booking/TransferProposalClient.cs | 1 | — | 0 |
+| `IVenuelessBookingClient` | Booking/VenuelessBookingClient.cs | 3 | Booking | 0 |
+| `IWaitlistClient` | Booking/WaitlistClient.cs | 1 | Booking | 0 |
+| `IClassCatalogueClient` | ClassCatalogue/ClassCatalogueClient.cs | 2 | — | 0 |
+| `ICoverFocusClient` | Components/Shared/CoverFocusClient.cs | 2 | — | 0 |
+| `IContentAdminClient` | ContentHub/ContentAdminClient.cs | 3 | ContentHub | 1 |
+| `ILegalDocumentAdminClient` | ContentHub/LegalDocumentAdminClient.cs | 2 | ContentHub | 1 |
+| `IPlatformContentAdminClient` | ContentHub/PlatformContentAdminClient.cs | 3 | ContentHub | 1 |
+| `IPublicContentClient` | ContentHub/PublicContentClient.cs | 2 | ContentHub | 0 |
+| `IPublicLegalDocumentClient` | ContentHub/PublicLegalDocumentClient.cs | 1 | ContentHub | 0 |
+| `IPublicPlatformContentClient` | ContentHub/PublicPlatformContentClient.cs | 2 | ContentHub | 0 |
+| `IConversationsClient` | Conversations/ConversationsClient.cs | 5 | — | 1 |
+| `IOwnClassBroadcastClient` | Conversations/OwnClassBroadcastClient.cs | 1 | — | 0 |
+| `ISendToBookedClient` | Conversations/SendToBookedClient.cs | 1 | — | 0 |
+| `ITeamChatClient` | Conversations/TeamChatClient.cs | 3 | — | 0 |
+| `ITeamChatSettingsClient` | Conversations/TeamChatSettingsClient.cs | 2 | Conversations | 0 |
+| `IUserTemplatesClient` | Conversations/UserTemplatesClient.cs | 1 | — | 0 |
+| `IClientAwaitingPaymentClient` | CRM/ClientAwaitingPaymentClient.cs | 0 | CRM | 1 |
+| `IClientCardFactsClient` | CRM/ClientCardFactsClient.cs | 1 | CRM | 0 |
+| `IClientMembershipsClient` | CRM/ClientMembershipsClient.cs | 0 | CRM | 0 |
+| `IClientVisitsClient` | CRM/ClientVisitsClient.cs | 2 | CRM | 1 |
+| `ICrmAdminClient` | CRM/CrmAdminClient.cs | 10 | CRM | 3 |
+| `IDeveloperConsoleClient` | DeveloperPlatform/IDeveloperConsoleClient.cs | 2 | DeveloperPlatform | 0 |
+| `IStudioAppsClient` | DeveloperPlatform/IStudioAppsClient.cs | 3 | DeveloperPlatform | 0 |
+| `IBookingWidgetClient` | Embed/BookingWidgetClient.cs | 1 | — | 0 |
+| `IWidgetBookingClient` | Embed/WidgetBookingClient.cs | 1 | Practitioner | 0 |
+| `IErrorPageIdentityClient` | Errors/ErrorPageIdentityClient.cs | 2 | — | 0 |
+| `IPublicCalendarFeedClient` | Feeds/IPublicCalendarFeedClient.cs | 2 | — | 0 |
+| `IRewardRulesClient` | Gamification/RewardRulesClient.cs | 2 | Gamification | 0 |
+| `IViewerProfileCityClient` | Geo/ViewerProfileCityClient.cs | 2 | — | 0 |
+| `ISpaceAlarmSourceClient` | Integrations/SpaceAlarmSourceClient.cs | 3 | Integrations | 0 |
+| `IZoomClient` | Integrations/ZoomClient.cs | 3 | — | 0 |
+| `IEnrollmentClient` | LearningPaths/EnrollmentClient.cs | 3 | LearningPaths, Relationships | 2 |
+| `ILearningPathClient` | LearningPaths/LearningPathClient.cs | 4 | LearningPaths | 4 |
+| `IPlanSeriesClient` | LearningPaths/PlanSeriesClient.cs | 1 | — | 0 |
+| `IPlanStartClient` | LearningPaths/PlanStartClient.cs | 4 | — | 0 |
+| `IFindHallClient` | Leasing/FindHallClient.cs | 1 | — | 0 |
+| `IHallSeekClient` | Leasing/HallSeekClient.cs | 1 | Leasing | 0 |
+| `IHallSeekMatchCardClient` | Leasing/HallSeekMatchCardClient.cs | 1 | — | 0 |
+| `IHallSeekOfferClient` | Leasing/HallSeekOfferClient.cs | 1 | Leasing | 0 |
+| `IHostLeaseClient` | Leasing/HostLeaseClient.cs | 3 | Leasing, Scheduling | 1 |
+| `IHallBusyClient` | Leasing/IHallBusyClient.cs | 1 | — | 0 |
+| `IPublicHallDemandClient` | Leasing/PublicHallDemandClient.cs | 1 | — | 0 |
+| `IRentalTermsClient` | Leasing/RentalTermsClient.cs | 7 | Leasing | 0 |
+| `IRentChargeClient` | Leasing/RentChargeClient.cs | 4 | Leasing | 1 |
+| `IRentHallClient` | Leasing/RentHallClient.cs | 1 | — | 0 |
+| `ISpaceHallsClient` | Leasing/SpaceHallsClient.cs | 3 | — | 0 |
+| `ISpaceHallSeekClient` | Leasing/SpaceHallSeekClient.cs | 2 | — | 0 |
+| `IGiftRedemptionClient` | Memberships/GiftRedemptionClient.cs | 1 | — | 0 |
+| `IMembershipAdminClient` | Memberships/MembershipAdminClient.cs | 7 | Memberships | 1 |
+| `IMembershipPurchaseClient` | Memberships/MembershipPurchaseClient.cs | 1 | Memberships, Payments | 3 |
+| `IMembershipSaleClient` | Memberships/MembershipSaleClient.cs | 1 | — | 0 |
+| `IMembershipUsageClient` | Memberships/MembershipUsageClient.cs | 1 | — | 0 |
+| `IStudentMembershipsClient` | Memberships/StudentMembershipsClient.cs | 2 | — | 1 |
+| `ITeacherGiftClient` | Memberships/TeacherGiftClient.cs | 2 | Memberships | 0 |
+| `ITeacherGiftSalesClient` | Memberships/TeacherGiftSalesClient.cs | 3 | Memberships | 0 |
+| `ITeacherMembershipPlansClient` | Memberships/TeacherMembershipPlansClient.cs | 3 | Memberships | 0 |
+| `ITeacherMembershipSalesClient` | Memberships/TeacherMembershipSalesClient.cs | 1 | Memberships | 0 |
+| `IMessengerAdminClient` | Messenger/MessengerAdminClient.cs | 1 | Messenger | 0 |
+| `IMessengerConnectClient` | Messenger/MessengerConnectClient.cs | 0 | — | 0 |
+| `IPlatformMessengerConnectClient` | Messenger/PlatformMessengerConnectClient.cs | 1 | Messenger | 0 |
+| `IPractitionerInstagramClient` | Messenger/PractitionerInstagramClient.cs | 2 | Messenger | 0 |
+| `IActionItemsClient` | Notifications/ActionItems/ActionItemsClient.cs | 3 | — | 0 |
+| `IClassMoneyClient` | Notifications/ActionItems/ClassMoneyClient.cs | 1 | — | 0 |
+| `IMergeDoublePaidClient` | Notifications/ActionItems/MergeDoublePaidClient.cs | 1 | Payments | 0 |
+| `IHiddenBannerClient` | Notifications/HiddenBannerClient.cs | 1 | Notifications | 0 |
+| `INotificationsAdminClient` | Notifications/NotificationsAdminClient.cs | 4 | Notifications, Platform | 2 |
+| `IPersonalNotificationsClient` | Notifications/PersonalNotificationsClient.cs | 2 | Notifications | 0 |
+| `ISpaceOverviewClient` | Overview/SpaceOverviewClient.cs | 1 | — | 0 |
+| `ITeacherOverviewClient` | Overview/TeacherOverviewClient.cs | 1 | — | 0 |
+| `IBookingPaymentMarkClient` | Payments/BookingPaymentMarkClient.cs | 0 | — | 0 |
+| `IClassCheckoutClient` | Payments/ClassCheckoutClient.cs | 1 | CRM | 0 |
+| `IMembershipExtensionPaymentClient` | Payments/MembershipExtensionPaymentClient.cs | 1 | — | 0 |
+| `IOnlinePaymentLimitReminderClient` | Payments/OnlinePaymentLimitReminderClient.cs | 1 | — | 0 |
+| `IPayLinkClient` | Payments/PayLinkClient.cs | 1 | — | 0 |
+| `IPaymentAdminClient` | Payments/PaymentAdminClient.cs | 1 | Payments | 1 |
+| `IPaymentProviderConnectionsClient` | Payments/PaymentProviderConnectionsClient.cs | 6 | Payments | 1 |
+| `IPractitionerPaymentRulesClient` | Payments/PractitionerPaymentRulesClient.cs | 1 | Payments | 0 |
+| `IShopOrderCheckoutClient` | Payments/ShopOrderCheckoutClient.cs | 4 | Shop | 1 |
+| `IStudentPaymentHistoryClient` | Payments/StudentPaymentHistoryClient.cs | 1 | — | 0 |
+| `IStudentPaymentMethodsClient` | Payments/StudentPaymentMethodsClient.cs | 1 | Payments | 1 |
+| `ITenantPaymentSettingsClient` | Payments/TenantPaymentSettingsClient.cs | 1 | Payments | 0 |
+| `ITerminalReturnClient` | Payments/TerminalReturnClient.cs | 1 | — | 0 |
+| `IMyTeachersClient` | People/MyTeachersClient.cs | 3 | Relationships | 0 |
+| `IPeopleClient` | People/PeopleClient.cs | 4 | Practitioner | 2 |
+| `IConversionLeadAdminClient` | Platform/ConversionLeadAdminClient.cs | 1 | Platform | 1 |
+| `IFeedbackAdminClient` | Platform/FeedbackAdminClient.cs | 1 | Platform | 1 |
+| `IPlatformIntegrationsAdminClient` | Platform/IntegrationsOperabilityAdminClient.cs | 1 | — | 0 |
+| `IMetricsAdminClient` | Platform/MetricsAdminClient.cs | 1 | Platform | 0 |
+| `INearbyStudioDirectoryClient` | Platform/NearbyStudioDirectoryClient.cs | 0 | — | 1 |
+| `IPlatformNotificationsAdminClient` | Platform/NotificationsOperabilityAdminClient.cs | 0 | — | 0 |
+| `IOperatorAuditAdminClient` | Platform/OperatorAuditAdminClient.cs | 1 | Platform | 1 |
+| `IPlatformAttentionClient` | Platform/PlatformAttentionClient.cs | 1 | — | 0 |
+| `IPlatformNotificationDeliveryClient` | Platform/PlatformNotificationDeliveryClient.cs | 1 | Notifications | 1 |
+| `IPlatformOutboxAdminClient` | Platform/PlatformOutboxAdminClient.cs | 1 | — | 1 |
+| `IPlatformProvidersClient` | Platform/PlatformProvidersClient.cs | 1 | Platform | 1 |
+| `IPlatformRolesAdminClient` | Platform/PlatformRolesAdminClient.cs | 1 | Platform | 0 |
+| `IPlatformWeekClient` | Platform/PlatformWeekClient.cs | 3 | — | 0 |
+| `IPlatformWorkQueueClient` | Platform/PlatformWorkQueueClient.cs | 3 | — | 0 |
+| `IPractitionersAdminClient` | Platform/PractitionersAdminClient.cs | 1 | — | 0 |
+| `IPublicStudioDirectoryClient` | Platform/PublicStudioDirectoryClient.cs | 2 | Platform, Practitioner, Scheduling | 2 |
+| `IStudiosAdminClient` | Platform/StudiosAdminClient.cs | 2 | Booking, Integrations, Leasing, Payments, Platform, Telegram | 3 |
+| `ISupportInboxAdminClient` | Platform/SupportInboxAdminClient.cs | 1 | Conversations | 1 |
+| `IUsersAdminClient` | Platform/UsersAdminClient.cs | 1 | Platform | 1 |
+| `ICollaborationClient` | Practitioner/CollaborationClient.cs | 7 | Practitioner, Scheduling | 0 |
+| `IConductedClassesClient` | Practitioner/ConductedClassesClient.cs | 1 | — | 0 |
+| `IDiscoverClient` | Practitioner/DiscoverClient.cs | 3 | Platform, Practitioner | 0 |
+| `IGoogleMeetClient` | Practitioner/GoogleMeetClient.cs | 1 | Integrations | 0 |
+| `IHostCalendarClient` | Practitioner/HostCalendarClient.cs | 4 | — | 0 |
+| `IHostPaymentClient` | Practitioner/HostPaymentClient.cs | 11 | Compliance, Payments, Shop | 2 |
+| `IInstructorInvitationClient` | Practitioner/InstructorInvitationClient.cs | 2 | Practitioner, Scheduling | 0 |
+| `IPractitionerGoogleCalendarClient` | Practitioner/IPractitionerGoogleCalendarClient.cs | 1 | Practitioner | 0 |
+| `ILeaderInviteClient` | Practitioner/LeaderInviteClient.cs | 5 | Practitioner | 1 |
+| `IPractitionerBookingPolicyClient` | Practitioner/PractitionerBookingPolicyClient.cs | 1 | — | 0 |
+| `IPractitionerClient` | Practitioner/PractitionerClient.cs | 29 | Messenger, Practitioner | 2 |
+| `IPractitionerDisciplineDetailClient` | Practitioner/PractitionerClient.cs | 1 | Practitioner | 0 |
+| `ITeacherActivationClient` | Practitioner/TeacherActivationClient.cs | 1 | Practitioner | 0 |
+| `ITeacherPaymentClient` | Practitioner/TeacherPaymentClient.cs | 0 | — | 0 |
+| `ITeacherVisibilityClient` | Practitioner/TeacherVisibilityClient.cs | 2 | — | 0 |
+| `ITrustLedgerClient` | Practitioner/TrustLedgerClient.cs | 1 | Practitioner | 0 |
+| `IPosterClient` | Presentation/PosterClient.cs | 1 | — | 0 |
+| `IPrivacyRequestAdminClient` | Privacy/PrivacyRequestAdminClient.cs | 1 | Platform | 1 |
+| `IPrivacyRequestClient` | Privacy/PrivacyRequestClient.cs | 3 | Platform | 0 |
+| `IPastClassClient` | Profile/PastClassClient.cs | 1 | — | 0 |
+| `IPersonAvatarClient` | Profile/PersonAvatarClient.cs | 6 | — | 0 |
+| `IProfileHeroClient` | Profile/ProfileHeroClient.cs | 0 | — | 0 |
+| `IProfileReminderClient` | Profile/ProfileReminderClient.cs | 3 | — | 0 |
+| `IStudentProfileChecklistClient` | Profile/StudentProfileChecklistClient.cs | 2 | — | 0 |
+| `IContactAskAnswerClient` | Relationships/ContactAskAnswerClient.cs | 1 | Relationships | 0 |
+| `IContactAskClient` | Relationships/ContactAskClient.cs | 2 | Relationships | 0 |
+| `IContactOfferClient` | Relationships/ContactOfferClient.cs | 1 | — | 0 |
+| `IFollowedPractitionersClient` | Relationships/FollowedPractitionersClient.cs | 1 | — | 0 |
+| `ICollaborationRecommendationClient` | Relationships/ICollaborationRecommendationClient.cs | 2 | Relationships | 0 |
+| `ISeekFormClient` | Relationships/ISeekFormClient.cs | 2 | Relationships | 0 |
+| `ISpaceDemandClient` | Relationships/ISpaceDemandClient.cs | 2 | Relationships | 0 |
+| `ISpaceTeacherSeekClient` | Relationships/ISpaceTeacherSeekClient.cs | 3 | Relationships | 0 |
+| `ITeacherSeekInboxClient` | Relationships/ITeacherSeekInboxClient.cs | 1 | — | 0 |
+| `IMySeekRequestsClient` | Relationships/MySeekRequestsClient.cs | 1 | — | 0 |
+| `IProposeSessionClient` | Relationships/ProposeSessionClient.cs | 2 | Relationships | 0 |
+| `IPublicDemandClient` | Relationships/PublicDemandClient.cs | 2 | Relationships | 0 |
+| `IPublicTeacherSeekClient` | Relationships/PublicTeacherSeekClient.cs | 1 | — | 0 |
+| `ISeriesDatesClient` | Relationships/SeriesDatesClient.cs | 1 | — | 0 |
+| `ISessionInterestClient` | Relationships/SessionInterestClient.cs | 7 | Relationships | 1 |
+| `ISpaceLeadClient` | Relationships/SpaceLeadClient.cs | 1 | — | 0 |
+| `ISpaceSessionRequestClient` | Relationships/SpaceSessionRequestClient.cs | 2 | — | 0 |
+| `ITeacherStudentEdgeClient` | Relationships/TeacherStudentEdgeClient.cs | 1 | Relationships | 1 |
+| `ITeacherStudentInvitationClient` | Relationships/TeacherStudentInvitationClient.cs | 1 | Relationships | 0 |
+| `IClassDefaultsClient` | Scheduling/ClassDefaultsClient.cs | 3 | — | 0 |
+| `IEventDetailClient` | Scheduling/EventDetailClient.cs | 5 | Attendance, Booking, Integrations, Leasing, Payments, Scheduling | 5 |
+| `IHostingRequestClient` | Scheduling/HostingRequestClient.cs | 5 | — | 0 |
+| `IEventAccessClient` | Scheduling/IEventAccessClient.cs | 1 | — | 0 |
+| `IMovedClassClient` | Scheduling/MovedClassClient.cs | 1 | Scheduling | 0 |
+| `IOnlineWeekQuotaClient` | Scheduling/OnlineWeekQuotaClient.cs | 3 | Scheduling | 0 |
+| `IPractitionerScheduleClient` | Scheduling/PractitionerScheduleClient.cs | 2 | Scheduling | 0 |
+| `IPublicScheduleClient` | Scheduling/PublicScheduleClient.cs | 6 | Integrations, Payments, Scheduling | 1 |
+| `IScheduleAdminClient` | Scheduling/ScheduleAdminClient.cs | 5 | Leasing, Payments, Platform, Scheduling | 7 |
+| `ISignUpListClient` | Scheduling/SignUpListClient.cs | 1 | — | 0 |
+| `ISlotPlaceClient` | Scheduling/SlotPlaceClient.cs | 2 | Scheduling | 0 |
+| `ISpaceAlarmClient` | Scheduling/SpaceAlarmClient.cs | 2 | — | 0 |
+| `ISpaceAlarmNearClient` | Scheduling/SpaceAlarmNearClient.cs | 1 | — | 0 |
+| `ISpaceMembershipCoverageClient` | Scheduling/SpaceMembershipCoverageClient.cs | 0 | — | 0 |
+| `ISpaceTaughtDisciplinesClient` | Scheduling/SpaceTaughtDisciplinesClient.cs | 1 | — | 0 |
+| `IStudioInstructorClient` | Scheduling/StudioInstructorClient.cs | 8 | Platform, Scheduling | 2 |
+| `IStudioPublicHomeClient` | Scheduling/StudioPublicHomeClient.cs | 2 | — | 0 |
+| `ISubstitutionClient` | Scheduling/SubstitutionClient.cs | 3 | Scheduling | 0 |
+| `ISpaceSettingsFactsClient` | Settings/SpaceSettingsFactsClient.cs | 1 | — | 0 |
+| `IPublicShopClient` | Shop/PublicShopClient.cs | 1 | Shop | 0 |
+| `IShopAdminClient` | Shop/ShopAdminClient.cs | 9 | Shop | 4 |
+| `IAccountContactClient` | Student/AccountContactClient.cs | 0 | — | 0 |
+| `IBookingContactClient` | Student/BookingContactClient.cs | 1 | — | 0 |
+| `IContactSharingClient` | Student/ContactSharingClient.cs | 1 | Relationships | 0 |
+| `IFollowClient` | Student/FollowClient.cs | 6 | Relationships | 0 |
+| `IStudentClient` | Student/StudentClient.cs | 9 | Relationships | 0 |
+| `ITrustReflectionClient` | Student/TrustReflectionClient.cs | 1 | Attendance, Practitioner | 0 |
+| `IPlatformTelegramVerificationClient` | Telegram/PlatformTelegramVerificationClient.cs | 2 | — | 0 |
+| `ITelegramAdminClient` | Telegram/TelegramAdminClient.cs | 1 | Telegram | 0 |
+| `ITelegramConnectClient` | Telegram/TelegramConnectClient.cs | 1 | — | 2 |
+| `IWhatsNewViewClient` | WhatsNew/WhatsNewViewClient.cs | 0 | — | 0 |
+
+<!-- ui-rcl-inventory:end -->
+
+## What the numbers say
+
+- **The plan's figures were low.** The plan estimated ≈190 injected clients and 68 JS-interop files. Measured: 212 `I*Client` interfaces are declared in Web and 196 of them are injected at least once; 79 `.razor` files and 8 other C# files use the JS runtime, and `wwwroot/js` holds 72 files. Risk R8 should read 196 (not ≈172) as the upper bound of HTTP implementations; the student slice will need a subset.
+- **Platform coupling is narrow.** Thirteen types, 173 injections, and `IJSRuntime` is 77 of them. `IPublicOrigin` (41) and the options and configuration types are the others. Everything else a component needs is either a neutral framework type or a Web-declared service.
+- **Data coupling is wide but shallow in signatures.** 113 client interfaces name a module type in their signatures (21 modules; Platform, Relationships, Practitioner and Scheduling lead); 94 name only Web types and could move to a contracts assembly with no module reference; 5 name only Web and shared-kernel types. This is the figure task 1.2 weighs: a contracts assembly for the 94 plus a reference to module `*.Application` and `*.Domain` for the 113, against re-declaring the module types as DTOs.
+- **Eighteen module types are injected straight from a `.razor` file** (handlers, repositories and readers: `CreateBookingHandler`, `JoinWaitlistHandler`, `IClientRepository`, …, 19 injections). They bypass the client layer, so they are not covered by the scope-isolation rule of ADR-0014 and each needs a client, or moves to one, before the UI can leave the host. The list is the `c-data: types that are not I*Client` table above, rows declared in a `module:` project.
+- **Four shared-kernel types** (`IReleaseFlagGate`, `IDisciplineTaxonomyReader`, `ICatalogueReader`, `ICityReference`) are injected 107 times. They are reachable from a library without a module reference; whether the readers' implementations stay in the host is a decision for 1.2.
+- **JavaScript splits in two.** 38 files are loaded by a `<script src>` in a razor file, in practice the host shell (`App.razor`) and the public pages: they stay with the host. 32 are imported as modules by the components that use them and travel with the UI as static web assets. One is named by no razor, C# or JS file: `offline.js` is loaded by the static `wwwroot/offline.html` and the service worker, outside the component tree. `feed-search-reveal.js` was named nowhere at all and is deleted in this change.
+
+## Limits of a text scan
+
+- Nothing is compiled. A type injected through a base class, a constructor of a non-razor class, or `@inherits` is not seen; `[Inject]` is read only where the property is declared on one line.
+- Group (a) is an upper bound. A type declared in Web and not named `*Client` can still read data (`IAccountIdentityReader`, `IHelpCatalogue`); the query does not follow its implementation.
+- The platform list is judgement, written in the script where it can be disputed. A new platform type that is not on it is counted as platform only when no file declares it, and otherwise as (a) or (c) by where it is declared.
+- Module types in a signature are matched by name. Two types with the same name in two modules are both counted; a name that exists in Web is treated as Web.
+- JS files are classified by how a razor or C# file names them, not by whether the file is still reached at run time.
