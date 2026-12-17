@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Architecture.Web;
@@ -14,6 +15,11 @@ namespace FlowOS.Tests.Architecture.Web;
 /// and a «last one wins» consumer see; the order between DIFFERENT service types is not observable and may change when a
 /// registration moves. A factory is written as <c>factory</c> (a lambda's name changes when it moves), an instance as
 /// <c>instance:Type</c>. The first line is the descriptor count, the second the count per lifetime.
+///
+/// One order IS observable across service types: the outbox delivers an event to its subscribers in registration order, and a
+/// subscriber is chosen by the <c>EventType</c> it declares, not by its service type. So the file ends with one
+/// <c>outbox EventType: A &gt; B</c> line per event type, read from the handlers the host really resolves; moving a handler into
+/// an extension must leave those lines as they were.
 /// </summary>
 public sealed class ServiceDescriptorSnapshotTests
 {
@@ -35,7 +41,9 @@ public sealed class ServiceDescriptorSnapshotTests
                 .OrderBy(g => g.Key)
                 .Select(g => $"{g.Key}={g.Count()}");
 
-            File.WriteAllLines(path, new[] { $"descriptors: {lines.Count}", $"lifetimes: {string.Join(' ', counts)}" }.Concat(lines));
+            File.WriteAllLines(
+                path,
+                new[] { $"descriptors: {lines.Count}", $"lifetimes: {string.Join(' ', counts)}" }.Concat(lines).Concat(OutboxOrder(factory)));
         }
     }
 
@@ -56,6 +64,16 @@ public sealed class ServiceDescriptorSnapshotTests
             l => Assert.EndsWith("IA | Transient | factory", l),
             l => Assert.EndsWith("IB | Scoped | " + typeof(B2), l),
             l => Assert.EndsWith("IB | Scoped | " + typeof(B1), l));
+    }
+
+    private static IEnumerable<string> OutboxOrder(ScopeGraphWebFactory factory)
+    {
+        using var scope = factory.Services.CreateScope();
+        return scope.ServiceProvider.GetServices<IOutboxEventHandler>()
+            .GroupBy(h => h.EventType, StringComparer.Ordinal)
+            .OrderBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => $"outbox {g.Key}: {string.Join(" > ", g.Select(h => h.GetType().ToString()))}")
+            .ToList();
     }
 
     private static List<string> Describe(IEnumerable<ServiceDescriptor> descriptors) =>
