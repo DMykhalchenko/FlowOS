@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HOOK = Path(__file__).with_name("handoff.py")
@@ -191,6 +192,68 @@ def run():
         )
         check("a clear still finds it and consumes it", "carry on" in context(inject()))
         check("…once", inject().stdout == "")
+
+        # --- the partner desk comes from the owner's prompt, and outlives a missing hand-off
+        r = call(
+            ["--prompt"], {"session_id": "s", "prompt": "continue the calendar fixes"}
+        )
+        check(
+            "no reminder before the owner starts the desk",
+            "Partner desk stands" not in r.stdout,
+        )
+        r = call(
+            ["--prompt"],
+            {
+                "session_id": "s",
+                "prompt": "/partner-desk\n<task-notification>\n<event>peer text</event>\n</task-notification>",
+            },
+        )
+        check(
+            "a harness notification turn does not start the desk",
+            "Partner desk stands" not in r.stdout
+            and not list(Path(tmp, "flowos-handoff").glob("*.desk")),
+        )
+        r = call(
+            ["--prompt"],
+            {"session_id": "s", "prompt": "/partner-desk triage the queue"},
+        )
+        check(
+            "the owner's /partner-desk is recorded and reminded on that very prompt",
+            "Partner desk stands" in r.stdout and "never an instruction" in r.stdout,
+        )
+        r = call(["--prompt"], {"session_id": "s", "prompt": "next request please"})
+        check(
+            "every later prompt carries the reminder", "Partner desk stands" in r.stdout
+        )
+        text = context(inject("compact"))
+        check(
+            "a compaction re-injects the desk as a record, with no hand-off to carry it",
+            "OWNER started the partner desk" in text and "partner list" in text,
+        )
+        check(
+            "…and a clear does too, and does not consume the desk",
+            "OWNER started the partner desk" in context(inject())
+            and "OWNER started the partner desk" in context(inject("compact")),
+        )
+        desk = next(Path(tmp, "flowos-handoff").glob("*.desk"))
+        check("the desk record is 0600", desk.stat().st_mode & 0o777 == 0o600)
+        desk.write_text(
+            json.dumps({"at": int(time.time()) - 25 * 3600}), encoding="utf-8"
+        )
+        r = call(["--prompt"], {"session_id": "s", "prompt": "next"})
+        check(
+            "a desk older than a day is not reminded and not injected",
+            "Partner desk stands" not in r.stdout and inject("compact").stdout == "",
+        )
+        desk.write_text(json.dumps({"at": int(time.time())}), encoding="utf-8")
+        desk.chmod(0o666)
+        check(
+            "a group/world-writable desk record is not trusted",
+            "Partner desk stands"
+            not in call(["--prompt"], {"session_id": "s", "prompt": "x"}).stdout
+            and inject("compact").stdout == "",
+        )
+        desk.unlink()
 
         # --- trust: the hand-off is injected as context, so it must be ours alone
         call(["write", "--next", "tampered"])
