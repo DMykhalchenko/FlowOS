@@ -12716,4 +12716,55 @@
   <data name="Settings.Apps.ReportEmpty" xml:space="preserve">
     <value>Describe what happened.</value>
   </data>
+  <data name="PlatformMetrics.Activation" xml:space="preserve">
+    <value>Teacher activation</value>
+  </data>
+  <data name="PlatformMetrics.ActivationWindow" xml:space="preserve">
+    <value>Teachers by the week they created a profile (from Monday, UTC), the last six full weeks · as of now</value>
+  </data>
+  <data name="PlatformMetrics.ActivationEmpty" xml:space="preserve">
+    <value>No week has three or more teachers yet.</value>
+  </data>
+  <data name="PlatformMetrics.ActivationWeek" xml:space="preserve">
+    <value>Sign-up week</value>
+  </data>
+  <data name="PlatformMetrics.ActivationRegistered" xml:space="preserve">
+    <value>Signed up</value>
+  </data>
+  <data name="PlatformMetrics.ActivationPage" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="PlatformMetrics.ActivationClass" xml:space="preserve">
+    <value>Class ≤ 7 d.</value>
+  </data>
+  <data name="PlatformMetrics.ActivationSecond" xml:space="preserve">
+    <value>Second ≤ 14 d.</value>
+  </data>
+  <data name="PlatformMetrics.ActivationHeld" xml:space="preserve">
+    <value>Class on day 22–30</value>
+  </data>
+  <data name="PlatformMetrics.ActivationTooEarly" xml:space="preserve">
+    <value>too early</value>
+  </data>
+  <data name="PlatformMetrics.ActivationOtherWeeks" xml:space="preserve">
+    <value>Other weeks</value>
+  </data>
+  <data name="PlatformMetrics.ActivationByStep" xml:space="preserve">
+    <value>By step</value>
+  </data>
+  <data name="PlatformMetrics.ActivationFactRegistered" xml:space="preserve">
+    <value>Signed up</value>
+  </data>
+  <data name="PlatformMetrics.ActivationFactEnd" xml:space="preserve">
+    <value>Went all the way</value>
+  </data>
+  <data name="PlatformMetrics.ActivationFactData" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="PlatformMetrics.ActivationFactDataValue" xml:space="preserve">
+    <value>as of now, not a snapshot</value>
+  </data>
+  <data name="PlatformMetrics.ActivationNote" xml:space="preserve">
+    <value>Teachers by the week they created a profile; the share is of that week's sign-ups. «Too early» means the step's period has not yet passed for that week: it is not zero. A week of fewer than 3 teachers has no row of its own and goes into «Other weeks», shown when it holds 3 or more. Page — a profile that is active with a real address; class — the first within 7 days of sign-up, the second within 14 days of the first (classes the teacher owns, not those led in a studio's name); held — a class whose attendance was sealed on day 22–30. Sums only: no names, no single teacher.</value>
+  </data>
 </root>
