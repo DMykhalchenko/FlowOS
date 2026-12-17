@@ -11,7 +11,7 @@ ARG VERSION=0.0.0-dev
 # solution has 112 project files whose directory layout is exactly what `dotnet restore` needs — the
 # alternative is a generated 112-line COPY block that silently rots the next time a project is added.
 # The SDK image is reused here rather than a smaller one purely to avoid pulling a second base image.
-FROM mcr.microsoft.com/dotnet/sdk:10.0.300 AS projects
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS projects
 WORKDIR /projects
 COPY src/ ./src/
 COPY tests/ ./tests/
@@ -35,7 +35,7 @@ RUN find . -type f \
 # the moment global.json is visible to it — bump global.json's version, bump this tag, in the same
 # commit, or the build breaks outright rather than drifting quietly. The `projects` stage above
 # carries the same tag deliberately: two stages, one pin, moved together.
-FROM mcr.microsoft.com/dotnet/sdk:10.0.300 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS build
 WORKDIR /src
 
 COPY FlowOS.sln ./
