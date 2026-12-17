@@ -76,7 +76,6 @@ public sealed class OutboxNotifyListener : BackgroundService
         {
             ApplicationName = ApplicationName,
             Pooling = false,
-            Multiplexing = false,
             KeepAlive = 30,
             TcpKeepAlive = true,
             TcpKeepAliveTime = 30,

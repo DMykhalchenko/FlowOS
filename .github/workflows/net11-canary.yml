@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# FlowOS#11160 — the net11 canary: the solution built and tested on .NET 11 every night, so the net11 debt (the audit of
+# #11147: ~35 central pins, one compile error, hundreds of new warnings) is seen shrinking instead of met at the migration.
+#
+# NOT a gate and not a required check: nothing waits for it and nothing merges on it. Production stays on net10 — this run
+# changes no tracked file; `./dev.ps1 canary` rewrites Directory.Packages.props and global.json only inside this runner's
+# throw-away checkout. Like ci.yml and nightly.yml the file declares no build step: `./dev.ps1 canary` is the one entry point.
+#
+# A red build or red tests are the CONTENT of the report, not a failed run: the job is green when the report was written and
+# red only when nothing could be reported (no build log), so a night without a figure never looks like a good night. The
+# report (compile errors, warnings by code, failing tests by cause, delta to the previous run) is the job summary and the
+# `net11-canary` artifact; the next night reads yesterday's artifact for the delta.
+#
+# Only actions already used by another workflow here (the repository allows a listed set; a new `uses:` fails the whole
+# workflow at start). Yesterday's artifact is fetched with the runner's `gh`.
+#
+# Cost: one runner, no container suites (the canary reads compile and unit-level debt); the first `workflow_dispatch` run is
+# the measurement, the timeout is a ceiling on money, not a prediction.
+name: net11 canary
+
+"on":
+  schedule:
+    # 02:30 UTC, an hour after the nightly full run, so the two do not share runners.
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: net11-canary
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  canary:
+    runs-on: ${{ github.event.repository.private && 'ubicloud-standard-4-ubuntu-2404' || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up .NET (net11 for the canary, net10 beside it)
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+          cache: false
+
+      - name: Fetch yesterday's report
+        # Best effort: the first night, an expired artifact or a failed lookup only means no delta line.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh run list --workflow net11-canary.yml --status completed --limit 5 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId')
+          if [ -n "$run_id" ] && [ "$run_id" != "null" ]; then
+            gh run download "$run_id" --name net11-canary --dir artifacts/previous
+          fi
+
+      - name: npm ci
+        # The Component tests include the axe-core audit, which throws when node_modules is missing (#7522).
+        run: npm ci
+
+      - name: dev.ps1 canary
+        shell: pwsh
+        run: ./dev.ps1 canary -Configuration Release
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: net11-canary
+          path: |
+            artifacts/net11-canary.json
+            artifacts/net11-canary.md
+          if-no-files-found: ignore
+          retention-days: 14
+          overwrite: true
+
+      - name: Upload the build log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: net11-build-log
+          path: artifacts/net11-build.log
+          if-no-files-found: ignore
+          retention-days: 3
+          overwrite: true
