@@ -205,6 +205,48 @@ public sealed class MetricsPageTests : FlowOSTestContext
         Assert.Empty(failed.FindAll("[data-testid=source-row]"));
     }
 
+    // #11814 (board PlatformMetricsActivation): a row per sign-up week, the last week whose last step is known selected; a step whose period has not passed reads «too early», never 0.
+    [Fact]
+    public void TheActivationTable_ShowsAWeekPerRow_PicksAnotherWeek_AndATooEarlyStepIsNotZero()
+    {
+        _client.Activation = MetricSection<TeacherActivation>.Ok(new TeacherActivation(
+        [
+            new TeacherActivationRow(new DateOnly(2026, 11, 9), false, 38, 30, 19, 12, 9),
+            new TeacherActivationRow(new DateOnly(2026, 12, 7), false, 52, 41, null, null, null),
+        ], DateTimeOffset.UnixEpoch));
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=activation-row]").Count));
+
+        Assert.Equal("38", cut.Find("[data-testid=activation-registered]").TextContent.Trim());
+        Assert.Equal("9 · 24 %", cut.FindAll("[data-testid=activation-row]")[0].QuerySelectorAll("td")[4].TextContent.Trim());
+        Assert.Equal(4, cut.FindAll("[data-testid=activation-detail] rect.mt-bar").Count);
+
+        cut.FindAll("[data-testid=activation-row] button")[1].Click();
+
+        Assert.Equal("52", cut.Find("[data-testid=activation-registered]").TextContent.Trim());
+        var tooEarly = cut.FindAll("[data-testid=activation-row]")[1].QuerySelectorAll("td");
+        Assert.Equal("41 · 79 %", tooEarly[1].TextContent.Trim());
+        Assert.Equal("too early", tooEarly[2].TextContent.Trim());
+        Assert.Equal("too early", tooEarly[4].TextContent.Trim());
+        Assert.Single(cut.FindAll("[data-testid=activation-detail] rect.mt-bar"));
+        Assert.Contains("Sums only", cut.Find("[data-testid=activation-note]").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheActivationTable_SaysSoWhenNoWeekHasThree_AndAFailedReadIsUnknownNotZero()
+    {
+        _client.Activation = MetricSection<TeacherActivation>.Ok(new TeacherActivation([], DateTimeOffset.UnixEpoch));
+        var empty = RenderPage();
+        empty.WaitForAssertion(() => Assert.NotEmpty(empty.FindAll("[data-testid=activation-empty]")));
+        Assert.Empty(empty.FindAll("[data-testid=activation-row]"));
+
+        _client.Activation = MetricSection<TeacherActivation>.Unknown();
+        var failed = RenderPage();
+        failed.WaitForAssertion(() => Assert.NotEmpty(failed.FindAll("button.mt-retry")));
+        Assert.Empty(failed.FindAll("[data-testid=activation-row]"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage() =>
         Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, AuthState())

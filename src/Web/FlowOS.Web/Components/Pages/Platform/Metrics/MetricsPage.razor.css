@@ -256,6 +256,14 @@
 .mt-src-note { margin: 12px 20px 0; font: 400 12px/1.45 var(--sans); color: var(--sumi-3); }
 .mt-src-empty { margin: 8px 20px 0; font: 400 14px/1.4 var(--sans); color: var(--sumi-2); }
 
+/* #11814 (board PlatformMetricsActivation): the week rows pick the week shown beside them; the table scrolls inside itself on a phone, so six columns never push the page wider. */
+.mt-act-scroll { overflow-x: auto; overflow-y: hidden; }
+.mt-act { min-width: 520px; }
+.mt-act ::deep .mt-act-pick { min-height: 44px; font-weight: 600; }
+.mt-act-on th, .mt-act-on td { background: var(--paper-3); }
+.mt-act-data { font-weight: 400; }
+.mt-act td { white-space: nowrap; }
+
 /* From 1024px the rows and the selected source's detail sit side by side (board PlatformMetricsAcquisition). */
 @media (min-width: 1024px) {
     .mt-src-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; align-items: start; }
