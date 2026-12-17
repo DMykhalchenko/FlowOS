@@ -2554,6 +2554,18 @@
   <data name="Feed.HeadFind" xml:space="preserve">
     <value>Знайти</value>
   </data>
+  <data name="Feed.SeekRequest" xml:space="preserve">
+    <value>Шукаю заняття</value>
+  </data>
+  <data name="Feed.HeadSeek" xml:space="preserve">
+    <value>Шукаю</value>
+  </data>
+  <data name="Feed.SeekHall" xml:space="preserve">
+    <value>Шукаю зал</value>
+  </data>
+  <data name="Feed.Demand" xml:space="preserve">
+    <value>Попит</value>
+  </data>
   <data name="Feed.HeadInvite" xml:space="preserve">
     <value>Запросити</value>
   </data>
