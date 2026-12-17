@@ -6027,6 +6027,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Calendar.PhoneWeekEmpty.Hint" xml:space="preserve">
     <value>Go to another week.</value>
   </data>
+  <data name="Calendar.QuietRequest.Lead" xml:space="preserve">
+    <value>Can't find one?</value>
+  </data>
+  <data name="Calendar.QuietRequest.Link" xml:space="preserve">
+    <value>Leave a request</value>
+  </data>
   <data name="Calendar.Hours" xml:space="preserve">
     <value>Hours</value>
   </data>
