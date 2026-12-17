@@ -6042,12 +6042,6 @@
   <data name="Calendar.PhoneWeekEmpty.Hint" xml:space="preserve">
     <value>Перейдіть до іншого тижня.</value>
   </data>
-  <data name="Calendar.QuietRequest.Lead" xml:space="preserve">
-    <value>Не знайшли?</value>
-  </data>
-  <data name="Calendar.QuietRequest.Link" xml:space="preserve">
-    <value>Залишити запит</value>
-  </data>
   <data name="Calendar.Nearby" xml:space="preserve">
     <value>поруч</value>
   </data>

@@ -8,6 +8,7 @@
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Relationships
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Authorization
@@ -20,6 +21,7 @@
 @inject NavigationManager Nav
 @inject ShellNotices Notices
 @inject IStringLocalizer<SharedResource> Shared
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 <PageTitle>@Localizer["Calendar.PageTitle"]</PageTitle>
 
@@ -51,6 +53,7 @@
                               LoadFollowed="_loadFollowed"
                               LoadNearby="_loadNearby"
                               LoadMyRequests="_loadMyRequests"
+                              SeekRequestHref="@(StudentSeekOn ? SeekHref : null)"
                               OnOpenRequest="OpenRequest"
                               RequestsVersion="_requestsVersion"
                               OnItemSelected="SelectSlot"
@@ -68,6 +71,12 @@
         {
             @* #8518 (board HostingRequestAuthor) — her own pending request, opened from its row. *@
             <HostingRequestAuthorSheet Actor="requestActor" Request="request" OnClose="CloseRequest" OnCancelled="RequestCancelled" />
+        }
+        @if (RequestedSeek == SeekRequestKey && StudentSeekOn && _actorId is { } seekActor)
+        {
+            @* #13128 (boards CalendarActionsStudent, DeskCalWeekEmptyRequest, DeskCalMonthRequest): the student's «Шукаю заняття» key opens the «Шукаю» sheet of «Мої запити» (#13062) in place, as on «Актуальне»;
+               the sheet is a URL place (`?seek=request`), and a sent request leads to «Мої запити». *@
+            <SeekRequestSheet Person="seekActor" OnClose="CloseSeek" OnSent="SeekSent" />
         }
     }
 </div>
@@ -99,6 +108,19 @@
     // #8518 — the pending request whose sheet is open, and the version FlowCalendar reads her requests again on (a request she withdrew leaves the list).
     private MyRequestRow? _openRequest;
     private int _requestsVersion;
+
+    [SupplyParameterFromQuery(Name = "seek")]
+    public string? RequestedSeek { get; set; }
+
+    private const string SeekRequestKey = "request";
+
+    private const string SeekHref = "/calendar?seek=" + SeekRequestKey;
+
+    private bool StudentSeekOn => _menuRole == CalendarRole.Consumer && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek);
+
+    private void CloseSeek() => Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["seek"] = null }), replace: true);
+
+    private void SeekSent(Guid requestId) => Nav.NavigateTo(SeekRoutes.MyRequestsPath);
 
     private void OpenRequest(MyRequestRow row) => _openRequest = row;
 

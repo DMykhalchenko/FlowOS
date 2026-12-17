@@ -21,7 +21,7 @@
      Mode=Week  → a feed-barrel day list of FlowFeedItem rows.
    Supersedes FlowMonthGrid + FlowCalendarGrid. *@
 
-<div @ref="_shell" class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") fcal-shell--phone @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "")">
+<div @ref="_shell" class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") fcal-shell--phone @(SeekKeyOn ? "fcal-shell--seek-key" : "") @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "")">
     @* Header — paging arrows at the far edges, the Тиждень/Місяць toggle centred; below it a quiet
        period line names the month + year (e.g. «Липень 2026»), not just the year (§5, TRC-CALENDAR-001).
        The selected day's full date reads in the day-detail inspector, not repeated here (#2068). *@
@@ -179,10 +179,9 @@
             var createOn = WeekCreateDate();
             @if (QuietRequestOn && createOn is null)
             {
-                @* #13112 (boards CalendarWeekEmptyRequest / DeskCalWeekEmptyRequest): the student's empty week is one quiet line and the quiet link to the request — no heading, no hint, no button. *@
+                @* #13112 / #13128 (boards CalendarWeekEmptyRequest / DeskCalWeekEmptyRequest): the student's empty week is one quiet line — no heading, no hint, no button, no link; the request is the key of the page's actions. *@
                 <div class="fcal-pstate fcal-pstate--week fcal-pstate--quiet">
                     <div class="fcal-pstate-sub">@Localizer["Calendar.PhoneWeekEmpty.Title"]</div>
-                    @QuietRequestLink()
                 </div>
             }
             else
@@ -408,7 +407,7 @@
                     }
                     @if (pickedDay.Items.Count == 0 && pickedRequests.Count == 0)
                     {
-                        <div class="fcal-pstate fcal-pstate--day@(QuietRequestOn ? " fcal-pstate--quiet" : "")"><div class="fcal-pstate-sub">@string.Format(CultureInfo.CurrentUICulture, Localizer["Calendar.PhoneDayEmpty.Line"].Value, pickedLabel)</div>@if (QuietRequestOn) { @QuietRequestLink() }</div>
+                        <div class="fcal-pstate fcal-pstate--day@(QuietRequestOn ? " fcal-pstate--quiet" : "")"><div class="fcal-pstate-sub">@string.Format(CultureInfo.CurrentUICulture, Localizer["Calendar.PhoneDayEmpty.Line"].Value, pickedLabel)</div></div>
                     }
                 </section>
                 @if (undated.Count > 0)
@@ -501,8 +500,8 @@
         <div class="fcal-wgrid">
             @if (weekEmpty && QuietRequestOn)
             {
-                @* #13112 (board DeskCalWeekEmptyRequest): from 768 px the empty student's week keeps its grid and says so in the middle, quietly. *@
-                <div class="fcal-quiet-desk"><div class="fcal-pstate-sub">@Localizer["Calendar.PhoneWeekEmpty.Title"]</div>@QuietRequestLink()</div>
+                @* #13112 / #13128 (board DeskCalWeekEmptyRequest): from 768 px the empty student's week keeps its grid and says so in the middle, quietly, without a link. *@
+                <div class="fcal-quiet-desk"><div class="fcal-pstate-sub">@Localizer["Calendar.PhoneWeekEmpty.Title"]</div></div>
             }
             <div class="fcal-wgrid-head">
                 <span class="fcal-wgrid-corner"></span>
@@ -598,6 +597,10 @@
     // #13112 (board CalendarWeekMixed): the nearest class of each teacher nearby the person does not follow, drawn in the same list with the grey word «поруч». Null = not offered.
     [Parameter]
     public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TItem>>>? LoadNearby { get; set; }
+
+    // #13128 — where a student's «Шукаю заняття» key leads (the host opens the form there, in place). Null = no key.
+    [Parameter]
+    public string? SeekRequestHref { get; set; }
 
     // #8266 — the author's own pending requests and unsent drafts (board MyRequestsCalendar), read with the month and drawn only on the phone behind Release.Calendar.MyRequests. Null = the host
     // has none to offer. A failed read fails the calendar's load, so a person with a request never sees the calendar claim she has none.
@@ -772,7 +775,13 @@
     // The page's actions, ONE list: the dock's «Дії» column below 1024 px and the head's round key from it (D52-K5a / K8). Only a creator has one.
     private IReadOnlyList<DockPageAction> PageActionList() => CanCreateFromHeader
         ? [new DockPageAction(Localizer["Calendar.Action.Create"], "plus", Create: true, OnClick: EventCallback.Factory.Create(this, OpenCreateToday), HeadLabel: Localizer["Calendar.Action.CreateShort"])]
-        : [];
+        : SeekKeyOn
+            ? [new DockPageAction(Localizer["Feed.SeekRequest"], "search", Href: SeekRequestHref, HeadLabel: Localizer["Feed.HeadSeek"])]
+            : [];
+
+    // #13128 (boards CalendarActionsStudent, DeskCalWeekEmptyRequest, DeskCalMonthRequest): the student's request is a key of the same list, as on «Актуальне» — the dock's «Дії» below 1024 px,
+    // a round key left of the Тиждень · Місяць switch from there, in the week and in the month. The host says where it leads and draws the form.
+    private bool SeekKeyOn => Role == CalendarRole.Consumer && !string.IsNullOrEmpty(SeekRequestHref);
 
     private void OpenCreateToday() => Nav.NavigateTo(CreateUrl($"date={DateOnly.FromDateTime(StudioTime.Today):yyyy-MM-dd}"));
 
@@ -1160,8 +1169,6 @@
     private bool NearbyOn => LoadNearby is not null && QuietRequestOn;
 
     private bool QuietRequestOn => Role == CalendarRole.Consumer && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarQuietRequest);
-
-    private RenderFragment QuietRequestLink() => @<p class="fcal-quiet-request">@Localizer["Calendar.QuietRequest.Lead"] <a href="@FlowOS.Web.Components.Pages.Student.MyTeachersRoutes.Seek" class="fcal-quiet-link">@Localizer["Calendar.QuietRequest.Link"]</a></p>;
 
     private bool MyRequestsOn => LoadMyRequests is not null && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarMyRequests);
 

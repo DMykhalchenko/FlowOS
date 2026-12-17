@@ -95,6 +95,92 @@ public sealed class CalendarPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cal-nav-link"));
     }
 
+    // #13128 (boards CalendarActionsStudent, DeskCalWeekEmptyRequest, DeskCalMonthRequest): a student's request is a key of the calendar's actions that opens the «Шукаю» sheet in place, as on «Актуальне».
+    [Fact]
+    public async Task Calendar_AStudent_GetsTheSeekKey_ThatOpensTheFormOnTheSamePage()
+    {
+        var cut = await RenderSeekCalendar(host: false, "/calendar?seek=request", FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek);
+
+        Assert.Single(cut.FindAll("a.fha-cell[href='/calendar?seek=request']"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='seek-request-form']")));
+    }
+
+    [Fact]
+    public async Task Calendar_AStudent_GetsNoSeekKeyAndNoSheet_WithTheSeekFlagOff()
+    {
+        var cut = await RenderSeekCalendar(host: false, "/calendar?seek=request");
+
+        Assert.Empty(cut.FindAll("a.fha-cell[href*='seek=']"));
+        Assert.Empty(cut.FindAll("[data-testid='seek-request-form']"));
+    }
+
+    [Fact]
+    public async Task Calendar_AHost_GetsNoStudentSeekKeyAndNoSheet_EvenWithTheFlagOn()
+    {
+        var cut = await RenderSeekCalendar(host: true, "/calendar?seek=request", FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek);
+
+        Assert.Empty(cut.FindAll("a.fha-cell[href*='seek=']"));
+        Assert.Empty(cut.FindAll("[data-testid='seek-request-form']"));
+    }
+
+    [Fact]
+    public async Task Calendar_TheSeekSheetIsOnlyAskedForByItsOwnKey()
+    {
+        var cut = await RenderSeekCalendar(host: false, "/calendar", FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek);
+
+        Assert.Single(cut.FindAll("a.fha-cell[href='/calendar?seek=request']"));
+        Assert.Empty(cut.FindAll("[data-testid='seek-request-form']"));
+    }
+
+    private async Task<IRenderedComponent<CascadingValue<Task<AuthenticationState>>>> RenderSeekCalendar(
+        bool host, string address, params FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag[] flags)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(flags));
+        Services.AddSingleton<FlowOS.Web.Relationships.ISeekFormClient>(new GeneralOnlySeekClient());
+        Services.AddSingleton(FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCityReference.FromJson(
+            """{ "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [], "districts": [] } ] }""") as FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference);
+        foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
+            JSInterop.SetupModule($"./js/{module}.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
+        Services.AddScoped<IActiveFeedStore>(_ => new AggregateOnlyFeedStore(MakeItem("Class", StudioToday)));
+        Services.GetRequiredService<NavigationManager>().NavigateTo(address);
+
+        List<Claim> claims = [new(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())];
+        if (host)
+        {
+            claims.Add(new Claim("tenant_id", Guid.NewGuid().ToString()));
+            claims.Add(new Claim(ClaimTypes.Role, FlowOSRoles.Host));
+        }
+        else
+        {
+            claims.Add(new Claim(ClaimTypes.Role, FlowOSRoles.Student));
+            ViewAs(FlowOS.Web.Components.AppFacet.Student);
+        }
+
+        var authState = Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(claims, "test"))));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CalendarPage>());
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
+        return cut;
+    }
+
+    private sealed class GeneralOnlySeekClient : FlowOS.Web.Relationships.ISeekFormClient
+    {
+        public Task<FlowOS.Web.Relationships.SeekFormTarget?> FindSpaceAsync(string slug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.Relationships.SeekFormTarget?>(null);
+
+        public Task<FlowOS.Web.Relationships.SeekFormTarget?> FindTeacherAsync(string slug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.Relationships.SeekFormTarget?>(null);
+
+        public FlowOS.Web.Relationships.SeekFormTarget General() => new(
+            FlowOS.Web.Relationships.SeekTargetKind.General, string.Empty, string.Empty, null, null, null, null, null,
+            [new FlowOS.Web.Relationships.SeekDisciplineChip("Hatha", "Hatha")]);
+
+        public Task<Guid> SendAsync(PlatformActorId student, FlowOS.Web.Relationships.SeekFormTarget target, FlowOS.Web.Relationships.SeekFormState state, CancellationToken cancellationToken)
+            => Task.FromResult(Guid.NewGuid());
+
+        public Task<FlowOS.Web.Relationships.SeekFormSent?> GetSentAsync(PlatformActorId student, Guid requestId, FlowOS.Web.Relationships.SeekFormTarget target, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Web.Relationships.SeekFormSent?>(null);
+    }
+
     // #3302 — the drill-in is date → day-panel → EventDetail, so re-opening the day-panel steps BACK to
     // the middle rung: the detail below it belongs to the day that is no longer selected. Left open, the
     // page holds an invalid state with two symptoms — the detail freezes on the previous day's class

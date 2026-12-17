@@ -1085,7 +1085,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             new OnlyReleaseFlagGate(ReleaseFlags.CalendarQuietRequest));
 
     [Fact]
-    public async Task QuietRequest_EmptyWeekOfAStudent_IsOneQuietLineAndTheLinkToTheRequest_NoHeadingNoButton()
+    public async Task QuietRequest_EmptyWeekOfAStudent_IsOneQuietLine_NoHeadingNoButtonNoLink()
     {
         QuietRequestOn();
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
@@ -1096,10 +1096,49 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fcal-pstate--week .fcal-pstate-title"));
         Assert.Empty(cut.FindAll(".fcal-pstate--week .fcal-pstate-btn"));
         Assert.Equal(Localize("Calendar.PhoneWeekEmpty.Title"), cut.Find(".fcal-pstate--week .fcal-pstate-sub").TextContent.Trim());
-        var link = cut.Find(".fcal-pstate--week .fcal-quiet-link");
-        Assert.Equal(FlowOS.Web.Components.Pages.Student.MyTeachersRoutes.Seek, link.GetAttribute("href"));
-        Assert.Equal(Localize("Calendar.QuietRequest.Link"), link.TextContent.Trim());
+        Assert.Empty(cut.FindAll(".fcal-pstate--week a"));
         Assert.Single(cut.FindAll(".fcal-quiet-desk"));
+        Assert.Empty(cut.FindAll(".fcal-quiet-desk a"));
+    }
+
+    // #13128 — the student's request is a key of the page's actions, in the week and in the month alike, and nothing else of the calendar changes with it.
+    [Theory]
+    [InlineData(CalendarMode.Week)]
+    [InlineData(CalendarMode.Month)]
+    public async Task SeekKey_AStudentWithAHref_GetsTheRequestKey_InBothViews_LeftOfTheSwitch(CalendarMode mode)
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, mode)
+            .Add(c => c.SeekRequestHref, "/calendar?seek=request")
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-shell").Count > 0);
+
+        var key = Assert.Single(cut.FindAll(".fcal-head-acts a.fha-cell"));
+        Assert.Equal("/calendar?seek=request", key.GetAttribute("href"));
+        Assert.Equal(Localize("Feed.HeadSeek"), key.QuerySelector(".fha-label")!.TextContent.Trim());
+        Assert.Contains("fcal-shell--seek-key", cut.Find(".fcal-shell").ClassName);
+    }
+
+    [Fact]
+    public async Task SeekKey_WithNoHref_OrForACreator_IsNotDrawn_AndACreatorKeepsHerOwnKey()
+    {
+        var none = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await none.WaitForStateAsync(() => none.FindAll(".fcal-shell").Count > 0);
+        Assert.Empty(none.FindAll(".fcal-head-acts"));
+        Assert.DoesNotContain("fcal-shell--seek-key", none.Find(".fcal-shell").ClassName);
+
+        var creator = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.Role, CalendarRole.Creator)
+            .Add(c => c.CreateHref, "/admin/schedule/new")
+            .Add(c => c.SeekRequestHref, "/calendar?seek=request")
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await creator.WaitForStateAsync(() => creator.FindAll(".fcal-shell").Count > 0);
+        Assert.Empty(creator.FindAll(".fcal-head-acts a[href*='seek=']"));
+        Assert.Single(creator.FindAll(".fcal-head-acts .fha-cell--create"));
+        Assert.DoesNotContain("fcal-shell--seek-key", creator.Find(".fcal-shell").ClassName);
     }
 
     [Fact]
