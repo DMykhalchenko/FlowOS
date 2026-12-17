@@ -10,6 +10,9 @@ internal static class SeekRoutes
     // «Мої запити» (MySeekRequests, #12147): the student's own requests, entered from «Усе про навчання».
     public const string MyRequestsPath = "/me/requests";
 
+    // #13062: «Створити» of «Мої запити» opens the form as a sheet of that page — the sheet is a URL place, as `?request=`.
+    public const string MyRequestsNewPath = MyRequestsPath + "?new=1";
+
     public static readonly string EscapedSegment = Uri.EscapeDataString(Segment);
 
     public static string SpacePath(string slug) => $"/s/{Uri.EscapeDataString(slug)}/{EscapedSegment}";

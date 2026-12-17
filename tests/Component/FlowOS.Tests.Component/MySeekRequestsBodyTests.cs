@@ -20,6 +20,7 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
     private readonly FakeClient _client = new();
+    private readonly FakeSeekClient _seek = new();
 
     public MySeekRequestsBodyTests()
     {
@@ -28,6 +29,9 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
         Services.AddSingleton<TimeProvider>(clock);
         Services.AddSingleton(new StudioTime(new ConfigurationBuilder().Build(), clock));
         Services.AddSingleton<IMySeekRequestsClient>(_client);
+        Services.AddSingleton<ISeekFormClient>(_seek);
+        Services.AddSingleton(FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCityReference.FromJson(
+            """{ "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [], "districts": [ { "slug": "podil", "nameUk": "Поділ", "locativeUk": "на Подолі", "aliases": [] } ] } ] }""") as FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference);
         foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
             JSInterop.SetupModule($"./js/{module}.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
     }
@@ -70,9 +74,9 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
         });
     }
 
-    // D52-X102 (boards MySeekRequests, DeskMySeekRequests): the green key «Створити» at the head, to the general «Шукаю» form.
+    // D52-X102 (boards MySeekRequests, DeskMySeekRequests): the green key «Створити» at the head opens the form as a sheet of this page (#13062).
     [Fact]
-    public void TheHead_HasTheCreateKey_ToTheGeneralSeekForm()
+    public void TheHead_HasTheCreateKey_ThatOpensTheFormInTheApp()
     {
         _client.Rows = [Row(MySeekRequestState.Live)];
 
@@ -80,7 +84,7 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var key = cut.Find(".msr-head-row a[href='" + SeekRoutes.GeneralPath + "']");
+            var key = cut.Find(".msr-head-row a[href='" + SeekRoutes.MyRequestsNewPath + "']");
             Assert.Contains("Create", key.TextContent);
         });
     }
@@ -327,6 +331,133 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
     [Fact]
     public void ThePageRequiresASignedInPerson() =>
         Assert.NotEmpty(typeof(MySeekRequestsPage).GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true));
+
+    // #13062 (boards MySeekRequestsForm, DeskMySeekRequestsForm): «Створити» opens the form over the list, in the app.
+    [Fact]
+    public void TheForm_IsNotDrawn_UntilCreateIsPressed()
+    {
+        _client.Rows = [Row(MySeekRequestState.Live)];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.msr-row")));
+        Assert.Empty(cut.FindAll("[data-testid='seek-request-form']"));
+    }
+
+    [Fact]
+    public void TheForm_HasTheFieldsOfTheGeneralForm_AndNoGuestLines()
+    {
+        _client.Rows = [Row(MySeekRequestState.Live)];
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/requests?new=1");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var form = cut.Find("[data-testid='seek-request-form']");
+            Assert.Equal(["What · optional", "Format", "Where", "When", "Level · optional"], form.QuerySelectorAll(".srf-label").Select(l => l.TextContent.Trim()).ToList());
+            Assert.Contains("not your name or phone", form.QuerySelector(".srf-privacy")!.TextContent);
+            Assert.DoesNotContain("account", form.TextContent, StringComparison.OrdinalIgnoreCase);
+            Assert.Empty(cut.FindAll(".skf-consent"));
+        });
+    }
+
+    [Fact]
+    public void TheSendKey_WaitsForFormatDayPartAndCity_ThenSendsAsTheSignedInPerson()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/requests?new=1");
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotNull(Dock.Current?.Keys));
+        Assert.False(Dock.Current!.Keys![0].Enabled);
+
+        Tap(cut, "Group");
+        Tap(cut, "Tue");
+        Tap(cut, "evening");
+        Assert.False(Dock.Current!.Keys![0].Enabled);
+        Tap(cut, "Київ");
+
+        cut.WaitForAssertion(() => Assert.True(Dock.Current!.Keys![0].Enabled));
+    }
+
+    [Fact]
+    public async Task Sending_ReloadsTheList_AndClosesTheSheetOnTheSamePage()
+    {
+        _client.Rows = [Row(MySeekRequestState.Live)];
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/me/requests?new=1");
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotNull(Dock.Current?.Keys));
+        Tap(cut, "Group");
+        Tap(cut, "Tue");
+        Tap(cut, "evening");
+        Tap(cut, "Київ");
+        Tap(cut, "Hatha");
+        cut.WaitForAssertion(() => Assert.True(Dock.Current!.Keys![0].Enabled));
+        _seek.AfterSend = () => _client.Rows = [Row(MySeekRequestState.Live), Row(MySeekRequestState.Live, discipline: "Yin")];
+
+        await cut.InvokeAsync(() => Dock.Current!.Keys![0].OnClick.InvokeAsync());
+
+        var (student, target, state) = Assert.Single(_seek.Sent);
+        Assert.Equal(_person, student);
+        Assert.Equal(SeekTargetKind.General, target.Kind);
+        Assert.Equal(("Hatha", SessionFormat.Group, SeekDays.Tuesday, PartsOfDay.Evening, "kyiv"), (state.Discipline, state.Format, state.Days, state.Parts, state.City));
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(2, cut.FindAll("button.msr-row").Count);
+            Assert.Empty(cut.FindAll("[data-testid='seek-request-form']"));
+        });
+        Assert.EndsWith("/me/requests", nav.Uri);
+    }
+
+    [Fact]
+    public async Task ARefusedRequest_KeepsTheSheetOpenWithTheReason()
+    {
+        _seek.Refuse = "relationships.interest_request_limit_reached";
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/requests?new=1");
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotNull(Dock.Current?.Keys));
+        Tap(cut, "Group");
+        Tap(cut, "Tue");
+        Tap(cut, "evening");
+        Tap(cut, "Київ");
+        cut.WaitForAssertion(() => Assert.True(Dock.Current!.Keys![0].Enabled));
+
+        await cut.InvokeAsync(() => Dock.Current!.Keys![0].OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.Find(".srf-error").TextContent));
+        Assert.NotNull(cut.Find("[data-testid='seek-request-form']"));
+        Assert.Empty(_seek.Sent);
+    }
+
+    private static void Tap(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string text) =>
+        cut.FindAll(".srf-chip").Single(c => c.TextContent.Trim() == text).Click();
+
+    private sealed class FakeSeekClient : ISeekFormClient
+    {
+        public List<(PlatformActorId Student, SeekFormTarget Target, SeekFormState State)> Sent { get; } = [];
+        public string? Refuse { get; set; }
+        public Action? AfterSend { get; set; }
+
+        public Task<SeekFormTarget?> FindSpaceAsync(string slug, CancellationToken cancellationToken) => Task.FromResult<SeekFormTarget?>(null);
+
+        public Task<SeekFormTarget?> FindTeacherAsync(string slug, CancellationToken cancellationToken) => Task.FromResult<SeekFormTarget?>(null);
+
+        public SeekFormTarget General() => new(
+            SeekTargetKind.General, string.Empty, string.Empty, null, null, null, null, null,
+            [new SeekDisciplineChip("Hatha", "Hatha"), new SeekDisciplineChip("Yin", "Yin")]);
+
+        public Task<Guid> SendAsync(PlatformActorId student, SeekFormTarget target, SeekFormState state, CancellationToken cancellationToken)
+        {
+            if (Refuse is { } code)
+                throw new InvalidOperationException(code);
+            Sent.Add((student, target, state));
+            AfterSend?.Invoke();
+            return Task.FromResult(Guid.NewGuid());
+        }
+
+        public Task<SeekFormSent?> GetSentAsync(PlatformActorId student, Guid requestId, SeekFormTarget target, CancellationToken cancellationToken) =>
+            Task.FromResult<SeekFormSent?>(null);
+    }
 
     private readonly Guid _personId = Guid.NewGuid();
 

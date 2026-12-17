@@ -1,0 +1,274 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The «Шукаю» form inside the app (#13062; boards MySeekRequestsForm, MySeekRequestsFormPicked, DeskMySeekRequestsForm, DeskMySeekRequestsFormPicked) — «Створити» of «Мої запити» opens it
+   as a sheet (a panel on the right from 768 px), so a signed-in person does not leave for the public `/шукаю`. The fields are those of the general form (SeekFormGeneral, D52-X63p): what, format,
+   where, when, level; no «Вже є акаунт?» and no consent line — the person is in. «Надіслати запит» is the sheet's dock key. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Relationships
+@implements IDisposable
+@inject ISeekFormClient Seek
+@inject ICityReference Cities
+@inject IDisciplineTaxonomyReader Taxonomy
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<SeekRequestSheet> Logger
+
+<FlowSheet Label="@Localizer["Seek.TitleGeneral"].Value" OnClose="OnClose" CssClass="srf">
+    <div class="srf-body" data-testid="seek-request-form">
+        <h2 class="srf-title">@Localizer["Seek.TitleGeneral"]</h2>
+        <p class="srf-lede">@Localizer["Seek.LedeGeneral"]</p>
+
+        <div class="srf-label">@Localizer["Seek.What"] <span class="srf-optional">· @Localizer["Seek.Optional"]</span></div>
+        <div class="srf-chips" role="group" aria-label="@Localizer["Seek.What"]">
+            @foreach (var chip in DisciplineChips)
+            {
+                var on = string.Equals(_state.Discipline, chip.Key, StringComparison.Ordinal);
+                <button type="button" class="srf-chip @(on ? "is-on" : null)" aria-pressed="@(on ? "true" : "false")"
+                        @onclick="@(() => _state = _state.PickDiscipline(chip.Key))">@Tick(on)@chip.Label</button>
+            }
+            <button type="button" class="srf-chip srf-chip--more" aria-haspopup="dialog" @onclick="@(() => _catalogue = Catalogue.Disciplines)">@Localizer["Seek.OtherDiscipline"] ›</button>
+        </div>
+
+        <div class="srf-label">@Localizer["Seek.Format"]</div>
+        <div class="srf-chips" role="radiogroup" aria-label="@Localizer["Seek.Format"]">
+            @foreach (var format in SeekFormState.Formats)
+            {
+                var on = _state.Format == format;
+                <button type="button" role="radio" class="srf-chip @(on ? "is-on" : null)" aria-checked="@(on ? "true" : "false")"
+                        @onclick="@(() => _state = _state with { Format = format })">@Tick(on)@Localizer[$"Seek.Format.{format}"]</button>
+            }
+        </div>
+
+        @if (_state.Format != SessionFormat.Online)
+        {
+            <div class="srf-label">@Localizer["Seek.Where"]</div>
+            <div class="srf-chips" role="group" aria-label="@Localizer["Seek.Where"]">
+                @foreach (var city in CityChips)
+                {
+                    var on = _state.City == city.Slug;
+                    <button type="button" class="srf-chip @(on ? "is-on" : null)" aria-pressed="@(on ? "true" : "false")"
+                            @onclick="@(() => _state = _state.PickCity(city.Slug))">@Tick(on)@city.NameUk</button>
+                }
+                <button type="button" class="srf-chip srf-chip--more" aria-haspopup="dialog" @onclick="OpenCities">@Localizer["Seek.OtherCity"]</button>
+            </div>
+            @if (PickedCity is { Districts.Count: > 0 } picked)
+            {
+                <div class="srf-chips" role="radiogroup" aria-label="@Localizer["Seek.District"]">
+                    @foreach (var district in picked.Districts)
+                    {
+                        var on = _state.District == district.Slug;
+                        <button type="button" role="radio" class="srf-chip @(on ? "is-on" : null)" aria-checked="@(on ? "true" : "false")"
+                                @onclick="@(() => _state = _state with { District = district.Slug })">@Tick(on)@district.NameUk</button>
+                    }
+                    <button type="button" role="radio" class="srf-chip @(_state.District is null ? "is-on" : null)" aria-checked="@(_state.District is null ? "true" : "false")"
+                            @onclick="@(() => _state = _state with { District = null })">@Tick(_state.District is null)@Localizer["Seek.District.Any"]</button>
+                </div>
+            }
+        }
+
+        <div class="srf-label">@Localizer["Seek.When"]</div>
+        <div class="srf-chips" role="group" aria-label="@Localizer["Seek.Days"]">
+            @foreach (var day in SeekFormState.Week)
+            {
+                var on = _state.Days.HasFlag(day);
+                <button type="button" class="srf-chip @(on ? "is-on" : null)" aria-pressed="@(on ? "true" : "false")"
+                        @onclick="@(() => _state = _state.ToggleDay(day))">@Tick(on)@Localizer[$"Seek.Day.{day}"]</button>
+            }
+        </div>
+        <div class="srf-chips" role="group" aria-label="@Localizer["Seek.Parts"]">
+            @foreach (var part in SeekFormState.DayParts)
+            {
+                var on = _state.Parts.HasFlag(part);
+                <button type="button" class="srf-chip @(on ? "is-on" : null)" aria-pressed="@(on ? "true" : "false")"
+                        @onclick="@(() => _state = _state.TogglePart(part))">@Tick(on)@Localizer[$"Seek.Part.{part}"]</button>
+            }
+        </div>
+
+        <div class="srf-label">@Localizer["Seek.Level"] <span class="srf-optional">· @Localizer["Seek.Optional"]</span></div>
+        <div class="srf-chips" role="group" aria-label="@Localizer["Seek.Level"]">
+            @foreach (var level in SeekFormState.Levels)
+            {
+                var on = _state.Level == level;
+                <button type="button" class="srf-chip @(on ? "is-on" : null)" aria-pressed="@(on ? "true" : "false")"
+                        @onclick="@(() => _state = _state.PickLevel(level))">@Tick(on)@Localizer[$"Seek.Level.{level}"]</button>
+            }
+        </div>
+
+        <p class="srf-privacy">@Localizer["Seek.PrivacyGeneral"]</p>
+
+        @if (ErrorMessage is { } error)
+        {
+            <p class="srf-error" role="alert">@error</p>
+        }
+    </div>
+    <FlowPanelActions />
+</FlowSheet>
+
+@* D52-X63p: the two catalogues. A pick closes the sheet and becomes a chip of its own. *@
+@if (_catalogue == Catalogue.Disciplines)
+{
+    <FlowSheet Label="@Localizer["Seek.OtherDiscipline"]" LabelledBy="srf-disc-title" OnClose="CloseCatalogue" HidesDock="true">
+        <h2 class="srf-sheet-title" id="srf-disc-title">@Localizer["Seek.OtherDiscipline"]</h2>
+        <DisciplineMultiSelect Entries="CatalogueEntries" Selected="_none" OnToggle="PickFromCatalogue" Mode="DisciplineMultiSelectMode.Cloud"
+                               MaxSelected="1" Label="@Localizer["Seek.What"]" />
+    </FlowSheet>
+}
+else if (_catalogue == Catalogue.Cities)
+{
+    <FlowSheet Label="@Localizer["Seek.OtherCity"]" LabelledBy="srf-city-title" OnClose="CloseCatalogue" HidesDock="true">
+        <h2 class="srf-sheet-title" id="srf-city-title">@Localizer["Seek.OtherCity"]</h2>
+        <input class="srf-input" type="text" autocomplete="off" maxlength="100" aria-label="@Localizer["Seek.OtherCity"]"
+               value="@_cityQuery" @oninput="@(e => _cityQuery = e.Value as string ?? string.Empty)" />
+        <div class="srf-cities">
+            @foreach (var city in FoundCities)
+            {
+                <button type="button" class="srf-city" @onclick="@(() => TakeCity(city.Slug))">@city.NameUk</button>
+            }
+        </div>
+    </FlowSheet>
+}
+
+@code {
+    // The three cities board SeekFormGeneral draws; a fourth appears once picked from the catalogue (board SeekFormGeneralPicked).
+    private static readonly string[] BoardCities = ["kyiv", "lviv", "dnipro"];
+
+    private enum Catalogue { None, Disciplines, Cities }
+
+    [Parameter, EditorRequired] public PlatformActorId Person { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>Raised with the id of the request that was just sent; the page reloads its list and closes the sheet.</summary>
+    [Parameter] public EventCallback<Guid> OnSent { get; set; }
+
+    private readonly HashSet<string> _none = [];
+    private SeekFormTarget _target = null!;
+    private SeekFormState _state = SeekFormState.Empty;
+    private Catalogue _catalogue;
+    private string _cityQuery = string.Empty;
+    private string? _errorKey;
+    private bool _busy;
+    private int _dockToken;
+    private bool? _dockEnabled;
+
+    protected override void OnInitialized() => _target = Seek.General();
+
+    private bool CanSend => !_busy && _state.IsCompleteFor(SeekTargetKind.General);
+
+    private string? ErrorMessage => _errorKey switch
+    {
+        null => null,
+        var code when code.StartsWith("relationships.", StringComparison.Ordinal) => DomainErrorLocalizer.Localize(code, System.Globalization.CultureInfo.CurrentUICulture.Name),
+        _ => Localizer["Booking.Error.Generic"],
+    };
+
+    private static MarkupString Tick(bool on) => on
+        ? new MarkupString("<svg class=\"srf-tick\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 12l5 5 9-10\"/></svg>")
+        : default;
+
+    private IEnumerable<DisciplineTaxonomyEntry> Offered => Taxonomy.GetAll().Where(e => !e.Confidential);
+
+    private IReadOnlyList<DisciplineTaxonomyEntry> CatalogueEntries => [.. Offered];
+
+    private string CatalogueLabel(string key) =>
+        Offered.FirstOrDefault(e => e.Name == key) is { } entry ? DisciplineDisplayName.Resolve(entry) : key;
+
+    private IEnumerable<SeekDisciplineChip> DisciplineChips =>
+        _state.Discipline is { } picked && _target.Disciplines.All(d => d.Key != picked)
+            ? _target.Disciplines.Append(new SeekDisciplineChip(picked, CatalogueLabel(picked)))
+            : _target.Disciplines;
+
+    private IEnumerable<City> CityChips
+    {
+        get
+        {
+            var chips = BoardCities.Select(slug => Cities.All.FirstOrDefault(c => c.Slug == slug)).OfType<City>().ToList();
+            if (PickedCity is { } picked && chips.All(c => c.Slug != picked.Slug))
+                chips.Add(picked);
+            return chips;
+        }
+    }
+
+    private City? PickedCity => Cities.All.FirstOrDefault(c => c.Slug == _state.City);
+
+    private IEnumerable<City> FoundCities => Cities.All.Where(c =>
+        _cityQuery.Trim() is var typed
+        && (c.NameUk.Contains(typed, StringComparison.CurrentCultureIgnoreCase)
+            || c.Aliases.Any(a => a.Contains(typed, StringComparison.OrdinalIgnoreCase))));
+
+    private void OpenCities()
+    {
+        _cityQuery = string.Empty;
+        _catalogue = Catalogue.Cities;
+    }
+
+    private void CloseCatalogue() => _catalogue = Catalogue.None;
+
+    private void PickFromCatalogue(string name)
+    {
+        _state = _state with { Discipline = name };
+        CloseCatalogue();
+    }
+
+    private void TakeCity(string slug)
+    {
+        _state = _state.PickCity(slug);
+        CloseCatalogue();
+    }
+
+    private async Task SendAsync()
+    {
+        if (!CanSend)
+            return;
+
+        _errorKey = null;
+        _busy = true;
+        try
+        {
+            var id = await Seek.SendAsync(Person, _target, _state, CancellationToken.None);
+            await OnSent.InvokeAsync(id);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _errorKey = ex.Message;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Sending the seek request failed");
+            _errorKey = "generic";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // The dock key follows what the chips make of the request; kept in step after every render because the chips change that inside the body.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var wanted = CanSend;
+        if (wanted == _dockEnabled)
+            return;
+        _dockEnabled = wanted;
+
+        var context = new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty,
+            Keys: [new DockKey(Localizer["Seek.Send"].Value, string.Empty, EventCallback.Factory.Create(this, SendAsync), DockKeyKind.Primary, Enabled: wanted)]);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        if (_dockToken == 0)
+            return;
+        Dock.Exit(_dockToken);
+        _dockToken = 0;
+    }
+}
