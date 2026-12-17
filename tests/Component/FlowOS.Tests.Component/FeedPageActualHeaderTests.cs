@@ -112,7 +112,82 @@ public sealed class FeedPageActualHeaderTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a.fha-cell[href*='seek=']"));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string cell, bool host, bool blankStudent = false, params FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag[] flags)
+    // The sheet behind the key is part of the host's wiring: deleting the `?seek=` block, the flag, the facet or the cell check must turn one of these red.
+    [Fact]
+    public void SeekRequest_OpensTheSheetInPlace_ForAStudentWithTheFlagOn()
+    {
+        var cut = RenderWithSheetServices(host: false, teacher: false, "&seek=request", FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='seek-request-form']")));
+    }
+
+    [Fact]
+    public void SeekRequest_DrawsNoSheet_WithTheFlagOff_ForAHost_OrOnAnotherCell()
+    {
+        var off = RenderWithSheetServices(host: false, teacher: false, "&seek=request");
+        off.WaitForAssertion(() => Assert.NotEmpty(off.FindAll(".fha-cell")));
+        Assert.Empty(off.FindAll("[data-testid='seek-request-form']"));
+    }
+
+    [Fact]
+    public void SeekRequest_DrawsNoSheet_ForAHost_EvenWithTheFlagOn()
+    {
+        var cut = RenderWithSheetServices(host: true, teacher: false, "&seek=request", FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fha-cell")));
+        Assert.Empty(cut.FindAll("[data-testid='seek-request-form']"));
+    }
+
+    [Fact]
+    public void SeekRequest_DrawsNoSheet_OnAnotherCell()
+    {
+        var cut = RenderSheetOn(FeedGroupPolicy.StudioId, false, false, "&seek=request", [FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek]);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ff-pill[data-category='view'], .fd-empty-msg, .fd-item")));
+        Assert.Empty(cut.FindAll("[data-testid='seek-request-form']"));
+    }
+
+    [Fact]
+    public void ATeacherOnActual_GetsTheHallKey_AndItsSheetOpensInPlace()
+    {
+        var key = RenderWithSheetServices(host: false, teacher: true, "", FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingSeekHall);
+        key.WaitForAssertion(() => Assert.NotEmpty(key.FindAll(".fha-cell")));
+        Assert.Single(key.FindAll("a.fha-cell[href*='seek=hall']"));
+        Assert.Empty(key.FindAll("a.fha-cell[href*='seek=request']"));
+    }
+
+    [Fact]
+    public void SeekHall_OpensTheHallSheet_ForATeacher_AndNotForAStudent()
+    {
+        var teacher = RenderWithSheetServices(host: false, teacher: true, "&seek=hall", FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingSeekHall);
+        teacher.WaitForAssertion(() => Assert.NotEmpty(teacher.FindAll("[data-testid='hall-seek-open'], [data-testid='hall-seek-form']")));
+    }
+
+    [Fact]
+    public void SeekHall_DrawsNoSheet_ForAStudent()
+    {
+        var student = RenderWithSheetServices(host: false, teacher: false, "&seek=hall", FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingSeekHall);
+        student.WaitForAssertion(() => Assert.NotEmpty(student.FindAll(".fha-cell")));
+        Assert.Empty(student.FindAll("[data-testid='hall-seek-open'], [data-testid='hall-seek-form']"));
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWithSheetServices(
+        bool host, bool teacher, string query, params FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag[] flags)
+        => RenderSheetOn(FeedGroupPolicy.ActualId, host, teacher, query, flags);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderSheetOn(
+        string cell, bool host, bool teacher, string query, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag[] flags)
+    {
+        Services.AddSingleton<FlowOS.Web.Relationships.ISeekFormClient>(new GeneralOnlySeekClient());
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Leasing.IHallSeekClient>());
+        Services.AddSingleton(FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCityReference.FromJson(
+            """{ "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [], "districts": [] } ] }""") as FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference);
+        foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
+            JSInterop.SetupModule($"./js/{module}.js?v={AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
+        return RenderFeed(cell, host, teacher: teacher, query: query, flags: flags);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string cell, bool host, bool blankStudent = false, bool teacher = false, string query = "", params FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag[] flags)
     {
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(flags));
         var actorId = Guid.NewGuid();
@@ -128,17 +203,40 @@ public sealed class FeedPageActualHeaderTests : FlowOSTestContext
             claims.Add(new Claim(ClaimTypes.Role, FlowOSRoles.Host));
         }
 
+        if (teacher)
+        {
+            claims.Add(new Claim(ClaimTypes.Role, FlowOSRoles.Teacher));
+            ViewAs(FlowOS.Web.Components.AppFacet.Teacher);
+        }
+
         var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
 
         Services.AddSingleton(new FlowOS.Web.LiveSignals.CircuitLiveSignals(
             LiveBroker, new FixedAuthStateProvider(Task.FromResult(new AuthenticationState(user))),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<FlowOS.Web.LiveSignals.CircuitLiveSignals>.Instance));
 
-        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={cell}");
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={cell}{query}");
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
+    }
+
+    private sealed class GeneralOnlySeekClient : FlowOS.Web.Relationships.ISeekFormClient
+    {
+        public Task<FlowOS.Web.Relationships.SeekFormTarget?> FindSpaceAsync(string slug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.Relationships.SeekFormTarget?>(null);
+
+        public Task<FlowOS.Web.Relationships.SeekFormTarget?> FindTeacherAsync(string slug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.Relationships.SeekFormTarget?>(null);
+
+        public FlowOS.Web.Relationships.SeekFormTarget General() => new(
+            FlowOS.Web.Relationships.SeekTargetKind.General, string.Empty, string.Empty, null, null, null, null, null,
+            [new FlowOS.Web.Relationships.SeekDisciplineChip("Hatha", "Hatha")]);
+
+        public Task<Guid> SendAsync(PlatformActorId student, FlowOS.Web.Relationships.SeekFormTarget target, FlowOS.Web.Relationships.SeekFormState state, CancellationToken cancellationToken)
+            => Task.FromResult(Guid.NewGuid());
+
+        public Task<FlowOS.Web.Relationships.SeekFormSent?> GetSentAsync(PlatformActorId student, Guid requestId, FlowOS.Web.Relationships.SeekFormTarget target, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Web.Relationships.SeekFormSent?>(null);
     }
 
     private sealed class NoActionItems : IActionItemsClient
