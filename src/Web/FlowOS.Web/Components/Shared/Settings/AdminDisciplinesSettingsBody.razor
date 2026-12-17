@@ -42,7 +42,7 @@ else
     @if (_hardGateActive && !ShellGate.HardGateActive)
     {
         @* D52-K1 (#9394): «Закрити» is the page's own way out, not a key of the row. Under a hard gate there is no way out, so no link. *@
-        <FlowPageBack Label="@Localizer["Disciplines.Close"]" OnClick="@(() => Nav.NavigateTo("/admin/settings"))" />
+        <FlowPageBack Label="@Localizer["Disciplines.Close"]" OnClick="@(() => Nav.NavigateTo("/settings"))" />
     }
     @if (_hardGateActive && Dock.GuideOpen)
     {
@@ -113,7 +113,7 @@ else
             _dockToken = Dock.Enter(new DockContext(
                 OnSave: EventCallback.Factory.Create(this, SubmitGateAsync),
                 SaveLabel: Localizer["Disciplines.Save"],
-                OnClose: () => Nav.NavigateTo("/admin/settings"),
+                OnClose: () => Nav.NavigateTo("/settings"),
                 CloseLabel: Localizer["Disciplines.Close"],
                 CloseEnabled: !ShellGate.HardGateActive,
                 OnGuide: Dock.ToggleGuide));
@@ -144,7 +144,7 @@ else
             await StudioSettings.SetDisciplinesWelcomedAsync(
                 _tenantId.Value, _actor, [.._selected], CancellationToken.None);
             Gate.MarkCleared();
-            Nav.NavigateTo("/admin/crm");
+            Nav.NavigateTo("/me/feed?group=clients");
         }
         catch (InvalidOperationException ex)
         {

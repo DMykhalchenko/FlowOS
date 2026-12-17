@@ -168,7 +168,7 @@ else
 
 
     // A personal class is looked for in «Календар»: a teacher with no studio has no /admin/schedule (#10112).
-    private static string ScheduleHrefFor(bool personal) => personal ? "/calendar" : "/admin/schedule";
+    private static string ScheduleHrefFor(bool personal) => personal ? "/calendar" : "/me/feed?group=studio&view=all";
 
     private bool EditWizardDecisionPending => IsEdit && _tenantId is not null && !_editDecided;
 
@@ -739,7 +739,7 @@ else
                     return;
                 }
 
-                Navigation.NavigateTo("/admin/schedule");
+                Navigation.NavigateTo("/me/feed?group=studio&view=all");
                 return;
             }
 
@@ -748,7 +748,7 @@ else
                 priceKopecks, description, wizard.CoverImageUrl, CancellationToken.None, eventType: eventType, minBookings: new MinBookingsEdit(wizard.MinBookingsForSave), audiences: wizard.AudiencesForSave);
             await ApplyFeedChangeAsync(wizard);
 
-            Navigation.NavigateTo("/admin/schedule");
+            Navigation.NavigateTo("/me/feed?group=studio&view=all");
         }
         catch (InvalidOperationException ex)
         {
@@ -1450,7 +1450,7 @@ else
         try
         {
             await ScheduleClient.DeleteDraftAsync(_tenantId.Value, null, SlotId, CancellationToken.None);
-            Navigation.NavigateTo("/admin/schedule");
+            Navigation.NavigateTo("/me/feed?group=studio&view=all");
             return true;
         }
         catch (InvalidOperationException ex)

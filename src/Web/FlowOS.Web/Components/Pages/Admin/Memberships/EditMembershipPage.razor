@@ -20,7 +20,7 @@
 <FlowCreatePanel Title="@PanelTitle"
                  Subtitle="@PanelSubtitle"
                  ParentLabel="@Shared["Nav.Memberships"]"
-                 ParentHref="/admin/memberships"
+                 ParentHref="/me/feed?group=memberships"
                  OnSave="SaveAsync"
                  SaveLabel="@SaveLabel"
                  CanSave="@(CanSave && !_isSaving && !_editLoading && !_loadFailed)"
@@ -298,7 +298,7 @@
         {
             await MembershipClient.UpdateMembershipAsync(
                 _tenantId.Value, MembershipId, _planName, visits, _isUnlimited, validFrom, validUntil, CancellationToken.None);
-            Navigation.NavigateTo("/admin/memberships");
+            Navigation.NavigateTo("/me/feed?group=memberships");
         }
         catch (InvalidOperationException ex)
         {
@@ -336,7 +336,7 @@
         try
         {
             await MembershipClient.SuspendMembershipAsync(_tenantId.Value, MembershipId, "host.suspended", CancellationToken.None);
-            Navigation.NavigateTo("/admin/memberships");
+            Navigation.NavigateTo("/me/feed?group=memberships");
         }
         catch (InvalidOperationException ex)
         {

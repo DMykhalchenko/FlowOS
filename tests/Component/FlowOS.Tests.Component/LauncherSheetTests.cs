@@ -99,7 +99,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#dp-h-teaching")));
         var hrefs = cut.FindAll("section[aria-labelledby='dp-h-teaching'] .dp-tile").Select(a => a.GetAttribute("href")!).ToArray();
         Assert.Equal("/practitioner/schedule", hrefs[0]);                                           // the fact card
-        Assert.Equal(["/practitioner/schedule", "/practitioner/students", "/practitioner/payments", "/practitioner/venues"], hrefs.Skip(1).Take(4));
+        Assert.Equal(["/practitioner/schedule", "/practitioner/students", "/me/feed?group=payments", "/practitioner/venues"], hrefs.Skip(1).Take(4));
         Assert.DoesNotContain("/practitioner/events/new", hrefs);                                    // D52-N14: no «Створити заняття» tile
         Assert.Equal(MenuTileRules.TilesPerPlace, hrefs.Length - 1);
         Assert.Empty(cut.FindAll("a.dp-start"));                              // the doors live under «+», not in the place
