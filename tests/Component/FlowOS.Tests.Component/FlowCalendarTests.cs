@@ -1103,6 +1103,24 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task Nearby_ATeachersClassNearby_JoinsTheWeekWithTheGreyWord_AndAnOwnClassIsNotDoubled()
+    {
+        QuietRequestOn();
+        var own = MakeItem("Own", StudioToday);
+        var near = MakeItem("Nearby", StudioToday);
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.ShowSources, true)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([own]))
+            .Add(c => c.LoadNearby, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([own, near with { SourceValue = CalendarEventSource.Nearby }])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-item").Count > 0);
+
+        Assert.Equal(2, cut.FindAll(".fcal-week-item").Count);
+        Assert.Single(cut.FindAll(".csm--nearby"));
+        Assert.Empty(cut.FindAll(".fcal-pstate--week"));
+    }
+
+    [Fact]
     public async Task QuietRequest_ACreatorKeepsTheButton_AndTheFlagOffKeepsTheOldBlock()
     {
         QuietRequestOn();

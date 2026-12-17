@@ -31,6 +31,12 @@ namespace FlowOS.Tests.Component;
 
 public abstract class FlowOSTestContext : BunitContext
 {
+    private sealed class NoNearbyClasses : FlowOS.Web.Feed.ICalendarNearbyClient
+    {
+        public Task<IReadOnlyList<FlowOS.Web.Components.Shared.IEventFeedItem>> GetAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<FlowOS.Web.Components.Shared.IEventFeedItem>>([]);
+    }
+
     // The broker every page in this context hears from; a test that signs a person in builds its own CircuitLiveSignals over it.
     protected FlowOS.BuildingBlocks.Application.LiveSignals.ILiveSignals LiveBroker { get; }
 
@@ -202,6 +208,7 @@ public abstract class FlowOSTestContext : BunitContext
         // #7317 — a page behind a release flag reads the gate; the default in every test is the production default: OFF. A test of the dark path registers its own after this.
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OffReleaseFlagGate());
         Services.AddSingleton<FlowOS.Web.Account.ISignInProviderAvailability>(new FakeSignInProviderAvailability());
+        Services.AddSingleton<FlowOS.Web.Feed.ICalendarNearbyClient>(new NoNearbyClasses());
         // #11827 — the host registers the request seam per scope; a test has one scope, with no request until it calls AttachRequest.
         Services.AddSingleton<FlowOS.Web.PlatformServices.HttpRequestContext>();
         Services.AddSingleton<FlowOS.Web.PlatformServices.IRequestContext>(sp => sp.GetRequiredService<FlowOS.Web.PlatformServices.HttpRequestContext>());

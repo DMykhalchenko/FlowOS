@@ -5,7 +5,12 @@
    pressed «Фільтр подій» tag and placed at the top of the row's right column. It replaced #6962's coloured shape
    (● ◆ ■). Own is the default look and renders nothing. The word is the non-colour cue (§9). See
    docs/ui/pages/calendar/spec.md → Event sources. *@
-@if (Source != CalendarEventSource.Own)
+@if (Source == CalendarEventSource.Nearby)
+{
+    @* #13112 (board CalendarWeekMixed): a class of a teacher the person does not follow is told apart by one quiet grey word, no chip. *@
+    <span class="csm csm--nearby">@Localizer["Calendar.Nearby"]</span>
+}
+else if (Source != CalendarEventSource.Own)
 {
     @* 22m / DEC-377 (boards CalendarMonthFollow, DeskCalMonthFollow): a followed class of a teacher and of a space is marked the same way — the dashed chip «стежу» — because the
        relation is one: the viewer follows. Which of the two it came from is not drawn. *@

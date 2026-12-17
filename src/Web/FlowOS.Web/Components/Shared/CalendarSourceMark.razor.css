@@ -14,3 +14,13 @@
     font: 700 10px/1 var(--sans);
     white-space: nowrap;
 }
+
+/* #13112 (board CalendarWeekMixed): «поруч» is one quiet grey word, no outline. */
+.csm--nearby {
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    font-weight: 400;
+    font-size: 12px;
+}
