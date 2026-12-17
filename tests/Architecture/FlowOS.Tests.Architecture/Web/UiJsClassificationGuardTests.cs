@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Text.RegularExpressions;
+
+namespace FlowOS.Tests.Architecture.Web;
+
+// #11828 (net11 task 1.4). The UI is to leave the host for a Razor class library, and the JavaScript splits along the same line: a file loaded by a
+// <script src> belongs to the host's document, a file a component imports as an ES module travels with that component. That line was a count in the
+// inventory (docs/architecture/ui-rcl-inventory.md) and nothing held it. ui-js-classification.txt now names every wwwroot/js file with its class, and
+// these tests fail when a file has no line, a line has no file, or a file is loaded the other way from what its line says: a module that gains a
+// <script src> is a host file now and cannot be moved with its component; a host file that a component imports cannot stay behind.
+public sealed class UiJsClassificationGuardTests
+{
+    private const string ManifestFile = "tests/Architecture/FlowOS.Tests.Architecture/Web/Baselines/ui-js-classification.txt";
+
+    private static readonly string RepoRoot = FindRepoRoot();
+
+    private static readonly string[] Classes = ["host", "module", "outside"];
+
+    private static readonly string[] ShellValues = ["yes", "web-only"];
+
+    [Fact]
+    public void EveryJsFileHasOneLine_AndEveryLineHasAFile()
+    {
+        var manifest = ReadManifest();
+        var files = JsFiles();
+
+        var unclassified = files.Except(manifest.Keys, StringComparer.Ordinal).ToList();
+        var stale = manifest.Keys.Except(files, StringComparer.Ordinal).ToList();
+
+        Assert.True(
+            unclassified.Count == 0 && stale.Count == 0,
+            $"Add a line to {ManifestFile} for: [{string.Join(", ", unclassified)}]. Remove the line of a file that is gone: [{string.Join(", ", stale)}].");
+    }
+
+    [Fact]
+    public void EveryFileIsLoadedTheWayItsLineSays()
+    {
+        var manifest = ReadManifest();
+        var sources = Sources();
+        var problems = new List<string>();
+
+        foreach (var (name, entry) in manifest)
+        {
+            var actual = Detect(name, sources);
+            if (actual != entry.Class)
+                problems.Add($"{name}.js is {actual} in the code and `{entry.Class}` in the manifest. Change the line, or the way the file is loaded.");
+        }
+
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void NoFileIsBothAScriptAndAnImportedModule()
+    {
+        var sources = Sources().Values.ToList();
+        var both = JsFiles()
+            .Where(name => sources.Any(t => ScriptTag(name).IsMatch(t)) && sources.Any(t => ModuleReference(name).IsMatch(t)))
+            .ToList();
+
+        Assert.True(both.Count == 0, $"A file is loaded by a <script src> and imported as a module, so it belongs to neither side: [{string.Join(", ", both)}].");
+    }
+
+    [Fact]
+    public void EveryLineHasAKnownClassAndShellValue_AndAReason()
+    {
+        var problems = new List<string>();
+        foreach (var (name, entry) in ReadManifest())
+        {
+            if (!Classes.Contains(entry.Class, StringComparer.Ordinal))
+                problems.Add($"{name}: class `{entry.Class}` is not one of {string.Join(", ", Classes)}.");
+
+            var shellOk = entry.Class == "module" ? ShellValues.Contains(entry.Shell, StringComparer.Ordinal) : entry.Shell == "-";
+            if (!shellOk)
+                problems.Add($"{name}: shell `{entry.Shell}` does not fit class `{entry.Class}` (a module is {string.Join(" or ", ShellValues)}, anything else `-`).");
+
+            if (entry.Why.Length < 10)
+                problems.Add($"{name}: say what the file is in a few words.");
+        }
+
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void TheDetectorTellsAScriptTagFromAModuleImport()
+    {
+        Assert.Matches(ScriptTag("theme"), "<script src=\"js/theme.js?v=1\"></script>");
+        Assert.DoesNotMatch(ScriptTag("theme"), "await OptionalJsModule.ImportAsync(JS, \"theme\", Logger);");
+        Assert.Matches(ModuleReference("share"), "await OptionalJsModule.ImportAsync(JS, \"share\", Logger);");
+        Assert.Matches(ModuleReference("share"), "JS.InvokeAsync<IJSObjectReference>(\"import\", \"./js/share.js\");");
+        Assert.Matches(ModuleReference("geo-suggest"), "? \"./js/places-autocomplete.js\" : \"./js/geo-suggest.js\";");
+        Assert.DoesNotMatch(ModuleReference("share"), "<script src=\"js/share.js\"></script>");
+        Assert.DoesNotMatch(ModuleReference("geo-suggest"), "// js/install-prompt.js, js/geo-suggest.js, js/landing-reveal.js");
+        Assert.DoesNotMatch(ModuleReference("theme"), "await OptionalJsModule.ImportAsync(JS, \"theme-extra\", Logger);");
+    }
+
+    private static string Detect(string name, Dictionary<string, string> sources)
+    {
+        if (sources.Values.Any(t => ScriptTag(name).IsMatch(t)))
+            return "host";
+
+        return sources.Values.Any(t => ModuleReference(name).IsMatch(t)) ? "module" : "outside";
+    }
+
+    private static Regex ScriptTag(string name)
+        => new(@"src=""/?js/" + Regex.Escape(name) + @"\.js", RegexOptions.CultureInvariant);
+
+    // An import names the module in code: OptionalJsModule.ImportAsync(js, "name"), a quoted path ("./js/name.js", "js/name.js?v="), or `ModuleName = "name"`.
+    // A name in a comment is not one, and neither is the src of a <script> tag (the ScriptTag half).
+    private static Regex ModuleReference(string name)
+        => new(
+            @"ImportAsync\([^)]*""" + Regex.Escape(name) + @"""|(?<!src=)""(\./|/)?js/" + Regex.Escape(name) + @"\.js|ModuleName\s*=\s*""" + Regex.Escape(name) + @"""",
+            RegexOptions.CultureInvariant);
+
+    private static List<string> JsFiles()
+        => Directory.EnumerateFiles(Path.Combine(RepoRoot, "src/Web/FlowOS.Web/wwwroot/js"), "*.js")
+            .Select(p => Path.GetFileNameWithoutExtension(p))
+            .OrderBy(n => n, StringComparer.Ordinal)
+            .ToList();
+
+    private static Dictionary<string, string> Sources()
+    {
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+        var web = Path.Combine(RepoRoot, "src/Web/FlowOS.Web");
+        foreach (var path in Directory.EnumerateFiles(web, "*.*", SearchOption.AllDirectories))
+        {
+            if (!path.EndsWith(".razor", StringComparison.Ordinal) && !path.EndsWith(".cs", StringComparison.Ordinal))
+                continue;
+
+            var relative = Path.GetRelativePath(web, path).Replace('\\', '/');
+            if (relative.StartsWith("obj/", StringComparison.Ordinal) || relative.StartsWith("bin/", StringComparison.Ordinal) || relative.StartsWith("wwwroot/", StringComparison.Ordinal))
+                continue;
+
+            result[relative] = File.ReadAllText(path);
+        }
+
+        return result;
+    }
+
+    private static Dictionary<string, (string Class, string Shell, string Why)> ReadManifest()
+    {
+        var result = new Dictionary<string, (string, string, string)>(StringComparer.Ordinal);
+        foreach (var line in File.ReadAllLines(Path.Combine(RepoRoot, ManifestFile)))
+        {
+            if (line.Trim().Length == 0 || line.StartsWith('#'))
+                continue;
+
+            var parts = line.Split('|', 4, StringSplitOptions.TrimEntries);
+            Assert.True(parts.Length == 4, $"A line of the manifest is `name | class | shell | what it is`: {line}");
+            Assert.True(result.TryAdd(parts[0], (parts[1], parts[2], parts[3])), $"{parts[0]} has two lines in the manifest.");
+        }
+
+        return result;
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "FlowOS.sln")))
+            dir = dir.Parent;
+        return dir?.FullName ?? throw new InvalidOperationException("FlowOS.sln not found above the test assembly.");
+    }
+}
