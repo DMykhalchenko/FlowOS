@@ -88,6 +88,12 @@
     <FlowWideAutoSelect @key="ShowDone" Query="request" FirstId="@(_rows.FirstOrDefault(r => r.IsLive != ShowDone)?.Id.ToString())" Picked="@(RequestParam is not null)" />
 }
 
+@if (NewParam == NewValue && _person is { } creator)
+{
+    @* #13062 (boards MySeekRequestsForm, DeskMySeekRequestsForm): «Створити» opens the form here, over the list; a sent request is in the list when the sheet closes. *@
+    <SeekRequestSheet Person="creator" OnClose="CloseNewAsync" OnSent="SentAsync" />
+}
+
 @if (Selected is { } selected)
 {
     <FlowSheet OnClose="CloseAsync" Label="@Title(selected)" CssClass="fsh-sheet--beside-list">
@@ -128,6 +134,11 @@
     [SupplyParameterFromQuery(Name = "request")]
     private Guid? RequestParam { get; set; }
 
+    [SupplyParameterFromQuery(Name = "new")]
+    private string? NewParam { get; set; }
+
+    private const string NewValue = "1";
+
     [SupplyParameterFromQuery(Name = "tab")]
     private string? TabParam { get; set; }
 
@@ -147,7 +158,7 @@
 
     private IReadOnlyList<DockPageAction> PageActions() =>
     [
-        new DockPageAction(Localizer["MySeek.Create"], "add", Create: true, Href: SeekRoutes.GeneralPath, HeadLabel: Localizer["MySeek.Create"]),
+        new DockPageAction(Localizer["MySeek.Create"], "add", Create: true, Href: SeekRoutes.MyRequestsNewPath, HeadLabel: Localizer["MySeek.Create"]),
     ];
 
     protected override void OnAfterRender(bool firstRender) => DockActions.Set(this, "seek-requests", new DockPageActions(PageActions(), null));
@@ -214,6 +225,29 @@
     }
 
     private void Open(MySeekRequestRow row) => Nav.NavigateTo(Nav.GetUriWithQueryParameter("request", row.Id));
+
+    private Task CloseNewAsync()
+    {
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("new", (string?)null));
+        return Task.CompletedTask;
+    }
+
+    private async Task SentAsync(Guid id)
+    {
+        if (_person is { } person)
+        {
+            try
+            {
+                _rows = await Client.GetAsync(person, CancellationToken.None);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _failed = true;
+            }
+        }
+
+        await CloseNewAsync();
+    }
 
     private Task CloseAsync()
     {

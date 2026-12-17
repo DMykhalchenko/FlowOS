@@ -205,6 +205,7 @@ src/Web/FlowOS.Web/Components/Shared/RentChargeDetail.razor	0	1	0
 src/Web/FlowOS.Web/Components/Shared/RequestNoteField.razor	0	0	1
 src/Web/FlowOS.Web/Components/Shared/ResetLink.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/RewardRuleSheet.razor	1	0	0
+src/Web/FlowOS.Web/Components/Shared/SeekRequestSheet.razor	11	1	0
 src/Web/FlowOS.Web/Components/Shared/SeekTeacherSheet.razor	2	1	0
 src/Web/FlowOS.Web/Components/Shared/Settings/AccessInviteSheet.razor	0	1	0
 src/Web/FlowOS.Web/Components/Shared/Settings/AccessSettingsBody.razor	2	0	0
