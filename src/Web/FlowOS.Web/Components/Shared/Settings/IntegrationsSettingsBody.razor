@@ -187,6 +187,7 @@ else
                             <FlowSwitch Checked="_takePhone" aria-label="@Localizer["IntegrationsSettings.GoogleBusinessPhone"]" OnToggle="() => _takePhone = !_takePhone" />
                         </div>
                     }
+                    <FlowPanelActions />
                 </FlowSheet>
             }
             else if (_sheetItem is { } open)
@@ -245,6 +246,7 @@ else
                             @Localizer["IntegrationsSettings.Connect"]
                         </a>
                     }
+                    <FlowPanelActions />
                 </FlowSheet>
             }
         }

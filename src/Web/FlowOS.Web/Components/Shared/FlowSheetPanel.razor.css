@@ -200,6 +200,29 @@
     }
 }
 
+/* #11660 — the foot of a dialog (768–1023 px, and a Centered sheet at any width) is the last row of the dialog and stays in view: a dialog taller than its max-height scrolls inside itself, and the foot
+   sat below the fold with the key out of reach (the crop sheet at 768 px). The hairline runs edge to edge (the dialog pads 24px on both sides) and stands 16px under the last line; the 20px of the dialog's
+   bottom padding is taken by the foot, so a stuck foot meets the dialog's bottom edge. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    .fsh-sheet:not(.fsh-sheet--full) > ::deep .fpa:not([class*="fpa--"]) {
+        position: sticky;
+        bottom: 0;
+        margin: 16px -24px -20px;
+        padding: 14px 24px 20px;
+        background: var(--sheet-bottom);
+    }
+}
+
+@media (min-width: 1024px) {
+    .fsh-sheet--centered > ::deep .fpa:not([class*="fpa--"]) {
+        position: sticky;
+        bottom: 0;
+        margin: 16px -24px -20px;
+        padding: 14px 24px 20px;
+        background: var(--sheet-bottom);
+    }
+}
+
 @keyframes fsh-aside-in {
     from { opacity: 0; transform: translateX(16px); }
     to { opacity: 1; transform: translateX(0); }

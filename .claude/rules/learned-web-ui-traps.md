@@ -72,6 +72,7 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 - **Symptom:** the sheet's primary action was invisible on desktop and tablet widths while the phone looked right (#9482).
 - **Cause / check:** from 768 px the shared dock is not drawn (`body:has(.fpa)`). Put `<FlowPanelActions />` inside the sheet; check the foot at 390 AND 1440 px.
 - 2026-11-04 · Brushka
+- **Twelve more, #11660:** each drew none. A foot inside a `FlowSheet` is also drawn by the page behind at 768 px (the dialog, `app.css` lifts the page's foot above the scrim for sheets WITHOUT one) and sits below the fold in a dialog that scrolls inside itself. Measure the foot's rect against the sheet's at 768 AND 1440 (`footsVisibleOnPage` must be 1 at 1440), not a screenshot. 2026-12-17 · Brushka
 
 ### A row added to a place's «Усе про …» also becomes a tile when the place has fewer than six
 - **Symptom:** after adding the row «Мої оплати» the existing test «has no MyPayments tile» went red (`Assert.DoesNotContain` matched a `.dp-tile`), though the row was never in the tile list (#11061 layer 3).

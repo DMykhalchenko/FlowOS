@@ -14,22 +14,8 @@ public sealed class SheetPanelFootGuardTests
 
     private static readonly Regex Comment = new(@"@\*.*?\*@", RegexOptions.Singleline | RegexOptions.Compiled);
 
-    // Sheets not yet checked at desktop width. The list only shrinks: a line leaves it when its sheet draws the foot or is shown not to need one.
-    private static readonly string[] NotYetChecked =
-    [
-        "EventWizardChoiceSheet.razor",
-        "ImportSchedulePage.razor",
-        "FlowUpload.razor",
-        "TeachInstagramSheet.razor",
-        "SecurityPhoneChangeSheet.razor",
-        "PersonalInfoSettingsBody.razor",
-        "MessengerSettingsBody.razor",
-        "SecurityPasswordSheet.razor",
-        "SecurityEmailChangeSheet.razor",
-        "IntegrationsSettingsBody.razor",
-        "AlarmSourceSettingsBody.razor",
-        "TeachZoomSheet.razor",
-    ];
+    // A sheet shown to need no foot at desktop width, with the reason. Empty since #11660: the twelve that were not yet checked were each opened at 768 and 1440 px, none had a key without it, and all draw FlowPanelActions.
+    private static readonly Dictionary<string, string> NeedsNoFoot = new(StringComparer.Ordinal);
 
     private static List<string> SheetsWithoutAFoot() =>
         Directory.EnumerateFiles(Components, "*.razor", SearchOption.AllDirectories)
@@ -47,7 +33,7 @@ public sealed class SheetPanelFootGuardTests
     [Fact]
     public void ASheetThatPutsItsKeysOverTheDock_DrawsThemAtDesktopWidthToo()
     {
-        Assert.Equal(NotYetChecked.Order(StringComparer.Ordinal), SheetsWithoutAFoot());
+        Assert.Equal(NeedsNoFoot.Keys.Order(StringComparer.Ordinal), SheetsWithoutAFoot());
     }
 
     private static string FindRepoRoot()
