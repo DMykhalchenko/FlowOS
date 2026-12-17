@@ -626,6 +626,7 @@ public static class HostWebExtensions
         services.AddScoped<FlowOS.Web.Geo.VisitorCityHint>();
 
         services.AddScoped<FlowOS.Web.Geo.IViewerProfileCityClient, FlowOS.Web.Geo.ViewerProfileCityClient>();
+        services.AddScoped<FlowOS.Web.Feed.ICalendarNearbyClient, FlowOS.Web.Feed.CalendarNearbyClient>();
 
         services.AddOutputCache(options =>
         {

@@ -595,6 +595,10 @@
     [Parameter]
     public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TItem>>>? LoadFollowed { get; set; }
 
+    // #13112 (board CalendarWeekMixed): the nearest class of each teacher nearby the person does not follow, drawn in the same list with the grey word «поруч». Null = not offered.
+    [Parameter]
+    public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TItem>>>? LoadNearby { get; set; }
+
     // #8266 — the author's own pending requests and unsent drafts (board MyRequestsCalendar), read with the month and drawn only on the phone behind Release.Calendar.MyRequests. Null = the host
     // has none to offer. A failed read fails the calendar's load, so a person with a request never sees the calendar claim she has none.
     [Parameter]
@@ -1153,6 +1157,8 @@
     private IReadOnlyList<MyRequestRow> _myRequests = [];
 
     // #13112 — the student's empty calendar says so quietly and links to the request («Шукаю»). A creator keeps the button and the hint.
+    private bool NearbyOn => LoadNearby is not null && QuietRequestOn;
+
     private bool QuietRequestOn => Role == CalendarRole.Consumer && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarQuietRequest);
 
     private RenderFragment QuietRequestLink() => @<p class="fcal-quiet-request">@Localizer["Calendar.QuietRequest.Lead"] <a href="@FlowOS.Web.Components.Pages.Student.MyTeachersRoutes.Seek" class="fcal-quiet-link">@Localizer["Calendar.QuietRequest.Link"]</a></p>;
@@ -1584,12 +1590,21 @@
     // 22m — the followed classes join the window only while «Стежу» is on; one the viewer already has (booked, led, in their space) is not added a second time.
     private async Task<IReadOnlyList<TItem>> WithFollowedAsync(IReadOnlyList<TItem> items, DateTimeOffset from, DateTimeOffset to)
     {
-        if (!FollowingOn)
-            return items;
-
-        var followed = await LoadFollowed!(from, to);
         var own = items.Select(i => i.Id).ToHashSet();
-        return [.. items, .. followed.Where(f => !own.Contains(f.Id))];
+        List<TItem> merged = [.. items];
+        if (FollowingOn)
+        {
+            foreach (var f in await LoadFollowed!(from, to))
+            {
+                if (own.Add(f.Id))
+                    merged.Add(f);
+            }
+        }
+
+        if (NearbyOn)
+            merged.AddRange((await LoadNearby!(from, to)).Where(n => own.Add(n.Id)));
+
+        return merged;
     }
 
     // #7299 — loads are serialized and last-wins. CalendarPage re-resolves the loader when the shell restores

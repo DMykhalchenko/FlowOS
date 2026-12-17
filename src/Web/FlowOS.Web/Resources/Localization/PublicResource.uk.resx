@@ -6036,6 +6036,9 @@
   <data name="Calendar.QuietRequest.Link" xml:space="preserve">
     <value>Залишити запит</value>
   </data>
+  <data name="Calendar.Nearby" xml:space="preserve">
+    <value>поруч</value>
+  </data>
   <data name="Calendar.Hours" xml:space="preserve">
     <value>Години</value>
   </data>
