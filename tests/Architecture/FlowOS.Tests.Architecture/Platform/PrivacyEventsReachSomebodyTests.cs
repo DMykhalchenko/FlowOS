@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using FlowOS.Tests.Architecture.Web;
 
 namespace FlowOS.Tests.Architecture.Platform;
 
@@ -30,7 +31,6 @@ public sealed class PrivacyEventsReachSomebodyTests
 
     private static readonly string WebPrivacyDir = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Privacy");
 
-    private static readonly string ProgramFile = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Program.cs");
 
     [Fact]
     public void EveryPrivacyEvent_HasARegisteredSubscriber()
@@ -150,7 +150,7 @@ public sealed class PrivacyEventsReachSomebodyTests
     /// </summary>
     private static string ProgramWithoutComments()
     {
-        var source = Regex.Replace(File.ReadAllText(ProgramFile), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var source = Regex.Replace(CompositionRootText.Read(RepoRoot), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
         return string.Join('\n', source.Split('\n').Select(line =>
         {

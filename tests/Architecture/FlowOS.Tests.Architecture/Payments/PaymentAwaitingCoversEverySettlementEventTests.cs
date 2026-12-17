@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Tests.Architecture.Web;
 
 namespace FlowOS.Tests.Architecture.Payments;
 
@@ -70,7 +71,7 @@ public sealed class PaymentAwaitingCoversEverySettlementEventTests
 
     private static string WithoutComments(string path)
     {
-        var source = Regex.Replace(File.ReadAllText(path), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var source = Regex.Replace((path == ProgramFile ? CompositionRootText.Read(RepoRoot) : File.ReadAllText(path)), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
         return string.Join('\n', source.Split('\n').Select(line =>
         {

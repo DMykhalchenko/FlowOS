@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using FlowOS.Tests.Architecture.Web;
 
 namespace FlowOS.Tests.Architecture.Payments;
 
@@ -30,7 +31,6 @@ public sealed class MembershipGrantCoversEverySettlementEventTests
 
     private static readonly string WebPaymentsDir = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Payments");
 
-    private static readonly string ProgramFile = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Program.cs");
 
     [Fact]
     public void EverySettlementEvent_HasARegisteredMembershipGrantHandler()
@@ -137,7 +137,7 @@ public sealed class MembershipGrantCoversEverySettlementEventTests
     private static string ProgramWithoutComments()
     {
         // Block comments first, so a /* ... */ spanning a registration cannot survive the line pass.
-        var source = Regex.Replace(File.ReadAllText(ProgramFile), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var source = Regex.Replace(CompositionRootText.Read(RepoRoot), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
         return string.Join('\n', source.Split('\n').Select(line =>
         {

@@ -8,13 +8,10 @@ namespace FlowOS.Tests.Architecture.Web;
 /// </summary>
 public sealed class PractitionerCalendarPullSyncCadenceGuardTests
 {
-    private static readonly string ProgramSource = Path.Combine(
-        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Program.cs");
-
     [Fact]
     public void PullSyncWorker_IsRegisteredWithA15MinuteInterval()
     {
-        var source = File.ReadAllText(ProgramSource);
+        var source = CompositionRootText.Read(FindRepoRoot());
 
         var index = source.IndexOf("AddHeartbeatWorker<FlowOS.Web.Practitioner.PractitionerCalendarPullSyncWorker>", StringComparison.Ordinal);
         Assert.True(index >= 0, "PractitionerCalendarPullSyncWorker is no longer registered as a heartbeat worker in Program.cs.");

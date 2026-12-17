@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using FlowOS.Tests.Architecture.Web;
 
 namespace FlowOS.Tests.Architecture.Payments;
 
@@ -42,7 +43,6 @@ public sealed class UnattemptedSweepScopeCoversEverySubscriberTests
         Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Booking"),
     ];
 
-    private static readonly string ProgramFile = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Program.cs");
 
     [Fact]
     public void EverySubscribedSubjectConvention_IsInTheConfiguredPrefixList()
@@ -92,7 +92,7 @@ public sealed class UnattemptedSweepScopeCoversEverySubscriberTests
     /// </summary>
     private static HashSet<string> SubjectConventionsOfRegisteredSubscribers()
     {
-        var program = WithoutComments(File.ReadAllText(ProgramFile));
+        var program = WithoutComments(CompositionRootText.Read(RepoRoot));
         var conventions = new HashSet<string>();
 
         foreach (var file in SubscriberDirs.SelectMany(dir => Directory.EnumerateFiles(dir, "*.cs")))
@@ -129,7 +129,7 @@ public sealed class UnattemptedSweepScopeCoversEverySubscriberTests
     /// </summary>
     private static HashSet<string> ConfiguredPrefixSymbols()
     {
-        var program = WithoutComments(File.ReadAllText(ProgramFile));
+        var program = WithoutComments(CompositionRootText.Read(RepoRoot));
         var call = Regex.Match(program, @"AddPaymentsInfrastructure\((.*?)\);", RegexOptions.Singleline);
 
         Assert.True(call.Success, "Program.cs no longer calls AddPaymentsInfrastructure — this guard reads nothing.");

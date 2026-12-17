@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using FlowOS.Tests.Architecture.Web;
 
 namespace FlowOS.Tests.Architecture.Booking;
 
@@ -30,7 +31,6 @@ public sealed class BookingPaymentOutcomeCoverageTests
 
     private static readonly string WebRoot = Path.Combine(RepoRoot, "src/Web/FlowOS.Web");
 
-    private static readonly string ProgramFile = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Program.cs");
 
     /// <summary>
     /// Every terminal outcome that booking does NOT need a registered consumer for, and why — mirrors the
@@ -227,7 +227,7 @@ public sealed class BookingPaymentOutcomeCoverageTests
     private static string ProgramWithoutComments()
     {
         // Block comments first, so a /* ... */ spanning a registration cannot survive the line pass.
-        var source = Regex.Replace(File.ReadAllText(ProgramFile), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var source = Regex.Replace(CompositionRootText.Read(RepoRoot), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
         return string.Join('\n', source.Split('\n').Select(line =>
         {

@@ -42,9 +42,25 @@ diff /tmp/before.txt /tmp/after.txt
 An empty diff is the evidence a layer of the move is behaviour-neutral; the PR body says so. The first two lines of the file are the
 descriptor count and the count per lifetime.
 
-## How the move is delivered
+## Registrations whose order is observable
 
-One issue (#11377), a stack of pull requests, each green on its own and each lowering the baseline: layer 1 is this page, the ratchet and
-the snapshot; the later layers move the registrations by area, largest first (Notifications, then Scheduling with Leasing, Booking and
-Attendance, then Payments with Billing and Memberships, then Platform with Account, Privacy and Seeding, then Relationships, Practitioner,
-Conversations and Telegram, then Feed and the rest, and last the host-wide ones — options, HTTP clients, workers — that belong to no module).
+Four kinds are not moved by area, because their order is something the app does: **outbox handlers** (an event is delivered to its
+subscribers in registration order, per event type), **hosted services and heartbeat workers** (started in registration order),
+**circuit handlers**, and the modules' own `Add<Module>Infrastructure()` calls, which stay in Program.cs as the ordered list of modules.
+They live in `OutboxHandlersWebExtensions`, `WorkersWebExtensions` and `CircuitHandlersWebExtensions`, each in the order it had. The
+workers are several methods (`AddWorkersWebPart1…`) called where the original registrations sat, because other registrations of
+hosted services (the modules' Infrastructure, the outbox wake, the analytics projection) were interleaved with them; the same is true of
+`HostWebExtensions`, the registrations that belong to no module (options, HTTP clients, authentication). A new registration of one of these
+kinds goes at the END of its block, and a new worker needs no new part. Statements that name a local of Program.cs
+(`cookieSecurePolicy`, `dbContextTypes`) or `builder.Environment` stay in it: they are the host's own decision.
+
+A guard that asks «is X registered» reads `CompositionRootText.Read(repoRoot)` (tests/Architecture): Program.cs plus every
+`*WebExtensions.cs`, never Program.cs alone.
+
+## How the move was delivered
+
+One issue (#11377), eight pull requests of a stack, each green on its own and each lowering the baseline: the ratchet, the snapshot and this
+page; then Notifications; Scheduling, Leasing, Booking and Attendance; Payments, Billing and Memberships; Platform, Account, Privacy and
+Seeding; Relationships, Practitioner, Conversations and Telegram; Feed, Components and the smaller areas; last the ordered blocks and
+the host-wide registrations. Program.cs went from 2426 lines (995 `builder.Services` statements) to 815 (81), and the descriptor
+snapshot was identical after every layer.
