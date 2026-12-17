@@ -97,8 +97,8 @@ else
     // The request, for the cookie that names the address and keeps the 60 s of the resend (MailCheckClock). Null in an
     // interactive circuit, which is why the two values read from it are persisted across the prerender → circuit
     // re-initialisation (see ForgotPasswordPage): the second pass would otherwise wipe them.
-    [CascadingParameter]
-    private HttpContext? Http { get; set; }
+    [Inject] private FlowOS.Web.PlatformServices.IRequestContext RequestContext { get; set; } = default!;
+    [Inject] private IServiceProvider Services { get; set; } = default!;
 
     private bool _signedIn;
 
@@ -115,11 +115,11 @@ else
         var user = AuthState is null ? null : (await AuthState).User;
         _signedIn = user?.Identity?.IsAuthenticated == true;
 
-        if (Success || Failed || Http is null)
+        if (Success || Failed || !RequestContext.HasRequest)
             return;
 
         SentTo = (_signedIn ? user!.FindFirst(ClaimTypes.Email)?.Value : null)
-            ?? MailCheckClock.Read(Http, DataProtection)?.Address;
-        ResendSeconds = MailCheckClock.SecondsLeft(Http, DataProtection);
+            ?? MailCheckClock.Read(RequestContext, DataProtection)?.Address;
+        ResendSeconds = MailCheckClock.SecondsLeft(RequestContext, DataProtection, Services);
     }
 }

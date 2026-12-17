@@ -135,6 +135,10 @@ public abstract class FlowOSTestContext : BunitContext
 
     protected BunitJSModuleInterop HallDaysModule { get; }
 
+    // The request a page reads its cookies, headers and address from: the first prerender of the host. Call before Render.
+    protected void AttachRequest(Microsoft.AspNetCore.Http.HttpContext http) =>
+        Services.GetRequiredService<FlowOS.Web.PlatformServices.HttpRequestContext>().Attach(http);
+
     protected FlowOSTestContext()
     {
         // #10677 — the signed-in shell asks the browser to keep a push subscription alive (PushSubscriptionKeeper); a test that does not care lets it answer nothing.
@@ -198,6 +202,10 @@ public abstract class FlowOSTestContext : BunitContext
         // #7317 — a page behind a release flag reads the gate; the default in every test is the production default: OFF. A test of the dark path registers its own after this.
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OffReleaseFlagGate());
         Services.AddSingleton<FlowOS.Web.Account.ISignInProviderAvailability>(new FakeSignInProviderAvailability());
+        // #11827 — the host registers the request seam per scope; a test has one scope, with no request until it calls AttachRequest.
+        Services.AddSingleton<FlowOS.Web.PlatformServices.HttpRequestContext>();
+        Services.AddSingleton<FlowOS.Web.PlatformServices.IRequestContext>(sp => sp.GetRequiredService<FlowOS.Web.PlatformServices.HttpRequestContext>());
+        Services.AddSingleton<FlowOS.Web.PlatformServices.IClientStorage>(sp => sp.GetRequiredService<FlowOS.Web.PlatformServices.HttpRequestContext>());
         Services.TryAddScoped<FlowOS.Web.Drafts.IDraftStore, FlowOS.Web.Drafts.DraftStore>();
         Services.TryAddScoped<FlowOS.Web.Relationships.ISeriesDatesClient>(_ => new EmptySeriesDatesClient());
         // #10379 — the premises wizard reads the outage queues of the typed city's region: by default no city resolves and no schedule is held, so the row is never drawn.

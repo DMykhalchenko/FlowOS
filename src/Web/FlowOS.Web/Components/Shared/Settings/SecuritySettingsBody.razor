@@ -455,8 +455,7 @@
     [PersistentState]
     public long? PendingLetterSentAt { get; set; }
 
-    [CascadingParameter]
-    private HttpContext? Http { get; set; }
+    [Inject] private FlowOS.Web.PlatformServices.IRequestContext RequestContext { get; set; } = default!;
 
     private string PasswordNotChanged => Localizer["SecuritySettings.Status.PasswordNotChanged"].Value;
 
@@ -484,12 +483,12 @@
     {
         _isError = ErrorCode is not null;
 
-        if (Http is not null && PhoneChangePhase == "code")
+        if (RequestContext.HasRequest && PhoneChangePhase == "code")
             PendingPhoneNumber ??= FlowOS.Web.Account.CodeStepPhoneCookie.Read(
-                Http, DataProtection, FlowOS.Web.Account.CodeStepPhoneCookie.PhoneChange);
+                RequestContext, DataProtection, FlowOS.Web.Account.CodeStepPhoneCookie.PhoneChange);
 
-        if (Http is not null && PhoneChangePhase == "email-letter-code" && PendingLetterEmail is null
-            && FlowOS.Web.Account.CodeStepEmailCookie.Read(Http, DataProtection) is { } letterStep)
+        if (RequestContext.HasRequest && PhoneChangePhase == "email-letter-code" && PendingLetterEmail is null
+            && FlowOS.Web.Account.CodeStepEmailCookie.Read(RequestContext, DataProtection) is { } letterStep)
         {
             PendingLetterEmail = letterStep.Email;
             PendingLetterSentAt = letterStep.SentAt.ToUnixTimeSeconds();

@@ -104,13 +104,12 @@
     [PersistentState]
     public string? CodePhone { get; set; }
 
-    [CascadingParameter]
-    private HttpContext? Http { get; set; }
+    [Inject] private FlowOS.Web.PlatformServices.IRequestContext RequestContext { get; set; } = default!;
 
     protected override void OnInitialized()
     {
-        if (Http is not null && Phase == "code")
-            CodePhone ??= CodeStepPhoneCookie.Read(Http, DataProtection, CodeStepPhoneCookie.PhoneSignup);
+        if (RequestContext.HasRequest && Phase == "code")
+            CodePhone ??= CodeStepPhoneCookie.Read(RequestContext, DataProtection, CodeStepPhoneCookie.PhoneSignup);
     }
 
     [SupplyParameterFromQuery(Name = "fullname")]

@@ -20,7 +20,8 @@ public sealed class CompletePhoneSignupNameFieldTests : FlowOSTestContext
             .NavigateTo($"http://localhost/account/complete-phone-signup-form?phase=code{query}");
 
         var http = CodeStepCookieHttp.For(Services, FlowOS.Web.Account.CodeStepPhoneCookie.PhoneSignup, cookiePhone);
-        return Render<CompletePhoneSignupPage>(p => p.AddCascadingValue(http));
+        AttachRequest(http);
+        return Render<CompletePhoneSignupPage>();
     }
 
     [Fact]
