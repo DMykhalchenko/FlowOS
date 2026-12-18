@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* RentCancelStep (#13161, boards RentCancel, RentCancelNoLink). The markup sits inside FlowConfirmStep's body, which is drawn by this component's own fragments. */
+.rcs-who { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+
+.rcs-av {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: var(--paper-1);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.rcs-time {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 8px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.rcs-window { font-size: 1.75rem; color: var(--sumi); }
+
+.rcs-day { font-size: 15px; }
+
+.rcs-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    border-bottom: 1px solid var(--line-1);
+    color: var(--sumi);
+}
+
+.rcs-value { font-size: 15px; font-weight: 700; color: var(--sumi-2); }
+
+.rcs-value--due { color: var(--key-rose); }
+
+.rcs-value--kept { color: var(--take-ink); }
+
+.rcs-caption { margin: 8px 0 0; font-size: 12px; color: var(--sumi-2); }

@@ -1,0 +1,192 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* RentCancelStep — the teacher cancels their own hall rental (#13161, boards RentCancel, RentCancelNoLink; D18-T1…T5). The step of the sheet that opened it, on FlowConfirmStep with no «Назад»:
+   what it costs is said before the act, and one choice covers every class in the window. *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Help
+@using FlowOS.Web.Leasing
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Practitioner
+@inject ITeacherRentalCancelClient Rentals
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject NavigationManager Navigation
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<RentCancelStep> Logger
+
+<FlowConfirmStep Question="@HallName"
+                 ConfirmLabel="@Localizer["RentCancel.Confirm"].Value"
+                 ConfirmIcon="close"
+                 ShowBack="false"
+                 Facts="FactsBody"
+                 RequiredStep="@(Preview.Classes.Count > 0 ? ClassesBody : null)"
+                 RequiredDone="@LinkReady"
+                 RequiredHint="@Localizer["RentCancel.LinkRequired"].Value"
+                 DoneAnnouncement="@Localizer["RentCancel.Done"].Value"
+                 Notice="@_notice"
+                 OnConfirm="ConfirmAsync"
+                 OnBack="OnBack" />
+
+@code {
+    [Parameter, EditorRequired] public TeacherRentalCancellation Preview { get; set; } = default!;
+
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter, EditorRequired] public string HallName { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string StudioName { get; set; } = string.Empty;
+
+    /// <summary>The instant the host captured: «сьогодні» and «вчора» are read against it.</summary>
+    [Parameter, EditorRequired] public DateTimeOffset NowUtc { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnCancelled { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnBack { get; set; }
+
+    private RentalCancellationClassChoice? _chosen;
+    private string _link = string.Empty;
+    private string? _notice;
+
+    // D18-T2: online by default while the week's limit (or Pro) takes it; otherwise the classes are cancelled.
+    private RentalCancellationClassChoice Choice =>
+        _chosen ?? (Preview.FitsOnlineQuota ? RentalCancellationClassChoice.MoveOnline : RentalCancellationClassChoice.CancelClasses);
+
+    // A change of the link clears the notice about the previous one.
+    private string? Link
+    {
+        get => _link;
+        set
+        {
+            _link = value ?? string.Empty;
+            _notice = null;
+        }
+    }
+
+    private bool MovesOnline => Preview.Classes.Count > 0 && Choice == RentalCancellationClassChoice.MoveOnline;
+
+    private bool AsksLink => MovesOnline && string.IsNullOrWhiteSpace(Preview.DefaultMeetingLink);
+
+    private bool LinkReady => !AsksLink || !string.IsNullOrWhiteSpace(_link);
+
+    private string Initials
+    {
+        get
+        {
+            var parts = StudioName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            return string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+        }
+    }
+
+    private string Clock(DateTimeOffset utc) => StudioTime.ToDisplay(utc).ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    private string DayWord(DateTimeOffset utc)
+    {
+        var day = StudioTime.ToDisplay(utc).Date;
+        return (day - StudioTime.ToDisplay(NowUtc).Date).Days switch
+        {
+            -1 => Localizer["RentCancel.Yesterday"].Value,
+            0 => Localizer["RentCancel.Today"].Value,
+            1 => Localizer["RentCancel.Tomorrow"].Value,
+            _ => day.ToString("d MMMM", CultureInfo.CurrentUICulture),
+        };
+    }
+
+    private string Booked(int count) => string.Format(CultureInfo.CurrentCulture, Localizer[HelpFormat.Plural(count, CultureInfo.CurrentUICulture) switch
+    {
+        HelpFormat.PluralForm.One => "RentCancel.BookedOne",
+        HelpFormat.PluralForm.Few => "RentCancel.BookedFew",
+        _ => "RentCancel.BookedMany",
+    }].Value, count);
+
+    private void Choose(int index)
+    {
+        _notice = null;
+        var next = index == 0 ? RentalCancellationClassChoice.CancelClasses : RentalCancellationClassChoice.MoveOnline;
+        // D18-T2: the week's limit is taken and there is no Pro — «Перенести онлайн» leads to the tariff.
+        if (next == RentalCancellationClassChoice.MoveOnline && !Preview.FitsOnlineQuota)
+        {
+            Navigation.NavigateTo(PremisesWizardSession.TariffHref);
+            return;
+        }
+
+        _chosen = next;
+    }
+
+    private async Task<bool> ConfirmAsync()
+    {
+        _notice = null;
+        var link = !MovesOnline ? null : AsksLink ? _link.Trim() : Preview.DefaultMeetingLink;
+        try
+        {
+            if (!await Rentals.CancelAsync(Actor, Preview.RequestId, Choice, link, CancellationToken.None))
+            {
+                _notice = Shared["Common.UnexpectedError"];
+                StateHasChanged();
+                return false;
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+            StateHasChanged();
+            return false;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Cancelling hall rental {RequestId} failed", Preview.RequestId);
+            _notice = Shared["Common.UnexpectedError"];
+            StateHasChanged();
+            return false;
+        }
+
+        await OnCancelled.InvokeAsync();
+        return true;
+    }
+
+    private RenderFragment FactsBody => __builder =>
+    {
+        <div class="rcs-who"><span class="rcs-av" aria-hidden="true">@Initials</span>@StudioName</div>
+        <div class="rcs-time">
+            <span class="rcs-window">@Clock(Preview.WindowStartUtc) – @Clock(Preview.WindowEndUtc)</span>
+            <span class="rcs-day">@DayWord(Preview.WindowStartUtc)</span>
+        </div>
+        <div class="rcs-row">
+            <span>@Localizer["RentCancel.FreeCancel"]</span>
+            <span class="rcs-value">
+                @(Preview.IsFree
+                    ? Localizer["RentCancel.FreeUntil", Clock(Preview.FreeUntilUtc), DayWord(Preview.FreeUntilUtc)].Value
+                    : Localizer["RentCancel.Passed"].Value)
+            </span>
+        </div>
+        @if (!Preview.IsFree && Preview.DueKopecks > 0)
+        {
+            <div class="rcs-row">
+                <span>@Localizer["RentCancel.Due"]</span>
+                <span class="rcs-value rcs-value--due">@AdminMoneyDisplay.Format(Preview.DueKopecks)</span>
+            </div>
+        }
+    };
+
+    private RenderFragment ClassesBody => __builder =>
+    {
+        @foreach (var c in Preview.Classes)
+        {
+            <p class="rcs-caption">@c.Title · @Booked(c.Booked)</p>
+        }
+        <FlowSegmented Filled="true" AriaLabel="@Localizer["RentCancel.Classes"].Value"
+                       Items="@([Localizer["RentCancel.CancelClasses"].Value, Localizer["RentCancel.MoveOnline"].Value])"
+                       ActiveIndex="@(MovesOnline ? 1 : 0)" ActiveIndexChanged="Choose" />
+        @if (AsksLink)
+        {
+            <FlowField Label="@Localizer["RentCancel.Link"].Value">
+                <FlowInput Type="url" Placeholder="https://" @bind-Value="Link" />
+            </FlowField>
+        }
+        <div class="rcs-row">
+            <span>@Localizer["RentCancel.Bookings"]</span>
+            <span class="rcs-value @(MovesOnline ? "rcs-value--kept" : null)">@Localizer[MovesOnline ? "RentCancel.BookingsKept" : "RentCancel.BookingsCancelled"]</span>
+        </div>
+    };
+}

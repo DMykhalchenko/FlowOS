@@ -40,6 +40,9 @@ public interface ITeacherRentalCancelClient
     /// <summary>Null when the lease is not a rental of this actor that can still be cancelled.</summary>
     Task<TeacherRentalCancellation?> GetForLeaseAsync(PlatformActorId actor, Guid leaseId, CancellationToken cancellationToken);
 
+    /// <summary>The same preview for the request just made; null unless it is this actor's confirmed rental that can still be cancelled.</summary>
+    Task<TeacherRentalCancellation?> GetForRequestAsync(PlatformActorId actor, Guid requestId, CancellationToken cancellationToken);
+
     /// <summary>False when the request is not this actor's. Domain refusals (the window began, the quota is taken) are thrown.</summary>
     Task<bool> CancelAsync(
         PlatformActorId actor, Guid requestId, RentalCancellationClassChoice choice, string? meetingLink, CancellationToken cancellationToken);
@@ -57,13 +60,20 @@ public sealed class TeacherRentalCancelClient : ITeacherRentalCancelClient
         _clock = clock ?? TimeProvider.System;
     }
 
-    public async Task<TeacherRentalCancellation?> GetForLeaseAsync(PlatformActorId actor, Guid leaseId, CancellationToken cancellationToken)
+    public Task<TeacherRentalCancellation?> GetForLeaseAsync(PlatformActorId actor, Guid leaseId, CancellationToken cancellationToken) =>
+        PreviewAsync(actor, r => r.HostLeaseId == HostLeaseId.From(leaseId), cancellationToken);
+
+    public Task<TeacherRentalCancellation?> GetForRequestAsync(PlatformActorId actor, Guid requestId, CancellationToken cancellationToken) =>
+        PreviewAsync(actor, r => r.Id == HallRentalRequestId.From(requestId), cancellationToken);
+
+    private async Task<TeacherRentalCancellation?> PreviewAsync(
+        PlatformActorId actor, Func<HallRentalRequest, bool> which, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
         var request = (await sp.GetRequiredService<IHallRentalRequestRepository>()
                 .ListForRequesterAsync(actor, cancellationToken).ConfigureAwait(false))
-            .FirstOrDefault(r => r.HostLeaseId == HostLeaseId.From(leaseId) && r.Status == HallRentalStatus.Confirmed);
+            .FirstOrDefault(r => which(r) && r.Status == HallRentalStatus.Confirmed);
 
         var now = _clock.GetUtcNow();
         // A window that has begun cannot be cancelled (#12077), so there is nothing to show.

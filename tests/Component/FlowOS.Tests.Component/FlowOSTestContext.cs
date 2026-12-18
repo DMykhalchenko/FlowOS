@@ -671,6 +671,9 @@ public abstract class FlowOSTestContext : BunitContext
         // any test that opens the sheet needs this resolved. Default: no charges, for any lease.
         Services.AddScoped<FlowOS.Web.Leasing.IRentChargeClient, NullRentChargeClient>();
 
+        // #13161 — HostLeaseDetail asks whether the teacher's lease is a rental they can cancel. Default: none is.
+        Services.AddScoped<FlowOS.Web.Leasing.ITeacherRentalCancelClient, NullTeacherRentalCancelClient>();
+
         // #4406 — PublicCalendarFeedSettingsBody is now a permanent child of StudioSettingsBody
         // (and wired into the practitioner ring), so any test rendering either needs this resolved,
         // not just tests specifically about the feed. Default: not enabled, mutations unsupported —
@@ -1754,6 +1757,22 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, FlowOS.Modules.Payments.Domain.ValueObjects.TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+    }
+
+    private sealed class NullTeacherRentalCancelClient : FlowOS.Web.Leasing.ITeacherRentalCancelClient
+    {
+        public Task<FlowOS.Web.Leasing.TeacherRentalCancellation?> GetForLeaseAsync(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, Guid leaseId, CancellationToken cancellationToken) =>
+            Task.FromResult<FlowOS.Web.Leasing.TeacherRentalCancellation?>(null);
+
+        public Task<FlowOS.Web.Leasing.TeacherRentalCancellation?> GetForRequestAsync(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, Guid requestId, CancellationToken cancellationToken) =>
+            Task.FromResult<FlowOS.Web.Leasing.TeacherRentalCancellation?>(null);
+
+        public Task<bool> CancelAsync(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, Guid requestId,
+            FlowOS.Web.Leasing.RentalCancellationClassChoice choice, string? meetingLink, CancellationToken cancellationToken) =>
+            Task.FromResult(false);
     }
 
     // #5571 — see the registration above: no leases, for anyone, ever — the ordinary studio-owned-everything
