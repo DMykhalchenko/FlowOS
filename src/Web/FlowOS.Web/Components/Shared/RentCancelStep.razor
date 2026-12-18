@@ -16,6 +16,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<RentCancelStep> Logger
 
+<div class="rcs">
 <FlowConfirmStep Question="@HallName"
                  ConfirmLabel="@Localizer["RentCancel.Confirm"].Value"
                  ConfirmIcon="close"
@@ -28,6 +29,7 @@
                  Notice="@_notice"
                  OnConfirm="ConfirmAsync"
                  OnBack="OnBack" />
+</div>
 
 @code {
     [Parameter, EditorRequired] public TeacherRentalCancellation Preview { get; set; } = default!;
@@ -164,7 +166,7 @@
         {
             <div class="rcs-row">
                 <span>@Localizer["RentCancel.Due"]</span>
-                <span class="rcs-value rcs-value--due">@AdminMoneyDisplay.Format(Preview.DueKopecks)</span>
+                <span class="rcs-value rcs-value--due">@FoundHallText.Sum(Preview.DueKopecks, CultureInfo.CurrentCulture)</span>
             </div>
         }
     };
