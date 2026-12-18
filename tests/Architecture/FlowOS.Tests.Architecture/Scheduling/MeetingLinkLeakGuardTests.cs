@@ -53,6 +53,8 @@ public sealed class MeetingLinkLeakGuardTests
         typeof(MoveSlotOnlineCommand).FullName!,
         // #7389 — the cancel-a-rental operation carries the teacher's link IN to MoveSlotOnline; it is a command, nothing reads it back.
         typeof(FlowOS.Web.Leasing.CancelHallRentalOperationCommand).FullName!,
+        // #13161 — the teacher's own default room, offered back to that teacher alone on their cancel sheet (the client resolves it from the signed-in actor's profile), like ClassDefaults below.
+        typeof(FlowOS.Web.Leasing.TeacherRentalCancellation).FullName!,
         // #6978 slice 4 — the guarded join-link read's result: the one shape a link leaves OnlineJoinClient in, and
         // only for a confirmed participant inside the join window or for the class's host staff.
         typeof(FlowOS.Web.Booking.OnlineJoinResult).FullName!,

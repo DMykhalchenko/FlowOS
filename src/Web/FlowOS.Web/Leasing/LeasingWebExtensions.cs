@@ -23,6 +23,9 @@ public static class LeasingWebExtensions
 
         services.AddScoped<FlowOS.Web.Leasing.CancelHallRentalOperation>();
 
+        // #13161 — the teacher's own side of «Скасувати оренду».
+        services.AddScoped<FlowOS.Web.Leasing.ITeacherRentalCancelClient, FlowOS.Web.Leasing.TeacherRentalCancelClient>();
+
         // #7361 — a teacher's search for a free hall across studios (Web composes Platform + Leasing + Scheduling).
         services.AddScoped<FlowOS.Web.Leasing.FindFreeHallsHandler>();
 
