@@ -968,3 +968,6 @@
 .ev-sdate-more {
     font: 600 14px/1.2 var(--sans);
 }
+
+/* #7789: the lines under the note field. */
+.ev-note-hint { margin: 8px 0 0; font-size: 13px; color: var(--sumi-2); }

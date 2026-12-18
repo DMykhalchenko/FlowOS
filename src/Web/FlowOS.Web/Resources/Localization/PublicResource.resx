@@ -11533,4 +11533,31 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Dev.Close" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="EventStudent.SectionNote" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="EventStudent.NoteNone" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="EventStudent.NotePrivate" xml:space="preserve">
+    <value>only the teacher sees it</value>
+  </data>
+  <data name="EventStudent.NotePrivateLead" xml:space="preserve">
+    <value>Only the teacher sees it</value>
+  </data>
+  <data name="EventStudent.NoteAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="EventStudent.NoteChange" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="EventStudent.NoteTitle" xml:space="preserve">
+    <value>Note for the teacher</value>
+  </data>
+  <data name="EventStudent.NoteCount" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="EventStudent.NoteClearHint" xml:space="preserve">
+    <value>Leave it empty and save to remove the note.</value>
+  </data>
 </root>

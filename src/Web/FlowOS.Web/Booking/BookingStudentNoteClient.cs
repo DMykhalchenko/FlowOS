@@ -20,8 +20,14 @@ namespace FlowOS.Web.Booking;
 // class (Scheduling). The note itself is Booking's, and reaches no other reader.
 public sealed record StudentNoteView(Guid BookingId, Guid ClientId, string Note);
 
+// The student's own note as the booked sheet shows it; «none yet» is an empty text.
+public sealed record OwnStudentNote(string Note);
+
 public interface IBookingStudentNoteClient
 {
+    /// <summary>The note on the student's OWN booking, for the booked sheet. Null when the booking is not theirs — the sheet then draws no row.</summary>
+    Task<OwnStudentNote?> GetOwnAsync(Guid tenantId, Guid bookingId, PlatformActorId student, CancellationToken cancellationToken);
+
     /// <summary>The student writes (or, with an empty text, clears) the note on THEIR booking. False when the
     /// booking is not theirs or no longer takes a note — the two are not told apart on purpose.</summary>
     Task<bool> SetAsync(Guid tenantId, Guid bookingId, PlatformActorId student, string? note, CancellationToken cancellationToken);
@@ -66,6 +72,26 @@ public sealed class BookingStudentNoteClient : IBookingStudentNoteClient
             // and the codes are told apart by the form (500 characters) before they get here.
             return false;
         }
+    }
+
+    public async Task<OwnStudentNote?> GetOwnAsync(Guid tenantId, Guid bookingId, PlatformActorId student, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var tenant = new TenantId(tenantId);
+
+        var client = await sp.GetRequiredService<IClientRepository>()
+            .FindByLinkedActorAsync(tenant, student, cancellationToken).ConfigureAwait(false);
+        if (client is null)
+            return null;
+
+        var booking = await sp.GetRequiredService<IBookingRepository>()
+            .FindAsync(new BookingId(bookingId), tenant, cancellationToken).ConfigureAwait(false);
+
+        // The same two facts the write checks: a booking of this studio whose subject is the caller's own client.
+        return booking is null || booking.TenantIdOrNull != tenant || booking.Subject.Id != client.Id.Value
+            ? null
+            : new OwnStudentNote(booking.StudentNote ?? string.Empty);
     }
 
     public async Task<IReadOnlyList<StudentNoteView>> GetForLeaderAsync(

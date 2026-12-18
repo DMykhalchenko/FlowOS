@@ -221,3 +221,6 @@
 }
 
 .esv--booked { min-width: 0; }
+
+/* #7789: «Змінити» / «Додати» of the note is a button that reads as the row's link. */
+.esv-row ::deep .flow-button.esv-route--key { flex-shrink: 0; min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none; font: 700 13px/1 var(--sans); color: var(--take-ink); }

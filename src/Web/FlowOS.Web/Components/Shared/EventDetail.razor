@@ -35,6 +35,7 @@
 @inject IEventDetailClient Client
 @inject IJSRuntime JS
 @inject FlowOS.Web.PlatformServices.IViewportProbe Viewport
+@using FlowOS.Web.Components.Shared.Settings
 @inject IBookingAdminClient BookingAdmin
 @inject FlowOS.Web.CRM.ICrmAdminClient CrmAdmin
 @inject IRescheduleClient Reschedule
@@ -53,6 +54,7 @@
 @inject FlowOS.Web.Scheduling.IEventAccessClient EventAccessClient
 @inject FlowOS.Web.Student.IFollowClient Follows
 @inject FlowOS.Web.Student.IBookingContactClient BookingContact
+@inject FlowOS.Web.Booking.IBookingStudentNoteClient StudentNotes
 @inject FlowOS.Web.Booking.IClassRosterClient RosterClient
 @inject FlowOS.Web.Booking.IOwnClassRosterClient OwnRosterClient
 @inject FlowOS.Web.Booking.ILeaderAddClient LeaderAdd
@@ -301,6 +303,7 @@
                               SeriesLinkLabel="@(SeriesLinkShown ? Localizer["Detail.SeriesAllDates"].Value : null)" OnSeriesDates="OpenSeriesDates"
                               SpaceName="@_model.StudioName" HallName="@_model.HallName" Address="@BookedAddress" RouteHref="@BookedRouteHref" Conditions="@_model.ConditionBadges"
                               BringLine="@_model.WhatToBring"
+                              Note="@_myNote" OnNoteEdit="OpenNoteEdit"
                               Tags="@BookedTags"
                               TeacherName="@(BookedTeacherName ?? string.Empty)" TeacherAvatarRef="@_model.TeacherAvatarRef" WriteHref="@BookedWriteHref"
                               OthersLine="@(!_model.IsIndividual && _model.Capacity > 0 && _bookedCountVisible ? BookedOthersLine : null)"
@@ -1435,6 +1438,24 @@
     }
 </div>
 
+@if (_noteDraft is not null)
+{
+    @* #7789 (board BookedSheetNoteEdit): an empty text saved clears the note. *@
+    <SpaceFieldSheet Title="@Localizer["EventStudent.NoteTitle"].Value" OnSave="SaveNoteAsync" OnClose="CloseNoteEdit" CanSave="!_noteSaving">
+        <FlowTextarea Label="" aria-label="@Localizer["EventStudent.NoteTitle"].Value" Name="booking-note" Rows="4" maxlength="500" Value="@_noteDraft"
+                      oninput="@(EventCallback.Factory.Create<ChangeEventArgs>(this, args => _noteLength = args.Value?.ToString()?.Length ?? 0))"
+                      OnValueChange="@(args => _noteDraft = args.Value?.ToString() ?? string.Empty)" />
+        <p class="ev-note-hint">@Localizer["EventStudent.NotePrivateLead"]</p>
+        <p class="ev-note-hint" data-testid="note-count">@Localizer["EventStudent.NoteCount", _noteLength, 500]</p>
+        <p class="ev-note-hint">@Localizer["EventStudent.NoteClearHint"]</p>
+        @if (_noteFailed)
+        {
+            <p class="ev-note-hint" role="alert">@SharedWords["Common.UnexpectedError"]</p>
+        }
+    </SpaceFieldSheet>
+}
+
+
 @code {
     // The boards of the event detail draw at most three keys (EventOwner*, EventStudent*); the dock itself now holds four (DockContext.MaxKeys, D52-K1), but an OPTIONAL key is added only while the detail stays within its board.
     private const int DetailKeyBudget = 3;
@@ -2307,6 +2328,51 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     private string? _notice;
 
     private Guid? _myBookingId;
+
+    // #7789 — the note on the viewer's own booking (null = no row) and what the open edit sheet holds (null = closed).
+    private string? _myNote;
+    private string? _noteDraft;
+    private bool _noteSaving;
+    private bool _noteFailed;
+    private int _noteLength;
+
+    private void OpenNoteEdit()
+    {
+        _noteDraft = _myNote ?? string.Empty;
+        _noteLength = _noteDraft.Length;
+        _noteFailed = false;
+    }
+
+    private void CloseNoteEdit() => _noteDraft = null;
+
+    private async Task SaveNoteAsync()
+    {
+        if (_noteSaving || _noteDraft is not { } draft || _model?.TenantId is not { } tenant || _myBookingId is not { } booking || _actor is not { } actor)
+            return;
+
+        _noteSaving = true;
+        try
+        {
+            if (await StudentNotes.SetAsync(tenant, booking, actor, draft, CancellationToken.None))
+            {
+                _myNote = draft.Trim();
+                _noteDraft = null;
+            }
+            else
+            {
+                _noteFailed = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Saving the student's note failed for booking {BookingId}", booking);
+            _noteFailed = true;
+        }
+        finally
+        {
+            _noteSaving = false;
+        }
+    }
     // #11737 — the own booking was made as the person's actor (a class in a rented hall): there is no move between owners, so no «Перенести».
     private bool _myBookingByActor;
 
@@ -2717,6 +2783,13 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             _seriesDatesOpen = false;
             _followedIsTeacher = followedIsTeacher;
             _spaceMembershipCovers = spaceMembershipCovers;
+            // #7789 — the note is the CRM client's own; a booking held by the actor (no studio, a rented hall) has no client to write it, so it has no row.
+            var myNote = model is { TenantId: { } noteTenant } && bookingId is { } noteBooking && !bookingByActor && _actor is { } noteActor
+                ? (await StudentNotes.GetOwnAsync(noteTenant, noteBooking, noteActor, CancellationToken.None))?.Note
+                : null;
+            if (gen != _gen) return;
+            _myNote = myNote;
+            _noteDraft = null;
             _ownerRoster = null;
             _model = model;
             _myMark = myMark;

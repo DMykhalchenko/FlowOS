@@ -31,6 +31,9 @@ namespace FlowOS.Tests.Component;
 
 public abstract class FlowOSTestContext : BunitContext
 {
+    // #7789 — the booked sheet reads the student's own note; a test that is not about it gets «no row».
+    protected FlowOS.Web.Booking.IBookingStudentNoteClient StudentNotes { get; } = NSubstitute.Substitute.For<FlowOS.Web.Booking.IBookingStudentNoteClient>();
+
     private sealed class NoNearbyClasses : FlowOS.Web.Feed.ICalendarNearbyClient
     {
         public Task<IReadOnlyList<FlowOS.Web.Components.Shared.IEventFeedItem>> GetAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
@@ -193,6 +196,7 @@ public abstract class FlowOSTestContext : BunitContext
         // service. A test that does care registers its own after this (last registration wins).
         var liveBroker = new FlowOS.Web.LiveSignals.LiveSignalBroker(Microsoft.Extensions.Logging.Abstractions.NullLogger<FlowOS.Web.LiveSignals.LiveSignalBroker>.Instance);
         LiveBroker = liveBroker;
+        Services.AddSingleton(StudentNotes);
         Services.AddSingleton(new FlowOS.Web.Scheduling.StudioHomeHandoff(TimeProvider.System));
         Services.AddSingleton(new FlowOS.Web.Scheduling.StudioHomeBeneathCache(TimeProvider.System));
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.LiveSignals.ILiveSignals>(liveBroker);
