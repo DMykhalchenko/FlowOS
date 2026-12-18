@@ -77,40 +77,40 @@
     <value>Продовжити з Facebook</value>
   </data>
   <data name="SignIn.Error.Invalid" xml:space="preserve">
-    <value>Неправильний email або пароль.</value>
+    <value>Email або пароль не підходять. Перевірте їх або відновіть пароль.</value>
   </data>
   <data name="SignIn.Error.Locked" xml:space="preserve">
-    <value>Акаунт заблоковано. Спробуйте через 15 хвилин.</value>
+    <value>Забагато спроб входу. Спробуйте через 15 хвилин.</value>
   </data>
   <data name="SignIn.Error.Missing" xml:space="preserve">
-    <value>Будь ласка, введіть email та пароль.</value>
+    <value>Введіть email і пароль.</value>
   </data>
   <data name="SignIn.Error.GoogleFailed" xml:space="preserve">
     <value>Не вдалося увійти через Google. Спробуйте ще раз.</value>
   </data>
   <data name="SignIn.Error.GoogleDisabled" xml:space="preserve">
-    <value>Вхід через Google вимкнено.</value>
+    <value>Вхід через Google зараз недоступний. Увійдіть іншим способом.</value>
   </data>
   <data name="SignIn.Error.GoogleUnavailable" xml:space="preserve">
-    <value>Вхід через Google недоступний на цій інсталяції.</value>
+    <value>Вхід через Google зараз недоступний. Увійдіть іншим способом.</value>
   </data>
   <data name="SignIn.ContinueWithTelegram" xml:space="preserve">
     <value>Продовжити з Telegram</value>
   </data>
   <data name="SignIn.Error.TelegramUnavailable" xml:space="preserve">
-    <value>Вхід через Telegram недоступний на цій інсталяції.</value>
+    <value>Вхід через Telegram зараз недоступний. Увійдіть іншим способом.</value>
   </data>
   <data name="SignIn.Error.TelegramSessionLost" xml:space="preserve">
     <value>Час на вхід через Telegram минув, або його завершили в іншому браузері. Почніть заново тут.</value>
   </data>
   <data name="SignIn.Error.FacebookUnavailable" xml:space="preserve">
-    <value>Вхід через Facebook недоступний на цій інсталяції.</value>
+    <value>Вхід через Facebook зараз недоступний. Увійдіть іншим способом.</value>
   </data>
   <data name="SignIn.Error.GoogleNoEmail" xml:space="preserve">
-    <value>Google не надав адресу email.</value>
+    <value>Google не передав email. Увійдіть через Telegram, телефон або Facebook.</value>
   </data>
   <data name="SignIn.Error.GoogleLinkFailed" xml:space="preserve">
-    <value>Не вдалося прив’язати ваш обліковий запис Google.</value>
+    <value>Не вдалося підключити Google. Спробуйте ще раз.</value>
   </data>
   <data name="SignIn.Error.GoogleCreateFailed" xml:space="preserve">
     <value>Не вдалося створити акаунт. Спробуйте ще раз.</value>
@@ -119,10 +119,10 @@
     <value>Не вдалося увійти через Facebook. Спробуйте ще раз.</value>
   </data>
   <data name="SignIn.Error.FacebookDisabled" xml:space="preserve">
-    <value>Вхід через Facebook вимкнено.</value>
+    <value>Вхід через Facebook зараз недоступний. Увійдіть іншим способом.</value>
   </data>
   <data name="SignIn.Error.FacebookLinkFailed" xml:space="preserve">
-    <value>Не вдалося прив’язати ваш обліковий запис Facebook.</value>
+    <value>Не вдалося підключити Facebook. Спробуйте ще раз.</value>
   </data>
   <data name="SignIn.Error.FacebookCreateFailed" xml:space="preserve">
     <value>Не вдалося створити акаунт. Спробуйте ще раз.</value>
@@ -134,7 +134,7 @@
     <value>Сесія входу завершилася. Спробуйте ще раз.</value>
   </data>
   <data name="SignIn.Error.EmailNotConfirmed" xml:space="preserve">
-    <value>Цю адресу ще не підтверджено. Ми надіслали на неї лист із посиланням — відкрийте його й увійдіть ще раз.</value>
+    <value>Цю адресу ще не підтверджено. Ми надіслали лист із посиланням: відкрийте його й увійдіть ще раз.</value>
   </data>
   <data name="SignIn.Error.PhoneNoEmail" xml:space="preserve">
     <value>Не вдалося завершити реєстрацію: для цього облікового запису не знайдено адресу email.</value>
@@ -143,7 +143,7 @@
     <value>Це ім’я задовге — щонайбільше 200 символів.</value>
   </data>
   <data name="SignIn.Error.DisplayNameLooksLikeEmail" xml:space="preserve">
-    <value>Це ім’я виглядає як електронна адреса — вкажіть ім’я, під яким вас знають.</value>
+    <value>Схоже на адресу email. Вкажіть ім’я, під яким вас знають.</value>
   </data>
   <data name="SignIn.Error.RegisterFieldsRequired" xml:space="preserve">
     <value>Заповніть усі поля.</value>
@@ -152,22 +152,22 @@
     <value>Паролі не збігаються.</value>
   </data>
   <data name="SignIn.Error.PhoneNumberInvalid" xml:space="preserve">
-    <value>Цей номер телефону некоректний. Перевірте цифри й спробуйте ще раз.</value>
+    <value>Схоже, у номері помилка. Перевірте цифри.</value>
   </data>
   <data name="SignIn.Error.EmailTaken" xml:space="preserve">
-    <value>Цю адресу email уже використовує інший акаунт.</value>
+    <value>Цей email уже має акаунт. Увійдіть у нього або вкажіть інший.</value>
   </data>
   <data name="SignIn.Error.EmailInvalid" xml:space="preserve">
-    <value>Ця адреса email некоректна.</value>
+    <value>Схоже, в адресі помилка. Перевірте email.</value>
   </data>
   <data name="SignIn.Error.PasswordTooWeak" xml:space="preserve">
-    <value>Цей пароль не відповідає вимогам. Виберіть довший, із літерами та цифрами.</value>
+    <value>Пароль занадто простий. Оберіть довший, із літерами й цифрами.</value>
   </data>
   <data name="SignIn.Error.RegisterFailed" xml:space="preserve">
     <value>Не вдалося створити акаунт. Перевірте дані й спробуйте ще раз.</value>
   </data>
   <data name="SignIn.Error.PhoneAlreadyRegistered" xml:space="preserve">
-    <value>Цей номер телефону вже прив’язаний до іншого облікового запису. Спробуйте увійти в нього.</value>
+    <value>Цей номер уже прив’язаний до іншого акаунта. Спробуйте увійти в нього.</value>
   </data>
   <data name="SignIn.Error.PhoneSplitAcrossAccounts" xml:space="preserve">
     <value>Цей номер зараз належить двом акаунтам, тож ми не можемо самі вибрати, до якого з них вас впустити, — це має вирішити людина. Напишіть нам: ми об’єднаємо їх і збережемо все ваше.</value>
@@ -298,7 +298,7 @@
     <value>Пароль оновлено.</value>
   </data>
   <data name="ResetPassword.InvalidLink" xml:space="preserve">
-    <value>Недійсне або прострочене посилання для скидання.</value>
+    <value>Посилання вже не діє. Запросіть нове.</value>
   </data>
   <data name="ResetPassword.NewPassword" xml:space="preserve">
     <value>Новий пароль</value>
@@ -307,10 +307,10 @@
     <value>Паролі не збігаються.</value>
   </data>
   <data name="ResetPassword.Error.Failed" xml:space="preserve">
-    <value>Не вдалося скинути пароль. Можливо, посилання прострочене.</value>
+    <value>Не вдалося змінити пароль. Можливо, посилання вже не діє: запросіть нове.</value>
   </data>
   <data name="ResetPassword.Error.Missing" xml:space="preserve">
-    <value>Усі поля обов’язкові.</value>
+    <value>Заповніть усі поля.</value>
   </data>
   <data name="VerifyEmail.PageTitle" xml:space="preserve">
     <value>Підтвердження email</value>
@@ -331,7 +331,7 @@
     <value>Продовжити</value>
   </data>
   <data name="VerifyEmail.Failed" xml:space="preserve">
-    <value>Не вдалося підтвердити. Можливо, посилання прострочене.</value>
+    <value>Не вдалося підтвердити email. Можливо, посилання вже не діє: запросіть новий лист.</value>
   </data>
   <data name="VerifyEmail.ResendLink" xml:space="preserve">
     <value>Надіслати ще раз</value>
@@ -439,28 +439,28 @@
     <value>Це не схоже на дійсний номер телефону. Перевірте його та спробуйте ще раз.</value>
   </data>
   <data name="CompletePhoneSignup.Error.OtpSendFailed" xml:space="preserve">
-    <value>Не вдалося надіслати код підтвердження. Спробуйте ще раз.</value>
+    <value>Не вдалося надіслати код. Спробуйте ще раз за хвилину.</value>
   </data>
   <data name="CompletePhoneSignup.Error.OtpChannelUnavailable" xml:space="preserve">
-    <value>Зараз неможливо надіслати код підтвердження — це на нашому боці, не на вашому. Ми вже розбираємось; поверніться трохи пізніше.</value>
+    <value>Зараз ми не можемо надіслати код. Причина на нашому боці, ми вже розбираємося. Спробуйте за кілька хвилин.</value>
   </data>
   <data name="CompletePhoneSignup.Error.OtpCodeRequired" xml:space="preserve">
-    <value>Будь ласка, введіть код, який ми надіслали.</value>
+    <value>Введіть код із повідомлення.</value>
   </data>
   <data name="CompletePhoneSignup.Error.OtpIncorrect" xml:space="preserve">
-    <value>Цей код неправильний. Спробуйте ще раз.</value>
+    <value>Код не підходить. Перевірте цифри або запросіть новий.</value>
   </data>
   <data name="CompletePhoneSignup.Error.OtpExpired" xml:space="preserve">
-    <value>Термін дії цього коду закінчився. Запросіть новий.</value>
+    <value>Код уже не діє. Запросіть новий.</value>
   </data>
   <data name="CompletePhoneSignup.Error.OtpAlreadyUsed" xml:space="preserve">
     <value>Цей код уже використано. Запросіть новий.</value>
   </data>
   <data name="CompletePhoneSignup.Error.OtpAttemptsExceeded" xml:space="preserve">
-    <value>Забагато хибних спроб. Запросіть новий код.</value>
+    <value>Забагато спроб. Запросіть новий код.</value>
   </data>
   <data name="CompletePhoneSignup.Error.OtpNotFound" xml:space="preserve">
-    <value>Ми не знайшли активний код для цього номера. Запросіть новий.</value>
+    <value>Код уже не діє. Запросіть новий.</value>
   </data>
   <data name="CompletePhoneSignup.Error.NameTooLong" xml:space="preserve">
     <value>Це ім’я задовге — щонайбільше 200 символів.</value>
@@ -1120,7 +1120,7 @@
     <value>Введіть коректну email-адресу.</value>
   </data>
   <data name="Booking.Guest.Error.OtpCodeRequired" xml:space="preserve">
-    <value>Введіть код, який ми надіслали.</value>
+    <value>Введіть код із повідомлення.</value>
   </data>
   <data name="Booking.Guest.Error.OtpUnavailable" xml:space="preserve">
     <value>Зараз ми не можемо надіслати код підтвердження. Забронювати можна й іншим способом:</value>
@@ -1129,19 +1129,19 @@
     <value>Не вдалося надіслати код. Спробуйте ще раз або забронюйте іншим способом:</value>
   </data>
   <data name="Booking.Guest.Error.OtpNotFound" xml:space="preserve">
-    <value>Запросіть новий код.</value>
+    <value>Код уже не діє. Запросіть новий.</value>
   </data>
   <data name="Booking.Guest.Error.OtpAlreadyUsed" xml:space="preserve">
-    <value>Цей код вже використано. Запросіть новий.</value>
+    <value>Цей код уже використано. Запросіть новий.</value>
   </data>
   <data name="Booking.Guest.Error.OtpExpired" xml:space="preserve">
-    <value>Термін дії коду минув. Запросіть новий.</value>
+    <value>Код уже не діє. Запросіть новий.</value>
   </data>
   <data name="Booking.Guest.Error.OtpAttemptsExceeded" xml:space="preserve">
     <value>Забагато спроб. Запросіть новий код.</value>
   </data>
   <data name="Booking.Guest.Error.OtpIncorrect" xml:space="preserve">
-    <value>Код невірний.</value>
+    <value>Код не підходить. Перевірте цифри або запросіть новий.</value>
   </data>
   <data name="Booking.Guest.Error.CreateFailed" xml:space="preserve">
     <value>Не вдалося створити акаунт. Спробуйте ще раз.</value>
@@ -5003,7 +5003,7 @@
     <value>Це посилання в Telegram більше не діє. Почніть заново тут.</value>
   </data>
   <data name="SignIn.Error.TelegramNoAccount" xml:space="preserve">
-    <value>Цей акаунт Telegram не приєднано до жодного акаунта FlowOS.</value>
+    <value>Цей Telegram ще не підключено до FlowOS. Увійдіть іншим способом, а потім підключіть його в налаштуваннях.</value>
   </data>
   <data name="SecuritySettings.PasskeyAdd" xml:space="preserve">
     <value>Додати ключ доступу</value>
@@ -10228,7 +10228,7 @@
     <comment>DEC-432 — the name a new Google or Facebook account holds until the name gate asks for the real one, when the provider sent none</comment>
   </data>
   <data name="SignIn.Error.FacebookNoEmail" xml:space="preserve">
-    <value>Facebook не передав пошту — увійдіть через Google, Telegram чи телефон</value>
+    <value>Facebook не передав email. Увійдіть через Google, Telegram або телефон.</value>
     <comment>DEC-432 item 9 — a new person whose Facebook sent no address; the door below offers the other ways</comment>
   </data>
   <data name="Propose.ToAll" xml:space="preserve">
