@@ -48,7 +48,7 @@ internal sealed class LowAttendanceOnBookingConfirmedActionItemHandler : ActionI
     protected override async Task HandleAsync(BookingConfirmed domainEvent, CancellationToken cancellationToken)
     {
         var slotId = new ScheduleSlotId(domainEvent.SlotId.Value);
-        if (await _slots.FindByIdAsync(slotId, cancellationToken).ConfigureAwait(false) is not { MinBookingsCount: { } min })
+        if (await _slots.FindByIdAsync(slotId, cancellationToken).ConfigureAwait(false) is not { RemindBelowCount: { } min })
             return;
 
         if (await _booked.CountAsync(slotId, cancellationToken).ConfigureAwait(false) < min)

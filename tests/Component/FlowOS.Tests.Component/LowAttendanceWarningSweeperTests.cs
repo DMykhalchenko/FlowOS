@@ -104,7 +104,7 @@ public sealed class LowAttendanceWarningSweeperTests
         var slot = ScheduleSlot.Create(TenantId.New(), "Вечірня віньяса", new TimeRange(Start, Start.AddHours(1)), capacity: 12, discipline: "yoga", HallId.New(), instructor?.Id);
         slot.OpenBooking();
         if (minimum is { } min)
-            slot.SetMinBookingsRule(new MinBookingsRule(min, 3));
+            slot.ApplyLowAttendanceRule(null, min);
         return slot;
     }
 
@@ -156,7 +156,7 @@ public sealed class LowAttendanceWarningSweeperTests
         var slot = ScheduleSlot.Create(
             TenantId.New(), "Віньяса в оренді", new TimeRange(Start, Start.AddHours(1)), capacity: 12, discipline: "yoga", HallId.New(), ownedBy: SlotOwner.Practitioner(renter));
         slot.OpenBooking();
-        slot.SetMinBookingsRule(new MinBookingsRule(4, 3));
+        slot.ApplyLowAttendanceRule(null, 4);
         var sweeper = Build(slot, booked: 1, leader: hallOwner);
 
         await sweeper.SweepAsync(Start.AddHours(-5), CancellationToken.None);
@@ -249,6 +249,17 @@ public sealed class LowAttendanceWarningSweeperTests
     public async Task AClassWithNoMinimum_IsNeverWarned()
     {
         var sweeper = Build(AClass(minimum: null), booked: 0, leader: PlatformActorId.New());
+
+        Assert.Equal(0, await sweeper.SweepAsync(Start.AddHours(-5), CancellationToken.None));
+        Assert.Empty(_sent);
+    }
+
+    [Fact]
+    public async Task AClassWithTheCancelRule_IsNeverWarned_ItHasOneOfTheTwo()
+    {
+        var slot = AClass(minimum: null);
+        slot.ApplyLowAttendanceRule(new MinBookingsRule(4, 3), null);
+        var sweeper = Build(slot, booked: 0, leader: PlatformActorId.New());
 
         Assert.Equal(0, await sweeper.SweepAsync(Start.AddHours(-5), CancellationToken.None));
         Assert.Empty(_sent);

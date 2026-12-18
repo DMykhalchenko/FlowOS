@@ -69,6 +69,8 @@ public sealed record CreateSlotSeriesCommand(
     IReadOnlyList<DateTimeOffset>? ExplicitStartsUtc = null,
     // D52-B1 (#10300) — copied unchanged onto every occurrence; each is checked on its own. Null = off.
     MinBookingsRule? MinBookings = null,
+    // #13155 (D52-X104) — «Нагадати»: the minimum below which the leader is reminded; never together with MinBookings. Null = no reminder.
+    int? RemindBelow = null,
     // #7673 — see CreateScheduleSlotCommand.Confidential; every class of the series gets it.
     bool Confidential = false,
     // «Для кого» (#7671): the audiences the class is for. Null is none.
@@ -265,7 +267,7 @@ public sealed class CreateSlotSeriesHandler
                 paymentTerms: command.PaymentTerms);
 
             slot.SetWhatToBring(command.WhatToBring);
-            slot.SetMinBookingsRule(command.MinBookings);
+            slot.ApplyLowAttendanceRule(command.MinBookings, command.RemindBelow);
             slot.SetAudiences(command.Audiences ?? []);
             if (command.Confidential)
                 slot.SetConfidential(true, leaderOwnsTheData: slot.Owner.Kind == SlotOwnerKind.Practitioner, hasBookings: false);

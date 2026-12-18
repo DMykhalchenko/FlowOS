@@ -19,11 +19,11 @@ using FlowOS.Web.Notifications;
 
 namespace FlowOS.Web.Scheduling;
 
-// #7677 (D50-S4, DEC-356 item 4; owner D52-X85) — «Мало записаних»: six hours before a class whose own minimum («Скасувати, якщо мало записів», D52-B1) is not met, the leader and
+// #7677 (D50-S4, DEC-356 item 4; owner D52-X85) — «Мало записаних»: before a class whose own «Нагадати» minimum is not met (at the space's hours, D52-X90), the leader and
 // the owner of the space are told «записано N з M · провести / перенести / скасувати». Opened by the clock, as MinBookingsCancelSweeper is: the moment is a time and nothing announces
-// a time. There is no setting: «мало» is the class's own minimum and the six hours are fixed (owner); a class with no minimum is never warned. «Once per class» is the notification's
+// a time. «Мало» is the class's own «Нагадати» minimum (RemindBelowCount, #13155, D52-X104), never the cancel rule's: a class has one of nothing, remind and cancel, so a class the system cancels is not also reminded; a class with no reminder is never warned. «Once per class» is the notification's
 // correlation key (the class), so a second sweep, or a count that moves, asks again and is refused as a duplicate by the database — no column on the slot. Dark behind the same flag as the
-// rule it reads (Release.Scheduling.MinBookingsCancel): no class has a minimum until the screens that set it exist.
+// rule it reads (Release.Scheduling.MinBookingsCancel): no class has a reminder until the screens that set it exist.
 public sealed class LowAttendanceWarningSweeper
 {
     public const string TemplateKey = "class.low_attendance";
@@ -79,7 +79,7 @@ public sealed class LowAttendanceWarningSweeper
 
         var warned = 0;
         var hoursOf = new Dictionary<TenantId, int>();
-        foreach (var slot in candidates.Where(slot => slot.MinBookingsCount is not null))
+        foreach (var slot in candidates.Where(slot => slot.RemindBelowCount is not null))
         {
             // One class's failure must not starve the ones behind it: it is tried again on the next sweep.
             try
@@ -114,7 +114,7 @@ public sealed class LowAttendanceWarningSweeper
     private async Task<bool> WarnAsync(ScheduleSlot slot, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var booked = await _booked.CountAsync(slot.Id, cancellationToken).ConfigureAwait(false);
-        if (booked >= slot.MinBookingsCount)
+        if (booked >= slot.RemindBelowCount)
             return false;
 
         // The leader may have the exact count and the class's name. The space gets them only for a class of its own that is not confidential: a confidential class is a neutral row for

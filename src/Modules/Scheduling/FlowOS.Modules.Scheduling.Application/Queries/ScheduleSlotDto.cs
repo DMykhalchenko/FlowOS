@@ -53,6 +53,8 @@ public sealed record ScheduleSlotDto(
     // D52-B1 (#10300) — «Скасувати, якщо мало записів»: null = the rule is off.
     int? MinBookingsCount = null,
     int? MinBookingsHoursBefore = null,
+    // #13155 (D52-X104) — the «Нагадати» minimum; null = no reminder.
+    int? RemindBelowCount = null,
     // DEC-236 item 4 / #7407 — «онлайн · не в залі»: a renter's class moved online, derived from the slot (ScheduleSlot.IsNotInHall), never stored.
     bool NotInHall = false,
     // #11777 — the class is the practitioner's own (a teacher's class, whether held in a hall or not): the studio's pickers ask it with `Confidential` and the route flag to know the actor route holds the class.
@@ -83,6 +85,7 @@ public sealed record ScheduleSlotDto(
         AlarmSinceUtc: slot.AlarmSinceUtc,
         MinBookingsCount: slot.MinBookingsCount,
         MinBookingsHoursBefore: slot.MinBookingsHoursBefore,
+        RemindBelowCount: slot.RemindBelowCount,
         NotInHall: slot.IsNotInHall,
         OwnedByPractitioner: slot.Owner.Kind == SlotOwnerKind.Practitioner);
 }

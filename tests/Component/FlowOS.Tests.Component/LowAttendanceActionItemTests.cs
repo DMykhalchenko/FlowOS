@@ -59,7 +59,7 @@ public sealed class LowAttendanceActionItemTests : IDisposable
         var slot = ScheduleSlot.Create(_tenant, "Вечірня віньяса", new TimeRange(Start, Start.AddHours(1)), capacity: 12, discipline: "yoga", HallId.New());
         slot.OpenBooking();
         if (minimum is { } min)
-            slot.SetMinBookingsRule(new MinBookingsRule(min, 3));
+            slot.ApplyLowAttendanceRule(null, min);
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.FindByIdAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<ScheduleSlot?>(slot));
         var count = Substitute.For<ISlotBookedCountReader>();

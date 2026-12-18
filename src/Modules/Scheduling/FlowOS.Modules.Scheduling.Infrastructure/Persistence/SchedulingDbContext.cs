@@ -247,6 +247,8 @@ public sealed class SchedulingDbContext : DbContext
             b.Property(s => s.MinBookingsCount).HasColumnName("min_bookings_count");
             b.Property(s => s.MinBookingsHoursBefore).HasColumnName("min_bookings_hours_before");
             b.Property(s => s.MinBookingsCheckedAtUtc).HasColumnName("min_bookings_checked_at_utc");
+            // #13155 (D52-X104) — the «Нагадати» minimum; null = no reminder (every row before it).
+            b.Property(s => s.RemindBelowCount).HasColumnName("remind_below_count");
             b.Ignore(s => s.MinBookings);
             b.Property(s => s.MeetingLink)
              .HasConversion(

@@ -63,6 +63,31 @@ public sealed class MinBookingsRulePersistenceTests : IClassFixture<OutboxFixtur
     }
 
     [Fact]
+    public async Task TheReminder_SurvivesARoundTrip_AndAnOldCancelRuleReadsAsCancelWithNoReminder()
+    {
+        var studio = TenantId.New();
+        var hall = Hall.Create(studio, "Зал", 12);
+        var remind = ScheduleSlot.Create(studio, "Yoga", new TimeRange(Start, Start.AddHours(1)), 8, "Hatha", hall.Id);
+        remind.ApplyLowAttendanceRule(null, 3);
+        var cancel = OpenClass(studio, hall.Id, new MinBookingsRule(3, 6), day: 1);
+        await using (var write = Db())
+        {
+            write.Halls.Add(hall);
+            write.ScheduleSlots.AddRange(remind, cancel);
+            await write.SaveChangesAsync();
+        }
+
+        await using var read = Db();
+        var readRemind = await read.ScheduleSlots.AsNoTracking().SingleAsync(s => s.Id == remind.Id);
+        var readCancel = await read.ScheduleSlots.AsNoTracking().SingleAsync(s => s.Id == cancel.Id);
+
+        Assert.Equal(3, readRemind.RemindBelowCount);
+        Assert.Null(readRemind.MinBookings);
+        Assert.Null(readCancel.RemindBelowCount);
+        Assert.Equal(new MinBookingsRule(3, 6), readCancel.MinBookings);
+    }
+
+    [Fact]
     public async Task TheCheck_CancelsTheClassThatFellShort_AndMarksTheOneThatDidNot()
     {
         var studio = TenantId.New();
