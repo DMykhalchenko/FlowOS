@@ -221,7 +221,7 @@
     <value>У «Потребує дії» з’явилося нове — тепер {0}.</value>
   </data>
   <data name="Common.UnexpectedError" xml:space="preserve">
-    <value>Сталася неочікувана помилка. Спробуйте ще раз.</value>
+    <value>Щось пішло не так. Спробуйте ще раз.</value>
   </data>
   <data name="Common.ErrorCode" xml:space="preserve">
     <value>Код: {0}</value>
@@ -395,7 +395,7 @@
     <value>Архівувати</value>
   </data>
   <data name="ClientPicker.EmptyText" xml:space="preserve">
-    <value>Клієнтів не знайдено.</value>
+    <value>Клієнтів не знайдено. Спробуйте інше ім’я або номер.</value>
   </data>
   <data name="ClientPicker.CreateNew" xml:space="preserve">
     <value>Створити нову людину</value>
@@ -629,7 +629,7 @@
     <value>Щось пішло не так</value>
   </data>
   <data name="MyNotifications.ErrorBody" xml:space="preserve">
-    <value>Не вдалося завантажити ваші сповіщення. Спробуйте пізніше.</value>
+    <value>Не вдалося завантажити сповіщення. Оновіть сторінку за хвилину.</value>
   </data>
   <data name="MyNotifications.EmptyTitle" xml:space="preserve">
     <value>Поки що немає сповіщень</value>
@@ -1492,7 +1492,7 @@ TraceId: {TraceId}</value>
     <value>Візит за абонементом не списано</value>
   </data>
   <data name="Email.attendance.host_visit_not_drawn.Body" xml:space="preserve">
-    <value>Учень був присутній на занятті у вашому просторі, але його візит не вдалося списати з абонемента під час закриття заняття. Повторної спроби не буде — перевірте абонемент у FlowOS.</value>
+    <value>На занятті у вашому просторі відмічено присутність, але візит не вдалося списати з абонемента під час закриття заняття. Автоматично ми більше не повторимо, тому перевірте абонемент у FlowOS.</value>
   </data>
   <data name="Email.payment.client_checkout_abandoned.Subject" xml:space="preserve">
     <value>Вашу оплату не завершено</value>
@@ -2253,7 +2253,7 @@ Email: {Email}
     <value>Простір «{0}» вже отримав ваш текст — оплату й запис перевіряє він.</value>
   </data>
   <data name="MeFeedback.ErrorMessage" xml:space="preserve">
-    <value>Будь ласка, введіть повідомлення.</value>
+    <value>Напишіть повідомлення.</value>
   </data>
   <data name="Nav.Platform.Studios" xml:space="preserve">
     <value>Простори</value>
@@ -2598,7 +2598,7 @@ Email: {Email}
     <value>Спробувати ще раз</value>
   </data>
   <data name="Common.GeneralSubmitError" xml:space="preserve">
-    <value>Не вдалося надіслати — спробуйте ще раз.</value>
+    <value>Не вдалося надіслати. Спробуйте ще раз.</value>
   </data>
   <data name="Messages.PaneIdle" xml:space="preserve">
     <value>Тут відкриється розмова</value>
@@ -2736,7 +2736,7 @@ Email: {Email}
     <value>Вітаю, {{name}}! Ласкаво просимо. Якщо буде питання — пишіть сюди.</value>
   </data>
   <data name="Templates.Empty" xml:space="preserve">
-    <value>Шаблонів ще немає. Створіть перший — він стане чернеткою повідомлення.</value>
+    <value>Шаблонів ще немає. Створіть перший, і він стане чернеткою повідомлення.</value>
   </data>
   <data name="Templates.New" xml:space="preserve">
     <value>Новий шаблон</value>
@@ -2775,7 +2775,7 @@ Email: {Email}
     <value>Видалити</value>
   </data>
   <data name="Templates.Failed" xml:space="preserve">
-    <value>Не вдалося — спробуйте ще раз</value>
+    <value>Не вдалося. Спробуйте ще раз.</value>
   </data>
   <data name="Inbox.Convo.Templates" xml:space="preserve">
     <value>Шаблони</value>
@@ -4866,10 +4866,10 @@ Email: {Email}
     <value>вільно {0} з {1}</value>
   </data>
   <data name="InviteClass.Booked" xml:space="preserve">
-    <value>{0} вже записана</value>
+    <value>{0}: уже є запис</value>
   </data>
   <data name="InviteClass.Invited" xml:space="preserve">
-    <value>{0} вже запрошена · до {1}</value>
+    <value>{0}: запрошення діє до {1}</value>
   </data>
   <data name="InviteClass.Full" xml:space="preserve">
     <value>місць немає</value>
@@ -5616,7 +5616,7 @@ Email: {Email}
     <value>Особисті посилання учням</value>
   </data>
   <data name="Wizard.Where.ZoomPersonalSub" xml:space="preserve">
-    <value>Кожен записаний отримає своє посилання, яке не можна переслати іншому.</value>
+    <value>Для кожного запису буде окреме посилання, яке не можна переслати.</value>
   </data>
   <data name="Wizard.Where.ZoomPersonalBasicSub" xml:space="preserve">
     <value>Потрібен платний Zoom. Усі отримають одне спільне посилання.</value>

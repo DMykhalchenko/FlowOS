@@ -584,7 +584,7 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
         Assert.Contains("ви · власник простору", texts);
         Assert.Contains("вперше", texts);
         Assert.Contains("не оплачено", texts);
-        Assert.Contains("Ще 1 записаний · Черга 2", texts);
+        Assert.Contains("Ще 1 запис · Черга 2", texts);
         // The names and the notes are the people's own words; everything else is ours, and has no Latin letter in it.
         Assert.All(texts.Where(t => !t.Contains("Простір Дихання") && !t.Contains("нотатка")),
             t => Assert.DoesNotMatch("[A-Za-z]", t.Replace("₴", string.Empty)));
