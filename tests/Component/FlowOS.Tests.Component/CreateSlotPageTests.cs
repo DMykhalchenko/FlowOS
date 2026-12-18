@@ -448,6 +448,24 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.EndsWith("/me/feed?group=studio&view=all", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
+    // #13172: a refused delete is said on the step itself; the page has to draw again, since the step's key re-renders only the step.
+    [Fact]
+    public async Task ARefusedDraftDeletion_IsSaidOnTheConfirmationStep()
+    {
+        var id = Guid.NewGuid();
+        _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId, status: "Draft");
+        _scheduleClient.DeleteFailure = new InvalidOperationException("scheduling.invalid_transition");
+        var cut = RenderEditPage(id);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".edd")));
+        cut.Find(".edd").Click();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Role == DockRoles.Confirm));
+
+        await cut.InvokeAsync(dock.Current!.Keys!.Single(k => k.Role == DockRoles.Confirm).OnClick.InvokeAsync);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fcs .flow-inline-message-error")));
+    }
+
     [Fact]
     public void EventWizardFlag_On_AnEditOfAnOpenedClass_OffersNoDeletion_AndKeepsItsNote()
     {
@@ -2162,10 +2180,12 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             return Task.FromResult(new ScheduleSlotDto(slotId, "t", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), 1, "BookingOpen", "Class"));
         }
 
+        public Exception? DeleteFailure { get; set; }
         public List<(TenantId? Tenant, PlatformActorId? Actor, Guid Slot)> DeletedDrafts { get; } = [];
 
         public Task DeleteDraftAsync(TenantId? tenantId, PlatformActorId? actorId, Guid slotId, CancellationToken ct)
         {
+            if (DeleteFailure is not null) throw DeleteFailure;
             DeletedDrafts.Add((tenantId, actorId, slotId));
             return Task.CompletedTask;
         }
