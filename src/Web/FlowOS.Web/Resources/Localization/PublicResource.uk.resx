@@ -244,7 +244,7 @@
     <value>Якщо ви колись втратите доступ до цього номера, за цією адресою ви зможете відновити доступ.</value>
   </data>
   <data name="NewAccount.Error.NameRequired" xml:space="preserve">
-    <value>Будь ласка, введіть ім’я.</value>
+    <value>Введіть ім’я.</value>
   </data>
   <data name="NewAccount.Error.NoProfile" xml:space="preserve">
     <value>Не вдалося оновити профіль. Спробуйте ще раз.</value>
@@ -358,16 +358,16 @@
     <value>Обліковий запис Facebook успішно прив’язано.</value>
   </data>
   <data name="SecuritySettings.Status.LinkFailed" xml:space="preserve">
-    <value>Не вдалося прив’язати обліковий запис Google. Спробуйте ще раз.</value>
+    <value>Не вдалося підключити Google. Спробуйте ще раз.</value>
   </data>
   <data name="SecuritySettings.Status.LinkUnavailable" xml:space="preserve">
-    <value>Прив’язка Google недоступна на цій інсталяції.</value>
+    <value>Підключення Google зараз недоступне.</value>
   </data>
   <data name="SecuritySettings.Status.FacebookLinkUnavailable" xml:space="preserve">
-    <value>Прив’язка Facebook недоступна на цій інсталяції.</value>
+    <value>Підключення Facebook зараз недоступне.</value>
   </data>
   <data name="SecuritySettings.Status.FacebookLinkFailed" xml:space="preserve">
-    <value>Не вдалося прив’язати обліковий запис Facebook. Спробуйте ще раз.</value>
+    <value>Не вдалося підключити Facebook. Спробуйте ще раз.</value>
   </data>
   <data name="SecuritySettings.Status.LastCredential" xml:space="preserve">
     <value>Неможливо відв’язати — це ваш єдиний спосіб входу.</value>
@@ -397,13 +397,13 @@
     <value>Продовжити</value>
   </data>
   <data name="CompleteFacebookSignup.Error.EmailRequired" xml:space="preserve">
-    <value>Будь ласка, введіть вашу адресу email.</value>
+    <value>Введіть свій email.</value>
   </data>
   <data name="CompleteFacebookSignup.Error.InvalidEmail" xml:space="preserve">
     <value>Це не схоже на дійсну адресу email. Перевірте її та спробуйте ще раз.</value>
   </data>
   <data name="CompleteFacebookSignup.Error.EmailTaken" xml:space="preserve">
-    <value>Цей email прив’язано до іншого облікового запису.</value>
+    <value>Цей email уже має акаунт. Увійдіть у нього або вкажіть інший.</value>
   </data>
   <data name="CompleteFacebookSignup.Error.CreateFailed" xml:space="preserve">
     <value>Не вдалося створити акаунт. Спробуйте ще раз.</value>
@@ -433,7 +433,7 @@
     <value>Змінити номер</value>
   </data>
   <data name="CompletePhoneSignup.Error.PhoneRequired" xml:space="preserve">
-    <value>Будь ласка, введіть ваш номер телефону.</value>
+    <value>Введіть свій номер телефону.</value>
   </data>
   <data name="CompletePhoneSignup.Error.InvalidPhone" xml:space="preserve">
     <value>Це не схоже на дійсний номер телефону. Перевірте його та спробуйте ще раз.</value>
@@ -463,10 +463,10 @@
     <value>Код уже не діє. Запросіть новий.</value>
   </data>
   <data name="CompletePhoneSignup.Error.NameTooLong" xml:space="preserve">
-    <value>Це ім’я задовге — щонайбільше 200 символів.</value>
+    <value>Ім’я задовге, можна щонайбільше 200 символів.</value>
   </data>
   <data name="CompletePhoneSignup.Error.NameRequired" xml:space="preserve">
-    <value>Введіть своє ім’я — воно стане іменем у вашому профілі.</value>
+    <value>Введіть своє ім’я, воно стане іменем у профілі.</value>
   </data>
   <data name="CompletePhoneSignup.Error.CreateFailed" xml:space="preserve">
     <value>Не вдалося створити акаунт. Спробуйте ще раз.</value>
@@ -991,7 +991,7 @@
     <value>Платіж обробляється. Місце вже за вами — щойно банк підтвердить оплату, статус оновиться.</value>
   </data>
   <data name="Booking.Pay.Failed" xml:space="preserve">
-    <value>Платіж не пройшов. Місце залишається за вами — оплатіть на місці.</value>
+    <value>Платіж не пройшов. Місце залишається за вами, оплатіть на місці.</value>
   </data>
   <data name="Booking.Pay.Refunded" xml:space="preserve">
     <value>Кошти повернено.</value>
@@ -1012,13 +1012,13 @@
     <value>Онлайн-оплата зараз недоступна для цього простору.</value>
   </data>
   <data name="Booking.Error.PaymentDemoTenant" xml:space="preserve">
-    <value>Це демонстраційний простір — онлайн-оплата тут не працює. Решта сторінки справжня, її можна спокійно пробувати.</value>
+    <value>Це демонстраційний простір, тому онлайн-оплата тут не працює. Решту сторінки можна спокійно пробувати.</value>
   </data>
   <data name="Booking.PayRefused.DemoTenant" xml:space="preserve">
-    <value>Вас записано. Онлайн-оплата в цьому демонстраційному просторі не працює — жодних коштів не списано.</value>
+    <value>Вас записано. У демонстраційному просторі онлайн-оплата не працює, кошти не списано.</value>
   </data>
   <data name="Booking.PayRefused.PayAtStudio" xml:space="preserve">
-    <value>Вас записано. Онлайн-оплату відкрити не вдалося — оплатіть у просторі.</value>
+    <value>Вас записано. Онлайн-оплату відкрити не вдалося, тож оплатіть у просторі.</value>
   </data>
   <data name="Booking.Taken.Title" xml:space="preserve">
     <value>Останнє місце щойно зайняли</value>
@@ -1165,7 +1165,7 @@
     <value>Забагато спроб. Будь ласка, зачекайте кілька хвилин і спробуйте ще раз.</value>
   </data>
   <data name="PractitionerPublic.NotFoundPageTitle" xml:space="preserve">
-    <value>Не знайдено — FlowOS</value>
+    <value>Не знайдено · FlowOS</value>
   </data>
   <data name="PractitionerPublic.MetaDescriptionSuffix" xml:space="preserve">
     <value> — незалежний практик на FlowOS. Записуйтеся на найближчі заняття.</value>
@@ -1178,7 +1178,7 @@
     <value>Головна</value>
   </data>
   <data name="PractitionerPublic.NotFound" xml:space="preserve">
-    <value>Такого практика не знайдено.</value>
+    <value>Такої сторінки викладача немає.</value>
   </data>
   <data name="PractitionerPublic.BackToHome" xml:space="preserve">
     <value>Назад на головну</value>
@@ -2591,7 +2591,7 @@
     <value>Усі заняття з обраного — у Календарі.</value>
   </data>
   <data name="NotFound.PageTitle" xml:space="preserve">
-    <value>Сторінку не знайдено — FlowOS</value>
+    <value>Сторінку не знайдено · FlowOS</value>
   </data>
   <data name="NotFound.Title" xml:space="preserve">
     <value>Такої сторінки немає</value>
@@ -2600,10 +2600,10 @@
     <value>Посилання з помилкою, або сторінку прибрали.</value>
   </data>
   <data name="NotFound.HintSpace" xml:space="preserve">
-    <value>Простір — flowos.in.ua/s/</value>
+    <value>Сторінки просторів: flowos.in.ua/s/</value>
   </data>
   <data name="NotFound.HintTeacher" xml:space="preserve">
-    <value>Викладач — flowos.in.ua/p/</value>
+    <value>Сторінки викладачів: flowos.in.ua/p/</value>
   </data>
   <data name="NotFound.HintName" xml:space="preserve">
     <value>назва</value>
@@ -2621,7 +2621,7 @@
     <value>На головну</value>
   </data>
   <data name="PublicNotFound.PageTitle" xml:space="preserve">
-    <value>Сторінку не знайдено — FlowOS</value>
+    <value>Сторінку не знайдено · FlowOS</value>
   </data>
   <data name="PublicNotFound.Body" xml:space="preserve">
     <value>Цієї сторінки не існує або вона зараз недоступна.</value>
@@ -2654,16 +2654,16 @@
     <value>Увійти</value>
   </data>
   <data name="ServerError.PageTitle" xml:space="preserve">
-    <value>Щось пішло не так — FlowOS</value>
+    <value>Щось пішло не так · FlowOS</value>
   </data>
   <data name="ServerError.Title" xml:space="preserve">
     <value>Щось пішло не так</value>
   </data>
   <data name="ServerError.Body" xml:space="preserve">
-    <value>Помилка на нашому боці, не у вас. Ваші записи й оплати на місці.</value>
+    <value>Збій на нашому боці, не у вас. Ваші записи й оплати на місці.</value>
   </data>
   <data name="ServerError.CodeLabel" xml:space="preserve">
-    <value>Код помилки — для підтримки</value>
+    <value>Код для підтримки</value>
   </data>
   <data name="ServerError.Copy" xml:space="preserve">
     <value>Скопіювати</value>
@@ -2672,7 +2672,7 @@
     <value>Скопійовано</value>
   </data>
   <data name="ServerError.Help" xml:space="preserve">
-    <value>Ми вже отримали звіт. Якщо повторюється — напишіть, код підставимо самі.</value>
+    <value>Ми вже отримали звіт. Якщо повториться, напишіть нам, код підставимо самі.</value>
   </data>
   <data name="ServerError.Retry" xml:space="preserve">
     <value>Спробувати ще раз</value>
@@ -2775,19 +2775,19 @@
     <value>Змінити тариф</value>
   </data>
   <data name="TenantUnavailable.Suspended.ReasonTariffUnpaid" xml:space="preserve">
-    <value>Не пройшла оплата тарифу. Усе збережено — бракує лише оплати.</value>
+    <value>Не пройшла оплата тарифу. Усе збережено, бракує лише оплати.</value>
   </data>
   <data name="TenantUnavailable.Suspended.FactStudents" xml:space="preserve">
     <value>Учні бачать «зараз не приймає записи» і ваші контакти</value>
   </data>
   <data name="TenantUnavailable.Suspended.FactOpen" xml:space="preserve">
-    <value>Розклад, учні, оплати й історія — відкриті для перегляду</value>
+    <value>Розклад, учні, оплати й історія відкриті для перегляду</value>
   </data>
   <data name="TenantUnavailable.Suspended.FactClosed" xml:space="preserve">
-    <value>Нові записи, оплати й розсилки — після відновлення</value>
+    <value>Нові записи, оплати й розсилки відкриються після відновлення</value>
   </data>
   <data name="TenantUnavailable.Suspended.Note" xml:space="preserve">
-    <value>Записані заняття не скасовуємо самі. Проводити чи скасувати — вирішуєте ви; учням про скасування напишемо від вашого імені.</value>
+    <value>Записані заняття ми самі не скасовуємо. Проводити їх чи скасувати, вирішуєте ви, а учням про скасування напишемо від вашого імені.</value>
   </data>
   <data name="TenantUnavailable.SetupIncomplete.Title" xml:space="preserve">
     <value>Налаштування не завершено</value>
@@ -3330,7 +3330,7 @@
     <value>Не вдалося додати цю людину до заняття.</value>
   </data>
   <data name="Detail.RosterWalkInRemoveFailed" xml:space="preserve">
-    <value>Не вдалося прибрати учасника — оновіть список.</value>
+    <value>Не вдалося прибрати учасника. Оновіть список.</value>
   </data>
   <data name="Detail.ClassFinished" xml:space="preserve">
     <value>Заняття завершено.</value>
@@ -3357,7 +3357,7 @@
     <value>Щось пішло не так</value>
   </data>
   <data name="PublicContent.Error.Body" xml:space="preserve">
-    <value>Не вдалося завантажити сторінку. Спробуйте пізніше.</value>
+    <value>Не вдалося завантажити сторінку. Спробуйте за кілька хвилин.</value>
   </data>
   <data name="PublicContent.Home" xml:space="preserve">
     <value>На головну</value>
@@ -3678,7 +3678,7 @@
     <value>Введіть ім’я.</value>
   </data>
   <data name="SecuritySettings.Status.NoProfile" xml:space="preserve">
-    <value>Поки немає профілю для перейменування — спершу завершіть налаштування профілю.</value>
+    <value>Спершу завершіть налаштування профілю, тоді тут можна буде змінити ім’я.</value>
   </data>
   <data name="SecuritySettings.Status.PhoneNumberRequired" xml:space="preserve">
     <value>Введіть номер телефону.</value>
@@ -3696,7 +3696,7 @@
     <value>Місто оновлено.</value>
   </data>
   <data name="SecuritySettings.Status.LocationNoProfile" xml:space="preserve">
-    <value>Поки немає профілю для оновлення — спершу завершіть налаштування профілю.</value>
+    <value>Спершу завершіть налаштування профілю, тоді тут можна буде змінити місце.</value>
   </data>
   <data name="SecuritySettings.CurrentPassword" xml:space="preserve">
     <value>Поточний пароль</value>
@@ -3780,13 +3780,13 @@
     <value>На головну</value>
   </data>
   <data name="Conversion.ErrorName" xml:space="preserve">
-    <value>Будь ласка, вкажіть ім’я.</value>
+    <value>Вкажіть ім’я.</value>
   </data>
   <data name="Conversion.ErrorEmail" xml:space="preserve">
-    <value>Будь ласка, вкажіть коректний email.</value>
+    <value>Схоже, в email помилка. Перевірте його.</value>
   </data>
   <data name="Conversion.ErrorCity" xml:space="preserve">
-    <value>Будь ласка, вкажіть місто.</value>
+    <value>Вкажіть місто.</value>
   </data>
   <data name="Feedback.PageTitle" xml:space="preserve">
     <value>Зворотний зв’язок — FlowOS</value>
@@ -3843,10 +3843,10 @@
     <value>Це ім’я задовге.</value>
   </data>
   <data name="Feedback.ErrorEmail" xml:space="preserve">
-    <value>Будь ласка, вкажіть коректний email — він потрібен для відповіді.</value>
+    <value>Вкажіть email, щоб ми могли відповісти.</value>
   </data>
   <data name="Feedback.ErrorMessage" xml:space="preserve">
-    <value>Будь ласка, введіть повідомлення.</value>
+    <value>Напишіть повідомлення.</value>
   </data>
   <data name="Consent.RegionLabel" xml:space="preserve">
     <value>Згода на файли cookie</value>
@@ -4352,7 +4352,7 @@
     <value>Перевіряємо…</value>
   </data>
   <data name="DataDeletion.Status.Error" xml:space="preserve">
-    <value>Зараз не вдалося перевірити цей запит. Спробуйте пізніше — інструкція нижче лишається чинною.</value>
+    <value>Зараз не вдалося перевірити цей запит. Спробуйте за кілька хвилин. Інструкція нижче діє і далі.</value>
   </data>
   <data name="DataDeletion.Status.Unknown" xml:space="preserve">
     <value>За цим кодом немає відкритого запиту: або його вже опрацьовано, або з цим входом не пов’язано жодних даних.</value>
@@ -4604,10 +4604,10 @@
     <value>Цей абонемент більше не продається.</value>
   </data>
   <data name="Purchase.Error.PaymentUnavailable" xml:space="preserve">
-    <value>Онлайн-оплата зараз недоступна. Спробуйте пізніше або зверніться до простору.</value>
+    <value>Онлайн-оплата зараз недоступна. Спробуйте за кілька хвилин або напишіть простору.</value>
   </data>
   <data name="Purchase.Error.PaymentDemoTenant" xml:space="preserve">
-    <value>Цей простір — демонстраційний: тут не можна нічого купити.</value>
+    <value>Це демонстраційний простір, тут нічого не можна купити.</value>
   </data>
   <data name="Purchase.Error.Generic" xml:space="preserve">
     <value>Не вдалося оформити покупку. Спробуйте ще раз.</value>
@@ -5234,22 +5234,22 @@
     <value>Вкажіть суму, більшу за нуль.</value>
   </data>
   <data name="Detail.WalkInPay.Error.StillOpen" xml:space="preserve">
-    <value>Попередня оплата ще відкрита в банку — спробуйте за хвилину.</value>
+    <value>Попередня оплата ще відкрита в банку. Спробуйте за хвилину.</value>
   </data>
   <data name="Detail.WalkInPay.Error.NoRail" xml:space="preserve">
     <value>Онлайн-оплату не підключено.</value>
   </data>
   <data name="Detail.WalkInPay.Error.Generic" xml:space="preserve">
-    <value>Не вдалося — спробуйте ще раз.</value>
+    <value>Не вдалося. Спробуйте ще раз.</value>
   </data>
   <data name="Detail.WalkInPay.Error.OrderPending" xml:space="preserve">
-    <value>Запис збережено, але рахунок за заняття ще не готовий — оплату зараз прийняти не вийде.</value>
+    <value>Запис збережено, але рахунок за заняття ще не готовий. Прийняти оплату зараз не вийде.</value>
   </data>
   <data name="VenuelessBooking.PageTitle" xml:space="preserve">
     <value>Записатися на подію</value>
   </data>
   <data name="VenuelessBooking.NotFound" xml:space="preserve">
-    <value>Подію не знайдено.</value>
+    <value>Такої події немає.</value>
   </data>
   <data name="VenuelessBooking.AlreadyStarted" xml:space="preserve">
     <value>Ця подія вже почалася.</value>
@@ -6545,13 +6545,13 @@
     <value>Способи входу</value>
   </data>
   <data name="SecuritySettings.Status.EmailIsKey" xml:space="preserve">
-    <value>Ця пошта — основний спосіб входу, її не можна змінити.</value>
+    <value>Через цей email ви входите в акаунт, тому змінити його не можна.</value>
   </data>
   <data name="SecuritySettings.Status.PrimaryWay" xml:space="preserve">
-    <value>Основний спосіб — той, з яким створено обліковий запис; його не можна прибрати.</value>
+    <value>Цим способом створено акаунт, тому його не можна прибрати.</value>
   </data>
   <data name="SecuritySettings.MethodsRulePrimary" xml:space="preserve">
-    <value>Основний спосіб — той, з яким створено обліковий запис; його не можна прибрати. Інші — можна, крім останнього.</value>
+    <value>Спосіб, яким створено акаунт, прибрати не можна. Інші можна, поки залишається хоча б один.</value>
   </data>
   <data name="SecuritySettings.PrimaryBadge" xml:space="preserve">
     <value>основний</value>
@@ -6647,7 +6647,7 @@
     <value>Додати номер ›</value>
   </data>
   <data name="SecuritySettings.KeyGateConfirm" xml:space="preserve">
-    <value>Підтвердьте номер телефону — це ключ вашого облікового запису</value>
+    <value>Підтвердьте номер телефону. Він є ключем вашого акаунта</value>
   </data>
   <data name="SecuritySettings.KeyGateConfirmAction" xml:space="preserve">
     <value>Підтвердити номер ›</value>
@@ -8115,7 +8115,7 @@
     <value>Сертифікат або освіта</value>
   </data>
   <data name="TeachDisc.Empty" xml:space="preserve">
-    <value>Нічого не знайдено.</value>
+    <value>Нічого не знайдено. Спробуйте іншу назву.</value>
   </data>
   <data name="PractitionerPublic.Teaches" xml:space="preserve">
     <value>Веду</value>
@@ -8355,7 +8355,7 @@
     <value>{0} обрано</value>
   </data>
   <data name="SpaceDisc.Empty" xml:space="preserve">
-    <value>Нічого не знайдено</value>
+    <value>Нічого не знайдено. Спробуйте іншу назву</value>
   </data>
   <data name="SpaceDisc.Taught" xml:space="preserve">
     <value>Із ваших занять</value>
@@ -8547,7 +8547,7 @@
     <value>ДАЛІ</value>
   </data>
   <data name="Help.Empty" xml:space="preserve">
-    <value>Нічого не знайдено — спробуйте інше слово.</value>
+    <value>Нічого не знайдено. Спробуйте інше слово.</value>
   </data>
   <data name="Help.Pick" xml:space="preserve">
     <value>Оберіть статтю ліворуч.</value>
@@ -8786,7 +8786,7 @@
     <value>Такої статті немає</value>
   </data>
   <data name="Help.NotFound.Body" xml:space="preserve">
-    <value>Можливо, її перейменували. Усі статті довідки — у списку.</value>
+    <value>Можливо, статтю перейменували. Усі статті довідки є в списку.</value>
   </data>
   <data name="Help.NotFound.All" xml:space="preserve">
     <value>Усі статті</value>
@@ -9993,7 +9993,7 @@
     <value>{0} викладачів</value>
   </data>
   <data name="Propose.NoResults" xml:space="preserve">
-    <value>Нікого не знайдено.</value>
+    <value>Нікого не знайдено. Спробуйте інше ім’я.</value>
   </data>
   <data name="Propose.LoadFailed" xml:space="preserve">
     <value>Не вдалося завантажити викладачів.</value>
@@ -10937,7 +10937,7 @@
     <value>Хто орендує</value>
   </data>
   <data name="EventOwner.Rent.RenterRole" xml:space="preserve">
-    <value>викладачка · своє заняття</value>
+    <value>викладач · своє заняття</value>
   </data>
   <data name="EventOwner.Rent.Students" xml:space="preserve">
     <value>Учні — орендаря: ви бачите лише, скільки людей прийде (для залу й безпеки). Імена, оплати учнів і черга — в орендаря.</value>
@@ -11249,7 +11249,7 @@
     <value>Використано · {0} занять</value>
   </data>
   <data name="Membership.Usage.Attended" xml:space="preserve">
-    <value>відвідала</value>
+    <value>відвідано</value>
   </data>
   <data name="Membership.Usage.MissedCharged" xml:space="preserve">
     <value>пропуск · списано</value>

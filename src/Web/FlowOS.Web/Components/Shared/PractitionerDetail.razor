@@ -14,6 +14,7 @@
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Student
+@using FlowOS.Web.Errors
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Profile
 @using FlowOS.BuildingBlocks.Domain.Tenancy
@@ -1250,7 +1251,7 @@
         {
             // Shown, not swallowed (#2487/#2492) — EDGE-001 self-edge is excluded from the dock
             // already, so a refusal reaching here would name a cause this component did not predict.
-            _notice = ex.Message;
+            _notice = RefusalText.For(ex.Message, Shared["Common.SomethingWentWrong"].Value, Logger);
         }
         finally
         {

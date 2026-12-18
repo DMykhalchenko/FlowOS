@@ -80,6 +80,21 @@ public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add as student" && k.Enabled);
     }
 
+    // #13168 — a refused «Зробити учнем» is a sentence, never its code.
+    [Fact]
+    public async Task ARefusedMakeStudent_SaysASentence_NeverTheCode()
+    {
+        Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient(
+            onEstablish: (_, _) => throw new InvalidOperationException("relationships.no_such_code")));
+        var cut = RenderDetail(Row(Guid.NewGuid()));
+        var key = Services.GetRequiredService<ShellDockState>().Current!.Keys!.Single(k => k.Label == "Add as student");
+
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal("Something went wrong. Please try again.", cut.Find(".flow-inline-message-error").TextContent.Trim()));
+        Assert.DoesNotContain("relationships.", cut.Markup);
+    }
+
     // #6659 — the dock key is a one-word «Запросити» (en «Invite»), not «Запросити на заняття»: the sheet
     // body already says what is being requested, and the dock key is a short verb.
     [Fact]
