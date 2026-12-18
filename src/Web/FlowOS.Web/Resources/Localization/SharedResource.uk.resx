@@ -6644,4 +6644,16 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Common.LoadingContent" xml:space="preserve">
     <value>Завантаження вмісту</value>
   </data>
+  <data name="Halls.Decline" xml:space="preserve">
+    <value>Відхилити</value>
+  </data>
+  <data name="RentalRequest.DeclineQuestion" xml:space="preserve">
+    <value>Відхилити запит?</value>
+  </data>
+  <data name="RentalRequest.DeclineBody" xml:space="preserve">
+    <value>Запит закриється, години звільняться, викладач побачить відмову.</value>
+  </data>
+  <data name="Halls.DeclineFailed" xml:space="preserve">
+    <value>Не вдалося відхилити запит. Спробуйте ще раз.</value>
+  </data>
 </root>

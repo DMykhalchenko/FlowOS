@@ -64,6 +64,9 @@ public interface ISpaceHallsClient
 
     /// <summary>Confirms through the hall-rental command; a refusal (<c>hall_rental.window_taken</c>, <c>not_pending</c>, …) travels as its code.</summary>
     Task ConfirmAsync(TenantId tenant, Guid requestId, CancellationToken cancellationToken);
+
+    /// <summary>The studio refuses a pending request (D18-H2 «Відхилити»): the hours are free again and the teacher is told. A refusal (<c>hall_rental.already_terminal</c>, <c>not_found</c>, …) travels as its code.</summary>
+    Task DeclineAsync(TenantId tenant, Guid requestId, CancellationToken cancellationToken);
 }
 
 /// <summary>One DI scope per call, like <see cref="FindHallClient"/> (ADR-0014).</summary>
@@ -197,6 +200,14 @@ public sealed class SpaceHallsClient : ISpaceHallsClient
             ?? throw new InvalidOperationException("hall_rental.not_found");
         await services.GetRequiredService<ConfirmHallRentalHandler>()
             .HandleAsync(new ConfirmHallRentalCommand(tenant, new HallRentalRequestId(requestId), studio.TimeZoneId), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task DeclineAsync(TenantId tenant, Guid requestId, CancellationToken cancellationToken)
+    {
+        using var scope = _scopes.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<DeclineHallRentalHandler>()
+            .HandleAsync(new DeclineHallRentalCommand(tenant, new HallRentalRequestId(requestId)), cancellationToken)
             .ConfigureAwait(false);
     }
 

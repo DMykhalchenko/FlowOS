@@ -31,7 +31,7 @@ public sealed class HallRentalRequestSheetTests : FlowOSTestContext
     private IReadOnlyList<DockKey> Keys => Services.GetRequiredService<ShellDockState>().Current?.Keys ?? [];
 
     [Fact]
-    public void ItSaysWhoAsks_TheHall_AndTheRent_WithConfirmAsItsOnlyKey()
+    public void ItSaysWhoAsks_TheHall_AndTheRent_WithDeclineAndConfirmInTheDock()
     {
         var cut = Sheet();
 
@@ -39,7 +39,7 @@ public sealed class HallRentalRequestSheetTests : FlowOSTestContext
         Assert.Equal("Chamber hall", cut.Find(".shs-who").TextContent.Trim());
         Assert.Contains("Rent", cut.Markup);
         Assert.Contains("525", cut.Markup);
-        Assert.Equal("Confirm", Assert.Single(Keys).Label);
+        Assert.Equal(["Decline", "Confirm"], Keys.Select(k => k.Label));
         Assert.Equal((new TenantId(Studio), Request), _halls.DetailAskedFor);
     }
 
@@ -55,7 +55,7 @@ public sealed class HallRentalRequestSheetTests : FlowOSTestContext
     {
         var cut = Sheet();
 
-        await cut.InvokeAsync(() => Keys.Single().OnClick.InvokeAsync());
+        await cut.InvokeAsync(() => Keys.Single(k => k.Label == "Confirm").OnClick.InvokeAsync());
 
         Assert.Equal(Request, Assert.Single(_halls.Confirmed));
         Assert.True(_answered);
@@ -67,7 +67,7 @@ public sealed class HallRentalRequestSheetTests : FlowOSTestContext
         _halls.ConfirmFailure = new InvalidOperationException("hall_rental.window_taken");
         var cut = Sheet();
 
-        await cut.InvokeAsync(() => Keys.Single().OnClick.InvokeAsync());
+        await cut.InvokeAsync(() => Keys.Single(k => k.Label == "Confirm").OnClick.InvokeAsync());
 
         Assert.NotEmpty(cut.Find("[role='alert']").TextContent.Trim());
         Assert.DoesNotContain("hall_rental.", cut.Markup);
@@ -83,5 +83,47 @@ public sealed class HallRentalRequestSheetTests : FlowOSTestContext
 
         Assert.NotEmpty(cut.Find("[role='status']").TextContent.Trim());
         Assert.Empty(Keys);
+    }
+
+    [Fact]
+    public async Task Decline_OpensAConfirmationStepOfTheSheet_AndRefusesNothingYet()
+    {
+        var cut = Sheet();
+
+        await cut.InvokeAsync(() => Keys.Single(k => k.Label == "Decline").OnClick.InvokeAsync());
+
+        Assert.Single(cut.FindComponents<FlowConfirmStep>());
+        Assert.Equal("Decline", Assert.Single(Keys).Label);
+        Assert.Contains("Decline the request?", cut.Markup);
+        Assert.Empty(_halls.Declined);
+        Assert.False(_answered);
+    }
+
+    [Fact]
+    public async Task TheConfirmationStep_RefusesThisRequest_AndSaysItWasAnswered()
+    {
+        var cut = Sheet();
+        await cut.InvokeAsync(() => Keys.Single(k => k.Label == "Decline").OnClick.InvokeAsync());
+
+        await cut.InvokeAsync(() => Keys.Single().OnClick.InvokeAsync());
+
+        Assert.Equal(Request, Assert.Single(_halls.Declined));
+        Assert.Empty(_halls.Confirmed);
+        Assert.True(_answered);
+    }
+
+    [Fact]
+    public async Task ARefusalOfTheDomainOnDecline_IsSaidInWords_AndTheStepStays()
+    {
+        _halls.DeclineFailure = new InvalidOperationException("hall_rental.already_terminal");
+        var cut = Sheet();
+        await cut.InvokeAsync(() => Keys.Single(k => k.Label == "Decline").OnClick.InvokeAsync());
+
+        await cut.InvokeAsync(() => Keys.Single().OnClick.InvokeAsync());
+
+        Assert.NotEmpty(cut.Find("[role='alert']").TextContent.Trim());
+        Assert.DoesNotContain("hall_rental.", cut.Markup);
+        Assert.Single(cut.FindComponents<FlowConfirmStep>());
+        Assert.False(_answered);
     }
 }

@@ -6671,4 +6671,16 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Common.LoadingContent" xml:space="preserve">
     <value>Loading content</value>
   </data>
+  <data name="Halls.Decline" xml:space="preserve">
+    <value>Decline</value>
+  </data>
+  <data name="RentalRequest.DeclineQuestion" xml:space="preserve">
+    <value>Decline the request?</value>
+  </data>
+  <data name="RentalRequest.DeclineBody" xml:space="preserve">
+    <value>The request closes, the hours are free again and the teacher sees the refusal.</value>
+  </data>
+  <data name="Halls.DeclineFailed" xml:space="preserve">
+    <value>Could not decline the request. Try again.</value>
+  </data>
 </root>
