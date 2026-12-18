@@ -6611,4 +6611,13 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Email.class.low_attendance.Body.Templated" xml:space="preserve">
     <value>{ClassName}, {When}: записано {Booked} з {Capacity}. Провести, перенести чи скасувати — вирішіть у FlowOS.</value>
   </data>
+  <data name="Common.SomethingWentWrong" xml:space="preserve">
+    <value>Щось пішло не так. Спробуйте ще раз.</value>
+  </data>
+  <data name="Common.ToggleTheme" xml:space="preserve">
+    <value>Змінити тему</value>
+  </data>
+  <data name="Common.LoadingContent" xml:space="preserve">
+    <value>Завантаження вмісту</value>
+  </data>
 </root>

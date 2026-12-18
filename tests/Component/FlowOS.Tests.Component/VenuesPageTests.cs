@@ -208,6 +208,52 @@ public sealed class VenuesPageTests : FlowOSTestContext
         Assert.Equal(2, cut.FindAll(".ven-card").Count);
     }
 
+    // #13168 — a refusal is a sentence on the screen, never its code.
+    [Theory]
+    [InlineData("schedule.hall_not_found", "Something went wrong. Please try again.")]
+    [InlineData("schedule.slot_not_found", "Schedule slot not found.")]
+    public async Task ARefusedSave_SaysASentence_NeverTheCode(string code, string said)
+    {
+        var hall = Hall("Terrace");
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>()).Returns([hall]);
+        _client.UpdateHallAsync(_tenant, hall.Id, Arg.Any<string>(), Arg.Any<int>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException(code));
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("edit", hall.Id));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ven-sheet")));
+        cut.Find("input.ven-input").Input("Terrace two");
+
+        await cut.InvokeAsync(() => Private(cut, "SubmitFormAsync"));
+
+        // Called through reflection, so Render() stands in for the event dispatch a tap would have done.
+        cut.Render();
+        Assert.Equal(said, cut.Find(".ven-notice").TextContent.Trim());
+        Assert.DoesNotContain(code, cut.Markup);
+    }
+
+    [Fact]
+    public async Task ARefusedDelete_SaysASentence_AndLogsTheCode()
+    {
+        var hall = Hall("Terrace");
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>()).Returns([hall]);
+        _client.DeleteHallAsync(_tenant, hall.Id, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("schedule.hall_not_found"));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ven-card")));
+        cut.Find("button[aria-label='Delete Terrace']").Click();
+        var confirm = Services.GetRequiredService<ShellDockState>().Current!.Keys!.Single(k => k.Kind == DockKeyKind.Danger);
+
+        await cut.InvokeAsync(() => confirm.OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal("Something went wrong. Please try again.", cut.Find("[role=alert]").TextContent.Trim()));
+        Assert.DoesNotContain("schedule.", cut.Markup);
+        Assert.Contains(_log.Records, r => r.Message.Contains("schedule.hall_not_found", StringComparison.Ordinal));
+    }
+
+    private static Task Private(IRenderedComponent<VenuesPage> cut, string method) =>
+        (Task)typeof(VenuesPage).GetMethod(method, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(cut.Instance, null)!;
+
     [Fact]
     public void ClosingTheSheet_DropsEditFromTheUrl()
     {
