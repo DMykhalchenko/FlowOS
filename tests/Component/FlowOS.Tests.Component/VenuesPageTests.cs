@@ -21,6 +21,7 @@ public sealed class VenuesPageTests : FlowOSTestContext
     private readonly IHostCalendarClient _client = Substitute.For<IHostCalendarClient>();
     private readonly RecordingLoggerProvider _log = new();
     private readonly PremisesWizardHostTests.FakeRentalTermsClient _rentals = new();
+    private readonly FakeHallRentClient _rent = new();
 
     public VenuesPageTests()
     {
@@ -28,6 +29,7 @@ public sealed class VenuesPageTests : FlowOSTestContext
         Services.AddSingleton<ILoggerProvider>(_log);
         Services.AddScoped<FlowOS.Web.Practitioner.PremisesWizardSession>();
         Services.AddSingleton<FlowOS.Web.Leasing.IRentalTermsClient>(_rentals);
+        Services.AddSingleton<FlowOS.Web.Leasing.IHallRentClient>(_rent);
     }
 
     private static HallView Hall(string name) => new(Guid.NewGuid(), name, 20, null, null);
@@ -414,6 +416,75 @@ public sealed class VenuesPageTests : FlowOSTestContext
         cut.Find("input.ven-input").Input(string.Empty);
 
         cut.WaitForAssertion(() => Assert.False(Assert.Single(dock.Current!.Keys!).Enabled));
+    }
+
+    private async Task<(IRenderedComponent<VenuesPage> Cut, HallView Hall)> OpenEditSheetAsync()
+    {
+        var hall = Hall("Terrace");
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>()).Returns([Hall("Annex"), hall]);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ven-card").Count));
+        var nav = Services.GetRequiredService<NavigationManager>();
+        await cut.InvokeAsync(() => nav.NavigateTo(nav.GetUriWithQueryParameter("edit", hall.Id)));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=ven-rent-switch]")));
+        return (cut, hall);
+    }
+
+    // #13162 (boards VenuesEditRent*): rent is turned on in the sheet that edits the hall; the hour price is needed before the dock's save is lit.
+    [Fact]
+    public async Task TurningRentOn_ShowsThePrices_NeedsAnHourPrice_AndSavesKopecks_WithEmptyEveningMeaningTheHourPrice()
+    {
+        var (cut, hall) = await OpenEditSheetAsync();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Empty(cut.FindAll("[name=ven-rent-hour]"));
+
+        cut.Find("[name=ven-rent-switch]").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=ven-rent-hour]")));
+        Assert.False(Assert.Single(dock.Current!.Keys!).Enabled);
+        cut.Find("[name=ven-rent-hour]").Input("300");
+        cut.WaitForAssertion(() => Assert.True(Assert.Single(dock.Current!.Keys!).Enabled));
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!).OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Single(_rent.Saves));
+        Assert.Equal((hall.Id, true, 30_000L, 30_000L), _rent.Saves[0]);
+    }
+
+    [Fact]
+    public async Task ASpaceInOwnSchedule_SaysBeforeSaving_ThatTheModeBecomesBoth()
+    {
+        _rent.State = _rent.State with { Mode = FlowOS.Modules.Platform.Domain.Tenants.OperatingMode.OwnSchedule };
+        var (cut, _) = await OpenEditSheetAsync();
+        Assert.DoesNotContain("«Обидва»", cut.Markup);
+        Assert.DoesNotContain("Both", cut.Find(".ven-sheet").TextContent);
+
+        cut.Find("[name=ven-rent-switch]").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Both", cut.Find(".ven-sheet").TextContent));
+    }
+
+    [Fact]
+    public async Task WhenAnotherHallHoldsTheOnlyPlace_TheSwitchIsDisabled_AndTheWayToProIsOffered()
+    {
+        var other = Guid.NewGuid();
+        _rent.State = _rent.State with { Limit = 1, RentableHallIds = [other] };
+        var (cut, _) = await OpenEditSheetAsync();
+
+        Assert.True(cut.Find("[name=ven-rent-switch]").HasAttribute("disabled"));
+        Assert.NotEmpty(cut.FindAll("[name=ven-rent-pro]"));
+        Assert.Empty(cut.FindAll("[name=ven-rent-hour]"));
+    }
+
+    [Fact]
+    public async Task SavingAnUntouchedRent_CallsNoRentSave()
+    {
+        var (cut, _) = await OpenEditSheetAsync();
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!).OnClick.InvokeAsync());
+
+        await _client.Received(1).UpdateHallAsync(_tenant, Arg.Any<Guid>(), "Terrace", Arg.Any<int>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        Assert.Empty(_rent.Saves);
     }
 
     private sealed class RecordingLoggerProvider : ILoggerProvider

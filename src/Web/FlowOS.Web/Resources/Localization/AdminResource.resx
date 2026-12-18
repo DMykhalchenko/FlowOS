@@ -12830,4 +12830,28 @@
   <data name="PlatformMetrics.ActivationNote" xml:space="preserve">
     <value>Teachers by the week they created a profile; the share is of that week's sign-ups. «Too early» means the step's period has not yet passed for that week: it is not zero. A week of fewer than 3 teachers has no row of its own and goes into «Other weeks», shown when it holds 3 or more. Page — a profile that is active with a real address; class — the first within 7 days of sign-up, the second within 14 days of the first (classes the teacher owns, not those led in a studio's name); held — a class whose attendance was sealed on day 22–30. Sums only: no names, no single teacher.</value>
   </data>
+  <data name="Venues.Rent.Label" xml:space="preserve">
+    <value>Rent</value>
+  </data>
+  <data name="Venues.Rent.Switch" xml:space="preserve">
+    <value>Rent by the hour</value>
+  </data>
+  <data name="Venues.Rent.OffCaption" xml:space="preserve">
+    <value>This hall is not for rent now. Turn rent on and it will be found in «Find a hall».</value>
+  </data>
+  <data name="Venues.Rent.NoSubscription" xml:space="preserve">
+    <value>no subscription</value>
+  </data>
+  <data name="Venues.Rent.QuotaFull" xml:space="preserve">
+    <value>Without Pro one hall is for rent — now it is «{0}». Activate Pro or turn rent off there.</value>
+  </data>
+  <data name="Venues.Rent.FirstNote" xml:space="preserve">
+    <value>The studio has no rental rules yet. The hall gets the usual ones: every day, by hand, free cancellation 24 h ahead. You can change them in «Rental rules» after saving.</value>
+  </data>
+  <data name="Venues.Rent.ModeNote" xml:space="preserve">
+    <value>The space works by its own schedule. When a hall is for rent, the space mode becomes «Both».</value>
+  </data>
+  <data name="Venues.Rent.PriceNeeded" xml:space="preserve">
+    <value>Enter the hour price to save.</value>
+  </data>
 </root>

@@ -15,6 +15,7 @@ public static class LeasingWebExtensions
         services.AddScoped<FlowOS.Web.Leasing.IHostLeaseClient, FlowOS.Web.Leasing.HostLeaseClient>();
 
         services.AddScoped<FlowOS.Web.Leasing.IRentalTermsClient, FlowOS.Web.Leasing.RentalTermsClient>();
+        services.AddScoped<FlowOS.Web.Leasing.IHallRentClient, FlowOS.Web.Leasing.HallRentClient>();
 
         // #7342 — Leasing asks which halls a studio holds (to count the rentable ones against its plan); Scheduling answers.
         services.AddScoped<FlowOS.Modules.Leasing.Application.Queries.IStudioHallDirectory, FlowOS.Web.Leasing.StudioHallDirectory>();

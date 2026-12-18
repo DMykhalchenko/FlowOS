@@ -3,6 +3,8 @@
 @layout MainLayout
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Leasing.Application.Queries
+@using FlowOS.Modules.Platform.Domain.Tenants
+@using FlowOS.Web.Leasing
 @using FlowOS.Web.Components
 @using FlowOS.Web.Errors
 @using FlowOS.Web.Practitioner
@@ -12,6 +14,7 @@
 @using Microsoft.AspNetCore.Components.Forms
 @inject IHostCalendarClient Client
 @inject FlowOS.Web.Leasing.IRentalTermsClient RentalTerms
+@inject FlowOS.Web.Leasing.IHallRentClient HallRent
 @inject ActiveFacetRoles FacetRoles
 @inject NavigationManager Nav
 @inject IStringLocalizer<AdminResource> Localizer
@@ -131,13 +134,7 @@
         @* #8392 layer 7/8 (board HallRules): the rules the studio sets once for every hall. No row of its own yet (nothing for rent was ever set up) means nothing to edit here. *@
         @if (_rules is { } rules)
         {
-            <button type="button" class="ven-rules" name="open-rules" @onclick="OpenRules">
-                <span class="ven-rules-txt">
-                    <span class="ven-rules-lbl">@Localizer["Venues.Rules.Row"]</span>
-                    <span class="ven-rules-val">@HallRulesFormat.Summary(Localizer, rules.Confirmation, rules.MinimumMinutes)</span>
-                </span>
-                <FlowIcon Name="chevron-right" Size="16" />
-            </button>
+            @RowButton("open-rules", Localizer["Venues.Rules.Row"].Value, HallRulesFormat.Summary(Localizer, rules.Confirmation, rules.MinimumMinutes), OpenRules)
         }
     }
     </div>
@@ -223,6 +220,74 @@
                     @onclick="CommitTag">+</button>
         </div>
 
+        @* #13162 (boards VenuesEditRent, …On, …First, …Mode, …Quota; D16-S7, D16-M9): the hall's rent, turned on and off where the hall is edited. *@
+        @if (_rent is { } rent)
+        {
+            <label class="ven-label" id="ven-rent-label">@Localizer["Venues.Rent.Label"]</label>
+            <div class="ven-rent-switch">
+                <span>@Localizer["Venues.Rent.Switch"]</span>
+                <FlowSwitch Checked="_fRent" Disabled="@(_busy || RentBlocked)" aria-labelledby="ven-rent-label" name="ven-rent-switch"
+                            OnToggle="@(() => { _fRent = !_fRent; })" />
+            </div>
+            @if (!_fRent && !RentBlocked)
+            {
+                <p class="ven-rent-note">@Localizer["Venues.Rent.OffCaption"]</p>
+            }
+
+            @if (RentBlocked)
+            {
+                <div class="ven-rent-quota ven-rent-quota--over">
+                    <span class="ven-rent-quota-lbl">@Shared["Wizard.Premises.QuotaLabel"] · @Localizer["Venues.Rent.NoSubscription"]
+                        <strong>@OtherRentedHallName</strong></span>
+                    <span class="ven-rent-quota-count">@RentQuotaCount · @Shared["Wizard.Premises.QuotaPro"]</span>
+                </div>
+                <p class="ven-rent-note ven-rent-note--over" role="alert">@Localizer["Venues.Rent.QuotaFull", OtherRentedHallName]</p>
+                @RowButton("ven-rent-pro", Localizer["Venues.NoRent.ActivatePro"].Value, null, () => Nav.NavigateTo(PremisesWizardSession.TariffHref))
+            }
+            else if (_fRent)
+            {
+                @if (rent.Limit is not null)
+                {
+                    <div class="ven-rent-quota">
+                        <span class="ven-rent-quota-lbl">@Shared["Wizard.Premises.QuotaLabel"] · @Localizer["Venues.Rent.NoSubscription"]
+                            <strong>@_fName</strong></span>
+                        <span class="ven-rent-quota-count">@RentQuotaCount · @Shared["Wizard.Premises.QuotaPro"]</span>
+                    </div>
+                }
+
+                <div class="ven-rent-prices">
+                    <FlowLineField Label="@Shared["Wizard.Premises.HourPrice"].Value" Name="ven-rent-hour" Type="number"
+                                   Value="@_fHour" OnLiveInput="value => _fHour = value ?? string.Empty" Required="true" />
+                    <FlowLineField Label="@Shared["Wizard.Premises.EveningPrice", EveningLabel].Value" Name="ven-rent-evening" Type="number"
+                                   Value="@_fEvening" OnLiveInput="value => _fEvening = value ?? string.Empty" />
+                </div>
+                @if (_fHour.Length > 0 && !PremisesStepFive.IsValidPrice(_fHour) || _fEvening.Length > 0 && !PremisesStepFive.IsValidPrice(_fEvening))
+                {
+                    <p class="ven-rent-note ven-rent-note--over" role="alert">@Shared["Wizard.Premises.PriceInvalid"]</p>
+                }
+
+                @if (rent.StudioHasRules && _rules is { } studioRules)
+                {
+                    @RowButton("ven-rent-rules", Localizer["Venues.Rules.Row"].Value, HallRulesFormat.Summary(Localizer, studioRules.Confirmation, studioRules.MinimumMinutes), OpenRules)
+                }
+                else if (!rent.StudioHasRules)
+                {
+                    <p class="ven-rent-note">@Localizer["Venues.Rent.FirstNote"]</p>
+                }
+
+                @if (rent.Mode == OperatingMode.OwnSchedule)
+                {
+                    <p class="ven-rent-note" role="status">@Localizer["Venues.Rent.ModeNote"]</p>
+                }
+
+                <p class="ven-rent-note">@Shared["Wizard.Premises.RentCaptionHall"]</p>
+                @if (!RentPriceReady)
+                {
+                    <p class="ven-rent-note" role="status">@Localizer["Venues.Rent.PriceNeeded"]</p>
+                }
+            }
+        }
+
         @if (_notice is not null)
         {
             <p class="ven-notice" role="alert">@_notice</p>
@@ -274,6 +339,12 @@
     private readonly List<string> _fTags = [];
     private string _tagInput = string.Empty;
     private string? _fPhotoPreview;
+
+    // #13162 — the hall's rent in the sheet: what the store held when it opened, and what is typed. Null until it is read (or when it could not be): no block is drawn then.
+    private HallRentState? _rent;
+    private bool _fRent;
+    private string _fHour = string.Empty;
+    private string _fEvening = string.Empty;
     private byte[]? _fPendingPhotoBytes;
     private string? _fPendingPhotoContentType;
 
@@ -302,7 +373,55 @@
     private IReadOnlyList<DockKey> EditKeys =>
         [new(Localizer["Venues.Save"].Value, "check", EventCallback.Factory.Create(this, SubmitFormAsync), DockKeyKind.Primary, Enabled: CanSubmit)];
 
-    private bool CanSubmit => !_busy && !string.IsNullOrWhiteSpace(_fName) && _fCapacity >= 1;
+    // The row «label over its summary, a chevron at the end» (board HallRules): the page's rules row, and the rows of the rent block.
+    private RenderFragment RowButton(string name, string label, string? value, Action onClick) => @<button type="button" class="ven-rules" name="@name" @onclick="onClick">
+        <span class="ven-rules-txt">
+            <span class="ven-rules-lbl">@label</span>
+            @if (value is not null)
+            {
+                <span class="ven-rules-val">@value</span>
+            }
+        </span>
+        <FlowIcon Name="chevron-right" Size="16" />
+    </button>;
+
+    private bool CanSubmit => !_busy && !string.IsNullOrWhiteSpace(_fName) && _fCapacity >= 1 && RentPriceReady;
+
+    // With no subscription one hall is for rent (D16-M7): another hall holds the place, so this one's switch is off and cannot be turned on.
+    private bool RentBlocked =>
+        _rent is { Limit: { } limit, IsRentable: false } rent
+        && rent.RentableHallIds.Count(id => id != _editHall?.Id) >= limit;
+
+    private string OtherRentedHallName =>
+        _halls.FirstOrDefault(h => h.Id != _editHall?.Id && _rent!.RentableHallIds.Contains(h.Id))?.Name ?? string.Empty;
+
+    // «1 з 1»: the halls for rent as the save will leave them, this one included.
+    private string RentQuotaCount
+    {
+        get
+        {
+            var others = _rent!.RentableHallIds.Count(id => id != _editHall?.Id);
+            return string.Format(System.Globalization.CultureInfo.CurrentUICulture, Shared["Wizard.Premises.QuotaValue"].Value, others + (_fRent ? 1 : 0), _rent.Limit);
+        }
+    }
+
+    private string EveningLabel =>
+        $"{_rent!.EveningFrom.Hour}–{(_rent.EveningToMinutes % 60 == 0 ? (_rent.EveningToMinutes / 60).ToString(System.Globalization.CultureInfo.InvariantCulture) : TimeSpan.FromMinutes(_rent.EveningToMinutes).ToString(@"hh\:mm"))}";
+
+    // Turned on, the hour price must be a whole number of hryvnias, and an evening price is optional (empty is the hour price, as in the wizard).
+    private bool RentPriceReady =>
+        _rent is null || !_fRent
+        || (PremisesStepFive.IsValidPrice(_fHour) && (_fEvening.Length == 0 || PremisesStepFive.IsValidPrice(_fEvening)));
+
+    private long ToKopecks(string hryvnias) => long.Parse(hryvnias, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture) * 100;
+
+    private bool RentChanged =>
+        _rent is { } rent
+        && (_fRent != rent.IsRentable
+            || (_fRent && (HourKopecks() != rent.HourKopecks || EveningKopecks() != rent.EveningKopecks)));
+
+    private long HourKopecks() => PremisesStepFive.IsValidPrice(_fHour) ? ToKopecks(_fHour) : 0;
+    private long EveningKopecks() => _fEvening.Length == 0 ? HourKopecks() : PremisesStepFive.IsValidPrice(_fEvening) ? ToKopecks(_fEvening) : 0;
 
     // Delete
     private HallView? _deleteHall;
@@ -512,6 +631,32 @@
         _tagInput = string.Empty;
         _fPhotoPreview = h.PhotoUrl; _fPendingPhotoBytes = null; _fPendingPhotoContentType = null;
         _notice = null; _formOpen = true;
+        _rent = null;
+        _ = LoadRentAsync(h.Id);
+    }
+
+    // The block «Оренда» is drawn once the hall's rent is read. A read that fails leaves the block off the sheet rather than failing the hall's edit.
+    private async Task LoadRentAsync(Guid hallId)
+    {
+        if (_tenantId is not { } tenant) return;
+        try
+        {
+            var state = await HallRent.GetAsync(new TenantId(tenant), hallId, CancellationToken.None);
+            if (_editHall?.Id != hallId) return;
+            _rent = state;
+            _fRent = state.IsRentable;
+            _fHour = state.HourKopecks > 0 ? (state.HourKopecks / 100).ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+            _fEvening = state.EveningKopecks > 0 && state.EveningKopecks != state.HourKopecks
+                ? (state.EveningKopecks / 100).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : string.Empty;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Loading the hall's rent failed.");
+            if (_editHall?.Id == hallId) _rent = null;
+        }
+
+        await InvokeAsync(StateHasChanged);
     }
 
     private static string[] SplitTags(string? equipment) =>
@@ -523,7 +668,8 @@
             || _fCapacity != h.Capacity
             || _fPendingPhotoBytes is not null
             || !string.IsNullOrWhiteSpace(_tagInput)
-            || !_fTags.SequenceEqual(SplitTags(h.Equipment)));
+            || !_fTags.SequenceEqual(SplitTags(h.Equipment))
+            || RentChanged);
 
     private void CloseForm()
     {
@@ -609,6 +755,10 @@
                 photo = await Client.UploadHallPhotoAsync(
                     _tenantId.Value, _fPendingPhotoContentType, ms, CancellationToken.None);
             }
+
+            // The rent first: a refusal of the tariff quota (D16-M7) then changes nothing, the hall's own fields included.
+            if (RentChanged)
+                await HallRent.SaveAsync(new TenantId(_tenantId.Value), _editHall.Id, _fRent, HourKopecks(), EveningKopecks(), CancellationToken.None);
 
             await Client.UpdateHallAsync(_tenantId.Value, _editHall.Id, name, _fCapacity, equipment, photo, CancellationToken.None);
 
