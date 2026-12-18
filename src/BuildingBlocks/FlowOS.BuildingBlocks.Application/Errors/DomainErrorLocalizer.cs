@@ -1527,17 +1527,24 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.StudioCollaboration.CannotBeOwnStudio] = 403,
     };
 
+    /// <summary>
+    /// #13171 — hears every domain code <see cref="Localize"/> had no sentence for, since the person no longer sees it. The host points it at its log.
+    /// </summary>
+    public static Action<string>? MissingText { get; set; }
+
     public static string Localize(string errorCode, string? culture = null)
     {
         var dict = ResolveDict(culture ?? CultureInfo.CurrentUICulture.Name);
         if (dict.TryGetValue(errorCode, out var msg)) return msg;
         if (En.TryGetValue(errorCode, out var fallback)) return fallback;
-        return $"Error: {errorCode}";
+        // Only a code goes to the log: a prose exception message can carry a person's data.
+        if (IsDomainErrorCode(errorCode)) MissingText?.Invoke(errorCode);
+        return ReferenceEquals(dict, UkUA) ? "Щось пішло не так. Спробуйте ще раз." : "An unexpected error occurred. Please try again.";
     }
 
     /// <summary>
     /// True when this code has a real, translated sentence — false when all `Localize` could offer is
-    /// «Error: some.code». The difference matters (#2708): a caller showing a rejection to a PERSON must
+    /// the general «something went wrong» sentence. The difference matters (#2708): a caller showing a rejection to a PERSON must
     /// never put a raw error code in front of them (AGENTS.md — no technical values in the UI), so it
     /// needs to know whether the message it is about to render is a sentence or a symbol.
     /// </summary>

@@ -23,9 +23,28 @@ public sealed class DomainErrorLocalizerTests
         Assert.False(DomainErrorLocalizer.TryLocalize("some.code_nobody_translated", out var message));
         Assert.Equal(string.Empty, message);
 
-        // Localize still degrades to the raw code — that is its documented contract, and it is why
-        // TryLocalize exists for anything a person will read.
-        Assert.Contains("some.code_nobody_translated", DomainErrorLocalizer.Localize("some.code_nobody_translated"));
+        // Localize answers the general sentence, never the code; TryLocalize is for a caller with a better fallback of its own.
+        Assert.DoesNotContain("some.code_nobody_translated", DomainErrorLocalizer.Localize("some.code_nobody_translated"));
+    }
+
+    [Fact]
+    public void Localize_CodeWithoutText_HandsTheCodeToTheLog_AndAProseMessageDoesNot()
+    {
+        var heard = new List<string>();
+        var before = DomainErrorLocalizer.MissingText;
+        DomainErrorLocalizer.MissingText = heard.Add;
+        try
+        {
+            DomainErrorLocalizer.Localize("some.code_nobody_translated");
+            DomainErrorLocalizer.Localize("Object reference not set to an instance of an object.");
+        }
+        finally
+        {
+            DomainErrorLocalizer.MissingText = before;
+        }
+
+        Assert.Contains("some.code_nobody_translated", heard);
+        Assert.DoesNotContain(heard, message => message.Contains(' '));
     }
 
     [Theory]

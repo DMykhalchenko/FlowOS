@@ -66,10 +66,10 @@ public sealed class DomainErrorLocalizerTests
     }
 
     [Fact]
-    public void Localize_UnknownCode_ReturnsFallbackWithCode()
+    public void Localize_UnknownCode_ReturnsTheGeneralSentenceWithoutTheCode()
     {
-        var message = DomainErrorLocalizer.Localize("unknown.error_code");
-        Assert.Contains("unknown.error_code", message);
+        Assert.Equal("Щось пішло не так. Спробуйте ще раз.", DomainErrorLocalizer.Localize("unknown.error_code", "uk-UA"));
+        Assert.Equal("An unexpected error occurred. Please try again.", DomainErrorLocalizer.Localize("unknown.error_code", "en"));
     }
 
     [Fact]
