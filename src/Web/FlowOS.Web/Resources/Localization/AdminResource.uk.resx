@@ -12767,4 +12767,28 @@
   <data name="PlatformMetrics.ActivationNote" xml:space="preserve">
     <value>Викладачі за тижнем, коли створили профіль; частка — від зареєстрованих того тижня. «Ще рано» — тижню ще не минув строк цього кроку: це не нуль. Тиждень менше ніж з 3 викладачів окремого рядка не має і йде в «Інші тижні», які видно від 3. Сторінка — профіль активний із справжньою адресою; урок — перший за 7 днів від реєстрації, другий за 14 від першого (уроки, що викладач веде сам, а не від імені студії); заняття — проведене, з закритою відвідуваністю, на 22–30 день. Лише суми: без імен і без окремих викладачів.</value>
   </data>
+  <data name="Venues.Rent.Label" xml:space="preserve">
+    <value>Оренда</value>
+  </data>
+  <data name="Venues.Rent.Switch" xml:space="preserve">
+    <value>Здавати погодинно</value>
+  </data>
+  <data name="Venues.Rent.OffCaption" xml:space="preserve">
+    <value>Зараз зал не здається. Увімкніть оренду, і його знайдуть у «Знайти зал».</value>
+  </data>
+  <data name="Venues.Rent.NoSubscription" xml:space="preserve">
+    <value>без підписки</value>
+  </data>
+  <data name="Venues.Rent.QuotaFull" xml:space="preserve">
+    <value>Без Pro в оренду здається один зал — зараз це «{0}». Активуйте Pro або вимкніть оренду в ньому.</value>
+  </data>
+  <data name="Venues.Rent.FirstNote" xml:space="preserve">
+    <value>Правил оренди студії ще немає. Зал отримає звичайні: щодня, вручну, скасування без оплати за 24 год. Змінити їх можна в «Правила оренди» після збереження.</value>
+  </data>
+  <data name="Venues.Rent.ModeNote" xml:space="preserve">
+    <value>Простір працює за власним розкладом. Коли зал здається в оренду, режим простору стане «Обидва».</value>
+  </data>
+  <data name="Venues.Rent.PriceNeeded" xml:space="preserve">
+    <value>Вкажіть ціну години, щоб зберегти.</value>
+  </data>
 </root>

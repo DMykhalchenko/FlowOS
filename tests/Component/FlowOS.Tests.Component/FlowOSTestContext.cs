@@ -232,6 +232,7 @@ public abstract class FlowOSTestContext : BunitContext
         // DEC-257: the settings tree asks whether the person owns the space (an administrator is not shown the tariff and the providers); by default they do, a test of the administrator replaces it.
         Services.AddSingleton<FlowOS.Web.Security.ISpaceOwnerGuard>(new FakeSpaceOwnerGuard(true));
         Services.AddSingleton<FlowOS.Web.Leasing.IRentalTermsClient>(new PremisesWizardHostTests.FakeRentalTermsClient());
+        Services.AddSingleton<FlowOS.Web.Leasing.IHallRentClient>(new FakeHallRentClient());
 
         // #7373 — the wizard host reads the weekly online limit and keeps what was typed across «Активувати Pro»; the default answer is a Pro owner. A test of the limit registers its own after this.
         Services.AddSingleton<FlowOS.Web.Scheduling.IOnlineWeekQuotaClient>(new FakeOnlineWeekQuotaClient());

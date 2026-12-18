@@ -382,3 +382,39 @@
         box-shadow: 0 0 0 2px var(--take);
     }
 }
+
+/* #13162, boards VenuesEditRent*: the block «Оренда» of the hall sheet — the switch row, the quota row, two prices side by side, short notes. */
+.ven-rent-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 56px;
+    font-size: 15px;
+    color: var(--sumi);
+}
+
+.ven-rent-quota {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line-1);
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.ven-rent-quota-lbl strong { display: block; font-size: 15px; font-weight: 600; color: var(--sumi); }
+.ven-rent-quota-count { text-align: right; }
+.ven-rent-quota--over .ven-rent-quota-count { color: var(--rose-ink); }
+
+.ven-rent-prices {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 12px;
+    margin-top: 6px;
+}
+
+.ven-rent-note { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--sumi-2); }
+.ven-rent-note--over { color: var(--rose-ink); }

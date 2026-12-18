@@ -4,8 +4,8 @@ title: Як орендувати свій зал
 role: space
 section: Зали
 route: /practitioner/venues
-minutes: 2
-updated: 2026-11-28
+minutes: 3
+updated: 2026-12-18
 state: host-first-day
 overlays: [stand-help-capture]
 related: [find-hall, connect-telegram]
@@ -15,6 +15,11 @@ steps:
     selector: "button.ven-add, .dka-key--create, .fha-cell--create"
     route: /practitioner/venues
     do: "?click .dk-key--actions"
+  - title: Увімкніть оренду в залі
+    text: "Торкніться зали: у блоці «Оренда» увімкніть «Здавати погодинно», вкажіть ціну години та вечора й торкніться «Зберегти». Без Pro в оренду здається один зал; у просторі «Свій розклад» режим стане «Обидва»."
+    selector: "[name='ven-rent-switch']"
+    route: /practitioner/venues
+    do: "click .ven-card-btn"
   - title: Торкніться «Правила оренди»
     text: "Рядок показує, як зараз підтверджуються запити: вручну чи автоматично."
     selector: "button[name='open-rules']"
