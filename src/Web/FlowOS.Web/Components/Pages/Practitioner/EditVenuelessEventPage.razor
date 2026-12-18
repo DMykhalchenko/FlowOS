@@ -10,7 +10,9 @@
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Scheduling
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@using FlowOS.Modules.Scheduling.Domain.ValueObjects
 @inject IScheduleAdminClient ScheduleClient
+@inject ISlotPlaceClient SlotPlaceClient
 @inject IPractitionerClient PractitionerClient
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
@@ -202,6 +204,10 @@ else if (_model is not null && _wizardModel is not null)
         _message = null;
         try
         {
+            // #7980 — a typed link replaces the class's one; an empty field keeps it. Saved first: a refused link then leaves the whole class as it was.
+            if (wizard.IsOnline && !string.IsNullOrWhiteSpace(wizard.MeetingLink))
+                await SlotPlaceClient.SetMeetingLinkAsync(null, new ScheduleSlotId(SlotId), _actorId.Value, wizard.MeetingLink.Trim(), CancellationToken.None);
+
             await ScheduleClient.UpdateVenuelessSlotAsync(
                 _actorId.Value,
                 SlotId,

@@ -3071,6 +3071,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Where.ErrAddress" xml:space="preserve">
     <value>Add an address</value>
   </data>
+  <data name="Wizard.Where.LinkKept" xml:space="preserve">
+    <value>We do not show the current link here. Leave the field empty to keep it.</value>
+  </data>
+  <data name="Wizard.Where.LinkThisClassOnly" xml:space="preserve">
+    <value>The link will change for this class of the series only.</value>
+  </data>
   <data name="Wizard.Where.ErrMeetingLink" xml:space="preserve">
     <value>Add a meeting link</value>
   </data>

@@ -22,6 +22,8 @@ using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using FlowOS.Web.Components.Pages.Scheduling;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -36,6 +38,7 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
 
     private readonly FakeScheduleAdminClient _scheduleClient = new();
     private readonly FakePractitionerClient _practitionerClient = new();
+    private readonly ISlotPlaceClient _places = Substitute.For<ISlotPlaceClient>();
     private readonly Guid _actorId = Guid.NewGuid();
     private readonly Guid _slotId = Guid.NewGuid();
 
@@ -43,6 +46,7 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
     {
         Services.AddSingleton<IScheduleAdminClient>(_scheduleClient);
         Services.AddSingleton<IPractitionerClient>(_practitionerClient);
+        Services.AddSingleton(_places);
         _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
     }
 
@@ -145,6 +149,24 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         cut.Find("button.edr").Click();
 
         Assert.EndsWith($"{expectedPath}{_slotId}", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // #7980 — the teacher's own online class: a typed link is saved with no tenant, under her actor id (the handler checks she owns the class).
+    [Fact]
+    public async Task SavingHerOwnOnlineClass_RepairsTheLinkUnderHerActorId()
+    {
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Вечірня віньяса", DraftStartUtc, DraftStartUtc.AddHours(1), 8, null, "Hatha", null, "BookingOpen",
+            Format: FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wiz")));
+        var host = cut.FindComponent<EventWizardHost>().Instance;
+        host.Existing!.MeetingLink = "https://meet.google.com/abc-defg-hij";
+
+        await cut.InvokeAsync(() => host.OnSave.InvokeAsync(host.Existing));
+
+        await _places.Received(1).SetMeetingLinkAsync(
+            null, new ScheduleSlotId(_slotId), new PlatformActorId(_actorId), "https://meet.google.com/abc-defg-hij", Arg.Any<CancellationToken>());
+        Assert.True(_scheduleClient.UpdateCalled);
     }
 
     private static PractitionerProfileDto MakeProfile(IReadOnlyList<(string Name, string Category)> disciplines) =>
