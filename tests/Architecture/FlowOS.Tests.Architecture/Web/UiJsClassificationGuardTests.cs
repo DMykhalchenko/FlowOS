@@ -81,6 +81,40 @@ public sealed class UiJsClassificationGuardTests
     }
 
     [Fact]
+    public void AWebOnlyModuleIsImportedOnlyByName_NeverByPathOrScriptTag()
+    {
+        var sources = Sources();
+        foreach (var name in ReadManifest().Where(e => e.Value.Shell == "web-only").Select(e => e.Key))
+        {
+            var byPath = new Regex(@"js/" + Regex.Escape(name) + @"\.js", RegexOptions.CultureInvariant);
+            var offenders = sources.Where(s => byPath.IsMatch(s.Value) && !s.Key.EndsWith("OptionalJsModule.cs", StringComparison.Ordinal))
+                .Select(s => s.Key).Where(k => !k.EndsWith("AssetVersion.cs", StringComparison.Ordinal)).ToList();
+            Assert.True(offenders.Count == 0, $"{name} is web-only: a shell replaces it by supplying a file of the same name, so it is imported by name through OptionalJsModule, never by a path. Named by path in: {string.Join(", ", offenders)}");
+            Assert.Contains(sources, s => ModuleReference(name).IsMatch(s.Value));
+        }
+    }
+
+    [Fact]
+    public void AWebOnlyModuleExportsExactlyWhatTheShellContractRecords()
+    {
+        var contract = File.ReadAllLines(Path.Combine(RepoRoot, "tests/Architecture/FlowOS.Tests.Architecture/Web/Baselines/ui-js-web-only-contract.txt"))
+            .Where(l => l.Length > 0 && l[0] != '#')
+            .Select(l => l.Split('|', 2, StringSplitOptions.TrimEntries))
+            .ToDictionary(p => p[0], p => p[1], StringComparer.Ordinal);
+
+        var webOnly = ReadManifest().Where(e => e.Value.Shell == "web-only").Select(e => e.Key).OrderBy(n => n, StringComparer.Ordinal).ToList();
+        Assert.Equal(webOnly, contract.Keys.OrderBy(n => n, StringComparer.Ordinal).ToList());
+
+        foreach (var name in webOnly)
+        {
+            var text = File.ReadAllText(Path.Combine(RepoRoot, "src/Web/FlowOS.Web/wwwroot/js", name + ".js"));
+            var exports = Regex.Matches(text, @"^export\s+(?:async\s+)?function\s+(\w+)", RegexOptions.Multiline)
+                .Select(m => m.Groups[1].Value).OrderBy(n => n, StringComparer.Ordinal);
+            Assert.Equal(contract[name], string.Join(", ", exports));
+        }
+    }
+
+    [Fact]
     public void TheDetectorTellsAScriptTagFromAModuleImport()
     {
         Assert.Matches(ScriptTag("theme"), "<script src=\"js/theme.js?v=1\"></script>");

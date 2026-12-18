@@ -1,0 +1,6 @@
+# What a native shell must provide for each `web-only` module of ui-js-classification.txt (net11 task 1.4, #11828).
+# The module is imported by NAME through OptionalJsModule (a failed load is a warning and the component carries on), so the shell
+# supplies a file of the same name with these exports. Line: name | exports, comma-separated, sorted.
+# A change to the exports of the web file changes this contract: edit the line in the same change.
+poster-print | printSheet
+share | copyText, shareOrCopy
