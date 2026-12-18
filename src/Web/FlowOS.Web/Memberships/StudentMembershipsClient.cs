@@ -5,6 +5,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Memberships;
@@ -53,13 +54,30 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 
+        var today = DateOnly.FromDateTime(sp.GetRequiredService<StudioTime>().Today);
+        var inSpaces = await OfSpacesAsync(sp, actorId, today, cancellationToken).ConfigureAwait(false);
+        var fromTeachers = await OfTeachersAsync(sp, actorId, today, cancellationToken).ConfigureAwait(false);
+        if (fromTeachers.Count == 0)
+            return inSpaces;
+
+        // The page's order over both sources: usable today (ends soonest first), then not yet usable, then the finished (latest first).
+        var all = inSpaces.Concat(fromTeachers).ToList();
+        return
+        [
+            .. all.Where(r => !r.IsFinished && r.IsCurrent).OrderBy(r => r.ValidUntil).ThenBy(r => r.MembershipId),
+            .. all.Where(r => !r.IsFinished && !r.IsCurrent).OrderBy(r => r.ValidFrom).ThenBy(r => r.MembershipId),
+            .. all.Where(r => r.IsFinished).OrderByDescending(r => r.ValidUntil).ThenBy(r => r.MembershipId),
+        ];
+    }
+
+    private static async Task<IReadOnlyList<StudentMembershipView>> OfSpacesAsync(IServiceProvider sp, PlatformActorId actorId, DateOnly today, CancellationToken cancellationToken)
+    {
         // A person is a separate CRM client in every space they belong to (#3961), so «mine» is a set of ids, and only the person's own are ever asked for.
         var clients = await sp.GetRequiredService<IClientRepository>()
             .GetByLinkedActorAcrossTenantsAsync(actorId, cancellationToken).ConfigureAwait(false);
         if (clients.Count == 0)
             return [];
 
-        var today = DateOnly.FromDateTime(sp.GetRequiredService<StudioTime>().Today);
         var rows = await sp.GetRequiredService<GetMembershipsOfClientsQueryHandler>()
             .HandleAsync(new GetMembershipsOfClientsQuery(actorId, [.. clients.Select(c => new MembershipClientId(c.Id.Value))], today), cancellationToken)
             .ConfigureAwait(false);
@@ -82,6 +100,33 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
             result.Add(new StudentMembershipView(
                 m.Id, row.TenantId, space.Name, m.PlanName, m.RemainingVisits, row.TotalVisits, m.IsUnlimited, m.Status, m.ValidFrom, m.ValidUntil,
                 m.IsValidToday == true, m.IsExpiring == true, m.HasLapsed == true, row.NotStarted, row.IsPaused, row.IsFinished, space.Slug, m.Scope));
+        }
+
+        return result;
+    }
+
+    // #12916 — a teacher's membership is held by the person, not by a space's client: the teacher's name stands where the space's does, and there is no space to open.
+    private static async Task<IReadOnlyList<StudentMembershipView>> OfTeachersAsync(IServiceProvider sp, PlatformActorId actorId, DateOnly today, CancellationToken cancellationToken)
+    {
+        var held = await sp.GetRequiredService<GetTeacherMembershipsHeldQueryHandler>()
+            .HandleAsync(new GetTeacherMembershipsHeldQuery(actorId, today), cancellationToken).ConfigureAwait(false);
+        if (held.Count == 0)
+            return [];
+
+        var practitioners = sp.GetRequiredService<IPractitionerClient>();
+        var names = new Dictionary<PlatformActorId, string>();
+        var result = new List<StudentMembershipView>(held.Count);
+        foreach (var m in held)
+        {
+            if (!names.TryGetValue(m.TeacherId, out var name))
+            {
+                name = (await practitioners.GetOwnProfileAsync(m.TeacherId, cancellationToken).ConfigureAwait(false))?.DisplayName ?? string.Empty;
+                names[m.TeacherId] = name;
+            }
+
+            result.Add(new StudentMembershipView(
+                m.MembershipId, Guid.Empty, name, m.PlanName, m.RemainingVisits, m.TotalVisits, m.IsUnlimited, m.Status, m.ValidFrom, m.ValidUntil,
+                m.IsCurrent, m.IsExpiring, m.HasLapsed, m.NotStarted, m.IsPaused, m.IsFinished, string.Empty, m.Scope));
         }
 
         return result;
