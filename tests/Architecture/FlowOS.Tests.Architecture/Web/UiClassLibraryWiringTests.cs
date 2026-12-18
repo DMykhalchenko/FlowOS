@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Text.RegularExpressions;
+
+namespace FlowOS.Tests.Architecture.Web;
+
+// net11 epic 1, row 1.6 (#11830, ADR-0033): the UI is moving to the Razor class library FlowOS.Web.UI, and the host finds a page declared there through the Router's AdditionalAssemblies. Until a page lives
+// in the library nothing in a running host shows whether that wiring holds, so it is held here: the host references the library, the Router is handed its assembly, and the library points at neither the
+// host nor a module's Infrastructure (row 1.8 widens this to the full boundary list).
+public sealed class UiClassLibraryWiringTests
+{
+    private static readonly string RepoRoot = FindRepoRoot();
+
+    private static string Read(params string[] path) => File.ReadAllText(Path.Combine([RepoRoot, .. path]));
+
+    [Fact]
+    public void TheHost_ReferencesTheUiClassLibrary()
+    {
+        var csproj = Read("src", "Web", "FlowOS.Web", "FlowOS.Web.csproj");
+
+        Assert.Matches(@"ProjectReference Include=""\.\.[\\/]FlowOS\.Web\.UI[\\/]FlowOS\.Web\.UI\.csproj""", csproj);
+    }
+
+    [Fact]
+    public void TheRouter_IsHandedTheUiAssembly_SoAPageDeclaredThereIsRoutable()
+    {
+        var routes = Read("src", "Web", "FlowOS.Web", "Components", "Routes.razor");
+
+        Assert.Contains("AdditionalAssemblies=\"s_additionalAssemblies\"", routes, StringComparison.Ordinal);
+        Assert.Contains("[FlowOS.Web.UI.UiAssembly.Assembly]", routes, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheUiClassLibrary_ReferencesNeitherTheHostNorAnyInfrastructure()
+    {
+        var csproj = Read("src", "Web", "FlowOS.Web.UI", "FlowOS.Web.UI.csproj");
+
+        var references = Regex.Matches(csproj, @"ProjectReference Include=""([^""]+)""").Select(m => m.Groups[1].Value).ToArray();
+
+        Assert.DoesNotContain(references, r => r.Contains("Infrastructure", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(references, r => r.EndsWith("FlowOS.Web.csproj", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "FlowOS.sln")))
+            dir = dir.Parent;
+        return dir?.FullName ?? throw new InvalidOperationException("repo root not found");
+    }
+}
