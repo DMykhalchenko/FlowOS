@@ -223,7 +223,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(notices.Toast));
         notices.DismissToast();
 
-        cut.WaitForAssertion(() => Assert.Contains("practitioner.collaboration_already_exists", cut.Find("[role=alert]").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains(FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.Localize("practitioner.collaboration_already_exists"), cut.Find("[role=alert]").TextContent));
         Assert.Single(cut.FindAll("button[name=find-space-propose]"));
     }
 
