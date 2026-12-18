@@ -62,8 +62,8 @@ city is free text a visitor types, so it may carry anything, and the no-personal
 | `pricing_view` | `/pricing`, once per page load | — | state | no |
 | `catalog_filter` | `/practitioners`: the city chips (phone), «Онлайн», «Є місця сьогодні», «Зали погодинно», the conditions pills, the clear keys | `filter` (`city`, `online`, `today`, `rental`, `conditions`, `clear`) | click | no |
 | `catalog_card_open` | `/practitioners`: a card's cover or its page link | `kind` (`practitioner`, `space`), `slug` (the public `/p` or `/s` slug) | click | no |
-| `bring_flowos_submit` | `/bring-flowos`: the address after an application was saved | `role` (`owner`, `teacher`, `student`) | `?fos_evt=` | to be marked (D40-A4; the owner's action in GA4) |
-| `sign_in_start` | the sign-in keys of the public header, its menu and footer (`LandingLayout`), the sign-in keys of the `/pricing` tiers, the two keys under the `/practitioners` feed | `place` (`header`, `menu`, `footer`, `pricing`, `catalog`), `intent` (`teach`, `host`) where the key carries one, `tier` (`student`, `free`, `pro`) on `/pricing` | click | to be marked (D40-A4; the owner's action in GA4) |
+| `bring_flowos_submit` | `/bring-flowos`: the address after an application was saved | `role` (`owner`, `teacher`, `student`) | `?fos_evt=` | yes |
+| `sign_in_start` | the sign-in keys of the public header, its menu and footer (`LandingLayout`), the sign-in keys of the `/pricing` tiers, the two keys under the `/practitioners` feed | `place` (`header`, `menu`, `footer`, `pricing`, `catalog`), `intent` (`teach`, `host`) where the key carries one, `tier` (`student`, `free`, `pro`) on `/pricing` | click | yes |
 | `generate_lead` | `/bring-flowos?done=1`, unless the server already counted it (#11962) | `source` (`conversion_form`) | state; server-side for a consented visitor | yes |
 | `signup_complete` | the first screen after an account is created (#11954) | `intent` (`teach`, `host`, `learn`) | `?fos_evt=`; server-side for a consented visitor | yes |
 | `cta_click` | `/guides`, `/guides/{slug}` (*Guide events*) | `guide`, `cta` (`find_class`, `start_free`, `add_space`) | click | no |
@@ -74,9 +74,9 @@ city is free text a visitor types, so it may carry anything, and the no-personal
 
 **Triggers:** *state* is `[data-track-event]`, *click* is `[data-track-click]`, *view* is `[data-track-view]` (#7608: an
 `IntersectionObserver` over the middle band of the screen, once per state and page load — a render is not a view, the
-three role screens are all rendered at once), `?fos_evt=` is a server redirect (*Emission mechanism*). **The GTM side is
-the owner's:** a GA4 event tag per new row, and marking `bring_flowos_submit` and `sign_in_start` as key events
-(DEC-332 item 6) — until then the events reach the dataLayer and stop there.
+three role screens are all rendered at once), `?fos_evt=` is a server redirect (*Emission mechanism*). **The GTM side lives
+outside the repository:** a GA4 event tag per row and, for `bring_flowos_submit` and `sign_in_start`, a key event
+(DEC-332 item 6). A new row without its tag reaches the dataLayer and stops there (*GA4 event tags* below).
 
 **Not in the plan, on purpose:** `view_storefront`, `begin_booking` and `complete_booking` left the tag layer (DEC-331 K2,
 #7607; `GtmTagLayerGuardTests` keeps them out). `start_trial` / `subscribe`, the plan funnel this section used to list,
@@ -346,6 +346,23 @@ See `docs/architecture/seo-geo-local-discovery-guide.md` for the SEO/structured-
   - *Measured on staging (network, `collect`):* a direct visit to `/me/feed` — 0 `collect`; `/me/feed` → `/calendar` by click — 0 `collect` (`gtm.historyChange` is in the dataLayer, so the navigation did happen); control: `/pricing` directly — 1 `page_view`, `/pricing` → `/offer` by click — 1 `page_view` on `/offer`, no duplicates.
   - *Measured on prod:* only the marketing page — `/practitioners` gives 1 `page_view`. The app cases were **not** checked on prod: the owner's browser has no sign-in there and none was made.
   - *Not done:* `workspace_tile_open` from «Меню» on desktop does not fire — the attribute is set only in the phone branch of `LauncherSheet`. The tag in GTM is ready, so the event flows once the code is fixed.
+
+## GA4 event tags and the history `page_view` (2026-12-18)
+
+- **Seven planned events had no tag.** `landing_cta`, `role_section_view`, `pricing_view`, `catalog_filter`,
+  `catalog_card_open`, `bring_flowos_submit` and `sign_in_start` were emitted by the code and dropped by both
+  containers. Each now has a `CE - <event>` trigger and a `GA4 Event - <event>` tag with the parameters of the table
+  (`DLV - <param>`). Published as staging `GTM-PD358J4X` v10 and prod `GTM-TG6KJGSG` v8.
+- **`GA4 Event - page_view (history, marketing)` is paused in both.** A move between two marketing pages is a document
+  load (#9582), so the Google tag already counts it; the History Change trigger fired on the old document first and
+  added views. Measured on staging before the pause: `/practitioners` → a `/p` page (no GTM there) sent two
+  `page_view` for that address. After: none for a page without GTM, one for `/pricing`. **Consequence:** a `?query` or
+  `#anchor` change on the same page (a catalog filter) is no longer a `page_view`; the filter is `catalog_filter`.
+  Do not un-pause the tag while `AnalyticsBoundary` loads a new document for these moves.
+- **GA4, both properties:** event-scoped dimensions `place`, `role`, `filter`, `kind`, `slug`, `tier` (on staging
+  also `intent`); key events `sign_in_start` and `bring_flowos_submit`, without a default value.
+- **Not verified:** `bring_flowos_submit` was not fired (it needs a submitted application), and on prod only the
+  served `gtm.js` was read (version 8, all seven event names), no event was sent.
 
 ## D43 delta (DEC-340…DEC-343, owner 2026-10-13, #7630)
 
