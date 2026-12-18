@@ -1234,6 +1234,8 @@
     }
     /* 22m (board DeskCalMonthFollow): a followed class is read as someone else's — muted text beside its dashed dot. */
     .fcal-ev--following .fcal-ev-title { color: var(--sumi-2); }
+    /* #13142 (board DeskCalMonthNearby): a nearby class — muted, and its dot keeps the column but draws nothing. */
+    .fcal-ev--nearby .fcal-ev-title { color: var(--sumi-2); }
     .fcal-ev-time { color: var(--sumi-2); font-variant-numeric: tabular-nums; }
     .fcal-ev-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     /* D52-C10: «+N ще» is a button (it opens the day popover); drawn as the text it was. */
@@ -1262,6 +1264,7 @@
     .fcal-ev-dot--attending { background: transparent; border: 1.5px solid var(--sumi-2); }
     .fcal-ev-dot--none { background: var(--sumi-3); }
     .fcal-ev-dot--following { background: transparent; border: 1.3px dashed var(--sumi-2); }
+    .fcal-ev-dot--nearby { background: transparent; }
 
     .fcal-roles {
         display: flex;

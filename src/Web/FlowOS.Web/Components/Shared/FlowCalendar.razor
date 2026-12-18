@@ -113,7 +113,7 @@
         {
             <div class="fcal-filter-row">
                 <FlowFilter Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" />
-                @if (FollowingOn || _loaded.Any(i => i.CalendarRole is not null))
+                @if (FollowingOn || _loaded.Any(i => i.CalendarRole is not null || IsNearby(i)))
                 {
                     @* The key of the dots (board: «● викладаю · ■ мій простір · ○ відвідую»); drawn only when the rows carry a role. *@
                     <div class="fcal-roles" aria-label="@Localizer["Calendar.RolesLegend"]">
@@ -123,6 +123,10 @@
                         @if (FollowingOn)
                         {
                             <span class="fcal-roles-item"><span class="fcal-ev-dot fcal-ev-dot--following" aria-hidden="true"></span>@Localizer["Calendar.RoleFollowing"]</span>
+                        }
+                        @if (_mode == CalendarMode.Month && _loaded.Any(IsNearby))
+                        {
+                            <span class="fcal-roles-item fcal-roles-item--nearby">@Localizer["Calendar.LegendNearby"]</span>
                         }
                     </div>
                 }
@@ -281,7 +285,7 @@
                             @foreach (var it in c.Items.Take(DeskRowsMax))
                             {
                                 var row = it;
-                                <button type="button" class="fcal-ev @(row.EndUtc < DateTimeOffset.UtcNow ? "fcal-ev--past" : null) @(row.CalendarRole == CalendarEventRole.Following ? "fcal-ev--following" : null) @(HighlightId == row.Id ? "fcal-ev--created" : null)"
+                                <button type="button" class="fcal-ev @(row.EndUtc < DateTimeOffset.UtcNow ? "fcal-ev--past" : null) @(row.CalendarRole == CalendarEventRole.Following ? "fcal-ev--following" : null) @(IsNearby(row) ? "fcal-ev--nearby" : null) @(HighlightId == row.Id ? "fcal-ev--created" : null)"
                                         @onclick="() => SelectItem(row)" @onclick:stopPropagation="true">
                                     <span class="fcal-ev-dot @RoleDotClass(row)" aria-hidden="true"></span>
                                     <time class="fcal-ev-time" datetime="@row.StartUtc.ToString("O")">@StudioTime.ToDisplay(row.StartUtc).ToString("HH:mm", CultureInfo.InvariantCulture)</time>
@@ -715,8 +719,12 @@
     }
 
     // «ви ведете» for a class the viewer teaches, the teacher's name otherwise (board DeskCalList).
+    // #13142 (board DeskCalMonthNearby): a «поруч» class has no dot and muted text, so it never reads as one of the person's roles.
+    private static bool IsNearby(TItem item) => item.CalendarSource == CalendarEventSource.Nearby;
+
     private static string RoleDotClass(TItem item) => item.CalendarRole switch
     {
+        null when IsNearby(item) => "fcal-ev-dot--nearby",
         CalendarEventRole.Teaching => "fcal-ev-dot--teaching",
         CalendarEventRole.OwnSpace => "fcal-ev-dot--space",
         CalendarEventRole.Attending => "fcal-ev-dot--attending",

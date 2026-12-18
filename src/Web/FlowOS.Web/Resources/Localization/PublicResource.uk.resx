@@ -6042,6 +6042,9 @@
   <data name="Calendar.PhoneWeekEmpty.Hint" xml:space="preserve">
     <value>Перейдіть до іншого тижня.</value>
   </data>
+  <data name="Calendar.LegendNearby" xml:space="preserve">
+    <value>без точки — поруч</value>
+  </data>
   <data name="Calendar.Nearby" xml:space="preserve">
     <value>поруч</value>
   </data>

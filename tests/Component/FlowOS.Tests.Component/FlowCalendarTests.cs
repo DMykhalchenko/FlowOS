@@ -1160,6 +1160,25 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task Nearby_InTheMonth_HasNoRoleDot_AndTheLegendSaysSo()
+    {
+        QuietRequestOn();
+        var near = MakeItem("Nearby", StudioToday);
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.ShowSources, true)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([]))
+            .Add(c => c.LoadNearby, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([near with { SourceValue = CalendarEventSource.Nearby }])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-ev").Count > 0);
+
+        var row = Assert.Single(cut.FindAll(".fcal-ev"));
+        Assert.Contains("fcal-ev--nearby", row.ClassList);
+        Assert.Single(row.QuerySelectorAll(".fcal-ev-dot--nearby"));
+        Assert.Empty(row.QuerySelectorAll(".fcal-ev-dot--none"));
+        Assert.Single(cut.FindAll(".fcal-roles-item--nearby"));
+    }
+
+    [Fact]
     public async Task QuietRequest_ACreatorKeepsTheButton_AndTheFlagOffKeepsTheOldBlock()
     {
         QuietRequestOn();
