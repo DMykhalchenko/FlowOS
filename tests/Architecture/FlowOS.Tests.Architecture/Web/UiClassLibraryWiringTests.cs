@@ -30,6 +30,14 @@ public sealed class UiClassLibraryWiringTests
     }
 
     [Fact]
+    public void TheEndpoint_IsMappedWithTheUiAssembly_SoADirectUrlOfALibraryPageIsNot404()
+    {
+        var program = Read("src", "Web", "FlowOS.Web", "Program.cs");
+
+        Assert.Contains(".AddAdditionalAssemblies(FlowOS.Web.UI.UiAssembly.Assembly)", program, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheUiClassLibrary_ReferencesNeitherTheHostNorAnyInfrastructure()
     {
         var csproj = Read("src", "Web", "FlowOS.Web.UI", "FlowOS.Web.UI.csproj");

@@ -703,6 +703,7 @@ app.MapRazorComponents<App>()
     // to its own endpoints by default. SecurityHeadersMiddleware already states the app's policy, including `frame-ancestors` — 'none' everywhere, the studio's own
     // declared origins on the booking widget's framed page (ADR-0024). Two policies INTERSECT, so Blazor's 'self' would have beaten a studio's list: a widget on
     // the studio's own site is not 'self'. One policy, in one place, is what the middleware is for; Blazor's is switched off.
-    .AddInteractiveServerRenderMode(options => options.ContentSecurityFrameAncestorsPolicy = null);
+    // net11 1.6 (#11830) — the endpoint must know the Razor class library as the Router does (Routes.razor): without AddAdditionalAssemblies a library page answers 404 on a direct URL.
+    .AddInteractiveServerRenderMode(options => options.ContentSecurityFrameAncestorsPolicy = null).AddAdditionalAssemblies(FlowOS.Web.UI.UiAssembly.Assembly);
 
 app.Run();
