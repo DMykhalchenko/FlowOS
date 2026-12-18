@@ -6638,4 +6638,13 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Email.class.low_attendance.Body.Templated" xml:space="preserve">
     <value>{ClassName}, {When}: {Booked} of {Capacity} signed up. Run it, move it or cancel it in FlowOS.</value>
   </data>
+  <data name="Common.SomethingWentWrong" xml:space="preserve">
+    <value>Something went wrong. Please try again.</value>
+  </data>
+  <data name="Common.ToggleTheme" xml:space="preserve">
+    <value>Toggle theme</value>
+  </data>
+  <data name="Common.LoadingContent" xml:space="preserve">
+    <value>Loading content</value>
+  </data>
 </root>

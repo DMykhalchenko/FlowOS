@@ -4,6 +4,7 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Leasing.Application.Queries
 @using FlowOS.Web.Components
+@using FlowOS.Web.Errors
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Profile
 @using Microsoft.AspNetCore.Authorization
@@ -615,9 +616,12 @@
             ClearEditParameter();
             await LoadAsync();
         }
-        catch (InvalidOperationException ex) { _notice = ex.Message; }
+        catch (InvalidOperationException ex) { _notice = Refusal(ex); }
         finally { _busy = false; }
     }
+
+    private string Refusal(InvalidOperationException ex) =>
+        RefusalText.For(ex.Message, Shared["Common.SomethingWentWrong"].Value, Logger);
 
     private void OpenDelete(HallView h) { _deleteHall = h; _notice = null; }
     private void CloseDelete() { _deleteHall = null; _notice = null; }
@@ -639,7 +643,13 @@
             await LoadAsync();
             return true;
         }
-        catch (InvalidOperationException ex) { _notice = ex.Message; return false; }
+        catch (InvalidOperationException ex)
+        {
+            _notice = Refusal(ex);
+            // FlowConfirmStep calls this through a plain Func, so nothing re-renders the page that owns Notice.
+            StateHasChanged();
+            return false;
+        }
         finally { _busy = false; }
     }
 }

@@ -815,7 +815,7 @@
     <value>Потрібні і приватний, і публічний ключі.</value>
   </data>
   <data name="PaymentsSettings.ErrMonobankTerminalCredentialInvalid" xml:space="preserve">
-    <value>Перевірте токен мерчанта та ID терміналу — ID терміналу починається з MT.</value>
+    <value>Перевірте токен мерчанта та ID терміналу. ID терміналу починається з MT.</value>
   </data>
   <data name="PaymentsSettings.ErrMonobankTerminalTokenRejected" xml:space="preserve">
     <value>monobank відхилив цей токен мерчанта. Перевірте його і спробуйте ще раз.</value>
@@ -830,7 +830,7 @@
     <value>Для цього токена зареєстровано кілька «Термінал by mono». Зверніться в підтримку, щоб підключити один із них.</value>
   </data>
   <data name="PaymentsSettings.ErrPayoutInvalid" xml:space="preserve">
-    <value>Некоректні реквізити для виплат.</value>
+    <value>Перевірте реквізити для виплат.</value>
   </data>
   <data name="PaymentsSettings.ErrPendingPayments" xml:space="preserve">
     <value>Не можна змінити, поки триває оплата. Спробуйте пізніше.</value>
@@ -908,7 +908,7 @@
     <value>Щось пішло не так. Спробуйте ще раз.</value>
   </data>
   <data name="StoredCards.Empty" xml:space="preserve">
-    <value>Збережених карток ще немає. Картка зберігається, коли ви оплачуєте заняття — вона з’явиться тут, і ви зможете відкликати її будь-коли.</value>
+    <value>Збережених карток ще немає. Картка зберігається, коли ви оплачуєте заняття. Тут її можна буде відкликати будь-коли.</value>
   </data>
   <data name="StoredCards.Revoke" xml:space="preserve">
     <value>Відкликати</value>
@@ -1863,10 +1863,10 @@ Email: {Email}
     <value>Скасувати підписку?</value>
   </data>
   <data name="Subscription.CancelConfirm.Body" xml:space="preserve">
-    <value>Pro діятиме до {0}. Після цього ви перейдете на безкоштовний план — нічого не буде видалено.</value>
+    <value>Pro діятиме до {0}, потім ви перейдете на безкоштовний план. Нічого не буде видалено.</value>
   </data>
   <data name="Subscription.CancelConfirm.BodyNoDate" xml:space="preserve">
-    <value>Pro діятиме до кінця поточного періоду. Після цього ви перейдете на безкоштовний план — нічого не буде видалено.</value>
+    <value>Pro діятиме до кінця поточного періоду, потім ви перейдете на безкоштовний план. Нічого не буде видалено.</value>
   </data>
   <data name="Subscription.CancelConfirm.Confirm" xml:space="preserve">
     <value>Так, скасувати</value>
@@ -1959,7 +1959,7 @@ Email: {Email}
     <value>Підпис не вдалося перевірити.</value>
   </data>
   <data name="Subscription.Signing.Failure.platform.signing.filekey_trust_store_not_configured" xml:space="preserve">
-    <value>Перевірка підпису зараз недоступна. Спробуйте пізніше.</value>
+    <value>Перевірка підпису зараз недоступна. Спробуйте за кілька хвилин.</value>
   </data>
   <data name="Subscription.Signing.Failure.platform.signing.filekey_signer_certificate_missing" xml:space="preserve">
     <value>У завантаженому файлі немає сертифіката підписувача.</value>
@@ -3225,7 +3225,7 @@ Email: {Email}
     <value>Активувати Pro</value>
   </data>
   <data name="Wizard.Premises.CreateFailed" xml:space="preserve">
-    <value>Не вдалося створити зал. Нічого не збережено — спробуйте ще раз.</value>
+    <value>Не вдалося створити зал, нічого не збережено. Спробуйте ще раз.</value>
   </data>
   <data name="Wizard.Premises.Retry" xml:space="preserve">
     <value>Спробувати ще</value>
@@ -3480,7 +3480,7 @@ Email: {Email}
     <value>Викладач платить вам напряму. FlowOS не бере відсоток — лише тариф.</value>
   </data>
   <data name="Wizard.Premises.PriceInvalid" xml:space="preserve">
-    <value>Ціна — ціле число гривень, від 1 до 1 000 000.</value>
+    <value>Ціна має бути цілим числом гривень, від 1 до 1 000 000.</value>
   </data>
   <data name="Wizard.Premises.Hours" xml:space="preserve">
     <value>Години для оренди</value>
@@ -6610,5 +6610,14 @@ FlowOS росте разом із людьми, які ним користуют
   </data>
   <data name="Email.class.low_attendance.Body.Templated" xml:space="preserve">
     <value>{ClassName}, {When}: записано {Booked} з {Capacity}. Провести, перенести чи скасувати — вирішіть у FlowOS.</value>
+  </data>
+  <data name="Common.SomethingWentWrong" xml:space="preserve">
+    <value>Щось пішло не так. Спробуйте ще раз.</value>
+  </data>
+  <data name="Common.ToggleTheme" xml:space="preserve">
+    <value>Змінити тему</value>
+  </data>
+  <data name="Common.LoadingContent" xml:space="preserve">
+    <value>Завантаження вмісту</value>
   </data>
 </root>
