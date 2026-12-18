@@ -1947,6 +1947,8 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         public Task<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?> ForDirectionAsync(string directionKey, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?>(null);
 
+        public Task<string?> CityPathAsync(string city, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
         public Task<bool> CatalogueExistsAsync(CancellationToken cancellationToken) => Task.FromResult(exists);
     }
 }

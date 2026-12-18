@@ -109,6 +109,15 @@ p { margin: 0; }
 }
 .lp-hero .lp-hero-cta .lp-btn { justify-content: center; }
 
+.lp-hero-request {
+    margin-top: 12px;
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+.lp-hero-request a { font-weight: 700; color: var(--take-ink); text-decoration: none; }
+.lp-hero-request a:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
 .lp-hero-roles {
     width: 100%;
     margin-top: 18px;
