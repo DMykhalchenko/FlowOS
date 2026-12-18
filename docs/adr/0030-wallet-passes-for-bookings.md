@@ -22,6 +22,8 @@ The research ([`wallet-passes-research-2026-11.md`](../operations/wallet-passes-
 
 **Built (#10876, store):** `notifications.wallet_passes` and `wallet_pass_devices`, one pass per booking, `IPlatformGlobal`: a teacher-owned class has no studio and a guest has no account, so the booking reference is the only owner a pass has. No booking is deleted today; `RemoveForBookingAsync` is there for when one is.
 
+**Built (#10876, content):** `WalletPassContentBuilder` (Web) prints the organiser's name and image (D26-K11), title, time, place, leader and «що взяти» (back only); no client name, price or payment status. A **confidential class has no pass** (owner, 2026-12-18): a lock screen is read on a shared device.
+
 ## Consequences
 
 - The first measurable result is **a pass on the owner's phones**, because the lock-screen behaviour can only be judged on a device (Apple says the Simulator does not support relevance or push). That is the first task of each slice, before anything is promised to users.

@@ -38,6 +38,7 @@ public static class NotificationsWebExtensions
         // #5623 — the first of three reminders in epic #5591: a person booked on an upcoming class is reminded
         // 24h and 2h before it starts. Same shape as the sweeper/service pair above.
         services.AddScoped<FlowOS.Web.Notifications.ClassWhereLine>();
+        services.AddScoped<FlowOS.Web.Wallet.WalletPassContentBuilder>();
 
         services.AddScoped<FlowOS.Web.Notifications.ParticipantReminderSweeper>();
 
