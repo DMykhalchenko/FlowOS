@@ -29,7 +29,7 @@ using FlowOS.Web.SEO.SocialCards;
 namespace FlowOS.Web;
 
 // net11 task 1.5 (#11829): the route table of the host, in the order Program.cs used to list it. Each method is one area an RCL host can pick on its own;
-// MapFlowOsEndpoints is the whole table. Program.cs maps no route itself (HostEndpointsGuardTests).
+// MapFlowOsEndpoints is the whole table. Program.cs maps no route itself (ProgramCsMapsNoRouteGuardTests).
 public static class HostEndpoints
 {
     public static WebApplication MapFlowOsSignInEndpoints(this WebApplication app)
