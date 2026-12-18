@@ -11560,4 +11560,13 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="EventStudent.NoteClearHint" xml:space="preserve">
     <value>Leave it empty and save to remove the note.</value>
   </data>
+  <data name="Booking.Note.Label" xml:space="preserve">
+    <value>Note for the teacher</value>
+  </data>
+  <data name="Booking.Note.Placeholder" xml:space="preserve">
+    <value>Optional</value>
+  </data>
+  <data name="Booking.Note.Hint" xml:space="preserve">
+    <value>Only the teacher sees it. Up to {0} characters.</value>
+  </data>
 </root>

@@ -445,6 +445,7 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, ID
             ["Code"] = code,
             ["PaymentWay"] = paymentWay?.ToString() ?? string.Empty,
             ["MarketingNews"] = marketingNews ? "true" : string.Empty,
+            ["Note"] = string.Empty,
         }));
 
     private async Task<string> SendCodeAsync(HttpClient client, AccountPhoneKey key)
