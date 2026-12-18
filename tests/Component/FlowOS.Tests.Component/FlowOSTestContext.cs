@@ -1307,6 +1307,9 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<FlowOS.Web.Scheduling.ClassDefaults> GetForStudioAsync(TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.Web.Scheduling.ClassDefaults.None);
 
+        public Task<int> GetLowAttendanceHoursAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Modules.Platform.Domain.Tenants.Tenant.DefaultLowAttendanceWarningHours);
+
         public Task SetForTeacherAsync(PlatformActorId actorId, FlowOS.Web.Scheduling.ClassDefaults defaults, CancellationToken cancellationToken)
             => Task.CompletedTask;
 

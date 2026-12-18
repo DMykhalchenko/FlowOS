@@ -58,11 +58,11 @@
     }
     else if (_step == 4)
     {
-        <EventWizardWhoStep Model="_model" LowAttendanceHours="LowAttendanceHours" Instructors="Instructors" Errors="_whoErrors" OnChanged="WhoChanged" StudioTrialPolicy="StudioTrialPolicy" StudioTrial="StudioTrial" PrepayAvailable="PrepayAvailable" OnAddInstructor="OnAddInstructor" />
+        <EventWizardWhoStep Model="_model" LowAttendanceHours="LowAttendanceHours" RentedHallHours="RentedHallHours" Instructors="Instructors" Errors="_whoErrors" OnChanged="WhoChanged" StudioTrialPolicy="StudioTrialPolicy" StudioTrial="StudioTrial" PrepayAvailable="PrepayAvailable" OnAddInstructor="OnAddInstructor" />
     }
     else if (_step == 5)
     {
-        <EventWizardReviewStep Model="_model" LowAttendanceHours="LowAttendanceHours" Halls="Halls" Rentals="Rentals" Instructors="Instructors" Disciplines="Disciplines" OnEdit="GoToAsync" StudioTrialPolicy="StudioTrialPolicy" StudioTrial="StudioTrial" OwnName="@OwnName" OnDuplicate="OnDuplicate" OnDeleteDraft="@(OnDeleteDraft is null ? default : EventCallback.Factory.Create(this, () => _confirmingDelete = true))" IsDraft="IsDraft" />
+        <EventWizardReviewStep Model="_model" LowAttendanceHours="LowAttendanceHours" RentedHallHours="RentedHallHours" Halls="Halls" Rentals="Rentals" Instructors="Instructors" Disciplines="Disciplines" OnEdit="GoToAsync" StudioTrialPolicy="StudioTrialPolicy" StudioTrial="StudioTrial" OwnName="@OwnName" OnDuplicate="OnDuplicate" OnDeleteDraft="@(OnDeleteDraft is null ? default : EventCallback.Factory.Create(this, () => _confirmingDelete = true))" IsDraft="IsDraft" />
     }
     </ChildContent>
 </FlowWizardShell>
@@ -193,6 +193,9 @@
 
     // #13155 (D52-X104) — the space's «Нагадати» default, applied the same way, and the hours it reminds at (the wizard states them in its note).
     [Parameter] public int? RemindBelowDefault { get; set; }
+
+    // The hours of the studio whose hall a teacher's own class is in: the sweeper reminds at those (D52-X90), not at the default.
+    [Parameter] public int? RentedHallHours { get; set; }
 
     [Parameter] public int LowAttendanceHours { get; set; } = FlowOS.Modules.Platform.Domain.Tenants.Tenant.DefaultLowAttendanceWarningHours;
 

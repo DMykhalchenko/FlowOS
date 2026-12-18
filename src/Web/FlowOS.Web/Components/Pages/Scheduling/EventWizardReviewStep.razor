@@ -64,8 +64,10 @@
     // #13155 — the hours the space reminds at, named on the review line of «Нагадати».
     [Parameter] public int LowAttendanceHours { get; set; } = FlowOS.Modules.Platform.Domain.Tenants.Tenant.DefaultLowAttendanceWarningHours;
 
-    // A teacher's own class is saved with no space, so the sweeper reminds at the default hours, not at the studio's the page happens to have read.
-    private int ReminderHours => Model.IsPersonal ? FlowOS.Modules.Platform.Domain.Tenants.Tenant.DefaultLowAttendanceWarningHours : LowAttendanceHours;
+    // A teacher's own class has no space: the sweeper reminds at the default hours, or at the hall's when the class sits in a rented hall, never at the studio's the page happens to have read.
+    [Parameter] public int? RentedHallHours { get; set; }
+
+    private int ReminderHours => Model.IsPersonal ? RentedHallHours ?? FlowOS.Modules.Platform.Domain.Tenants.Tenant.DefaultLowAttendanceWarningHours : LowAttendanceHours;
 
     [Parameter, EditorRequired] public EventWizardModel Model { get; set; } = default!;
 

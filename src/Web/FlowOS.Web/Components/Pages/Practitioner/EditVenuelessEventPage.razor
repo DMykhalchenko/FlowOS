@@ -13,6 +13,7 @@
 @using FlowOS.Modules.Scheduling.Domain.ValueObjects
 @inject IScheduleAdminClient ScheduleClient
 @inject ISlotPlaceClient SlotPlaceClient
+@inject FlowOS.Web.Scheduling.IClassDefaultsClient ClassDefaults
 @inject IPractitionerClient PractitionerClient
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
@@ -67,6 +68,7 @@ else if (_model is not null && _wizardModel is not null)
     <EventWizardHost Existing="_wizardModel"
                      Disciplines="_disciplineOptions"
                      OwnName="@_ownName"
+                     RentedHallHours="_rentedHallHours"
                      CancelHref="/calendar"
                      OnSave="SaveWizardAsync"
                      OnDuplicate="@(EventCallback.Factory.Create(this, DuplicateClass))"
@@ -76,6 +78,8 @@ else if (_model is not null && _wizardModel is not null)
 }
 
 @code {
+    private int? _rentedHallHours;
+
     [Parameter]
     public Guid SlotId { get; set; }
 
@@ -190,6 +194,9 @@ else if (_model is not null && _wizardModel is not null)
         _ownName = profile?.DisplayName;
         var rentedPlace = dto is { RentedStudioId: { } studio, RentedHallId: { } hall }
             ? await ScheduleClient.GetRentedPlaceNameAsync(studio, hall, CancellationToken.None)
+            : null;
+        _rentedHallHours = dto.RentedStudioId is { } rentedStudio
+            ? await ClassDefaults.GetLowAttendanceHoursAsync(new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(rentedStudio), CancellationToken.None)
             : null;
         _wizardModel = EventWizardModel.FromVenuelessSlot(dto, StudioTime.ToDisplay(dto.StartUtc).DateTime, rentedPlaceName: rentedPlace);
 

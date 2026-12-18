@@ -29,6 +29,9 @@ public interface IClassDefaultsClient
 
     Task<ClassDefaults> GetForStudioAsync(TenantId tenantId, CancellationToken cancellationToken);
 
+    // #13155: only the hours a studio reminds «few booked» before a class — a teacher whose class sits in the studio's hall reads this, never the studio's other defaults (its room link is a secret).
+    Task<int> GetLowAttendanceHoursAsync(TenantId tenantId, CancellationToken cancellationToken);
+
     // Pro-gated on a change INTO an Online format or a link: refuses with platform.pro_required.
     Task SetForTeacherAsync(PlatformActorId actorId, ClassDefaults defaults, CancellationToken cancellationToken);
 
@@ -53,6 +56,14 @@ public sealed class ClassDefaultsClient : IClassDefaultsClient
         var profile = await scope.ServiceProvider.GetRequiredService<IPractitionerProfileRepository>()
             .FindByActorAsync(actorId, cancellationToken).ConfigureAwait(false);
         return profile is null ? ClassDefaults.None : new ClassDefaults(profile.DefaultClassFormat, profile.DefaultMeetingLink);
+    }
+
+    public async Task<int> GetLowAttendanceHoursAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var tenant = await scope.ServiceProvider.GetRequiredService<ITenantRepository>()
+            .FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        return tenant?.LowAttendanceWarningHours ?? Tenant.DefaultLowAttendanceWarningHours;
     }
 
     public async Task<ClassDefaults> GetForStudioAsync(TenantId tenantId, CancellationToken cancellationToken)

@@ -132,6 +132,30 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         Assert.Equal([(studio, hall)], _scheduleClient.RentedPlaceReads);
     }
 
+    // #13155: a class in a studio's hall is reminded at that studio's hours, so the wizard names them — and a class with no hall names none.
+    [Theory]
+    [InlineData(true, 12)]
+    [InlineData(false, null)]
+    public void TheWizard_ReadsTheRentedHallsReminderHours_OnlyForAClassInAHall(bool rented, int? expected)
+    {
+        var studio = Guid.NewGuid();
+        var defaults = Substitute.For<FlowOS.Web.Scheduling.IClassDefaultsClient>();
+        defaults.GetLowAttendanceHoursAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(12);
+        Services.AddScoped(_ => defaults);
+        _scheduleClient.SlotForEdit = rented
+            ? new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, Guid.NewGuid(), "Hatha", null, "BookingOpen", RentedStudioId: studio, RentedHallId: Guid.NewGuid())
+            : new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, null, "Hatha", null, "BookingOpen");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wiz")));
+        Assert.Equal(expected, cut.FindComponent<EventWizardHost>().Instance.RentedHallHours);
+        if (rented)
+            defaults.Received(1).GetLowAttendanceHoursAsync(new TenantId(studio), Arg.Any<CancellationToken>());
+        else
+            defaults.DidNotReceive().GetLowAttendanceHoursAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>());
+    }
+
     // #11720, #10828 7f-3a — «Дублювати» inside «Змінити» goes to the wizard for every class of hers: a rented hall and an address alike (AsCopyOfOwn).
     [Theory]
     [InlineData(true, "/admin/schedule/new?from=")]
