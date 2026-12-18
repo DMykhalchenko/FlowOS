@@ -65,10 +65,10 @@
     <value>Вкажіть прізвище.</value>
   </data>
   <data name="EmailRequired" xml:space="preserve">
-    <value>Вкажіть адресу електронної пошти.</value>
+    <value>Вкажіть email.</value>
   </data>
   <data name="EmailInvalid" xml:space="preserve">
-    <value>Введіть коректну адресу електронної пошти.</value>
+    <value>Схоже, в email помилка. Перевірте його.</value>
   </data>
   <data name="TitleRequired" xml:space="preserve">
     <value>Вкажіть назву.</value>
