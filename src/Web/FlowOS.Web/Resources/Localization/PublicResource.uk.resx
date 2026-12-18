@@ -991,7 +991,7 @@
     <value>Платіж обробляється. Місце вже за вами — щойно банк підтвердить оплату, статус оновиться.</value>
   </data>
   <data name="Booking.Pay.Failed" xml:space="preserve">
-    <value>Платіж не пройшов. Місце залишається за вами — оплатіть на місці.</value>
+    <value>Платіж не пройшов. Місце залишається за вами, оплатіть на місці.</value>
   </data>
   <data name="Booking.Pay.Refunded" xml:space="preserve">
     <value>Кошти повернено.</value>
@@ -1012,13 +1012,13 @@
     <value>Онлайн-оплата зараз недоступна для цього простору.</value>
   </data>
   <data name="Booking.Error.PaymentDemoTenant" xml:space="preserve">
-    <value>Це демонстраційний простір — онлайн-оплата тут не працює. Решта сторінки справжня, її можна спокійно пробувати.</value>
+    <value>Це демонстраційний простір, тому онлайн-оплата тут не працює. Решту сторінки можна спокійно пробувати.</value>
   </data>
   <data name="Booking.PayRefused.DemoTenant" xml:space="preserve">
-    <value>Вас записано. Онлайн-оплата в цьому демонстраційному просторі не працює — жодних коштів не списано.</value>
+    <value>Вас записано. У демонстраційному просторі онлайн-оплата не працює, кошти не списано.</value>
   </data>
   <data name="Booking.PayRefused.PayAtStudio" xml:space="preserve">
-    <value>Вас записано. Онлайн-оплату відкрити не вдалося — оплатіть у просторі.</value>
+    <value>Вас записано. Онлайн-оплату відкрити не вдалося, тож оплатіть у просторі.</value>
   </data>
   <data name="Booking.Taken.Title" xml:space="preserve">
     <value>Останнє місце щойно зайняли</value>
@@ -2775,7 +2775,7 @@
     <value>Змінити тариф</value>
   </data>
   <data name="TenantUnavailable.Suspended.ReasonTariffUnpaid" xml:space="preserve">
-    <value>Не пройшла оплата тарифу. Усе збережено — бракує лише оплати.</value>
+    <value>Не пройшла оплата тарифу. Усе збережено, бракує лише оплати.</value>
   </data>
   <data name="TenantUnavailable.Suspended.FactStudents" xml:space="preserve">
     <value>Учні бачать «зараз не приймає записи» і ваші контакти</value>
@@ -4604,10 +4604,10 @@
     <value>Цей абонемент більше не продається.</value>
   </data>
   <data name="Purchase.Error.PaymentUnavailable" xml:space="preserve">
-    <value>Онлайн-оплата зараз недоступна. Спробуйте пізніше або зверніться до простору.</value>
+    <value>Онлайн-оплата зараз недоступна. Спробуйте за кілька хвилин або напишіть простору.</value>
   </data>
   <data name="Purchase.Error.PaymentDemoTenant" xml:space="preserve">
-    <value>Цей простір — демонстраційний: тут не можна нічого купити.</value>
+    <value>Це демонстраційний простір, тут нічого не можна купити.</value>
   </data>
   <data name="Purchase.Error.Generic" xml:space="preserve">
     <value>Не вдалося оформити покупку. Спробуйте ще раз.</value>
@@ -5234,16 +5234,16 @@
     <value>Вкажіть суму, більшу за нуль.</value>
   </data>
   <data name="Detail.WalkInPay.Error.StillOpen" xml:space="preserve">
-    <value>Попередня оплата ще відкрита в банку — спробуйте за хвилину.</value>
+    <value>Попередня оплата ще відкрита в банку. Спробуйте за хвилину.</value>
   </data>
   <data name="Detail.WalkInPay.Error.NoRail" xml:space="preserve">
     <value>Онлайн-оплату не підключено.</value>
   </data>
   <data name="Detail.WalkInPay.Error.Generic" xml:space="preserve">
-    <value>Не вдалося — спробуйте ще раз.</value>
+    <value>Не вдалося. Спробуйте ще раз.</value>
   </data>
   <data name="Detail.WalkInPay.Error.OrderPending" xml:space="preserve">
-    <value>Запис збережено, але рахунок за заняття ще не готовий — оплату зараз прийняти не вийде.</value>
+    <value>Запис збережено, але рахунок за заняття ще не готовий. Прийняти оплату зараз не вийде.</value>
   </data>
   <data name="VenuelessBooking.PageTitle" xml:space="preserve">
     <value>Записатися на подію</value>
@@ -6545,13 +6545,13 @@
     <value>Способи входу</value>
   </data>
   <data name="SecuritySettings.Status.EmailIsKey" xml:space="preserve">
-    <value>Ця пошта — основний спосіб входу, її не можна змінити.</value>
+    <value>Через цей email ви входите в акаунт, тому змінити його не можна.</value>
   </data>
   <data name="SecuritySettings.Status.PrimaryWay" xml:space="preserve">
-    <value>Основний спосіб — той, з яким створено обліковий запис; його не можна прибрати.</value>
+    <value>Цим способом створено акаунт, тому його не можна прибрати.</value>
   </data>
   <data name="SecuritySettings.MethodsRulePrimary" xml:space="preserve">
-    <value>Основний спосіб — той, з яким створено обліковий запис; його не можна прибрати. Інші — можна, крім останнього.</value>
+    <value>Спосіб, яким створено акаунт, прибрати не можна. Інші можна, поки залишається хоча б один.</value>
   </data>
   <data name="SecuritySettings.PrimaryBadge" xml:space="preserve">
     <value>основний</value>
@@ -11249,7 +11249,7 @@
     <value>Використано · {0} занять</value>
   </data>
   <data name="Membership.Usage.Attended" xml:space="preserve">
-    <value>відвідала</value>
+    <value>відвідано</value>
   </data>
   <data name="Membership.Usage.MissedCharged" xml:space="preserve">
     <value>пропуск · списано</value>
