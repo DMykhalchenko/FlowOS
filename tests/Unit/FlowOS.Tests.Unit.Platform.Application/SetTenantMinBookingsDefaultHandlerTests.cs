@@ -47,6 +47,70 @@ public sealed class SetTenantMinBookingsDefaultHandlerTests
         Assert.Equal(6, tenant.DefaultMinBookingsHoursBefore);
     }
 
+    private static Task SetRuleAsync(FakeTenantRepository repo, Tenant tenant, int? min, int? hours, int? remind) =>
+        new SetTenantMinBookingsDefaultHandler(repo)
+            .HandleAsync(new SetTenantMinBookingsDefaultCommand(tenant.Id, min, hours, remind), CancellationToken.None);
+
+    // #13155 (D52-X104) — the space's default is one of nothing, the reminder or the cancel pair, never two.
+    [Fact]
+    public async Task TheReminder_ReplacesTheCancelPair()
+    {
+        var (repo, tenant) = NewStudio();
+        await SetAsync(repo, tenant, 3, 6);
+
+        await SetRuleAsync(repo, tenant, null, null, 4);
+
+        Assert.Equal(4, tenant.DefaultRemindBelow);
+        Assert.Null(tenant.DefaultMinBookings);
+        Assert.Null(tenant.DefaultMinBookingsHoursBefore);
+    }
+
+    [Fact]
+    public async Task TheCancelPair_ReplacesTheReminder()
+    {
+        var (repo, tenant) = NewStudio();
+        await SetRuleAsync(repo, tenant, null, null, 4);
+
+        await SetAsync(repo, tenant, 3, 6);
+
+        Assert.Null(tenant.DefaultRemindBelow);
+        Assert.Equal(3, tenant.DefaultMinBookings);
+    }
+
+    [Fact]
+    public async Task Nothing_ClearsBoth()
+    {
+        var (repo, tenant) = NewStudio();
+        await SetRuleAsync(repo, tenant, null, null, 4);
+
+        await SetRuleAsync(repo, tenant, null, null, null);
+
+        Assert.Null(tenant.DefaultRemindBelow);
+        Assert.Null(tenant.DefaultMinBookings);
+    }
+
+    [Fact]
+    public async Task BothAtOnce_IsRefused_AndKeepsWhatWasStored()
+    {
+        var (repo, tenant) = NewStudio();
+        await SetRuleAsync(repo, tenant, null, null, 4);
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => SetRuleAsync(repo, tenant, 3, 6, 4));
+
+        Assert.Equal("schedule.min_bookings_invalid", refusal.Message);
+        Assert.Equal(4, tenant.DefaultRemindBelow);
+    }
+
+    [Fact]
+    public async Task ARemindMinimumBelowOne_IsRefused()
+    {
+        var (repo, tenant) = NewStudio();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => SetRuleAsync(repo, tenant, null, null, 0));
+
+        Assert.Null(tenant.DefaultRemindBelow);
+    }
+
     [Fact]
     public async Task NothingStored_MeansTheSwitchStartsOff()
     {

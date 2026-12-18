@@ -123,6 +123,10 @@ public sealed class Tenant : IHasDomainEvents
 
     public int? DefaultMinBookingsHoursBefore { get; private set; }
 
+    // #13155 (D52-X104) — «Нагадати»: the minimum a new class opens with when the space's rule is the reminder. A space's default is one of nothing, this, or the cancel pair above —
+    // never two. A pre-fill, like the pair: a class copies it at creation.
+    public int? DefaultRemindBelow { get; private set; }
+
     public static readonly IReadOnlyList<int> MinBookingsAllowedHours = [1, 2, 3, 6, 12, 24];
 
     public const int DefaultCancellationWindowHours = 4;
@@ -473,8 +477,20 @@ public sealed class Tenant : IHasDomainEvents
 
     public void SetDefaultClassFormat(ClassFormat? format) => DefaultClassFormat = format;
 
-    public void SetDefaultMinBookingsRule(int? minBookings, int? hoursBefore)
+    public void SetDefaultMinBookingsRule(int? minBookings, int? hoursBefore, int? remindBelow = null)
     {
+        if (remindBelow is { } remind)
+        {
+            if (minBookings is not null || hoursBefore is not null || remind < 1)
+                throw new InvalidOperationException("schedule.min_bookings_invalid");
+
+            DefaultMinBookings = null;
+            DefaultMinBookingsHoursBefore = null;
+            DefaultRemindBelow = remind;
+            return;
+        }
+
+        DefaultRemindBelow = null;
         if (minBookings is null && hoursBefore is null)
         {
             DefaultMinBookings = null;

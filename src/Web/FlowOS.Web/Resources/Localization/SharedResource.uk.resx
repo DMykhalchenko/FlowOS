@@ -2930,6 +2930,9 @@ Email: {Email}
   <data name="Wizard.Review.MinBookings" xml:space="preserve">
     <value>Скасується, якщо менше {0} записів за {1} год до початку</value>
   </data>
+  <data name="Wizard.Review.MinBookingsRemind" xml:space="preserve">
+    <value>Нагадаємо, якщо менше {0} записів за {1} год до початку</value>
+  </data>
   <data name="Wizard.Review.MinBookingsNone" xml:space="preserve">
     <value>Скасується, якщо немає записів за {0} год до початку</value>
   </data>
@@ -3096,19 +3099,34 @@ Email: {Email}
     <value>Вимкнути не можна: хтось уже записався з цією обіцянкою.</value>
   </data>
   <data name="Wizard.Who.MinBookings" xml:space="preserve">
-    <value>Скасувати, якщо мало записів</value>
-  </data>
-  <data name="Wizard.Who.MinBookingsSub" xml:space="preserve">
-    <value>записаним повернемо оплату й напишемо чому</value>
+    <value>Якщо записів мало</value>
   </data>
   <data name="Wizard.Who.MinBookingsMin" xml:space="preserve">
     <value>Мінімум записів</value>
+  </data>
+  <data name="LowAttendance.ModeNothing" xml:space="preserve">
+    <value>Нічого</value>
+  </data>
+  <data name="LowAttendance.ModeRemind" xml:space="preserve">
+    <value>Нагадати</value>
+  </data>
+  <data name="LowAttendance.ModeCancel" xml:space="preserve">
+    <value>Скасувати</value>
   </data>
   <data name="Wizard.Who.MinBookingsHours" xml:space="preserve">
     <value>Перевіряємо за, год до початку</value>
   </data>
   <data name="Wizard.Who.MinBookingsNote" xml:space="preserve">
-    <value>Якщо за {0} год до початку записів буде менше {1}, заняття скасується саме.</value>
+    <value>Якщо за {0} год до початку записів буде менше {1}, заняття скасується саме, а записаним ми повернемо оплату й напишемо чому.</value>
+  </data>
+  <data name="Wizard.Who.MinBookingsNoteRemind" xml:space="preserve">
+    <value>Якщо за {0} год до початку записів буде менше {1}, нагадаємо викладачу й господарям простору. Заняття не скасується.</value>
+  </data>
+  <data name="Wizard.Who.MinBookingsNoteNothing" xml:space="preserve">
+    <value>Нічого не робимо: заняття проходить, як заплановано.</value>
+  </data>
+  <data name="Wizard.Who.MinBookingsNoteSpaceNothing" xml:space="preserve">
+    <value>Початкове значення беремо з налаштувань простору «Заняття й політики».</value>
   </data>
   <data name="Wizard.Who.MinBookingsNoteSpace" xml:space="preserve">
     <value>Початкові значення беремо з налаштувань простору «Заняття й політики».</value>
@@ -5411,17 +5429,17 @@ Email: {Email}
   <data name="SpaceSettings.MinBookings.Heading" xml:space="preserve">
     <value>Мало записів</value>
   </data>
-  <data name="SpaceSettings.MinBookings.Switch" xml:space="preserve">
-    <value>Скасовувати заняття</value>
-  </data>
   <data name="SpaceSettings.MinBookings.Note" xml:space="preserve">
     <value>Діє для нових занять. У кожному занятті ці значення можна змінити.</value>
+  </data>
+  <data name="SpaceSettings.MinBookings.NoteNothing" xml:space="preserve">
+    <value>Нічого не робимо: заняття проходить, як заплановано, скільки б не записалось. Діє для нових занять. У кожному занятті ці значення можна змінити.</value>
   </data>
   <data name="SpaceSettings.LowAttendance.Label" xml:space="preserve">
     <value>Нагадувати, що записів мало, за, год до початку</value>
   </data>
   <data name="SpaceSettings.LowAttendance.Note" xml:space="preserve">
-    <value>Якщо записаних менше мінімуму, нагадаємо керівнику й господарям простору за цей час до початку.</value>
+    <value>Якщо записаних менше мінімуму, нагадаємо керівнику й господарям простору за цей час до початку. Заняття не скасовується. Діє для нових занять. У кожному занятті ці значення можна змінити.</value>
   </data>
   <data name="SpaceInvitation.Title" xml:space="preserve">
     <value>Запрошення до адміністрування</value>

@@ -96,14 +96,21 @@ public sealed class MinBookingsWizardTests : FlowOSTestContext
         Assert.Null(off.MinBookingsForSave);
     }
 
+    private IReadOnlyList<string> ModeItems(IRenderedComponent<EventWizardWhoStep> cut) =>
+        [.. cut.FindAll(".wzo-mb .seg")[0].QuerySelectorAll(".seg-item").Select(i => i.TextContent.Trim())];
+
+    private static void ChooseMode(IRenderedComponent<EventWizardWhoStep> cut, string label) =>
+        cut.FindAll(".wzo-mb .seg")[0].QuerySelectorAll(".seg-item").First(i => i.TextContent.Trim() == label).Click();
+
     [Fact]
-    public void Step4_DrawsTheSwitch_AndNoRowsWhileItIsOff()
+    public void Step4_DrawsTheThreeChoices_NothingChosen_AndNoRows()
     {
         var cut = RenderStep();
 
-        Assert.Equal("false", cut.Find(".wzo-mb .flow-switch").GetAttribute("aria-checked"));
+        Assert.Equal(["Nothing", "Remind", "Cancel"], ModeItems(cut));
+        Assert.Equal("Nothing", cut.Find(".wzo-mb .seg-on").TextContent.Trim());
         Assert.Empty(cut.FindAll(".wzo-mb .flow-stepper"));
-        Assert.Empty(cut.FindAll(".wzo-mb .seg"));
+        Assert.Single(cut.FindAll(".wzo-mb .seg"));
     }
 
     [Fact]
@@ -117,16 +124,87 @@ public sealed class MinBookingsWizardTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheSwitch_TurnsTheRuleOn_AndDrawsTheMinimumAndTheHours()
+    public void Cancel_TurnsTheRuleOn_AndDrawsTheMinimumAndTheHours()
     {
         var cut = RenderStep();
 
-        cut.Find(".wzo-mb .flow-switch").Click();
+        ChooseMode(cut, "Cancel");
 
         Assert.True(_model.MinBookingsOn);
+        Assert.Equal(LowAttendanceMode.Cancel, _model.LowAttendance);
         Assert.Equal(1, _changes);
         Assert.Single(cut.FindAll(".wzo-mb .flow-stepper"));
-        Assert.Equal(6, cut.FindAll(".wzo-mb .seg-item").Count);
+        Assert.Equal(9, cut.FindAll(".wzo-mb .seg-item").Count);
+    }
+
+    [Fact]
+    public void Remind_DrawsTheMinimumOnly_AndNamesTheSpacesHours()
+    {
+        var cut = Render<EventWizardWhoStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.LowAttendanceHours, 12)
+            .Add(x => x.OnChanged, EventCallback.Factory.Create(this, () => _changes++)));
+
+        ChooseMode(cut, "Remind");
+
+        Assert.Equal(LowAttendanceMode.Remind, _model.LowAttendance);
+        Assert.False(_model.MinBookingsOn);
+        Assert.Single(cut.FindAll(".wzo-mb .flow-stepper"));
+        Assert.Equal(3, cut.FindAll(".wzo-mb .seg-item").Count);
+        Assert.Contains("12", cut.Find(".wzo-mb-note").TextContent);
+        Assert.Contains("remind", cut.Find(".wzo-mb-note").TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void TheReminder_SavesItsMinimum_AndNeverTheCancelRule()
+    {
+        _model.Seats = 10;
+        _model.LowAttendance = LowAttendanceMode.Remind;
+        _model.MinBookings = 4;
+
+        Assert.Equal(4, _model.RemindBelowForSave);
+        Assert.Null(_model.MinBookingsForSave);
+        Assert.DoesNotContain(WhoError.MinBookingsInvalid, _model.ValidateWho());
+
+        _model.MinBookings = 11;
+        Assert.Contains(WhoError.MinBookingsInvalid, _model.ValidateWho());
+
+        _model.LowAttendance = LowAttendanceMode.Cancel;
+        _model.MinBookings = 4;
+        Assert.Null(_model.RemindBelowForSave);
+        Assert.Equal(new Domain.MinBookingsRule(4, 3), _model.MinBookingsForSave);
+
+        _model.LowAttendance = LowAttendanceMode.Nothing;
+        Assert.Null(_model.RemindBelowForSave);
+        Assert.Null(_model.MinBookingsForSave);
+    }
+
+    [Fact]
+    public void AnEditedClass_KeepsItsReminder_WhenOnlyTheTitleChanges()
+    {
+        var start = new DateTimeOffset(2099, 1, 1, 18, 0, 0, TimeSpan.Zero);
+        var slot = new SlotEditDto(Guid.NewGuid(), "Yoga", start, start.AddHours(1), 10, Guid.NewGuid(), "hatha", null, "BookingOpen", RemindBelowCount: 3);
+
+        var model = EventWizardModel.FromSlot(slot, start.UtcDateTime, 14);
+        model.Title = "Yoga, renamed";
+
+        Assert.Equal(LowAttendanceMode.Remind, model.LowAttendance);
+        Assert.Equal(3, model.RemindBelowForSave);
+        Assert.Null(model.MinBookingsForSave);
+    }
+
+    [Fact]
+    public void ANewClass_OpensWithTheSpacesReminder_ClampedToItsSeats()
+    {
+        var model = EventWizardModel.CreateDefault(new DateTime(2026, 11, 13, 12, 0, 0));
+        model.Seats = 2;
+
+        model.ApplyRemindDefault(5);
+
+        Assert.Equal(LowAttendanceMode.Remind, model.LowAttendance);
+        Assert.Equal(2, model.MinBookings);
+        model.Seats = 20;
+        Assert.Equal(5, model.MinBookings);
     }
 
     [Fact]
@@ -153,7 +231,7 @@ public sealed class MinBookingsWizardTests : FlowOSTestContext
         _model.MinBookingsOn = true;
         var cut = RenderStep();
 
-        cut.FindAll(".wzo-mb .seg-item")[4].Click();   // 1 · 2 · 3 · 6 · 12 · 24 → 12
+        cut.FindAll(".wzo-mb .seg-item")[3 + 4].Click();   // Nothing · Remind · Cancel, then 1 · 2 · 3 · 6 · 12 · 24 → 12
 
         Assert.Equal(12, _model.MinBookingsHours);
     }
@@ -186,7 +264,7 @@ public sealed class MinBookingsWizardTests : FlowOSTestContext
             .Add(x => x.OnEdit, EventCallback.Factory.Create<int>(this, _ => { })));
 
     [Fact]
-    public void Review_HasNoRuleLine_WhileTheRuleIsOff()
+    public void Review_HasNoRuleLine_WhileNothingIsChosen()
     {
         Assert.Empty(RenderReview().FindAll(".wzr-sub"));
     }
@@ -201,6 +279,21 @@ public sealed class MinBookingsWizardTests : FlowOSTestContext
         var line = Assert.Single(RenderReview().FindAll(".wzr-sub"));
 
         Assert.Equal("Cancelled if fewer than 3 bookings 3 h before the start", line.TextContent);
+    }
+
+    [Fact]
+    public void Review_NamesTheReminder_WithTheSpacesHours()
+    {
+        _model.LowAttendance = LowAttendanceMode.Remind;
+        _model.MinBookings = 3;
+
+        var cut = Render<EventWizardReviewStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.LowAttendanceHours, 6)
+            .Add(x => x.OnEdit, EventCallback.Factory.Create<int>(this, _ => { })));
+        var line = Assert.Single(cut.FindAll(".wzr-sub"));
+
+        Assert.Equal("We remind you if fewer than 3 are booked 6 h before the start", line.TextContent);
     }
 
     [Fact]

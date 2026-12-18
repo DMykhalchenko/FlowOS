@@ -135,19 +135,17 @@
         <p class="wzo-fact">@TrialPolicyLine</p>
     }
 
-    @* D52-B1 (#10300, board EventPayTermsMinBookings): «Скасувати, якщо мало записів» — a switch; on, the minimum (1…seats) and the hours before the start (1·2·3·6·12·24).
+    @* D52-B1 (#10300, board EventPayTermsMinBookings): «Якщо записів мало» — nothing, remind or cancel (D52-X104); the last two take the minimum (1…seats), the cancel rule the hours before the start (1·2·3·6·12·24).
        Drawn only while Release.Scheduling.MinBookingsCancel is on: with it off nothing cancels a class, and a rule that never fires must not be offered. *@
     @if (ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingMinBookingsCancel))
     {
     <div class="wzo-mb">
-        <div class="wzo-mb-row">
-            <span class="wzo-mb-text">
-                <span class="wzo-mb-title">@Shared["Wizard.Who.MinBookings"]</span>
-                <span class="wzo-mb-sub">@Shared["Wizard.Who.MinBookingsSub"]</span>
-            </span>
-            <FlowSwitch Checked="Model.MinBookingsOn" aria-label="@Shared["Wizard.Who.MinBookings"]" OnToggle="ToggleMinBookings" />
+        <div class="wzo-group">
+            <div class="wzo-label-b">@Shared["Wizard.Who.MinBookings"]</div>
+            <FlowSegmented Filled="true" Items="_modeLabels" AriaLabel="@Shared["Wizard.Who.MinBookings"].Value"
+                           ActiveIndex="(int)Model.LowAttendance" ActiveIndexChanged="OnModeChanged" />
         </div>
-        @if (Model.MinBookingsOn)
+        @if (Model.LowAttendance != LowAttendanceMode.Nothing)
         {
             <div class="wzo-mb-row wzo-mb-row--count" role="group" aria-label="@Shared["Wizard.Who.MinBookingsMin"]">
                 <span class="wzo-mb-title wzo-mb-title--plain">@Shared["Wizard.Who.MinBookingsMin"]</span>
@@ -156,17 +154,20 @@
                              CanDecrease="@(Model.MinBookings > 1)" CanIncrease="@(Model.MinBookings < Model.Seats)"
                              OnDecrease="DecrementMinBookings" OnIncrease="IncrementMinBookings" />
             </div>
+        }
+        @if (Model.LowAttendance == LowAttendanceMode.Cancel)
+        {
             <div class="wzo-group">
                 <div class="wzo-label-b">@Shared["Wizard.Who.MinBookingsHours"]</div>
                 <FlowSegmented Filled="true" Items="_hoursLabels" AriaLabel="@Shared["Wizard.Who.MinBookingsHours"].Value"
                                ActiveIndex="HoursIndex" ActiveIndexChanged="OnHoursChanged" />
             </div>
-            @if (Has(WhoError.MinBookingsInvalid))
-            {
-                <p class="wzo-err" role="alert">@string.Format(Shared["Wizard.Who.ErrMinBookings"].Value, Model.Seats)</p>
-            }
-            <p class="wzo-mb-note">@MinBookingsNote</p>
         }
+        @if (Has(WhoError.MinBookingsInvalid))
+        {
+            <p class="wzo-err" role="alert">@string.Format(Shared["Wizard.Who.ErrMinBookings"].Value, Model.Seats)</p>
+        }
+        <p class="wzo-mb-note">@MinBookingsNote</p>
     </div>
     }
 
@@ -192,6 +193,9 @@
     [Parameter] public IReadOnlyCollection<WhoError> Errors { get; set; } = [];
 
     [Parameter] public EventCallback OnChanged { get; set; }
+
+    // #13155 — the hours the space reminds at, named in the «Нагадати» note.
+    [Parameter] public int LowAttendanceHours { get; set; } = FlowOS.Modules.Platform.Domain.Tenants.Tenant.DefaultLowAttendanceWarningHours;
 
     // The studio's teachers/instructors, loaded once by the create page and passed down — the wizard runs no query of its own.
     [Parameter] public IReadOnlyList<StudioInstructorDto> Instructors { get; set; } = [];
@@ -232,6 +236,7 @@
     {
         _payLabels = [Shared["Wizard.Who.PayPrepay"].Value, Shared["Wizard.Who.PayOnSite"].Value];
         _hoursLabels = [.. MinBookingsRule.AllowedHours.Select(hours => hours.ToString(CultureInfo.InvariantCulture))];
+        _modeLabels = [Shared["LowAttendance.ModeNothing"].Value, Shared["LowAttendance.ModeRemind"].Value, Shared["LowAttendance.ModeCancel"].Value];
         _trialLabels =
         [
             Shared["Wizard.Who.TrialFree"].Value,
@@ -241,10 +246,26 @@
         ];
     }
 
-    // D52-B1: the sentence says what will happen with the numbers chosen. A space's class starts from the space's defaults; a teacher's own class has none to name.
+    // D52-B1, D52-X104: the sentence says what will happen with the choice made. A space's class starts from the space's defaults; a teacher's own class has none to name.
     private string MinBookingsNote =>
-        string.Format(Shared["Wizard.Who.MinBookingsNote"].Value, Model.MinBookingsHours, Model.MinBookings)
-        + (Model.IsPersonal ? string.Empty : " " + Shared["Wizard.Who.MinBookingsNoteSpace"].Value);
+        (Model.LowAttendance switch
+        {
+            LowAttendanceMode.Cancel => string.Format(Shared["Wizard.Who.MinBookingsNote"].Value, Model.MinBookingsHours, Model.MinBookings),
+            LowAttendanceMode.Remind => string.Format(Shared["Wizard.Who.MinBookingsNoteRemind"].Value, LowAttendanceHours, Model.MinBookings),
+            _ => Shared["Wizard.Who.MinBookingsNoteNothing"].Value,
+        })
+        + (Model.IsPersonal ? string.Empty : " " + Shared[Model.LowAttendance == LowAttendanceMode.Nothing ? "Wizard.Who.MinBookingsNoteSpaceNothing" : "Wizard.Who.MinBookingsNoteSpace"].Value);
+
+    private string[] _modeLabels = [];
+
+    private async Task OnModeChanged(int index)
+    {
+        if (index is < 0 or > 2 || index == (int)Model.LowAttendance)
+            return;
+
+        Model.LowAttendance = (LowAttendanceMode)index;
+        await ChangedAsync();
+    }
 
     private int HoursIndex => MinBookingsRule.AllowedHours.ToList().IndexOf(Model.MinBookingsHours);
 
@@ -255,12 +276,6 @@
 
         Model.Confidential = !Model.Confidential;
         await OnChanged.InvokeAsync();
-    }
-
-    private async Task ToggleMinBookings()
-    {
-        Model.MinBookingsOn = !Model.MinBookingsOn;
-        await ChangedAsync();
     }
 
     private async Task DecrementMinBookings()

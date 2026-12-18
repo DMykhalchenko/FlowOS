@@ -60,8 +60,13 @@ public sealed class MinBookingsSpaceDefaultTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".sbk-mb"));
     }
 
+    private const string Mode = "[data-testid='low-attendance-mode']";
+    private const string CancelHours = "[data-testid='cancel-hours']";
+
+    private static string Chosen(IRenderedComponent<SpaceBookingSettingsBody> cut) => cut.Find(Mode + " .seg-on").TextContent.Trim();
+
     [Fact]
-    public void TheGroup_ShowsTheStoredRule()
+    public void TheGroup_ShowsTheStoredCancelRule()
     {
         FlagOn();
         Stored(new Domain.MinBookingsRule(4, 12));
@@ -70,36 +75,78 @@ public sealed class MinBookingsSpaceDefaultTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("true", cut.Find(".sbk-mb .flow-switch").GetAttribute("aria-checked"));
+            Assert.Equal("Cancel", Chosen(cut));
             Assert.Contains("4", cut.Find(".sbk-mb-row[role='group']").TextContent);
-            Assert.Contains("12", cut.Find(".sbk-mb .seg-on").TextContent);
+            Assert.Equal("12", cut.Find(CancelHours + " .seg-on").TextContent.Trim());
         });
     }
 
     [Fact]
-    public void WithNothingStored_TheSwitchIsOff_AndNoRowsShow()
+    public void TheGroup_ShowsTheStoredReminder_AndItsHours_NotTheCancelHours()
     {
         FlagOn();
+        _defaults.GetForStudioAsync(_tenant, Arg.Any<CancellationToken>()).Returns(new ClassDefaults(null, null, null, 12, 5));
 
         var cut = RenderBody();
-
-        cut.WaitForAssertion(() => Assert.Equal("false", cut.Find(".sbk-mb .flow-switch").GetAttribute("aria-checked")));
-        Assert.Empty(cut.FindAll(".sbk-mb .flow-stepper"));
-    }
-
-    [Fact]
-    public void SwitchingItOn_SavesTheDefaultRule_ForThisTenant()
-    {
-        FlagOn();
-        var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sbk-mb .flow-switch")));
-
-        cut.Find(".sbk-mb .flow-switch").Click();
 
         cut.WaitForAssertion(() =>
         {
-            _defaults.Received(1).SetMinBookingsForStudioAsync(_tenant, new Domain.MinBookingsRule(1, 3), Arg.Any<CancellationToken>());
+            Assert.Equal("Remind", Chosen(cut));
+            Assert.Contains("5", cut.Find(".sbk-mb-row[role='group']").TextContent);
+            Assert.Equal("12", cut.Find(LowAttendanceRow + " .seg-on").TextContent.Trim());
+            Assert.Empty(cut.FindAll(CancelHours));
+        });
+    }
+
+    [Fact]
+    public void WithNothingStored_NothingIsChosen_AndNoRowsShow()
+    {
+        FlagOn();
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Equal("Nothing", Chosen(cut)));
+        Assert.Empty(cut.FindAll(".sbk-mb .flow-stepper"));
+        Assert.Empty(cut.FindAll(CancelHours));
+        Assert.Empty(cut.FindAll(LowAttendanceRow));
+        Assert.Equal(["Nothing", "Remind", "Cancel"], cut.FindAll(Mode + " .seg-item").Select(i => i.TextContent.Trim()));
+    }
+
+    private static void Choose(IRenderedComponent<SpaceBookingSettingsBody> cut, string label) =>
+        cut.FindAll(Mode + " .seg-item").First(i => i.TextContent.Trim() == label).Click();
+
+    [Fact]
+    public void ChoosingCancel_SavesTheDefaultRule_ForThisTenant()
+    {
+        FlagOn();
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(Mode + " .seg-item")));
+
+        Choose(cut, "Cancel");
+
+        cut.WaitForAssertion(() =>
+        {
+            _defaults.Received(1).SetLowAttendanceRuleForStudioAsync(_tenant, new Domain.MinBookingsRule(1, 3), null, Arg.Any<CancellationToken>());
             Assert.Contains("flow-inline-message-success", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void ChoosingRemind_SavesOnlyTheReminder_AndDropsTheCancelRule()
+    {
+        FlagOn();
+        Stored(new Domain.MinBookingsRule(3, 6));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Equal("Cancel", Chosen(cut)));
+
+        Choose(cut, "Remind");
+
+        cut.WaitForAssertion(() =>
+        {
+            _defaults.Received(1).SetLowAttendanceRuleForStudioAsync(_tenant, null, 3, Arg.Any<CancellationToken>());
+            Assert.Equal("Remind", Chosen(cut));
+            Assert.Empty(cut.FindAll(CancelHours));
+            Assert.NotEmpty(cut.FindAll(LowAttendanceRow));
         });
     }
 
@@ -112,26 +159,39 @@ public sealed class MinBookingsSpaceDefaultTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sbk-mb .flow-stepper__key")));
 
         cut.FindAll(".sbk-mb .flow-stepper__key")[1].Click();
-        cut.WaitForAssertion(() => _defaults.Received(1).SetMinBookingsForStudioAsync(_tenant, new Domain.MinBookingsRule(4, 3), Arg.Any<CancellationToken>()));
+        cut.WaitForAssertion(() => _defaults.Received(1).SetLowAttendanceRuleForStudioAsync(_tenant, new Domain.MinBookingsRule(4, 3), null, Arg.Any<CancellationToken>()));
 
-        cut.FindAll(".sbk-mb .seg-item").First(i => i.TextContent.Trim() == "24").Click();
-        cut.WaitForAssertion(() => _defaults.Received(1).SetMinBookingsForStudioAsync(_tenant, new Domain.MinBookingsRule(4, 24), Arg.Any<CancellationToken>()));
+        cut.FindAll(CancelHours + " .seg-item").First(i => i.TextContent.Trim() == "24").Click();
+        cut.WaitForAssertion(() => _defaults.Received(1).SetLowAttendanceRuleForStudioAsync(_tenant, new Domain.MinBookingsRule(4, 24), null, Arg.Any<CancellationToken>()));
     }
 
     [Fact]
-    public void SwitchingItOff_ClearsTheDefault()
+    public void TheReminderStepper_SavesTheMinimum_AsTheReminder()
+    {
+        FlagOn();
+        _defaults.GetForStudioAsync(_tenant, Arg.Any<CancellationToken>()).Returns(new ClassDefaults(null, null, null, 6, 2));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sbk-mb .flow-stepper__key")));
+
+        cut.FindAll(".sbk-mb .flow-stepper__key")[1].Click();
+
+        cut.WaitForAssertion(() => _defaults.Received(1).SetLowAttendanceRuleForStudioAsync(_tenant, null, 3, Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
+    public void ChoosingNothing_ClearsTheDefault()
     {
         FlagOn();
         Stored(new Domain.MinBookingsRule(3, 6));
         var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find(".sbk-mb .flow-switch").GetAttribute("aria-checked")));
+        cut.WaitForAssertion(() => Assert.Equal("Cancel", Chosen(cut)));
 
-        cut.Find(".sbk-mb .flow-switch").Click();
+        Choose(cut, "Nothing");
 
         cut.WaitForAssertion(() =>
         {
-            _defaults.Received(1).SetMinBookingsForStudioAsync(_tenant, null, Arg.Any<CancellationToken>());
-            Assert.Equal("false", cut.Find(".sbk-mb .flow-switch").GetAttribute("aria-checked"));
+            _defaults.Received(1).SetLowAttendanceRuleForStudioAsync(_tenant, null, null, Arg.Any<CancellationToken>());
+            Assert.Equal("Nothing", Chosen(cut));
         });
     }
 
@@ -139,22 +199,22 @@ public sealed class MinBookingsSpaceDefaultTests : FlowOSTestContext
     public void ARefusedWrite_LeavesTheControlAtWhatIsStored_AndSaysSo()
     {
         FlagOn();
-        _defaults.SetMinBookingsForStudioAsync(Arg.Any<TenantId>(), Arg.Any<Domain.MinBookingsRule?>(), Arg.Any<CancellationToken>())
+        _defaults.SetLowAttendanceRuleForStudioAsync(Arg.Any<TenantId>(), Arg.Any<Domain.MinBookingsRule?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Throws(new InvalidOperationException("schedule.min_bookings_invalid"));
         var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sbk-mb .flow-switch")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(Mode + " .seg-item")));
 
-        cut.Find(".sbk-mb .flow-switch").Click();
+        Choose(cut, "Cancel");
 
         cut.WaitForAssertion(() =>
         {
             Assert.Contains("flow-inline-message-error", cut.Markup);
-            Assert.Equal("false", cut.Find(".sbk-mb .flow-switch").GetAttribute("aria-checked"));
+            Assert.Equal("Nothing", Chosen(cut));
         });
     }
 
     private void StoredHours(int hours) =>
-        _defaults.GetForStudioAsync(_tenant, Arg.Any<CancellationToken>()).Returns(new ClassDefaults(null, null, null, hours));
+        _defaults.GetForStudioAsync(_tenant, Arg.Any<CancellationToken>()).Returns(new ClassDefaults(null, null, null, hours, 2));
 
     private const string LowAttendanceRow = "[data-testid='low-attendance-hours']";
 
@@ -171,6 +231,7 @@ public sealed class MinBookingsSpaceDefaultTests : FlowOSTestContext
     public void TheReminderHours_StartAtSix_AndShowTheStoredOnes()
     {
         FlagOn();
+        StoredHours(6);
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.Equal("6", cut.Find(LowAttendanceRow + " .seg-on").TextContent.Trim()));
         Assert.Equal(["3", "6", "12", "24"], cut.FindAll(LowAttendanceRow + " .seg-item").Select(i => i.TextContent.Trim()));
@@ -181,9 +242,22 @@ public sealed class MinBookingsSpaceDefaultTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TheReminderHours_AreOnlyDrawnWithTheReminder()
+    {
+        FlagOn();
+        Stored(new Domain.MinBookingsRule(3, 3));
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Equal("Cancel", Chosen(cut)));
+        Assert.Empty(cut.FindAll(LowAttendanceRow));
+    }
+
+    [Fact]
     public void ChoosingReminderHours_SavesThemForThisSpace_AtOnce()
     {
         FlagOn();
+        StoredHours(6);
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(LowAttendanceRow + " .seg-item")));
 
@@ -201,19 +275,21 @@ public sealed class MinBookingsSpaceDefaultTests : FlowOSTestContext
     public void TheChosenReminderHours_DoNotRewriteTheMinBookingsRule()
     {
         FlagOn();
+        StoredHours(6);
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(LowAttendanceRow + " .seg-item")));
 
         cut.FindAll(LowAttendanceRow + " .seg-item").First(i => i.TextContent.Trim() == "3").Click();
 
         cut.WaitForAssertion(() => _defaults.Received(1).SetLowAttendanceHoursForStudioAsync(_tenant, 3, Arg.Any<CancellationToken>()));
-        _defaults.DidNotReceiveWithAnyArgs().SetMinBookingsForStudioAsync(default, default, default);
+        _defaults.DidNotReceiveWithAnyArgs().SetLowAttendanceRuleForStudioAsync(default, default, default, default);
     }
 
     [Fact]
     public void ARefusedReminderHours_LeaveTheControlAtWhatIsStored_AndSaySo()
     {
         FlagOn();
+        StoredHours(6);
         _defaults.SetLowAttendanceHoursForStudioAsync(Arg.Any<TenantId>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Throws(new InvalidOperationException("tenant.invalid_low_attendance_hours"));
         var cut = RenderBody();

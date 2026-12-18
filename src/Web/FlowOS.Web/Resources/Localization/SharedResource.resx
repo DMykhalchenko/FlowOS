@@ -2957,6 +2957,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Review.MinBookings" xml:space="preserve">
     <value>Cancelled if fewer than {0} bookings {1} h before the start</value>
   </data>
+  <data name="Wizard.Review.MinBookingsRemind" xml:space="preserve">
+    <value>We remind you if fewer than {0} are booked {1} h before the start</value>
+  </data>
   <data name="Wizard.Review.MinBookingsNone" xml:space="preserve">
     <value>Cancelled if there are no bookings {0} h before the start</value>
   </data>
@@ -3123,19 +3126,34 @@ Submitted: {SubmittedAt}</value>
     <value>It cannot be switched off: someone has already booked on this promise.</value>
   </data>
   <data name="Wizard.Who.MinBookings" xml:space="preserve">
-    <value>Cancel if too few bookings</value>
-  </data>
-  <data name="Wizard.Who.MinBookingsSub" xml:space="preserve">
-    <value>we refund those booked and tell them why</value>
+    <value>If few are booked</value>
   </data>
   <data name="Wizard.Who.MinBookingsMin" xml:space="preserve">
     <value>Minimum bookings</value>
+  </data>
+  <data name="LowAttendance.ModeNothing" xml:space="preserve">
+    <value>Nothing</value>
+  </data>
+  <data name="LowAttendance.ModeRemind" xml:space="preserve">
+    <value>Remind</value>
+  </data>
+  <data name="LowAttendance.ModeCancel" xml:space="preserve">
+    <value>Cancel</value>
   </data>
   <data name="Wizard.Who.MinBookingsHours" xml:space="preserve">
     <value>Check this many hours before the start</value>
   </data>
   <data name="Wizard.Who.MinBookingsNote" xml:space="preserve">
-    <value>If fewer than {1} people have booked {0} hours before the start, the class is cancelled automatically.</value>
+    <value>If fewer than {1} people have booked {0} hours before the start, the class is cancelled automatically, and the people booked are refunded and told why.</value>
+  </data>
+  <data name="Wizard.Who.MinBookingsNoteRemind" xml:space="preserve">
+    <value>If fewer than {1} are booked {0} h before the start, we remind the teacher and the space’s hosts. The class is not cancelled.</value>
+  </data>
+  <data name="Wizard.Who.MinBookingsNoteNothing" xml:space="preserve">
+    <value>We do nothing: the class goes ahead as planned.</value>
+  </data>
+  <data name="Wizard.Who.MinBookingsNoteSpaceNothing" xml:space="preserve">
+    <value>The starting value comes from your space’s settings, “Classes and policies”.</value>
   </data>
   <data name="Wizard.Who.MinBookingsNoteSpace" xml:space="preserve">
     <value>The starting values come from your space’s settings, “Classes and policies”.</value>
@@ -5438,17 +5456,17 @@ Submitted: {SubmittedAt}</value>
   <data name="SpaceSettings.MinBookings.Heading" xml:space="preserve">
     <value>Too few bookings</value>
   </data>
-  <data name="SpaceSettings.MinBookings.Switch" xml:space="preserve">
-    <value>Cancel classes</value>
-  </data>
   <data name="SpaceSettings.MinBookings.Note" xml:space="preserve">
     <value>Applies to new classes. You can change these values in each class.</value>
+  </data>
+  <data name="SpaceSettings.MinBookings.NoteNothing" xml:space="preserve">
+    <value>We do nothing: the class goes ahead as planned, however few are booked. Applies to new classes. You can change these values in each class.</value>
   </data>
   <data name="SpaceSettings.LowAttendance.Label" xml:space="preserve">
     <value>Remind that few are booked, hours before the class</value>
   </data>
   <data name="SpaceSettings.LowAttendance.Note" xml:space="preserve">
-    <value>If fewer are booked than the minimum, the leader and the space's hosts are reminded this long before the class.</value>
+    <value>If fewer than the minimum are booked, we remind the leader and the space’s hosts that long before the start. The class is not cancelled. Applies to new classes. You can change these values in each class.</value>
   </data>
   <data name="SpaceInvitation.Title" xml:space="preserve">
     <value>Invitation to administer</value>

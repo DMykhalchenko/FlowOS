@@ -525,17 +525,17 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     {
         var cut = await RenderOnStepFourAsync(flagOn: true, new MinBookingsRule(5, 12), OneHall);
 
-        Assert.Equal("true", cut.Find(".wzo-mb .flow-switch").GetAttribute("aria-checked"));
+        Assert.Equal("Cancel", cut.Find(".wzo-mb .seg-on").TextContent.Trim());
         Assert.Contains("5", cut.Find(".wzo-mb-row--count").TextContent);
         Assert.Contains("12", cut.Find(".wzo-mb-note").TextContent);
     }
 
     [Fact]
-    public async Task ANewClass_WithNoSpaceDefault_StartsWithTheSwitchOff()
+    public async Task ANewClass_WithNoSpaceDefault_StartsWithNothing()
     {
         var cut = await RenderOnStepFourAsync(flagOn: true, spaceDefault: null, OneHall);
 
-        Assert.Equal("false", cut.Find(".wzo-mb .flow-switch").GetAttribute("aria-checked"));
+        Assert.Equal("Nothing", cut.Find(".wzo-mb .seg-on").TextContent.Trim());
     }
 
     [Fact]
