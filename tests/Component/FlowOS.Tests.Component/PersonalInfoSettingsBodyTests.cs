@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Xunit;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
 
@@ -43,6 +44,27 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
             Assert.Equal("New Name", spyPractitioner.LastDisplayName);
             Assert.Contains("flow-inline-message-success", cut.Markup);
         });
+    }
+
+    // #13146 (D52-X105): the student's checklist asks for «Ім'я та прізвище», so the field it sends the person to is called the same.
+    [Fact]
+    public void TheNameField_IsCalledWhatTheProfileChecklistItemAsksFor()
+    {
+        var culture = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("uk");
+        try
+        {
+            WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: new SpyPractitionerClient());
+            var asked = Services.GetRequiredService<IStringLocalizer<FlowOS.Web.Localization.SharedResource>>()["ProfileChecklist.Item.FullName"].Value;
+
+            var cut = Render<PersonalInfoSettingsBody>();
+
+            cut.WaitForAssertion(() => Assert.Contains(asked.Replace('\'', '’'), System.Net.WebUtility.HtmlDecode(cut.Markup), StringComparison.Ordinal));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = culture;
+        }
     }
 
     // #5793 — the row must revert to the last-saved name when the domain refuses the write, not keep

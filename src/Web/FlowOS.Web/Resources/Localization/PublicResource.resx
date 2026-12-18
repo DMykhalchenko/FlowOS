@@ -3600,7 +3600,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Too many invitations were opened from this connection. We did not check the link itself: try again in a few minutes.</value>
   </data>
   <data name="SecuritySettings.DisplayName" xml:space="preserve">
-    <value>Display name</value>
+    <value>Full name</value>
   </data>
   <data name="SecuritySettings.PhoneNumber" xml:space="preserve">
     <value>Phone number</value>
