@@ -10,6 +10,8 @@
 
 > **D52-B1 (#10300, boards `EventPayTermsMinBookings`, `EventReviewMinBookings`, behind `Release.Scheduling.MinBookingsCancel`):** step 4 carries «Скасувати, якщо мало записів» (switch, minimum 1…seats, hours 1·2·3·6·12·24, the sentence of what will happen) and step 5 the line «Скасується, якщо менше N записів за H год до початку». A new class opens with the space's default from «Заняття й політики» (`space-bookings`), the minimum held to the hall's seats and rising again if a larger hall arrives; a class being edited keeps its own.
 
+> **D52-X104 (#13155, boards `EventPayTermsMinBookings`, `EventPayTermsMinBookingsRemind`, `EventPayTermsMinBookingsNothing`, `EventReviewMinBookingsRemind`):** the switch of D52-B1 is a choice of three, «Якщо записів мало»: «Нічого» (default; no further row), «Нагадати» (minimum stepper and the sentence that the leader is reminded at the space's hours; nothing is cancelled) or «Скасувати» (as D52-B1). A class has one of them, never two; step 5 says «Нагадаємо, якщо менше N записів за H год до початку» for the reminder and has no third line for «Нічого».
+
 | field | value |
 |---|---|
 | **Route** | `/admin/schedule/new` |
