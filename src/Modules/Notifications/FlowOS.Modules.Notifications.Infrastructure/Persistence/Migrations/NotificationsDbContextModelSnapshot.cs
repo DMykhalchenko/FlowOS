@@ -18,7 +18,7 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.8")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -540,6 +540,55 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
                     b.ToTable("tenant_notification_defaults", "notifications");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Notifications.Domain.Aggregates.WalletPass", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AuthToken")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("auth_token");
+
+                    b.Property<Guid>("BookingRef")
+                        .HasColumnType("uuid")
+                        .HasColumnName("booking_ref");
+
+                    b.Property<DateTimeOffset>("ChangedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at_utc");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Serial")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("serial");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingRef")
+                        .IsUnique()
+                        .HasDatabaseName("ux_wallet_passes_booking");
+
+                    b.HasIndex("Serial")
+                        .IsUnique()
+                        .HasDatabaseName("ux_wallet_passes_serial");
+
+                    b.ToTable("wallet_passes", "notifications");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Notifications.Domain.Entities.NotificationRequest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -666,6 +715,39 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
                     NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantIdOrNull", "RecipientRef", "CorrelationKey", "Channel", "TemplateKey"), false);
 
                     b.ToTable("notification_requests", "notifications");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Notifications.Domain.Aggregates.WalletPass", b =>
+                {
+                    b.OwnsMany("FlowOS.Modules.Notifications.Domain.Entities.WalletPassDevice", "Devices", b1 =>
+                        {
+                            b1.Property<Guid>("pass_id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("DeviceLibraryId")
+                                .HasMaxLength(256)
+                                .HasColumnType("character varying(256)")
+                                .HasColumnName("device_library_id");
+
+                            b1.Property<string>("PushToken")
+                                .IsRequired()
+                                .HasMaxLength(256)
+                                .HasColumnType("character varying(256)")
+                                .HasColumnName("push_token");
+
+                            b1.Property<DateTimeOffset>("RegisteredAtUtc")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("registered_at_utc");
+
+                            b1.HasKey("pass_id", "DeviceLibraryId");
+
+                            b1.ToTable("wallet_pass_devices", "notifications");
+
+                            b1.WithOwner()
+                                .HasForeignKey("pass_id");
+                        });
+
+                    b.Navigation("Devices");
                 });
 #pragma warning restore 612, 618
         }
