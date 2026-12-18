@@ -672,7 +672,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         var start = DateTimeOffset.UtcNow.AddDays(3);
-        _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId, start: start);
+        _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId, start: start) with { WhatToBring = "килимок" };
 
         var cut = RenderEditPage(id);
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -681,6 +681,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.IconName == "check").OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.True(_scheduleClient.UpdateCalled));
+        Assert.Equal("килимок", _scheduleClient.LastUpdateWhatToBring);   // #13151: loaded into the form and sent back
         Assert.False(_scheduleClient.CreateCalled);
         Assert.Equal(id, _scheduleClient.LastUpdateSlotId);
         Assert.Equal("Ранкова хатха", _scheduleClient.LastUpdateTitle);
@@ -1993,7 +1994,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public TenantId? LastSeriesDraftTenant { get; private set; }
         public PlatformActorId? LastSeriesDraftActor { get; private set; }
 
-        public Task<IReadOnlyList<Guid>> CreateSlotSeriesDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, FlowOS.Modules.Scheduling.Domain.ValueObjects.RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, IReadOnlyList<string>? audiences = null)
+        public Task<IReadOnlyList<Guid>> CreateSlotSeriesDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, FlowOS.Modules.Scheduling.Domain.ValueObjects.RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, IReadOnlyList<string>? audiences = null, string? whatToBring = null)
         {
             SeriesDraftCalled = true;
             LastSeriesDraftCount = explicitStartsUtc?.Count ?? occurrenceCount;
@@ -2002,7 +2003,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             return Task.FromResult<IReadOnlyList<Guid>>([Guid.NewGuid()]);
         }
 
-        public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, FlowOS.Modules.Scheduling.Domain.ValueObjects.PlannedLeasedHall? rentedHall = null, IReadOnlyList<string>? audiences = null)
+        public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, FlowOS.Modules.Scheduling.Domain.ValueObjects.PlannedLeasedHall? rentedHall = null, IReadOnlyList<string>? audiences = null, string? whatToBring = null)
         {
             DraftCalled = true;
             RentedSequence.Add("draft");
@@ -2023,7 +2024,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<ScheduleSlotDto> CreateSlotAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
             int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken,
-            ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, IReadOnlyList<string>? audiences = null)
+            ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, IReadOnlyList<string>? audiences = null, string? whatToBring = null)
         {
             if (CreateErrorKey is not null)
                 throw new InvalidOperationException(CreateErrorKey);
@@ -2066,7 +2067,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public int? LastVenuelessSeriesCount { get; private set; }
         public string? LastVenuelessSeriesLocation { get; private set; }
 
-        public Task<IReadOnlyList<ScheduleSlotDto>> CreateVenuelessSeriesAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, FlowOS.Modules.Scheduling.Domain.ValueObjects.RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken ct, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, IReadOnlyList<string>? audiences = null)
+        public Task<IReadOnlyList<ScheduleSlotDto>> CreateVenuelessSeriesAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, FlowOS.Modules.Scheduling.Domain.ValueObjects.RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken ct, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, IReadOnlyList<string>? audiences = null, string? whatToBring = null)
         {
             VenuelessSeriesCalled = true;
             LastVenuelessSeriesTerms = paymentTerms;
@@ -2076,7 +2077,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             return Task.FromResult<IReadOnlyList<ScheduleSlotDto>>([new ScheduleSlotDto(Guid.NewGuid(), title, startUtc, endUtc, capacity, "BookingOpen", ScheduleEventType.Series.ToString())]);
         }
 
-        public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, IReadOnlyList<string>? audiences = null)
+        public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, IReadOnlyList<string>? audiences = null, string? whatToBring = null)
         {
             VenuelessCalled = true;
             LastVenuelessTerms = paymentTerms;
@@ -2100,7 +2101,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         // #11720 — «Дублювати» of the person's own class: the person-scoped read the clone falls back to when the tenant-scoped one finds nothing.
         public SlotEditDto? VenuelessSlotForEdit { get; set; }
         public int VenuelessReads { get; private set; }
-        public Task<SeriesEditResult> UpdateSlotSeriesAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null, bool? confidential = null, IReadOnlyList<string>? audiences = null)
+        public Task<SeriesEditResult> UpdateSlotSeriesAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null, bool? confidential = null, IReadOnlyList<string>? audiences = null, string? whatToBring = null)
         {
             SeriesCalled = true;
             LastSeriesSlotId = slotId;
@@ -2115,7 +2116,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public string? LastSeriesTitle { get; private set; }
         public SeriesEditResult? SeriesResult { get; set; }
 
-        public Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken, bool? confidential = null, IReadOnlyList<string>? audiences = null, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null)
+        public Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken, bool? confidential = null, IReadOnlyList<string>? audiences = null, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null, string? whatToBring = null)
             => throw new NotSupportedException();
         public Task<ScheduleSlotDto> PauseSlotAsync(TenantId tenantId, Guid slotId, DateTimeOffset resumeAtUtc, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<ScheduleSlotDto> ResumeSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -2125,7 +2126,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity,
             RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount,
-            Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, IReadOnlyList<string>? audiences = null)
+            Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, IReadOnlyList<string>? audiences = null, string? whatToBring = null)
         {
             SeriesCreated = true;
             LastSeriesFormat = format;
@@ -2223,6 +2224,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Guid? LastUpdateInstructorId { get; private set; }
         public long? LastUpdatePriceKopecks { get; private set; }
         public string? LastUpdateDescription { get; private set; }
+        public string? LastUpdateWhatToBring { get; private set; }
         public string? LastUpdateCoverImageUrl { get; private set; }
 
         public Guid? LastCancelSlotId { get; private set; }
@@ -2235,7 +2237,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<ScheduleSlotDto> UpdateSlotAsync(
             TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
             int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken,
-            ScheduleEventType? eventType = null, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null, bool? confidential = null, IReadOnlyList<string>? audiences = null)
+            ScheduleEventType? eventType = null, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null, bool? confidential = null, IReadOnlyList<string>? audiences = null, string? whatToBring = null)
         {
             UpdateCalled = true;
             LastUpdateStartUtc = startUtc;
@@ -2249,6 +2251,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             LastUpdatePriceKopecks = priceKopecks;
             LastUpdateDescription = description;
             LastUpdateCoverImageUrl = coverImageUrl;
+            LastUpdateWhatToBring = whatToBring;
             LastUpdateEventType = eventType;
             return Task.FromResult(new ScheduleSlotDto(slotId, title, startUtc, endUtc, capacity, "Draft", (eventType ?? ScheduleEventType.Class).ToString()));
         }

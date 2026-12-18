@@ -228,7 +228,7 @@ else if (_model is not null && _wizardModel is not null)
                 wizard.PriceKopecksForSave(),
                 string.IsNullOrWhiteSpace(wizard.Description) ? null : wizard.Description.Trim(),
                 CancellationToken.None,
-                confidential: wizard.ConfidentialForEdit, audiences: wizard.AudiencesForSave,
+                confidential: wizard.ConfidentialForEdit, audiences: wizard.AudiencesForSave, whatToBring: wizard.BringWhat,
                 minBookings: new FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit(wizard.MinBookingsForSave, wizard.RemindBelowForSave));
 
             Navigation.NavigateTo("/calendar");
