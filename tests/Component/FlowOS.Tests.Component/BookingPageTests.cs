@@ -384,7 +384,10 @@ public sealed class BookingPageTests : FlowOSTestContext
         // Sign-in survives as an opt-in escape hatch, not the only path: the quiet line under the fields (D52-S9)
         // opens the sheet of ways, and nothing of it is on the page before.
         Assert.Empty(cut.FindAll(".ws-sheet, .ws-rows"));
-        Assert.True(cut.Find(".bk-guest-pair").NextElementSibling!.ClassList.Contains("bk-guest-signin-hint"));
+        // #7789 (board SpaceBookNote): the note stands between the two fields and the sign-in line.
+        var note = cut.Find(".bk-guest-pair").NextElementSibling!;
+        Assert.True(note.ClassList.Contains("rnf"));
+        Assert.True(note.NextElementSibling!.ClassList.Contains("bk-guest-signin-hint"));
 
         // K14 B2 (#9875): the name AND the phone name themselves before anything is typed — the label of an empty field stays raised.
         Assert.Equal(2, cut.FindAll(".bk-guest-pair .lf.lf-label-up").Count);
@@ -948,7 +951,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         clients.FindByLinkedActorAsync(Tenant, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
             .Returns(Client.CreateLinked(Tenant, new PlatformActorId(ActorId), "student@example.com"));
         _trialPolicy = Policy(TrialPricingMode.Free);
-        _actorBooking.BookAsync(SlotId, Arg.Any<PlatformActorId>(), BookingAuthor.Person, Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+        _actorBooking.BookAsync(SlotId, Arg.Any<PlatformActorId>(), BookingAuthor.Person, Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>(), null, null, Arg.Any<string?>())
             .Returns(new VenuelessBookingDto(Guid.NewGuid(), ActorId, SlotId, "Confirmed", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch));
         var tenantStatus = Substitute.For<ITenantStatusQuery>();
         tenantStatus.IsBookingOpenAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
@@ -967,11 +970,12 @@ public sealed class BookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")));
 
         await cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")[^1].ClickAsync(new());   // «На місці»
+        cut.Find("textarea[name=studentnote]").Input("Болить коліно");
         await cut.Find(".bk-confirm-btn").ClickAsync(new());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
         await _actorBooking.Received(1).BookAsync(
-            SlotId, new PlatformActorId(ActorId), BookingAuthor.Person, Arg.Is<AttributionInfo?>(a => a.HasValue && a.Value.UtmSource == "instagram"), Arg.Any<CancellationToken>());
+            SlotId, new PlatformActorId(ActorId), BookingAuthor.Person, Arg.Is<AttributionInfo?>(a => a.HasValue && a.Value.UtmSource == "instagram"), Arg.Any<CancellationToken>(), null, null, "Болить коліно");
         await clients.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
         await clients.DidNotReceiveWithAnyArgs().FindByLinkedActorAsync(default!, default!, default);
     }
@@ -1185,11 +1189,15 @@ public sealed class BookingPageTests : FlowOSTestContext
         JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
 
         var cut = RenderReady(trialPolicy: null, hasMembership: true);
+        // #7789 — the note typed on the sheet is written with the booking.
+        var note = cut.Find("textarea[name=studentnote]");
+        Assert.Equal("500", note.GetAttribute("maxlength"));
+        note.Input("Болить коліно");
         cut.Find(".bk-confirm-btn").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
         _bookingRepository!.Received(1).AddAsync(
-            Arg.Is<FlowOS.Modules.Booking.Domain.Entities.Booking>(b => b.BookedThrough == FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.PublicPage),
+            Arg.Is<FlowOS.Modules.Booking.Domain.Entities.Booking>(b => b.BookedThrough == FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.PublicPage && b.StudentNote == "Болить коліно"),
             Arg.Any<CancellationToken>());
     }
 
@@ -1208,6 +1216,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var (cut, _) = RenderWithLookup(
             new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(), clientRepository: clients, tenantStatus: tenantStatus, phoneCodes: codes);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+        cut.Find("textarea[name=studentnote]").Input("Прийду раніше");
         await cut.Find(".bk-guest-register button[role=switch]").ClickAsync(new());
         await SubmitPhoneAsync(cut, "+380671237601", "Ada Lovelace");
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=code]")));

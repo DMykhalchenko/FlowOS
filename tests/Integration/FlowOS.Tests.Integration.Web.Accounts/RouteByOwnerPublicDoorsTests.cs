@@ -187,6 +187,8 @@ public sealed class RouteByOwnerPublicDoorsTests : IDisposable
             ["Code"] = CodeSentTo(phone),
             ["PaymentWay"] = string.Empty,
             ["MarketingNews"] = string.Empty,
+            // #7789 — a form posts a line break as CR LF.
+            ["Note"] = "Коліно\r\nболить",
         };
 
         var response = await http.PostAsync("/public/book/register", new FormUrlEncodedContent(fields));
@@ -197,6 +199,9 @@ public sealed class RouteByOwnerPublicDoorsTests : IDisposable
         var account = await scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>().FindByNameAsync(phone);
         Assert.NotNull(account);
         await AssertBookedAsTheActorAsync(hall, account.Id);
+        // #7789 — the note is on the booking, and no URL carries it.
+        Assert.Equal("Коліно\nболить", Assert.Single(await BookingsOfAsync(hall)).StudentNote);
+        Assert.DoesNotContain("Note", response.Headers.Location!.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 
     private string CodeSentTo(string phone)

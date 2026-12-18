@@ -412,7 +412,7 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         public PlatformActorId? LastActorId { get; private set; }
         public Guid? LastSlotId { get; private set; }
 
-        public Task<FlowOS.Modules.Booking.Application.Queries.VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, BookingAuthor author, FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo? attribution, CancellationToken cancellationToken, FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord? consent = null, FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo? lastTouch = null)
+        public Task<FlowOS.Modules.Booking.Application.Queries.VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, BookingAuthor author, FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo? attribution, CancellationToken cancellationToken, FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord? consent = null, FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo? lastTouch = null, string? studentNote = null)
         {
             BookCalled = true;
             LastActorId = actorId;

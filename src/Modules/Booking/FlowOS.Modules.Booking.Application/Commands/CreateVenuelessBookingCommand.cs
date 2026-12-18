@@ -33,7 +33,9 @@ public sealed record CreateVenuelessBookingCommand(
     // #12666 — the student's valid abonement from this class's teacher, resolved by the caller (Booking cannot see Memberships); null = pay-per-class.
     Guid? TeacherMembershipId = null,
     // #12748 — the visitor's last non-direct touch, stored beside the first one.
-    AttributionInfo? LastTouch = null)
+    AttributionInfo? LastTouch = null,
+    // #7789 — the student's note for the leader of the class (Booking.SetStudentNote).
+    string? StudentNote = null)
 {
     // #12829 — every door says who is booking; there is no default.
     public required BookingAuthor Author { get; init; }
@@ -74,6 +76,9 @@ public sealed class CreateVenuelessBookingHandler
             if (command.Consent is { } consent)
                 booking.RecordConsent(consent);
             booking.RecordLastTouch(command.LastTouch);
+            // #7789 — the note typed on the booking form is written with the booking itself: one save, so a too-long one takes no seat.
+            if (command.StudentNote is { } note)
+                booking.SetStudentNote(note, now);
             booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now, command.SlotFormat);
 
             await _repository.AddAsync(booking, ct).ConfigureAwait(false);

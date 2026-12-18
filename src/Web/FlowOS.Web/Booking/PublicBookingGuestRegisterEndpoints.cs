@@ -207,7 +207,7 @@ public static class PublicBookingGuestRegisterEndpoints
                     new IsActorSlotInstructorQuery(ownedSlot.Id, actorId), cancellationToken);
                 // DEC-281 / #7558 — the guest sheet of a teacher's class shows the consent line too.
                 var actorBooking = await actorBooker.BookWithConsentAsync(ownedSlot, actorId, BookingAuthor.Person, bookerIsInstructor,
-                    await consentResolver.ResolveAsync(ConsentChannel.PublicPage, timeProvider.GetUtcNow(), cancellationToken), cancellationToken);
+                    await consentResolver.ResolveAsync(ConsentChannel.PublicPage, timeProvider.GetUtcNow(), cancellationToken), cancellationToken, request.StudentNote);
 
                 await DrainOutboxAsync(ctx.RequestServices, logger, cancellationToken);
 
@@ -319,6 +319,7 @@ public static class PublicBookingGuestRegisterEndpoints
                 slot.Capacity, suspended, bookerIsSlotInstructor, slot.StartUtc,
                 SlotStatusIsBookingOpen: true,
                 SlotIsConfidential: slot.Confidential,
+                StudentNote: request.StudentNote,
                 BookedThrough: FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.PublicPage,
                 MembershipId: membershipId,
                 // #7256 — this door is a plain HTTP POST with no JS interop, so it reads the first-touch value
@@ -406,4 +407,10 @@ internal sealed record BookingGuestRegisterRequest(
     // or empty for a SignIn; empty/absent/unparsed all mean null → the door's prior auto-resolve.
     string? PaymentWay = null,
     // DEC-281 item 2 — «Новини простору»: "true" when the guest switched it on, empty otherwise. A string for the same binder reason as PaymentWay.
-    string? MarketingNews = null);
+    string? MarketingNews = null,
+    // #7789 — the note for the leader of the class. POST body only: a refusal redirect does not carry it back, so that no URL (and no log of one) holds a person's own words.
+    string? Note = null)
+{
+    // A form posts a line break as CR LF, the field on the page counts it as one.
+    public string? StudentNote => Note?.ReplaceLineEndings("\n");
+}
