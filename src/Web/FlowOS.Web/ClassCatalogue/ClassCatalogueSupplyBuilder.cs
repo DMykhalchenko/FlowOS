@@ -141,8 +141,11 @@ public static class ClassCatalogueSupplyBuilder
 
         var supply = new ClassCatalogueSupply(
             fromUtc, toUtc, pages, slots.Count, slots.Count - placed.Count, notPlaced, [.. unknownLocalities]);
-        return new ClassCataloguePlacement(supply, [.. placed.Select(p => new ClassCataloguePlaced(p.City, p.Group, p.Slot, p.Place) { District = p.District })]);
+        return new ClassCataloguePlacement(supply, [.. placed.Select(p => new ClassCataloguePlaced(p.City, p.Group, p.Slot, p.Place) { District = p.District, Direction = DirectionOf(catalogue, p.Slot.Discipline!) })]);
     }
+
+    private static string? DirectionOf(ICatalogueReader catalogue, string discipline) =>
+        catalogue.TryGet(CatalogueKind.Discipline, discipline, out var entry) ? entry.Group : null;
 
     private static ClassCataloguePage Page(string city, string? group, IEnumerable<(string City, string Group, string? Teacher, PublicSlotDto Slot, ListablePlaceRef? Place, string? District)> classes)
     {

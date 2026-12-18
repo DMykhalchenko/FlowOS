@@ -56,6 +56,7 @@ internal static class SitemapEndpoints
         FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate releaseFlags,
         FlowOS.Web.Relationships.IPublicDemandClient demand,
         FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference cities,
+        FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader disciplines,
         IConfiguration configuration,
         CancellationToken ct)
     {
@@ -130,6 +131,17 @@ internal static class SitemapEndpoints
                 ({ } city, { } group, null) => $"/classes/{city}/{group}",
                 ({ } city, { } group, { } district) => $"/classes/{city}/{group}/{district}",
             }, null));
+        }
+
+        // #13166 (D51-L11) — a direction with several groups is a page of its own, not one of the listed ones: it is advertised when it is Indexable.
+        foreach (var city in (await classCatalogue.ResolveAllAsync(ct)).Where(p => p.Target is { City: not null, Group: null }))
+        {
+            foreach (var direction in disciplines.GetGroups(FlowOS.BuildingBlocks.Domain.Catalogue.CatalogueKind.Discipline).Where(d => d.Families is { Count: > 0 }))
+            {
+                var page = await classCatalogue.ResolveAsync(city.Target with { Group = direction.Key }, ct);
+                if (page.InSitemap)
+                    entries.Add(new(page.CanonicalPath, null));
+            }
         }
 
         // #12147 layer 14 — «Попит»: the list and the city pages that have a group now, and none while the flag is off.

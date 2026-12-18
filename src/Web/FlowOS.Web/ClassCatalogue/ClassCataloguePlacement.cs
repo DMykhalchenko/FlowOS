@@ -16,6 +16,9 @@ public sealed record ClassCataloguePlaced(string City, string Group, PublicSlotD
     /// <summary>The slug of the teacher's public profile — only an Active, listed one (the same list the sitemap reads), so a link never leads to a page that answers 404 or is not indexed; null otherwise.</summary>
     public string? TeacherSlug { get; init; }
 
+    /// <summary>The taxonomy direction of the class — what a direction page (#13166) is chosen by.</summary>
+    public string? Direction { get; init; }
+
     /// <summary>The district of the hosting space (#10317): its stored slug while it is on the list of the city the class is placed in, else null — an online class has none.</summary>
     public string? District { get; init; }
 }
