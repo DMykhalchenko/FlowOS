@@ -3122,6 +3122,9 @@ Email: {Email}
   <data name="Wizard.Who.MinBookingsNote" xml:space="preserve">
     <value>Якщо за {0} год до початку записів буде менше {1}, заняття скасується саме, а записаним ми повернемо оплату й напишемо чому.</value>
   </data>
+  <data name="Wizard.Who.MinBookingsNoteRemindPersonal" xml:space="preserve">
+    <value>Якщо за {0} год до початку записів буде менше {1}, нагадаємо вам. Заняття не скасується.</value>
+  </data>
   <data name="Wizard.Who.MinBookingsNoteRemind" xml:space="preserve">
     <value>Якщо за {0} год до початку записів буде менше {1}, нагадаємо викладачу й господарям простору. Заняття не скасується.</value>
   </data>

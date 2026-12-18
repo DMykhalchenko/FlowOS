@@ -254,7 +254,7 @@
         (Model.LowAttendance switch
         {
             LowAttendanceMode.Cancel => string.Format(Shared["Wizard.Who.MinBookingsNote"].Value, Model.MinBookingsHours, Model.MinBookings),
-            LowAttendanceMode.Remind => string.Format(Shared["Wizard.Who.MinBookingsNoteRemind"].Value, ReminderHours, Model.MinBookings),
+            LowAttendanceMode.Remind => string.Format(Shared[Model.IsPersonal ? "Wizard.Who.MinBookingsNoteRemindPersonal" : "Wizard.Who.MinBookingsNoteRemind"].Value, ReminderHours, Model.MinBookings),
             _ => Shared["Wizard.Who.MinBookingsNoteNothing"].Value,
         })
         + (Model.IsPersonal ? string.Empty : " " + Shared[Model.LowAttendance == LowAttendanceMode.Nothing ? "Wizard.Who.MinBookingsNoteSpaceNothing" : "Wizard.Who.MinBookingsNoteSpace"].Value);

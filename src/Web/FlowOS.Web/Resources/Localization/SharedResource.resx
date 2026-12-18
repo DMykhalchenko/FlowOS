@@ -3149,6 +3149,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Who.MinBookingsNote" xml:space="preserve">
     <value>If fewer than {1} people have booked {0} hours before the start, the class is cancelled automatically, and the people booked are refunded and told why.</value>
   </data>
+  <data name="Wizard.Who.MinBookingsNoteRemindPersonal" xml:space="preserve">
+    <value>If fewer than {1} are booked {0} h before the start, we remind you. The class is not cancelled.</value>
+  </data>
   <data name="Wizard.Who.MinBookingsNoteRemind" xml:space="preserve">
     <value>If fewer than {1} are booked {0} h before the start, we remind the teacher and the space’s hosts. The class is not cancelled.</value>
   </data>

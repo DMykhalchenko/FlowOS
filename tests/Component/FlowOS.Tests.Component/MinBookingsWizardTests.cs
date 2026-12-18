@@ -169,6 +169,9 @@ public sealed class MinBookingsWizardTests : FlowOSTestContext
         Assert.True(_model.IsPersonal);
         Assert.Contains(" 6 ", cut.Find(".wzo-mb-note").TextContent);
         Assert.DoesNotContain("12", cut.Find(".wzo-mb-note").TextContent);
+        Assert.Contains("we remind you", cut.Find(".wzo-mb-note").TextContent);
+        Assert.DoesNotContain("hosts", cut.Find(".wzo-mb-note").TextContent);
+        Assert.DoesNotContain("space’s settings", cut.Find(".wzo-mb-note").TextContent);
     }
 
     [Fact]
