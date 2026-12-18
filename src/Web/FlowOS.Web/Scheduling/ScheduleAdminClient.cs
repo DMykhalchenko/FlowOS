@@ -57,7 +57,7 @@ public interface IScheduleAdminClient
     // #6523 — the venue-less counterpart of UpdateSlotAsync above: no hall/instructor/eventType concept
     // (the venue-less create form has none either), an actorId instead of a TenantId, re-checked
     // server-side against SlotOwner.Practitioner before anything is written.
-    Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken, bool? confidential = null, IReadOnlyList<string>? audiences = null);
+    Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken, bool? confidential = null, IReadOnlyList<string>? audiences = null, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null);
     // #5357 — same createdByActorId rule as CreateSlotAsync, applied once to every generated occurrence.
     Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, IReadOnlyList<string>? audiences = null);
     // #11698 — «hall · space» of the hall a practitioner's own class rents, for the locked «Де» row of its edit overview. The default (no name) is a test double's.
@@ -243,12 +243,12 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         return await RentedPlaceName.ReadAsync(scope.ServiceProvider, new TenantId(studioTenantId), new HallId(hallId), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken, bool? confidential = null, IReadOnlyList<string>? audiences = null)
+    public async Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken, bool? confidential = null, IReadOnlyList<string>? audiences = null, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<UpdateScheduleSlotHandler>();
         return await handler.HandleAsync(
-            new UpdateScheduleSlotCommand(TenantId: null, new ScheduleSlotId(slotId), title, startUtc, endUtc, capacity, Discipline: discipline, PriceKopecks: priceKopecks, Description: description, RequestingActorId: actorId, Confidential: confidential, Audiences: audiences),
+            new UpdateScheduleSlotCommand(TenantId: null, new ScheduleSlotId(slotId), title, startUtc, endUtc, capacity, Discipline: discipline, PriceKopecks: priceKopecks, Description: description, RequestingActorId: actorId, MinBookings: minBookings, Confidential: confidential, Audiences: audiences),
             cancellationToken).ConfigureAwait(false);
     }
 

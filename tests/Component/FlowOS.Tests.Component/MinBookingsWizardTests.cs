@@ -156,6 +156,22 @@ public sealed class MinBookingsWizardTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ForATeachersOwnClass_TheNoteNamesTheDefaultHours_NotTheStudiosThePageRead()
+    {
+        _model.SetOrganiser(EventOrganiser.Self);
+        var cut = Render<EventWizardWhoStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.LowAttendanceHours, 12)
+            .Add(x => x.OnChanged, EventCallback.Factory.Create(this, () => _changes++)));
+
+        ChooseMode(cut, "Remind");
+
+        Assert.True(_model.IsPersonal);
+        Assert.Contains(" 6 ", cut.Find(".wzo-mb-note").TextContent);
+        Assert.DoesNotContain("12", cut.Find(".wzo-mb-note").TextContent);
+    }
+
+    [Fact]
     public void TheReminder_SavesItsMinimum_AndNeverTheCancelRule()
     {
         _model.Seats = 10;

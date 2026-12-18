@@ -169,6 +169,27 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         Assert.True(_scheduleClient.UpdateCalled);
     }
 
+    // #13155 (D52-X104): the teacher's own class carries the choice too — «Нічого» is saved as a clear, never dropped.
+    [Theory]
+    [InlineData(2, 4, null)]
+    [InlineData(1, 3, 3)]
+    [InlineData(0, 0, null)]
+    public async Task SavingHerOwnClass_CarriesTheLowAttendanceChoice(int mode, int minimum, int? remindExpected)
+    {
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Вечірня віньяса", DraftStartUtc, DraftStartUtc.AddHours(1), 8, null, "Hatha", null, "BookingOpen");
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wiz")));
+        var host = cut.FindComponent<EventWizardHost>().Instance;
+        host.Existing!.LowAttendance = (FlowOS.Web.Scheduling.LowAttendanceMode)mode;
+        host.Existing.MinBookings = Math.Max(minimum, 1);
+
+        await cut.InvokeAsync(() => host.OnSave.InvokeAsync(host.Existing));
+
+        var sent = Assert.IsType<FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit>(_scheduleClient.LastMinBookings);
+        Assert.Equal(remindExpected, sent.RemindBelow);
+        Assert.Equal(mode == 2 ? new FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule(4, 3) : null, sent.Rule);
+    }
+
     private static PractitionerProfileDto MakeProfile(IReadOnlyList<(string Name, string Category)> disciplines) =>
         new(
             Guid.NewGuid(),
@@ -247,6 +268,8 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
     {
         public SlotEditDto? SlotForEdit { get; set; }
         public bool UpdateCalled { get; private set; }
+
+        public FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? LastMinBookings { get; private set; }
         public PlatformActorId? LastUpdateActorId { get; private set; }
         public Guid? LastUpdateSlotId { get; private set; }
         public string? LastUpdateTitle { get; private set; }
@@ -279,12 +302,13 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
 
         public Task<SeriesEditResult> UpdateSlotSeriesAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null, bool? confidential = null, IReadOnlyList<string>? audiences = null) => throw new NotSupportedException();
 
-        public Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken, bool? confidential = null, IReadOnlyList<string>? audiences = null)
+        public Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken, bool? confidential = null, IReadOnlyList<string>? audiences = null, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null)
         {
             UpdateCalled = true;
             LastUpdateActorId = actorId;
             LastUpdateSlotId = slotId;
             LastUpdateTitle = title;
+            LastMinBookings = minBookings;
             return Task.FromResult(new ScheduleSlotDto(slotId, title, startUtc, endUtc, capacity, "BookingOpen"));
         }
 

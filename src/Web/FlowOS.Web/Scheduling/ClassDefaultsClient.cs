@@ -14,8 +14,8 @@ namespace FlowOS.Web.Scheduling;
 // #6957 / DEC-165 — the default class format and room link, per owner: the teacher for a venue-less class,
 // the studio for its own. The link is a secret of the same class as a slot's, so this is a Web-only read
 // for the owner's settings and the create form — it is on no DTO, event or public surface.
-// D52-B1 / #10300: the studio's «cancel if too few bookings» pre-fill rides along on the read (null = the switch starts off). It is
-// written by SetMinBookingsForStudioAsync alone, never by SetForStudioAsync, so saving the format cannot clear it.
+// D52-B1 / #10300: the studio's «cancel if too few bookings» pre-fill rides along on the read (null = nothing is chosen). It is
+// written by SetLowAttendanceRuleForStudioAsync alone, never by SetForStudioAsync, so saving the format cannot clear it.
 // #13155 (D52-X104): RemindBelow is the «Нагадати» default — the space's rule is one of nothing, that, or MinBookings (cancel).
 // #7677: the hours the space reminds «few booked» before a class ride along on the same read (Tenant.DefaultLowAttendanceWarningHours until chosen).
 public sealed record ClassDefaults(ClassFormat? Format, string? MeetingLink, MinBookingsRule? MinBookings = null, int LowAttendanceWarningHours = Tenant.DefaultLowAttendanceWarningHours, int? RemindBelow = null)

@@ -64,6 +64,9 @@
     // #13155 — the hours the space reminds at, named on the review line of «Нагадати».
     [Parameter] public int LowAttendanceHours { get; set; } = FlowOS.Modules.Platform.Domain.Tenants.Tenant.DefaultLowAttendanceWarningHours;
 
+    // A teacher's own class is saved with no space, so the sweeper reminds at the default hours, not at the studio's the page happens to have read.
+    private int ReminderHours => Model.IsPersonal ? FlowOS.Modules.Platform.Domain.Tenants.Tenant.DefaultLowAttendanceWarningHours : LowAttendanceHours;
+
     [Parameter, EditorRequired] public EventWizardModel Model { get; set; } = default!;
 
     // The studio's halls and teachers, loaded once by the create page and threaded down so the read-out can name the
@@ -113,8 +116,8 @@
 
     private string? MinBookingsSummary =>
         Model.LowAttendance == LowAttendanceMode.Nothing ? null
-        : Model.LowAttendance == LowAttendanceMode.Remind && Model.MinBookings == 1 ? string.Format(Shared["Wizard.Review.MinBookingsRemindNone"].Value, LowAttendanceHours)
-        : Model.LowAttendance == LowAttendanceMode.Remind ? string.Format(Shared["Wizard.Review.MinBookingsRemind"].Value, Model.MinBookings, LowAttendanceHours)
+        : Model.LowAttendance == LowAttendanceMode.Remind && Model.MinBookings == 1 ? string.Format(Shared["Wizard.Review.MinBookingsRemindNone"].Value, ReminderHours)
+        : Model.LowAttendance == LowAttendanceMode.Remind ? string.Format(Shared["Wizard.Review.MinBookingsRemind"].Value, Model.MinBookings, ReminderHours)
         : Model.MinBookings == 1 ? string.Format(Shared["Wizard.Review.MinBookingsNone"].Value, Model.MinBookingsHours)
         : string.Format(Shared["Wizard.Review.MinBookings"].Value, Model.MinBookings, Model.MinBookingsHours);
 

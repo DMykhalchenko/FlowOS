@@ -197,6 +197,9 @@
     // #13155 — the hours the space reminds at, named in the «Нагадати» note.
     [Parameter] public int LowAttendanceHours { get; set; } = FlowOS.Modules.Platform.Domain.Tenants.Tenant.DefaultLowAttendanceWarningHours;
 
+    // A teacher's own class is saved with no space, so the sweeper reminds at the default hours, not at the studio's the page happens to have read.
+    private int ReminderHours => Model.IsPersonal ? FlowOS.Modules.Platform.Domain.Tenants.Tenant.DefaultLowAttendanceWarningHours : LowAttendanceHours;
+
     // The studio's teachers/instructors, loaded once by the create page and passed down — the wizard runs no query of its own.
     [Parameter] public IReadOnlyList<StudioInstructorDto> Instructors { get; set; } = [];
 
@@ -251,7 +254,7 @@
         (Model.LowAttendance switch
         {
             LowAttendanceMode.Cancel => string.Format(Shared["Wizard.Who.MinBookingsNote"].Value, Model.MinBookingsHours, Model.MinBookings),
-            LowAttendanceMode.Remind => string.Format(Shared["Wizard.Who.MinBookingsNoteRemind"].Value, LowAttendanceHours, Model.MinBookings),
+            LowAttendanceMode.Remind => string.Format(Shared["Wizard.Who.MinBookingsNoteRemind"].Value, ReminderHours, Model.MinBookings),
             _ => Shared["Wizard.Who.MinBookingsNoteNothing"].Value,
         })
         + (Model.IsPersonal ? string.Empty : " " + Shared[Model.LowAttendance == LowAttendanceMode.Nothing ? "Wizard.Who.MinBookingsNoteSpaceNothing" : "Wizard.Who.MinBookingsNoteSpace"].Value);
