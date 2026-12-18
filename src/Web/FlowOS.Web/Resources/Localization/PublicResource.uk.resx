@@ -7014,7 +7014,7 @@
     <value>запросити</value>
   </data>
   <data name="Home.TeacherMockNote" xml:space="preserve">
-    <value>Телефон учня видно лише тоді, коли він сам його відкрив.</value>
+    <value>Телефон учня видно лише з його згоди.</value>
   </data>
   <data name="Home.TeacherMockIni1" xml:space="preserve">
     <value>ІМ</value>
@@ -7050,7 +7050,7 @@
     <value>Ваші учні</value>
   </data>
   <data name="Home.TeacherBlock2Text" xml:space="preserve">
-    <value>Кожен, хто прийшов на ваше заняття, з'являється у вашому списку. Ви бачите історію занять, абонементи й плани навчання кожного учня, де б він не займався з вами.</value>
+    <value>Кожен, хто прийшов на ваше заняття, з’являється у вашому списку. Ви бачите історію занять, абонементи й плани навчання кожного учня, де б ви не займалися разом.</value>
   </data>
   <data name="Home.TeacherBlock3Title" xml:space="preserve">
     <value>Гнучкий розклад</value>

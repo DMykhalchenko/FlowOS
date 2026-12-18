@@ -7,9 +7,10 @@ namespace FlowOS.Web.Notifications;
 
 // D52-T1 / D52-E8 (boards DeskEvents, EventDetailSheet): a row of «Події» says WHO (bold) and WHAT (light) in one line, no dash and no colon; its detail says the full text as one sentence and one fact row per thing
 // the event carries. The line is built only for the keys whose parameters name a person or a class; every other key keeps its label (Who = null, What = the label).
-internal sealed record EventLine(string? Who, string What)
+// Dot: the three host rows read «Name · what happened» (owner 2026-12-18, #13180): a name and these words side by side are not one sentence.
+internal sealed record EventLine(string? Who, string What, bool Dot = false)
 {
-    public string Title => Who is null ? What : $"{Who} — {What}";
+    public string Title => Who is null ? What : $"{Who} {(Dot ? "·" : "—")} {What}";
 }
 
 internal static class NotificationEventLine
@@ -40,7 +41,7 @@ internal static class NotificationEventLine
         if (key is null || Param(parameters, whoParameter!) is not { } who)
             return null;
 
-        return new EventLine(who, shared[key].Value);
+        return new EventLine(who, shared[key].Value, Dot: whoParameter == "Name");
     }
 
     // The facts the event carries, in the board's order: the class, the amount, the way, the person.

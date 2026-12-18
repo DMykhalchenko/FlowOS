@@ -101,7 +101,7 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("Olena signed up", cut.Find(".mn-template").TextContent);
+            Assert.Equal("Olena · signed up", cut.Find(".mn-template").TextContent);
             Assert.DoesNotContain("Someone booked your class", cut.Markup);
         });
     }
@@ -598,14 +598,14 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         var cut = RenderStudentPage(actorId);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.mn-card-open")));
         Assert.Equal("Ірина М.", cut.Find(".mn-template .mn-who").TextContent);
-        Assert.Equal("Ірина М. paid", cut.Find(".mn-template").TextContent);
+        Assert.Equal("Ірина М. · paid", cut.Find(".mn-template").TextContent);
         Assert.DoesNotContain("—", cut.Find(".mn-template").TextContent);
         Assert.DoesNotContain(":", cut.Find(".mn-template").TextContent);
 
         cut.Find("button.mn-card-open").Click();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=event-detail]")));
         var detail = cut.Find("[data-testid=event-detail]").TextContent;
-        Assert.Contains("Ірина М. — paid", detail);
+        Assert.Contains("Ірина М. · paid", detail);
         Assert.Contains("“Ранкова хатха” has arrived — 300 ₴ by card.", detail);
         // #10171: the board labels the class row «Заняття» (EventDetail.Fact.Class), not «Що» (the unpaid-booking sheet's own word).
         Assert.Matches(@"Class\s*Ранкова хатха", detail);
