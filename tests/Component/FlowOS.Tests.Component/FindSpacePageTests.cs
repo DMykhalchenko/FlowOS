@@ -481,7 +481,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
             var cut = RenderPage();
 
             cut.WaitForAssertion(() => Assert.Contains("Знайти простір", cut.Markup));
-            Assert.Contains("вкажіть свої напрями", cut.Markup);
+            Assert.Contains("Вкажіть свої напрями, і ми покажемо простори", cut.Markup);
             Assert.Contains("Вказати мої напрями", cut.Markup);
             Assert.DoesNotContain("Find a space", cut.Markup, StringComparison.Ordinal);
             Assert.DoesNotContain("Add my disciplines", cut.Markup, StringComparison.Ordinal);
