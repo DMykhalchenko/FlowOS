@@ -296,7 +296,7 @@
     <value>Підписки</value>
   </data>
   <data name="Nav.Platform.Users" xml:space="preserve">
-    <value>Користувачі</value>
+    <value>Акаунти</value>
   </data>
   <data name="Header.SignOut" xml:space="preserve">
     <value>Вийти</value>
@@ -899,7 +899,7 @@
     <value>Ми зберемо копію ваших персональних даних у файл. Коли він буде готовий, ви побачите його тут, а на підтверджену пошту надішлемо ще й посилання.</value>
   </data>
   <data name="PrivacySettings.ConfirmDeletionBody" xml:space="preserve">
-    <value>Буде видалено весь ваш акаунт — не лише тут, а й усюди у FlowOS. Скасувати після обробки буде неможливо. Ми напишемо на email для підтвердження.</value>
+    <value>Буде видалено весь ваш акаунт у FlowOS, не лише в цьому розділі. Після обробки скасувати це буде неможливо. Ми напишемо на email для підтвердження.</value>
   </data>
   <data name="PrivacySettings.ErrAlreadyPending" xml:space="preserve">
     <value>У вас уже є такий запит, що очікує обробки.</value>
@@ -959,10 +959,10 @@
     <value>Ваш Telegram підтверджено, але простір «{0}» ще не налаштував Telegram-бота.</value>
   </data>
   <data name="Notifications.Telegram.UnavailableStaff" xml:space="preserve">
-    <value>Telegram-бот ще не налаштований — сповіщення про ваші власні заняття туди не надходитимуть.</value>
+    <value>Telegram-бот ще не налаштований, тому сповіщення про ваші власні заняття туди не надходитимуть.</value>
   </data>
   <data name="Notifications.Telegram.UnavailableStaffPlatformVerified" xml:space="preserve">
-    <value>Ваш Telegram підтверджено, але бот ще не налаштований — сповіщення про ваші власні заняття туди не надходитимуть.</value>
+    <value>Ваш Telegram підтверджено, але бот ще не налаштований, тому сповіщення про ваші власні заняття туди не надходитимуть.</value>
   </data>
   <data name="Notifications.Telegram.Connect" xml:space="preserve">
     <value>Підключити</value>
@@ -1138,7 +1138,7 @@ TraceId: {TraceId}</value>
     <value>Запит на заняття протермінувався без відповіді</value>
   </data>
   <data name="Notifications.Type.FeedbackSubmissionCaptured.Templated" xml:space="preserve">
-    <value>{Name} надіслав(ла) відгук через публічну форму</value>
+    <value>Новий відгук через публічну форму від {Name}</value>
   </data>
   <data name="Notifications.Type.PaymentHostReceived" xml:space="preserve">
     <value>Надійшла оплата за ваше заняття</value>
@@ -1267,7 +1267,7 @@ TraceId: {TraceId}</value>
     <value>онлайн</value>
   </data>
   <data name="Notifications.NothingToConfigureYet" xml:space="preserve">
-    <value>Поки нема чого налаштовувати — сповіщення, які вам надходять, надсилаються за замовчуванням. Налаштування з’являться тут, коли типів сповіщень стане більше.</value>
+    <value>Поки що налаштовувати нічого: усі сповіщення надходять за замовчуванням. Налаштування з’являться, коли видів сповіщень стане більше.</value>
   </data>
   <data name="Notifications.Category.Transactional" xml:space="preserve">
     <value>Про ваші записи й оплати</value>
@@ -2607,16 +2607,16 @@ Email: {Email}
     <value>Розмови ще немає</value>
   </data>
   <data name="Inbox.Convo.EmptyText" xml:space="preserve">
-    <value>Напишіть перше повідомлення — {0} побачить його у своїх «Повідомленнях».</value>
+    <value>Напишіть перше повідомлення, і {0} побачить його у своїх «Повідомленнях».</value>
   </data>
   <data name="Inbox.Convo.EmptyTextNoName" xml:space="preserve">
-    <value>Напишіть перше повідомлення — воно зʼявиться у їхніх «Повідомленнях».</value>
+    <value>Напишіть перше повідомлення, і воно з’явиться в їхніх «Повідомленнях».</value>
   </data>
   <data name="Inbox.Empty.Title" xml:space="preserve">
     <value>Розмов ще немає</value>
   </data>
   <data name="Inbox.Empty.Text" xml:space="preserve">
-    <value>Розмова зʼявиться тут, коли ви напишете комусь — або напишуть вам.</value>
+    <value>Розмови з’являться тут, коли ви комусь напишете або напишуть вам.</value>
   </data>
   <data name="Inbox.Search" xml:space="preserve">
     <value>Пошук</value>
@@ -2670,10 +2670,10 @@ Email: {Email}
     <value>{0} · бачать власник і адміністратори</value>
   </data>
   <data name="Support.EmptyText" xml:space="preserve">
-    <value>Напишіть, що сталося — Підтримка FlowOS відповість тут.</value>
+    <value>Напишіть, що сталося, і підтримка FlowOS відповість тут.</value>
   </data>
   <data name="Inbox.Row.UnknownName" xml:space="preserve">
-    <value>Користувач</value>
+    <value>Без імені</value>
   </data>
   <data name="Inbox.Relation.StudiesWithYourSpace" xml:space="preserve">
     <value>займається у вас</value>
@@ -2703,7 +2703,7 @@ Email: {Email}
     <value>Надіслати</value>
   </data>
   <data name="Inbox.Convo.SendFailed" xml:space="preserve">
-    <value>Не вдалося надіслати — спробуйте ще раз</value>
+    <value>Не вдалося надіслати. Спробуйте ще раз</value>
   </data>
   <data name="Inbox.Convo.You" xml:space="preserve">
     <value>Ви</value>
@@ -4430,7 +4430,7 @@ Email: {Email}
     <value>Учнів ще немає</value>
   </data>
   <data name="MyStudents.EmptyText" xml:space="preserve">
-    <value>Тут будуть люди, які ходять саме до вас. Учні студій, де ви ведете, теж зʼявляться — з тегом студії.</value>
+    <value>Тут будуть люди, які ходять саме до вас. Учні студій, де ви ведете, теж з’являться з позначкою студії.</value>
   </data>
   <data name="MyStudents.Way1" xml:space="preserve">
     <value>Записалися на ваше заняття — особисто, онлайн чи в орендованому залі</value>
@@ -4929,7 +4929,7 @@ Email: {Email}
     <value>усі</value>
   </data>
   <data name="Notifications.TeamChat.SaveFailed" xml:space="preserve">
-    <value>Не вдалося зберегти — спробуйте ще раз.</value>
+    <value>Не вдалося зберегти. Спробуйте ще раз.</value>
   </data>
   <data name="Notifications.Type.TeamMessage" xml:space="preserve">
     <value>Нове повідомлення в чаті команди</value>
@@ -4989,16 +4989,16 @@ Email: {Email}
     <value>Новий чат</value>
   </data>
   <data name="Notifications.Type.InvitationDeclined" xml:space="preserve">
-    <value>Відхилила запрошення</value>
+    <value>Запрошення відхилено</value>
   </data>
   <data name="Notifications.Type.InvitationDeclined.Templated" xml:space="preserve">
-    <value>{Name} відхилила запрошення · {ClassName}, {When}</value>
+    <value>Запрошення відхилено: {Name} · {ClassName}, {When}</value>
   </data>
   <data name="Notifications.Type.InvitationExpired" xml:space="preserve">
-    <value>Не відповіла на запрошення</value>
+    <value>Запрошення без відповіді</value>
   </data>
   <data name="Notifications.Type.InvitationExpired.Templated" xml:space="preserve">
-    <value>{Name} не відповіла · {ClassName}, {When}</value>
+    <value>Немає відповіді на запрошення: {Name} · {ClassName}, {When}</value>
   </data>
   <data name="Notifications.Type.TransferDeclined" xml:space="preserve">
     <value>Перенесення відхилено</value>
@@ -6516,7 +6516,7 @@ FlowOS росте разом із людьми, які ним користуют
     <value>Що неправильно і як має бути</value>
   </data>
   <data name="PrivacySettings.CorrectionPlaceholder" xml:space="preserve">
-    <value>Мене відмічено як «не був» 3 грудня, а я була</value>
+    <value>Заняття 3 грудня позначено як пропущене, але відвідування було</value>
   </data>
   <data name="PrivacySettings.CorrectionSend" xml:space="preserve">
     <value>Надіслати запит</value>
