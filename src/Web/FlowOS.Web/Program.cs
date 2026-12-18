@@ -14,9 +14,7 @@ using FlowOS.Web.Leasing;
 using FlowOS.Web.Privacy;
 using Microsoft.Extensions.FileProviders;
 using FlowOS.Web;
-using FlowOS.Web.Media;
 using FlowOS.Web.Observability;
-using FlowOS.Web.GDPR;
 using FlowOS.Web.Security;
 using Serilog;
 using FlowOS.Modules.Attendance.Infrastructure;
@@ -41,23 +39,17 @@ using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using FlowOS.Modules.Scheduling.Infrastructure;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
-using FlowOS.Web.Admin;
 using FlowOS.Web.Badges;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
-using FlowOS.Web.Geo;
-using FlowOS.Web.Public;
-using FlowOS.Web.CRM;
 using FlowOS.Web.Memberships;
 using FlowOS.Web.Gamification;
 using FlowOS.Modules.Shop.Infrastructure;
 using FlowOS.Modules.Shop.Infrastructure.Persistence;
 using FlowOS.Web.Middleware;
-using FlowOS.Web.Shop;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Platform;
 using FlowOS.Web.Notifications;
-using FlowOS.Web.ContentHub;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Components;
 using FlowOS.Web.Localization;
@@ -65,7 +57,6 @@ using FlowOS.Modules.Practitioner.Infrastructure;
 using FlowOS.Modules.Relationships.Infrastructure;
 using FlowOS.Modules.Compliance.Infrastructure;
 using FlowOS.Modules.DeveloperPlatform.Infrastructure;
-using FlowOS.Web.DeveloperPlatform;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using FlowOS.Modules.Compliance.Infrastructure.Persistence;
@@ -80,11 +71,8 @@ using FlowOS.Web.Telegram;
 using FlowOS.Modules.Messenger.Infrastructure.Persistence;
 using FlowOS.Modules.Conversations.Infrastructure.Persistence;
 using FlowOS.Modules.Leasing.Infrastructure.Persistence;
-using FlowOS.Web.Messenger;
-using FlowOS.Web.Integrations;
 using FlowOS.Web.Account;
 using FlowOS.Web.SEO;
-using FlowOS.Web.SEO.SocialCards;
 using FlowOS.Modules.Platform.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 using Radzen;
@@ -707,102 +695,7 @@ app.UseFlowOsRequestLocalization();
 app.UseAntiforgery();
 app.UseMiddleware<TenantIdEnricherMiddleware>();
 
-app.MapAccountEndpoints();
-app.MapVerificationStandEndpoints();
-FlowOS.Web.Embed.BookingDoorEndpoints.MapBookingDoorEndpoints(app);
-app.MapPasskeyEndpoints();
-app.MapPhoneOtpEndpoints();
-app.MapTelegramSignIn();
-app.MapGet(FlowOS.Web.Telegram.TelegramOidcSignIn.CallbackPath, (
-        HttpContext ctx,
-        FlowOS.Web.Telegram.TelegramOidcSignIn oidc,
-        IHttpClientFactory http,
-        FlowOS.Web.Telegram.ITelegramKeyAccounts keyAccounts,
-        FlowOS.Modules.Telegram.Application.Ports.IPlatformTelegramBindingRepository bindings,
-        FlowOS.Web.Telegram.ITelegramSignInRegistration registration,
-        Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser> userManager,
-        Microsoft.AspNetCore.Identity.SignInManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser> signInManager,
-        FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate releaseFlags,
-        ILogger<FlowOS.Web.Telegram.TelegramOidcSignIn> logger,
-        CancellationToken ct) =>
-    oidc.CallbackAsync(ctx, http, keyAccounts, bindings, registration, userManager, signInManager, releaseFlags, logger, ct)).AllowAnonymous(); // #12209
-app.MapMetaDataDeletionEndpoints();
-app.MapMetaDeauthorizeEndpoints();
-app.MapConversionEndpoints();
-app.MapPublicApiEndpoints();
-app.MapConsentEndpoints();
-app.MapFeedbackEndpoints();
-app.MapInvitationEndpoints();
-app.MapBookingReturnEndpoints();
-app.MapCultureEndpoints();
-app.MapUiPreferenceEndpoints();
-app.MapTenantIntegrationAdminEndpoints();
-app.MapIntegrationsGoogleConnectEndpoints();
-app.MapIntegrationsGoogleBusinessConnectEndpoints();
-app.MapTenantAdminEndpoints();
-app.MapPlaceCharacteristicsEndpoints();
-app.MapGeoSuggestionEndpoints();
-app.MapNearbyStudiosEndpoints();
-app.MapScheduleEndpoints();
-app.MapPushEndpoints();
-app.MapBookingEndpoints();
-app.MapPublicBookingEndpoints();
-app.MapPublicBookingPhoneOtpEndpoints();
-app.MapPublicBookingGuestRegisterEndpoints();
-app.MapMarketingConsentWithdrawalEndpoints();
-app.MapPublicVenuelessGuestRegisterEndpoints();
-app.MapVenuelessBookingEndpoints();
-app.MapClientEndpoints();
-// #5787 — GET /attendance/{bookingId} (AttendanceEndpoints.cs) removed: AttendanceRecord.Create lost
-// its last production caller in #5767, so the endpoint could only ever answer NotFound. Confirmed
-// unused across the whole repo — see AttendanceAdminClient.GetByBookingAsync's own removal.
-app.MapNotificationEndpoints();
-app.MapMembershipEndpoints();
-app.MapPaymentEndpoints();
-FlowOS.Web.Payments.PaymentReceiptEndpoints.MapPaymentReceiptEndpoints(app);
-app.MapPlatformBillingEndpoints();
-// Gamification (achievements + points/leaderboard/rewards) is free for every studio (#6960): it was a Pro
-// capability under #3182 until the owner lifted the gate. Each endpoint carries its own authorization.
-app.MapGamificationPointsEndpoints();
-app.MapShopEndpoints();
-app.MapGdprEndpoints();
-app.MapDataExportDownloadEndpoints();
-app.MapPractitionerEndpoints();
-app.MapPractitionerDiscoveryEndpoints();
-app.MapPlatformMediaOrphanEndpoints();
-app.MapTrustLedgerEndpoints();
-app.MapExportSignatureVerificationEndpoints();
-app.MapCollaborationEndpoints();
-app.MapPractitionerScheduleEndpoints();
-app.MapPractitionerGoogleCalendarConnectEndpoints();
-app.MapZoomConnectEndpoints();
-app.MapZoomWebhookEndpoints();
-app.MapSitemapEndpoints();
-app.MapIcalFeedEndpoints();
-app.MapIcalSlotEndpoints();
-FlowOS.Web.Presentation.QrEndpoints.MapQrEndpoints(app);
-app.MapRobotsTxtEndpoint();
-app.MapSocialCardEndpoints();
-app.MapLlmsTxtEndpoint();
-FlowOS.Web.ClassCatalogue.ClassCatalogueEndpoints.MapClassCatalogueEndpoints(app);
-FlowOS.Web.SEO.IndexNow.IndexNowKeyEndpoints.MapIndexNowKeyEndpoint(app);
-app.MapTelegramWebhookEndpoints();
-app.MapPlatformTelegramWebhookEndpoints();
-app.MapMessengerWebhookEndpoints();
-app.MapTelegramMiniAppEndpoints();
-app.MapTelegramMiniAppReadEndpoints();
-app.MapTelegramAdminEndpoints();
-app.MapMessengerPageConnectEndpoints();
-app.MapMetaBusinessConnectEndpoints();
-app.MapPractitionerInstagramConnectEndpoints();
-app.MapContentAdminEndpoints();
-app.MapPublicContentEndpoints();
-app.MapMediaEndpoints();
-
-app.MapHealthChecks("/health/live", new() { Predicate = FlowOS.Web.Observability.HealthCheckFilters.Live });
-app.MapHealthChecks("/health/ready", new() { Predicate = FlowOS.Web.Observability.HealthCheckFilters.Ready });
-app.MapHealthChecks("/health/deep", new() { Predicate = FlowOS.Web.Observability.HealthCheckFilters.Deep });
-app.MapHealthChecks("/health/migrations", new() { Predicate = FlowOS.Web.Observability.HealthCheckFilters.Migrations, ResponseWriter = FlowOS.Web.Observability.HealthCheckFilters.WriteMigrationsResponseAsync });
+app.MapFlowOsEndpoints();
 app.MapBadgeEndpoints();
 app.MapCircuitTelemetryEndpoints();
 app.MapRazorComponents<App>()

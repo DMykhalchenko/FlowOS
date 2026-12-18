@@ -112,6 +112,10 @@ The handle under the grid and the two grid positions (normal / expanded) were a 
 |---|---|---|---|
 | `ShowSources` | `bool` | `false` | **#6962** (was `AllowSourceFilter` until #8304, which removed the filter it named). The host opts in to the source mark on a row. `/calendar` passes `true` for the student (Consumer) facet only; creators and `/discover` pass nothing and see no change. |
 
+### A nearby class in the month grid (#13142, board `DeskCalMonthNearby`)
+
+A «поруч» class (#13112) has no role. In the 1440 month grid and the day popover its row keeps the dot column empty (`fcal-ev-dot--nearby`) and its title is muted; the legend of the month adds «без точки — поруч» while such a class is loaded. A row never takes the grey dot, which reads as «організовую».
+
 ## Assist rows — a row is offered only when its action is possible (#6832)
 
 **Rule (owner request 2026-10-02):** an `AssistRow` in the day-panel renders only when the action it offers can succeed. A row whose action would be refused, or that is not about the open day at all, is **absent** — never shown disabled. The rule is stated **once per action** as a predicate in `FlowCalendar` (`CanCreateOnPanelDay`, `CanFindOnPanelDay`), each tied to the domain rule it mirrors; the markup does not repeat `!PanelDayIsPast` checks.
