@@ -627,6 +627,28 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains(" · ", cut.Find(".wiz-eyebrow-aside").TextContent);            // board EditOverview: the class's day and start at the right of the eyebrow
     }
 
+    // #7980 — «Зберегти» of an online class: a typed link goes to the link command for this class, an empty field calls nothing.
+    [Theory]
+    [InlineData("", 0)]
+    [InlineData("  https://meet.google.com/abc-defg-hij ", 1)]
+    public async Task EditSaveOfAnOnlineClass_RepairsTheLinkOnlyWhenOneWasTyped(string typed, int calls)
+    {
+        var id = Guid.NewGuid();
+        _scheduleClient.SlotForEdit = EditableSlot(id, null, format: ClassFormat.Online);
+
+        var cut = RenderEditPage(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current?.Keys ?? [], k => k.IconName == "check"));
+        cut.FindComponent<EventWizardHost>().Instance.Existing!.MeetingLink = typed;
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.IconName == "check").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(_scheduleClient.UpdateCalled));
+        Assert.Equal(calls, _placeClient.Links.Count);
+        if (calls == 1)
+            Assert.Equal((new ScheduleSlotId(id), "https://meet.google.com/abc-defg-hij"), (_placeClient.Links[0].SlotId, _placeClient.Links[0].Link));
+    }
+
     [Fact]
     public async Task EventWizardFlag_On_EditSave_UpdatesTheSameSlot_AndCarriesTheCoverAndEverythingElseUnchanged()
     {
@@ -1822,6 +1844,15 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
     private sealed class RecordingSlotPlaceClient : ISlotPlaceClient
     {
+        public List<(TenantId? Tenant, ScheduleSlotId SlotId, string Link)> Links { get; } = [];
+
+        public Task<ScheduleSlotDto> SetMeetingLinkAsync(
+            TenantId? tenantId, ScheduleSlotId slotId, PlatformActorId? requestingActorId, string meetingLink, CancellationToken cancellationToken)
+        {
+            Links.Add((tenantId, slotId, meetingLink));
+            return Task.FromResult<ScheduleSlotDto>(null!);
+        }
+
         public List<(ScheduleSlotId SlotId, PlatformActorId Actor, string? Location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? Geo)> Calls { get; } = [];
 
         public Task<ScheduleSlotDto> SetPlaceAsync(

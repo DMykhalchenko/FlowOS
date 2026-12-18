@@ -707,6 +707,8 @@ else
         _message = null;
         try
         {
+            await SaveMeetingLinkAsync(wizard);
+
             var startUtc = StudioTime.FromWallClock(wizard.StartLocal);
             var endUtc = StudioTime.FromWallClock(wizard.EndLocal);
             var hallId = wizard.IsOnline ? null : wizard.HallId;
@@ -761,6 +763,16 @@ else
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }
+    }
+
+    // #7980 — a typed link replaces the class's one, this class only; an empty field keeps it. Saved first: a refused link then leaves the whole class as it was.
+    private async Task SaveMeetingLinkAsync(EventWizardModel wizard)
+    {
+        if (!wizard.IsOnline || string.IsNullOrWhiteSpace(wizard.MeetingLink))
+            return;
+
+        var actorId = await GetActorIdAsync();
+        await SlotPlaceClient.SetMeetingLinkAsync(_tenantId, new ScheduleSlotId(SlotId), actorId, wizard.MeetingLink.Trim(), CancellationToken.None);
     }
 
     // #7317 — «Створити заняття»: the wizard OPENS the class for booking. The host guarantees the model is complete (its

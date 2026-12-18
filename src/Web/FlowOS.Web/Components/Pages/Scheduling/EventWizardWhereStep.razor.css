@@ -101,3 +101,6 @@
 .wzd-personal-name { font-size: 16px; color: var(--sumi); }
 
 .wzd-personal-sub { font-size: 12.5px; line-height: 1.4; color: var(--sumi-2); }
+
+/* #7980, board EditWhereOnline: the empty link field of an existing class shows «https://». The line field hides native placeholders, so this one is let through. */
+.wzd ::deep .lf-input[name="wzd-link"]::placeholder { color: var(--sumi-3); }
