@@ -135,6 +135,8 @@ else if (_model is not null && _wizardModel is not null)
             _message = Shared["Common.UnexpectedError"];
         }
 
+        // The step's key re-renders only the step; without this the refusal never reaches its Notice (#13172).
+        StateHasChanged();
         return false;
     }
 

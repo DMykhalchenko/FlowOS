@@ -92,6 +92,23 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         Assert.EndsWith("/calendar", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
+    // #13172: a refused delete is said on the step itself; the page has to draw again, since the step's key re-renders only the step.
+    [Fact]
+    public async Task ARefusedDeletion_IsSaidOnTheConfirmationStep()
+    {
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, null, "Hatha", null, "Draft");
+        _scheduleClient.DeleteFailure = new InvalidOperationException("scheduling.invalid_transition");
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".edd")));
+        cut.Find(".edd").Click();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Role == DockRoles.Confirm));
+
+        await cut.InvokeAsync(dock.Current!.Keys!.Single(k => k.Role == DockRoles.Confirm).OnClick.InvokeAsync);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fcs .flow-inline-message-error")));
+    }
+
     [Fact]
     public void AnOpenedClass_OffersNoDeletion()
     {
@@ -359,9 +376,11 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, IReadOnlyList<string>? audiences = null) => throw new NotSupportedException();
         public Task<ScheduleSlotDto> OpenOwnSlotAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, Guid slotId, CancellationToken ct) => throw new NotSupportedException();
         public Task DiscardOwnDraftAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, Guid slotId, CancellationToken ct) => throw new NotSupportedException();
+        public Exception? DeleteFailure { get; set; }
         public List<(TenantId? Tenant, PlatformActorId? Actor, Guid Slot)> DeletedDrafts { get; } = [];
         public Task DeleteDraftAsync(TenantId? tenantId, PlatformActorId? actorId, Guid slotId, CancellationToken ct)
         {
+            if (DeleteFailure is not null) throw DeleteFailure;
             DeletedDrafts.Add((tenantId, actorId, slotId));
             return Task.CompletedTask;
         }

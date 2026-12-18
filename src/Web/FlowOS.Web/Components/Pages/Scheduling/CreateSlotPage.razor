@@ -1467,6 +1467,7 @@ else
         {
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
+            StateHasChanged();
             return false;
         }
 
@@ -1489,6 +1490,8 @@ else
             _message = Shared["Common.UnexpectedError"];
         }
 
+        // The step's key re-renders only the step; without this the refusal never reaches its Notice (#13172).
+        StateHasChanged();
         return false;
     }
 
