@@ -31,6 +31,29 @@ public sealed class EventWizardWhereStepTests : FlowOSTestContext
             .Add(x => x.Halls, Halls)
             .Add(x => x.OnChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => _changes++)));
 
+    // #7980 — an existing online class: the field opens empty (the current link never reaches the wizard), says so, and writes what is typed into the model.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnExistingOnlineClass_OffersAnEmptyLinkField_AndTheSeriesLineOnlyForAClassOfASeries(bool inSeries)
+    {
+        var at = new DateTimeOffset(2099, 1, 2, 9, 0, 0, TimeSpan.Zero);
+        var slot = new SlotEditDto(Guid.NewGuid(), "Вечірня віньяса", at, at.AddHours(1), 8, null, "Hatha", null, "BookingOpen",
+            Format: FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online, InSeries: inSeries);
+        var model = EventWizardModel.FromSlot(slot, at.DateTime, null);
+
+        var cut = Render<EventWizardWhereStep>(p => p.Add(x => x.Model, model));
+
+        var field = cut.Find("input[name=wzd-link]");
+        Assert.Equal(string.Empty, field.GetAttribute("value") ?? string.Empty);
+        Assert.Single(cut.FindAll("[name=wzd-link-kept]"));
+        Assert.Equal(inSeries ? 1 : 0, cut.FindAll("[name=wzd-link-series]").Count);
+
+        field.Change("https://meet.google.com/abc-defg-hij");
+        Assert.Equal("https://meet.google.com/abc-defg-hij", model.MeetingLink);
+        Assert.Empty(model.ValidateWhere());
+    }
+
     private static IReadOnlyList<IElement> SegItems(IRenderedComponent<EventWizardWhereStep> cut, int group) =>
         [.. cut.FindAll(".seg")[group].QuerySelectorAll(".seg-item")];
 

@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Scheduling;
@@ -14,6 +15,9 @@ namespace FlowOS.Web.Scheduling;
 public interface ISlotPlaceClient
 {
     Task<ScheduleSlotDto> SetPlaceAsync(ScheduleSlotId slotId, PlatformActorId requestingActorId, string? location, GeoCoordinates? geoLocation, CancellationToken cancellationToken);
+
+    // #7980 — the link repair of an online class. A null tenant is a class with no studio, and the handler then checks its owner.
+    Task<ScheduleSlotDto> SetMeetingLinkAsync(TenantId? tenantId, ScheduleSlotId slotId, PlatformActorId? requestingActorId, string meetingLink, CancellationToken cancellationToken);
 }
 
 public sealed class SlotPlaceClient : ISlotPlaceClient
@@ -28,5 +32,13 @@ public sealed class SlotPlaceClient : ISlotPlaceClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<SetSlotPlaceHandler>();
         return await handler.HandleAsync(new SetSlotPlaceCommand(slotId, requestingActorId, location, geoLocation), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ScheduleSlotDto> SetMeetingLinkAsync(
+        TenantId? tenantId, ScheduleSlotId slotId, PlatformActorId? requestingActorId, string meetingLink, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetSlotMeetingLinkHandler>();
+        return await handler.HandleAsync(new SetSlotMeetingLinkCommand(tenantId, slotId, meetingLink, requestingActorId), cancellationToken).ConfigureAwait(false);
     }
 }

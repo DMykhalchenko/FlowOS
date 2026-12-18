@@ -184,3 +184,7 @@ The page is the wizard's edit mode, as `/admin/schedule/{SlotId}/edit` has it si
 - **No feed switch** — a class without a studio has no space to be shown in.
 - **«Скасувати»** on the dock leaves for «Календар» without changes; cancelling the class itself stays in the event card (`EventDetail`).
 - **Not on the overview:** a series (a class without a studio belongs to none), the meeting link (kept as stored).
+
+## Meeting link of an online class (#7980)
+
+The «Де» step is the one the studio edit draws — see `docs/ui/pages/admin/schedule/new/spec.md` («Repairing the link»). A class with no studio sends the command with no tenant, under the teacher's actor id; the handler checks she owns it.

@@ -88,7 +88,7 @@
         }
     }
 
-    @* An existing class never shows its link here: it is not read into the wizard (DEC-163) and the save leaves the current one in place. *@
+    @* The ways to give a link are a NEW class's; an existing one is repaired by the field below. *@
     @if (Model.IsOnline && !Model.IsEditing)
     {
         @* DEC-406 (#10259), boards EventWhereOnlineMeet / EventWhereOnlineMeetOff / EventWhereHybridMeet: two ways to give the link — «Своє посилання»
@@ -154,6 +154,18 @@
                 @* D17-O1, board EventWhere: the recognised platform under the field, never the link; an unrecognised host reads «Інше посилання». *@
                 <p class="wzd-hint wzd-platform" name="wzd-platform">@platform ✓</p>
             }
+        }
+    }
+
+    @* #7980, boards EditWhereOnline / EditWhereOnlineSeries / DeskEditWhereOnline: the current link is not read into the wizard (DEC-163), so the field
+       opens empty and an empty field changes nothing. *@
+    @if (Model.IsOnline && Model.IsEditing)
+    {
+        <FlowLineField Label="@Shared["Wizard.Where.MeetingLink"].Value" LabelUp="true" Name="wzd-link" Type="url" placeholder="https://" Value="@Model.MeetingLink" ValueChanged="OnLinkChanged" />
+        <p class="wzd-hint" name="wzd-link-kept">@Shared["Wizard.Where.LinkKept"]</p>
+        @if (Model.InSeries)
+        {
+            <p class="wzd-hint" name="wzd-link-series">@Shared["Wizard.Where.LinkThisClassOnly"]</p>
         }
     }
 

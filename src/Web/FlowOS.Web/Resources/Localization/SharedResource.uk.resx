@@ -3044,6 +3044,12 @@ Email: {Email}
   <data name="Wizard.Where.ErrAddress" xml:space="preserve">
     <value>Додайте адресу</value>
   </data>
+  <data name="Wizard.Where.LinkKept" xml:space="preserve">
+    <value>Поточне посилання тут не показуємо. Залиште поле порожнім, щоб його не змінювати.</value>
+  </data>
+  <data name="Wizard.Where.LinkThisClassOnly" xml:space="preserve">
+    <value>Посилання зміниться лише в цьому занятті серії.</value>
+  </data>
   <data name="Wizard.Where.ErrMeetingLink" xml:space="preserve">
     <value>Додайте посилання</value>
   </data>
