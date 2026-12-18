@@ -1,0 +1,54 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* RentCancelStep (#13161, boards RentCancel, RentCancelNoLink). The markup sits inside FlowConfirmStep's body, which is drawn by this component's own fragments. */
+/* The header reads like the short sheet's (board RentCancel): the hall in the display face, then who, then the time between two lines. */
+.rcs ::deep .fcs-question { font: 600 26px/1.1 var(--display); }
+
+.rcs-who { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--sumi-2); }
+
+.rcs-av {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: var(--paper-1);
+    font: 600 13px/1 var(--display);
+    color: var(--sumi);
+}
+
+.rcs-time {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 16px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line-1);
+    border-bottom: 1px solid var(--line-1);
+}
+
+.rcs-window { font: 600 32px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--sumi); }
+
+.rcs-day { font-size: 15px; color: var(--sumi-2); }
+
+.rcs-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    border-bottom: 1px solid var(--line-1);
+    color: var(--sumi);
+}
+
+.rcs-value { font-size: 15px; font-weight: 700; color: var(--sumi-2); }
+
+.rcs-value--due { color: var(--key-rose); }
+
+.rcs-value--kept { color: var(--take-ink); }
+
+.rcs-caption { margin: 8px 0 0; font-size: 12px; color: var(--sumi-2); }
+
+/* Board RentCancelNoLink: the link caption is a plain small line, not the uppercase field label. */
+.rcs ::deep .flow-field-label-text { font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--sumi-2); }

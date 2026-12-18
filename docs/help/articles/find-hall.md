@@ -5,7 +5,7 @@ role: teaching
 section: Зали
 route: /practitioner/find-hall
 minutes: 2
-updated: 2026-11-28
+updated: 2026-12-18
 state: host-first-day
 overlays: [host-collaborations, stand-help-capture]
 related: [rent-your-hall, create-class]
@@ -29,3 +29,5 @@ steps:
     do: "click button[name='fh-open-where'] ;; fill input#fh-where = Київ ;; click .fh-opt ;; click input#fh-where ;; key Escape ;; click .fh-summary"
 ---
 Шукати зал можуть викладачі з профілем. Оплата залу — напряму його власнику, не через FlowOS.
+
+Скасувати бронь можна, поки її час не почався: «Скасувати оренду» на аркуші щойно заброньованого залу або в «Просторах» → «Оренда приміщень» на своїй броні. Перед підтвердженням видно, чи минуло безкоштовне скасування і скільки залишиться до сплати. Якщо в цьому часі є ваше заняття, його можна скасувати або перенести онлайн — тоді записи збережуться.

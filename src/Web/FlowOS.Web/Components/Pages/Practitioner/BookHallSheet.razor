@@ -7,6 +7,8 @@
 @using FlowOS.Web.Leasing
 @using FlowOS.Web.Localization
 @inject IRentHallClient RentHall
+@inject ITeacherRentalCancelClient TeacherRentals
+@inject TimeProvider Clock
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
@@ -19,6 +21,14 @@
    «who / where», the time line, fact rows (the urgency in the colour of the value, no captions, nothing the previous screen already shows), dock «Назад · Забронювати».
    The sum is TEXT — «Залу напряму» — because the platform takes no payment: rent is recorded and paid to the hall directly (DEC-221). *@
 <FlowSheet Label="@Hall.HallName" OnClose="OnClose">
+    @if (_cancelling && _cancellation is { } cancellation)
+    {
+        @* #13161, D18-T6 — the step of this sheet (boards RentCancel, RentCancelNoLink), not a sheet over it. *@
+        <RentCancelStep Preview="cancellation" Actor="Searcher" HallName="@Hall.HallName" StudioName="@Hall.SpaceName" NowUtc="@_bookedAt"
+                        OnCancelled="CancelledAsync" OnBack="CloseCancelStep" />
+    }
+    else
+    {
     <div class="bh-sheet">
         <ShortSheet Title="@Hall.HallName" Who="@Who" Start="@Start" End="@Start.AddMinutes(Minutes)" Aside="@StudioTime.ToDisplay(Start).ToString("ddd, d MMM", CultureInfo.CurrentCulture)"
                     AriaLabel="@Hall.HallName">
@@ -62,6 +72,9 @@
             <p class="bh-done" role="status">@(outcome.Confirmed ? Localizer["FindHall.Sheet.Confirmed"] : Localizer["FindHall.Sheet.Pending"])</p>
         }
     </div>
+    }
+    @* From 768 px the sheet is a side panel, so its keys are its foot (D52-K1); without this they float over the page. *@
+    <FlowPanelActions />
 </FlowSheet>
 
 @code {
@@ -96,6 +109,11 @@
     private bool _busy;
     private bool _createEvent = true;
 
+    // #13161 — the confirmed booking's cancellation (null: a request still waiting, or nothing to cancel).
+    private TeacherRentalCancellation? _cancellation;
+    private DateTimeOffset _bookedAt;
+    private bool _cancelling;
+
     private bool OffersCreate => Hall.Confirmation == ConfirmationMode.Auto;
 
     private string Who => $"{Hall.SpaceName} · {FoundHallText.Distance(Hall.DistanceKm, Localizer["FindHall.Metres"].Value, Localizer["FindHall.Kilometres"].Value, CultureInfo.CurrentCulture)}";
@@ -117,11 +135,43 @@
                 ? new(_busy ? "…" : Gone ? Localizer["FindHall.Sheet.Taken"].Value : Localizer["FindHall.Sheet.Book"].Value, "check", EventCallback.Factory.Create(this, BookAsync), DockKeyKind.Primary, Enabled: !_busy && !Gone)
                 : new(Localizer["FindHall.Sheet.Close"].Value, "close", OnClose),
         };
+        if (_cancellation is not null)
+        {
+            keys.Insert(0, new(Localizer["RentCancel.Confirm"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelStep), DockKeyKind.Destructive, Role: DockRoles.ConfirmOpener));
+        }
+
         Dock.Exit(_dockToken);
         _dockToken = Dock.Enter(new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
 
     public void Dispose() => Dock.Exit(_dockToken);
+
+    private void OpenCancelStep() => _cancelling = true;
+
+    private void CloseCancelStep()
+    {
+        _cancelling = false;
+        SyncDock();
+    }
+
+    private async Task CancelledAsync()
+    {
+        await OnBooked.InvokeAsync();
+        await OnClose.InvokeAsync();
+    }
+
+    // A failed read leaves the key absent: the lease's own sheet offers it again.
+    private async Task LoadCancellationAsync(Guid requestId)
+    {
+        try
+        {
+            _cancellation = await TeacherRentals.GetForRequestAsync(Searcher, requestId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading the booking {RequestId} for cancellation failed", requestId);
+        }
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -164,6 +214,11 @@
             await OnBooked.InvokeAsync();
             if (OffersCreate && _createEvent && _outcome.Confirmed)
                 Navigation.NavigateTo(FlowOS.Web.Scheduling.HallRentalPrefill.Href(Hall.LandlordTenantId, Hall.HallId, Start, Minutes));
+            else if (_outcome.Confirmed)
+            {
+                _bookedAt = Clock.GetUtcNow();
+                await LoadCancellationAsync(_outcome.RequestId);
+            }
         }
         catch (InvalidOperationException ex)
         {

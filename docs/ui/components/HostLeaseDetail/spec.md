@@ -88,7 +88,8 @@ On the **grantee** side (`Side="Grantee"`, #5953) the same table reads:
 | State | The dock offers |
 |---|---|
 | **Proposed** (unanswered) | «Назад» + **«Прийняти»** (primary) + **«Відхилити»** |
-| **Active** | «Назад» only — ending a live grant is the landlord's act (`EndHostLeaseCommand` is scoped by tenant alone and carries no actor), and a key the domain will not honour for this reader is offered-then-refused |
+| **Active**, not a rental of the reader, or its window has begun | «Назад» only — ending a live grant is the landlord's act (`EndHostLeaseCommand` is scoped by tenant alone and carries no actor), and a key the domain will not honour for this reader is offered-then-refused |
+| **Active**, the reader's own confirmed rental not yet begun (#13161, D18-T6, board `HostLeaseDetailRental`) | **«Скасувати оренду»** (destructive) — turns the sheet into the step of `RentCancel` / `RentCancelNoLink`; `ITeacherRentalCancelClient.GetForLeaseAsync` decides, and a failed read leaves the key absent |
 | a transition is in flight | the acting key shows "…" and disables; the other stays as-is |
 | **terminal** | «Назад» only |
 

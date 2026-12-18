@@ -24,6 +24,7 @@
 @using FlowOS.Web.Payments
 @inject IHostLeaseClient HostLeases
 @inject IRentChargeClient RentCharges
+@inject ITeacherRentalCancelClient TeacherRentals
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -32,6 +33,14 @@
 @inject ILogger<HostLeaseDetail> Logger
 @implements IDisposable
 
+@if (_cancelling && _cancellation is { } cancellation && GranteeActorId is { } canceller)
+{
+    @* #13161 — the step of this sheet (boards RentCancel, RentCancelNoLink), not a sheet over it. *@
+    <RentCancelStep Preview="cancellation" Actor="new PlatformActorId(canceller)" HallName="@HostLeaseStateFormatter.Scope(Lease)" StudioName="@CounterpartyName" NowUtc="NowUtc"
+                    OnCancelled="CancelledAsync" OnBack="CloseCancelStep" />
+}
+else
+{
 <div class="hld-shell">
     <header class="hld-hero">
         <div class="hld-hero-ctx">@HostLeaseStateFormatter.Scope(Lease)</div>
@@ -216,6 +225,7 @@
         <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
     }
 </div>
+}
 
 @code {
     private int _dockToken;
@@ -256,6 +266,11 @@
     private bool _busy;
     private string? _notice;
     private Guid _loadedId;
+
+    // #13161 — the teacher's own rental behind this lease, when it can still be cancelled (null: not a rental, or its window began).
+    private TeacherRentalCancellation? _cancellation;
+    private bool _cancelling;
+    private Guid? _cancellationReadFor;
 
     private bool IsProposed => string.Equals(Lease.Status, "Proposed", StringComparison.Ordinal);
 
@@ -313,6 +328,7 @@
     // ended lease's reason. A known code gets its sentence; anything else is shown as written (#6315).
     private string? EndReasonLabel => string.IsNullOrWhiteSpace(Lease.EndReasonCode)
         ? null
+        : Lease.EndReasonCode == "rental_cancelled" ? AdminLocalizer["HostLease.Reason.RentalCancelled"].Value
         : DomainErrorLocalizer.TryLocalize(Lease.EndReasonCode, out var sentence) ? sentence : Lease.EndReasonCode;
 
     private string Day(DateTimeOffset utc) => HostLeaseStateFormatter.DayLong(utc, StudioTime, NowUtc);
@@ -389,6 +405,9 @@
         _classes = null;
         _classesFailed = false;
         _classesExpanded = false;
+        _cancellation = null;
+        _cancelling = false;
+        _cancellationReadFor = null;
         RefreshDock();
     }
 
@@ -396,6 +415,66 @@
     {
         await LoadUseAsync();
         await LoadClassesAsync();
+        await LoadCancellationAsync();
+    }
+
+    // One read per lease, by the captured id; a failure leaves the key absent rather than offering what was not checked.
+    private async Task LoadCancellationAsync()
+    {
+        if (!IsGrantee || !IsActive || GranteeActorId is not { } actor || _cancellationReadFor == Lease.Id)
+            return;
+
+        var leaseId = Lease.Id;
+        _cancellationReadFor = leaseId;
+        try
+        {
+            var preview = await TeacherRentals.GetForLeaseAsync(new PlatformActorId(actor), leaseId, CancellationToken.None);
+            if (Lease.Id != leaseId)
+                return;
+
+            _cancellation = preview;
+            if (preview is not null)
+                RefreshDock();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading the rental behind host lease {HostLeaseId} failed", leaseId);
+        }
+    }
+
+    private Task OpenCancelStep()
+    {
+        _cancelling = true;
+        return Task.CompletedTask;
+    }
+
+    private void CloseCancelStep()
+    {
+        _cancelling = false;
+        RefreshDock();
+    }
+
+    // The cancellation ends the lease in the same operation: the row is read back, not written from here.
+    private async Task CancelledAsync()
+    {
+        _cancelling = false;
+        _cancellation = null;
+        var leaseId = Lease.Id;
+        HostLeaseDto? updated = null;
+        try
+        {
+            if (GranteeActorId is { } actor)
+                updated = (await HostLeases.GetForGranteeAsync(new PlatformActorId(actor), CancellationToken.None)).FirstOrDefault(l => l.Id == leaseId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading host lease {HostLeaseId} after cancelling failed", leaseId);
+        }
+
+        if (updated is null)
+            await OnClose.InvokeAsync();
+        else
+            await OnResolved.InvokeAsync(updated);
     }
 
     // Same discipline as the use read below: captured id, one read per lease, failure is one muted line.
@@ -474,6 +553,12 @@
                     DockKeyKind.Default, Enabled: !_busy));
                 keys.Add(new DockKey(AdminLocalizer["HostLeases.Accept"].Value, "check", EventCallback.Factory.Create(this, AcceptAsync),
                     DockKeyKind.Primary, Enabled: !_busy));
+            }
+
+            if (_cancellation is not null && IsActive)
+            {
+                keys.Add(new DockKey(AdminLocalizer["RentCancel.Confirm"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelStep),
+                    DockKeyKind.Destructive, Enabled: !_busy, Role: DockRoles.ConfirmOpener));
             }
 
             _dockToken = Dock.Enter(new DockContext(

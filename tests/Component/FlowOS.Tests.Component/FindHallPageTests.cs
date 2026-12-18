@@ -514,6 +514,41 @@ public sealed class FindHallPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".bh-message"));
     }
 
+    // #13161, D18-T6 (board BookHallDone): a confirmed booking offers to cancel it beside «Close»; the key turns the sheet into the step.
+    [Fact]
+    public async Task AfterAConfirmedBooking_TheSheetOffersToCancelIt_WhichOpensTheStep()
+    {
+        var start = new DateTimeOffset(2099, 1, 10, 18, 0, 0, TimeSpan.Zero);
+        Services.AddSingleton<ITeacherRentalCancelClient>(
+            new BookedRental(new TeacherRentalCancellation(Guid.NewGuid(), start, start.AddHours(1), start.AddDays(-1), true, 0, [], true, null)));
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false, confirmation: ConfirmationMode.Manual)];
+        _rent.Confirmed = true;
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item-btn")));
+        await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
+
+        await PressDockKeyAsync(cut);
+        cut.WaitForAssertion(() => Assert.Equal(2, Dock.AllKeys().Count()));
+        await cut.InvokeAsync(() => Dock.AllKeys().First(k => k.Kind == DockKeyKind.Destructive).OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-confirm-step]")));
+        Assert.Empty(cut.FindAll(".bh-sheet"));
+    }
+
+    private sealed class BookedRental(TeacherRentalCancellation rental) : ITeacherRentalCancelClient
+    {
+        public Task<TeacherRentalCancellation?> GetForLeaseAsync(PlatformActorId actor, Guid leaseId, CancellationToken cancellationToken) =>
+            Task.FromResult<TeacherRentalCancellation?>(rental);
+
+        public Task<TeacherRentalCancellation?> GetForRequestAsync(PlatformActorId actor, Guid requestId, CancellationToken cancellationToken) =>
+            Task.FromResult<TeacherRentalCancellation?>(rental);
+
+        public Task<bool> CancelAsync(
+            PlatformActorId actor, Guid requestId, RentalCancellationClassChoice choice, string? meetingLink, CancellationToken cancellationToken) =>
+            Task.FromResult(true);
+    }
+
     // D52-X45 (#11646, boards BookHall / BookHallManual): the create-class switch is offered only for a hall confirmed automatically. A hall confirmed by hand draws no switch, so no choice is made that the
     // request cannot keep — and it opens no wizard even when the request comes back confirmed (the rules of the hall changed between the search and the request).
     [Theory]

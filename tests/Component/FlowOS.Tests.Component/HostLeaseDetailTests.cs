@@ -325,6 +325,44 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
         _ = cut;
     }
 
+    // #13161 — a lease that is the teacher's own rental, not yet begun, offers «Скасувати оренду», which turns the sheet into its step.
+    [Fact]
+    public async Task Grantee_ActiveRental_OffersCancel_WhichOpensTheStep()
+    {
+        var start = new DateTimeOffset(2099, 1, 10, 18, 0, 0, TimeSpan.Zero);
+        var rental = new TeacherRentalCancellation(Guid.NewGuid(), start, start.AddHours(1), start.AddDays(-1), true, 0, [], true, null);
+        Services.AddScoped<ITeacherRentalCancelClient>(_ => new OneRental(rental));
+        var cut = RenderDetail(new FakeHostLeaseClient(), Item("Active"), side: HostLeaseSide.Grantee, granteeActorId: Guid.NewGuid());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        var key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Destructive);
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+
+        Assert.Single(cut.FindAll("[data-confirm-step]"));
+        Assert.Empty(cut.FindAll(".hld-shell"));
+    }
+
+    [Fact]
+    public void Grantee_ActiveLeaseThatIsNoRental_OffersNoCancel()
+    {
+        RenderDetail(new FakeHostLeaseClient(), Item("Active"), side: HostLeaseSide.Grantee, granteeActorId: Guid.NewGuid());
+
+        Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.Kind == DockKeyKind.Destructive);
+    }
+
+    private sealed class OneRental(TeacherRentalCancellation rental) : ITeacherRentalCancelClient
+    {
+        public Task<TeacherRentalCancellation?> GetForLeaseAsync(PlatformActorId actor, Guid leaseId, CancellationToken cancellationToken) =>
+            Task.FromResult<TeacherRentalCancellation?>(rental);
+
+        public Task<TeacherRentalCancellation?> GetForRequestAsync(PlatformActorId actor, Guid requestId, CancellationToken cancellationToken) =>
+            Task.FromResult<TeacherRentalCancellation?>(rental);
+
+        public Task<bool> CancelAsync(
+            PlatformActorId actor, Guid requestId, RentalCancellationClassChoice choice, string? meetingLink, CancellationToken cancellationToken) =>
+            Task.FromResult(true);
+    }
+
     [Fact]
     public void Grantee_NamesTheStudio_NotThemselves()
     {
