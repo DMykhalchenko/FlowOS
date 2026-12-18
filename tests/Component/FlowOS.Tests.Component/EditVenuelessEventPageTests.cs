@@ -132,6 +132,30 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         Assert.Equal([(studio, hall)], _scheduleClient.RentedPlaceReads);
     }
 
+    // #13155: a class in a studio's hall is reminded at that studio's hours, so the wizard names them — and a class with no hall names none.
+    [Theory]
+    [InlineData(true, 12)]
+    [InlineData(false, null)]
+    public void TheWizard_ReadsTheRentedHallsReminderHours_OnlyForAClassInAHall(bool rented, int? expected)
+    {
+        var studio = Guid.NewGuid();
+        var defaults = Substitute.For<FlowOS.Web.Scheduling.IClassDefaultsClient>();
+        defaults.GetLowAttendanceHoursAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(12);
+        Services.AddScoped(_ => defaults);
+        _scheduleClient.SlotForEdit = rented
+            ? new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, Guid.NewGuid(), "Hatha", null, "BookingOpen", RentedStudioId: studio, RentedHallId: Guid.NewGuid())
+            : new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, null, "Hatha", null, "BookingOpen");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wiz")));
+        Assert.Equal(expected, cut.FindComponent<EventWizardHost>().Instance.RentedHallHours);
+        if (rented)
+            defaults.Received(1).GetLowAttendanceHoursAsync(new TenantId(studio), Arg.Any<CancellationToken>());
+        else
+            defaults.DidNotReceive().GetLowAttendanceHoursAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>());
+    }
+
     // #11720, #10828 7f-3a — «Дублювати» inside «Змінити» goes to the wizard for every class of hers: a rented hall and an address alike (AsCopyOfOwn).
     [Theory]
     [InlineData(true, "/admin/schedule/new?from=")]
@@ -167,6 +191,27 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         await _places.Received(1).SetMeetingLinkAsync(
             null, new ScheduleSlotId(_slotId), new PlatformActorId(_actorId), "https://meet.google.com/abc-defg-hij", Arg.Any<CancellationToken>());
         Assert.True(_scheduleClient.UpdateCalled);
+    }
+
+    // #13155 (D52-X104): the teacher's own class carries the choice too — «Нічого» is saved as a clear, never dropped.
+    [Theory]
+    [InlineData(2, 4, null)]
+    [InlineData(1, 3, 3)]
+    [InlineData(0, 0, null)]
+    public async Task SavingHerOwnClass_CarriesTheLowAttendanceChoice(int mode, int minimum, int? remindExpected)
+    {
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Вечірня віньяса", DraftStartUtc, DraftStartUtc.AddHours(1), 8, null, "Hatha", null, "BookingOpen");
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wiz")));
+        var host = cut.FindComponent<EventWizardHost>().Instance;
+        host.Existing!.LowAttendance = (FlowOS.Web.Scheduling.LowAttendanceMode)mode;
+        host.Existing.MinBookings = Math.Max(minimum, 1);
+
+        await cut.InvokeAsync(() => host.OnSave.InvokeAsync(host.Existing));
+
+        var sent = Assert.IsType<FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit>(_scheduleClient.LastMinBookings);
+        Assert.Equal(remindExpected, sent.RemindBelow);
+        Assert.Equal(mode == 2 ? new FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule(4, 3) : null, sent.Rule);
     }
 
     private static PractitionerProfileDto MakeProfile(IReadOnlyList<(string Name, string Category)> disciplines) =>
@@ -247,6 +292,8 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
     {
         public SlotEditDto? SlotForEdit { get; set; }
         public bool UpdateCalled { get; private set; }
+
+        public FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? LastMinBookings { get; private set; }
         public PlatformActorId? LastUpdateActorId { get; private set; }
         public Guid? LastUpdateSlotId { get; private set; }
         public string? LastUpdateTitle { get; private set; }
@@ -279,12 +326,13 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
 
         public Task<SeriesEditResult> UpdateSlotSeriesAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null, bool? confidential = null, IReadOnlyList<string>? audiences = null) => throw new NotSupportedException();
 
-        public Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken, bool? confidential = null, IReadOnlyList<string>? audiences = null)
+        public Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken, bool? confidential = null, IReadOnlyList<string>? audiences = null, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null)
         {
             UpdateCalled = true;
             LastUpdateActorId = actorId;
             LastUpdateSlotId = slotId;
             LastUpdateTitle = title;
+            LastMinBookings = minBookings;
             return Task.FromResult(new ScheduleSlotDto(slotId, title, startUtc, endUtc, capacity, "BookingOpen"));
         }
 
@@ -300,15 +348,15 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
 
         public Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false, IReadOnlyList<string>? audiences = null) => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, IReadOnlyList<string>? audiences = null) => throw new NotSupportedException();
 
-        public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false, FlowOS.Modules.Scheduling.Domain.ValueObjects.PlannedLeasedHall? rentedHall = null, IReadOnlyList<string>? audiences = null) => throw new NotSupportedException();
-        public Task<IReadOnlyList<Guid>> CreateSlotSeriesDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false, IReadOnlyList<string>? audiences = null) => throw new NotSupportedException();
-        public Task<IReadOnlyList<ScheduleSlotDto>> CreateVenuelessSeriesAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, FlowOS.Modules.Scheduling.Domain.ValueObjects.RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken ct, FlowOS.BuildingBlocks.Domain.Online.ClassFormat format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false, IReadOnlyList<string>? audiences = null) => throw new NotSupportedException();
-        public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false, FlowOS.BuildingBlocks.Domain.Online.ClassFormat format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false, IReadOnlyList<string>? audiences = null) => throw new NotSupportedException();
+        public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, FlowOS.Modules.Scheduling.Domain.ValueObjects.PlannedLeasedHall? rentedHall = null, IReadOnlyList<string>? audiences = null) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Guid>> CreateSlotSeriesDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, IReadOnlyList<string>? audiences = null) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlotDto>> CreateVenuelessSeriesAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, FlowOS.Modules.Scheduling.Domain.ValueObjects.RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken ct, FlowOS.BuildingBlocks.Domain.Online.ClassFormat format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, IReadOnlyList<string>? audiences = null) => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false, FlowOS.BuildingBlocks.Domain.Online.ClassFormat format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, IReadOnlyList<string>? audiences = null) => throw new NotSupportedException();
         public Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType? eventType = null, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null, bool? confidential = null, IReadOnlyList<string>? audiences = null) => throw new NotSupportedException();
-        public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false, IReadOnlyList<string>? audiences = null) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, int? remindBelow = null, bool confidential = false, IReadOnlyList<string>? audiences = null) => throw new NotSupportedException();
         public Task<ScheduleSlotDto> OpenOwnSlotAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, Guid slotId, CancellationToken ct) => throw new NotSupportedException();
         public Task DiscardOwnDraftAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, Guid slotId, CancellationToken ct) => throw new NotSupportedException();
         public List<(TenantId? Tenant, PlatformActorId? Actor, Guid Slot)> DeletedDrafts { get; } = [];

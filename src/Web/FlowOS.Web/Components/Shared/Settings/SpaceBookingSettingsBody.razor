@@ -131,11 +131,11 @@
             {
                 <p class="flow-inline-message @(_minBookingsError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_minBookingsMessage</p>
             }
-            <div class="sbk-mb-row">
-                <span>@Shared["SpaceSettings.MinBookings.Switch"]</span>
-                <FlowSwitch Checked="_minBookingsOn" aria-label="@Shared["SpaceSettings.MinBookings.Switch"]" OnToggle="ToggleMinBookingsAsync" />
+            <div class="sbk-mb-group" data-testid="low-attendance-mode">
+                <FlowSegmented Filled="true" Items="_modeLabels" AriaLabel="@Shared["SpaceSettings.MinBookings.Heading"].Value"
+                               ActiveIndex="(int)_mode" ActiveIndexChanged="OnModeChangedAsync" />
             </div>
-            @if (_minBookingsOn)
+            @if (_mode != LowAttendanceMode.Nothing)
             {
                 <div class="sbk-mb-row" role="group" aria-label="@Shared["Wizard.Who.MinBookingsMin"]">
                     <span>@Shared["Wizard.Who.MinBookingsMin"]</span>
@@ -144,24 +144,29 @@
                                  CanDecrease="@(_minBookings > 1)" CanIncrease="@(_minBookings < MaxDefaultMinBookings)"
                                  OnDecrease="DecrementMinBookingsAsync" OnIncrease="IncrementMinBookingsAsync" />
                 </div>
-                <div class="sbk-mb-group">
+            }
+            @if (_mode == LowAttendanceMode.Cancel)
+            {
+                <div class="sbk-mb-group" data-testid="cancel-hours">
                     <div class="sbk-mb-label">@Shared["Wizard.Who.MinBookingsHours"]</div>
                     <FlowSegmented Filled="true" Items="_minBookingsHoursLabels" AriaLabel="@Shared["Wizard.Who.MinBookingsHours"].Value"
                                    ActiveIndex="MinBookingsHoursIndex" ActiveIndexChanged="OnMinBookingsHoursChangedAsync" />
                 </div>
             }
-            <p class="sbk-mb-note">@Shared["SpaceSettings.MinBookings.Note"]</p>
-            @* #7677, D52-X90 (board PoliciesLowAttendance) — the space's own hours for «few are booked»; drawn with the group because the same sweep gates both. *@
-            <div class="sbk-mb-group" data-testid="low-attendance-hours">
-                <div class="sbk-mb-label">@Shared["SpaceSettings.LowAttendance.Label"]</div>
-                <FlowSegmented Filled="true" Items="_lowAttendanceLabels" AriaLabel="@Shared["SpaceSettings.LowAttendance.Label"].Value"
-                               ActiveIndex="LowAttendanceIndex" ActiveIndexChanged="OnLowAttendanceChangedAsync" />
-            </div>
-            @if (!string.IsNullOrWhiteSpace(_lowAttendanceMessage))
+            @* #7677, D52-X90 (board PoliciesLowAttendance) — the space's own hours for «few are booked»; drawn only with «Нагадати», the one choice that uses them. *@
+            @if (_mode == LowAttendanceMode.Remind)
             {
-                <p class="flow-inline-message @(_lowAttendanceError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_lowAttendanceMessage</p>
+                <div class="sbk-mb-group" data-testid="low-attendance-hours">
+                    <div class="sbk-mb-label">@Shared["SpaceSettings.LowAttendance.Label"]</div>
+                    <FlowSegmented Filled="true" Items="_lowAttendanceLabels" AriaLabel="@Shared["SpaceSettings.LowAttendance.Label"].Value"
+                                   ActiveIndex="LowAttendanceIndex" ActiveIndexChanged="OnLowAttendanceChangedAsync" />
+                </div>
+                @if (!string.IsNullOrWhiteSpace(_lowAttendanceMessage))
+                {
+                    <p class="flow-inline-message @(_lowAttendanceError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_lowAttendanceMessage</p>
+                }
             }
-            <p class="sbk-mb-note">@Shared["SpaceSettings.LowAttendance.Note"]</p>
+            <p class="sbk-mb-note">@Shared[_mode switch { LowAttendanceMode.Remind => "SpaceSettings.LowAttendance.Note", LowAttendanceMode.Cancel => "SpaceSettings.MinBookings.Note", _ => "SpaceSettings.MinBookings.NoteNothing" }]</p>
         </section>
     }
 }
@@ -233,8 +238,10 @@
     // D52-B1 (#10300) — the studio's «cancel if too few bookings» default. Off until the owner switches it on; a new class copies it and
     // clamps the minimum to its own seats, so the stepper here needs no capacity — only a sane ceiling.
     private const int MaxDefaultMinBookings = 100;
-    private bool _minBookingsOn;
+    // #13155 (D52-X104): the space's rule is one of three; the minimum is shared by the reminder and the cancel rule.
+    private LowAttendanceMode _mode;
     private int _minBookings = 1;
+    private string[] _modeLabels = [];
     private int _minBookingsHours = MinBookingsRule.DefaultHoursBefore;
     private bool _minBookingsError;
     private string? _minBookingsMessage;
@@ -283,9 +290,15 @@
         _defaultLink = defaults.MeetingLink ?? string.Empty;
         _lowAttendanceHours = defaults.LowAttendanceWarningHours;
         _minBookingsHoursLabels = [.. MinBookingsRule.AllowedHours.Select(hours => hours.ToString(CultureInfo.InvariantCulture))];
-        if (defaults.MinBookings is { } rule)
+        _modeLabels = [Shared["LowAttendance.ModeNothing"].Value, Shared["LowAttendance.ModeRemind"].Value, Shared["LowAttendance.ModeCancel"].Value];
+        if (defaults.RemindBelow is { } remind)
         {
-            _minBookingsOn = true;
+            _mode = LowAttendanceMode.Remind;
+            _minBookings = remind;
+        }
+        else if (defaults.MinBookings is { } rule)
+        {
+            _mode = LowAttendanceMode.Cancel;
             _minBookings = rule.MinBookings;
             _minBookingsHours = rule.HoursBefore;
         }
@@ -313,12 +326,15 @@
             : rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value;
     }
 
-    private async Task ToggleMinBookingsAsync()
+    private async Task OnModeChangedAsync(int index)
     {
-        var was = _minBookingsOn;
-        _minBookingsOn = !was;
+        if (index is < 0 or > 2 || index == (int)_mode)
+            return;
+
+        var was = _mode;
+        _mode = (LowAttendanceMode)index;
         if (!await SaveMinBookingsAsync())
-            _minBookingsOn = was;
+            _mode = was;
     }
 
     private Task DecrementMinBookingsAsync() => ChangeMinBookingsAsync(_minBookings - 1, _minBookingsHours);
@@ -341,16 +357,17 @@
             (_minBookings, _minBookingsHours) = (wasCount, wasHours);
     }
 
-    // The write sends the rule when the switch is on and clears it when off; a refusal leaves the control at what is stored.
+    // The write sends the whole rule — the cancel pair, the reminder's minimum or neither; a refusal leaves the control at what is stored.
     private async Task<bool> SaveMinBookingsAsync()
     {
         if (Tenant is not { } tenant)
             return false;
 
         _minBookingsMessage = null;
-        MinBookingsRule? rule = _minBookingsOn ? new MinBookingsRule(_minBookings, _minBookingsHours) : null;
+        MinBookingsRule? cancel = _mode == LowAttendanceMode.Cancel ? new MinBookingsRule(_minBookings, _minBookingsHours) : null;
+        int? remind = _mode == LowAttendanceMode.Remind ? _minBookings : null;
         var rejection = await DomainAction.TryAsync(
-            () => DefaultsClient.SetMinBookingsForStudioAsync(tenant, rule, CancellationToken.None));
+            () => DefaultsClient.SetLowAttendanceRuleForStudioAsync(tenant, cancel, remind, CancellationToken.None));
 
         _minBookingsError = rejection is not null;
         _minBookingsMessage = rejection is null

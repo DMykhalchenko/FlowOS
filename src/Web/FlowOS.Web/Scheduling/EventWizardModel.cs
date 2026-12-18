@@ -332,8 +332,16 @@ public sealed class EventWizardModel
 
     private int _seats = 1;
 
-    // D52-B1 (#10300) — «Скасувати, якщо мало записів»: off by default; the minimum is 1…Seats, the hours one of MinBookingsRule.AllowedHours (default 3).
-    public bool MinBookingsOn { get; set; }
+    // D52-B1 (#10300), D52-X104 (#13155) — «Якщо записів мало» is one of three: nothing (the default), the reminder or the cancel rule. The minimum is 1…Seats in both;
+    // the cancel rule adds the hours, one of MinBookingsRule.AllowedHours (default 3). The reminder goes at the space's own hours, which the page reads, not the class.
+    public LowAttendanceMode LowAttendance { get; set; }
+
+    // The cancel rule's own switch, as the callers before the reminder knew it: setting it is choosing «Скасувати» or «Нічого».
+    public bool MinBookingsOn
+    {
+        get => LowAttendance == LowAttendanceMode.Cancel;
+        set => LowAttendance = value ? LowAttendanceMode.Cancel : LowAttendanceMode.Nothing;
+    }
 
     // Set by the person (stepper, a loaded class) it is theirs and no longer follows the seats up; only the default's wish does.
     public int MinBookings
@@ -353,6 +361,8 @@ public sealed class EventWizardModel
 
     public MinBookingsRule? MinBookingsForSave => MinBookingsOn ? new MinBookingsRule(MinBookings, MinBookingsHours) : null;
 
+    public int? RemindBelowForSave => LowAttendance == LowAttendanceMode.Remind ? MinBookings : null;
+
     // A new class opens with the space's rule: switched on, the minimum held to the seats the class has.
     public void ApplyMinBookingsDefault(MinBookingsRule rule)
     {
@@ -362,11 +372,21 @@ public sealed class EventWizardModel
         MinBookingsHours = MinBookingsRule.AllowedHours.Contains(rule.HoursBefore) ? rule.HoursBefore : MinBookingsRule.DefaultHoursBefore;
     }
 
-    // The switch of an existing class: its stored rule, or off.
-    private void ReadMinBookings(int? count, int? hours)
+    // A new class opens with the space's reminder: «Нагадати», the minimum held to the seats the class has.
+    public void ApplyRemindDefault(int remindBelow)
     {
-        MinBookingsOn = count is not null && hours is not null;
-        if (count is { } stored)
+        LowAttendance = LowAttendanceMode.Remind;
+        _minBookingsWish = remindBelow;
+        _minBookings = Math.Clamp(remindBelow, 1, Math.Max(1, Seats));
+    }
+
+    // The choice of an existing class: its stored cancel rule, its reminder, or nothing.
+    private void ReadMinBookings(int? count, int? hours, int? remindBelow)
+    {
+        LowAttendance = remindBelow is not null ? LowAttendanceMode.Remind
+            : count is not null && hours is not null ? LowAttendanceMode.Cancel
+            : LowAttendanceMode.Nothing;
+        if ((remindBelow ?? count) is { } stored)
             MinBookings = Math.Clamp(stored, 1, Math.Max(1, Seats));
         MinBookingsHours = hours is { } storedHours && MinBookingsRule.AllowedHours.Contains(storedHours) ? storedHours : MinBookingsRule.DefaultHoursBefore;
     }
@@ -642,7 +662,7 @@ public sealed class EventWizardModel
             Audiences = slot.Audiences ?? [],
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
-        model.ReadMinBookings(slot.MinBookingsCount, slot.MinBookingsHoursBefore);
+        model.ReadMinBookings(slot.MinBookingsCount, slot.MinBookingsHoursBefore, slot.RemindBelowCount);
         model.LockStoredAddress(slot);
         return model;
     }
@@ -724,7 +744,7 @@ public sealed class EventWizardModel
             Audiences = slot.Audiences ?? [],
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
-        model.ReadMinBookings(slot.MinBookingsCount, slot.MinBookingsHoursBefore);
+        model.ReadMinBookings(slot.MinBookingsCount, slot.MinBookingsHoursBefore, slot.RemindBelowCount);
         return model;
     }
 
@@ -919,7 +939,7 @@ public sealed class EventWizardModel
             errors.Add(WhoError.SeatsInvalid);
         if (IsEditing && !IsIndividual && Seats != OriginalSeats && Seats < BookedCount)
             errors.Add(WhoError.SeatsBelowBooked);
-        if (MinBookingsOn && (MinBookings < 1 || MinBookings > Seats || !MinBookingsRule.AllowedHours.Contains(MinBookingsHours)))
+        if (LowAttendance != LowAttendanceMode.Nothing && (MinBookings < 1 || MinBookings > Seats || (MinBookingsOn && !MinBookingsRule.AllowedHours.Contains(MinBookingsHours))))
             errors.Add(WhoError.MinBookingsInvalid);
         if (Price < 0)
             errors.Add(WhoError.PriceNegative);

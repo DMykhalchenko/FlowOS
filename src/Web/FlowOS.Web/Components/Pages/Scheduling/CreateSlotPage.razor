@@ -78,7 +78,7 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" OwnerTenant="_tenantId" NoStudio="@(_tenantId is null)" CancelHref="@ScheduleHrefFor(personal: _tenantId is null)" EditedSlotId="@(_editWizardModel is not null ? SlotId : (Guid?)null)" MinBookingsDefault="_wizardMinBookingsDefault" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel ?? _demandModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" StudioTrial="@(_payContextLoaded && !_payContextFailed ? _trialPolicy : null)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" GoogleMeet="_googleMeet" Zoom="_zoom" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
+    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" RentalReminderHours="_rentalReminderHours" OwnerTenant="_tenantId" NoStudio="@(_tenantId is null)" CancelHref="@ScheduleHrefFor(personal: _tenantId is null)" EditedSlotId="@(_editWizardModel is not null ? SlotId : (Guid?)null)" MinBookingsDefault="_wizardMinBookingsDefault" RemindBelowDefault="_wizardRemindBelowDefault" LowAttendanceHours="_wizardLowAttendanceHours" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel ?? _demandModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" StudioTrial="@(_payContextLoaded && !_payContextFailed ? _trialPolicy : null)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" GoogleMeet="_googleMeet" Zoom="_zoom" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
     @if (_addInstructorOpen && _tenantId is { } wizardAddInstructorTenant)
     {
         <QuickAddInstructorSheet TenantId="wizardAddInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
@@ -250,6 +250,8 @@ else
 
     private IReadOnlyList<HallDto> _halls = [];
     private IReadOnlyList<WizardRental> _rentals = [];
+    // The hours each studio the teacher rents from reminds «few booked» before a class: a class in its hall is reminded at those (D52-X90).
+    private IReadOnlyDictionary<Guid, int> _rentalReminderHours = new Dictionary<Guid, int>();
     private bool _hallsLoaded;
 
 
@@ -629,7 +631,7 @@ else
                 var seriesIds = await ScheduleClient.CreateSlotSeriesDraftAsync(
                     wizard.IsSelf ? null : _tenantId, wizard.Title.Trim(), actor, startUtc, endUtc, RecurrenceFrequency.Weekly, null, null, wizard.Seats,
                     string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
-                    CancellationToken.None, paymentTerms: wizard.TermsForSave(), explicitStartsUtc: PickedStartsUtc(wizard), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave);
+                    CancellationToken.None, paymentTerms: wizard.TermsForSave(), explicitStartsUtc: PickedStartsUtc(wizard), minBookings: wizard.MinBookingsForSave, remindBelow: wizard.RemindBelowForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave);
                 await SaveDraftPlaceAsync(wizard, actor, seriesIds);
                 _afterSave = ScheduleHrefFor(wizard.IsSelf);
                 return;
@@ -639,7 +641,7 @@ else
             var draftId = await ScheduleClient.CreateSlotDraftAsync(
                 wizard.IsSelf ? null : _tenantId, wizard.Title.Trim(), actor, startUtc, endUtc, wizard.Seats,
                 discipline: string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
-                CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave, rentedHall: RentedHallOf(wizard));
+                CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, remindBelow: wizard.RemindBelowForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave, rentedHall: RentedHallOf(wizard));
             await SaveDraftPlaceAsync(wizard, actor, [draftId]);
             await RecordMeetAsync(wizard, meet, draftId);
             meetKept = true;
@@ -728,7 +730,7 @@ else
             {
                 var result = await ScheduleClient.UpdateSlotSeriesAsync(
                     _tenantId.Value, SlotId, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, wizard.Discipline.Trim(), wizard.InstructorId,
-                    priceKopecks, description, wizard.CoverImageUrl, CancellationToken.None, new MinBookingsEdit(wizard.MinBookingsForSave), audiences: wizard.AudiencesForSave);
+                    priceKopecks, description, wizard.CoverImageUrl, CancellationToken.None, new MinBookingsEdit(wizard.MinBookingsForSave, wizard.RemindBelowForSave), audiences: wizard.AudiencesForSave);
                 await ApplyFeedChangeAsync(wizard);
 
                 // The classes that could not follow are named, not swallowed: the person stays on the page with what happened and where to look.
@@ -747,7 +749,7 @@ else
 
             await ScheduleClient.UpdateSlotAsync(
                 _tenantId.Value, SlotId, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, wizard.Discipline.Trim(), wizard.InstructorId,
-                priceKopecks, description, wizard.CoverImageUrl, CancellationToken.None, eventType: eventType, minBookings: new MinBookingsEdit(wizard.MinBookingsForSave), audiences: wizard.AudiencesForSave);
+                priceKopecks, description, wizard.CoverImageUrl, CancellationToken.None, eventType: eventType, minBookings: new MinBookingsEdit(wizard.MinBookingsForSave, wizard.RemindBelowForSave), audiences: wizard.AudiencesForSave);
             await ApplyFeedChangeAsync(wizard);
 
             Navigation.NavigateTo("/me/feed?group=studio&view=all");
@@ -869,14 +871,14 @@ else
                     createdId = (await ScheduleClient.CreateVenuelessSeriesAsync(
                         teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, RecurrenceFrequency.Weekly, null, null,
                         discipline, online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description,
-                        CancellationToken.None, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), explicitStartsUtc: picked, minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave)).FirstOrDefault()?.Id;
+                        CancellationToken.None, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), explicitStartsUtc: picked, minBookings: wizard.MinBookingsForSave, remindBelow: wizard.RemindBelowForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave)).FirstOrDefault()?.Id;
                 }
                 else
                 {
                     createdId = (await ScheduleClient.CreateSlotSeriesAsync(
                         _tenantId!.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, RecurrenceFrequency.Weekly, null, null,
                         hallId, discipline, wizard.InstructorId, priceKopecks, description, coverImageUrl: null,
-                        CancellationToken.None, openForBooking: true, createdByActorId: actor, format: format, meetingLink: meetingLink, explicitStartsUtc: picked, minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave)).FirstOrDefault()?.Id;
+                        CancellationToken.None, openForBooking: true, createdByActorId: actor, format: format, meetingLink: meetingLink, explicitStartsUtc: picked, minBookings: wizard.MinBookingsForSave, remindBelow: wizard.RemindBelowForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave)).FirstOrDefault()?.Id;
                 }
             }
             else
@@ -906,7 +908,7 @@ else
                         {
                             draftId = await ScheduleClient.CreateSlotDraftAsync(
                                 null, wizard.Title.Trim(), teacher, startUtc, endUtc, wizard.Seats, discipline, hallId: null, instructorId: null,
-                                priceKopecks, description, format, meetingLink, CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave);
+                                priceKopecks, description, format, meetingLink, CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, remindBelow: wizard.RemindBelowForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave);
                             await ScheduleClient.PlaceDraftInLeasedHallAsync(teacher, draftId.Value, new TenantId(rentedStudio), rentedHall, CancellationToken.None);
                             await ScheduleClient.OpenOwnSlotAsync(teacher, draftId.Value, CancellationToken.None);
                             createdId = draftId;
@@ -933,7 +935,7 @@ else
                         createdId = (await ScheduleClient.CreateVenuelessSlotAsync(
                             teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, discipline,
                             online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description, CancellationToken.None,
-                            eventType: eventType, byInvitation: wizard.BookedOnPublish is not null, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave)).Id;
+                            eventType: eventType, byInvitation: wizard.BookedOnPublish is not null, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, remindBelow: wizard.RemindBelowForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave)).Id;
                     }
                 }
                 else
@@ -942,7 +944,7 @@ else
                         _tenantId!.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, discipline,
                         wizard.InstructorId, priceKopecks, description, coverImageUrl: null, CancellationToken.None,
                         eventType: eventType, openForBooking: true, createdByActorId: actor, byInvitation: false,
-                        format: format, meetingLink: meetingLink, minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave)).Id;
+                        format: format, meetingLink: meetingLink, minBookings: wizard.MinBookingsForSave, remindBelow: wizard.RemindBelowForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave)).Id;
                 }
             }
 
@@ -1170,6 +1172,10 @@ else
                     .OrderBy(l => l.EffectiveFromUtc)
                     .Select(l => new WizardRental(l.StudioTenantId, l.HallId!.Value, l.HallName!, l.StudioName, l.EffectiveFromUtc, l.EffectiveToUtc)),
             ];
+            var hours = new Dictionary<Guid, int>();
+            foreach (var studio in _rentals.Select(r => r.StudioTenantId).Distinct())
+                hours[studio] = await DefaultsClient.GetLowAttendanceHoursAsync(new TenantId(studio), CancellationToken.None);
+            _rentalReminderHours = hours;
         }
         catch (Exception ex)
         {
@@ -1353,6 +1359,10 @@ else
     // D52-B1 (#10300): the space's «cancel if too few bookings» rule, handed to the wizard for a new class.
     private MinBookingsRule? _wizardMinBookingsDefault;
 
+    // #13155 (D52-X104): the space's «Нагадати» minimum, and the hours before a class it reminds at.
+    private int? _wizardRemindBelowDefault;
+    private int _wizardLowAttendanceHours = FlowOS.Modules.Platform.Domain.Tenants.Tenant.DefaultLowAttendanceWarningHours;
+
     private async Task LoadClassDefaultsAsync(TenantId tenantId)
     {
         _defaultsLoaded = true;
@@ -1360,6 +1370,8 @@ else
         {
             var defaults = await DefaultsClient.GetForStudioAsync(tenantId, CancellationToken.None);
             _wizardMinBookingsDefault = defaults.MinBookings;
+            _wizardRemindBelowDefault = defaults.RemindBelow;
+            _wizardLowAttendanceHours = defaults.LowAttendanceWarningHours;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

@@ -1649,6 +1649,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("default_min_bookings_hours_before");
 
+                    b.Property<int?>("DefaultRemindBelow")
+                        .HasColumnType("integer")
+                        .HasColumnName("default_remind_below");
+
                     b.Property<string>("Gallery")
                         .IsRequired()
                         .HasColumnType("jsonb")
