@@ -232,7 +232,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Schedule.MeetingLinkTooLong] = "Посилання задовге (максимум 2048 символів).",
         [DomainErrorCodes.Schedule.SlotNotFound] = "Слот розкладу не знайдено.",
         [DomainErrorCodes.Integration.GoogleCalendarEventInvalidRange] = "Подія в Google Календарі має закінчуватися пізніше, ніж починається.",
-        [DomainErrorCodes.Integration.GoogleCalendarRequestFailed] = "Не вдалося зв’язатися з Google Календарем. Спробуйте пізніше.",
+        [DomainErrorCodes.Integration.GoogleCalendarRequestFailed] = "Не вдалося зв’язатися з Google Календарем. Спробуйте за кілька хвилин.",
         [DomainErrorCodes.Integration.GoogleOAuthTokenRequestFailed] = "Google не підтвердив доступ. Підключіть Google Календар ще раз.",
         [DomainErrorCodes.Payment.QueuedCallbackInvalidTransition] = "Це повідомлення про платіж уже опрацьовано.",
         [DomainErrorCodes.Subscription.NotFound] = "Підписку не знайдено.",
