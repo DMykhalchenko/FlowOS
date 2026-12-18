@@ -530,6 +530,28 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         Assert.Contains("12", cut.Find(".wzo-mb-note").TextContent);
     }
 
+    // #13155: a new class the teacher puts in a rented hall is reminded at that studio's hours, so the wizard reads the hours of the studio she picked.
+    [Fact]
+    public void ARentedHallsStudio_GivesTheWizardItsReminderHours_AndNoHallGivesTheEditedClassesOwn()
+    {
+        var studio = Guid.NewGuid();
+        var model = new EventWizardModel();
+        model.SetOrganiser(EventOrganiser.Self);
+        var cut = Render<EventWizardHost>(p => p
+            .Add(x => x.Existing, model)
+            .Add(x => x.RentedHallHours, 3)
+            .Add(x => x.RentalReminderHours, new Dictionary<Guid, int> { [studio] = 12 }));
+        var host = cut.Instance;
+
+        Assert.Equal(3, host.HallHours);
+
+        model.SetRental(studio, Guid.NewGuid());
+        Assert.Equal(12, host.HallHours);
+
+        model.SetRental(Guid.NewGuid(), Guid.NewGuid());
+        Assert.Equal(3, host.HallHours);
+    }
+
     [Fact]
     public async Task ANewClass_WithNoSpaceDefault_StartsWithNothing()
     {
