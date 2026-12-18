@@ -443,6 +443,12 @@ public static class DomainErrorCodes
         public const string FieldTooLong = "push_subscription.field_too_long";
     }
 
+    // #10876 — what an Apple Wallet device registration may send wrong: an empty or oversized identifier or push token.
+    public static class WalletPass
+    {
+        public const string DeviceInvalid = "wallet_pass.device_invalid";
+    }
+
     // #3710 — why the Messenger channel does not collapse into Notification.DeliveryFailed the way
     // Telegram's does: each of these tells the studio a DIFFERENT thing it must go and do. "Connect a
     // Page", "the person has to write to you first", and "this template has no valid message tag" are

@@ -1,7 +1,7 @@
 # ADR-0030: Wallet Passes for Bookings — Build Google Wallet First, Then Apple Wallet; One Platform Issuer Per Platform; The Pass Is a Best-Effort Surface, the Reminder Stays the Notification
 
 Trace ID: TRC-ADR-0030
-Status: Proposed (research of #7232, for owner ratification)
+Status: Proposed (research of #7232, for owner ratification). The owner confirmed the order, Google first, on 2026-12-18; open questions 2–4 are still open. The shared layer (#10876) is being built.
 Related: D26-W1…W3, D26-K6…K12 (`docs/ui/redesign/decisions-D26-before-class.md`), DEC-274, DEC-275, #7230 (notification channels), #7427 (`SlotLeaderReplaced`), #6210 (guest booking), `docs/operations/wallet-passes-research-2026-11.md`, `docs/domain/events.md`, `docs/architecture/domain-event-outbox.md`
 
 ## Context
@@ -19,6 +19,8 @@ The research ([`wallet-passes-research-2026-11.md`](../operations/wallet-passes-
 5. **Triggers are outbox consumers** (`IOutboxEventHandler`, D26-K10) registered together with the Wallet code: `ScheduleUpdated`, `SlotLeaderReplaced` (DEC-275), `BookingCancelled`, and the payment status the pass shows. No consumer exists today.
 6. **No venue → no geo.** An event without a venue or an online class has no `locations`; its pass keeps the date (and says it is online). A guest gets a one-time link (token, expiry) and no promise of updates on Apple (D26-K9).
 7. **Do not generate the `.pkpass` through a dependency by default.** The format is fully documented (manifest of SHA-1 hashes, a detached PKCS #7 signature with the WWDR certificate, through `System.Security.Cryptography.Pkcs`); a library (PassKitHelper, `dotnet-passbook`) is judged in the Apple slice against that, not adopted on this note's evidence.
+
+**Built (#10876, store):** `notifications.wallet_passes` and `wallet_pass_devices`, one pass per booking, `IPlatformGlobal`: a teacher-owned class has no studio and a guest has no account, so the booking reference is the only owner a pass has. No booking is deleted today; `RemoveForBookingAsync` is there for when one is.
 
 ## Consequences
 

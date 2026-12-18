@@ -22,6 +22,7 @@ public sealed class NotificationsDbContext : DbContext
     public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
     public DbSet<PlatformNotificationPreference> PlatformNotificationPreferences => Set<PlatformNotificationPreference>();
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+    public DbSet<WalletPass> WalletPasses => Set<WalletPass>();
     public DbSet<PlatformQuietHours> QuietHours => Set<PlatformQuietHours>();
     public DbSet<PlatformDigestPreference> DigestPreferences => Set<PlatformDigestPreference>();
     public DbSet<PlatformHiddenBanner> HiddenBanners => Set<PlatformHiddenBanner>();
@@ -257,6 +258,37 @@ public sealed class NotificationsDbContext : DbContext
 
             b.HasIndex(nameof(PushSubscription.Endpoint)).IsUnique().HasDatabaseName("ix_push_subscriptions_endpoint");
             b.HasIndex(nameof(PushSubscription.ActorId)).HasDatabaseName("ix_push_subscriptions_actor");
+        });
+
+        // #10876 — the Wallet pass of a booking and the devices that follow it. Platform store, no tenant and no actor (IPlatformGlobal).
+        builder.Entity<WalletPass>(b =>
+        {
+            b.ToTable("wallet_passes", "notifications");
+            b.HasKey(p => p.Id);
+            b.Property(p => p.Id)
+             .HasConversion(id => id.Value, raw => new WalletPassId(raw))
+             .HasColumnName("id");
+            b.Property(p => p.BookingRef).HasColumnName("booking_ref");
+            b.Property(p => p.Serial).HasColumnName("serial").HasMaxLength(WalletPass.SerialMaxLength);
+            b.Property(p => p.AuthToken).HasColumnName("auth_token").HasMaxLength(WalletPass.AuthTokenMaxLength);
+            b.Property(p => p.CreatedAtUtc).HasColumnName("created_at_utc");
+            b.Property(p => p.ChangedAtUtc).HasColumnName("changed_at_utc");
+            b.HasIndex(p => p.BookingRef).IsUnique().HasDatabaseName("ux_wallet_passes_booking");
+            b.HasIndex(p => p.Serial).IsUnique().HasDatabaseName("ux_wallet_passes_serial");
+            // ADR-0029: events mark a pass changed while a device registers on it.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+
+            b.OwnsMany(p => p.Devices, d =>
+            {
+                d.ToTable("wallet_pass_devices", "notifications");
+                d.WithOwner().HasForeignKey("pass_id");
+                d.Property<WalletPassId>("pass_id").HasConversion(id => id.Value, raw => new WalletPassId(raw));
+                d.HasKey("pass_id", nameof(WalletPassDevice.DeviceLibraryId));
+                d.Property(x => x.DeviceLibraryId).HasColumnName("device_library_id").HasMaxLength(WalletPass.DeviceFieldMaxLength);
+                d.Property(x => x.PushToken).HasColumnName("push_token").HasMaxLength(WalletPass.DeviceFieldMaxLength);
+                d.Property(x => x.RegisteredAtUtc).HasColumnName("registered_at_utc");
+            });
+            b.Navigation(p => p.Devices).UsePropertyAccessMode(PropertyAccessMode.Field);
         });
 
         // #2861 — a person's quiet-hours window. Tenant-agnostic (IPlatformOwned), keyed by the actor: one

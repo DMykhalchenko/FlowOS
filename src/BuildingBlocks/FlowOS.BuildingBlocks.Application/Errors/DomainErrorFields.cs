@@ -452,6 +452,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.ActionItem.StudioLessRequiresActorRecipient] = Names.General,
         [DomainErrorCodes.PushSubscription.ActorRequired] = Names.General,
         [DomainErrorCodes.PushSubscription.FieldTooLong] = Names.General,
+        [DomainErrorCodes.WalletPass.DeviceInvalid] = Names.General,
 
         // Shop
         [DomainErrorCodes.Shop.ProductPriceInvalid] = Names.Price,

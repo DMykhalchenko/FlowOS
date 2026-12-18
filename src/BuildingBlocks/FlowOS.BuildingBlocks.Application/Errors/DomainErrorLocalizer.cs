@@ -387,6 +387,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.ActionItem.StudioLessRequiresActorRecipient] = "Завдання без студії можна дати лише людині, а не клієнту студії.",
         [DomainErrorCodes.PushSubscription.ActorRequired] = "Для push-підписки потрібно вказати особу.",
         [DomainErrorCodes.PushSubscription.FieldTooLong] = "Дані push-підписки задовгі.",
+        [DomainErrorCodes.WalletPass.DeviceInvalid] = "Не вдалося підключити пристрій до пропуску.",
 
         [DomainErrorCodes.Membership.VisitsInvalid] = "Кількість відвідувань має бути більшою за нуль.",
         [DomainErrorCodes.Membership.InvalidValidityPeriod] = "Строк дії абонемента вказано некоректно. Перевірте кількість днів і спробуйте ще раз.",
@@ -1061,6 +1062,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.ActionItem.StudioLessRequiresActorRecipient] = "An action item without a studio can only be given to a person, not to a studio's client.",
         [DomainErrorCodes.PushSubscription.ActorRequired] = "A push subscription needs a person.",
         [DomainErrorCodes.PushSubscription.FieldTooLong] = "The push subscription data is too long.",
+        [DomainErrorCodes.WalletPass.DeviceInvalid] = "The device could not be registered for the pass.",
 
         [DomainErrorCodes.Membership.VisitsInvalid] = "Visit count must be between 1 and 100.",
         [DomainErrorCodes.Membership.InvalidValidityPeriod] = "The membership validity period is not right. Check the number of days and try again.",
