@@ -32,6 +32,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // states: an unmapped key does not fail, it degrades to the generic title.
             [HostLeaseProposedNotificationHandler.TemplateKey] = "Notifications.Type.LeaseProposed",
             [HallRentalConfirmedNotificationHandler.TemplateKey] = "Notifications.Type.RentalConfirmed",
+            [HallRentalDeclinedNotificationHandler.TemplateKey] = "Notifications.Type.RentalDeclined",
             // D52-X39e (#11551) — the buyer's notice that their gift was activated.
             [MembershipGiftActivatedNotificationHandler.TemplateKey] = "Notifications.Type.GiftActivated",
             [MembershipGiftIssuedNotificationHandler.TemplateKey] = "Notifications.Type.GiftReady",
@@ -232,6 +233,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [MembershipGiftIssuedNotificationHandler.TemplateKey] = ["Name", "Plan", "Space"],
             [TeacherGiftLapsedNotificationHandler.TemplateKey] = ["Name", "Plan"],
             [HallRentalConfirmedNotificationHandler.TemplateKey] = ["Name", "Window", "Price"],
+            [HallRentalDeclinedNotificationHandler.TemplateKey] = ["Name", "Window"],
             [PrivacyNotificationTemplateKeys.ExportRequested] = ["Name"],
             [PrivacyNotificationTemplateKeys.DeletionRequested] = ["Name"],
             [PrivacyNotificationTemplateKeys.CorrectionRequested] = ["Name"],

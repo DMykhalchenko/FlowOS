@@ -286,6 +286,7 @@ public static class OutboxHandlersWebExtensions
 
         // #11645 — the teacher is told a rental they asked for is confirmed (the offer notification above is for a real proposal only).
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.HallRentalConfirmedNotificationHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.HallRentalDeclinedNotificationHandler>();
 
         // #6233 — SessionInterestRequested had ZERO consumers: a practitioner asked for a session was told nowhere.
         // InApp on the event; Email is the delayed fallback for a notification nobody read (owner ruling 2026-09-25).

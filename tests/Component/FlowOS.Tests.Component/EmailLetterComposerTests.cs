@@ -36,6 +36,7 @@ public sealed class EmailLetterComposerTests
                // Email.* resx and must never resolve an email mood (an emailed changelog ping is out of scope).
                // #11645 — the confirmed-rental note to the teacher is in-app only: they asked for the rental, so an emailed fact is not owed.
                or HallRentalConfirmedNotificationHandler.TemplateKey
+               or HallRentalDeclinedNotificationHandler.TemplateKey
                or ReleaseNotificationTemplateKeys.ReleasePublished
                // #7422 — the teacher's hosting-request outcome notes are in-app only: the teacher sees the
                // state in their own list, and an emailed outcome is #7431's call, not this slice's.

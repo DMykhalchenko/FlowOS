@@ -708,6 +708,35 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.EndsWith(createsClass ? wizard : HallRentalConfirmedNotificationHandler.SpacesRoute, nav.Uri));
     }
 
+    // #13163 (board EventDetailRentalDeclined): «Оренду відхилено» offers «Find a hall» and leads to the search, not to a class that cannot be made.
+    [Fact]
+    public void ARefusedRental_OffersTheSearchForAnotherHall_AsItsMainKey()
+    {
+        var now = new DateTimeOffset(2026, 11, 11, 10, 0, 0, TimeSpan.Zero);
+        Services.AddSingleton<TimeProvider>(new FixedClock(now));
+
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.InApp.ToString(), HallRentalDeclinedNotificationHandler.TemplateKey,
+                $"actor:{actorId}", "rental:2", "Sent", now.AddHours(-2), IsRead: false, TargetRoute: HallRentalDeclinedNotificationHandler.FindHallRoute)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.mn-card-open")));
+        var nav = Services.GetRequiredService<NavigationManager>();
+        cut.Find("button.mn-card-open").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=event-detail]")));
+
+        Assert.Contains("Find a hall", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("Create the class", cut.Markup, StringComparison.Ordinal);
+
+        OpenTheTargetByItsKey(cut, nav);
+
+        cut.WaitForAssertion(() => Assert.EndsWith(HallRentalDeclinedNotificationHandler.FindHallRoute, nav.Uri));
+    }
+
     // The control for the pair above, and the reason they are not enough on their own: the SAME key with
     // no stored target — every such row written before #4139 — must still not navigate. Without this, a
     // page that had quietly gone back to the `Contains("booking")` catch-all would pass both cases above

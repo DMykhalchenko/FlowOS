@@ -298,6 +298,7 @@
             target,
             createsClass ? Localizer["EventDetail.CreateClass"].Value
                 : n.TemplateKey == ReleaseNotificationTemplateKeys.ReleasePublished ? Localizer["EventDetail.AllChanges"].Value
+                : n.TemplateKey == HallRentalDeclinedNotificationHandler.TemplateKey ? Localizer["EventDetail.FindHall"].Value
                 : target is not null && (target.StartsWith("/me/event/", StringComparison.Ordinal) || n.LabelParameters?.ContainsKey("ClassName") == true) ? Localizer["EventDetail.OpenClass"].Value : Localizer["EventDetail.Open"].Value,
             n.Id);
     }
