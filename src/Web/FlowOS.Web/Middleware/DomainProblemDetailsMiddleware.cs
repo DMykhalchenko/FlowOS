@@ -21,7 +21,12 @@ internal sealed class DomainProblemDetailsMiddleware
 
     private readonly RequestDelegate _next;
 
-    public DomainProblemDetailsMiddleware(RequestDelegate next) => _next = next;
+    // Built once, when the pipeline is: the place this host starts listening for codes with no text (#13171), in a circuit as well as here.
+    public DomainProblemDetailsMiddleware(RequestDelegate next, ILogger<DomainProblemDetailsMiddleware> logger)
+    {
+        _next = next;
+        FlowOS.Web.Errors.MissingRefusalTextLog.Attach(logger);
+    }
 
     public async Task InvokeAsync(HttpContext context)
     {
