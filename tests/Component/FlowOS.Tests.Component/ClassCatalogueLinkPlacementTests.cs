@@ -52,6 +52,8 @@ public sealed class ClassCatalogueLinkPlacementTests : FlowOSTestContext
         public Task<ClassCatalogueLink?> ForDirectionAsync(string directionKey, CancellationToken cancellationToken) =>
             Task.FromResult(directions is not null && directions.TryGetValue(directionKey, out var path) ? new ClassCatalogueLink(path, "x") : null);
 
+        public Task<string?> CityPathAsync(string city, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
         public Task<bool> CatalogueExistsAsync(CancellationToken cancellationToken) => Task.FromResult(exists);
     }
 
