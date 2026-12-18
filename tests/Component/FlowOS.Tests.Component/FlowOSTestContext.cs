@@ -704,7 +704,11 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<FlowOS.Web.Components.LauncherMenuCache>();
         // #7752 — MainLayout mounts FlowNotices (the shell's polite region and its one toast).
         Services.AddScoped(sp => new FlowOS.Web.Components.ShellNotices(sp.GetService<TimeProvider>() ?? TimeProvider.System));
-        Services.AddScoped(sp => new FlowOS.Web.Notifications.PushAskPrompt(sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>(), sp.GetService<TimeProvider>() ?? TimeProvider.System));
+        Services.AddScoped<FlowOS.Web.PlatformServices.IPushAskDeviceState>(sp => new FlowOS.Web.Notifications.JsPushAskDeviceState(sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>()));
+        Services.AddScoped(sp => new FlowOS.Web.Notifications.PushAskPrompt(sp.GetRequiredService<FlowOS.Web.PlatformServices.IPushAskDeviceState>(), sp.GetService<TimeProvider>() ?? TimeProvider.System));
+        // net11 task 1.4 (#11828): the attribution and viewport probes pages ask instead of the JS runtime.
+        Services.TryAddScoped<FlowOS.Web.PlatformServices.IAttributionReader>(sp => new FlowOS.Web.Account.AttributionInterop(sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>()));
+        Services.TryAddScoped<FlowOS.Web.PlatformServices.IViewportProbe>(sp => new FlowOS.Web.Components.JsViewportProbe(sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>(), sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<FlowOS.Web.Components.JsViewportProbe>>()));
         Services.AddScoped<FlowOS.Web.Components.SheetHostState>();
 
         // Facet-scoped surfaces (feed, calendar, settings bodies, EventDetail) resolve their roles through

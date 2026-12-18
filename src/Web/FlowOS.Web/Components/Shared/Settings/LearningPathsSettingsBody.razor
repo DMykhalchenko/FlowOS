@@ -27,7 +27,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
-@inject ILogger<LearningPathsSettingsBody> Logger
+@inject FlowOS.Web.PlatformServices.IViewportProbe Viewport
 
 <div class="@(Split ? "lps-frame" : null)">
 <div class="learning-paths-settings-body">
@@ -161,7 +161,7 @@
         if (!firstRender || !OwnPage)
             return;
 
-        if (await DeskViewport.IsDeskAsync(JS, Logger))
+        if (await Viewport.IsDeskAsync())
         {
             _desk = true;
             StateHasChanged();

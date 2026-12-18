@@ -444,6 +444,10 @@ public static class HostWebExtensions
         services.AddScoped<FlowOS.Web.PlatformServices.IClientStorage>(sp => sp.GetRequiredService<FlowOS.Web.PlatformServices.HttpRequestContext>());
         services.AddScoped<FlowOS.Web.PlatformServices.IThemePreference, FlowOS.Web.PlatformServices.CookieThemePreference>();
 
+        // net11 task 1.4 (#11828): the three things a page used to ask of the JS runtime itself — a shell answers each natively.
+        services.AddScoped<FlowOS.Web.PlatformServices.IAttributionReader, FlowOS.Web.Account.AttributionInterop>();
+        services.AddScoped<FlowOS.Web.PlatformServices.IViewportProbe, FlowOS.Web.Components.JsViewportProbe>();
+
         services.AddScoped<ITenantPaymentSettingsClient, TenantPaymentSettingsClient>();
 
         services.AddScoped<IPractitionerPaymentRulesClient, PractitionerPaymentRulesClient>();

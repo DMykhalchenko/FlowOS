@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-using Microsoft.JSInterop;
+using FlowOS.Web.PlatformServices;
 
 namespace FlowOS.Web.Notifications;
 
@@ -10,7 +10,7 @@ public sealed record PushAskOffer(string Who, string Context);
 /// D24-P1 (#7460): the push permission is asked AFTER an action whose answer the person waits for, never at first sign-in, and a «Не зараз» is not repeated within 30 days.
 /// The refusal is per device (so is push) — it lives in this browser's localStorage with its date. One sheet at a time, drawn by <c>PushAskHost</c>.
 /// </summary>
-public sealed class PushAskPrompt(IJSRuntime js, TimeProvider clock)
+public sealed class PushAskPrompt(IPushAskDeviceState device, TimeProvider clock)
 {
     public static readonly TimeSpan RefusalMemory = TimeSpan.FromDays(30);
 
@@ -28,19 +28,10 @@ public sealed class PushAskPrompt(IJSRuntime js, TimeProvider clock)
         if (Current is not null)
             return;
 
-        try
-        {
-            var state = await js.InvokeAsync<string>("flowosPushState");
-            var declinedMs = await js.InvokeAsync<double?>("flowosPushAskDeclinedAt");
-            DateTimeOffset? declinedAt = declinedMs is { } ms ? DateTimeOffset.FromUnixTimeMilliseconds((long)ms) : null;
-            if (!ShouldAsk(state, declinedAt, clock.GetUtcNow()))
-                return;
-        }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
-        {
-            // The ask is optional wiring — never worth an error on the action that just succeeded.
+        // The ask is optional wiring — a device that cannot be read is not asked, and never costs an error on the action that just succeeded.
+        var reading = await device.ReadAsync();
+        if (reading is null || !ShouldAsk(reading.PushState, reading.DeclinedAt, clock.GetUtcNow()))
             return;
-        }
 
         Current = new PushAskOffer(who, context);
         Changed?.Invoke();
@@ -50,14 +41,7 @@ public sealed class PushAskPrompt(IJSRuntime js, TimeProvider clock)
     public async Task DeclineAsync()
     {
         Close();
-        try
-        {
-            await js.InvokeAsync<double?>("flowosPushAskDeclinedAt", true);
-        }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
-        {
-            // Storage unavailable: the ask may come back sooner; nothing else to do.
-        }
+        await device.RecordDeclineAsync();
     }
 
     public void Close()

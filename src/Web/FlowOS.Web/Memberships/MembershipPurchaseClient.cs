@@ -169,12 +169,12 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
     // several independent reads on load — precisely the shape that throws «A second operation was started
     // on this context instance» (#2453).
     private readonly IServiceScopeFactory _scopeFactory;
-    // #12748 — the circuit's own JS runtime: a purchase is requested by a click, where the first and last touch can be read back.
-    private readonly Microsoft.JSInterop.IJSRuntime? _js;
+    // #12748 — a purchase is requested by a click, where the first and last touch can be read back.
+    private readonly FlowOS.Web.PlatformServices.IAttributionReader? _attribution;
 
-    public MembershipPurchaseClient(IServiceScopeFactory scopeFactory, Microsoft.JSInterop.IJSRuntime? js = null)
+    public MembershipPurchaseClient(IServiceScopeFactory scopeFactory, FlowOS.Web.PlatformServices.IAttributionReader? attribution = null)
     {
-        _js = js;
+        _attribution = attribution;
         _scopeFactory = scopeFactory;
     }
 
@@ -297,7 +297,7 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
     }
 
     private async Task<(AttributionInfo? First, AttributionInfo? Last)> ReadTouchesAsync() =>
-        _js is null ? default : (await AttributionInterop.ReadFirstAsync(_js), await AttributionInterop.ReadLastAsync(_js));
+        _attribution is null ? default : (await _attribution.ReadFirstAsync(), await _attribution.ReadLastAsync());
 
     public async Task<MembershipPurchaseDto> RequestPurchaseAsync(
         TenantId tenantId, Guid clientId, Guid planId, CancellationToken cancellationToken)

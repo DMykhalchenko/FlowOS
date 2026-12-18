@@ -97,7 +97,7 @@ public sealed class PushAskPromptStorageTests : FlowOSTestContext
         var declinedAt = JSInterop.Setup<double?>("flowosPushAskDeclinedAt", _ => true);
         declinedAt.SetResult(null);
         var now = new DateTimeOffset(2026, 11, 19, 12, 0, 0, TimeSpan.Zero);
-        var prompt = new PushAskPrompt(JSInterop.JSRuntime, new FixedClock(now));
+        var prompt = new PushAskPrompt(new FlowOS.Web.Notifications.JsPushAskDeviceState(JSInterop.JSRuntime), new FixedClock(now));
 
         await prompt.OfferAsync("Марія", "ctx");
         Assert.NotNull(prompt.Current);
@@ -106,7 +106,7 @@ public sealed class PushAskPromptStorageTests : FlowOSTestContext
         Assert.Null(prompt.Current);
         Assert.Contains(JSInterop.Invocations, i => i.Identifier == "flowosPushAskDeclinedAt" && i.Arguments is [true]);
 
-        var recent = new PushAskPrompt(JSInterop.JSRuntime, new FixedClock(now));
+        var recent = new PushAskPrompt(new FlowOS.Web.Notifications.JsPushAskDeviceState(JSInterop.JSRuntime), new FixedClock(now));
         declinedAt.SetResult(now.AddDays(-3).ToUnixTimeMilliseconds());
         await recent.OfferAsync("Марія", "ctx");
         Assert.Null(recent.Current);

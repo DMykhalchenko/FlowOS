@@ -34,6 +34,7 @@
 @using Microsoft.JSInterop
 @inject IEventDetailClient Client
 @inject IJSRuntime JS
+@inject FlowOS.Web.PlatformServices.IViewportProbe Viewport
 @inject IBookingAdminClient BookingAdmin
 @inject FlowOS.Web.CRM.ICrmAdminClient CrmAdmin
 @inject IRescheduleClient Reschedule
@@ -2095,7 +2096,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
     private async Task OpenSubstitution()
     {
-        _substitutionStep = await DeskViewport.IsDeskAsync(JS, Logger);
+        _substitutionStep = await Viewport.IsDeskAsync();
         _substitutionOpen = true;
     }
 
