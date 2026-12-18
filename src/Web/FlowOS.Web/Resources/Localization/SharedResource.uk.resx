@@ -5246,6 +5246,9 @@ Email: {Email}
   <data name="EventDetail.OpenClass" xml:space="preserve">
     <value>До заняття</value>
   </data>
+  <data name="EventDetail.FindHall" xml:space="preserve">
+    <value>Знайти зал</value>
+  </data>
   <data name="EventDetail.Kind" xml:space="preserve">
     <value>Подія</value>
   </data>
@@ -6067,6 +6070,12 @@ Email: {Email}
   </data>
   <data name="Notifications.Type.RentalConfirmed.Templated" xml:space="preserve">
     <value>Оренду підтверджено · {Name} · {Window} · {Price}</value>
+  </data>
+  <data name="Notifications.Type.RentalDeclined" xml:space="preserve">
+    <value>Оренду відхилено</value>
+  </data>
+  <data name="Notifications.Type.RentalDeclined.Templated" xml:space="preserve">
+    <value>Оренду відхилено · {Name} · {Window}</value>
   </data>
   <data name="Menu.D.MyMemberships" xml:space="preserve">
     <value>Мої абонементи</value>

@@ -5273,6 +5273,9 @@ Submitted: {SubmittedAt}</value>
   <data name="EventDetail.OpenClass" xml:space="preserve">
     <value>To the class</value>
   </data>
+  <data name="EventDetail.FindHall" xml:space="preserve">
+    <value>Find a hall</value>
+  </data>
   <data name="EventDetail.Kind" xml:space="preserve">
     <value>Event</value>
   </data>
@@ -6094,6 +6097,12 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Notifications.Type.RentalConfirmed.Templated" xml:space="preserve">
     <value>Hall rental confirmed · {Name} · {Window} · {Price}</value>
+  </data>
+  <data name="Notifications.Type.RentalDeclined" xml:space="preserve">
+    <value>Hall rental refused</value>
+  </data>
+  <data name="Notifications.Type.RentalDeclined.Templated" xml:space="preserve">
+    <value>Hall rental refused · {Name} · {Window}</value>
   </data>
   <data name="Menu.D.MyMemberships" xml:space="preserve">
     <value>My memberships</value>
