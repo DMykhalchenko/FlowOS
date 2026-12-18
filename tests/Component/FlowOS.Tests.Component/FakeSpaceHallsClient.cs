@@ -11,6 +11,11 @@ internal sealed class FakeSpaceHallsClient(SpaceHallsOverview? overview = null, 
 
     public List<Guid> Confirmed { get; } = [];
 
+    public List<Guid> Declined { get; } = [];
+
+    /// <summary>What the next refusal does: nothing (the request leaves the list), or this failure (it stays).</summary>
+    public Exception? DeclineFailure { get; set; }
+
     /// <summary>What the next confirmation does: nothing (the request leaves the list), or this refusal (it stays).</summary>
     public Exception? ConfirmFailure { get; set; }
 
@@ -51,6 +56,16 @@ internal sealed class FakeSpaceHallsClient(SpaceHallsOverview? overview = null, 
             return Task.FromException(ConfirmFailure);
 
         Confirmed.Add(requestId);
+        _requests = [.. _requests.Where(r => r.RequestId != requestId)];
+        return Task.CompletedTask;
+    }
+
+    public Task DeclineAsync(TenantId tenant, Guid requestId, CancellationToken cancellationToken)
+    {
+        if (DeclineFailure is not null)
+            return Task.FromException(DeclineFailure);
+
+        Declined.Add(requestId);
         _requests = [.. _requests.Where(r => r.RequestId != requestId)];
         return Task.CompletedTask;
     }

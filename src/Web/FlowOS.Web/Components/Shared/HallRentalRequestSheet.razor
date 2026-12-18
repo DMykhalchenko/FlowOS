@@ -13,7 +13,7 @@
 @inject ILogger<HallRentalRequestSheet> Logger
 
 @* #11641 (board RentRequest, D16-R3, D14-G3) — the studio's answer to a teacher's request for a hall, opened from the row of «Потребує дії»: who asks and the hall, the time line, «Оренда» with the sum the
-   confirmation records, and one dock key «Підтвердити» (no «Відхилити» and no «Назад»: the board draws none, the sheet closes by a swipe or a tap beside it). A request that can no longer be confirmed says so. *@
+   confirmation records, and the dock «Відхилити · Підтвердити» (D18-H2, #13163; no «Назад»: the board draws none, the sheet closes by a swipe or a tap beside it). A request that can no longer be confirmed says so. *@
 <FlowSheet OnClose="OnClose" Label="@Shared["RentalRequest.Title"].Value">
     <div class="hrr">
         @if (_loading)
@@ -23,6 +23,20 @@
         else if (_request is not { } request)
         {
             <p class="hrr-muted" role="status">@(_notice ?? Shared["HostingRequest.Gone"].Value)</p>
+        }
+        else if (_declining)
+        {
+            @* D18-H2 (board RentRequestDecline) — «Відхилити» opens a confirmation STEP of this sheet, no reason: FlowConfirmStep owns the dock for as long as it lives. *@
+            <FlowConfirmStep Question="@Shared["RentalRequest.DeclineQuestion"].Value"
+                             ConfirmLabel="@Shared["Halls.Decline"].Value"
+                             ConfirmIcon="close"
+                             OnConfirm="DeclineAsync"
+                             OnBack="BackFromDeclineAsync"
+                             ShowBack="false"
+                             Notice="@_notice">
+                <Facts>@(request.RequesterName ?? Shared["Halls.RequesterUnknown"].Value) · @request.HallName · @StudioTime.ToDisplay(request.StartLocal).ToString("ddd, d MMM · HH:mm", CultureInfo.CurrentCulture)</Facts>
+                <Consequences>@Shared["RentalRequest.DeclineBody"]</Consequences>
+            </FlowConfirmStep>
         }
         else
         {
@@ -57,6 +71,7 @@
     private bool _loading = true;
     private bool _busy;
     private string? _notice;
+    private bool _declining;
     private int _dockToken;
 
     protected override async Task OnInitializedAsync()
@@ -77,9 +92,23 @@
 
     private void RefreshDock()
     {
+        if (_declining)
+        {
+            // The step brings its own dock; ours is given back, and re-entered when the step is left.
+            if (_dockToken != 0)
+            {
+                Dock.Exit(_dockToken);
+                _dockToken = 0;
+            }
+
+            StateHasChanged();
+            return;
+        }
+
         var keys = new List<DockKey>();
         if (_request is not null)
         {
+            keys.Add(new DockKey(Shared["Halls.Decline"].Value, "close", EventCallback.Factory.Create(this, OpenDecline), Enabled: !_busy));
             keys.Add(new DockKey(Shared["Halls.Confirm"].Value, "check", EventCallback.Factory.Create(this, ConfirmAsync), DockKeyKind.Primary, Enabled: !_busy));
         }
 
@@ -90,6 +119,47 @@
             _dockToken = Dock.EnterOver(context);
 
         StateHasChanged();
+    }
+
+    private void OpenDecline()
+    {
+        if (_busy)
+            return;
+
+        _declining = true;
+        _notice = null;
+        RefreshDock();
+    }
+
+    private Task BackFromDeclineAsync()
+    {
+        _declining = false;
+        _notice = null;
+        RefreshDock();
+        return Task.CompletedTask;
+    }
+
+    private async Task<bool> DeclineAsync()
+    {
+        _notice = null;
+        try
+        {
+            await Halls.DeclineAsync(new TenantId(StudioTenantId), RequestId, CancellationToken.None);
+            await OnAnswered.InvokeAsync();
+            return true;
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Declining the hall rental {Request} failed", RequestId);
+            _notice = Shared["Halls.DeclineFailed"];
+        }
+
+        StateHasChanged();
+        return false;
     }
 
     private async Task ConfirmAsync()

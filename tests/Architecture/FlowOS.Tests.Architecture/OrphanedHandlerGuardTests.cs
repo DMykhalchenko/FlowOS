@@ -258,7 +258,6 @@ public sealed class OrphanedHandlerGuardTests
         // first one is the «Вхідні» screen (A6, #7459), whose Web client (ADR-0014: a per-operation scope) composes them. They
         // the commit that wires that client. A deferral with a name, not a verdict.
         ["AnonymiseStudioInstructorHandler"] = "#7436 — anonymising a name in the history is done at the person\'s request through the operator path (DEC-258 D23-L4); the board draws no button for it",
-        ["DeclineHallRentalHandler"] = "#7360 — the host's «Зали і Запити на оренду» screen is the first caller (#7337 built the handler)",
         ["CancelHallRentalHandler"] = "#7389 — the one-operation cancel of a rental (the class first, then HallRentalCancelled) is the first caller (#7337 built the handler)",
         // #7422 — the SlotHostingRequest command layer, landed ahead of the «Організатор»-row surfaces that call it
         // (DEC-249 D21-K1). The teacher's «Надіслати студії» send and the studio's «Потребує дії» confirm/decline/
