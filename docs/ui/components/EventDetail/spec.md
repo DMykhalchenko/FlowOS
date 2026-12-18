@@ -634,3 +634,7 @@ Owner ruling, 2026-10-02. The host's two bulk actions are named for what they cr
 - **When there is a line.** The class is not online; the space's city resolves to a region the platform reads (`PowerScheduleRegions`: Київ, Дніпро, Одеса — **a space in Kyiv oblast cannot resolve yet: the address carries a city, not an oblast**); the premises declared a queue; the platform holds that region's schedule, the day is **today** (Europe/Kyiv), the operator's publication is **not older than 24 hours** (`fact.update`), and a window of the queue overlaps the class. Any piece missing is **no line, never a guess**, and a failing read is no line, never a sheet that does not open. Several windows are joined with «, ».
 - Data: `EventDetailViewModel.PowerOutage` (`EventPowerOutage(Windows, HasGenerator)`), composed in `EventDetailClient`; read once per sheet from `GetPlacePowerOutageHandler` (queue, generator) and `PowerOutageWindowReader`.
 
+
+## The student's note on the booked sheet (#7789)
+
+A booked student of a space sees «Нотатка» (text or «немає», «Змінити» / «Додати») before «Веде»; the key opens the edit sheet (500 characters, «Бачить лише викладач», empty text clears). No section for a booking held by the account (no studio, a rented hall). Full rules: `docs/ui/pages/s/[Slug]/book/[SlotId]/spec.md`.
