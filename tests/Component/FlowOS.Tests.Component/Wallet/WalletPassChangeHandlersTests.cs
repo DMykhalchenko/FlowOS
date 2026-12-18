@@ -76,6 +76,20 @@ public sealed class WalletPassChangeHandlersTests
     }
 
     [Fact]
+    public async Task ANewWhatToBring_MarksThePasses()
+    {
+        var booking = Booking();
+        var pass = PassFor(booking);
+        ClassHolds(booking);
+
+        await new WalletPassOnWhatToBringChangedHandler(Changes).HandleAsync(
+            Message(new SlotWhatToBringChanged(null, new ScheduleSlotId(_slot), Later)),
+            CancellationToken.None);
+
+        Assert.Equal(Later, pass.ChangedAtUtc);
+    }
+
+    [Fact]
     public async Task ANewLeader_MarksThePasses()
     {
         var booking = Booking();

@@ -639,6 +639,7 @@ public sealed class EventWizardModel
             IsEditing = true,
             Title = slot.Title,
             Description = slot.Description ?? string.Empty,
+            BringWhat = slot.WhatToBring ?? string.Empty,
             Discipline = slot.Discipline ?? string.Empty,
             Format = online ? EventFormat.Online : EventFormat.Offline,
             Place = EventPlace.InStudio,
@@ -728,6 +729,7 @@ public sealed class EventWizardModel
         {
             Title = slot.Title,
             Description = slot.Description ?? string.Empty,
+            BringWhat = slot.WhatToBring ?? string.Empty,
             Discipline = slot.Discipline ?? string.Empty,
             Format = online ? EventFormat.Online : EventFormat.Offline,
             Place = EventPlace.InStudio,

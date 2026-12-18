@@ -247,7 +247,7 @@ public sealed class UpdateScheduleSlotHandler
         slot.UpdateDetails(command.Title, command.Discipline, hall?.Id, command.Capacity, command.PriceKopecks, hall?.Capacity, command.Description, hall?.Name);
         slot.SetCoverImage(command.CoverImageUrl);
         if (command.WhatToBring is not null)
-            slot.SetWhatToBring(command.WhatToBring);
+            slot.ChangeWhatToBring(command.WhatToBring, _clock.GetUtcNow());
 
         if (command.MeetingLink is { } link && slot.MeetingLink?.Value != link.Trim())
             slot.SetMeetingLink(link, _clock.GetUtcNow());

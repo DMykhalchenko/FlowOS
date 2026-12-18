@@ -197,6 +197,7 @@ public static class OutboxHandlersWebExtensions
         // #10876 — a Wallet pass is marked changed when what it shows changes.
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Wallet.WalletPassOnBookingCancelledHandler>();
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Wallet.WalletPassOnScheduleUpdatedHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Wallet.WalletPassOnWhatToBringChangedHandler>();
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Wallet.WalletPassOnSlotInstructorAssignedHandler>();
 
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SlotLeaderCannotComeActionItemHandler>();
