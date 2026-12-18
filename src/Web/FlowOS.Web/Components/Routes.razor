@@ -1,4 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Public
+
 <CascadingAuthenticationState>
     <AnalyticsBoundary />
     <Router AppAssembly="typeof(Program).Assembly">
@@ -9,8 +12,8 @@
                 </NotAuthorized>
                 <Authorizing>
                     <LayoutView Layout="typeof(MainLayout)">
-                        <section class="flow-page-empty" aria-label="Authorizing">
-                            <h1>Loading…</h1>
+                        <section class="flow-page-empty" aria-label="@Shared["Common.Loading"]">
+                            <h1>@Shared["Common.Loading"]</h1>
                         </section>
                     </LayoutView>
                 </Authorizing>
@@ -19,9 +22,9 @@
         </Found>
         <NotFound>
             <LayoutView Layout="typeof(MainLayout)">
-                <section class="flow-page-empty" aria-label="Not found">
-                    <h1>Page not found</h1>
-                    <p>The requested FlowOS page is not available.</p>
+                <section class="flow-page-empty" aria-label="@Public["NotFound.Title"]">
+                    <h1>@Public["NotFound.Title"]</h1>
+                    <p>@Public["NotFound.Body"]</p>
                 </section>
             </LayoutView>
         </NotFound>

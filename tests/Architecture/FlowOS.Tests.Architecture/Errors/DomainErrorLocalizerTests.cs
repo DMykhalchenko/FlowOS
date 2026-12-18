@@ -38,23 +38,8 @@ public sealed class DomainErrorLocalizerTests
         }
     }
 
-    // Documented, deliberate exceptions — each carries a comment at its declaration in DomainErrorCodes.cs
-    // explaining why it never reaches a person: a caller-bug guard on an already-loaded surface, or a code
-    // only ever caught and logged by a background sync job. Not a way to silence a real gap — the test
-    // above already caught three real ones once real enumeration replaced the hand-maintained lists.
-    private static readonly IReadOnlySet<string> NotUserFacing = new HashSet<string>(StringComparer.Ordinal)
-    {
-        DomainErrorCodes.Subscription.NotFound,
-        DomainErrorCodes.Integration.GoogleCalendarEventInvalidRange,
-        DomainErrorCodes.Integration.GoogleCalendarRequestFailed,
-        DomainErrorCodes.Integration.GoogleOAuthTokenRequestFailed,
-        // #5887 — QueuedMonobankCallback's own invariant guard; the only caller that could throw it
-        // (the background replay sweep) catches and logs, never surfaces to a page.
-        DomainErrorCodes.Payment.QueuedCallbackInvalidTransition,
-    };
-
     public static IEnumerable<object[]> AllDomainErrorCodeCases() =>
-        AllDomainErrorCodes().Where(code => !NotUserFacing.Contains(code)).Select(code => new object[] { code });
+        AllDomainErrorCodes().Select(code => new object[] { code });
 
     [Theory]
     [MemberData(nameof(AllDomainErrorCodeCases))]

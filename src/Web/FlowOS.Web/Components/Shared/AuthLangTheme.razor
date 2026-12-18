@@ -12,10 +12,12 @@
    Static-SSR by design: a plain data-theme-toggle button driven by app.js's delegated listener, no
    Blazor circuit. That is why the funnel does not reuse FlowThemeSwitch, which resolves the theme
    through IJSRuntime on first render and therefore needs an interactive component. *@
+@inject IStringLocalizer<SharedResource> Shared
+
 <div class="auth-lang-theme@(Inline ? " auth-lang-theme--inline" : "")">
     <FlowLanguageSwitcher Separated="true" />
     <button type="button" class="auth-theme-toggle flow-round-key" data-theme-toggle
-            aria-label="Toggle theme" title="Toggle theme">
+            aria-label="@Shared["Common.ToggleTheme"]" title="@Shared["Common.ToggleTheme"]">
         <span class="att-to-dark"><FlowIcon Name="moon" Size="@GlyphSize" Decorative="true" /></span>
         <span class="att-to-light"><FlowIcon Name="theme-toggle" Size="@GlyphSize" Decorative="true" /></span>
     </button>

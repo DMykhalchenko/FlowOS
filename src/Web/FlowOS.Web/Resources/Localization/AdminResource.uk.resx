@@ -434,7 +434,7 @@
     <value>Неактивний</value>
   </data>
   <data name="ClientCard.StatusBlocked" xml:space="preserve">
-    <value>Заблокований</value>
+    <value>Заблоковано</value>
   </data>
   <data name="ClientCard.ActivityRequested" xml:space="preserve">
     <value>Запитано</value>
@@ -584,7 +584,7 @@
     <value>Посилання на онлайн-зустріч</value>
   </data>
   <data name="CreateSlot.MeetingLinkRequired" xml:space="preserve">
-    <value>Додайте посилання на кімнату — онлайн-заняття відбувається за цією адресою.</value>
+    <value>Додайте посилання на кімнату, де пройде онлайн-заняття.</value>
   </data>
   <data name="CreateSlot.UpgradeToPro" xml:space="preserve">
     <value>Перейти на Pro</value>
@@ -614,7 +614,7 @@
     <value>Редагувати заняття</value>
   </data>
   <data name="CreateSlot.RequestDraftNotFound" xml:space="preserve">
-    <value>Цю чернетку запиту не знайдено.</value>
+    <value>Цієї чернетки вже немає. Створіть заняття заново.</value>
   </data>
   <data name="ContentBlock.Heading" xml:space="preserve">
     <value>Заголовок</value>
@@ -893,7 +893,7 @@
     <value>Зберегти</value>
   </data>
   <data name="EditMembershipPlan.NotFound" xml:space="preserve">
-    <value>Вид абонемента не знайдено.</value>
+    <value>Такого виду абонемента немає.</value>
   </data>
   <data name="PlaceOrder.PageTitle" xml:space="preserve">
     <value>Створення замовлення</value>
@@ -1097,7 +1097,7 @@
     <value>Підтвердити призупинення</value>
   </data>
   <data name="EditMembership.NotFound" xml:space="preserve">
-    <value>Абонемент не знайдено.</value>
+    <value>Такого абонемента немає.</value>
   </data>
   <data name="CreateMembership.PageTitle" xml:space="preserve">
     <value>Новий абонемент</value>
@@ -1454,7 +1454,7 @@
     <value>Щось пішло не так</value>
   </data>
   <data name="Attendance.ErrorBody" xml:space="preserve">
-    <value>Не вдалося завантажити запис відвідуваності. Оновіть сторінку або спробуйте пізніше.</value>
+    <value>Не вдалося завантажити відвідуваність. Оновіть сторінку за хвилину.</value>
   </data>
   <data name="Attendance.LookupAria" xml:space="preserve">
     <value>Знайти запис відвідуваності</value>
@@ -1508,7 +1508,7 @@
     <value>Це бронювання вже має іншу позначку відвідуваності. Оновіть запис перед зміною.</value>
   </data>
   <data name="Attendance.MarkError" xml:space="preserve">
-    <value>Сталася неочікувана помилка. Оновіть сторінку та спробуйте ще раз.</value>
+    <value>Не вдалося зберегти відмітку. Оновіть сторінку й спробуйте ще раз.</value>
   </data>
   <data name="Attendance.MarkLabel" xml:space="preserve">
     <value>Позначити: {0}</value>
@@ -1640,7 +1640,7 @@
     <value>Ще немає досягнень</value>
   </data>
   <data name="Gamification.EmptyText" xml:space="preserve">
-    <value>Досягнень для цього клієнта не знайдено.</value>
+    <value>У цього клієнта ще немає досягнень.</value>
   </data>
   <data name="Gamification.ColType" xml:space="preserve">
     <value>Тип</value>
@@ -1973,7 +1973,7 @@
     <value>Вимкнено</value>
   </data>
   <data name="StudioSettings.SaveError" xml:space="preserve">
-    <value>Сталася неочікувана помилка.</value>
+    <value>Не вдалося зберегти. Спробуйте ще раз.</value>
   </data>
   <data name="StudioSettings.AddressSuggestions" xml:space="preserve">
     <value>Підказки адреси</value>
@@ -2060,10 +2060,10 @@
     <value>Не вдалося відключити бота.</value>
   </data>
   <data name="TelegramSettings.ConnectError" xml:space="preserve">
-    <value>Сталася неочікувана помилка.</value>
+    <value>Не вдалося підключитися. Спробуйте ще раз.</value>
   </data>
   <data name="TelegramSettings.ErrInvalidToken" xml:space="preserve">
-    <value>Недійсний токен бота. Скопіюйте токен від @BotFather і спробуйте ще раз.</value>
+    <value>Токен бота не підходить. Скопіюйте токен від @BotFather і спробуйте ще раз.</value>
   </data>
   <data name="TelegramSettings.ErrWebhookFailed" xml:space="preserve">
     <value>Не вдалося зареєструвати вебхук бота. Спробуйте ще раз за кілька хвилин. Якщо помилка повторюється, зверніться до підтримки FlowOS.</value>
@@ -2246,10 +2246,10 @@
     <value>Причина</value>
   </data>
   <data name="GoogleCalendarSettings.DegradeReasonRefreshFailed" xml:space="preserve">
-    <value>Google більше не приймає це з’єднання — перепідключіться, щоб відновити синхронізацію.</value>
+    <value>Google більше не приймає це з’єднання. Підключіть календар ще раз, щоб синхронізація відновилася.</value>
   </data>
   <data name="GoogleCalendarSettings.DegradeReasonProviderError" xml:space="preserve">
-    <value>Google Календар повернув помилку. Зазвичай це минає само — спробуйте ще раз за кілька хвилин.</value>
+    <value>Google Календар тимчасово не відповідає. Зазвичай це минає саме, спробуйте за кілька хвилин.</value>
   </data>
   <data name="GoogleCalendarSettings.Retry" xml:space="preserve">
     <value>Повторити</value>
@@ -2324,7 +2324,7 @@
     <value>Термін дії посилання для підключення сплив, або його відкрили в іншому сеансі. Спробуйте ще раз із цієї сторінки.</value>
   </data>
   <data name="MessengerSettings.ConnectFailedRefused" xml:space="preserve">
-    <value>Facebook відхилив підключення. Повторна спроба навряд чи допоможе — попросіть адміністратора платформи перевірити налаштування застосунку Meta.</value>
+    <value>Facebook відхилив підключення. Повторна спроба навряд чи допоможе, тому попросіть адміністратора платформи перевірити налаштування застосунку Meta.</value>
   </data>
   <data name="MessengerSettings.NotConfigured" xml:space="preserve">
     <value>Підключити Facebook та Instagram тут неможливо: у цьому середовищі FlowOS не налаштовано застосунок Meta. Зверніться до адміністратора платформи.</value>
@@ -2348,7 +2348,7 @@
     <value>Завантаження…</value>
   </data>
   <data name="Collaborations.EmptyBody" xml:space="preserve">
-    <value>Тут будуть простори, з якими ви співпрацюєте, і їхні запрошення. Знайдіть простір, що чекає ваших напрямів, — або простір запросить вас сам, коли знайде вас у «Ведучих».</value>
+    <value>Тут будуть простори, з якими ви співпрацюєте, і їхні запрошення. Знайдіть простір, що чекає ваших напрямів, або простір запросить вас сам, коли знайде у «Ведучих».</value>
   </data>
   <data name="Collaborations.HostOwnStudio" xml:space="preserve">
     <value>Відкрити простір</value>
@@ -3417,7 +3417,7 @@
     <value>Видалення…</value>
   </data>
   <data name="Instructors.DeleteError" xml:space="preserve">
-    <value>Не вдалося видалити цього викладача — можливо, він уже призначений на заняття.</value>
+    <value>Не вдалося видалити цього викладача. Можливо, викладача вже призначено на заняття.</value>
   </data>
   <data name="Instructors.UnlinkedNote" xml:space="preserve">
     <value>Не підключено — не з’явиться в стрічці учнів і на публічних сторінках, поки ця людина не приєднається до FlowOS і не прийме вашого запрошення.</value>
@@ -3540,7 +3540,7 @@
     <value>Сесія завершилася раніше, ніж підключення встигло завершитися. Спробуйте ще раз.</value>
   </data>
   <data name="IntegrationsSettings.ConnectFailedRefused" xml:space="preserve">
-    <value>Google відхилив підключення. Спробуйте ще раз; якщо помилка повториться, зверніться до адміністратора платформи.</value>
+    <value>Google відхилив підключення. Спробуйте ще раз, а якщо не вийде, напишіть адміністратору платформи.</value>
   </data>
   <data name="IntegrationsSettings.ConnectUnconfigured" xml:space="preserve">
     <value>Цей провайдер ще не налаштований для підключення.</value>
@@ -3627,7 +3627,7 @@
     <value>Ці документи належать платформі</value>
   </data>
   <data name="Legal.DeniedBody" xml:space="preserve">
-    <value>Ця сторінка лише для команди FlowOS. Якщо вам потрібно змінити політику приватності чи умови користування — зверніться до власника платформи.</value>
+    <value>Ця сторінка лише для команди FlowOS. Щоб змінити політику приватності чи умови користування, зверніться до власника платформи.</value>
   </data>
   <data name="Legal.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
@@ -3639,7 +3639,7 @@
     <value>Можливо, її видалили або посилання хибне.</value>
   </data>
   <data name="Legal.ImmutableNote" xml:space="preserve">
-    <value>Опубліковану версію не можна редагувати: цей текст уже прийняли користувачі. Щоб змінити документ — створіть нову версію, вона замінить чинну.</value>
+    <value>Опубліковану версію не можна редагувати: цей текст уже прийняли люди. Щоб змінити документ, створіть нову версію, вона замінить чинну.</value>
   </data>
   <data name="Legal.FieldTitle" xml:space="preserve">
     <value>Заголовок</value>
@@ -3657,7 +3657,7 @@
     <value>Дії над версією</value>
   </data>
   <data name="Legal.TitleRequiredBeforeBody" xml:space="preserve">
-    <value>Додайте заголовок цією мовою — без нього текст не зберігається.</value>
+    <value>Додайте заголовок цією мовою, без нього текст не збережеться.</value>
   </data>
   <data name="Legal.Saved" xml:space="preserve">
     <value>Збережено</value>
@@ -4116,7 +4116,7 @@
     <value>Файл більший за 1 МБ. Вставте рядки текстом або розділіть файл.</value>
   </data>
   <data name="ImportSchedule.PasteRequired" xml:space="preserve">
-    <value>Спочатку вставте розклад — читати поки нічого.</value>
+    <value>Спершу вставте розклад.</value>
   </data>
   <data name="ImportSchedule.Parse" xml:space="preserve">
     <value>Розпізнати</value>
@@ -4575,10 +4575,10 @@
     <value>Відсоток має бути від 1 до 100.</value>
   </data>
   <data name="SubscriptionLedger.ErrReasonRequired" xml:space="preserve">
-    <value>Вкажіть причину — вона залишиться в записі.</value>
+    <value>Вкажіть причину. Вона залишиться в записі.</value>
   </data>
   <data name="SubscriptionLedger.ErrPeriodsInvalid" xml:space="preserve">
-    <value>Кількість періодів — щонайменше 1; або залиште поле порожнім, щоб знижка діяла безстроково.</value>
+    <value>Вкажіть щонайменше 1 період або залиште поле порожнім, щоб знижка діяла безстроково.</value>
   </data>
   <data name="SubscriptionLedger.ErrCancelled" xml:space="preserve">
     <value>Підписку скасовано — надати на неї знижку вже не можна.</value>
@@ -4638,7 +4638,7 @@
     <value>Вкажіть коректний ідентифікатор суб’єкта.</value>
   </data>
   <data name="SubscriptionLedger.ErrReferenceRequired" xml:space="preserve">
-    <value>Вкажіть призначення платежу — за ним видно, який рахунок цей платіж погашає.</value>
+    <value>Вкажіть призначення платежу. За ним видно, який рахунок цей платіж погашає.</value>
   </data>
   <data name="SubscriptionLedger.ErrInvoiceAlreadyOpen" xml:space="preserve">
     <value>У цього суб’єкта вже є непідтверджений рахунок — підтвердіть його або дочекайтеся підтвердження, перш ніж виставляти новий.</value>
@@ -4662,7 +4662,7 @@
     <value>Pro призупинено оператором — підтвердження оплати його не поверне. Щоб зарахувати рахунок, зніміть призупинення.</value>
   </data>
   <data name="SubscriptionLedger.ErrConfirmerRequired" xml:space="preserve">
-    <value>Не вдалося вас ідентифікувати — увійдіть повторно й спробуйте підтвердити ще раз.</value>
+    <value>Не вдалося підтвердити, що це ви. Увійдіть ще раз і повторіть підтвердження.</value>
   </data>
   <data name="SubscriptionLedger.Details" xml:space="preserve">
     <value>Деталі</value>
@@ -4692,7 +4692,7 @@
     <value>Спробувати ще раз</value>
   </data>
   <data name="SubscriptionDetail.OpenAuditFailed" xml:space="preserve">
-    <value>Не вдалося записати в журнал — дані не показано.</value>
+    <value>Не вдалося записати перегляд у журнал, тому дані не показано.</value>
   </data>
   <data name="SubscriptionDetail.ReadFailed" xml:space="preserve">
     <value>Не вдалося отримати підписку.</value>
@@ -4728,7 +4728,7 @@
     <value>Призначення платежу</value>
   </data>
   <data name="SubscriptionDetail.ErrReferenceRequired" xml:space="preserve">
-    <value>Вкажіть призначення платежу — за ним видно, який рахунок цей платіж погашає.</value>
+    <value>Вкажіть призначення платежу. За ним видно, який рахунок цей платіж погашає.</value>
   </data>
   <data name="SubscriptionDetail.ErrInvoiceAlreadyOpen" xml:space="preserve">
     <value>У цього суб’єкта вже є непідтверджений рахунок — підтвердіть його або дочекайтеся підтвердження, перш ніж виставляти новий.</value>
@@ -5007,7 +5007,7 @@
     <value>Pro призупинено оператором — підтвердження оплати його не поверне. Щоб зарахувати рахунок, зніміть призупинення.</value>
   </data>
   <data name="SubscriptionDetail.Sheet.ErrConfirmerRequired" xml:space="preserve">
-    <value>Не вдалося вас ідентифікувати — увійдіть повторно й спробуйте підтвердити ще раз.</value>
+    <value>Не вдалося підтвердити, що це ви. Увійдіть ще раз і повторіть підтвердження.</value>
   </data>
   <data name="SubscriptionDetail.Sheet.ErrGeneric" xml:space="preserve">
     <value>Не вдалося виконати дію.</value>
@@ -5289,7 +5289,7 @@
     <value>Завершити співпрацю з {0}?</value>
   </data>
   <data name="Instructors.EndConfirmBody" xml:space="preserve">
-    <value>Заняття з розкладу залишаються за простором — записи учнів не скасовуються. Завершується зв’язок цієї людини з ними: заняття зникнуть з її розкладу, календаря й сповіщень, а сторінка простору більше не посилатиметься на її профіль. Відновити співпрацю може лише вона — прийнявши нове запрошення.</value>
+    <value>Заняття з розкладу залишаються за простором, записи учнів не скасовуються. Завершується лише зв’язок цієї людини з ними: заняття зникнуть з її розкладу, календаря й сповіщень, а сторінка простору більше не посилатиметься на її профіль. Відновити співпрацю можна лише новим запрошенням, яке ця людина прийме.</value>
   </data>
   <data name="Instructors.EndConfirmConfirm" xml:space="preserve">
     <value>Завершити співпрацю</value>
@@ -5652,7 +5652,7 @@
     <value>Викладачі</value>
   </data>
   <data name="PlatformNav.Users" xml:space="preserve">
-    <value>Користувачі</value>
+    <value>Акаунти</value>
   </data>
   <data name="PlatformNav.Roles" xml:space="preserve">
     <value>Ролі</value>
@@ -5688,7 +5688,7 @@
     <value>Платформа</value>
   </data>
   <data name="Users.Heading" xml:space="preserve">
-    <value>Користувачі</value>
+    <value>Акаунти</value>
   </data>
   <data name="Users.SearchLabel" xml:space="preserve">
     <value>Телефон або його останні цифри, email чи ключ облікового запису</value>
@@ -5850,7 +5850,7 @@
     <value>Пошук не виконано: не вдалося записати його в журнал, тож дані не показано.</value>
   </data>
   <data name="Studios.OpenAuditFailed" xml:space="preserve">
-    <value>Не вдалося записати в журнал — дані не показано.</value>
+    <value>Не вдалося записати перегляд у журнал, тому дані не показано.</value>
   </data>
   <data name="Studios.ReadFailed" xml:space="preserve">
     <value>Не вдалося завантажити простори.</value>
@@ -6288,19 +6288,19 @@
     <value>Журнал не показано</value>
   </data>
   <data name="Audit.AuditFailed" xml:space="preserve">
-    <value>Не вдалося записати перегляд — журнал не показано.</value>
+    <value>Не вдалося записати перегляд у журнал, тому журнал не показано.</value>
   </data>
   <data name="Audit.InvalidRange" xml:space="preserve">
     <value>Дата «З» пізніша за «По». Фільтр не застосовано.</value>
   </data>
   <data name="Audit.InvalidId" xml:space="preserve">
-    <value>Значення фільтра в адресі недійсне. Фільтр не застосовано.</value>
+    <value>Значення фільтра в адресі не підходить, тому фільтр не застосовано.</value>
   </data>
   <data name="Audit.Action.platform.users.lookup" xml:space="preserve">
-    <value>Пошук користувача</value>
+    <value>Пошук акаунта</value>
   </data>
   <data name="Audit.Action.platform.users.open" xml:space="preserve">
-    <value>Відкрито користувача</value>
+    <value>Відкрито акаунт</value>
   </data>
   <data name="Audit.Action.platform.users.lock" xml:space="preserve">
     <value>Заблоковано акаунт</value>
@@ -6336,16 +6336,16 @@
     <value>Пошук простору</value>
   </data>
   <data name="Audit.Action.platform.studios.write_to_owner" xml:space="preserve">
-    <value>Написав(ла) власнику простору</value>
+    <value>Лист власнику простору</value>
   </data>
   <data name="Audit.Action.platform.support.reply" xml:space="preserve">
-    <value>Відповів(ла) в розмові підтримки</value>
+    <value>Відповідь у розмові підтримки</value>
   </data>
   <data name="Audit.Action.platform.support.close" xml:space="preserve">
-    <value>Закрив(ла) розмову підтримки</value>
+    <value>Розмову підтримки закрито</value>
   </data>
   <data name="Audit.Action.platform.support.link_task" xml:space="preserve">
-    <value>Прив'язав(ла) задачу до розмови підтримки</value>
+    <value>Задачу прив’язано до розмови підтримки</value>
   </data>
   <data name="Audit.Kind.SupportThread" xml:space="preserve">
     <value>Розмова підтримки</value>
@@ -6414,19 +6414,19 @@
     <value>Показано контакт заявки</value>
   </data>
   <data name="Audit.Action.platform.feedback.start" xml:space="preserve">
-    <value>Взяв відгук у роботу</value>
+    <value>Відгук узято в роботу</value>
   </data>
   <data name="Audit.Action.platform.feedback.link_issue" xml:space="preserve">
-    <value>Прив'язав відгук до задачі</value>
+    <value>Відгук прив’язано до задачі</value>
   </data>
   <data name="Audit.Action.platform.feedback.hand_over" xml:space="preserve">
-    <value>Передав відгук простору</value>
+    <value>Відгук передано простору</value>
   </data>
   <data name="Audit.Action.platform.feedback.reply" xml:space="preserve">
-    <value>Відповів на відгук</value>
+    <value>Відповідь на відгук</value>
   </data>
   <data name="Audit.Action.platform.feedback.resolve" xml:space="preserve">
-    <value>Опрацював відгук</value>
+    <value>Відгук опрацьовано</value>
   </data>
   <data name="Audit.Action.platform.subscriptions.discount_grant" xml:space="preserve">
     <value>Надано знижку на підписку</value>
@@ -6462,13 +6462,13 @@
     <value>Скасовано підписку</value>
   </data>
   <data name="Audit.Action.platform.subscriptions.pro_grant" xml:space="preserve">
-    <value>Видав Pro суб’єкту</value>
+    <value>Видача Pro</value>
   </data>
   <data name="Audit.Action.platform.subscriptions.pro_suspend" xml:space="preserve">
-    <value>Призупинив Pro суб’єкту</value>
+    <value>Призупинення Pro</value>
   </data>
   <data name="Audit.Action.platform.subscriptions.pro_lift" xml:space="preserve">
-    <value>Зняв призупинення Pro суб’єкта</value>
+    <value>Зняття призупинення Pro</value>
   </data>
   <data name="Audit.Action.platform.legal.publish" xml:space="preserve">
     <value>Опубліковано юридичний документ</value>
@@ -6498,7 +6498,7 @@
     <value>Відкинуто недоставлене сповіщення</value>
   </data>
   <data name="Audit.Kind.User" xml:space="preserve">
-    <value>Користувач</value>
+    <value>Акаунт</value>
   </data>
   <data name="Audit.Kind.Studio" xml:space="preserve">
     <value>Простір</value>
@@ -6633,7 +6633,7 @@
     <value>Деактивувати простір «{0}»</value>
   </data>
   <data name="Studios.Sheet.What.Suspend" xml:space="preserve">
-    <value>Публічна сторінка простору стане недоступною, його користувачі не зможуть працювати в ньому, а клієнти — записатися, доки простір не відновлять.</value>
+    <value>Публічна сторінка простору стане недоступною. Команда простору не зможе в ньому працювати, а клієнти записуватися, доки простір не відновлять.</value>
   </data>
   <data name="Studios.Sheet.What.Activate" xml:space="preserve">
     <value>Публічна сторінка, робота простору та запис знову доступні.</value>
@@ -6654,7 +6654,7 @@
     <value>Запишеться в журнал і буде видна в історії простору.</value>
   </data>
   <data name="Studios.Sheet.ReasonTooShort" xml:space="preserve">
-    <value>Причина — щонайменше {0} символів.</value>
+    <value>Причина має бути щонайменше {0} символів.</value>
   </data>
   <data name="Studios.Sheet.ReasonRequired" xml:space="preserve">
     <value>Потрібна причина.</value>
@@ -6786,7 +6786,7 @@
     <value>Не вдалося отримати перелік ролей.</value>
   </data>
   <data name="Roles.AuditFailed" xml:space="preserve">
-    <value>Не вдалося записати в журнал — нічого не показано.</value>
+    <value>Не вдалося записати в журнал, тому нічого не показано.</value>
   </data>
   <data name="Roles.Retry" xml:space="preserve">
     <value>Спробувати ще</value>
@@ -6972,7 +6972,7 @@
     <value>Напишіть для викладача одне-два речення: від 10 до 200 символів.</value>
   </data>
   <data name="PractDir.Hide.ReasonRequired" xml:space="preserve">
-    <value>Опишіть причину — щонайменше кілька слів.</value>
+    <value>Опишіть причину хоча б кількома словами.</value>
   </data>
   <data name="PractDir.Hide.AlreadyHidden" xml:space="preserve">
     <value>Цього практика вже сховали — список оновлено.</value>
@@ -7119,7 +7119,7 @@
     <value>Свій акаунт заблокувати не можна.</value>
   </data>
   <data name="Users.Ctl.Refuse.LastOwner" xml:space="preserve">
-    <value>Це єдиний власник платформи — заблокувати не можна.</value>
+    <value>Це єдиний власник платформи, тому заблокувати не можна.</value>
   </data>
   <data name="Users.Ctl.Done.Lock" xml:space="preserve">
     <value>Акаунт заблоковано.</value>
@@ -7143,7 +7143,7 @@
     <value>Повідомлення не надіслано: у акаунта немає способу сповіщення.</value>
   </data>
   <data name="Users.Ctl.Note.Failed" xml:space="preserve">
-    <value>Повідомлення не вдалося надіслати — звʼяжіться з людиною іншим способом.</value>
+    <value>Повідомлення не надіслано. Зв’яжіться з людиною іншим способом.</value>
   </data>
   <data name="Users.Ctl.Err.identity_control.reason_required" xml:space="preserve">
     <value>Вкажіть причину (щонайменше 10 символів).</value>
@@ -7254,7 +7254,7 @@
     <value>Порожність не підтверджено. Без цього ключі не звільняємо.</value>
   </data>
   <data name="Users.Repair.ReleaseKeys.RoleOnEmpty" xml:space="preserve">
-    <value>Цей акаунт має роль або фасет — звільнення ключів недоступне, розберіть вручну.</value>
+    <value>У цього акаунта є роль або фасет, тому звільнити ключі тут не можна. Розберіться вручну.</value>
   </data>
   <data name="Users.Repair.Title.Release" xml:space="preserve">
     <value>Звільнити ключі</value>
@@ -7860,10 +7860,10 @@
     <value>Не вдалося завантажити заняття</value>
   </data>
   <data name="EditVenuelessEvent.NotFound" xml:space="preserve">
-    <value>Подію не знайдено.</value>
+    <value>Такої події немає.</value>
   </data>
   <data name="EditVenuelessEvent.CancelConfirm" xml:space="preserve">
-    <value>Скасувати цю подію? Ті, хто на неї записався, більше не зможуть відвідати — це не можна скасувати.</value>
+    <value>Скасувати цю подію? Записи на неї скасуються, і повернути це не вийде.</value>
   </data>
   <data name="EditVenuelessEvent.LocationLockedHint" xml:space="preserve">
     <value>Адресу не можна змінити після збереження події — за нею орієнтуються ті, хто записався.</value>
@@ -7968,7 +7968,7 @@
     <value>Поки що немає учнів</value>
   </data>
   <data name="People.Empty.Students.Hint" xml:space="preserve">
-    <value>Учень з’являється, коли ви його запросили і він прийняв запрошення.</value>
+    <value>Учні з’являються тут, коли приймають ваше запрошення.</value>
   </data>
   <data name="People.Empty.Followers.Title" xml:space="preserve">
     <value>Поки що на вас ніхто не підписаний</value>
@@ -7986,7 +7986,7 @@
     <value>Немає заблокованих підписників</value>
   </data>
   <data name="People.Empty.Blocked.Hint" xml:space="preserve">
-    <value>Заблокований підписник перестає бачити ваші події і з’являється тут.</value>
+    <value>Тут з’являються заблоковані підписники. Ваших подій вони не бачать.</value>
   </data>
   <data name="People.Error.Title" xml:space="preserve">
     <value>Не вдалося завантажити людей</value>
@@ -8094,7 +8094,7 @@
     <value>Закрити доступ до ваших контактів?</value>
   </data>
   <data name="People.Confirm.RevokeChannel.Body" xml:space="preserve">
-    <value>{0} назавжди втратить доступ до ваших контактів — відкрити його знову звідси не можна.</value>
+    <value>{0} назавжди втратить доступ до ваших контактів. Відкрити його знову звідси не можна.</value>
   </data>
   <data name="People.Error.Action" xml:space="preserve">
     <value>Не вдалося виконати дію. Спробуйте ще раз.</value>
@@ -8274,7 +8274,7 @@
     <value>Напрям</value>
   </data>
   <data name="WidgetSettings.Scope.None" xml:space="preserve">
-    <value>Ще немає з чого обрати — спершу додайте.</value>
+    <value>Ще немає з чого обрати. Спершу додайте заняття.</value>
   </data>
   <data name="WidgetSettings.Variant" xml:space="preserve">
     <value>Вигляд</value>
@@ -8601,7 +8601,7 @@
     <value>Простір створено</value>
   </data>
   <data name="ConversionLeadQueue.StepSpaceSub" xml:space="preserve">
-    <value>власник проходить візард сам</value>
+    <value>власник налаштовує простір самостійно</value>
   </data>
   <data name="ConversionLeadQueue.PanelNote" xml:space="preserve">
     <value>Контакт — лише для цієї заявки. Учням і просторам не передається.</value>
@@ -9015,7 +9015,7 @@
     <value>Відкликати</value>
   </data>
   <data name="FindSpace.EmptyNoDisciplines" xml:space="preserve">
-    <value>Щоб знайти простори, що чекають саме вас, вкажіть свої напрями — ми покажемо тих, хто їх запрошує.</value>
+    <value>Вкажіть свої напрями, і ми покажемо простори, які шукають саме вас.</value>
   </data>
   <data name="FindSpace.EmptySetDisciplines" xml:space="preserve">
     <value>Вказати мої напрями</value>
@@ -9069,7 +9069,7 @@
     <value>Чого ні</value>
   </data>
   <data name="PractDir.Own.WhatNotText" xml:space="preserve">
-    <value>Інші дисципліни, ★, роки й сертифікати лишаються; зняту сам не поверне, додасть іншу.</value>
+    <value>Інші дисципліни, ★, роки й сертифікати залишаються. Зняту дисципліну повернути не вийде, але можна додати іншу.</value>
   </data>
   <data name="PractDir.Own.Confirm" xml:space="preserve">
     <value>Зняти дисципліну</value>
@@ -9894,7 +9894,7 @@
     <value>Надіслати</value>
   </data>
   <data name="Settings.Access.Error.NotFound" xml:space="preserve">
-    <value>Облікового запису з таким e-mail немає. Людина має спершу зареєструватися у FlowOS.</value>
+    <value>Акаунта з таким email немає. Людині треба спершу зареєструватися у FlowOS.</value>
   </data>
   <data name="Settings.Access.Error.Busy" xml:space="preserve">
     <value>Ця людина вже веде власний простір і не може бути адміністратором іншого.</value>
@@ -10011,7 +10011,7 @@
     <value>У цьому акаунті Google немає бізнес-профілю.</value>
   </data>
   <data name="IntegrationsSettings.GoogleBusinessLoadFailed" xml:space="preserve">
-    <value>Не вдалося прочитати бізнес-профіль у Google. Спробуйте пізніше.</value>
+    <value>Не вдалося прочитати бізнес-профіль у Google. Спробуйте за кілька хвилин.</value>
   </data>
   <data name="IntegrationsSettings.GoogleBusinessTakeFailed" xml:space="preserve">
     <value>Не вдалося оновити сторінку простору. Спробуйте ще раз.</value>
@@ -10050,7 +10050,7 @@
     <value>безкоштовний акаунт</value>
   </data>
   <data name="TeachZoom.LicensedText" xml:space="preserve">
-    <value>Для кожного заняття можна вмикати особисті посилання: кожен записаний учень отримає своє.</value>
+    <value>Для кожного заняття можна вмикати особисті посилання: для кожного запису буде своє.</value>
   </data>
   <data name="TeachZoom.BasicText" xml:space="preserve">
     <value>Усі учні отримають одне спільне посилання. Особисті посилання потребують платного Zoom.</value>
@@ -10209,7 +10209,7 @@
     <value>Оберіть серію</value>
   </data>
   <data name="LearningPathEditor.StepClosesByDiscipline" xml:space="preserve">
-    <value>Крок закриється сам, коли ви закриєте заняття цієї дисципліни, а учень був на ньому.</value>
+    <value>Крок закриється сам, коли ви закриєте заняття цієї дисципліни з відміткою присутності учня.</value>
   </data>
   <data name="LearningPathEditor.StepClosesBySeries" xml:space="preserve">
     <value>Крок закриється сам, коли учень прийде на заняття цієї серії, а ви закриєте заняття.</value>
@@ -10374,16 +10374,16 @@
     <value>Поки замало даних</value>
   </data>
   <data name="Overview.EmptyBody" xml:space="preserve">
-    <value>Числа зʼявляться після першого закритого заняття, порівняння — коли мине повний період.</value>
+    <value>Числа з’являться після першого закритого заняття. Порівняння з минулим періодом з’явиться, коли мине повний період.</value>
   </data>
   <data name="Overview.EmptyStep1" xml:space="preserve">
-    <value>Відвідування й заповненість — після відмітки «Хто прийшов»</value>
+    <value>Відвідування й заповненість з’являться після відмітки «Хто прийшов»</value>
   </data>
   <data name="Overview.EmptyStep2" xml:space="preserve">
-    <value>Надійшло — після першої оплати або оренди</value>
+    <value>«Надійшло» з’явиться після першої оплати або оренди</value>
   </data>
   <data name="Overview.EmptyStep3" xml:space="preserve">
-    <value>Попит — коли запитів буде від 3 людей</value>
+    <value>Попит з’явиться, коли запитів буде від 3 людей</value>
   </data>
   <data name="Overview.EmptyAction" xml:space="preserve">
     <value>Відкрити розклад</value>
@@ -10731,7 +10731,7 @@
     <value>Оплат ще немає</value>
   </data>
   <data name="MyPayments.Empty.Line" xml:space="preserve">
-    <value>Тут з’являться оплати за заняття, абонементи й замовлення — у просторах і викладачам.</value>
+    <value>Тут з’являться ваші оплати за заняття, абонементи й замовлення в просторах і у викладачів.</value>
   </data>
   <data name="MyPayments.Debt" xml:space="preserve">
     <value>Борг · {0}</value>
@@ -11100,7 +11100,7 @@
     <value>{0} дн. тому</value>
   </data>
   <data name="SupportInbox.ErrReasonRequired" xml:space="preserve">
-    <value>Вкажіть причину — вона піде в Аудит.</value>
+    <value>Вкажіть причину. Вона піде в Аудит.</value>
   </data>
   <data name="SupportInbox.ErrMessageEmpty" xml:space="preserve">
     <value>Напишіть текст відповіді.</value>
@@ -11118,7 +11118,7 @@
     <value>Номер задачі — додатне ціле число.</value>
   </data>
   <data name="SupportInbox.ErrAuditFailed" xml:space="preserve">
-    <value>Запис у Аудит не вдався — нічого не зроблено.</value>
+    <value>Не вдалося записати дію в Аудит, тому нічого не зроблено.</value>
   </data>
   <data name="SupportInbox.ErrHandOverNotAllowed" xml:space="preserve">
     <value>Відправник не дозволив передати звернення простору.</value>
@@ -11796,7 +11796,7 @@
     <value>Підтвердження</value>
   </data>
   <data name="HallSeek.Offer.ConfirmationValue" xml:space="preserve">
-    <value>одразу — ви пропонуєте саме це вікно</value>
+    <value>одразу, бо ви пропонуєте саме це вікно</value>
   </data>
   <data name="HallSeek.Offer.Submit" xml:space="preserve">
     <value>Надіслати пропозицію</value>
@@ -12315,7 +12315,7 @@
     <value>Не вдалося обʼєднати картки. Нічого не змінилося.</value>
   </data>
   <data name="EditSlot.NotFoundTitle" xml:space="preserve">
-    <value>Заняття не знайдено</value>
+    <value>Такого заняття немає</value>
   </data>
   <data name="EditSlot.NotFoundBody" xml:space="preserve">
     <value>Можливо, його видалили або посилання застаріло.</value>
