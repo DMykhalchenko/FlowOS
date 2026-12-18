@@ -62,6 +62,18 @@ public sealed class ActionItemTests
     }
 
     [Fact]
+    public void Decline_ClosesTheItemAsRefused_AndOnlyOnce()
+    {
+        var item = Item();
+
+        Assert.True(item.Decline(Now));
+        Assert.False(item.Resolve(Now));
+
+        Assert.Equal(ActionItemStatus.Declined, item.Status);
+        Assert.Equal(Now, item.ClosedAtUtc);
+    }
+
+    [Fact]
     public void Create_AcceptsAPersonWithNoStudio()
     {
         var item = ActionItem.Create(

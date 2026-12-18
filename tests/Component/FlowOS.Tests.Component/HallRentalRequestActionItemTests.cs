@@ -131,7 +131,8 @@ public sealed class HallRentalRequestActionItemTests : IDisposable
 
         await SendAsync(new HallRentalRequestDeclinedActionItemHandler(Resolve(), _time), Raised<HallRentalDeclined>(request));
 
-        Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
+        // #13205 — the closed item remembers the refusal, so its row does not read «Підтверджено».
+        Assert.Equal(ActionItemStatus.Declined, Assert.Single(await AllAsync()).Status);
     }
 
     [Fact]

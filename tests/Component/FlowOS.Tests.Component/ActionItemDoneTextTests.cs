@@ -41,6 +41,16 @@ public class ActionItemDoneTextTests
     public void AnExpiredItem_NeverSaysItsThingWasDone(ActionItemType type)
         => Assert.Equal("MyNotifications.Action.DoneExpired", ActionItemPresentation.DoneKey(Item(type, ActionItemStatus.Expired)));
 
+    // #13205 (board InboxRentalClosed): a refused request closes as «відхилено», a confirmed one still as «підтверджено».
+    [Fact]
+    public void ARefusedRentalRequest_SaysItWasRefused_NotConfirmed()
+    {
+        Assert.Equal("MyNotifications.Action.DoneDecline", ActionItemPresentation.DoneKey(Item(ActionItemType.HallRentalRequest, ActionItemStatus.Declined)));
+        Assert.Equal("MyNotifications.Action.DoneConfirm", ActionItemPresentation.DoneKey(Item(ActionItemType.HallRentalRequest)));
+        Assert.Equal("відхилено", Localized("uk", "MyNotifications.Action.DoneDecline").Value);
+        Assert.Equal("declined", Localized("en", "MyNotifications.Action.DoneDecline").Value);
+    }
+
     [Fact]
     public void AClearedUnpaidBooking_SaysItWasCleared_NotThatItWasPaid()
     {

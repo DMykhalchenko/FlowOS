@@ -5,7 +5,7 @@ using FlowOS.Modules.Notifications.Domain.ActionItems;
 
 namespace FlowOS.Web.Notifications.ActionItems;
 
-// D18-H1 (#7360) — The host declined it: the item is DONE — the host did what it asked, which was to answer. Closing an item that is closed, or that was never opened, changes nothing.
+// D18-H1 (#7360) — The host declined it: the item closes as Declined (#13205), since the host answered with «no». Closing an item that is closed, or that was never opened, changes nothing.
 internal sealed class HallRentalRequestDeclinedActionItemHandler : ActionItemOutboxHandler<HallRentalDeclined>
 {
     public override string EventType => typeof(HallRentalDeclined).FullName!;
@@ -26,7 +26,8 @@ internal sealed class HallRentalRequestDeclinedActionItemHandler : ActionItemOut
                 ActionItemType.HallRentalRequest,
                 ActionItemSubjectKind.HallRentalRequest,
                 domainEvent.RequestId.Value,
-                _time.GetUtcNow()),
+                _time.GetUtcNow(),
+                AsDeclined: true),
             cancellationToken).ConfigureAwait(false);
     }
 }

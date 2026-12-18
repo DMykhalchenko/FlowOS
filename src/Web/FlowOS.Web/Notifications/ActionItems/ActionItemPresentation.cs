@@ -80,6 +80,9 @@ public static class ActionItemPresentation
         if (item.Status == ActionItemStatus.Expired)
             return item.ClosedBy == ActionItemClosedBy.Person ? "MyNotifications.Action.DoneDismissed" : "MyNotifications.Action.DoneExpired";
 
+        if (item.Status == ActionItemStatus.Declined)
+            return "MyNotifications.Action.DoneDecline";
+
         return item.Type switch
         {
             ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked => "MyNotifications.Action.DoneMark",
