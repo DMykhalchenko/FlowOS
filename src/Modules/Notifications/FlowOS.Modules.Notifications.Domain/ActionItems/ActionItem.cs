@@ -109,6 +109,18 @@ public sealed class ActionItem : INullableTenantOwned, IHasDomainEvents
 
     // The event that says the time ran out arrived (a freed seat nobody took). Same terminal state as Expire, without
     // waiting for the sweep to notice the deadline; a closed item is untouched.
+    public bool Decline(DateTimeOffset now, ActionItemClosedBy closedBy = ActionItemClosedBy.Event)
+    {
+        if (!IsOpen)
+            return false;
+
+        Status = ActionItemStatus.Declined;
+        ClosedAtUtc = now;
+        ClosedBy = closedBy;
+        Raise(ActionItemChange.Resolved, now);
+        return true;
+    }
+
     public bool CloseAsExpired(DateTimeOffset now, ActionItemClosedBy closedBy = ActionItemClosedBy.Event)
     {
         if (!IsOpen)

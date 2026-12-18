@@ -17,7 +17,9 @@ public sealed record ResolveActionItemsCommand(
     string? RecipientRef = null, bool AsExpired = false, ActionItemClosedBy ClosedBy = ActionItemClosedBy.Event,
     // #12331 — when the event happened, for a subject that can owe more than once (a refund): an item that became visible
     // after it is about a later obligation and stays open, however late or often the event is delivered.
-    DateTimeOffset? ArisenUpToUtc = null);
+    DateTimeOffset? ArisenUpToUtc = null,
+    // #13205 — the answer was «no»: the item closes as Declined, so its row does not say the request was granted.
+    bool AsDeclined = false);
 
 public sealed class ResolveActionItemsHandler
 {
@@ -32,7 +34,12 @@ public sealed class ResolveActionItemsHandler
             .ConfigureAwait(false);
 
         var due = command.ArisenUpToUtc is { } upTo ? open.Where(item => item.VisibleFromUtc <= upTo) : open;
-        var closed = due.Count(item => command.AsExpired ? item.CloseAsExpired(command.Now, command.ClosedBy) : item.Resolve(command.Now, command.ClosedBy));
+        var closed = due.Count(item => command switch
+        {
+            { AsExpired: true } => item.CloseAsExpired(command.Now, command.ClosedBy),
+            { AsDeclined: true } => item.Decline(command.Now, command.ClosedBy),
+            _ => item.Resolve(command.Now, command.ClosedBy),
+        });
         if (closed > 0)
             await _items.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

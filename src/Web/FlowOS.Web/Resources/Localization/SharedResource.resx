@@ -5348,6 +5348,9 @@ Submitted: {SubmittedAt}</value>
   <data name="MyNotifications.Action.DoneConfirm" xml:space="preserve">
     <value>confirmed</value>
   </data>
+  <data name="MyNotifications.Action.DoneDecline" xml:space="preserve">
+    <value>declined</value>
+  </data>
   <data name="MyNotifications.Action.DoneTakeSeat" xml:space="preserve">
     <value>seat taken</value>
   </data>

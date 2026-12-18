@@ -5321,6 +5321,9 @@ Email: {Email}
   <data name="MyNotifications.Action.DoneConfirm" xml:space="preserve">
     <value>підтверджено</value>
   </data>
+  <data name="MyNotifications.Action.DoneDecline" xml:space="preserve">
+    <value>відхилено</value>
+  </data>
   <data name="MyNotifications.Action.DoneTakeSeat" xml:space="preserve">
     <value>місце взято</value>
   </data>
