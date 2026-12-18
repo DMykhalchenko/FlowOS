@@ -68,6 +68,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // D52-B1 (#10300) — the rule is checked ONCE, at its moment: set when the check was made (the class went on, or was cancelled) or when its moment had already
     // passed as the rule was set or the class opened (a class made after its own moment is not checked). Null = still to be checked.
     public DateTimeOffset? MinBookingsCheckedAtUtc { get; private set; }
+    // #13155 (D52-X104) — «Нагадати»: the class's own minimum below which its leader and the space's hosts are reminded (LowAttendanceWarningSweeper) and nothing is cancelled. Null = no reminder.
+    // A class has one of three rules — nothing, this reminder, or the cancel rule above — never two: ApplyLowAttendanceRule is the one door that sets them.
+    public int? RemindBelowCount { get; private set; }
     public MinBookingsRule? MinBookings =>
         MinBookingsCount is { } count && MinBookingsHoursBefore is { } hours ? new MinBookingsRule(count, hours) : null;
     public string Title { get; private set; } = string.Empty;
@@ -1217,6 +1220,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (MinBookingsCount > capacity)
             throw new InvalidOperationException("schedule.min_bookings_exceeds_capacity");
 
+        if (RemindBelowCount > capacity)
+            throw new InvalidOperationException("schedule.min_bookings_exceeds_capacity");
+
         EnsureIndividualHasOneSeat(EventType, capacity);
 
         if (priceKopecks < 0)
@@ -1653,6 +1659,30 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (Status == ScheduleSlotStatus.BookingOpen && nowUtc is { } now)
             MarkMinBookingsCheckedIfMomentPassed(now);
 
+        Touch();
+    }
+
+    // #13155 (D52-X104) — the class's rule for «few are booked»: at most one of the cancel rule and the reminder. Both null = nothing (the default). A caller that holds both is wrong, not
+    // clever: the owner ruled they are never on together, so it is refused rather than one quietly winning.
+    public void ApplyLowAttendanceRule(MinBookingsRule? cancel, int? remindBelow, DateTimeOffset? nowUtc = null)
+    {
+        if (cancel is not null && remindBelow is not null)
+            throw new InvalidOperationException("schedule.min_bookings_invalid");
+
+        EnsureNotCancelled();
+        if (remindBelow is { } minimum)
+        {
+            if (minimum < 1)
+                throw new InvalidOperationException("schedule.min_bookings_invalid");
+            if (Capacity is { } seats && minimum > seats)
+                throw new InvalidOperationException("schedule.min_bookings_exceeds_capacity");
+        }
+
+        SetMinBookingsRule(cancel, nowUtc);
+        if (RemindBelowCount == remindBelow)
+            return;
+
+        RemindBelowCount = remindBelow;
         Touch();
     }
 

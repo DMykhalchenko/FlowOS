@@ -45,6 +45,8 @@ public sealed record SlotEditDto(
     // D52-B1 (#10300) — «Скасувати, якщо мало записів» as the edit form reads it back; both null = the rule is off.
     int? MinBookingsCount = null,
     int? MinBookingsHoursBefore = null,
+    // #13155 (D52-X104) — the «Нагадати» minimum; null = no reminder.
+    int? RemindBelowCount = null,
     // #7673 — the leader's confidentiality switch, for the edit form's row (the wizard's step 4).
     bool Confidential = false,
     // #11698 — the hall a practitioner's own class rents, and its studio: the one it is held in, or the one a draft plans (#11695). Both null for every other class.
@@ -74,6 +76,7 @@ public sealed record SlotEditDto(
         WhatToBring: slot.WhatToBring,
         MinBookingsCount: slot.MinBookingsCount,
         MinBookingsHoursBefore: slot.MinBookingsHoursBefore,
+        RemindBelowCount: slot.RemindBelowCount,
         Confidential: slot.Confidential,
         Audiences: slot.Audiences,
         RentedStudioId: Rented(slot)?.Studio.Value,

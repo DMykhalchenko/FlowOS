@@ -36,6 +36,8 @@ public sealed record CreateSlotSeriesDraftCommand(
     IReadOnlyList<DateTimeOffset>? ExplicitStartsUtc = null,
     // D52-B1 (#10300) — copied into every occurrence; each is checked on its own.
     MinBookingsRule? MinBookings = null,
+    // #13155 (D52-X104) — «Нагадати»: the minimum below which the leader is reminded; never together with MinBookings. Null = no reminder.
+    int? RemindBelow = null,
     // #7673 — see CreateScheduleSlotCommand.Confidential.
     bool Confidential = false,
     // «Для кого» (#7671): the audiences the class is for. Null is none.
@@ -104,7 +106,7 @@ public sealed class CreateSlotSeriesDraftHandler
                 command.HallId, command.InstructorId, command.PriceKopecks, command.Description, command.Format, command.MeetingLink,
                 paymentTerms: command.PaymentTerms, recurrenceGroupId: groupId);
             draft.SetWhatToBring(command.WhatToBring);
-            draft.SetMinBookingsRule(command.MinBookings);
+            draft.ApplyLowAttendanceRule(command.MinBookings, command.RemindBelow);
             draft.SetAudiences(command.Audiences ?? []);
             if (command.Confidential)
                 draft.SetConfidential(true, leaderOwnsTheData: draft.Owner.Kind == SlotOwnerKind.Practitioner, hasBookings: false);

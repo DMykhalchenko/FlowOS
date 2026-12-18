@@ -69,7 +69,8 @@ public sealed record UpdateScheduleSlotCommand(
     // «Для кого» (#7671): the audiences the class is for. Null leaves what the class has.
     IReadOnlyList<string>? Audiences = null);
 
-public sealed record MinBookingsEdit(MinBookingsRule? Rule);
+// #13155 (D52-X104) — the edit sets the whole rule: Rule (cancel), RemindBelow (remind) or neither (nothing); both is refused.
+public sealed record MinBookingsEdit(MinBookingsRule? Rule, int? RemindBelow = null);
 
 public sealed class UpdateScheduleSlotHandler
 {
@@ -260,7 +261,7 @@ public sealed class UpdateScheduleSlotHandler
             slot.SetPaymentTerms(edit.Terms, edit.HasBookings);
 
         if (command.MinBookings is { } minBookings)
-            slot.SetMinBookingsRule(minBookings.Rule, _clock.GetUtcNow());
+            slot.ApplyLowAttendanceRule(minBookings.Rule, minBookings.RemindBelow, _clock.GetUtcNow());
 
         // #7673 — R2: only a class whose data its leader owns (a practitioner-owned slot) may be confidential; R5: once anyone has booked, it cannot be switched off. An unreadable booking count reads as «has bookings» —
         // the safe side for the one direction that needs it.
