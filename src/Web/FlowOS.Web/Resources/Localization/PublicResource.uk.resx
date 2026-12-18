@@ -634,7 +634,7 @@
     <value>Питання</value>
   </data>
   <data name="StudioClasses.NotFoundPageTitle" xml:space="preserve">
-    <value>Не знайдено — FlowOS</value>
+    <value>Не знайдено · FlowOS</value>
   </data>
   <data name="StudioClasses.ClassesSuffix" xml:space="preserve">
     <value> — Заняття</value>
@@ -646,7 +646,7 @@
     <value>Головна</value>
   </data>
   <data name="StudioClasses.NotFound" xml:space="preserve">
-    <value>Простір не знайдено.</value>
+    <value>Такого простору немає. Перевірте посилання.</value>
   </data>
   <data name="StudioClasses.BackToStudio" xml:space="preserve">
     <value>До сторінки простору</value>
@@ -1162,7 +1162,7 @@
     <value>Цей номер належить двом акаунтам, тож ми не можемо самі вибрати, до якого з них вас впустити. Увійдіть, щоб дізнатися, як це виправити.</value>
   </data>
   <data name="Booking.Guest.Error.RateLimited" xml:space="preserve">
-    <value>Забагато спроб. Будь ласка, зачекайте кілька хвилин і спробуйте ще раз.</value>
+    <value>Забагато спроб. Зачекайте кілька хвилин і спробуйте ще раз.</value>
   </data>
   <data name="PractitionerPublic.NotFoundPageTitle" xml:space="preserve">
     <value>Не знайдено — FlowOS</value>
@@ -1520,7 +1520,7 @@
     <value>Завантаження стрічки…</value>
   </data>
   <data name="Feed.NoContext" xml:space="preserve">
-    <value>Не вдалося завантажити стрічку. Будь ласка, увійдіть знову.</value>
+    <value>Не вдалося завантажити стрічку. Увійдіть ще раз.</value>
   </data>
   <data name="Feed.DayToday" xml:space="preserve">
     <value>Сьогодні</value>
@@ -2486,10 +2486,10 @@
     <value>В обраному поки нікого</value>
   </data>
   <data name="Feed.Favorites.EmptyHint" xml:space="preserve">
-    <value>Знайдіть заняття через «Дії» внизу й натисніть «В обране» на сторінці викладача чи простору — їхні заняття зʼявляться в Календарі.</value>
+    <value>Знайдіть заняття через «Дії» внизу й натисніть «В обране» на сторінці викладача чи простору. Їхні заняття з’являться в Календарі.</value>
   </data>
   <data name="Feed.Favorites.EmptyHintWide" xml:space="preserve">
-    <value>Знайдіть заняття кнопкою «Знайти заняття» вгорі й натисніть «В обране» на сторінці викладача чи простору — їхні заняття зʼявляться в Календарі.</value>
+    <value>Знайдіть заняття кнопкою «Знайти заняття» вгорі й натисніть «В обране» на сторінці викладача чи простору. Їхні заняття з’являться в Календарі.</value>
   </data>
   <data name="FeedAssist.Favorites.QuietTitle" xml:space="preserve">
     <value>Зараз нічого немає</value>
@@ -2612,7 +2612,7 @@
     <value>імʼя</value>
   </data>
   <data name="NotFound.HintBookings" xml:space="preserve">
-    <value>Свої записи — в «Актуальне» після входу</value>
+    <value>Свої записи ви знайдете в «Актуальне» після входу.</value>
   </data>
   <data name="NotFound.Find" xml:space="preserve">
     <value>Знайти заняття</value>
@@ -2928,7 +2928,7 @@
     <value>Оберіть заняття, на яке перенести обрані записи</value>
   </data>
   <data name="Detail.TransferHint" xml:space="preserve">
-    <value>Оберіть інше заняття, на яке перенести обрані записи ({0}). Учасник, який вже записаний на нове заняття, збереже своє поточне місце.</value>
+    <value>Оберіть заняття, на яке перенести вибрані записи ({0}). Хто вже має запис на нове заняття, збереже своє поточне місце.</value>
   </data>
   <data name="Detail.TransferNoSlots" xml:space="preserve">
     <value>Наразі немає інших відкритих занять з місцем для всіх обраних.</value>
@@ -2943,7 +2943,7 @@
     <value>Перенесено</value>
   </data>
   <data name="Detail.TransferResultAlreadyBooked" xml:space="preserve">
-    <value>Вже записаний(а) на нове заняття — збережено поточне місце</value>
+    <value>Уже є запис на нове заняття, тому поточне місце збережено</value>
   </data>
   <data name="Detail.TransferResultNewSlotFull" xml:space="preserve">
     <value>Нове заняття заповнилося — збережено поточне місце</value>
@@ -2952,7 +2952,7 @@
     <value>Перенесено, але не вдалося звільнити попереднє бронювання — перевірте вручну</value>
   </data>
   <data name="Detail.TransferResultFailed" xml:space="preserve">
-    <value>Не вдалося перенести — збережено поточне місце</value>
+    <value>Не вдалося перенести. Поточне місце збережено.</value>
   </data>
   <data name="Detail.RescheduleSuccess" xml:space="preserve">
     <value>Бронювання перенесено.</value>
@@ -2961,7 +2961,7 @@
     <value>Те заняття заповнилося — ваше початкове бронювання без змін.</value>
   </data>
   <data name="Detail.RescheduleFailed" xml:space="preserve">
-    <value>Не вдалося перенести бронювання — ваше початкове бронювання без змін.</value>
+    <value>Не вдалося перенести запис. Попередній запис залишився без змін.</value>
   </data>
   <data name="Detail.PayProviderNotConfigured" xml:space="preserve">
     <value>Онлайн-оплата для цього простору ще не налаштована. Якщо ви її власник — перепідключіть платіжного провайдера в налаштуваннях оплат, потрібні обидва ключі.</value>
@@ -3096,7 +3096,7 @@
     <value>Не вдалося записатися.</value>
   </data>
   <data name="Detail.EventNotFound" xml:space="preserve">
-    <value>Заняття не знайдено.</value>
+    <value>Такого заняття немає. Можливо, його скасували.</value>
   </data>
   <data name="Detail.CoverImageAlt" xml:space="preserve">
     <value>Обкладинка заняття</value>
@@ -3204,7 +3204,7 @@
     <value>Учасник без картки клієнта</value>
   </data>
   <data name="Detail.RosterClientNotFound" xml:space="preserve">
-    <value>дані клієнта не знайдено</value>
+    <value>Даних клієнта не знайдено</value>
   </data>
   <data name="Detail.RosterHostSelf" xml:space="preserve">
     <value>Ви (організатор)</value>
@@ -3264,7 +3264,7 @@
     <value>Перевірте номер телефону.</value>
   </data>
   <data name="Detail.PhoneAdd.Error.HeldElsewhere" xml:space="preserve">
-    <value>Цей номер належить обліковому запису з іншим способом входу. Додайте людину інакше.</value>
+    <value>Цей номер належить акаунту з іншим способом входу. Додайте людину інакше.</value>
   </data>
   <data name="Detail.PhoneAdd.Error.RateLimited" xml:space="preserve">
     <value>Забагато кодів за короткий час. Спробуйте трохи пізніше.</value>
@@ -3324,7 +3324,7 @@
     <value>Скасувати</value>
   </data>
   <data name="Detail.MarkPresentFailed" xml:space="preserve">
-    <value>Не вдалося позначити присутність — оновіть список.</value>
+    <value>Не вдалося відмітити присутність. Оновіть список.</value>
   </data>
   <data name="Detail.RosterWalkInAddFailed" xml:space="preserve">
     <value>Не вдалося додати цю людину до заняття.</value>
@@ -3381,7 +3381,7 @@
     <value>безкоштовно</value>
   </data>
   <data name="Participants.Settlement.Comped.Hint" xml:space="preserve">
-    <value>За це заняття плату не беруть: запрошений гість, компенсація, хтось зі своїх. Запишемо нульовий рядок, який прямо каже «безкоштовно».</value>
+    <value>За це заняття плату не беруть: гість за запрошенням, компенсація, хтось зі своїх. Запишемо нульовий рядок із позначкою «безкоштовно».</value>
   </data>
   <data name="Participants.SectionLabel" xml:space="preserve">
     <value>Учасники</value>
@@ -5726,16 +5726,16 @@
     <value>Надіслано {0} людям</value>
   </data>
   <data name="Detail.WriteToBooked.NotDelivered.One" xml:space="preserve">
-    <value>Не вдалося надіслати {0} людині — їй писати не можна.</value>
+    <value>{0} людині не надіслано: вона не приймає повідомлень.</value>
   </data>
   <data name="Detail.WriteToBooked.NotDelivered.Few" xml:space="preserve">
-    <value>Не вдалося надіслати {0} людям — їм писати не можна.</value>
+    <value>{0} людям не надіслано: вони не приймають повідомлень.</value>
   </data>
   <data name="Detail.WriteToBooked.NotDelivered.Many" xml:space="preserve">
-    <value>Не вдалося надіслати {0} людям — їм писати не можна.</value>
+    <value>{0} людям не надіслано: вони не приймають повідомлень.</value>
   </data>
   <data name="Detail.WriteToBooked.SendFailed" xml:space="preserve">
-    <value>Не вдалося надіслати — спробуйте ще раз</value>
+    <value>Не вдалося надіслати. Спробуйте ще раз.</value>
   </data>
   <data name="PhoneClaim.PageTitle" xml:space="preserve">
     <value>Номер для входу</value>
@@ -6292,7 +6292,7 @@
     <value>Хто прийшов</value>
   </data>
   <data name="EventOwner.CameMark" xml:space="preserve">
-    <value>Прийшов(-ла)</value>
+    <value>На занятті</value>
   </data>
   <data name="EventOwner.MorePresent" xml:space="preserve">
     <value>Ще {0}</value>
@@ -6416,7 +6416,7 @@
     <value>нотатка: {0}</value>
   </data>
   <data name="EventOwner.More.One" xml:space="preserve">
-    <value>Ще {0} записаний</value>
+    <value>Ще {0} запис</value>
   </data>
   <data name="EventOwner.More.Few" xml:space="preserve">
     <value>Ще {0} записані</value>
@@ -7734,7 +7734,7 @@
     <value>+ Без запису</value>
   </data>
   <data name="Detail.WhoCame.Empty" xml:space="preserve">
-    <value>На це заняття ніхто не записався. Хто прийшов — додайте через «+ Без запису».</value>
+    <value>На це заняття ще ніхто не записався. Тих, хто прийшов без запису, додайте через «+ Без запису».</value>
   </data>
   <data name="Detail.WhoCame.Of" xml:space="preserve">
     <value>з</value>
@@ -7743,7 +7743,7 @@
     <value>Оплачено</value>
   </data>
   <data name="Detail.WhoCame.SwitchAria" xml:space="preserve">
-    <value>{0}: присутня</value>
+    <value>{0}: на занятті</value>
   </data>
   <data name="Detail.WhoCame.HostSelf" xml:space="preserve">
     <value>Ви</value>
@@ -7893,7 +7893,7 @@
     <value>Переходимо до оплати · {0}</value>
   </data>
   <data name="BookingLink.NotFound.Title" xml:space="preserve">
-    <value>Запис не знайдено</value>
+    <value>Такого запису немає</value>
   </data>
   <data name="BookingLink.NotFound.Text" xml:space="preserve">
     <value>Посилання не діє. Перевірте, що воно скопійоване повністю.</value>
@@ -8406,7 +8406,7 @@
     <value>Ім’я учня</value>
   </data>
   <data name="Detail.LeaderAdd.Booked" xml:space="preserve">
-    <value>записана</value>
+    <value>є запис</value>
   </data>
   <data name="Detail.LeaderAdd.Classes.One" xml:space="preserve">
     <value>{0} заняття</value>
@@ -8442,7 +8442,7 @@
     <value>Запис — у «{0}»: ціна, оплата й абонемент — за його правилами. Базу клієнтів простору ви не бачите.</value>
   </data>
   <data name="Detail.LeaderAdd.Failed" xml:space="preserve">
-    <value>Не вдалося записати — спробуйте ще раз.</value>
+    <value>Не вдалося записати. Спробуйте ще раз.</value>
   </data>
   <data name="Detail.LeaderAdd.Add.One" xml:space="preserve">
     <value>Записати {0}</value>
@@ -8852,7 +8852,7 @@
     <value>Оплачені записи · {0}</value>
   </data>
   <data name="Slot.CancelPaidNote" xml:space="preserve">
-    <value>Абонемент на 1 заняття залишиться в учня, нову дату він обере сам. Неоплачені записи просто скасуються.</value>
+    <value>Абонемент на 1 заняття залишиться в учня, і нову дату учень обере сам. Неоплачені записи просто скасуються.</value>
   </data>
   <data name="Slot.CancelOutcomeRefund" xml:space="preserve">
     <value>Повернути гроші</value>
