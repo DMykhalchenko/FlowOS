@@ -31,7 +31,7 @@ public interface IClassCatalogueResolver
 /// (<see cref="IClassCatalogueClient"/>), the thresholds with their keep-line memory, and the release flag.
 /// </summary>
 public sealed class ClassCatalogueResolver(
-    IClassCatalogueClient catalogue, IClassCatalogueIndexMemory memory, IReleaseFlagGate flags) : IClassCatalogueResolver
+    IClassCatalogueClient catalogue, IClassCatalogueIndexMemory memory, IReleaseFlagGate flags, ICatalogueReader disciplines) : IClassCatalogueResolver
 {
     public async Task<ClassCatalogueResolution> ResolveAsync(ClassCatalogueTarget target, CancellationToken cancellationToken)
     {
@@ -39,7 +39,25 @@ public sealed class ClassCatalogueResolver(
             return Absent(target);
 
         var all = await ResolveAllAsync(cancellationToken).ConfigureAwait(false);
-        return all.FirstOrDefault(r => r.Target == target) ?? Absent(target);
+        return all.FirstOrDefault(r => r.Target == target) ?? await DirectionAsync(target, cancellationToken).ConfigureAwait(false);
+    }
+
+    // #13166 (D51-L11) — a direction's page in a city is not one of the listed pages: it holds the classes of all the direction's groups, and with none it answers
+    // anyway (Thin: noindex, in no sitemap), so the landing tile never leads to a 404.
+    private async Task<ClassCatalogueResolution> DirectionAsync(ClassCatalogueTarget target, CancellationToken cancellationToken)
+    {
+        if (!flags.IsEnabled(ReleaseFlags.LandingClassDoors)
+            || target is not { City: { } city, Group: { } key, District: null }
+            || city == ICityReference.OnlineSlug
+            || ClassCatalogueGroups.Direction(disciplines, key) is null)
+        {
+            return Absent(target);
+        }
+
+        var page = await catalogue.GetPageAsync(target, cancellationToken).ConfigureAwait(false);
+        return page.Rows.Count == 0
+            ? new ClassCatalogueResolution(target, ClassCataloguePageState.Thin, 0, 0)
+            : Resolve(target, page.Rows.Count, page.Teachers);
     }
 
     public async Task<IReadOnlyList<ClassCatalogueResolution>> ResolveAllAsync(CancellationToken cancellationToken)

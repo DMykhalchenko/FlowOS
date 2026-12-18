@@ -510,6 +510,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.HeroFind" xml:space="preserve">
     <value>Find a class</value>
   </data>
+  <data name="Home.HeroRequestQuestion" xml:space="preserve">
+    <value>Didn't find your class?</value>
+  </data>
+  <data name="Home.HeroRequestLink" xml:space="preserve">
+    <value>Leave a request</value>
+  </data>
   <data name="Home.HeroRolesAria" xml:space="preserve">
     <value>Who FlowOS is for</value>
   </data>
@@ -11568,5 +11574,17 @@ If you did not add this address, you can ignore this letter.</value>
   </data>
   <data name="Booking.Note.Hint" xml:space="preserve">
     <value>Only the teacher sees it. Up to {0} characters.</value>
+  </data>
+  <data name="Catalogue.AllClasses" xml:space="preserve">
+    <value>All classes</value>
+  </data>
+  <data name="Catalogue.DirectionEmptyTitle" xml:space="preserve">
+    <value>No classes yet</value>
+  </data>
+  <data name="Catalogue.DirectionEmptyLine" xml:space="preserve">
+    <value>Leave a request and we will tell you when such a class appears.</value>
+  </data>
+  <data name="Catalogue.LeaveRequest" xml:space="preserve">
+    <value>Leave a request</value>
   </data>
 </root>

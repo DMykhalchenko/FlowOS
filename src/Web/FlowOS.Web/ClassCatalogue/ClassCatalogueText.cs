@@ -83,7 +83,7 @@ internal sealed class ClassCatalogueText(IStringLocalizer<PublicResource> l, Cul
         string.Format(culture, l[ClassMoneyText.Plural(count, key)].Value, count);
 
     public string GroupName(string group) =>
-        ClassCatalogueGroups.All(catalogue).FirstOrDefault(g => g.Key == group) is { } g
+        Find(group) is { } g
             ? (Ukrainian || string.IsNullOrWhiteSpace(g.NameEn) ? g.NameUk : g.NameEn)
             : group;
 
@@ -108,9 +108,15 @@ internal sealed class ClassCatalogueText(IStringLocalizer<PublicResource> l, Cul
     private District? District(string citySlug, string? districtSlug) =>
         districtSlug is not null && cities.TryGetBySlug(citySlug, out var city) && city.TryGetDistrict(districtSlug, out var district) ? district : null;
 
+    private ClassCatalogueGroup? Find(string key) =>
+        ClassCatalogueGroups.All(catalogue).FirstOrDefault(g => g.Key == key) ?? ClassCatalogueGroups.Direction(catalogue, key);
+
+    /// <summary>«з йоги», «з руху й тіла» — the form the data gives the group or the direction.</summary>
+    public string ClassesOfUk(string key) => Find(key)?.ClassesOfUk ?? string.Empty;
+
     private string ClassesOf(string group) =>
         Ukrainian
-            ? ClassCatalogueGroups.All(catalogue).FirstOrDefault(g => g.Key == group)?.ClassesOfUk ?? string.Empty
+            ? ClassesOfUk(group)
             : string.Format(culture, l["Catalogue.ClassesOf"].Value, GroupName(group).ToLower(culture));
 
     /// <summary>«Найближче — сьогодні, 19:00, Простір Дихання.» of one row, for the page that has nothing under its filters.</summary>

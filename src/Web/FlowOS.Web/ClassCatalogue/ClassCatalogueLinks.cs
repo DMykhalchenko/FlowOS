@@ -28,6 +28,9 @@ public interface IClassCatalogueLinks
     /// <summary>The page a landing direction chip leads to: the page of the discipline group of that direction, in the city that has the most classes of it. Null when the direction has no group page, or more than one (no map is invented).</summary>
     Task<ClassCatalogueLink?> ForDirectionAsync(string directionKey, CancellationToken cancellationToken);
 
+    /// <summary>The page of all classes of a city, or null when it does not exist — a door must not lead to a 404.</summary>
+    Task<string?> CityPathAsync(string city, CancellationToken cancellationToken);
+
     /// <summary>Whether <c>/classes</c> exists — the directory tab and the help line are drawn only then.</summary>
     Task<bool> CatalogueExistsAsync(CancellationToken cancellationToken);
 }
@@ -76,6 +79,13 @@ internal sealed class ClassCatalogueLinks(
             .ToList();
 
         return pages.Count == 0 ? null : Link(pages[0].Target);
+    }
+
+    public async Task<string?> CityPathAsync(string city, CancellationToken cancellationToken)
+    {
+        var target = new ClassCatalogueTarget(city, null);
+        var page = await resolver.ResolveAsync(target, cancellationToken).ConfigureAwait(false);
+        return page.State == ClassCataloguePageState.Absent ? null : target.Path;
     }
 
     public async Task<bool> CatalogueExistsAsync(CancellationToken cancellationToken) =>

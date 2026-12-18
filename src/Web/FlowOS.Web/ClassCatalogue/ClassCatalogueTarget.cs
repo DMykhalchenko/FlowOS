@@ -52,7 +52,9 @@ public sealed record ClassCatalogueTarget(string? City, string? Group, string? D
             return isOnline ? null : new ClassCatalogueTarget(citySlug, null);
 
         var groupKey = group.Trim().ToLowerInvariant();
+        // #13166 (D51-L11) — a direction's key is a target too; whether its page exists is the resolver's decision.
         return ClassCatalogueGroups.All(catalogue).Any(g => string.Equals(g.Key, groupKey, StringComparison.Ordinal))
+            || (!isOnline && ClassCatalogueGroups.Direction(catalogue, groupKey) is not null)
             ? new ClassCatalogueTarget(citySlug, groupKey)
             : null;
     }

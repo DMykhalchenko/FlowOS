@@ -28,6 +28,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate Flags
 
 @if (_resolution is not null && _page is not null)
 {
@@ -117,7 +118,10 @@ else
         </nav>
 
         <h1 class="cc-title">@_text.Heading(target)</h1>
-        <p class="cc-opening">@_opening</p>
+        @if (!EmptyDirection)
+        {
+            <p class="cc-opening">@_opening</p>
+        }
 
         <div class="cc-tabs">
             <FlowSegmented Items="Tabs" ActiveIndex="0" ActiveIndexChanged="OpenTab" AriaLabel="@Localizer["Directory.Feed.AriaLabel"]" Class="cc-switch" />
@@ -130,6 +134,21 @@ else
         else if (target.Group is null)
         {
             @CityBody
+        }
+        else if (EmptyDirection)
+        {
+            <div class="cc-nothing cc-nothing--direction" role="status">
+                <p class="cc-nothing-title">@Localizer["Catalogue.DirectionEmptyTitle"]</p>
+                @if (RequestOn)
+                {
+                    <p class="cc-nothing-line">@Localizer["Catalogue.DirectionEmptyLine"]</p>
+                    <a class="cc-key" href="@FlowOS.Web.Relationships.SeekRoutes.GeneralPath">@Localizer["Catalogue.LeaveRequest"]</a>
+                }
+            </div>
+        }
+        else if (SeveralGroups)
+        {
+            @DirectionBody
         }
         else
         {
@@ -182,6 +201,41 @@ else
     private ClassCatalogueResolution? _onlinePage;
     private int _visible = PageSize;
 
+    // #13166 (D51-L11, boards DirectionCatalogue*) — a direction with several groups lists all their classes, with chips to the group pages that exist.
+    private bool SeveralGroups =>
+        _resolution?.Target is { Group: { } key } && CatalogueReader.GetGroups(CatalogueKind.Discipline).Any(d => d.Key == key && d.Families is { Count: > 0 });
+
+    private bool EmptyDirection =>
+        _resolution?.Target is { Group: { } key } && _page?.Rows.Count == 0 && ClassCatalogueGroups.Direction(CatalogueReader, key) is not null;
+
+    private bool RequestOn => Flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek);
+
+    private IEnumerable<ClassCatalogueResolution> GroupsOfDirection()
+    {
+        var families = CatalogueReader.GetGroups(CatalogueKind.Discipline).First(d => d.Key == _resolution!.Target.Group).Families!.Select(f => f.Key).ToList();
+        return _all.Where(r => r.Target.City == _resolution!.Target.City && r.Target.Group is { } g && families.Contains(g))
+            .OrderByDescending(r => r.Classes).ThenBy(r => _text!.GroupName(r.Target.Group!), StringComparer.CurrentCultureIgnoreCase);
+    }
+
+    private RenderFragment More(int rows) => @<text>
+        @if (rows > _visible)
+        {
+            <button type="button" class="cc-more" @onclick="() => _visible += PageSize">@Localizer["Catalogue.More"]</button>
+        }
+    </text>;
+
+    private RenderFragment DirectionBody => @<text>
+        <div class="cc-filters" role="group" aria-label="@Localizer["Catalogue.FiltersLabel"]">
+            <a class="cc-chip cc-chip--on" href="@H(_resolution!.CanonicalPath)" aria-current="page">@Localizer["Catalogue.AllClasses"]</a>
+            @foreach (var g in GroupsOfDirection())
+            {
+                <a class="cc-chip" href="@H(g.CanonicalPath)">@_text!.GroupName(g.Target.Group!)</a>
+            }
+        </div>
+        @Rows(_page!.Rows.Take(_visible).ToList())
+        @More(_page.Rows.Count)
+    </text>;
+
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;
@@ -218,6 +272,8 @@ else
             ? text.RootOpening(classes, [.. _all.Where(r => r.Target.City is { } c && r.Target.Group is null).Select(r => r.Target.City!)], _all.Any(r => r.Target.City == ICityReference.OnlineSlug))
             : text.Opening(page, StudioTime.ToDisplay(Clock.GetUtcNow()), StudioTime.ToDisplay);
         _description = target.City is null ? text.RootDescription(_opening) : _opening;
+        if (page.Rows.Count == 0 && target.Group is not null)
+            _description = Localizer["Catalogue.DirectionEmptyTitle"].Value + ". " + text.Heading(target) + ".";
 
         _text = text;
         _page = page;
@@ -238,7 +294,7 @@ else
 
     private string[] Tabs =>
     [
-        $"{Localizer["Catalogue.Tab.Classes"]} {(_resolution is { Target.City: null } ? _resolution.Classes : _page!.Rows.Count).ToString(CultureInfo.CurrentCulture)}",
+        EmptyDirection ? Localizer["Catalogue.Tab.Classes"].Value : $"{Localizer["Catalogue.Tab.Classes"]} {(_resolution is { Target.City: null } ? _resolution.Classes : _page!.Rows.Count).ToString(CultureInfo.CurrentCulture)}",
         Localizer["Directory.Feed.All"],
         Localizer["Directory.Feed.Teachers"],
         Localizer["Directory.Feed.Spaces"],
@@ -391,10 +447,7 @@ else
         else
         {
             @Rows(FilteredRows.Take(_visible).ToList())
-            @if (FilteredRows.Count > _visible)
-            {
-                <button type="button" class="cc-more" @onclick="() => _visible += PageSize">@Localizer["Catalogue.More"]</button>
-            }
+            @More(FilteredRows.Count)
         }
         @if (_resolution!.State == ClassCataloguePageState.Thin)
         {

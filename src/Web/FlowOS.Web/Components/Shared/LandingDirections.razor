@@ -63,6 +63,9 @@
 
 @code {
     // D51-L5 / D51-L6 (#7673, layer 9, R11): the four sensitive audiences and the note of «Психологічна підтримка» lose their «незабаром» together with the confidential-class rule they were waiting for — never before it.
+    // #13166 (D51-L11) — every direction has its own page, empty or not; both flags, or the tile would lead to a 404.
+    private bool DirectionPages => ReleaseGate.IsEnabled(ReleaseFlags.LandingClassDoors) && ReleaseGate.IsEnabled(ReleaseFlags.ClassesCatalogue);
+
     private bool ConfidentialOpen => ReleaseGate.IsEnabled(ReleaseFlags.SchedulingConfidentialClass);
 
     private int AudiencesOpen => ConfidentialOpen ? LandingDirectionCatalogue.AudienceCount : LandingDirectionCatalogue.AudiencesBuilt;
@@ -83,7 +86,9 @@
     }
 
     private string HrefOf(LandingDirection direction) =>
-        _groupPages.TryGetValue(direction.Key, out var page) ? PublicLanguage.HrefIn(page, Navigation) : $"/practitioners?dir={direction.Key}";
+        DirectionPages
+            ? PublicLanguage.HrefIn($"/classes/kyiv/{direction.Key}", Navigation)
+            : _groupPages.TryGetValue(direction.Key, out var page) ? PublicLanguage.HrefIn(page, Navigation) : $"/practitioners?dir={direction.Key}";
 
     // The same teacher door as the hero and the closing card (Home.razor TeachHref).
     private const string TeachHref = "/account/sign-in?intent=teach";
