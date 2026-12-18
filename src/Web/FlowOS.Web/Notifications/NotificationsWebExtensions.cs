@@ -39,6 +39,7 @@ public static class NotificationsWebExtensions
         // 24h and 2h before it starts. Same shape as the sweeper/service pair above.
         services.AddScoped<FlowOS.Web.Notifications.ClassWhereLine>();
         services.AddScoped<FlowOS.Web.Wallet.WalletPassContentBuilder>();
+        services.AddScoped<FlowOS.Web.Wallet.WalletPassChanges>();
 
         services.AddScoped<FlowOS.Web.Notifications.ParticipantReminderSweeper>();
 

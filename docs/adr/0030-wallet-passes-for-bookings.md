@@ -24,6 +24,8 @@ The research ([`wallet-passes-research-2026-11.md`](../operations/wallet-passes-
 
 **Built (#10876, content):** `WalletPassContentBuilder` (Web) prints the organiser's name and image (D26-K11), title, time, place, leader and «що взяти» (back only); no client name, price or payment status. A **confidential class has no pass** (owner, 2026-12-18): a lock screen is read on a shared device.
 
+**Built (#10876, changes):** three outbox consumers mark a pass changed: `BookingCancelled`, `ScheduleUpdated` and `SlotInstructorAssigned` (which covers a leader replacement). The pass shows no payment status, so no payment event is consumed. A change of «що взяти» alone raises no event and marks nothing.
+
 ## Consequences
 
 - The first measurable result is **a pass on the owner's phones**, because the lock-screen behaviour can only be judged on a device (Apple says the Simulator does not support relevance or push). That is the first task of each slice, before anything is promised to users.
