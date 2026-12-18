@@ -11,6 +11,7 @@
   "directions": [
     {
       "key": "movement-body", "nameUk": "Рух і тіло", "nameEn": "Movement & Body",
+      "classesOfUk": "з руху й тіла",
       "families": [
         { "key": "yoga", "nameUk": "Йога", "nameEn": "Yoga", "classesOfUk": "з йоги" },
         { "key": "pilates-barre", "nameUk": "Пілатес і барре", "nameEn": "Pilates & Barre", "classesOfUk": "з пілатесу і барре" },
@@ -23,6 +24,7 @@
     },
     {
       "key": "psychological-support", "nameUk": "Психологічна підтримка", "nameEn": "Psychological Support",
+      "classesOfUk": "з психологічної підтримки",
       "families": [
         { "key": "support-groups", "nameUk": "Групи підтримки", "nameEn": "Support Groups" },
         { "key": "art-therapy", "nameUk": "Арт-терапія", "nameEn": "Art Therapy", "classesOfUk": "з арт-терапії" },
@@ -33,6 +35,7 @@
     },
     {
       "key": "first-aid-safety", "nameUk": "Перша допомога й безпека", "nameEn": "First Aid & Safety",
+      "classesOfUk": "з домедичної допомоги та безпеки",
       "families": [
         { "key": "pre-hospital-care", "nameUk": "Домедична допомога", "nameEn": "Pre-hospital Care" },
         { "key": "tactical-medicine", "nameUk": "Тактична медицина", "nameEn": "Tactical Medicine" },
@@ -42,6 +45,7 @@
     },
     {
       "key": "rehabilitation", "nameUk": "Реабілітація", "nameEn": "Rehabilitation",
+      "classesOfUk": "з відновлення після травм",
       "families": [
         { "key": "post-injury", "nameUk": "Після поранень", "nameEn": "Post-injury" },
         { "key": "adaptive-sport", "nameUk": "Адаптивний спорт", "nameEn": "Adaptive Sport" },

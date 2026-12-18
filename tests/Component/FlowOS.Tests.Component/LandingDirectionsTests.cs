@@ -41,6 +41,18 @@ public sealed class LandingDirectionsTests : FlowOSTestContext
     }
 
     [Fact]
+    public void WithTheClassDoorsAndTheCatalogueOn_EveryTileLeadsToTheDirectionsOwnPage()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LandingDirections, ReleaseFlags.LandingClassDoors, ReleaseFlags.ClassesCatalogue));
+
+        var markup = Render<LandingDirections>().Markup;
+
+        Assert.Contains("href=\"/classes/kyiv/movement-body\"", markup);
+        Assert.Contains("href=\"/classes/kyiv/music\"", markup);
+        Assert.DoesNotContain("practitioners?dir=", markup);
+    }
+
+    [Fact]
     public void EveryDirection_HasANameAndALine_ThatAreNotTheirOwnKeys_AndNoNumberOnATile()
     {
         FlagOn();
