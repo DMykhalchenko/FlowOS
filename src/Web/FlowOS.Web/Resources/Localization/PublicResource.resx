@@ -6039,6 +6039,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Calendar.PhoneWeekEmpty.Hint" xml:space="preserve">
     <value>Go to another week.</value>
   </data>
+  <data name="Calendar.LegendNearby" xml:space="preserve">
+    <value>no dot — nearby</value>
+  </data>
   <data name="Calendar.Nearby" xml:space="preserve">
     <value>nearby</value>
   </data>
