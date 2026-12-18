@@ -89,6 +89,14 @@ public sealed class TeacherMembership : IPlatformOwned, IHasDomainEvents
         && day <= DateOnly.FromDateTime(ValidUntil.UtcDateTime)
         && (IsUnlimited || RemainingVisits > 0);
 
+    public bool HasLapsedOn(DateOnly day) => day > DateOnly.FromDateTime(ValidUntil.UtcDateTime);
+
+    // #12916 — the same «закінчується» rule and thresholds as a space's membership (#7332).
+    public bool IsExpiringOn(DateOnly today) =>
+        IsValidOn(today)
+        && ((!IsUnlimited && RemainingVisits <= Membership.ExpiringVisitsThreshold)
+            || DateOnly.FromDateTime(ValidUntil.UtcDateTime).DayNumber - today.DayNumber <= Membership.ExpiringDaysThreshold);
+
     // Idempotent per attendance, like Membership.TryConsumeVisit: a redelivered event does not take a second visit.
     public bool TryRedeemVisit(Guid attendanceId, PlatformActorId classOwner, DateOnly classDay, DateTimeOffset now)
     {

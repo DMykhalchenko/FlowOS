@@ -8,7 +8,9 @@ using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Memberships;
+using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +29,10 @@ public sealed class StudentMembershipsClientTests
     private readonly ITenantRepository _tenants = Substitute.For<ITenantRepository>();
     private readonly List<IReadOnlyCollection<MembershipClientId>> _asked = [];
 
+    private readonly ITeacherMembershipRepository _teacherMemberships = Substitute.For<ITeacherMembershipRepository>();
+    private readonly IPractitionerClient _practitioners = Substitute.For<IPractitionerClient>();
+    private IReadOnlyList<TeacherMembership> _fromTeachers = [];
+
     private StudentMembershipsClient Sut()
     {
         _memberships.GetByClientsAcrossTenantsAsync(Arg.Any<IReadOnlyCollection<MembershipClientId>>(), Arg.Any<CancellationToken>())
@@ -36,7 +42,12 @@ public sealed class StudentMembershipsClientTests
                 return Task.FromResult<IReadOnlyList<Membership>>(_held);
             });
 
+        _teacherMemberships.GetHeldByAsync(Person, Arg.Any<CancellationToken>()).Returns(Task.FromResult(_fromTeachers));
+
         var services = new ServiceCollection()
+            .AddSingleton(_teacherMemberships)
+            .AddSingleton(_practitioners)
+            .AddScoped<GetTeacherMembershipsHeldQueryHandler>()
             .AddSingleton(_clients)
             .AddSingleton(_tenants)
             .AddSingleton(_memberships)
@@ -81,6 +92,27 @@ public sealed class StudentMembershipsClientTests
         Assert.Equal(["Йога-простір", "Танцювальна студія", "Йога-простір"], rows.Select(r => r.SpaceName));
         Assert.Equal([true, true, false], rows.Select(r => r.IsCurrent));
         Assert.Equal([yoga.Value, dance.Value, yoga.Value], rows.Select(r => r.TenantId));
+    }
+
+    // #12916 — a teacher's membership (sold or an activated gift) has no space client: it is read by the person, and the teacher's name stands for the space.
+    [Fact]
+    public async Task ATeachersMembership_IsListedByTheTeachersName_WithoutASpaceClient()
+    {
+        var teacher = PlatformActorId.New();
+        var sold = new DateTimeOffset(2099, 1, 1, 9, 0, 0, TimeSpan.Zero);
+        var plan = TeacherMembershipPlan.Create(teacher, "Пакет учителя", 4, false, 30, 80000, sold);
+        _fromTeachers = [plan.Sell(Person, new DateOnly(2099, 1, 1), sold)];
+        _clients.GetByLinkedActorAcrossTenantsAsync(Person, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Client>>([]));
+        _practitioners.GetOwnProfileAsync(teacher, Arg.Any<CancellationToken>()).Returns(Task.FromResult<PractitionerProfileDto?>(null));
+
+        var row = Assert.Single(await Sut().GetMineAsync(Person, CancellationToken.None));
+
+        Assert.Equal("Пакет учителя", row.PlanName);
+        Assert.Equal(4, row.RemainingVisits);
+        Assert.Equal(4, row.TotalVisits);
+        Assert.Equal(Guid.Empty, row.TenantId);
+        Assert.Equal(string.Empty, row.SpaceSlug);
+        Assert.False(row.IsFinished);
     }
 
     // A membership stores what is left, not what it was issued with: «5 з 8» is what is left plus what was drawn.
