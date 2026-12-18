@@ -510,6 +510,12 @@
   <data name="Home.HeroFind" xml:space="preserve">
     <value>Знайти заняття</value>
   </data>
+  <data name="Home.HeroRequestQuestion" xml:space="preserve">
+    <value>Не знайшли свого заняття?</value>
+  </data>
+  <data name="Home.HeroRequestLink" xml:space="preserve">
+    <value>Залиште запит</value>
+  </data>
   <data name="Home.HeroRolesAria" xml:space="preserve">
     <value>Для кого FlowOS</value>
   </data>

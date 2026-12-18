@@ -510,6 +510,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.HeroFind" xml:space="preserve">
     <value>Find a class</value>
   </data>
+  <data name="Home.HeroRequestQuestion" xml:space="preserve">
+    <value>Didn't find your class?</value>
+  </data>
+  <data name="Home.HeroRequestLink" xml:space="preserve">
+    <value>Leave a request</value>
+  </data>
   <data name="Home.HeroRolesAria" xml:space="preserve">
     <value>Who FlowOS is for</value>
   </data>
