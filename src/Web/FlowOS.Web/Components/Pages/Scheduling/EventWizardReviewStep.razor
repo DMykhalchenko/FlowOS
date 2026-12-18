@@ -113,6 +113,7 @@
 
     private string? MinBookingsSummary =>
         Model.LowAttendance == LowAttendanceMode.Nothing ? null
+        : Model.LowAttendance == LowAttendanceMode.Remind && Model.MinBookings == 1 ? string.Format(Shared["Wizard.Review.MinBookingsRemindNone"].Value, LowAttendanceHours)
         : Model.LowAttendance == LowAttendanceMode.Remind ? string.Format(Shared["Wizard.Review.MinBookingsRemind"].Value, Model.MinBookings, LowAttendanceHours)
         : Model.MinBookings == 1 ? string.Format(Shared["Wizard.Review.MinBookingsNone"].Value, Model.MinBookingsHours)
         : string.Format(Shared["Wizard.Review.MinBookings"].Value, Model.MinBookings, Model.MinBookingsHours);

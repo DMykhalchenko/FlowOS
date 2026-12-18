@@ -2960,6 +2960,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Review.MinBookingsRemind" xml:space="preserve">
     <value>We remind you if fewer than {0} are booked {1} h before the start</value>
   </data>
+  <data name="Wizard.Review.MinBookingsRemindNone" xml:space="preserve">
+    <value>We remind you if there are no bookings {0} h before the start</value>
+  </data>
   <data name="Wizard.Review.MinBookingsNone" xml:space="preserve">
     <value>Cancelled if there are no bookings {0} h before the start</value>
   </data>

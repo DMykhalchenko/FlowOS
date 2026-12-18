@@ -2933,6 +2933,9 @@ Email: {Email}
   <data name="Wizard.Review.MinBookingsRemind" xml:space="preserve">
     <value>Нагадаємо, якщо менше {0} записів за {1} год до початку</value>
   </data>
+  <data name="Wizard.Review.MinBookingsRemindNone" xml:space="preserve">
+    <value>Нагадаємо, якщо немає записів за {0} год до початку</value>
+  </data>
   <data name="Wizard.Review.MinBookingsNone" xml:space="preserve">
     <value>Скасується, якщо немає записів за {0} год до початку</value>
   </data>
