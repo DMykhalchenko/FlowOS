@@ -26,7 +26,7 @@ public sealed class ProgramCsMapsNoRouteGuardTests
         var code = CodeLines(Path.Combine(Web, "HostEndpoints.cs"));
 
         Assert.DoesNotContain(code, l => Regex.IsMatch(l, @"\.Map(Get|Post|Put|Delete|Patch|Methods)\s*\("));
-        Assert.DoesNotContain(code, l => l.Contains("=>", StringComparison.Ordinal) && !l.Contains("HealthCheckFilters", StringComparison.Ordinal));
+        Assert.DoesNotContain(code, l => l.Contains("=>", StringComparison.Ordinal));
     }
 
     [Fact]
