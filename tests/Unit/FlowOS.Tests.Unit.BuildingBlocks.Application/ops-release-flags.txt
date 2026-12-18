@@ -17,6 +17,7 @@ Release.Feed.SoonBanner
 Release.Feed.ReflectionRow
 Release.Account.TelegramSignIn
 Release.Landing.Directions
+Release.Landing.ClassDoors
 Release.Classes.Catalogue
 Release.Account.ReviewAccount
 Release.Account.SpaceContactSharing
