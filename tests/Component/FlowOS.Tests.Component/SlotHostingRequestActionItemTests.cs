@@ -132,7 +132,8 @@ public sealed class SlotHostingRequestActionItemTests : IDisposable
 
         await SendAsync(new SlotHostingRequestDeclinedActionItemHandler(Resolve(), _time), Raised<SlotHostingRequestDeclined>(request));
 
-        Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
+        // #13209 — the closed item remembers the refusal, so its row does not read «Підтверджено».
+        Assert.Equal(ActionItemStatus.Declined, Assert.Single(await AllAsync()).Status);
     }
 
     [Fact]
