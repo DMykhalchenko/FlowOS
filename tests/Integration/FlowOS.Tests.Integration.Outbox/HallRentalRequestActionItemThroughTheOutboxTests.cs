@@ -151,7 +151,7 @@ public sealed class HallRentalRequestActionItemThroughTheOutboxTests : IClassFix
         await DeclineAsync(request.Id);
         await DrainAsync();
 
-        Assert.Equal(ActionItemStatus.Done, Assert.Single(await ItemsAsync()).Status);
+        Assert.Equal(ActionItemStatus.Declined, Assert.Single(await ItemsAsync()).Status);
     }
 
     // The control of the test above: the same asking under Auto confirmation never shows the host anything.
