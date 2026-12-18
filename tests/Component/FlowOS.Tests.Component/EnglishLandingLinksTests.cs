@@ -29,6 +29,8 @@ public sealed class EnglishLandingLinksTests : FlowOSTestContext
         public Task<ClassCatalogueLink?> ForDirectionAsync(string directionKey, CancellationToken cancellationToken) =>
             Task.FromResult(directionKey == "movement-body" ? new ClassCatalogueLink(DirectionPage, "x") : null);
 
+        public Task<string?> CityPathAsync(string city, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
         public Task<bool> CatalogueExistsAsync(CancellationToken cancellationToken) => Task.FromResult(true);
     }
 

@@ -4161,7 +4161,7 @@ Email: {Email}
     <value>Стати викладачем</value>
   </data>
   <data name="Activate.Sheet.Failed" xml:space="preserve">
-    <value>Не вдалося зробити вас викладачем. Спробуйте ще раз.</value>
+    <value>Не вдалося створити сторінку викладача. Спробуйте ще раз.</value>
   </data>
   <data name="Activate.Sheet.Welcome" xml:space="preserve">
     <value>Тепер ви викладач.</value>

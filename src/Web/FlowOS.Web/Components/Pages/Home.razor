@@ -14,6 +14,7 @@
 @inject Microsoft.Extensions.Options.IOptions<FlowOS.Web.Platform.PublicSocialLinksOptions> SocialLinks
 @inject Microsoft.Extensions.Options.IOptions<FlowOS.Web.Pricing.PricingCatalogueOptions> CatalogueOptions
 @inject Microsoft.Extensions.Options.IOptions<FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions> PlatformBot
+@inject FlowOS.Web.ClassCatalogue.IClassCatalogueLinks CatalogueLinks
 
 @if (!_redirecting)
 {
@@ -61,8 +62,12 @@
             <p class="lp-hero-lede lp-reveal lp-d2">@Localizer["Home.HeroLede"] <b>@Localizer["Home.HeroLedeStrong"]</b></p>
             <div class="lp-hero-cta lp-reveal lp-d3">
                 <a class="lp-btn lp-btn-fill lp-btn-lg" href="@TeachHref" data-track-click="landing_cta" data-track-click-cta="start" data-track-click-place="hero">@Localizer["Home.HeroStart"]</a>
-                <a class="lp-btn lp-btn-glass lp-btn-lg" href="@LearnHref" data-track-click="landing_cta" data-track-click-cta="find" data-track-click-place="hero">@Localizer["Home.HeroFind"]</a>
+                <a class="lp-btn lp-btn-glass lp-btn-lg" href="@_learnHref" data-track-click="landing_cta" data-track-click-cta="find" data-track-click-place="hero">@Localizer["Home.HeroFind"]</a>
             </div>
+            @if (RequestLine)
+            {
+                <p class="lp-hero-request lp-reveal lp-d3">@Localizer["Home.HeroRequestQuestion"] <a href="@SeekRoutes.GeneralPath">@Localizer["Home.HeroRequestLink"]</a></p>
+            }
             @* A row leads to the role's own screen below (W20-02…04), which carries the matching id. The role captions
                «знання / гостинність / допитливість» are off the boards since the owner's ruling of 2026-10-24. *@
             <nav class="lp-hero-roles lp-reveal lp-d4" aria-label="@Localizer["Home.HeroRolesAria"]">
@@ -155,7 +160,7 @@
                        SoonLabel="@Localizer["Home.RoleSoon"]"
                        Blocks="StudentBlocks">
         <Action>
-            <a class="lp-btn lp-btn-fill lp-btn-lg" href="@LearnHref" data-track-click="landing_cta" data-track-click-cta="find" data-track-click-place="student">@Localizer["Home.StudentCta"]</a>
+            <a class="lp-btn lp-btn-fill lp-btn-lg" href="@_learnHref" data-track-click="landing_cta" data-track-click-cta="find" data-track-click-place="student">@Localizer["Home.StudentCta"]</a>
         </Action>
         <Screen>
             <div class="lp-phone">
@@ -289,6 +294,14 @@
 
     private const string TeachHref = "/account/sign-in?intent=teach";
     private const string LearnHref = "/practitioners?intent=learn";
+
+    // #13166 / D51-L10 — behind the flag both «Знайти заняття» open the class catalogue of the city; while that page does not exist they keep the directory.
+    private const string DoorCity = "kyiv";
+    private string _learnHref = LearnHref;
+
+    private bool ClassDoors => ReleaseGate.IsEnabled(ReleaseFlags.LandingClassDoors);
+
+    private bool RequestLine => ClassDoors && ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeek);
     private const string HostHref = "/account/sign-in?intent=host";
 
     // #7688 — the blocks of «Що відкривається» (owner 2026-10-24): the words are the boards', in the resources; the glyph is the
@@ -363,6 +376,9 @@
 
     protected override async Task OnInitializedAsync()
     {
+        if (ClassDoors && await CatalogueLinks.CityPathAsync(DoorCity, CancellationToken.None) is { } catalogue)
+            _learnHref = PublicLanguage.HrefIn(catalogue, Navigation);
+
         if (AuthenticationState is null)
             return;
 
