@@ -71,6 +71,7 @@ public static class NotificationsWebExtensions
 
         services.AddScoped<FlowOS.Web.Notifications.ClassMoveBookedNotifier>();
 
+        services.AddScoped<FlowOS.Web.PlatformServices.IPushAskDeviceState, FlowOS.Web.Notifications.JsPushAskDeviceState>();
         services.AddScoped<FlowOS.Web.Notifications.PushAskPrompt>();
 
         return services;

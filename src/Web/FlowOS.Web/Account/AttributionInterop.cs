@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Attribution;
+using FlowOS.Web.PlatformServices;
 using Microsoft.JSInterop;
 
 namespace FlowOS.Web.Account;
 
 // The circuit-side counterpart to AttributionCookie: a connected circuit has no HttpContext, so what wwwroot/js/attribution.js
 // captured is read back through JS interop at the moment of conversion. Optional metadata — a failed read never fails the action.
-internal static class AttributionInterop
+internal sealed class AttributionInterop(IJSRuntime js) : IAttributionReader
 {
-    public static Task<AttributionInfo?> ReadFirstAsync(IJSRuntime js) => ReadAsync(js, "flowosAttribution.get");
+    public Task<AttributionInfo?> ReadFirstAsync() => ReadAsync("flowosAttribution.get");
 
-    public static Task<AttributionInfo?> ReadLastAsync(IJSRuntime js) => ReadAsync(js, "flowosAttribution.getLast");
+    public Task<AttributionInfo?> ReadLastAsync() => ReadAsync("flowosAttribution.getLast");
 
-    private static async Task<AttributionInfo?> ReadAsync(IJSRuntime js, string identifier)
+    private async Task<AttributionInfo?> ReadAsync(string identifier)
     {
         try
         {

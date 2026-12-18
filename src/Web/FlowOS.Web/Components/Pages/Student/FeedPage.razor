@@ -64,6 +64,7 @@
 @inject ShellDockState Dock
 @inject ShellActionsState DockActions
 @inject IJSRuntime JS
+@inject FlowOS.Web.PlatformServices.IViewportProbe Viewport
 @inject IPractitionerClient PractitionerClient
 @inject ActiveFacetRoles FacetRoles
 @inject FlowOS.Web.Leasing.ISpaceHallsClient SpaceHalls
@@ -4780,7 +4781,7 @@
     private async Task DismissDetailAsync()
     {
         if (_selectedSlot is not null && _eventDetail is { PayChoiceOpen: true }
-            && await DeskViewport.IsDeskAsync(JS, Logger)
+            && await Viewport.IsDeskAsync()
             && await _eventDetail.StepBackFromPayChoiceAsync())
             return;
 

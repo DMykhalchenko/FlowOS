@@ -29,8 +29,8 @@ The `shell` column says, for a module, whether a native webview runs it unchange
 ## What is left of task 1.4
 
 1. **Layer 1 (this change).** The classification, held by the manifest and the guard. No behaviour changes.
-2. **Layer 2.** The physical split: the host's classic scripts into their own folder of the host, the modules left where the library will take them; the two `web-only` modules behind a host registration.
-3. **Layer 3.** The C# classes that call the JS runtime themselves (`AttributionCookie`, `AttributionInterop`, `DeskViewport`, `OptionalJsModule`, `DraftStore`, `MembershipPurchaseClient`, `PushAskPrompt`, `OfflineSnapshotStore`) behind interfaces the shell can implement.
+2. **Layer 2.** Of the eight C# classes that touch the JS runtime, two were already behind an interface (`DraftStore`, `OfflineSnapshotStore`), one uses none (`AttributionCookie`) and one is the module-import helper itself (`OptionalJsModule`); the rest are behind `IAttributionReader` (`AttributionInterop`, `MembershipPurchaseClient`), `IViewportProbe` (`DeskViewport`, now `JsViewportProbe`) and `IPushAskDeviceState` (`PushAskPrompt`). The physical move of the 38 host files is not done: it renames 140 references and public URLs for no gain before the library exists; the modules move with task 1.6.
+3. **Layer 3.** The two `web-only` modules (`share`, `poster-print`) behind the host.
 
 `BL0016` (a JS call without a `try/catch`, SDK 11 only) is dealt with call site by call site since #11152: a `try/catch`, or, where the call goes through a store's own `TryAsync`, an `.editorconfig` entry or a `#pragma` with the reason beside it. Layer 3 re-reads that list against the SDK 11 build, since the plan's 92 is a count from the audit and not one taken here.
 

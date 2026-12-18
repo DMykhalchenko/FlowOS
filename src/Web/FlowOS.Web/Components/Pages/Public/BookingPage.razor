@@ -58,6 +58,7 @@
 @inject GetBookingByIdQueryHandler BookingByIdQuery
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
+@inject FlowOS.Web.PlatformServices.IAttributionReader AttributionReader
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject TimeProvider Time
 @inject FlowOS.Web.Booking.UsableMembershipLookup UsableMembership
@@ -2742,9 +2743,9 @@ else
         return client is not null && booking.ClientId == client.Id.Value;
     }
 
-    private Task<AttributionInfo?> ReadAttributionAsync() => AttributionInterop.ReadFirstAsync(JS);
+    private Task<AttributionInfo?> ReadAttributionAsync() => AttributionReader.ReadFirstAsync();
 
-    private Task<AttributionInfo?> ReadLastTouchAsync() => AttributionInterop.ReadLastAsync(JS);
+    private Task<AttributionInfo?> ReadLastTouchAsync() => AttributionReader.ReadLastAsync();
 
     private enum BookState { Loading, Ready, NotFound, AlreadyStarted, Success, PayRedirect, Returned, SignInRequired, GuestConfirmed, AlreadyBooked, OwnClass, Cancelled }
     private enum PayChoice { None, Online, Studio }

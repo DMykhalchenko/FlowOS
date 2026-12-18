@@ -2,7 +2,7 @@
 @using FlowOS.BuildingBlocks.Domain.Geo
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> Shared
-@inject ILogger<AddressMapPicker> Logger
+@inject FlowOS.Web.PlatformServices.IViewportProbe Viewport
 
 @* #6506 — a map-based refinement of a free-text address field: "view/select on map" beside the address
    row on the venue-less event create form (owner request, team chat 2026-09-28). No map-picker existed
@@ -65,7 +65,7 @@ else
 
     private async Task OpenAsync()
     {
-        if (OnOpenStep.HasDelegate && await DeskViewport.IsDeskAsync(JS, Logger))
+        if (OnOpenStep.HasDelegate && await Viewport.IsDeskAsync())
         {
             await OnOpenStep.InvokeAsync();
             return;
