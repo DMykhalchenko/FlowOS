@@ -11539,4 +11539,31 @@
   <data name="Dev.Close" xml:space="preserve">
     <value>Закрити</value>
   </data>
+  <data name="EventStudent.SectionNote" xml:space="preserve">
+    <value>Нотатка</value>
+  </data>
+  <data name="EventStudent.NoteNone" xml:space="preserve">
+    <value>немає</value>
+  </data>
+  <data name="EventStudent.NotePrivate" xml:space="preserve">
+    <value>бачить лише викладач</value>
+  </data>
+  <data name="EventStudent.NotePrivateLead" xml:space="preserve">
+    <value>Бачить лише викладач</value>
+  </data>
+  <data name="EventStudent.NoteAdd" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="EventStudent.NoteChange" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
+  <data name="EventStudent.NoteTitle" xml:space="preserve">
+    <value>Нотатка для викладача</value>
+  </data>
+  <data name="EventStudent.NoteCount" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="EventStudent.NoteClearHint" xml:space="preserve">
+    <value>Залиште порожнім і збережіть, щоб прибрати нотатку.</value>
+  </data>
 </root>

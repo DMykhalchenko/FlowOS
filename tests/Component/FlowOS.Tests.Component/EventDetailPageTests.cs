@@ -5058,6 +5058,44 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=attendance-choice]"));
     }
 
+    // #7789 (boards BookedSheetNote, BookedSheetNoteEdit) — the booked student's own note: the row, its sheet and what «Зберегти» sends. Null from the client draws no row.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("Уперше на віньясі")]
+    public void ABookedStudent_SeesHerNote_AndSavesANewOne(string? stored)
+    {
+        var id = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        var model = HybridModel(id);
+        StudentNotes.GetOwnAsync(model.TenantId!.Value, booking, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns(stored is null ? null : new FlowOS.Web.Booking.OwnStudentNote(stored));
+        StudentNotes.SetAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<PlatformActorId>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(true);
+        UseClient(model, myBooking: booking);
+        var cut = RenderAsStudent(id);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=esv-where-sub], [data-testid=esv-space]")));
+
+        if (stored is null)
+        {
+            Assert.Empty(cut.FindAll("[data-testid=esv-note]"));
+            return;
+        }
+
+        // A key printed instead of its words is a key in the wrong resource.
+        Assert.DoesNotContain("EventStudent.", cut.Markup, StringComparison.Ordinal);
+        cut.WaitForElement("[data-testid=esv-note] button").Click();
+        var field = cut.WaitForElement("textarea[name=booking-note]");
+        Assert.DoesNotContain("EventStudent.", cut.Markup, StringComparison.Ordinal);
+        Assert.Equal("500", field.GetAttribute("maxlength"));
+        field.Change("Прийду трохи раніше");
+        var save = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys!.Single(k => k.IconName == "check");
+        cut.InvokeAsync(() => save.OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("textarea[name=booking-note]")));
+        Assert.Contains("Прийду трохи раніше", cut.Find("[data-testid=esv-note]").TextContent);
+        StudentNotes.Received(1).SetAsync(model.TenantId!.Value, booking, Arg.Any<PlatformActorId>(), "Прийду трохи раніше", Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public void HybridClass_ABookedStudentBeforeTheStart_CanMoveOnline()
     {

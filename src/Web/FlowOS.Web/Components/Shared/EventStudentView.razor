@@ -137,6 +137,20 @@
         </div>
     }
 
+    @if (IsBooked && Note is not null)
+    {
+        @* #7789 (boards BookedSheetNote, DeskBookedNote): the student's note for the leader of the class. *@
+        <h3 class="esv-head">@Localizer["EventStudent.SectionNote"]</h3>
+        <div class="esv-row" data-testid="esv-note">
+            <span class="esv-row-tx">
+                <span class="esv-row-name">@(Note.Length == 0 ? Localizer["EventStudent.NoteNone"].Value : Note)</span>
+                <span class="esv-row-sub">@Localizer["EventStudent.NotePrivate"]</span>
+            </span>
+            <FlowButton Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Class="esv-route--key" Click="() => OnNoteEdit.InvokeAsync()"
+                        Text="@Localizer[Note.Length == 0 ? "EventStudent.NoteAdd" : "EventStudent.NoteChange"].Value" />
+        </div>
+    }
+
     @if (IsBooked && !string.IsNullOrWhiteSpace(TeacherName))
     {
         <h3 class="esv-head">@Localizer["EventStudent.SectionLeads"]</h3>
@@ -305,6 +319,10 @@
     [Parameter] public bool IsBooked { get; set; }
     [Parameter] public bool StateIsBooked { get; set; }
     [Parameter] public string? BringLine { get; set; }
+
+    // #7789 — null draws no «Нотатка» row; an empty text draws «немає» with «Додати».
+    [Parameter] public string? Note { get; set; }
+    [Parameter] public EventCallback OnNoteEdit { get; set; }
     [Parameter] public string? WriteHref { get; set; }
     [Parameter] public string? OthersLine { get; set; }
     [Parameter] public bool CancelLate { get; set; }
