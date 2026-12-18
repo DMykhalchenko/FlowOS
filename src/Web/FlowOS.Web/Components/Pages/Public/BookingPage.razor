@@ -268,6 +268,11 @@ else if (_state == BookState.SignInRequired)
                                        Autocomplete="tel" Required="true" @bind-Value="_guestPhone" />
                     </div>
 
+                    @* #7789 (boards SpaceBookNote, DeskSpaceBookNote): a note only the leader of the class reads; it is written with the booking. *@
+                    <RequestNoteField Name="studentnote" Label="@Localizer["Booking.Note.Label"].Value" Placeholder="@Localizer["Booking.Note.Placeholder"].Value"
+                                      Hint="@Localizer["Booking.Note.Hint", FlowOS.Modules.Booking.Domain.Entities.Booking.MaxStudentNoteLength].Value"
+                                      Limit="FlowOS.Modules.Booking.Domain.Entities.Booking.MaxStudentNoteLength" @bind-Value="_studentNote" />
+
                     @* #7319 (D52-S9, boards SpaceBook / PublicLogin): the quiet line stands under the fields and opens the sheet
                        of ways to sign in — each one starts at once and comes back to this sheet. *@
                     <button type="button" class="bk-guest-signin-hint" @onclick="@(() => _waysOpen = true)">
@@ -311,6 +316,8 @@ else if (_state == BookState.SignInRequired)
                     <input type="hidden" name="Slug" value="@Slug" />
                     <input type="hidden" name="SlotId" value="@SlotId" />
                     <input type="hidden" name="PhoneNumber" value="@_guestPhone" />
+                    @* #7789 — in the POST body only, never in a URL; always posted, or the binder answers 400. *@
+                    <input type="hidden" name="Note" value="@_studentNote" />
                     @* A sign-in posts NO name — even one typed into the sheet before the number turned out to have
                        an account: the door's refusal redirect carries it back, and an empty name is how the restored
                        page knows it was a sign-in (review of #6230). Still posted (empty): the binder 400s a missing field. *@
@@ -779,6 +786,10 @@ else
                         <p class="bk-consent-line" data-testid="consent-new-edition">@((MarkupString)Localizer["Booking.ConsentLineNewEdition", "/terms", "/privacy"].Value)</p>
                     }
 
+                    <RequestNoteField Name="studentnote" Label="@Localizer["Booking.Note.Label"].Value" Placeholder="@Localizer["Booking.Note.Placeholder"].Value"
+                                      Hint="@Localizer["Booking.Note.Hint", FlowOS.Modules.Booking.Domain.Entities.Booking.MaxStudentNoteLength].Value"
+                                      Limit="FlowOS.Modules.Booking.Domain.Entities.Booking.MaxStudentNoteLength" @bind-Value="_studentNote" />
+
                     <button class="@ConfirmClass" disabled="@(_isSubmitting || !CanConfirm)" @onclick="ConfirmAsync">
                         <AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" />
                         <span class="bk-confirm-text">@(_isSubmitting ? Localizer["Booking.Submitting"] : ConfirmLabel)</span>
@@ -1095,6 +1106,7 @@ else
     // a different form entirely, and folding the two together would let one state's error linger into
     // the other's render.
     private string? _guestPhone;
+    private string? _studentNote;
     private string? _guestFullName;
     private string? _guestEmail;
     private bool _guestRegister = true;
@@ -2322,6 +2334,7 @@ else
             HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
             TrialIsDiscounted: trial.IsDiscounted,
             BookedThrough: FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.PublicPage,
+            StudentNote: _studentNote,
             // #7558 — only when the sheet showed the line: then booking is the act of agreeing to the edition in force.
             Consent: _asksConsentAgain
                 ? await ConsentResolver.ResolveAsync(FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, Time.GetUtcNow(), CancellationToken.None)
@@ -2337,7 +2350,7 @@ else
         var consent = _asksConsentAgain
             ? await ConsentResolver.ResolveAsync(FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, Time.GetUtcNow(), CancellationToken.None)
             : null;
-        var booking = await ActorBooking.BookAsync(SlotId, actor, BookingAuthor.Person, await ReadAttributionAsync(), CancellationToken.None, consent, await ReadLastTouchAsync());
+        var booking = await ActorBooking.BookAsync(SlotId, actor, BookingAuthor.Person, await ReadAttributionAsync(), CancellationToken.None, consent, await ReadLastTouchAsync(), _studentNote);
         await DrainOutboxNowAsync();
         return (booking.Id, FlowOS.Web.Booking.TrialEligibility.None);
     }
@@ -2643,6 +2656,7 @@ else
                 HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
                 TrialIsDiscounted: trial.IsDiscounted,
                 BookedThrough: FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.PublicPage,
+                StudentNote: _studentNote,
                 // DEC-281 / D28-B4 — this path shows the consent line too, so the booking names the versions in force now.
                 Consent: await ConsentResolver.ResolveAsync(
                     FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, Time.GetUtcNow(), CancellationToken.None)) { Author = BookingAuthor.Person }, CancellationToken.None);

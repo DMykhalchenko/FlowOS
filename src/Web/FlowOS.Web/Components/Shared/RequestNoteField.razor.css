@@ -61,3 +61,21 @@
     font-size: 11.5px;
     color: var(--sumi-3);
 }
+
+/* #7789: the booking form's line under the field reads from the left, in the body's size (board SpaceBookNote). */
+.rnf-limit--lead {
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+/* #7789: on the booking form the field is a line, as «Ім’я» and «Телефон» beside it are (board SpaceBookNote). */
+.rnf--line .rnf-input,
+.rnf--line .rnf-grow::after {
+    min-height: 44px;
+    padding: 10px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-1);
+    border-radius: 0;
+    background: transparent;
+}

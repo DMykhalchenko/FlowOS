@@ -66,7 +66,9 @@ public sealed record CreateBookingCommand(
     // D52-X70 (#12332) — the person's own move made after the deadline (RescheduleClient only).
     bool MovedAfterCancellationDeadline = false,
     // #12748 — the visitor's last non-direct touch, stored beside the first one.
-    AttributionInfo? LastTouch = null)
+    AttributionInfo? LastTouch = null,
+    // #7789 — the student's note for the leader of the class (Booking.SetStudentNote).
+    string? StudentNote = null)
 {
     // #12829 — every door says who is booking; there is no default.
     public required BookingAuthor Author { get; init; }
@@ -127,6 +129,9 @@ public sealed class CreateBookingHandler
             if (command.Consent is { } consent)
                 booking.RecordConsent(consent);
             booking.RecordLastTouch(command.LastTouch);
+            // #7789 — the note typed on the booking form is written with the booking itself: one save, so a too-long one takes no seat.
+            if (command.StudentNote is { } note)
+                booking.SetStudentNote(note, now);
             booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now, command.SlotFormat);
 
             await _repository.AddAsync(booking, ct).ConfigureAwait(false);

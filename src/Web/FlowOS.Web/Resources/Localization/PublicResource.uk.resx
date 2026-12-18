@@ -11566,4 +11566,13 @@
   <data name="EventStudent.NoteClearHint" xml:space="preserve">
     <value>Залиште порожнім і збережіть, щоб прибрати нотатку.</value>
   </data>
+  <data name="Booking.Note.Label" xml:space="preserve">
+    <value>Нотатка для викладача</value>
+  </data>
+  <data name="Booking.Note.Placeholder" xml:space="preserve">
+    <value>Необовʼязково</value>
+  </data>
+  <data name="Booking.Note.Hint" xml:space="preserve">
+    <value>Бачить лише викладач. До {0} знаків.</value>
+  </data>
 </root>

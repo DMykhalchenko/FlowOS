@@ -229,6 +229,7 @@ public sealed class BookingGuestRegisterDoorTests : IClassFixture<BookingPhoneOt
             // → null → the door's auto-resolve; a value rides to the way-switch.
             ["PaymentWay"] = paymentWay?.ToString() ?? string.Empty,
             ["MarketingNews"] = string.Empty,
+            ["Note"] = string.Empty,
         };
 
         return client.PostAsync("/public/book/register", new FormUrlEncodedContent(fields));

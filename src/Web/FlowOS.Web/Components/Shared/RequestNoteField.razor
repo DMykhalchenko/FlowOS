@@ -4,19 +4,32 @@
 
 @* D52-X63o — «Кілька слів викладачу» of an ADDRESSED request (boards ProposeSheet / SpacePropose): a framed field with an example, no resize handle, as tall as its words
    (the hidden copy behind the textarea sizes it, so it needs no script), 200 characters. *@
-<div class="rnf">
-    <label class="rnf-label" for="@_id">@Localizer["SessionRequest.Note"] <span>· @Localizer["Seek.Optional"]</span></label>
+<div class="@(Hint is null ? "rnf" : "rnf rnf--line")">
+    <label class="rnf-label" for="@_id">@if (Label is null)
+        {
+            @Localizer["SessionRequest.Note"] <span>· @Localizer["Seek.Optional"]</span>
+        }
+        else
+        {
+            @Label
+        }</label>
     <div class="rnf-grow" data-copy="@Value">
-        <textarea id="@_id" name="@Name" class="rnf-input" rows="1" maxlength="@MaxLength" placeholder="@Localizer["SessionRequest.NoteExample"]"
+        <textarea id="@_id" name="@Name" class="rnf-input" rows="1" maxlength="@Limit" placeholder="@(Placeholder ?? Localizer["SessionRequest.NoteExample"])"
                   value="@Value" @oninput="e => ValueChanged.InvokeAsync(e.Value as string)"></textarea>
     </div>
-    <div class="rnf-limit">@Localizer["SessionRequest.NoteLimit", MaxLength]</div>
+    <div class="@(Hint is null ? "rnf-limit" : "rnf-limit rnf-limit--lead")">@(Hint ?? Localizer["SessionRequest.NoteLimit", Limit])</div>
 </div>
 
 @code {
     public const int MaxLength = 200;
 
     private readonly string _id = $"rnf-{Guid.NewGuid():N}";
+
+    // #7789 — the booking form (board SpaceBookNote) is the same field with its own words and limit; unset, it is the request's.
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public int Limit { get; set; } = MaxLength;
 
     [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
     [Parameter] public string? Value { get; set; }

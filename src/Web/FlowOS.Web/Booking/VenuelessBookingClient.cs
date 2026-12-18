@@ -24,7 +24,7 @@ public interface IVenuelessBookingClient
 {
     // `attribution` is the visitor's first touch where the door could read it (#11751), otherwise null.
     // `consent` is what the person agreed to by this booking where the sheet asked (#7558), otherwise null.
-    Task<VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, BookingAuthor author, AttributionInfo? attribution, CancellationToken cancellationToken, ConsentRecord? consent = null, AttributionInfo? lastTouch = null);
+    Task<VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, BookingAuthor author, AttributionInfo? attribution, CancellationToken cancellationToken, ConsentRecord? consent = null, AttributionInfo? lastTouch = null, string? studentNote = null);
 }
 
 public sealed class VenuelessBookingClient : IVenuelessBookingClient
@@ -33,7 +33,7 @@ public sealed class VenuelessBookingClient : IVenuelessBookingClient
 
     public VenuelessBookingClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
-    public async Task<VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, BookingAuthor author, AttributionInfo? attribution, CancellationToken cancellationToken, ConsentRecord? consent = null, AttributionInfo? lastTouch = null)
+    public async Task<VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, BookingAuthor author, AttributionInfo? attribution, CancellationToken cancellationToken, ConsentRecord? consent = null, AttributionInfo? lastTouch = null, string? studentNote = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -60,7 +60,7 @@ public sealed class VenuelessBookingClient : IVenuelessBookingClient
             .HandleAsync(new IsActorSlotInstructorQuery(slot.Id, actorId), cancellationToken).ConfigureAwait(false);
 
         var booking = await booker.BookAsync(
-            slot, actorId, author, bookerIsSlotInstructor, AttendanceModeDefaults.For(slot.Format), attribution, cancellationToken, consent, lastTouch).ConfigureAwait(false);
+            slot, actorId, author, bookerIsSlotInstructor, AttendanceModeDefaults.For(slot.Format), attribution, cancellationToken, consent, lastTouch, studentNote).ConfigureAwait(false);
 
         return booking;
     }
