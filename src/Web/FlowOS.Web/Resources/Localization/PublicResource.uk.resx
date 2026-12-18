@@ -5249,7 +5249,7 @@
     <value>Записатися на подію</value>
   </data>
   <data name="VenuelessBooking.NotFound" xml:space="preserve">
-    <value>Подію не знайдено.</value>
+    <value>Такої події немає.</value>
   </data>
   <data name="VenuelessBooking.AlreadyStarted" xml:space="preserve">
     <value>Ця подія вже почалася.</value>
@@ -10937,7 +10937,7 @@
     <value>Хто орендує</value>
   </data>
   <data name="EventOwner.Rent.RenterRole" xml:space="preserve">
-    <value>викладачка · своє заняття</value>
+    <value>викладач · своє заняття</value>
   </data>
   <data name="EventOwner.Rent.Students" xml:space="preserve">
     <value>Учні — орендаря: ви бачите лише, скільки людей прийде (для залу й безпеки). Імена, оплати учнів і черга — в орендаря.</value>
