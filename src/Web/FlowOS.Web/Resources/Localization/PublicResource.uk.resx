@@ -3603,7 +3603,7 @@
     <value>З цього підключення відкрито забагато запрошень. Саме посилання ми не перевіряли: спробуйте ще раз за кілька хвилин.</value>
   </data>
   <data name="SecuritySettings.DisplayName" xml:space="preserve">
-    <value>Ім’я</value>
+    <value>Ім’я та прізвище</value>
   </data>
   <data name="SecuritySettings.PhoneNumber" xml:space="preserve">
     <value>Номер телефону</value>
