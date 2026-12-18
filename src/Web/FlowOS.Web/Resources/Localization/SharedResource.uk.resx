@@ -5250,13 +5250,13 @@ Email: {Email}
     <value>Майданчики</value>
   </data>
   <data name="Notifications.Row.Booked" xml:space="preserve">
-    <value>записав(ла)ся</value>
+    <value>новий запис</value>
   </data>
   <data name="Notifications.Row.Cancelled" xml:space="preserve">
-    <value>скасував(ла)</value>
+    <value>запис скасовано</value>
   </data>
   <data name="Notifications.Row.Paid" xml:space="preserve">
-    <value>оплатив(ла)</value>
+    <value>оплата</value>
   </data>
   <data name="Notifications.Row.ClassClosed" xml:space="preserve">
     <value>завершено</value>

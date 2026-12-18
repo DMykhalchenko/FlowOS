@@ -565,7 +565,7 @@
                 <span class="mn-what mn-what--stack">
                     @if (NotificationEventLine.Of(notification.TemplateKey, notification.LabelParameters, Localizer) is { } eventRow)
                     {
-                        <span class="mn-template"><strong class="mn-who">@eventRow.Who</strong> <span class="mn-did">@eventRow.What</span></span>
+                        <span class="mn-template"><strong class="mn-who">@eventRow.Who</strong> <span class="mn-did">@(eventRow.Dot ? "· " : null)@eventRow.What</span></span>
                     }
                     else
                     {
