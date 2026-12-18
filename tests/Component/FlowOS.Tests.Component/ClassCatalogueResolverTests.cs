@@ -63,16 +63,43 @@ public sealed class ClassCatalogueResolverTests
     }
 
     private static ClassCatalogueResolver On(ClassCatalogueIndexMemory memory, params ClassCataloguePage[] pages) =>
-        new(new FakeCatalogue(pages), memory, new OnlyReleaseFlagGate(ReleaseFlags.ClassesCatalogue));
+        new(new FakeCatalogue(pages), memory, new OnlyReleaseFlagGate(ReleaseFlags.ClassesCatalogue), Catalogue);
 
     private static ClassCataloguePage P(string city, string? group, int classes, int teachers) => new(city, group, classes, teachers);
 
     private static readonly ClassCatalogueTarget KyivYoga = new("kyiv", "yoga");
 
     [Fact]
+    public async Task ADirectionWithNoClass_AnswersThinAndOutOfTheSitemap_OnlyBehindTheClassDoorsFlag()
+    {
+        var doors = new ClassCatalogueResolver(new FakeCatalogue(), new ClassCatalogueIndexMemory(),
+            new OnlyReleaseFlagGate(ReleaseFlags.ClassesCatalogue, ReleaseFlags.LandingClassDoors), Catalogue);
+
+        foreach (var target in new[] { new ClassCatalogueTarget("kyiv", "movement-body"), new ClassCatalogueTarget("kyiv", "music") })
+        {
+            var page = await doors.ResolveAsync(target, default);
+
+            Assert.Equal(ClassCataloguePageState.Thin, page.State);
+            Assert.False(page.InSitemap);
+            Assert.Equal(ClassCataloguePageState.Absent, (await On(new ClassCatalogueIndexMemory()).ResolveAsync(target, default)).State);
+        }
+
+        Assert.Equal(ClassCataloguePageState.Absent, (await doors.ResolveAsync(KyivYoga, default)).State);
+        Assert.Equal(ClassCataloguePageState.Absent, (await doors.ResolveAsync(new("online", "movement-body"), default)).State);
+    }
+
+    [Theory]
+    [InlineData("kyiv", "movement-body", "/classes/kyiv/movement-body")]
+    [InlineData("kyiv", "music", "/classes/kyiv/music")]
+    public void ADirectionKey_IsATargetOfACity(string city, string direction, string path) => Assert.Equal(path, Parse(city, direction)?.Path);
+
+    [Fact]
+    public void AnOnlineAddressOfADirectionWithGroups_IsNotATarget() => Assert.Null(Parse("online", "movement-body"));
+
+    [Fact]
     public async Task WhileTheFlagIsOff_EveryPageIsAbsent_AndNothingIsListed()
     {
-        var resolver = new ClassCatalogueResolver(new FakeCatalogue(P("kyiv", "yoga", 40, 8)), new ClassCatalogueIndexMemory(), new OffReleaseFlagGate());
+        var resolver = new ClassCatalogueResolver(new FakeCatalogue(P("kyiv", "yoga", 40, 8)), new ClassCatalogueIndexMemory(), new OffReleaseFlagGate(), Catalogue);
 
         Assert.Equal(ClassCataloguePageState.Absent, (await resolver.ResolveAsync(KyivYoga, default)).State);
         Assert.Empty(await resolver.ResolveAllAsync(default));

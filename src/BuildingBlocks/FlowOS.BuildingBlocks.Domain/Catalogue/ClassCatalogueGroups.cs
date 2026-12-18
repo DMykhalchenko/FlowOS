@@ -33,6 +33,12 @@ public static class ClassCatalogueGroups
         return groups;
     }
 
+    /// <summary>A direction as a page of its own (#13166, D51-L11): <c>/classes/{city}/{Key}</c> holds the classes of all its groups. For a direction without families it is its group page.</summary>
+    public static ClassCatalogueGroup? Direction(ICatalogueReader reader, string key) =>
+        reader.GetGroups(CatalogueKind.Discipline).FirstOrDefault(d => string.Equals(d.Key, key, StringComparison.OrdinalIgnoreCase)) is { } direction
+            ? new ClassCatalogueGroup(direction.Key, direction.NameUk, direction.ClassesOfUk ?? string.Empty, direction.NameEn)
+            : null;
+
     /// <summary>The page group of a stored discipline name, or null when its group has no page (or the discipline is unknown).</summary>
     public static ClassCatalogueGroup? Of(ICatalogueReader reader, string discipline)
     {

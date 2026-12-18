@@ -416,3 +416,14 @@ a.cc-teacher:focus-visible,
         display: none;
     }
 }
+
+/* #13166 (boards DirectionCatalogueEmpty / DeskDirectionCatalogueEmpty) — the only thing on the page. */
+.cc-nothing--direction { text-align: center; }
+
+@media (min-width: 768px) {
+    .cc-nothing--direction { padding: 56px 20px; }
+}
+
+/* The boards' one filled button; without the opening line the tabs need their own gap under the heading. */
+.cc-nothing--direction .cc-key { border-color: transparent; background: var(--cta-fill); color: var(--cta-ink); }
+.cc-title + .cc-tabs { margin-top: 14px; }
