@@ -17,7 +17,7 @@
    parity, equal keys, hairline slits — same geometry FlowDock already renders for morphed keys), so the
    persistent nav-dock on non-form surfaces is untouched. A panel without OnSave keeps the nav keys. *@
 
-<div class="flow-create-view@(Summary is not null ? " flow-create-view--summary" : null)">
+<div class="@ViewClass">
     <div class="flow-create-head">
         @if (!string.IsNullOrWhiteSpace(Eyebrow))
         {
@@ -90,6 +90,12 @@
 
     /// <summary>The live summary card of what will be created or changed (page-canon §2): at the right of the form column from 1024 px, absent below it. Null — no card, the form keeps its column and its foot.</summary>
     [Parameter] public RenderFragment? Summary { get; set; }
+
+    /// <summary>#12904 — the heading of boards PlanNew and ImportSched: 26 px on a phone instead of the panel's 23.</summary>
+    [Parameter] public bool Title26 { get; set; }
+
+    private string ViewClass =>
+        "flow-create-view" + (Summary is not null ? " flow-create-view--summary" : "") + (Title26 ? " flow-create-view--title26" : "");
 
     /// <summary>Small caps line above the title: whose space the form acts for (board RentOffer, «Простір · оренда»).</summary>
     [Parameter] public string? Eyebrow { get; set; }
