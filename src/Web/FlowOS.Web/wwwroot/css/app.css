@@ -2456,6 +2456,10 @@ html.flow-reconnecting::after {
     line-height: 1.2;
 }
 
+@media (max-width: 767.98px) {
+    .flow-create-view--title26 .flow-create-title { font-size: 26px; font-weight: 600; line-height: 1.1; }
+}
+
 .flow-create-eyebrow {
     margin: 0 0 6px;
     font-size: 11px;
