@@ -1,11 +1,12 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.Events;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Scheduling.Domain;
 
-// #7476 / DEC-274 item 5 — an optional text of at most 200 characters that raises no event when it changes.
+// #7476 / DEC-274 item 5 — an optional text of at most 200 characters ; a class being created raises nothing, an edit raises SlotWhatToBringChanged (#13151).
 public sealed class ScheduleSlotWhatToBringTests
 {
     private static ScheduleSlot AnOpenSlot()
@@ -71,5 +72,19 @@ public sealed class ScheduleSlotWhatToBringTests
         slot.SetWhatToBring(null);
 
         Assert.Empty(slot.DomainEvents);
+    }
+
+    [Fact]
+    public void EditingTheText_RaisesItsOwnEvent_OnceForEachRealChange_AndNeverScheduleUpdated()
+    {
+        var slot = AnOpenSlot();
+        var now = new DateTimeOffset(2026, 11, 20, 9, 0, 0, TimeSpan.Zero);
+
+        slot.ChangeWhatToBring("a mat", now);
+        slot.ChangeWhatToBring("  a mat ", now);
+        slot.ChangeWhatToBring(null, now);
+
+        Assert.Equal(2, slot.DomainEvents.Count);
+        Assert.All(slot.DomainEvents, e => Assert.Equal(now, Assert.IsType<SlotWhatToBringChanged>(e).OccurredAtUtc));
     }
 }

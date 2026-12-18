@@ -1540,7 +1540,21 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // of UpdateDetails: the create/edit form uploads the file first, then carries only the resulting URL
     // here — the same upload-then-store-URL shape as Hall.PhotoUrl. Null/whitespace clears the image
     // (empty state), matching how a blank Опис clears the description.
-    // #7476 — set, replace or clear (blank = clear). Raises NO event, on purpose: an edit after bookings does not notify (DEC-274 item 5), and UpdateDetails' change check does not see it.
+    // #13151 — the edit of an existing class. The text is printed on the back of the Wallet pass, so the pass must learn of it; nobody is notified (DEC-274 item 5),
+    // which is why this is its own event and not ScheduleUpdated.
+    public void ChangeWhatToBring(string? text, DateTimeOffset nowUtc)
+    {
+        var before = WhatToBring;
+        SetWhatToBring(text);
+        if (WhatToBring == before)
+            return;
+
+        Touch(nowUtc);
+        if (!CreationPending)
+            AddDomainEvent(new SlotWhatToBringChanged(TenantId, Id, nowUtc));
+    }
+
+    // #7476 — set, replace or clear (blank = clear). Raises no event: a class being created has no pass yet, and an edit goes through ChangeWhatToBring.
     public void SetWhatToBring(string? text)
     {
         var normalized = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
