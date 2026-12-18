@@ -1,0 +1,77 @@
+# The classification of every wwwroot/js file (#11828, net11 task 1.4). One line per file: name | class | shell | what it is.
+# class: host    — loaded by a <script src> in a razor file (the document of the host, or a public page); it stays with the host.
+#        module  — imported as an ES module by the component or C# class that uses it; it travels with the UI (the RCL of task 1.6).
+#        outside — named by no razor or C# file (offline.js is loaded by wwwroot/offline.html and the service worker).
+# shell: for a module, `yes` when a native webview runs it unchanged, `web-only` when it is a browser-tab feature the shell replaces; `-` otherwise.
+# ClassicScriptsShareNoTopLevelName and the loading mode are checked against the code by UiJsClassificationGuardTests.
+address-map-picker | module | yes | #6506 — AddressMapPicker's Leaflet interop. Leaflet is vendored under wwwroot/lib/leaflet (see NOTICE)
+app | host | - | Password reveal toggle. Delegated on document so it survives Blazor
+attribution | host | - | First-touch UTM/referrer attribution capture (docs/architecture/seo-analytics-attribution.md).
+auth-code-autosubmit | host | - | #6913 / DEC-158 — the code step submits itself on the sixth digit, so a person who types or autofills
+auth-phone-memory | host | - | #5322 — the door remembers the number this browser last submitted, so a returning person presses one
+calendar-prefs | module | yes | Device settings of the calendar, each a 1-year cookie mirrored into localStorage and read once per circuit (th
+chat-search | module | yes | D52-H1 (#9746) — brings the message the search stands on to the middle of the chat's stream. The stream is a r
+circuit-reconnect | host | - | Wires the reconnect-modal buttons (#3897). Kept as a same-origin script rather than inline
+circuit-telemetry | host | - | #7239 — reports each reconnect "episode" so the share of sessions that see the banner, and how long
+confirm-step | module | yes | The focus of a confirmation step — D41-F6a / DEC-333, component-canon §18. Everything here is LOCAL to the bro
+consent | host | - | Cookie-consent state + banner controller (docs/ui/components/CookieConsent/spec.md, #3340).
+conversion-form | host | - | Progressive enhancement for the public conversion form (#2635). The form is fully functional
+cover-focus | host | - | D52-G1, DEC-424 — the cover photo is cropped around a point the owner touched (x, y in 0…1), not around its ce
+crop-geometry | host | - | #3078 — the FlowUpload crop's geometry, as PURE ARITHMETIC over numbers.
+dialog | host | - | Native <dialog> promote/dismiss — the top-layer mechanism a fixed/sticky ancestor's z-index
+draft-store | host | - | #7505 / DEC-285 items 4-5 — drafts of typed input survive a lost circuit. A draft lives in sessionStorage (the
+embed-frame | host | - | #7251, ADR-0024 §7 — the framed booking page's half of the conversation with the loader on the studio's
+event-detail-step-scroll | module | yes | #6132 — a booked-but-unpaid class's pay-timing step (and every other .ev-step: cancel, pay,
+feed-focus | module | yes | TRC-FEED-PROJECTION-001 / #2283 — land the feed drum's scroll on «зараз».
+feed-prefs | module | yes | #6840 — the period is kept PER CELL (owner ruling 2026-10-02, option A): one JSON map {cellId: period} under
+feedback-form | host | - | A light client-side gate only — the server (Email VO) is the real validator. Required
+flow-calendar | module | yes | FlowCalendar month and week swipe — docs/ui/components/FlowCalendar/spec.md → Header controls. A horizontal
+flow-swipe-row | module | yes | Swipe keys of a row — boards Swipe*, SwipeMap, D15-W1…W7 (#8762). Wholly local: the drag moves the row with a 
+follow-intent | module | yes | #7319 3a-2 — the sign of a TAP behind «В обране». A guest's tap on the button opens the sheet of ways to sign 
+form-order | module | yes | D45-V3 (#7649) — the fields of a form in the order they stand on the PAGE.
+gallery-reorder | host | - | #9377, boards GalleryEditDrag / DeskGalleryEdit — drag-to-reorder for the gallery tile grid.
+geo-suggest | module | yes | #3537 — address suggestions, fetched from OUR backend instead of a third-party geocoder.
+gtm-loader | host | - | Consent-gated GTM/GA4 tag layer + shared conversion-event emitter (#2636,
+guide-video | module | yes | The how-to clip of a guide (#12020, board GuideVideoStates). The <video> is rendered muted, looping, playsinli
+hall-days-swipe | module | yes | #7603 (DEC-330, D39-G1) — a swipe left or right over the strip of days or the halls of «Зали» moves to the nei
+hero-fold | host | - | Owner 19.11, boards SpacePublicLong / SpacePublicShort — the section keys of a public space on a phone are one
+install-prompt | host | - | Install-prompt state + beforeinstallprompt capture + iOS-Safari instructional variant
+key-menu | module | yes | #9483 — the menu a key of ActionRow opens over itself («Ще», boards StudentCardMore / DeskStudentCardMore). Th
+key-row-fit | module | yes | #6835, component-canon §3b — the one measurement a key row performs. A container query cannot do
+landing-footer | host | - | #9105 — the phone footer's link groups are an accordion (boards LandingPhoneFooter / LandingPhoneFooterOpen): 
+landing-menu | host | - | #7688 layer 3/4 — the phone menu of the public bar (LandingPhoneMenu, D52-N4): ☰ opens a sheet from below with
+landing-reveal | host | - | TRC-LANDING-FIX-001 — scroll reveal via IntersectionObserver.
+money-format | host | - | #5727 — an admin money field (currently just the checkout amount) reads as money while the operator
+motion | module | yes | The one answer to «does this person want movement?» for code that has to WAIT for an exit animation (#9448).
+offline | outside | - | offline.html — the page the service worker serves when a navigation finds no network (#7543, DEC-299). It is a
+offline-snapshot | host | - | ADR-0031 / #11319 — the person's OWN upcoming schedule, kept on this device in IndexedDB (never in Cache Stora
+opt-overflow | module | yes | TS-001 §6 — the only measurement OptionPicker performs. It toggles a data attribute that CSS
+option-popover | module | yes | #7658 / D47-L1..L3 — the measurements and the three browser defaults OptionPicker's desktop popover cannot get
+panel-focus | module | yes | Master-detail panel focus — D41-F4 / DEC-333 (#7613), component-canon §17. The desktop panel is NOT modal, so 
+passkey | host | - | #5325 — the browser half of the passkey ceremonies. Face ID / Touch ID / Windows Hello reach the
+passkey-prompt | host | - | #5619 (component-canon §15) — a narrow bridge that reads CookieConsent's decided state so
+password-rules | host | - | DEC-294 item 3 / D33-D3 — the rules of a new password tick as it is typed. Delegated on document like auth-cod
+phone-format | host | - | #5116 — a phone field produces the international shape itself, instead of a caption below it asking
+places-autocomplete | module | yes | #3519 — Places Autocomplete for the Studio Settings address row.
+plan-intent | module | yes | #12528 (D52-J) — the sign of a TAP behind a guest's «Почати» on a published plan. The tap opens the sheet of w
+poster-print | module | web-only | window.print of the A5 poster; a native webview has no print window
+press-sound | host | - | D52-K12 (owner 07.11; default «м’який пузирёк», 08.11): the quiet «pop» of a key. Synthesised in Web Audio — a
+public-back | host | - | #8850 (D52-S8; boards PublicProfileBack, SpacePublicBack, DeskPublicBack, DeskSpacePublicBack, SpaceClassesBac
+public-booking-sheet | host | - | #9246, #9247 (boards SpaceBook, SpaceBookSignedIn; D52-E2, board-authoring §5) — the booking sheet over `/p/{s
+public-tabs | host | - | #9025 — the tabs of the public desk frame (`/s/{slug}?tab=…`, `/p/{slug}?tab=…`) are links, so that a tab is a
+schedule-days | module | yes | D52-X99 — the strip of days over the schedule is a jump, not a filter: bring the header of the day to the top 
+seek-intent | module | yes | #12147 (D52-X63g) — the sign of a TAP behind a guest's «Надіслати запит» on a «Шукаю» form. The tap opens the 
+share | module | web-only | navigator.share with a clipboard fallback; the shell shares natively
+sheet-focus | module | yes | Modal sheet focus management — D41-F3 / DEC-333 (#7613), component-canon §17. Everything here is LOCAL: the
+sheet-swipe | module | yes | Sheet swipe-to-close — component-canon §4d (#6831), first built for the launcher (#6368). The
+sign-in-resend | host | - | D32-A5 — the code step's «Надіслати ще раз»: ticks the remaining seconds down and opens the key.
+skip-link | host | - | #5468 — LandingLayout's skip-to-content link moves FOCUS, not just the scroll position.
+slf-face | module | yes | D52-K6f (#9923) — the head of a list in a sheet or a panel is painted with the HOST's own face in the host's o
+social-links | module | yes | SocialLinks (#7051) — the two things the editor cannot do from Blazor: write to the clipboard and move
+sounds | host | - | D52-X32 (owner 24.11, chosen by ear): the four sounds of an event that arrives while FlowOS is open — «payment
+studio-sheets | host | - | #8471 — the phone sheets over the public studio page (`/s/{Slug}?sheet=sched|plans|cond[&day=…]`).
+sw-register | host | - | #3839 — registers the app-shell service worker (service-worker.js) and, on the post-logout
+team-mention | module | yes | «@» in the field of the team chat (board ChatTeamMention, #9400 part 4b). Blazor cannot suppress a key conditi
+telegram-signin-waiting | host | - | #5304 — the waiting step's poll. The Telegram door mints a code against THIS browser's cookie, the
+theme | host | - | --paper token (design-tokens.md): light #e8ddc8, dark #181712. Mirrors the same pair App.razor
+viewport | module | yes | The one question a server-rendered component sometimes has to ask the browser: is the window at least this wid
