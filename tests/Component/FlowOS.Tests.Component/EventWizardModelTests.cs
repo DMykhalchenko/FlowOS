@@ -800,7 +800,7 @@ public sealed class EventWizardModelTests
         Assert.Equal(string.Empty, copy.Address);                            // the hall's name is not an address
     }
 
-    // #12640 — a class of her own held at an address copies to «Інше місце» with that address, free to change (only an edit locks it).
+    // #12640 — a class of her own held at an address copies to «Інше місце» with that address, free to change (an edit keeps the address editable too, #12684).
     [Fact]
     public void AsCopyOfOwn_OfAClassAtAnAddress_OpensOnElsewhere_WithTheAddress_Unlocked()
     {
@@ -903,17 +903,22 @@ public sealed class EventWizardModelTests
         Assert.Equal(string.Empty, model.MeetingLink);
     }
 
-    // #10828 layer 7f — a hall-less in-person class opens in the wizard too. Its stored address is shown and locked (the update command has no place for one);
+    // #10828 layer 7f — a hall-less in-person class opens in the wizard too. Its stored address is shown and can be changed (#12684);
     // with no address it stays «У просторі» and «Де» asks for a hall before it saves.
     [Fact]
-    public void FromSlot_AHallLessClassWithAnAddress_ShowsTheAddress_AndLocksThePlace()
+    public void FromSlot_AHallLessClassWithAnAddress_ShowsTheAddress_AndSendsOnlyAChangedOne()
     {
         var model = EventWizardModel.FromSlot(Slot(ClassFormat.InPerson, hall: null) with { Location = " вул. Січових Стрільців, 1 " }, new DateTime(2027, 10, 20, 12, 0, 0), hallCapacity: null);
 
         Assert.Equal(EventPlace.Elsewhere, model.Place);
         Assert.Equal("вул. Січових Стрільців, 1", model.Address);
-        Assert.True(model.PlaceLocked);
+        Assert.False(model.PlaceLocked);
         Assert.Empty(model.ValidateWhere());
+        Assert.Null(model.AddressForSave);
+
+        model.Address = " вул. Нова, 2 ";
+
+        Assert.Equal("вул. Нова, 2", model.AddressForSave);
     }
 
     [Fact]
@@ -1309,9 +1314,9 @@ public sealed class EventWizardModelTests
         Assert.Equal("https://meet.example.com/room", model.MeetingLink);
     }
 
-    // #10112 — a class of a teacher without a studio opens on the overview: she organises it herself, and the address it was created with is shown but not editable.
+    // #10112 — a class of a teacher without a studio opens on the overview: she organises it herself, and the address it was created with can be changed (#12684).
     [Fact]
-    public void FromVenuelessSlot_IsTheTeachersOwn_WithTheAddressItWasCreatedWith_Locked()
+    public void FromVenuelessSlot_IsTheTeachersOwn_WithTheAddressItWasCreatedWith_Editable()
     {
         var dto = Slot(hall: null) with { Location = "  вул. Хрещатик, 1  " };
 
@@ -1321,7 +1326,8 @@ public sealed class EventWizardModelTests
         Assert.True(model.IsSelf);
         Assert.Equal(EventPlace.Elsewhere, model.Place);
         Assert.Equal("вул. Хрещатик, 1", model.Address);
-        Assert.True(model.PlaceLocked);
+        Assert.False(model.PlaceLocked);
+        Assert.Null(model.AddressForSave);
         Assert.Null(model.HallId);
         Assert.Null(model.InstructorId);
         Assert.Equal(12, model.Seats);

@@ -1124,11 +1124,11 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // #8129 — what the booked agreed to, as it stood BEFORE the first mutation of this unit of work: time, hall and price. Not persisted (EF maps only properties, a
     // private field is ignored, like DomainEvents) and never read outside ConcludeEdit. Captured once — by whichever of UpdateTimeRange / UpdateDetails runs first —
     // so an edit that calls both is compared against the state it started from, not against the half-edited one.
-    private readonly record struct TermsBaseline(TimeRange? Range, HallId? HallId, long? PriceKopecks);
+    private readonly record struct TermsBaseline(TimeRange? Range, HallId? HallId, long? PriceKopecks, string? Location);
 
     private TermsBaseline? _termsBaseline;
 
-    private void CaptureTermsBaseline() => _termsBaseline ??= new TermsBaseline(TimeRange, HallId, PriceKopecks);
+    private void CaptureTermsBaseline() => _termsBaseline ??= new TermsBaseline(TimeRange, HallId, PriceKopecks, Location);
 
     // #8129 — the end of an edit: raises exactly ONE ClassTermsChanged naming which terms moved, so the people booked into the class can be told once per edit however
     // many aggregate calls it took. The caller invokes it after UpdateTimeRange / UpdateDetails, before saving. Silent (and the baseline is dropped) when: nothing a
@@ -1154,7 +1154,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         var changed = ClassTermsChange.None;
         if (current != previous)
             changed |= ClassTermsChange.Time;
-        if (HallId != before.HallId)
+        // #12684 — a class with no hall is held at its address, so a new address is a change of place as a new hall is.
+        if (HallId != before.HallId || (HallId is null && Location != before.Location))
             changed |= ClassTermsChange.Place;
         if (PriceKopecks != before.PriceKopecks)
             changed |= ClassTermsChange.Price;
@@ -1164,7 +1165,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 
         AddDomainEvent(new ClassTermsChanged(
             TenantId, Id, Guid.NewGuid(), nowUtc, changed, previous.StartUtc, previous.EndUtc, current.StartUtc, current.EndUtc,
-            before.HallId, HallId, before.PriceKopecks, PriceKopecks));
+            before.HallId, HallId, before.PriceKopecks, PriceKopecks, before.Location, Location));
     }
 
     // Edit an existing slot's descriptive fields (#2173). Re-runs the same invariants Create enforces —
@@ -1478,6 +1479,41 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             AddDomainEvent(new ScheduleUpdated(
                 TenantId, Id, nowUtc, Title, range.StartUtc, range.EndUtc, ResolveLocation(Location), Owner, Format, Parts: EffectiveParts));
             AddDomainEvent(new ClassPlaceSet(TenantId, Id, nowUtc));
+        }
+    }
+
+    // #12684 — the edit's address: an in-person class with no hall, a studio's or a teacher's own. A class in a hall (and a request to a foreign studio, which takes
+    // that studio's hall) refuses it. The old map point goes with the old address. The same address again is a no-op; the people booked are told by ConcludeEdit.
+    public void ChangeAddress(string? address, DateTimeOffset nowUtc)
+    {
+        EnsureNotCancelled();
+
+        if (Format == ClassFormat.Online)
+            throw new InvalidOperationException("schedule.online_class_has_no_venue");
+
+        if (HallId is not null || IsHostingRequestDraft)
+            throw new InvalidOperationException("schedule.slot_has_a_venue");
+
+        if (string.IsNullOrWhiteSpace(address))
+            throw new InvalidOperationException("schedule.place_required");
+
+        var next = address.Trim();
+        if (next == Location)
+            return;
+
+        var hadNoPlace = Location is null && GeoLocation is null;
+        CaptureTermsBaseline();
+        ForgetPlannedHall();
+        Location = next;
+        GeoLocation = null;
+        Touch(nowUtc);
+
+        if (!CreationPending && TimeRange is { } range)
+        {
+            AddDomainEvent(new ScheduleUpdated(
+                TenantId, Id, nowUtc, Title, range.StartUtc, range.EndUtc, ResolveLocation(Location), Owner, Format, Parts: EffectiveParts));
+            if (hadNoPlace)
+                AddDomainEvent(new ClassPlaceSet(TenantId, Id, nowUtc));
         }
     }
 
