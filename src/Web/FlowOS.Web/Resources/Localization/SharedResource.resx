@@ -1989,13 +1989,13 @@ Submitted: {SubmittedAt}</value>
     <value>Signature verification is not available right now. Try again later.</value>
   </data>
   <data name="Subscription.Signing.Failure.platform.signing.filekey_signer_certificate_missing" xml:space="preserve">
-    <value>The uploaded file has no signer certificate.</value>
+    <value>The uploaded file has no signer certificate. Choose another key file.</value>
   </data>
   <data name="Subscription.Signing.Failure.platform.signing.filekey_signer_identity_mismatch" xml:space="preserve">
-    <value>The signature does not match the signer named on this request.</value>
+    <value>The signature does not match the signer named on this request. Sign with that person’s key.</value>
   </data>
   <data name="Subscription.Signing.Failure.platform.signing.filekey_signing_time_missing" xml:space="preserve">
-    <value>The signature has no signing time.</value>
+    <value>The signature has no signing time. Sign the file again.</value>
   </data>
   <data name="Subscription.Signing.Start" xml:space="preserve">
     <value>Sign</value>
@@ -2010,7 +2010,7 @@ Submitted: {SubmittedAt}</value>
     <value>Something went wrong. Try again.</value>
   </data>
   <data name="Subscription.Signing.TooLarge" xml:space="preserve">
-    <value>That file is too large.</value>
+    <value>That file is too large. Choose a smaller file.</value>
   </data>
   <data name="PrivacySettings.CookiePreferencesHint" xml:space="preserve">
     <value>Choose which cookies we may use.</value>
