@@ -4,7 +4,7 @@
 
 <CascadingAuthenticationState>
     <AnalyticsBoundary />
-    <Router AppAssembly="typeof(Program).Assembly">
+    <Router AppAssembly="typeof(Program).Assembly" AdditionalAssemblies="s_additionalAssemblies">
         <Found Context="routeData">
             <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)">
                 <NotAuthorized>
@@ -30,3 +30,8 @@
         </NotFound>
     </Router>
 </CascadingAuthenticationState>
+
+@code {
+    // net11 1.6 (#11830): a page declared in the Razor class library is routable from this host; the library holds none yet.
+    private static readonly System.Reflection.Assembly[] s_additionalAssemblies = [FlowOS.Web.UI.UiAssembly.Assembly];
+}
