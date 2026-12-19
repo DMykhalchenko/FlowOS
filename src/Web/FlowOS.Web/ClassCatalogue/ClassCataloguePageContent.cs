@@ -51,12 +51,7 @@ public sealed record ClassCataloguePageContent(
             .OrderBy(p => p.Slot.StartUtc)
             .ThenBy(p => p.Slot.Title, StringComparer.Ordinal)
             .ThenBy(p => p.Slot.SlotId) // #11449 — two classes of one title at one start keep one order
-            .Select(p => new ClassCatalogueRow(
-                p.Slot.SlotId, p.Slot.StartUtc, p.Slot.EndUtc, p.Slot.Title, p.Group,
-                string.IsNullOrWhiteSpace(p.Slot.InstructorDisplayName) ? null : p.Slot.InstructorDisplayName.Trim(),
-                p.Place?.Slug, p.Place?.Name, p.Place?.StreetAddress, p.Slot.PriceKopecks, p.City == ICityReference.OnlineSlug,
-                p.Slot.Discipline, p.FreeSeats, p.TrialKopecks, p.Slot.InstructorActorId ?? p.Slot.OwnerActorId, p.TeacherSlug, p.Slot.Confidential, p.QueueLength, p.HasShelter, p.HasGenerator, p.PowerWindows,
-                p.Slot.TenantId is not null && p.Slot.EventType != nameof(ScheduleEventType.Individual)))
+            .Select(RowOf)
             .ToList();
 
         var teachers = placed.Where(p => Belongs(target, p))
@@ -67,6 +62,13 @@ public sealed record ClassCataloguePageContent(
 
         return new ClassCataloguePageContent(target, rows, teachers, spaces, priced.Count == 0 ? null : priced.Min());
     }
+
+    internal static ClassCatalogueRow RowOf(ClassCataloguePlaced p) => new(
+        p.Slot.SlotId, p.Slot.StartUtc, p.Slot.EndUtc, p.Slot.Title, p.Group,
+        string.IsNullOrWhiteSpace(p.Slot.InstructorDisplayName) ? null : p.Slot.InstructorDisplayName.Trim(),
+        p.Place?.Slug, p.Place?.Name, p.Place?.StreetAddress, p.Slot.PriceKopecks, p.City == ICityReference.OnlineSlug,
+        p.Slot.Discipline, p.FreeSeats, p.TrialKopecks, p.Slot.InstructorActorId ?? p.Slot.OwnerActorId, p.TeacherSlug, p.Slot.Confidential, p.QueueLength, p.HasShelter, p.HasGenerator, p.PowerWindows,
+        p.Slot.TenantId is not null && p.Slot.EventType != nameof(ScheduleEventType.Individual));
 
     private static bool Belongs(ClassCatalogueTarget target, ClassCataloguePlaced p) =>
         target.City is not null

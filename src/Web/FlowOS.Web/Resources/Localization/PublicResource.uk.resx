@@ -11767,4 +11767,52 @@
   <data name="Catalogue.Cal.Preset.NextWeek" xml:space="preserve">
     <value>Наступний тиждень</value>
   </data>
+  <data name="Catalogue.Peek.Teacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Catalogue.Peek.YearsOne" xml:space="preserve">
+    <value>{0} рік</value>
+  </data>
+  <data name="Catalogue.Peek.YearsFew" xml:space="preserve">
+    <value>{0} роки</value>
+  </data>
+  <data name="Catalogue.Peek.YearsMany" xml:space="preserve">
+    <value>{0} років</value>
+  </data>
+  <data name="Catalogue.Peek.Online" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
+  <data name="Catalogue.Peek.And" xml:space="preserve">
+    <value> і </value>
+  </data>
+  <data name="Catalogue.Peek.Page" xml:space="preserve">
+    <value>Сторінка</value>
+  </data>
+  <data name="Catalogue.Peek.TeacherPage" xml:space="preserve">
+    <value>Сторінка викладача</value>
+  </data>
+  <data name="Catalogue.Peek.SpacePage" xml:space="preserve">
+    <value>Сторінка простору</value>
+  </data>
+  <data name="Catalogue.Peek.Nearest" xml:space="preserve">
+    <value>Найближчі заняття</value>
+  </data>
+  <data name="Catalogue.Peek.Today" xml:space="preserve">
+    <value>Сьогодні</value>
+  </data>
+  <data name="Catalogue.Peek.Tomorrow" xml:space="preserve">
+    <value>Завтра</value>
+  </data>
+  <data name="Catalogue.Peek.Route" xml:space="preserve">
+    <value>Маршрут</value>
+  </data>
+  <data name="Catalogue.Peek.Shelter" xml:space="preserve">
+    <value>Є укриття</value>
+  </data>
+  <data name="Catalogue.Peek.Generator" xml:space="preserve">
+    <value>Генератор</value>
+  </data>
+  <data name="Catalogue.Peek.BookFor" xml:space="preserve">
+    <value>Записатися, {0}</value>
+  </data>
 </root>

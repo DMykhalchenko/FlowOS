@@ -11761,4 +11761,52 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Catalogue.Cal.Preset.NextWeek" xml:space="preserve">
     <value>Next week</value>
   </data>
+  <data name="Catalogue.Peek.Teacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Catalogue.Peek.YearsOne" xml:space="preserve">
+    <value>{0} year</value>
+  </data>
+  <data name="Catalogue.Peek.YearsFew" xml:space="preserve">
+    <value>{0} years</value>
+  </data>
+  <data name="Catalogue.Peek.YearsMany" xml:space="preserve">
+    <value>{0} years</value>
+  </data>
+  <data name="Catalogue.Peek.Online" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="Catalogue.Peek.And" xml:space="preserve">
+    <value> and </value>
+  </data>
+  <data name="Catalogue.Peek.Page" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="Catalogue.Peek.TeacherPage" xml:space="preserve">
+    <value>Teacher's page</value>
+  </data>
+  <data name="Catalogue.Peek.SpacePage" xml:space="preserve">
+    <value>Space's page</value>
+  </data>
+  <data name="Catalogue.Peek.Nearest" xml:space="preserve">
+    <value>Upcoming classes</value>
+  </data>
+  <data name="Catalogue.Peek.Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Catalogue.Peek.Tomorrow" xml:space="preserve">
+    <value>Tomorrow</value>
+  </data>
+  <data name="Catalogue.Peek.Route" xml:space="preserve">
+    <value>Directions</value>
+  </data>
+  <data name="Catalogue.Peek.Shelter" xml:space="preserve">
+    <value>Shelter</value>
+  </data>
+  <data name="Catalogue.Peek.Generator" xml:space="preserve">
+    <value>Generator</value>
+  </data>
+  <data name="Catalogue.Peek.BookFor" xml:space="preserve">
+    <value>Book, {0}</value>
+  </data>
 </root>

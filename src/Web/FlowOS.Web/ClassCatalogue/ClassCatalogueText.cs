@@ -19,6 +19,9 @@ internal sealed class ClassCatalogueText(IStringLocalizer<PublicResource> l, Cul
     // gets its preposition from the resource, so an English sentence never carries a Ukrainian word.
     private bool Ukrainian => culture.TwoLetterISOLanguageName == "uk";
 
+    // D52-C16b — a queue of up to three is counted, a longer one is only named.
+    private const int CountedQueue = 3;
+
     private const char NoBreakSpace = ' ';
 
     /// <summary>The h1: «Йога у Києві», «Онлайн-йога», «Заняття у Києві», «Заняття».</summary>
@@ -78,6 +81,17 @@ internal sealed class ClassCatalogueText(IStringLocalizer<PublicResource> l, Cul
 
     /// <summary>The snippet of <c>/classes</c> (#12646): the counted opening alone is 40 characters, too short to be a search snippet, so the sentence that says what the page is follows it.</summary>
     public string RootDescription(string opening) => $"{opening} {l["Catalogue.RootDescriptionTail"].Value}";
+
+    /// <summary>What a class says about its seats; null when it declares no capacity. #7673 (D52-X10 Q3): a confidential class is listed with one bit, never a number of seats or of people waiting.</summary>
+    public string? Seats(ClassCatalogueRow row) => row.FreeSeats switch
+    {
+        null => null,
+        { } seats when row.Confidential => l[seats > 0 ? "Public.SeatsBitOpen" : "Public.SeatsBitFull"].Value,
+        > 0 and { } seats => Count("Catalogue.Seats", seats),
+        _ when row.QueueLength > CountedQueue => l["Catalogue.QueueLong"].Value,
+        _ when row.QueueLength > 0 => string.Format(culture, l["Catalogue.Queue"].Value, row.QueueLength),
+        _ => l["Catalogue.Full"].Value,
+    };
 
     public string Count(string key, int count) =>
         string.Format(culture, l[ClassMoneyText.Plural(count, key)].Value, count);

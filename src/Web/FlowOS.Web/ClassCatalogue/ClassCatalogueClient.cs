@@ -10,6 +10,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Platform;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -28,6 +29,9 @@ public interface IClassCatalogueClient
 
     /// <summary>The rows of one page over the calendar's longer window (D52-C16b). Only the calendar and a chosen date ask for it: a page's existence and figures come from the fortnight.</summary>
     Task<ClassCataloguePageContent> GetCalendarAsync(ClassCatalogueTarget target, CancellationToken cancellationToken) => GetPageAsync(target, cancellationToken);
+
+    /// <summary>The preview a name opens (D52-C16c); null when there is nothing to show, and then the name is only its link.</summary>
+    Task<ClassCataloguePeek?> GetPeekAsync(ClassCataloguePeekSubject subject, CancellationToken cancellationToken) => Task.FromResult<ClassCataloguePeek?>(null);
 }
 
 /// <summary>
@@ -60,6 +64,49 @@ internal sealed class ClassCatalogueClient(
     {
         var placement = await ReadAsync(cancellationToken).ConfigureAwait(false);
         return ClassCataloguePageContent.For(target, placement.Calendar);
+    }
+
+    public async Task<ClassCataloguePeek?> GetPeekAsync(ClassCataloguePeekSubject subject, CancellationToken cancellationToken)
+    {
+        var placement = await ReadAsync(cancellationToken).ConfigureAwait(false);
+        var teacher = subject.Kind == ClassCataloguePeekKind.Teacher;
+        var theirs = placement.Calendar
+            .Where(c => string.Equals(teacher ? c.TeacherSlug : c.Place?.Slug, subject.Slug, StringComparison.Ordinal))
+            .OrderBy(c => c.Slot.StartUtc).ThenBy(c => c.Slot.SlotId)
+            .ToList();
+        if (theirs.Count == 0)
+            return null;
+
+        List<ClassCatalogueRow> rows = [.. theirs.Select(ClassCataloguePageContent.RowOf)];
+        if (!teacher)
+        {
+            var place = theirs[0].Place!;
+            var inPerson = theirs.FirstOrDefault(c => c.City != ICityReference.OnlineSlug);
+            return new ClassCataloguePeek(
+                null,
+                new ClassCataloguePeekSpace(
+                    place.Name, place.StreetAddress, place.AddressLocality, inPerson?.City, inPerson?.District,
+                    theirs.Any(c => c.HasShelter), theirs.Any(c => c.HasGenerator)),
+                rows);
+        }
+
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var profile = await scope.ServiceProvider.GetRequiredService<GetPublicProfileBySlugHandler>()
+            .HandleAsync(new GetPublicProfileBySlugQuery(subject.Slug), cancellationToken).ConfigureAwait(false);
+        if (profile is null)
+            return null;
+
+        var taxonomy = scope.ServiceProvider.GetRequiredService<IDisciplineTaxonomyReader>().GetAll();
+        return new ClassCataloguePeek(
+            new ClassCataloguePeekTeacher(
+                profile.DisplayName,
+                profile.City,
+                profile.YearsOfPractice(clock.GetUtcNow().Year),
+                [.. profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, taxonomy))],
+                theirs.Any(c => c.City == ICityReference.OnlineSlug),
+                [.. theirs.Where(c => c.District is not null).Select(c => new ClassCataloguePeekDistrict(c.City, c.District!)).Distinct()]),
+            null,
+            rows);
     }
 
     private async Task<ClassCataloguePlacement> ReadAsync(CancellationToken cancellationToken)

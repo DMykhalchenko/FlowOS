@@ -146,7 +146,7 @@
                             {
                                 @if (row.TeacherSlug is { } profile)
                                 {
-                                    <a class="cc-card-who" href="/p/@profile">@teacher</a>
+                                    <a class="cc-card-who" href="/p/@profile" data-peek @onclick="() => OnPeek.InvokeAsync(new(ClassCataloguePeekKind.Teacher, profile))" @onclick:preventDefault>@teacher</a>
                                 }
                                 else
                                 {
@@ -162,7 +162,7 @@
                                 {
                                     @if (row.SpaceSlug is { } slug)
                                     {
-                                        <a class="cc-card-who" href="@LinkHref("/s/" + slug)">@space</a>
+                                        <a class="cc-card-who" href="@LinkHref("/s/" + slug)" data-peek @onclick="() => OnPeek.InvokeAsync(new(ClassCataloguePeekKind.Space, slug))" @onclick:preventDefault>@space</a>
                                     }
                                     else
                                     {
@@ -188,6 +188,8 @@
 </div>
 
 @code {
+    [Parameter] public EventCallback<ClassCataloguePeekSubject> OnPeek { get; set; }
+
     [Parameter, EditorRequired] public ClassCatalogueView View { get; set; }
 
     [Parameter, EditorRequired] public ClassCatalogueFilter Filter { get; set; } = ClassCatalogueFilter.None;
