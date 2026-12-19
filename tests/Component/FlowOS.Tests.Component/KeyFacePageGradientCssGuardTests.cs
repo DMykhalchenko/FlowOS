@@ -23,7 +23,7 @@ public sealed class KeyFacePageGradientCssGuardTests
     public void NoComponent_PaintsTheFlatKeyFaceAsABackground()
     {
         var web = Path.Combine(Root(), "src", "Web", "FlowOS.Web");
-        var offenders = Directory.EnumerateFiles(web, "*.razor.css", SearchOption.AllDirectories)
+        var offenders = WebSources.Enumerate(web, "*.razor.css", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
             .Where(f => Path.GetFileName(f) is not ("LauncherSheet.razor.css" or "FlowMasterDetail.razor.css" or "FlowRail.razor.css"))   // D52-K6e: keys on their own plate take the plate's flat colour — see the theory below
             .SelectMany(f => File.ReadAllLines(f).Select((l, i) => (File: Path.GetRelativePath(web, f), Line: i + 1, Text: l)))

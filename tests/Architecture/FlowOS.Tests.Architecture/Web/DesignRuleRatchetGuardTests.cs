@@ -181,7 +181,7 @@ public sealed class DesignRuleRatchetGuardTests
     private static IEnumerable<string> StyleFiles()
     {
         var components = Path.Combine(WebRoot, "Components");
-        foreach (var f in Directory.EnumerateFiles(components, "*.razor.css", SearchOption.AllDirectories))
+        foreach (var f in WebSources.Enumerate(components, "*.razor.css", SearchOption.AllDirectories))
             if (!IsBuildArtifact(f))
                 yield return f;
 

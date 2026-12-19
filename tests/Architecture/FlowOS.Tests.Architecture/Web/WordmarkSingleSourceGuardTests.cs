@@ -13,7 +13,7 @@ public sealed class WordmarkSingleSourceGuardTests
             .Where(f => extensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"));
 
-    private static string Component => Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowWordmark.razor");
+    private static string Component => Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowWordmark.razor");
 
     [Fact]
     public void TheWordmarkGeometry_LivesInTheComponentAlone_AndItIsDrawnInCurrentColour()

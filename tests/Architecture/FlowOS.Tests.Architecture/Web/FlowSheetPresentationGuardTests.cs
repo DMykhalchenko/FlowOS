@@ -95,7 +95,7 @@ public sealed class FlowSheetPresentationGuardTests
     private static Dictionary<string, int> CenteredSitesByFile()
     {
         var found = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var file in Directory.EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories))
+        foreach (var file in WebSources.Enumerate(WebRoot, "*.razor", SearchOption.AllDirectories))
         {
             var relative = Path.GetRelativePath(WebRoot, file).Replace('\\', '/');
             if (relative.StartsWith("obj/", StringComparison.Ordinal) || relative.StartsWith("bin/", StringComparison.Ordinal))

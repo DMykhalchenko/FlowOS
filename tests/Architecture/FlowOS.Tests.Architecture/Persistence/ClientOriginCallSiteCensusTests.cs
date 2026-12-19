@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using FlowOS.Tests.Architecture.Web;
 
 namespace FlowOS.Tests.Architecture.Persistence;
 
@@ -39,7 +40,7 @@ public sealed class ClientOriginCallSiteCensusTests
         var webRoot = Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web");
         var pattern = new Regex(@"ClientOrigin\.(Booking|ConductorPhone|Guest|Manual|Membership|Import)\b", RegexOptions.Compiled);
 
-        var found = Directory.EnumerateFiles(webRoot, "*.*", SearchOption.AllDirectories)
+        var found = WebSources.Enumerate(webRoot, "*.*", SearchOption.AllDirectories)
             .Where(f => (f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal))
                 && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))

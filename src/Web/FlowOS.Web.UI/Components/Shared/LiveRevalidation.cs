@@ -6,7 +6,7 @@ namespace FlowOS.Web.Components.Shared;
 /// not round-tripped per key and the message goes away as soon as the value is right. Every other field stays on the commit (change) event; this is only ever scheduled for a field
 /// with an error on it. A newer keystroke replaces the one waiting.
 /// </summary>
-internal sealed class LiveRevalidation : IDisposable
+public sealed class LiveRevalidation : IDisposable
 {
     internal static readonly TimeSpan Delay = TimeSpan.FromMilliseconds(300);
 

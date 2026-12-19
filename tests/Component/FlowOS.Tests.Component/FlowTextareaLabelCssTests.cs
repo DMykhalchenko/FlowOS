@@ -47,6 +47,6 @@ public sealed class FlowTextareaLabelCssTests
         while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
             dir = Directory.GetParent(dir)?.FullName;
         Assert.NotNull(dir);
-        return File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowTextarea.razor.css"));
+        return File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowTextarea.razor.css"));
     }
 }

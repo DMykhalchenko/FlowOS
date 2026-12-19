@@ -36,7 +36,7 @@ public sealed class FlowPlateTests : FlowOSTestContext
     private static string ReadCss()
     {
         var path = Path.Combine(FindRepoRoot(),
-            "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowPlate.razor.css");
+            "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowPlate.razor.css");
         Assert.True(File.Exists(path), $"FlowPlate.razor.css not found at {path}");
         return File.ReadAllText(path);
     }

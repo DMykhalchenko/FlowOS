@@ -48,7 +48,7 @@ public sealed class SoftNeumorphismCssGuardTests
     public void NoComponent_DrawsVolumeWithALiteralWhiteHighlight()
     {
         var web = Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web");
-        var offenders = Directory.EnumerateFiles(web, "*.*", SearchOption.AllDirectories)
+        var offenders = WebSources.Enumerate(web, "*.*", SearchOption.AllDirectories)
             .Where(f => f.EndsWith(".razor.css", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal) || f.EndsWith(".css", StringComparison.Ordinal))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
             .Where(f => Path.GetFileName(f) != "radzen-theme.css")

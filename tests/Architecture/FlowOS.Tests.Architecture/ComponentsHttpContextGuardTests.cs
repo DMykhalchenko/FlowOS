@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.RegularExpressions;
+using FlowOS.Tests.Architecture.Web;
 
 namespace FlowOS.Tests.Architecture;
 
@@ -21,7 +22,7 @@ public sealed class ComponentsHttpContextGuardTests
             .Where(l => l.Length > 0 && !l.StartsWith('#'))
             .ToHashSet(StringComparer.Ordinal);
 
-        var current = Directory.EnumerateFiles(components, "*.*", SearchOption.AllDirectories)
+        var current = WebSources.Enumerate(components, "*.*", SearchOption.AllDirectories)
             .Where(f => f.EndsWith(".razor", StringComparison.Ordinal) || f.EndsWith(".cs", StringComparison.Ordinal))
             .Select(f => Path.GetRelativePath(components, f).Replace('\\', '/'))
             .Where(f => f != "App.razor")

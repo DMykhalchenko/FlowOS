@@ -100,7 +100,7 @@ public sealed class PageTitleSuffixTests
         var inspected = 0;
         var joinedProductName = new Regex(@"[\p{Pd}]\s*" + ProductName + @"\s*$");
 
-        foreach (var razor in Directory.EnumerateFiles(web, "*.razor", SearchOption.AllDirectories))
+        foreach (var razor in WebSources.Enumerate(web, "*.razor", SearchOption.AllDirectories))
         {
             foreach (Match block in Regex.Matches(
                 File.ReadAllText(razor), "<PageTitle>(.*?)</PageTitle>", RegexOptions.Singleline))
@@ -187,7 +187,7 @@ public sealed class PageTitleSuffixTests
         var localizerKey = new Regex(@"\[""([^""]+)""\]");
         var keys = new HashSet<string>(StringComparer.Ordinal);
 
-        foreach (var razor in Directory.EnumerateFiles(webRoot, "*.razor", SearchOption.AllDirectories))
+        foreach (var razor in WebSources.Enumerate(webRoot, "*.razor", SearchOption.AllDirectories))
         {
             var markup = File.ReadAllText(razor);
             foreach (Match block in Regex.Matches(markup, "<PageTitle>(.*?)</PageTitle>", RegexOptions.Singleline))

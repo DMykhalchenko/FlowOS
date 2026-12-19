@@ -78,14 +78,14 @@ public sealed class NavTargetsResolveToPagesGuardTests
     }
 
     private static IEnumerable<string> SourceFiles() =>
-        Directory.EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories)
+        WebSources.Enumerate(WebRoot, "*.razor", SearchOption.AllDirectories)
             .Concat(Directory.EnumerateFiles(WebRoot, "*.cs", SearchOption.AllDirectories))
             .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                         && !p.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
 
     private static IEnumerable<string> PageRouteTemplates()
     {
-        foreach (var file in Directory.EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories))
+        foreach (var file in WebSources.Enumerate(WebRoot, "*.razor", SearchOption.AllDirectories))
             foreach (Match m in PageDirective.Matches(File.ReadAllText(file)))
                 yield return m.Groups[1].Value;
     }
@@ -103,7 +103,7 @@ public sealed class NavTargetsResolveToPagesGuardTests
     private static HashSet<string> PageRoutes()
     {
         var routes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var file in Directory.EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories))
+        foreach (var file in WebSources.Enumerate(WebRoot, "*.razor", SearchOption.AllDirectories))
             foreach (Match m in PageDirective.Matches(File.ReadAllText(file)))
                 routes.Add(Normalize(m.Groups[1].Value));
         return routes;

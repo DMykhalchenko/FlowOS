@@ -328,7 +328,7 @@ public sealed class WebClientScopeIsolationGuardTests : IDisposable
         var webRoot = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");
         var names = new HashSet<string>(StringComparer.Ordinal);
 
-        foreach (var file in Directory.EnumerateFiles(webRoot, "*.razor", SearchOption.AllDirectories))
+        foreach (var file in WebSources.Enumerate(webRoot, "*.razor", SearchOption.AllDirectories))
         {
             foreach (Match match in InjectDirective.Matches(File.ReadAllText(file)))
             {

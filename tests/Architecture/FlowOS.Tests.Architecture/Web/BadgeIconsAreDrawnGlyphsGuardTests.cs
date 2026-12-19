@@ -9,7 +9,7 @@ namespace FlowOS.Tests.Architecture.Web;
 /// </summary>
 public sealed class BadgeIconsAreDrawnGlyphsGuardTests
 {
-    private const string IconComponent = "src/Web/FlowOS.Web/Components/Shared/FlowIcon.razor";
+    private const string IconComponent = "src/Web/FlowOS.Web.UI/Components/Shared/FlowIcon.razor";
 
     [Fact]
     public void EveryBadgeIconKey_IsAGlyphFlowIconDraws()

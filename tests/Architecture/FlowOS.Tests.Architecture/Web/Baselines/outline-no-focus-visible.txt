@@ -9,6 +9,6 @@ src/Web/FlowOS.Web/Components/Shared/DisciplineMultiSelect.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/EventDetail.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowLineField.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowSheetPanel.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/FlowTextarea.razor.css	1
+src/Web/FlowOS.Web.UI/Components/Shared/FlowTextarea.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/LauncherSheet.razor.css	1
 src/Web/FlowOS.Web.UI/wwwroot/css/app.css	3

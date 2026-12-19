@@ -15,7 +15,7 @@ public sealed class ShadowDirectionCssGuardTests
     {
         var web = Path.Combine(Root(), "src", "Web", "FlowOS.Web");
         var sep = Path.DirectorySeparatorChar;
-        var offenders = Directory.EnumerateFiles(web, "*.*", SearchOption.AllDirectories)
+        var offenders = WebSources.Enumerate(web, "*.*", SearchOption.AllDirectories)
             .Where(f => f.EndsWith(".css", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal))
             .Where(f => !f.Contains($"{sep}obj{sep}") && !f.Contains($"{sep}bin{sep}") && !f.Contains($"{sep}wwwroot{sep}lib{sep}"))
             .SelectMany(f => ShadowDeclaration().Matches(File.ReadAllText(f)).Select(m => (File: Path.GetRelativePath(web, f), Value: m.Groups[2].Value)))

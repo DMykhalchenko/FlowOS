@@ -179,7 +179,7 @@ public sealed partial class HelpArticleFilesGuardTests
     private static HashSet<string> PageTemplates()
     {
         var web = Path.Combine(Root, "src", "Web", "FlowOS.Web");
-        return Directory.EnumerateFiles(web, "*.razor", SearchOption.AllDirectories)
+        return WebSources.Enumerate(web, "*.razor", SearchOption.AllDirectories)
             .SelectMany(f => PageDirective().Matches(File.ReadAllText(f)).Select(m => m.Groups["route"].Value))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
     }

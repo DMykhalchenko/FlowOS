@@ -35,7 +35,7 @@ public sealed class FlowFieldRowCssGuardTests
 
     private static string ReadCss()
     {
-        var path = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web",
+        var path = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI",
             "Components", "Shared", "FlowFieldRow.razor.css");
         Assert.True(File.Exists(path), $"FlowFieldRow.razor.css not found at {path}");
         return File.ReadAllText(path);

@@ -31,7 +31,7 @@ public sealed class CanonNoIsMobileGuardTests
     }
 
     private static IEnumerable<string> WebSourceFiles() =>
-        Directory.EnumerateFiles(ComponentsRoot, "*", SearchOption.AllDirectories)
+        WebSources.Enumerate(ComponentsRoot, "*", SearchOption.AllDirectories)
             .Where(p => (p.EndsWith(".razor", StringComparison.OrdinalIgnoreCase)
                       || p.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
                      && !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
