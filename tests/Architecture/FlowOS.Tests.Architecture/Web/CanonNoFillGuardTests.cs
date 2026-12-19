@@ -45,7 +45,7 @@ public sealed class CanonNoFillGuardTests
     }
 
     private static IEnumerable<string> CssFiles() =>
-        Directory.EnumerateFiles(ComponentsRoot, "*.razor.css", SearchOption.AllDirectories)
+        WebSources.Enumerate(ComponentsRoot, "*.razor.css", SearchOption.AllDirectories)
             .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                      && !p.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
 

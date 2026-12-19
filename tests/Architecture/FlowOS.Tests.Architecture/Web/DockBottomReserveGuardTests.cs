@@ -211,7 +211,7 @@ public sealed class DockBottomReserveGuardTests
         // AuthDock — a different surface with no fade behind it.
         var allowed = new[] { "FlowDock.razor.css", "AccountLayout.razor.css", "radzen-theme.css" };
 
-        var offenders = WebCss
+        var offenders = WebSources
             .Enumerate(WebRoot, "*.css", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                      && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")

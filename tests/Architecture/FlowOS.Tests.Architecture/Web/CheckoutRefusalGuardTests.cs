@@ -46,7 +46,7 @@ public sealed class CheckoutRefusalGuardTests
         var webRoot = Path.Combine(root, "src", "Web");
         var sites = new List<(string, int, string[])>();
 
-        foreach (var path in Directory.EnumerateFiles(webRoot, "*.*", SearchOption.AllDirectories)
+        foreach (var path in WebSources.Enumerate(webRoot, "*.*", SearchOption.AllDirectories)
                      .Where(p => p.EndsWith(".razor", StringComparison.Ordinal) || p.EndsWith(".cs", StringComparison.Ordinal))
                      .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
                      .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)))

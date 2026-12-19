@@ -118,7 +118,7 @@ public sealed class AssetVersionTests
     }
 
     private static IWebHostEnvironment MakeEnv(string webRoot) =>
-        new FakeWebHostEnvironment { WebRootPath = webRoot };
+        new FakeWebHostEnvironment { WebRootPath = webRoot, WebRootFileProvider = new PhysicalFileProvider(webRoot) };
 
     private sealed class FakeWebHostEnvironment : IWebHostEnvironment
     {

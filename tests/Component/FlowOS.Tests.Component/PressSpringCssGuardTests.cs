@@ -46,7 +46,7 @@ public sealed class PressSpringCssGuardTests
     [InlineData("FlowSegmented.razor.css")]
     public void AComponentWithItsOwnTransitionList_NamesTheSpringInIt(string file)
     {
-        var css = Read("src", "Web", "FlowOS.Web", "Components", "Shared", file);
+        var css = Read("src", "Web", file == "FlowSwitch.razor.css" ? "FlowOS.Web.UI" : "FlowOS.Web", "Components", "Shared", file);
 
         Assert.Contains("scale var(--dur-pop-out) var(--ease-pop)", css);
     }

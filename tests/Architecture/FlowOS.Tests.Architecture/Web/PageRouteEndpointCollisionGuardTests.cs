@@ -44,7 +44,7 @@ public sealed class PageRouteEndpointCollisionGuardTests
     private static HashSet<string> PageRoutes()
     {
         var routes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var file in Directory.EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories))
+        foreach (var file in WebSources.Enumerate(WebRoot, "*.razor", SearchOption.AllDirectories))
             foreach (Match m in PageDirective.Matches(File.ReadAllText(file)))
                 routes.Add(Normalize(m.Groups[1].Value));
         return routes;

@@ -83,7 +83,7 @@ public sealed class PanelFootMechanismGuardTests
     {
         var components = Path.Combine(Shared, "..");
         var mdCss = StripComments(File.ReadAllText(Path.Combine(Shared, "FlowMasterDetail.razor.css")));
-        var hosted = Directory.EnumerateFiles(components, "*.razor", SearchOption.AllDirectories)
+        var hosted = WebSources.Enumerate(components, "*.razor", SearchOption.AllDirectories)
             .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"<Detail>(?<body>.*?)</Detail>", RegexOptions.Singleline).Select(m => m.Groups["body"].Value))
             .SelectMany(body => Regex.Matches(body, @"<(?<name>[A-Z]\w+)").Select(m => m.Groups["name"].Value))
             .ToHashSet();

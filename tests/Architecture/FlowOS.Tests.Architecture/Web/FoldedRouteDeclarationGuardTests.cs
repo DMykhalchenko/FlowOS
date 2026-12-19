@@ -200,7 +200,7 @@ public sealed class FoldedRouteDeclarationGuardTests
             .ToArray();
 
     private static IEnumerable<(string File, string Markup)> RazorPages() =>
-        Directory.EnumerateFiles(PagesRoot, "*.razor", SearchOption.AllDirectories)
+        WebSources.Enumerate(PagesRoot, "*.razor", SearchOption.AllDirectories)
             .Select(f => (f, File.ReadAllText(f)))
             .Where(x => x.Item2.Contains("@page", StringComparison.Ordinal));
 

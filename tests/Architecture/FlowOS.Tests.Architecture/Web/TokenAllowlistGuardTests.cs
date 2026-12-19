@@ -118,7 +118,7 @@ public sealed class TokenAllowlistGuardTests
     private static IEnumerable<string> CssUsageFiles()
     {
         var components = Path.Combine(WebRoot, "Components");
-        foreach (var f in Directory.EnumerateFiles(components, "*.razor.css", SearchOption.AllDirectories))
+        foreach (var f in WebSources.Enumerate(components, "*.razor.css", SearchOption.AllDirectories))
             if (!IsBuildArtifact(f)) yield return f;
 
         var sharedCss = Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css");

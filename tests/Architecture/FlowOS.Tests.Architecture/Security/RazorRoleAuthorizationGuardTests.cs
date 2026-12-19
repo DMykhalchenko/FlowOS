@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using FlowOS.Tests.Architecture.Web;
 
 namespace FlowOS.Tests.Architecture.Security;
 
@@ -21,7 +22,7 @@ public sealed class RazorRoleAuthorizationGuardTests
         var webRoot = Path.Combine(FindRepoRoot(), "src", "Web");
         var offenders = new List<string>();
 
-        foreach (var file in Directory.EnumerateFiles(webRoot, "*.razor", SearchOption.AllDirectories))
+        foreach (var file in WebSources.Enumerate(webRoot, "*.razor", SearchOption.AllDirectories))
         {
             var text = File.ReadAllText(file);
             foreach (Match match in Regex.Matches(text, @"Authorize\s*\(\s*Roles\s*=\s*""([^""]*)"""))

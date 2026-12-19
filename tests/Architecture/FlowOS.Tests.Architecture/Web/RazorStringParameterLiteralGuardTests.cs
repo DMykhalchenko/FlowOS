@@ -49,7 +49,7 @@ public sealed class RazorStringParameterLiteralGuardTests
 
         var offenders = new List<string>();
 
-        foreach (var file in Directory.EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories))
+        foreach (var file in WebSources.Enumerate(WebRoot, "*.razor", SearchOption.AllDirectories))
         {
             foreach (Match tag in ComponentTag.Matches(File.ReadAllText(file)))
             {
@@ -98,7 +98,7 @@ public sealed class RazorStringParameterLiteralGuardTests
     {
         var offenders = new List<string>();
 
-        foreach (var file in Directory.EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories))
+        foreach (var file in WebSources.Enumerate(WebRoot, "*.razor", SearchOption.AllDirectories))
         {
             foreach (Match tag in ComponentTag.Matches(File.ReadAllText(file)))
             {

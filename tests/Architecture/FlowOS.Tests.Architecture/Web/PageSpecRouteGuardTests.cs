@@ -120,7 +120,7 @@ public sealed class PageSpecRouteGuardTests
         if (!Directory.Exists(PagesDocs))
             return;
 
-        var known = Directory.EnumerateFiles(ComponentsRoot, "*.razor", SearchOption.AllDirectories)
+        var known = WebSources.Enumerate(ComponentsRoot, "*.razor", SearchOption.AllDirectories)
             .Where(p => !IsBuildArtifact(p))
             .SelectMany(p => PageDirective.Matches(File.ReadAllText(p)))
             .Select(m => Normalize(m.Groups[1].Value))

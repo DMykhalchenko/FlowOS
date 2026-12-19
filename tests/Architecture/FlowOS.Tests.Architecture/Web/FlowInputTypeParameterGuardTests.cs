@@ -13,7 +13,7 @@ public sealed class FlowInputTypeParameterGuardTests
         FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components");
 
     private static string FlowInputSource =>
-        File.ReadAllText(Path.Combine(ComponentsRoot, "Shared", "FlowInput.razor"));
+        File.ReadAllText(Path.Combine(ComponentsRoot, "..", "..", "FlowOS.Web.UI", "Components", "Shared", "FlowInput.razor"));
 
     [Fact]
     public void FlowInput_DeclaresTypeParameter()
