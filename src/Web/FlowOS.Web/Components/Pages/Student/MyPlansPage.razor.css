@@ -10,6 +10,7 @@
 .mpl-back:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 .mpl-title { margin: 2px 0 0; font-family: var(--display); font-size: 28px; font-weight: 600; line-height: 1.1; color: var(--sumi); }
+@media (min-width: 1024px) { .mpl-title { font-size: 32px; } }
 
 .mpl-muted { margin: 12px 0 0; font-size: 14px; color: var(--sumi-3); }
 

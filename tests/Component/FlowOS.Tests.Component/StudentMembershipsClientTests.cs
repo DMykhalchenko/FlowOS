@@ -6,6 +6,8 @@ using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -32,6 +34,10 @@ public sealed class StudentMembershipsClientTests
     private readonly ITeacherMembershipRepository _teacherMemberships = Substitute.For<ITeacherMembershipRepository>();
     private readonly IPractitionerClient _practitioners = Substitute.For<IPractitionerClient>();
     private IReadOnlyList<TeacherMembership> _fromTeachers = [];
+    private readonly IMembershipPurchaseRepository _purchases = Substitute.For<IMembershipPurchaseRepository>();
+    private readonly IActOccurrenceRepository _occurrences = Substitute.For<IActOccurrenceRepository>();
+    private readonly IScheduleSlotRepository _slots = Substitute.For<IScheduleSlotRepository>();
+    private readonly ISlotOriginReader _origins = Substitute.For<ISlotOriginReader>();
 
     private StudentMembershipsClient Sut()
     {
@@ -52,7 +58,13 @@ public sealed class StudentMembershipsClientTests
             .AddSingleton(_tenants)
             .AddSingleton(_memberships)
             .AddSingleton(new StudioTime(new ConfigurationBuilder().Build()))
-            .AddScoped<GetMembershipsOfClientsQueryHandler>();
+            .AddScoped<GetMembershipsOfClientsQueryHandler>()
+            .AddSingleton(_purchases)
+            .AddSingleton(_occurrences)
+            .AddSingleton(_slots)
+            .AddSingleton(_origins)
+            .AddScoped<GetVisitSlotsQueryHandler>()
+            .AddScoped<GetSlotsByIdsQueryHandler>();
         return new StudentMembershipsClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
 
@@ -160,4 +172,36 @@ public sealed class StudentMembershipsClientTests
         Assert.Empty(rows);
         Assert.Empty(_asked);
     }
+    [Fact]
+    public async Task TheDetail_OfAnotherPersonsMembership_IsEmpty()
+    {
+        var space = TenantId.New();
+        var mine = LinkedClient(space, "Йога-простір");
+        var theirs = Membership.Create(space, new MembershipClientId(Guid.NewGuid()), "Чужий", 8, LongAgo, LongAgo.AddDays(30));
+        _memberships.FindAsync(theirs.Id, space, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Membership?>(theirs));
+        _purchases.FindSalePriceKopecksAsync(space, theirs.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<long?>(240000));
+
+        var detail = await Sut().GetDetailAsync(Person, theirs.Id.Value, CancellationToken.None);
+
+        Assert.NotEqual(mine.Id.Value, theirs.ClientId.Value);
+        Assert.Empty(detail.Visits);
+        Assert.Null(detail.Purchase);
+    }
+
+    [Theory]
+    [InlineData(240000L, true)]
+    [InlineData(null, false)]
+    public async Task TheDetail_OfOnesOwnMembership_CarriesThePriceOnlyWhenOneIsRecorded(long? price, bool shown)
+    {
+        var space = TenantId.New();
+        var client = LinkedClient(space, "Йога-простір");
+        var membership = Held(space, client, "Мій", LongAgo.AddDays(30));
+        _memberships.FindAsync(membership.Id, space, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Membership?>(membership));
+        _purchases.FindSalePriceKopecksAsync(space, membership.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult(price));
+
+        var detail = await Sut().GetDetailAsync(Person, membership.Id.Value, CancellationToken.None);
+
+        Assert.Equal(shown, detail.Purchase is not null);
+    }
+
 }

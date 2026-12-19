@@ -24,6 +24,8 @@ public interface IActOccurrenceRepository
 
     // The class (slot) of many occurrences in one read, for a display that says where a person came to a teacher (#7488, #7489). An occurrence that does not exist is absent from the result.
     Task<IReadOnlyDictionary<Guid, Guid>> FindSlotsOfAsync(IReadOnlyCollection<Guid> occurrenceIds, CancellationToken cancellationToken);
+    /// <summary>The slot of the occurrence each participant part belongs to (part id → slot id), in any tenant; for ids the caller owns.</summary>
+    Task<IReadOnlyDictionary<Guid, Guid>> FindSlotsOfPartsAsync(IReadOnlyCollection<Guid> partIds, CancellationToken cancellationToken);
     Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId? tenantId, CancellationToken cancellationToken);
 
     // #6460 — batch twin of FindBySlotAsync for a picker that must know many slots' roster state at once

@@ -11593,4 +11593,43 @@
   <data name="Catalogue.LeaveRequest" xml:space="preserve">
     <value>Залишити запит</value>
   </data>
+  <data name="MyMemberships.Detail.VisitsLeft.One" xml:space="preserve">
+    <value>заняття лишилось</value>
+  </data>
+  <data name="MyMemberships.Detail.VisitsLeft.Few" xml:space="preserve">
+    <value>занять лишилось</value>
+  </data>
+  <data name="MyMemberships.Detail.VisitsLeft.Many" xml:space="preserve">
+    <value>занять лишилось</value>
+  </data>
+  <data name="MyMemberships.Detail.State.Active" xml:space="preserve">
+    <value>діє</value>
+  </data>
+  <data name="MyMemberships.Detail.TermDays.One" xml:space="preserve">
+    <value>{0} день · до {1}</value>
+  </data>
+  <data name="MyMemberships.Detail.TermDays.Few" xml:space="preserve">
+    <value>{0} дні · до {1}</value>
+  </data>
+  <data name="MyMemberships.Detail.TermDays.Many" xml:space="preserve">
+    <value>{0} днів · до {1}</value>
+  </data>
+  <data name="MyMemberships.Detail.WrittenOff" xml:space="preserve">
+    <value>Списано</value>
+  </data>
+  <data name="MyMemberships.Detail.More" xml:space="preserve">
+    <value>Ще {0}</value>
+  </data>
+  <data name="MyMemberships.Detail.Bought" xml:space="preserve">
+    <value>Куплено {0} за {1} ₴ — </value>
+  </data>
+  <data name="MyMemberships.Detail.Ask.Space" xml:space="preserve">
+    <value>Питання — напишіть простору.</value>
+  </data>
+  <data name="MyMemberships.Detail.Ask.Teacher" xml:space="preserve">
+    <value>Питання — напишіть викладачу.</value>
+  </data>
+  <data name="MyMemberships.Detail.Write" xml:space="preserve">
+    <value>Написати</value>
+  </data>
 </root>

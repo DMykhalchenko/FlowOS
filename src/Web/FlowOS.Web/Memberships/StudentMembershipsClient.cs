@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 
@@ -34,12 +36,29 @@ public sealed record StudentMembershipView(
     // D52-X45 (#6274): where a student goes to use what the membership entitles to — the space's public schedule (/s/{slug}/classes).
     string SpaceSlug = "",
     // D52-X98 (#12978): the areas the plan covers, shown as «Діє на» in the detail panel.
-    PlanScope Scope = PlanScopes.Default);
+    PlanScope Scope = PlanScopes.Default,
+    // #13219 — the teacher of a teacher's membership; null for a space's.
+    Guid? TeacherId = null);
+
+/// <summary>One class a visit was written off for.</summary>
+public sealed record MembershipVisitView(DateTimeOffset StartUtc, string Title);
+
+/// <summary>The purchase of a membership: the day and the price it was sold for.</summary>
+public sealed record MembershipPurchaseView(DateTimeOffset At, long PriceKopecks);
+
+/// <summary>D52-X44 (#13219) — what the detail of one membership shows beyond its row: the classes it was spent on (newest first) and what it cost, when that is recorded.</summary>
+public sealed record StudentMembershipDetail(IReadOnlyList<MembershipVisitView> Visits, MembershipPurchaseView? Purchase)
+{
+    public static StudentMembershipDetail Empty { get; } = new([], null);
+}
 
 public interface IStudentMembershipsClient
 {
     /// <summary>Every membership the person holds in any space, found through the CRM clients linked to their account. The ones that can be used today first.</summary>
     Task<IReadOnlyList<StudentMembershipView>> GetMineAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
+    /// <summary>The detail of one of the person's own memberships; empty for one that is not theirs.</summary>
+    Task<StudentMembershipDetail> GetDetailAsync(PlatformActorId actorId, Guid membershipId, CancellationToken cancellationToken);
 }
 
 // Resolved per operation from a fresh DI child scope (ADR-0014): the screens load this beside other components on one circuit, and overlapping reads must not share a DbContext.
@@ -68,6 +87,65 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
             .. all.Where(r => !r.IsFinished && !r.IsCurrent).OrderBy(r => r.ValidFrom).ThenBy(r => r.MembershipId),
             .. all.Where(r => r.IsFinished).OrderByDescending(r => r.ValidUntil).ThenBy(r => r.MembershipId),
         ];
+    }
+
+    public async Task<StudentMembershipDetail> GetDetailAsync(PlatformActorId actorId, Guid membershipId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var id = new MembershipId(membershipId);
+
+        // A teacher's membership is held by the person: it is found among their own, so another person's id answers nothing.
+        var held = await sp.GetRequiredService<ITeacherMembershipRepository>().GetHeldByAsync(actorId, cancellationToken).ConfigureAwait(false);
+        if (held.FirstOrDefault(m => m.Id == id) is { } teachers)
+        {
+            var sale = (await sp.GetRequiredService<ITeacherMembershipRepository>().GetSalesInvolvingAsync(actorId, cancellationToken).ConfigureAwait(false))
+                .FirstOrDefault(s => s.MembershipId == id && s.StudentId == actorId);
+            return new StudentMembershipDetail(
+                await VisitsAsync(sp, teachers.ConsumedVisits, cancellationToken).ConfigureAwait(false),
+                sale is { PriceKopecks: > 0 } ? new MembershipPurchaseView(sale.SoldAt, sale.PriceKopecks) : null);
+        }
+
+        var clients = await sp.GetRequiredService<IClientRepository>()
+            .GetByLinkedActorAcrossTenantsAsync(actorId, cancellationToken).ConfigureAwait(false);
+        var repository = sp.GetRequiredService<IMembershipRepository>();
+        foreach (var client in clients)
+        {
+            // The membership is asked for in the space of each of the person's own client cards, and only one held by that card is theirs.
+            var membership = await repository.FindAsync(id, client.TenantId, cancellationToken).ConfigureAwait(false);
+            if (membership is null || membership.ClientId.Value != client.Id.Value)
+                continue;
+
+            var price = await sp.GetRequiredService<IMembershipPurchaseRepository>()
+                .FindSalePriceKopecksAsync(client.TenantId, id, cancellationToken).ConfigureAwait(false);
+            return new StudentMembershipDetail(
+                await VisitsAsync(sp, membership.ConsumedVisits, cancellationToken).ConfigureAwait(false),
+                price is > 0 ? new MembershipPurchaseView(membership.PurchasedAt, price.Value) : null);
+        }
+
+        return StudentMembershipDetail.Empty;
+    }
+
+    // A visit is an attendance id; its class is read through the occurrence it belongs to, in whichever space that class was held. A visit whose class cannot be read is left out of the list.
+    private static async Task<IReadOnlyList<MembershipVisitView>> VisitsAsync(IServiceProvider sp, IReadOnlyCollection<ConsumedVisit> consumed, CancellationToken cancellationToken)
+    {
+        if (consumed.Count == 0)
+            return [];
+
+        var slotOf = await sp.GetRequiredService<GetVisitSlotsQueryHandler>()
+            .HandleAsync(new GetVisitSlotsQuery([.. consumed.Select(v => v.AttendanceId)]), cancellationToken).ConfigureAwait(false);
+        var origins = await sp.GetRequiredService<ISlotOriginReader>()
+            .GetOriginsAsync([.. slotOf.Values.Distinct()], cancellationToken).ConfigureAwait(false);
+
+        var visits = new List<MembershipVisitView>();
+        foreach (var space in origins.Where(o => o.Value.TenantId is not null).GroupBy(o => o.Value.TenantId!.Value))
+        {
+            var slots = await sp.GetRequiredService<GetSlotsByIdsQueryHandler>()
+                .HandleAsync(new GetSlotsByIdsQuery(new TenantId(space.Key), [.. space.Select(o => o.Key)]), cancellationToken).ConfigureAwait(false);
+            visits.AddRange(slots.Select(s => new MembershipVisitView(s.StartUtc, string.IsNullOrWhiteSpace(s.Title) ? s.Discipline ?? string.Empty : s.Title)));
+        }
+
+        return [.. visits.OrderByDescending(v => v.StartUtc)];
     }
 
     private static async Task<IReadOnlyList<StudentMembershipView>> OfSpacesAsync(IServiceProvider sp, PlatformActorId actorId, DateOnly today, CancellationToken cancellationToken)
@@ -126,7 +204,7 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
 
             result.Add(new StudentMembershipView(
                 m.MembershipId, Guid.Empty, name, m.PlanName, m.RemainingVisits, m.TotalVisits, m.IsUnlimited, m.Status, m.ValidFrom, m.ValidUntil,
-                m.IsCurrent, m.IsExpiring, m.HasLapsed, m.NotStarted, m.IsPaused, m.IsFinished, string.Empty, m.Scope));
+                m.IsCurrent, m.IsExpiring, m.HasLapsed, m.NotStarted, m.IsPaused, m.IsFinished, string.Empty, m.Scope, m.TeacherId.Value));
         }
 
         return result;

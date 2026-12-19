@@ -8,6 +8,7 @@
 @using FlowOS.Web.Memberships
 @using FlowOS.Web.Profile
 @using FlowOS.Web.Scheduling
+@using FlowOS.Web.Feed
 @inject IStudentMembershipsClient Memberships
 @inject StudioTime Studio
 @inject NavigationManager Nav
@@ -84,14 +85,38 @@
             <p class="mm-sheet-sub">@Localizer["MyMemberships.Detail.Sub", selected.SpaceName, Day(selected.ValidUntil)]</p>
             <div class="mm-sheet-amount">
                 <span class="mm-sheet-count">@Main(selected)</span>
-                @{ var state = Sub(selected); }
-                <span class="mm-sub @(state.Alert ? "mm-sub--alert" : null)">@state.Text</span>
+                <span class="mm-sheet-left">@LeftLabel(selected)</span>
+                @{ var state = State(selected); }
+                <span class="mm-pill @PillTone(selected, state.Alert)" data-field="state">@state.Text</span>
             </div>
             <dl class="mm-sheet-rows">
                 <div class="mm-sheet-row"><dt>@Localizer["MyMemberships.Detail.Covers"]</dt><dd data-field="covers">@Covers(selected.Scope)</dd></div>
-                <div class="mm-sheet-row"><dt>@Localizer["MyMemberships.Detail.Term"]</dt><dd data-field="term">@Day(selected.ValidFrom) – @Day(selected.ValidUntil)</dd></div>
+                <div class="mm-sheet-row"><dt>@Localizer["MyMemberships.Detail.Term"]</dt><dd data-field="term">@Term(selected)</dd></div>
+                @if (_detail.Visits.Count > 0)
+                {
+                    <div class="mm-sheet-row">
+                        <dt>@Localizer["MyMemberships.Detail.WrittenOff"]</dt>
+                        <dd data-field="visits">
+                            @foreach (var visit in _allVisits ? _detail.Visits : _detail.Visits.Take(VisitsShown))
+                            {
+                                <span class="mm-visit">@VisitLine(visit)</span>
+                            }
+                            @if (!_allVisits && _detail.Visits.Count > VisitsShown)
+                            {
+                                <FlowButton Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Class="mm-more" Text="@Localizer["MyMemberships.Detail.More", _detail.Visits.Count - VisitsShown]" Click="@(() => _allVisits = true)" />
+                            }
+                        </dd>
+                    </div>
+                }
             </dl>
-            <p class="mm-note">@Localizer["MyMemberships.PaymentsNote.Before"]<a class="mm-link" href="/me/payments">@Localizer["MyMemberships.PaymentsNote.Link"]</a>@Localizer["MyMemberships.PaymentsNote.After"]</p>
+            <p class="mm-note">
+                @if (_detail.Purchase is { } purchase)
+                {
+                    <span data-field="purchase">@Localizer["MyMemberships.Detail.Bought", PurchaseDay(purchase.At), ClassMoneyText.Sum(purchase.PriceKopecks, CultureInfo.CurrentCulture)]<a class="mm-link" href="/me/payments">@Localizer["MyMemberships.PaymentsNote.Link"]</a>. </span>
+                }
+                @Localizer[selected.TeacherId is null ? "MyMemberships.Detail.Ask.Space" : "MyMemberships.Detail.Ask.Teacher"]
+                <a class="mm-link" data-testid="membership-write" href="@WriteHref(selected)">@Localizer["MyMemberships.Detail.Write"]</a>
+            </p>
         </div>
     </FlowSheet>
 }
@@ -105,6 +130,12 @@
     private List<StudentMembershipView> _finished = [];
     private bool _loading = true;
     private bool _failed;
+
+    private const int VisitsShown = 3;
+    private StudentMembershipDetail _detail = StudentMembershipDetail.Empty;
+    private Guid? _detailOf;
+    private bool _allVisits;
+    private PlatformActorId? _person;
 
     [SupplyParameterFromQuery(Name = "membership")]
     private Guid? MembershipParam { get; set; }
@@ -133,7 +164,61 @@
         return string.Join(" · ", parts);
     }
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        await LoadDetailAsync();
+    }
+
+    protected override Task OnParametersSetAsync() => LoadDetailAsync();
+
+    // The visits and the purchase are read for the picked membership only, once per pick.
+    private async Task LoadDetailAsync()
+    {
+        if (_person is not { } person || Selected is not { } selected || _detailOf == selected.MembershipId)
+            return;
+
+        var picked = selected.MembershipId;
+        _detailOf = picked;
+        _detail = StudentMembershipDetail.Empty;
+        _allVisits = false;
+        try
+        {
+            var detail = await Memberships.GetDetailAsync(person, picked, CancellationToken.None);
+            if (_detailOf == picked)
+                _detail = detail;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The sheet stands without them: what is left, what it covers and the term come from the row.
+            _detailOf = null;
+        }
+    }
+
+    private string LeftLabel(StudentMembershipView row) =>
+        row.IsUnlimited ? string.Empty : ProfileMetaFormatter.Plural(Localizer, "MyMemberships.Detail.VisitsLeft", row.TotalVisits);
+
+    private (string Text, bool Alert) State(StudentMembershipView row) =>
+        row.IsFinished || row.IsPaused || row.NotStarted || row.IsExpiring ? Sub(row) : (Localizer["MyMemberships.Detail.State.Active"].Value, false);
+
+    // Green is for the one that works today; a finished, paused or not yet started one is quiet.
+    private static string? PillTone(StudentMembershipView row, bool alert) =>
+        alert ? "mm-pill--alert" : row.IsFinished || row.IsPaused || row.NotStarted ? "mm-pill--quiet" : null;
+
+    private string Term(StudentMembershipView row)
+    {
+        var days = DateOnly.FromDateTime(row.ValidUntil.UtcDateTime).DayNumber - DateOnly.FromDateTime(row.ValidFrom.UtcDateTime).DayNumber;
+        return ProfileMetaFormatter.Plural(Localizer, "MyMemberships.Detail.TermDays", days, ShortDay(row.ValidUntil.ToUniversalTime()));
+    }
+
+    private string VisitLine(MembershipVisitView visit) => $"{ShortDay(Studio.ToDisplay(visit.StartUtc))} · {visit.Title}";
+
+    private string PurchaseDay(DateTimeOffset at) => Studio.ToDisplay(at).ToString("d MMMM", CultureInfo.CurrentCulture);
+
+    private static string ShortDay(DateTimeOffset value) => value.ToString("d MMM", CultureInfo.CurrentCulture);
+
+    private static string WriteHref(StudentMembershipView row) =>
+        row.TeacherId is { } teacher ? $"/me/messages/c/new?with={teacher}" : $"/me/messages/c/new?space={row.TenantId}";
 
     private async Task LoadAsync()
     {
@@ -143,6 +228,7 @@
         {
             if (await GetActorIdAsync() is { } person)
             {
+                _person = person;
                 // The client answers in the order the page wants: what is still theirs first, then the finished.
                 _rows = await Memberships.GetMineAsync(person, CancellationToken.None);
                 _active = [.. _rows.Where(r => !r.IsFinished)];

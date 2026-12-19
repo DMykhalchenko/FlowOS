@@ -11587,4 +11587,43 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Catalogue.LeaveRequest" xml:space="preserve">
     <value>Leave a request</value>
   </data>
+  <data name="MyMemberships.Detail.VisitsLeft.One" xml:space="preserve">
+    <value>visit left</value>
+  </data>
+  <data name="MyMemberships.Detail.VisitsLeft.Few" xml:space="preserve">
+    <value>visits left</value>
+  </data>
+  <data name="MyMemberships.Detail.VisitsLeft.Many" xml:space="preserve">
+    <value>visits left</value>
+  </data>
+  <data name="MyMemberships.Detail.State.Active" xml:space="preserve">
+    <value>active</value>
+  </data>
+  <data name="MyMemberships.Detail.TermDays.One" xml:space="preserve">
+    <value>{0} day · until {1}</value>
+  </data>
+  <data name="MyMemberships.Detail.TermDays.Few" xml:space="preserve">
+    <value>{0} days · until {1}</value>
+  </data>
+  <data name="MyMemberships.Detail.TermDays.Many" xml:space="preserve">
+    <value>{0} days · until {1}</value>
+  </data>
+  <data name="MyMemberships.Detail.WrittenOff" xml:space="preserve">
+    <value>Used on</value>
+  </data>
+  <data name="MyMemberships.Detail.More" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
+  <data name="MyMemberships.Detail.Bought" xml:space="preserve">
+    <value>Bought {0} for {1} ₴ — </value>
+  </data>
+  <data name="MyMemberships.Detail.Ask.Space" xml:space="preserve">
+    <value>Questions? Write to the space.</value>
+  </data>
+  <data name="MyMemberships.Detail.Ask.Teacher" xml:space="preserve">
+    <value>Questions? Write to the teacher.</value>
+  </data>
+  <data name="MyMemberships.Detail.Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
 </root>

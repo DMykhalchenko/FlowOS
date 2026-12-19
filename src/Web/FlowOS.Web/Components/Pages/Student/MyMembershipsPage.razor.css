@@ -7,6 +7,7 @@
 .mm-head { padding: 14px 0 0; }
 .mm-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-3); }
 .mm-title { margin: 6px 0 0; font-family: var(--display); font-weight: 600; font-size: 24px; line-height: 1.1; color: var(--sumi); }
+@media (min-width: 1024px) { .mm-title { font-size: 28px; } }
 
 .mm-muted { margin: 12px 0 0; font-size: 14px; color: var(--sumi-3); }
 
@@ -22,7 +23,8 @@
 .mm-row--finished { opacity: .6; }
 .mm-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 .mm-what { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mm-where { font-size: 13px; color: var(--sumi-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* #13219 — a long space name wraps; cut short it lost the date the membership runs till. */
+.mm-where { font-size: 13px; color: var(--sumi-3); overflow-wrap: anywhere; }
 .mm-right { flex: none; display: flex; flex-direction: column; text-align: right; }
 .mm-count { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .mm-sub { font-size: 12px; color: var(--sumi-3); }
@@ -43,11 +45,16 @@ a.mm-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus
 .mm-sheet-title { margin: 0; font-family: var(--display); font-weight: 600; font-size: 24px; line-height: 1.1; color: var(--sumi); }
 .mm-sheet-sub { margin: 2px 0 0; font-size: 14px; color: var(--sumi-3); }
 .mm-sheet-amount { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; padding: 10px 0; border-top: 1px solid var(--line-1); border-bottom: 1px solid var(--line-1); }
-.mm-sheet-count { flex: 1 1 0; font-family: var(--display); font-size: 30px; font-weight: 600; color: var(--sumi); font-variant-numeric: tabular-nums; }
+.mm-sheet-count { font-family: var(--display); font-size: 30px; font-weight: 600; color: var(--sumi); font-variant-numeric: tabular-nums; }
+.mm-sheet-left { flex: 1 1 0; min-width: 0; font-size: 14px; color: var(--sumi-3); }
+.mm-pill { flex: none; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 10px; border: 1px solid var(--take-ink); color: var(--take-ink); }
+.mm-pill--alert { border-color: var(--rose-ink); color: var(--rose-ink); }
+.mm-pill--quiet { border-color: var(--line-1); color: var(--sumi-3); }
 .mm-sheet-rows { margin: 0; }
-.mm-sheet-row { display: flex; justify-content: space-between; gap: 16px; min-height: 44px; align-items: center; border-bottom: 1px solid var(--line-1); }
-.mm-sheet-row dt { font-size: 14px; color: var(--sumi-3); }
-.mm-sheet-row dd { margin: 0; font-size: 15px; text-align: right; color: var(--sumi); }
+.mm-sheet-row { display: flex; align-items: baseline; gap: 12px; min-height: 46px; box-sizing: border-box; padding: 4px 0; border-bottom: 1px solid var(--line-1); }
+.mm-sheet-row dt { flex: none; width: 104px; font-size: 13px; color: var(--sumi-3); }
+.mm-sheet-row dd { flex: 1 1 0; min-width: 0; margin: 0; font-size: 15px; color: var(--sumi); }
+.mm-visit { display: block; }
 
 /* #13036 (D52-X103, owner 16.12): beside the panel the column ends 28 px before it. From 1366 the panel is 520 px, 16 px from the edge (760 px of list at 1440, as the board; wider, the column grows, as «Учні»).
    Below 1366 the panel is 440 px and 12 px from the edge, so the column gives way only while it is open. */
