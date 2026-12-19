@@ -39,7 +39,7 @@ smaller, more legible change, exactly as ratified for `/practitioner/events/new`
 `FlowCreatePanel` (title = the slot's own `Title`, **editable in the header — `TitleEditable`, #6650**; subtitle «Редагування»; parent link → `/practitioner/events/new`'s
 own return destination, `/calendar`) · `EditForm` + `DataAnnotationsValidator` ·
 `OptionPicker<string>` (Дисципліна) · [`EventTimingFields`](../../../../../components/EventTimingFields/spec.md) (Дата · Початок | Тривалість, #6650) ·
-`FlowLineField` (Адреса — read-only —, Місткість, Ціна) · `FlowFieldRow` (Місткість/Ціна two-up) · `FlowTextarea`
+`FlowLineField` (Адреса, Місткість, Ціна) · `FlowFieldRow` (Місткість/Ціна two-up) · `FlowTextarea`
 (Опис, optional) · the same `.flow-confirm` cancel-with-reason step `CreateSlotPage.razor`'s own
 «Скасувати подію» dock key already opens (component-canon's detail-sheet family reuses one grammar for
 a destructive confirm — this page reuses the identical markup/localizer keys rather than a second
@@ -57,14 +57,7 @@ copy: `EditSlot.CancelEvent`/`EditSlot.CancelConfirm`/`EditSlot.CancelEventConfi
 | Ціна | yes | `SlotEditDto.PriceKopecks` |
 | Опис | yes | `SlotEditDto.Description` |
 
-**Адреса is on this page READ-ONLY (#6538).** `ScheduleSlot.Location` now persists the address typed on
-`/practitioner/events/new` (nullable, ≤200 — the create form's own cap; migration `AddScheduleSlotLocation`),
-and `SlotEditDto.Location` carries it to a disabled `FlowLineField` after the timing block (the create form's Адреса position, #6650) with the hint «Адресу не
-можна змінити після збереження події…». It is locked because booked participants travel to it; a wrong
-address is fixed by cancelling and re-creating the event. The row renders **only when a Location is
-stored** — a slot that predates the column has none, and an empty disabled field would read as a bug.
-`GeoLocation` is not surfaced (no map on this page) and is equally immutable: `UpdateVenuelessSlotAsync`
-has never accepted either.
+**The address can be changed (#12684, owner D52-X81).** It was read-only from #6538 until the update command took an address; booked people are now told of the new one as of any place change.
 
 **Booked-participant notification (#6538): no hint.** The create-page-family «N учнів записані — зміна
 сповістить» hint is not carried: the tenant-scoped edit page can notify because a tenant booking has a
@@ -151,7 +144,7 @@ reaching this page always means arriving via a specific event's own detail first
 
 ## #7170 — group order
 
-The persisted fields follow the shared order (canon `component-canon.md` §4a-event): Дисципліна → timing → read-only Адреса → Місткість, Ціна → Опис, with **no group captions** (#7208 removed them on the create and edit forms alike). Формат is create-only (INV-SCH-011), so it is not drawn here and no Pro marker applies.
+The persisted fields follow the shared order (canon `component-canon.md` §4a-event): Дисципліна → timing → Адреса → Місткість, Ціна → Опис, with **no group captions** (#7208 removed them on the create and edit forms alike). Формат is create-only (INV-SCH-011), so it is not drawn here and no Pro marker applies.
 
 ## «Дублювати заняття» (#8251)
 
@@ -179,7 +172,7 @@ Boards `EditOverviewDraft` and `ConfirmDeleteDraft`: a class whose status is Dra
 
 The page is the wizard's edit mode, as `/admin/schedule/{SlotId}/edit` has it since #9716: the class's cover card, then five rows — «Що», «Коли», «Де», «Хто», «Місця й ціна» — each with «Змінити» that opens its step (EditWhen and the others), the note about notifying the booked, and the one-key dock «Зберегти». The one-page form above is gone with the event-wizard flags (#10828 7a).
 
-- **«Де» has no «Змінити».** The address a class was created with is locked once saved (#6538 — booked people travel to it), and the update has no place to carry one, so the row shows the address and nothing else. An online class has no address to lock.
+- **«Де» of a class held at an address has «Змінити»** (#12684): the step «Інше місце» with the stored address (board `EventWhereOut`), and «Зберегти» saves a changed one. A class in a rented hall keeps the hall and its row has no «Змінити».
 - **«Хто» is the teacher's own name** (the class is hers; there is no instructor to choose).
 - **No feed switch** — a class without a studio has no space to be shown in.
 - **«Скасувати»** on the dock leaves for «Календар» without changes; cancelling the class itself stays in the event card (`EventDetail`).
