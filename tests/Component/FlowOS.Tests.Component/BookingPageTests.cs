@@ -808,7 +808,7 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         await SubmitPhoneAsync(cut, "not-a-phone");
 
-        cut.WaitForAssertion(() => Assert.Contains("Enter a valid phone number", cut.Markup, StringComparison.Ordinal));
+        cut.WaitForAssertion(() => Assert.Contains("That does not look like a phone number", cut.Markup, StringComparison.Ordinal));
         Assert.Empty(cut.FindAll("input[name=Code], input[name=code]"));
     }
 

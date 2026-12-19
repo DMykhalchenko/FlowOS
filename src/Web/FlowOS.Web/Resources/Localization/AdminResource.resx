@@ -3825,7 +3825,7 @@
     <value>Where was the export delivered? — a link, required to complete</value>
   </data>
   <data name="PrivacyQueue.ErrArtifactRequired" xml:space="preserve">
-    <value>An export can't be marked done without a link to where it was delivered.</value>
+    <value>An export can't be marked done without a link to where it was delivered. Add the link.</value>
   </data>
   <data name="ConversionLeadQueue.Heading" xml:space="preserve">
     <value>Leads</value>
@@ -4971,7 +4971,7 @@
     <value>This action no longer applies to the subscription's current state.</value>
   </data>
   <data name="SubscriptionDetail.Sheet.ErrReasonRequired" xml:space="preserve">
-    <value>A reason is required.</value>
+    <value>Write a reason.</value>
   </data>
   <data name="SubscriptionDetail.Sheet.ErrTrialAlreadyExtended" xml:space="preserve">
     <value>This trial has already been extended once.</value>
@@ -6354,10 +6354,10 @@
     <value>Could not record the view — the log is not shown.</value>
   </data>
   <data name="Audit.InvalidRange" xml:space="preserve">
-    <value>The “From” date is later than “To”. The filter was not applied.</value>
+    <value>The “From” date is later than “To”. The filter was not applied. Change one of the dates.</value>
   </data>
   <data name="Audit.InvalidId" xml:space="preserve">
-    <value>A filter value in the address is not valid. The filter was not applied.</value>
+    <value>A filter value in the address is not valid. The filter was not applied. Set the filter on this page again.</value>
   </data>
   <data name="Audit.Action.platform.users.lookup" xml:space="preserve">
     <value>Searched for a user</value>
@@ -6720,7 +6720,7 @@
     <value>The reason needs at least {0} characters.</value>
   </data>
   <data name="Studios.Sheet.ReasonRequired" xml:space="preserve">
-    <value>A reason is required.</value>
+    <value>Write a reason.</value>
   </data>
   <data name="Studios.Sheet.TypeName" xml:space="preserve">
     <value>To confirm, type the studio's name: «{0}»</value>
@@ -6873,7 +6873,7 @@
     <value>Confirm</value>
   </data>
   <data name="Roles.Err.roles.reason_required" xml:space="preserve">
-    <value>A reason is required.</value>
+    <value>Write a reason.</value>
   </data>
   <data name="Roles.Err.roles.not_authorized" xml:space="preserve">
     <value>You may not change this role.</value>
@@ -7824,7 +7824,7 @@
     <value>Add step</value>
   </data>
   <data name="LearningPathEditor.StepTitleRequired" xml:space="preserve">
-    <value>Every step needs a title.</value>
+    <value>Give every step a title.</value>
   </data>
   <data name="LearningPathEditor.Cancel" xml:space="preserve">
     <value>Cancel</value>
@@ -11169,7 +11169,7 @@
     <value>Write the text of the reply.</value>
   </data>
   <data name="SupportInbox.ErrMessageTooLong" xml:space="preserve">
-    <value>The reply is too long.</value>
+    <value>The reply is too long. Shorten it.</value>
   </data>
   <data name="SupportInbox.ErrNotFound" xml:space="preserve">
     <value>There is no such conversation, or it is not with FlowOS Support.</value>

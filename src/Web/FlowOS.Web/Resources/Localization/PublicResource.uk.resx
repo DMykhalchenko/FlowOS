@@ -149,7 +149,7 @@
     <value>Заповніть усі поля.</value>
   </data>
   <data name="SignIn.Error.PasswordMismatch" xml:space="preserve">
-    <value>Паролі не збігаються.</value>
+    <value>Паролі не збігаються. Введіть той самий пароль двічі.</value>
   </data>
   <data name="SignIn.Error.PhoneNumberInvalid" xml:space="preserve">
     <value>Схоже, у номері помилка. Перевірте цифри.</value>
@@ -304,7 +304,7 @@
     <value>Новий пароль</value>
   </data>
   <data name="ResetPassword.Error.Mismatch" xml:space="preserve">
-    <value>Паролі не збігаються.</value>
+    <value>Паролі не збігаються. Введіть той самий пароль двічі.</value>
   </data>
   <data name="ResetPassword.Error.Failed" xml:space="preserve">
     <value>Не вдалося змінити пароль. Можливо, посилання вже не діє: запросіть нове.</value>
@@ -1117,13 +1117,13 @@
     <value>Оплатіть у просторі.</value>
   </data>
   <data name="Booking.Guest.Error.PhoneInvalid" xml:space="preserve">
-    <value>Введіть коректний номер телефону.</value>
+    <value>Це не схоже на номер телефону. Перевірте цифри.</value>
   </data>
   <data name="Booking.Guest.Error.NameRequired" xml:space="preserve">
     <value>Введіть ім'я.</value>
   </data>
   <data name="Booking.Guest.Error.EmailInvalid" xml:space="preserve">
-    <value>Введіть коректну email-адресу.</value>
+    <value>Це не схоже на адресу пошти. Перевірте її.</value>
   </data>
   <data name="Booking.Guest.Error.OtpCodeRequired" xml:space="preserve">
     <value>Введіть код із повідомлення.</value>
@@ -3279,10 +3279,10 @@
     <value>Не вдалося надіслати код. Спробуйте ще раз.</value>
   </data>
   <data name="Detail.PhoneAdd.Error.CodeInvalid" xml:space="preserve">
-    <value>Код не підходить або вже не дійсний.</value>
+    <value>Код не підходить або вже не дійсний. Перевірте цифри або надішліть новий код.</value>
   </data>
   <data name="Detail.PhoneAdd.Error.Generic" xml:space="preserve">
-    <value>Не вдалося додати запис.</value>
+    <value>Не вдалося додати запис. Спробуйте ще раз.</value>
   </data>
   <data name="Detail.VisitorAdd.Line" xml:space="preserve">
     <value>Додати гостя без даних</value>
@@ -3645,10 +3645,10 @@
     <value>Введіть адресу пошти.</value>
   </data>
   <data name="SecuritySettings.Status.EmailInvalid" xml:space="preserve">
-    <value>Це не схоже на дійсну адресу пошти.</value>
+    <value>Це не схоже на дійсну адресу пошти. Перевірте її.</value>
   </data>
   <data name="SecuritySettings.Status.EmailTaken" xml:space="preserve">
-    <value>Цю адресу вже використовує інший акаунт.</value>
+    <value>Цю адресу вже використовує інший акаунт. Вкажіть іншу адресу.</value>
   </data>
   <data name="SecuritySettings.Status.EmailUnchanged" xml:space="preserve">
     <value>Це вже ваша адреса — нічого не змінено.</value>
@@ -3684,13 +3684,13 @@
     <value>Введіть номер телефону.</value>
   </data>
   <data name="SecuritySettings.Status.PhoneNumberInvalid" xml:space="preserve">
-    <value>Це не схоже на дійсний номер телефону.</value>
+    <value>Це не схоже на дійсний номер телефону. Перевірте цифри.</value>
   </data>
   <data name="SecuritySettings.Status.SocialMediaLinkChanged" xml:space="preserve">
     <value>Посилання на соцмережу оновлено.</value>
   </data>
   <data name="SecuritySettings.Status.SocialMediaLinkInvalid" xml:space="preserve">
-    <value>Це не схоже на дійсне посилання.</value>
+    <value>Це не схоже на дійсне посилання. Вставте повне посилання на профіль.</value>
   </data>
   <data name="SecuritySettings.Status.LocationChanged" xml:space="preserve">
     <value>Місто оновлено.</value>
@@ -3840,7 +3840,7 @@
     <value>На головну</value>
   </data>
   <data name="Feedback.ErrorName" xml:space="preserve">
-    <value>Це ім’я задовге.</value>
+    <value>Це ім’я задовге. Скоротіть його.</value>
   </data>
   <data name="Feedback.ErrorEmail" xml:space="preserve">
     <value>Вкажіть email, щоб ми могли відповісти.</value>
@@ -4334,7 +4334,7 @@
     <value>Сайт</value>
   </data>
   <data name="ProfileSocialEdit.Invalid" xml:space="preserve">
-    <value>Це не схоже ні на нік, ні на посилання {0}.</value>
+    <value>Це не схоже ні на нік, ні на посилання {0}. Вставте нік або посилання на профіль.</value>
   </data>
   <data name="PractitionerPublic.PagesHeading" xml:space="preserve">
     <value>Сторінки</value>
@@ -5228,7 +5228,7 @@
     <value>Оплата</value>
   </data>
   <data name="Detail.WalkInPay.Error.TooMuch" xml:space="preserve">
-    <value>Сума більша, ніж залишилось сплатити.</value>
+    <value>Сума більша, ніж залишилось сплатити. Вкажіть меншу суму.</value>
   </data>
   <data name="Detail.WalkInPay.Error.AmountInvalid" xml:space="preserve">
     <value>Вкажіть суму, більшу за нуль.</value>
@@ -6668,7 +6668,7 @@
     <value>Підтвердити</value>
   </data>
   <data name="SecuritySettings.Status.PasswordMismatch" xml:space="preserve">
-    <value>Паролі не збігаються.</value>
+    <value>Паролі не збігаються. Введіть той самий пароль двічі.</value>
   </data>
   <data name="SecuritySettings.Status.PasswordNotChanged" xml:space="preserve">
     <value>Пароль не змінено. Перевірте поточний пароль і що новий — щонайменше 10 символів, з цифрою й великою літерою.</value>
@@ -8322,10 +8322,10 @@
     <value>{0} побачить його, щоб повідомити про зміни.</value>
   </data>
   <data name="EventStudent.ContactPhoneInvalid" xml:space="preserve">
-    <value>Це не схоже на номер телефону.</value>
+    <value>Це не схоже на номер телефону. Перевірте цифри.</value>
   </data>
   <data name="EventStudent.ContactPhoneTaken" xml:space="preserve">
-    <value>Цей номер належить іншому акаунту.</value>
+    <value>Цей номер належить іншому акаунту. Вкажіть інший номер.</value>
   </data>
   <data name="EventStudent.ContactSpace" xml:space="preserve">
     <value>Простір {0}</value>
