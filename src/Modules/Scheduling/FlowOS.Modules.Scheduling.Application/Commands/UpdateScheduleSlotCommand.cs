@@ -67,7 +67,9 @@ public sealed record UpdateScheduleSlotCommand(
     // owner fact from the slot itself, so neither can be stated wrongly from a form. On a series edit every later repeat gets it; a repeat that has bookings refuses the switching off and is listed as a conflict of the series result, the others change.
     bool? Confidential = null,
     // «Для кого» (#7671): the audiences the class is for. Null leaves what the class has.
-    IReadOnlyList<string>? Audiences = null);
+    IReadOnlyList<string>? Audiences = null,
+    // #12684 — a new address for an in-person class with no hall; null keeps the stored one.
+    string? Location = null);
 
 // #13155 (D52-X104) — the edit sets the whole rule: Rule (cancel), RemindBelow (remind) or neither (nothing); both is refused.
 public sealed record MinBookingsEdit(MinBookingsRule? Rule, int? RemindBelow = null);
@@ -227,7 +229,11 @@ public sealed class UpdateScheduleSlotHandler
 
         // #3067 — the aggregate refuses a MOVE of a class that has begun; an unchanged range passes through
         // untouched, so the details below can still be corrected on a past class.
-        slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc), _clock.GetUtcNow(), hall?.Name);
+        // Before the time, so what UpdateTimeRange and UpdateDetails tell the calendar is the new place.
+        if (command.Location is { } address && address.Trim() != slot.Location)
+            slot.ChangeAddress(address, _clock.GetUtcNow());
+
+        slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc), _clock.GetUtcNow(), hall?.Name ?? slot.Location);
         // #3330 — same "only if named and changed" shape as the instructor reassignment above: an
         // ordinary save with no type change must not re-run the aggregate's Series/RecurrenceGroupId
         // guard for nothing.
@@ -244,7 +250,7 @@ public sealed class UpdateScheduleSlotHandler
         if (_bookedCounts is not null && command.Capacity != slot.Capacity)
             slot.EnsureCapacityCoversBooked(command.Capacity, await _bookedCounts.CountAsync(slot.Id, cancellationToken).ConfigureAwait(false));
 
-        slot.UpdateDetails(command.Title, command.Discipline, hall?.Id, command.Capacity, command.PriceKopecks, hall?.Capacity, command.Description, hall?.Name);
+        slot.UpdateDetails(command.Title, command.Discipline, hall?.Id, command.Capacity, command.PriceKopecks, hall?.Capacity, command.Description, hall?.Name ?? slot.Location);
         slot.SetCoverImage(command.CoverImageUrl);
         if (command.WhatToBring is not null)
             slot.ChangeWhatToBring(command.WhatToBring, _clock.GetUtcNow());

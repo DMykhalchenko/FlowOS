@@ -149,7 +149,7 @@
     <value>All fields are required.</value>
   </data>
   <data name="SignIn.Error.PasswordMismatch" xml:space="preserve">
-    <value>The two passwords do not match.</value>
+    <value>The two passwords do not match. Type the same password twice.</value>
   </data>
   <data name="SignIn.Error.PhoneNumberInvalid" xml:space="preserve">
     <value>That phone number is not valid. Check the digits and try again.</value>
@@ -304,7 +304,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>New password</value>
   </data>
   <data name="ResetPassword.Error.Mismatch" xml:space="preserve">
-    <value>Passwords do not match.</value>
+    <value>Passwords do not match. Type the same password twice.</value>
   </data>
   <data name="ResetPassword.Error.Failed" xml:space="preserve">
     <value>Password reset failed. The link may have expired.</value>
@@ -1117,13 +1117,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Pay at the studio.</value>
   </data>
   <data name="Booking.Guest.Error.PhoneInvalid" xml:space="preserve">
-    <value>Enter a valid phone number.</value>
+    <value>That does not look like a phone number. Check the digits.</value>
   </data>
   <data name="Booking.Guest.Error.NameRequired" xml:space="preserve">
     <value>Enter your name.</value>
   </data>
   <data name="Booking.Guest.Error.EmailInvalid" xml:space="preserve">
-    <value>Enter a valid email address.</value>
+    <value>That does not look like an email address. Check it.</value>
   </data>
   <data name="Booking.Guest.Error.OtpCodeRequired" xml:space="preserve">
     <value>Enter the code we sent you.</value>
@@ -3276,10 +3276,10 @@ If you didn't create this account, you can ignore this message.</value>
     <value>The code could not be sent. Try again.</value>
   </data>
   <data name="Detail.PhoneAdd.Error.CodeInvalid" xml:space="preserve">
-    <value>The code is wrong or no longer valid.</value>
+    <value>The code is wrong or no longer valid. Check the digits or send a new code.</value>
   </data>
   <data name="Detail.PhoneAdd.Error.Generic" xml:space="preserve">
-    <value>The booking could not be added.</value>
+    <value>The booking could not be added. Try again.</value>
   </data>
   <data name="Detail.VisitorAdd.Line" xml:space="preserve">
     <value>Add a visitor with no data</value>
@@ -3642,10 +3642,10 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Enter an email address.</value>
   </data>
   <data name="SecuritySettings.Status.EmailInvalid" xml:space="preserve">
-    <value>That doesn't look like a valid email address.</value>
+    <value>That doesn't look like a valid email address. Check the address.</value>
   </data>
   <data name="SecuritySettings.Status.EmailTaken" xml:space="preserve">
-    <value>Another account already uses this address.</value>
+    <value>Another account already uses this address. Enter a different address.</value>
   </data>
   <data name="SecuritySettings.Status.EmailUnchanged" xml:space="preserve">
     <value>That is already your address — nothing was changed.</value>
@@ -3681,13 +3681,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Enter a phone number.</value>
   </data>
   <data name="SecuritySettings.Status.PhoneNumberInvalid" xml:space="preserve">
-    <value>That doesn't look like a valid phone number.</value>
+    <value>That doesn't look like a valid phone number. Check the digits.</value>
   </data>
   <data name="SecuritySettings.Status.SocialMediaLinkChanged" xml:space="preserve">
     <value>Social media link updated.</value>
   </data>
   <data name="SecuritySettings.Status.SocialMediaLinkInvalid" xml:space="preserve">
-    <value>That doesn't look like a valid link.</value>
+    <value>That doesn't look like a valid link. Paste the full link to your profile.</value>
   </data>
   <data name="SecuritySettings.Status.LocationChanged" xml:space="preserve">
     <value>City updated.</value>
@@ -3837,7 +3837,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Back to home</value>
   </data>
   <data name="Feedback.ErrorName" xml:space="preserve">
-    <value>That name is too long.</value>
+    <value>That name is too long. Shorten it.</value>
   </data>
   <data name="Feedback.ErrorEmail" xml:space="preserve">
     <value>Please enter a valid email — we need it to reply.</value>
@@ -4331,7 +4331,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Website</value>
   </data>
   <data name="ProfileSocialEdit.Invalid" xml:space="preserve">
-    <value>This does not look like a {0} handle or a {0} link.</value>
+    <value>This does not look like a {0} handle or a {0} link. Paste your handle or a link to your profile.</value>
   </data>
   <data name="PractitionerPublic.PagesHeading" xml:space="preserve">
     <value>Pages</value>
@@ -5225,7 +5225,7 @@ Your feedback no. {1}</value>
     <value>Payment</value>
   </data>
   <data name="Detail.WalkInPay.Error.TooMuch" xml:space="preserve">
-    <value>The amount is more than is still owed.</value>
+    <value>The amount is more than is still owed. Enter a smaller amount.</value>
   </data>
   <data name="Detail.WalkInPay.Error.AmountInvalid" xml:space="preserve">
     <value>Enter an amount above zero.</value>
@@ -6665,7 +6665,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Confirm</value>
   </data>
   <data name="SecuritySettings.Status.PasswordMismatch" xml:space="preserve">
-    <value>The passwords do not match.</value>
+    <value>The passwords do not match. Type the same password twice.</value>
   </data>
   <data name="SecuritySettings.Status.PasswordNotChanged" xml:space="preserve">
     <value>The password was not changed. Check the current one, and that the new one is at least 10 characters with a digit and a capital letter.</value>
@@ -8319,10 +8319,10 @@ If you did not add this address, you can ignore this letter.</value>
     <value>{0} will see it to tell you about changes.</value>
   </data>
   <data name="EventStudent.ContactPhoneInvalid" xml:space="preserve">
-    <value>That does not look like a phone number.</value>
+    <value>That does not look like a phone number. Check the digits.</value>
   </data>
   <data name="EventStudent.ContactPhoneTaken" xml:space="preserve">
-    <value>This number belongs to another account.</value>
+    <value>This number belongs to another account. Enter a different number.</value>
   </data>
   <data name="EventStudent.ContactSpace" xml:space="preserve">
     <value>Space {0}</value>

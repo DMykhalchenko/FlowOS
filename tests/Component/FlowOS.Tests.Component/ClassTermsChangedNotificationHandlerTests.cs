@@ -415,4 +415,22 @@ public sealed class ClassTermsChangedNotificationHandlerTests
             }
         }
     }
+
+    // #12684 — the place of a class with no hall is its address.
+    [Fact]
+    public async Task ANewAddress_IsNamedInTheMessage_OldAndNew()
+    {
+        var owner = PlatformActorId.New();
+        var slot = Venueless(owner);
+        var person = PlatformActorId.New();
+        var changed = new ClassTermsChanged(
+            null, slot.Id, Guid.NewGuid(), ChangedAt, ClassTermsChange.Place, Start, Start.AddHours(1), Start, Start.AddHours(1), null, null, 30000, 30000,
+            "вул. Стара, 1", "вул. Нова, 2");
+        var (handler, sent, _) = Build(slot, [PersonBooked(slot, person)], [], venueless: true);
+
+        await handler.HandleAsync(Message(changed), CancellationToken.None);
+
+        Assert.NotEmpty(sent);
+        Assert.All(sent, s => Assert.Contains(s.Parameters.Values, v => v.Contains("вул. Стара, 1 → вул. Нова, 2", StringComparison.Ordinal)));
+    }
 }

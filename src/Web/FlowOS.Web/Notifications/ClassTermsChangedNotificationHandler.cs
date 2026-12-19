@@ -159,6 +159,12 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
                await ResolveHallNameAsync(changed.HallId, studio, cancellationToken).ConfigureAwait(false))
             : (NoHall, NoHall);
 
+        // #12684 — a class with no hall is named by its address, on either side of the move.
+        if (changed.PreviousHallId is null && !string.IsNullOrWhiteSpace(changed.PreviousLocation))
+            hallNames.Item1 = Clamp(changed.PreviousLocation);
+        if (changed.HallId is null && !string.IsNullOrWhiteSpace(changed.Location))
+            hallNames.Item2 = Clamp(changed.Location);
+
         using var scope = NotificationCulture.Render();
         var culture = NotificationCulture.Of();
         var parts = new List<string>(3);
@@ -271,7 +277,9 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
         GuidValue? PreviousHallId,
         GuidValue? HallId,
         long? PreviousPriceKopecks,
-        long? PriceKopecks);
+        long? PriceKopecks,
+        string? PreviousLocation = null,
+        string? Location = null);
 
     private sealed record GuidValue(Guid Value);
 }

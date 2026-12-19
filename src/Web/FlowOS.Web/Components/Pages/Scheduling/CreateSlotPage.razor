@@ -730,7 +730,7 @@ else
             {
                 var result = await ScheduleClient.UpdateSlotSeriesAsync(
                     _tenantId.Value, SlotId, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, wizard.Discipline.Trim(), wizard.InstructorId,
-                    priceKopecks, description, wizard.CoverImageUrl, CancellationToken.None, new MinBookingsEdit(wizard.MinBookingsForSave, wizard.RemindBelowForSave), audiences: wizard.AudiencesForSave, whatToBring: wizard.BringWhat);
+                    priceKopecks, description, wizard.CoverImageUrl, CancellationToken.None, new MinBookingsEdit(wizard.MinBookingsForSave, wizard.RemindBelowForSave), audiences: wizard.AudiencesForSave, whatToBring: wizard.BringWhat, location: wizard.AddressForSave);
                 await ApplyFeedChangeAsync(wizard);
 
                 // The classes that could not follow are named, not swallowed: the person stays on the page with what happened and where to look.
@@ -749,7 +749,7 @@ else
 
             await ScheduleClient.UpdateSlotAsync(
                 _tenantId.Value, SlotId, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, wizard.Discipline.Trim(), wizard.InstructorId,
-                priceKopecks, description, wizard.CoverImageUrl, CancellationToken.None, eventType: eventType, minBookings: new MinBookingsEdit(wizard.MinBookingsForSave, wizard.RemindBelowForSave), audiences: wizard.AudiencesForSave, whatToBring: wizard.BringWhat);
+                priceKopecks, description, wizard.CoverImageUrl, CancellationToken.None, eventType: eventType, minBookings: new MinBookingsEdit(wizard.MinBookingsForSave, wizard.RemindBelowForSave), audiences: wizard.AudiencesForSave, whatToBring: wizard.BringWhat, location: wizard.AddressForSave);
             await ApplyFeedChangeAsync(wizard);
 
             Navigation.NavigateTo("/me/feed?group=studio&view=all");
@@ -1393,7 +1393,7 @@ else
         // #9039 — read before the wizard's model is built: its «Хто й скільки» step names this number when the seats are set below it.
         var availability = await ScheduleClient.GetAvailabilityAsync(tenantId, SlotId, CancellationToken.None);
 
-        // #10828 layer 7f — every class opens in the wizard, a hall-less one too (EventWizardModel.LockStoredAddress).
+        // #10828 layer 7f — every class opens in the wizard, a hall-less one too (EventWizardModel.ReadStoredAddress).
         var hallCapacity = slot.HallId is { } heldHall ? _halls.FirstOrDefault(h => h.Id == heldHall)?.Capacity : null;
         _editWizardModel = EventWizardModel.FromSlot(slot, StudioTime.ToDisplay(slot.StartUtc).DateTime, hallCapacity, availability?.BookedCount ?? 0);
         _editIsDraft = slot.Status == nameof(ScheduleSlotStatus.Draft);

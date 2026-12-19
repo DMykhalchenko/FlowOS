@@ -264,18 +264,16 @@ The following terms are canonical within this slice. Use these names in code, te
 **Steps:**
 
 1. Business event triggers `RequestNotification` command in Notifications context.
-2. Notification is prepared: template resolved, recipient resolved, channel validated.
-3. Notification is dispatched to configured channel provider.
-4. Delivery outcome recorded (`NotificationSent` or `NotificationFailed`).
-5. Failed notifications may be retried per retry policy.
+2. Delivery resolves the recipient and channel and dispatches to the configured provider.
+3. The outcome is recorded (`NotificationSent`, `NotificationFailed` or `NotificationUndeliverable` — no address on this channel).
+4. Failed notifications are retried per retry policy; an operator may retry or discard one.
 
-**State transitions:** `Notification: Requested → Prepared → Sent | Failed`
+**State transitions:** `Notification: Requested → Sent | Failed | Undeliverable`
 
-**Events emitted:** `NotificationRequested`, `NotificationSent`, `NotificationFailed`
+**Events emitted:** `NotificationRequested`, `NotificationSent`, `NotificationFailed`, `NotificationUndeliverable`
 
 **Failure cases:**
 - Channel not configured → `notification.channel_not_configured`
-- Template not found → `notification.template_not_found`
 - Duplicate delivery attempt → `notification.duplicate_request`
 
 ---
@@ -390,6 +388,7 @@ Events in this slice with their producing context and primary consumers.
 | `NotificationRequested` | Notifications | Integrations |
 | `NotificationSent` | Notifications | CRM timeline, Analytics |
 | `NotificationFailed` | Notifications | Analytics, Operations |
+| `NotificationUndeliverable` | Notifications | — (not a delivery failure) |
 
 **All events in this slice must include `TenantId`.** (INV-X-003)
 
@@ -399,47 +398,51 @@ Events in this slice with their producing context and primary consumers.
 
 ### Platform / Tenancy
 
-**Commands:** `CreateTenant`, `ActivateTenant`, `ConfigureTenantSettings`
+**Commands:** `ActivateTenant`, `SuspendTenant`, `UpdateStudioSettings` (a tenant is created by studio provisioning in the host, not by a command)
 
-**Queries:** `GetTenantById`, `GetTenantSettings`
 
 ### CRM
 
 **Commands:** `CreateClient`, `UpdateClientProfile`
 
-**Queries:** `GetClientById`, `SearchClients`
+**Queries:** `GetClient`, `SearchClients`
+
 
 ### Scheduling
 
-**Commands:** `CreateSchedule`, `CreateScheduleSlot`, `AssignInstructorToSlot`, `OpenBookingForSlot`, `CancelClass`
+**Commands:** `CreateScheduleSlot`, `OpenSlotForBooking`, `CancelSlot`
 
-**Queries:** `GetSchedule`, `GetScheduleByDateRange`, `GetSlotAvailability`
+**Queries:** `GetTenantSchedule`, `GetSlotsByIds`, `GetSlotForEdit`
+
 
 ### Booking
 
-**Commands:** `RequestBooking`, `ConfirmBooking`, `CancelBooking`, `JoinWaitlist`, `LeaveWaitlist`, `PromoteFromWaitlist`
+**Commands:** `CreateBooking`, `CancelBooking`, `JoinWaitlist`, `LeaveWaitlist`, `PromoteFromWaitlist`
 
-**Queries:** `GetBookingById`, `GetClientBookings`, `GetSlotBookings`, `GetClientWaitlistEntry`, `GetWaitlistPosition`, `GetWaitlistBySlot`
+**Queries:** `GetBookingById`, `GetClientBookings`, `GetSlotBookings`, `GetClientWaitlistEntry`, `GetWaitlistPosition`, `GetSlotWaitlist`
+
 
 ### Attendance
 
-**Commands:** `MarkAttendance`, `RecordNoShow`, `RemoveAttendance`
+**Commands:** `OpenActOccurrence`, `RecordStudentPresent`, `RecordPartNotFulfilled`, `MarkAllPresent`, `SealActOccurrence`
 
-**Queries:** `GetAttendanceByClass`, `GetAttendanceByClient`, `GetAttendanceByBooking`
+**Queries:** `GetActOccurrence`, `FindOccurrenceBySlot`, `GetStudentMarkOnSlot`, `GetStudentVisitsInTenant`
+
 
 ### Memberships
 
-**Commands:** `ConsumeVisit`, `GetActiveMembershipForClient` (query), `ActivateMembership`
+**Commands:** `CreateMembership`, `ConsumeVisit`
 
-**Queries:** `GetMembershipById`, `GetClientMemberships`, `GetActiveMembershipForClient`, `GetMembershipUsage`
+**Queries:** `GetActiveMembership`, `GetClientMemberships`
 
 **`ConsumeVisit` idempotency key:** `TenantId + AttendanceId + MembershipId`
 
+
 ### Notifications
 
-**Commands:** `RequestNotification`, `PrepareNotification`, `MarkNotificationSent`, `MarkNotificationFailed`, `RetryNotification`
+**Commands:** `RequestNotification`, `MarkNotificationSent`, `MarkNotificationFailed`, `MarkNotificationUndeliverable`, `OperatorNotificationAction` (retry now or discard)
 
-**Queries:** `GetNotificationById`, `GetFailedNotifications`
+**Queries:** `GetPendingNotifications`, `ListFailedNotificationsForOperator`
 
 ---
 
@@ -449,21 +452,20 @@ Minimum commands/queries required to prove the slice end-to-end:
 
 | Priority | Command/Query | Context |
 |---|---|---|
-| 1 | `CreateTenant` | Platform |
+| 1 | studio provisioning (host) | Platform |
 | 2 | `ActivateTenant` | Platform |
-| 3 | `ConfigureTenantSettings` | Platform |
+| 3 | `UpdateStudioSettings` | Platform |
 | 4 | `CreateClient` | CRM |
 | 5 | `CreateScheduleSlot` | Scheduling |
-| 6 | `OpenBookingForSlot` | Scheduling |
-| 7 | `RequestBooking` | Booking |
-| 8 | `ConfirmBooking` | Booking |
-| 9 | `MarkAttendance` | Attendance |
-| 10 | `ConsumeVisit` | Memberships |
-| 11 | `RequestNotification` | Notifications |
+| 6 | `OpenSlotForBooking` | Scheduling |
+| 7 | `CreateBooking` | Booking |
+| 8 | `RecordStudentPresent` | Attendance |
+| 9 | `ConsumeVisit` | Memberships |
+| 10 | `RequestNotification` | Notifications |
 | Q1 | `GetTenantSchedule` | Scheduling |
 | Q2 | `GetClientBookings` | Booking |
-| Q3 | `GetAttendanceByClass` | Attendance |
-| Q4 | `GetActiveMembershipForClient` | Memberships |
+| Q3 | `GetActOccurrence` | Attendance |
+| Q4 | `GetActiveMembership` | Memberships |
 
 ---
 
@@ -527,7 +529,6 @@ All error codes are stable, non-localized strings. Domain and application layers
 | Code | Condition |
 |---|---|
 | `notification.channel_not_configured` | Required channel not configured for tenant. |
-| `notification.template_not_found` | Template key not resolved for channel/locale. |
 | `notification.duplicate_request` | Idempotency key already processed. |
 
 ### Cross-Cutting
@@ -639,7 +640,7 @@ These questions are captured to prevent ambiguity from blocking implementation p
 | ID | Question | Impact area | Default assumption for M1 |
 |---|---|---|---|
 | OQ-001 | If a Client has no active Membership when attendance is marked Present, should the system: (a) silently succeed and emit `AttendanceMarked` without visit consumption, (b) fail the attendance marking command, or (c) allow attendance but log an unresolved consumption? | Memberships, Attendance | **Assume (a)** — attendance proceeds, visit consumption silently skipped, no error surfaced to instructor. Revisit before M2 Memberships. |
-| OQ-002 | Should `RequestBooking` check membership eligibility at request time, confirmation time, or only at attendance time in M1? | Booking, Memberships | **Assume confirmation time** — membership check happens when `ConfirmBooking` is called, not at initial request. |
+| OQ-002 | Should `CreateBooking` check membership eligibility at request time, confirmation time, or only at attendance time in M1? | Booking, Memberships | **Assume confirmation time** — membership check happens when `ConfirmBooking` is called, not at initial request. |
 | OQ-003 | Should `Notification` be triggered directly from domain events via Wolverine handlers, or must an Outbox pattern baseline be in place before M1 notification delivery? | Notifications, Infrastructure | ~~**Assume direct Wolverine handler** for M1 baseline. Outbox durability is a follow-up in #26.~~ **ANSWERED THE OTHER WAY** (#2544 / ADR-0015): the outbox shipped and Wolverine never did. The assumption is struck rather than deleted — this table records what was assumed at M1 planning, and an open question quietly rewritten to its answer stops being evidence of anything. |
 | OQ-004 | Should M1 include `CreateMembership` as a full user-initiated command, or only support a pre-seeded/fixture membership per client for slice validation purposes? | Memberships | **Assume fixture/seed for M1 slice validation** — `CreateMembership` full flow is M2. |
 | OQ-005 | Does a booking-completion step need an explicit command, or is it automatically transitioned when `AttendanceMarked` is processed? | Booking, Attendance | ~~**Assume auto-transition** — Booking context listens to `AttendanceMarked` and completes the booking lifecycle.~~ **ANSWERED THE OTHER WAY** (AUD-BOOK-008): neither exists. `BookingStatus` has no completed value, and Booking has no completion command or event; attendance is recorded by the Attendance context alone and the booking stays `Confirmed`. Struck rather than deleted for the same reason as OQ-003. |
