@@ -1,0 +1,187 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards ClassCatalogueWhen (390) and DeskClassCatalogueWhen (1440), D52-C16. */
+
+/* A key of these boards draws itself: the browser's own button face is taken off first, and each key's class below dresses it. */
+button {
+    padding: 0;
+    border: 0;
+    background: none;
+}
+.cc-when-body {
+    color: var(--cat-ink);
+}
+
+.cc-when-title {
+    margin: 4px 0 8px;
+    font: 600 24px/1.2 var(--display);
+}
+
+.cc-when-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cc-when-key {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--cat-line);
+    border-radius: 999px;
+    background: var(--cat-surface);
+    font: inherit;
+    font-size: var(--text-sm);
+    color: inherit;
+    cursor: pointer;
+}
+
+.cc-when-key--on {
+    border-color: var(--cat-accent);
+    background: var(--cat-accent);
+    color: var(--cat-accent-ink);
+    font-weight: 600;
+}
+
+.cc-when-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-weight: 700;
+}
+
+.cc-when-step {
+    width: 44px;
+    height: 44px;
+    font: inherit;
+    font-size: 22px;
+    color: inherit;
+    cursor: pointer;
+}
+
+.cc-when-step:disabled {
+    color: var(--sumi-3);
+    cursor: default;
+}
+
+.cc-when-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px 0;
+    text-align: center;
+}
+
+.cc-when-name {
+    font-size: var(--text-xs);
+    font-weight: 700;
+}
+
+.cc-when-name--rest {
+    color: var(--cat-low);
+}
+
+.cc-when-day {
+    min-height: 44px;
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: inherit;
+    cursor: pointer;
+}
+
+.cc-when-day:disabled {
+    color: var(--sumi-3);
+    cursor: default;
+}
+
+.cc-when-day--in {
+    background: var(--cat-soft);
+    color: var(--cat-soft-ink);
+}
+
+.cc-when-day--first {
+    border-radius: 999px 0 0 999px;
+}
+
+.cc-when-day--last {
+    border-radius: 0 999px 999px 0;
+}
+
+.cc-when-day--first.cc-when-day--last {
+    border-radius: 999px;
+}
+
+.cc-when-day--today {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.cc-when-head {
+    margin: 12px 0 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--cat-line);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--cat-muted);
+}
+
+.cc-when-foot {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.cc-when-reset,
+.cc-when-show {
+    min-height: 46px;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.cc-when-reset {
+    border: 1px solid var(--cat-line-strong);
+    color: inherit;
+}
+
+.cc-when-show {
+    background: var(--cat-accent);
+    color: var(--cat-accent-ink);
+}
+
+.cc-when-key:focus-visible,
+.cc-when-step:focus-visible,
+.cc-when-day:focus-visible,
+.cc-when-reset:focus-visible,
+.cc-when-show:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+/* Board DeskClassCatalogueWhen: the popover has no title of its own, and its keys and days are the pointer's size. */
+@media (min-width: 1024px) {
+    .cc-when-title {
+        display: none;
+    }
+
+    .cc-when-body {
+        padding-top: 8px;
+    }
+
+    .cc-when-key {
+        min-height: 34px;
+    }
+
+    .cc-when-day {
+        min-height: 36px;
+    }
+
+    .cc-when-step {
+        width: 36px;
+        height: 36px;
+    }
+}

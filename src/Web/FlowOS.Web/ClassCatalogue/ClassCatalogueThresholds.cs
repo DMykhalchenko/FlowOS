@@ -35,6 +35,9 @@ public static class ClassCatalogueThresholds
     /// <summary>The window a page is made of, in days.</summary>
     public const int WindowDays = 14;
 
+    /// <summary>How far the calendar and a chosen date look (D52-C16b). Pages, counts, thresholds and markup stay at <see cref="WindowDays"/>.</summary>
+    public const int CalendarDays = 60;
+
     public static ClassCataloguePageState Evaluate(int classes, int teachers, bool wasIndexable = false)
     {
         if (classes <= 0)

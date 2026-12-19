@@ -11665,4 +11665,100 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Catalogue.JoinQueue" xml:space="preserve">
     <value>Join the queue</value>
   </data>
+  <data name="Catalogue.Cal.Calendar" xml:space="preserve">
+    <value>Calendar</value>
+  </data>
+  <data name="Catalogue.Cal.List" xml:space="preserve">
+    <value>As a list</value>
+  </data>
+  <data name="Catalogue.Cal.When" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="Catalogue.Cal.Week" xml:space="preserve">
+    <value>Week</value>
+  </data>
+  <data name="Catalogue.Cal.Month" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="Catalogue.Cal.Prev" xml:space="preserve">
+    <value>Earlier</value>
+  </data>
+  <data name="Catalogue.Cal.Next" xml:space="preserve">
+    <value>Later</value>
+  </data>
+  <data name="Catalogue.Cal.NextDay" xml:space="preserve">
+    <value>Next day</value>
+  </data>
+  <data name="Catalogue.Cal.More" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
+  <data name="Catalogue.Cal.Nearest" xml:space="preserve">
+    <value>Closest to your search</value>
+  </data>
+  <data name="Catalogue.Cal.Empty" xml:space="preserve">
+    <value>No classes {0} on these days.</value>
+  </data>
+  <data name="Catalogue.Cal.EmptyTimes" xml:space="preserve">
+    <value>No classes {0}.</value>
+  </data>
+  <data name="Catalogue.Cal.EmptyDays" xml:space="preserve">
+    <value>No classes on these days.</value>
+  </data>
+  <data name="Catalogue.Cal.And" xml:space="preserve">
+    <value> and </value>
+  </data>
+  <data name="Catalogue.Cal.InMorning" xml:space="preserve">
+    <value>in the morning</value>
+  </data>
+  <data name="Catalogue.Cal.InDay" xml:space="preserve">
+    <value>in the afternoon</value>
+  </data>
+  <data name="Catalogue.Cal.InEvening" xml:space="preserve">
+    <value>in the evening</value>
+  </data>
+  <data name="Catalogue.Cal.Time.Morning" xml:space="preserve">
+    <value>morning</value>
+  </data>
+  <data name="Catalogue.Cal.Time.Day" xml:space="preserve">
+    <value>afternoon</value>
+  </data>
+  <data name="Catalogue.Cal.Time.Evening" xml:space="preserve">
+    <value>evening</value>
+  </data>
+  <data name="Catalogue.Cal.Pick.Morning" xml:space="preserve">
+    <value>Morning · before 12:00</value>
+  </data>
+  <data name="Catalogue.Cal.Pick.Day" xml:space="preserve">
+    <value>Afternoon · 12–17</value>
+  </data>
+  <data name="Catalogue.Cal.Pick.Evening" xml:space="preserve">
+    <value>Evening · from 17:00</value>
+  </data>
+  <data name="Catalogue.Cal.TimeHead" xml:space="preserve">
+    <value>Time of day · pick any</value>
+  </data>
+  <data name="Catalogue.Cal.Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="Catalogue.Cal.Show" xml:space="preserve">
+    <value>Show {0}</value>
+  </data>
+  <data name="Catalogue.Cal.ClearWhen" xml:space="preserve">
+    <value>Clear date and time</value>
+  </data>
+  <data name="Catalogue.Cal.Preset.Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Catalogue.Cal.Preset.Tomorrow" xml:space="preserve">
+    <value>Tomorrow</value>
+  </data>
+  <data name="Catalogue.Cal.Preset.Weekend" xml:space="preserve">
+    <value>Weekend</value>
+  </data>
+  <data name="Catalogue.Cal.Preset.ThisWeek" xml:space="preserve">
+    <value>This week</value>
+  </data>
+  <data name="Catalogue.Cal.Preset.NextWeek" xml:space="preserve">
+    <value>Next week</value>
+  </data>
 </root>
