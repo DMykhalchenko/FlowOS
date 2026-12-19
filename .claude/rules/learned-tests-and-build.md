@@ -37,10 +37,6 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 - **Cause / check:** every action needs `Audit.Action.<key>` in `AdminResource.resx` AND `AdminResource.uk.resx` (Component project); `dotnet ef migrations add` writes no SPDX line (`pwsh ./scripts/tooling/license-headers.ps1`, Architecture project). After adding an action or a migration run the Component project's `AuditLogPageTests` and the whole Architecture project before pushing.
 - 2026-11-26 · Brushka
 
-### An in-memory database named inside the options lambda is a new, empty database for every scope
-- **Cause / check:** `AddDbContext<…>(o => o.UseInMemoryDatabase("x-" + Guid.NewGuid()))` runs the lambda for every `DbContext`, so each scope gets its own store. Compute the name once outside it, and have one test create in one scope and read in another.
-- 2026-11-25 · Tesseract
-
 ### Two tests on the shared `OutboxFixture` database collide on a slug; a new public read-model member needs two review lists
 - **Symptom:** `PractitionerGalleryOrderPersistenceTests` red with `23505 ix_practitioner_profiles_slug` once a second test created `PractitionerProfile.Create(actorId, "Olena")`; a new member on `PublicPractitionerProfileDto` failed `AStudentFacingReadModel_HasExactlyTheMembersItWasReviewedWith` (Architecture) and `TheModel_HasNoMemberForAStudent` (Component) on a green build (#11406).
 - **Check:** the slug comes from the display name (`$"Focus {Guid.NewGuid():N}"`); a new public-DTO member goes, with its reason, into `Allowed` of `StudentFacingReadModelsCarryNoOtherPersonGuardTests` and the member array of `SocialCardRendererTests`.
@@ -49,10 +45,6 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 ### A new release flag is four places, not one — `main` went red twice for it
 - **Cause / check:** the flag is also in `tests/Unit/FlowOS.Tests.Unit.BuildingBlocks.Application/ops-release-flags.txt`, flowos-ops `deploy/flowos/release-flags.txt`, and forwarded as `Release__<Area>__<Name>: ${…:-<default>}` in flowos-ops `deploy/flowos/{staging,prod,demo}/compose.yaml`. Run the `ReleaseFlag` tests of that unit project with the flowos-ops checkout beside it and open the ops PR in the same turn (`flowos pr open --pr-repo <flowos-ops> --branch <head> --issue N --relates`).
 - 2026-11-22 · Tesseract
-
-### A Component test: no started slot, no `Microsoft.Extensions.Time.Testing`, the EN copy
-- **Symptom / check:** `ScheduleSlot.Create` throws `schedule.slot_start_in_past` for a «class that has started» test (it reads the REAL clock): build the slot in 2099 and move the `TimeProvider` of the code under test past its start. `CS0234` on `using Microsoft.Extensions.Time.Testing;` (`time-and-clocks.md` says to write it; wrong in `tests/Component` — declare a small clock class). `FlowOSTestContext` sets no culture, so `IStringLocalizer` uses the neutral `.resx`: assert the English value (16 of 30 new tests failed on «більше не продається» vs "This membership is no longer on sale.") and add the uk copy; for Ukrainian plural forms set `CurrentUICulture = new CultureInfo("uk")` in a try/finally (`StudioPlansSheetTests`).
-- 2026-08-12 … 2026-11-20 · Brushka, Tesseract
 
 ### Local green is not CI's build — four gaps
 - **Cause / check:** (1) an incremental strict build skips a project compiled without the flag: `dotnet build FlowOS.sln -c Debug --no-incremental -p:FlowOsStrictWarnings=true`; `dotnet test` has no `--no-incremental`: build, then `--no-build`. A new test file recompiles its project: `dotnet build <test project> -p:FlowOsStrictWarnings=true` shows analyzer errors quickly. (2) the failing `error <ID>` is in `flowos pipeline status <run>`. (3) pre-commit runs `dotnet format whitespace` on staged files, CI `--verify-no-changes` with analyzers: one property per line. (4) the clock baseline only shrinks: `FLOWOS_UPDATE_CLOCK_BASELINE=1 dotnet test tests/Architecture/FlowOS.Tests.Architecture --filter WallClockRead`, commit the changed line.
@@ -73,18 +65,5 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 - **Check:** (1) `git checkout -- <file>` wipes an UNCOMMITTED fix: restore from a copy. (2) A same-second, same-size restore leaves `__pycache__` valid: delete it. (3) A mutation that does not compile proves nothing either way — the old binary runs, red or green (a removed argument: CS9113): build first, read `Build succeeded`; under the strict build mutate with `if (false && (…))` around the WHOLE condition (`false && A || B` still runs B; a bare `if (false) stmt;` is CS0162 and never compiles), or empty an argument (`list.Take(0).ToList()`), not by deleting code. (4) An ABSENCE assertion read right after an async continuation passes before it ran: `await cut.InvokeAsync(() => { })` queues behind it; remove the guard once, see it red. (5) A TIE-BREAK test passes unmutated when rows were inserted in the order the tie-break returns, and «red» when its fixture throws: seed against the tie-break and read the failure text. (6) Restoring the source leaves the LAST mutant's binary: end the script with a rebuild. (7) A background `--no-build` suite still running while you mutate in the foreground tests the MUTANT: two «failures» of #11995's new tests were that, not the fix (12-02) — mutate only after the background run reports, or give it its own build.
 - 2026-09-05 … 2026-12-02 · Tesseract, Brushka
 
-### `ids.Contains(s.TenantId.Value)` on a converted nullable `TenantId` throws only against Postgres
-- **Symptom / check:** compiles, passes every fake-repository test, fails with «Expression of type TenantId cannot be used for parameter of type Nullable<TenantId>» — only a `RequiresContainer` test translates it. Filter in the DB, apply the tenant set after `ToListAsync`, and add a real-database test for every new repository query (a list query also loads no page `Blocks` unless it `Include`s them: `ContentPageBlocksIncludeTests`).
-- 2026-11-14 · Tesseract, Brushka
-
-### `dotnet ef migrations add` drops the SPDX line of the snapshot and puts a BOM in the file
-- **Symptom / check:** `LicenseHeaderBoundaryGuardTests` (LIC-002) red on `main` after a migration, `format` says `CHARSET`: the regenerated `<Module>DbContextModelSnapshot.cs` has no SPDX line and a UTF-8 BOM (the migration and its Designer need it too; Designer: `// <auto-generated />` first). Run `pwsh ./scripts/tooling/license-headers.ps1` right after `migrations add`, then the Architecture project. A migration that changes ROWS by SQL raises no domain event, so event-made rows (an action item) stay: say so in the PR; test it on a real PostgreSQL with `IMigrator.MigrateAsync(<previous>)`, insert, `MigrateAsync(<this>)` (`HallRentalLiveWindowIndexTests`, #8013). **Also:** a column with `HasDefaultValueSql("now()")` is generated as `AddColumn(..., defaultValueSql)`, which stamps EVERY existing row with the migration's own time; to keep old rows NULL add the column without a default and `ALTER COLUMN … SET DEFAULT now()` in a `Sql(...)` after it, then prove it on a real PostgreSQL (`AddUserCreatedAtTests`, mutation: drop the default and the stamp test goes red).
-- 2026-11-01, 2026-11-26 · Tesseract, Brushka
-
-### A fake registered before `UseClient` in `EventDetailPageTests` is silently replaced
-- **Symptom / check:** three tests failed on an empty step (#11698): the helper `UseClient` registers `NullWalkInPaymentClient`. Register your fake AFTER it.
-- 2026-11-28 · Brushka
-
-### NSubstitute throws `AmbiguousArgumentsException` when a matcher and a raw value share a type
-- **Symptom / check:** `x.Find(Arg.Any<PlatformActorId>(), Student, …)` → «more than one argument of type PlatformActorId»: use `Arg.Any<T>()` for every argument of that type, read the real one with `call.ArgAt<T>(i)` in `Returns`.
-- 2026-11-25 · Tesseract
+### A guard calls a handler an orphan, or a build prints nothing and nothing was built
+- **Cause / check:** `OrphanedHandlerGuardTests` takes any file whose name STARTS with the command stem as the definition, so name a consumer differently than `<Stem>On…Handler` (#12128). The solution file is `FlowOS.sln`: `FlowOS.slnx` prints only MSB1009. · 2026-12-03 … 12-12
