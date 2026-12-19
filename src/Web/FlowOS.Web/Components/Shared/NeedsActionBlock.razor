@@ -17,7 +17,7 @@
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 <section class="na" aria-labelledby="na-title" data-testid="needs-action">
-    @if (Rows.Count == 0 && ProfileRows.Count == 0 && LimitRows.Count == 0 && ReflectionRows.Count == 0 && CardMissing is null && !PushRowShown && !_offer)
+    @if (Rows.Count == 0 && ProfileRows.Count == 0 && LimitRows.Count == 0 && ReflectionRows.Count == 0 && EndingRows.Count == 0 && CardMissing is null && !PushRowShown && !_offer)
     {
         <p class="na-empty" id="na-title">
             <span class="na-empty-ico" aria-hidden="true"><FlowIcon Name="check" Size="18" /></span>
@@ -27,7 +27,7 @@
     else
     {
         @* Board ActualStudent: the title at the left, the count at the right edge (12px, muted), one line under both. *@
-        <h2 class="na-title" id="na-title"><span>@Shared["Actual.Actions.Title"]</span><span class="na-count">@(Rows.Count + ProfileRows.Count + LimitRows.Count + ReflectionRows.Count + (CardMissing is null ? 0 : 1) + (PushRowShown ? 1 : 0) + (_offer ? 1 : 0))</span></h2>
+        <h2 class="na-title" id="na-title"><span>@Shared["Actual.Actions.Title"]</span><span class="na-count">@(Rows.Count + ProfileRows.Count + LimitRows.Count + ReflectionRows.Count + EndingRows.Count + (CardMissing is null ? 0 : 1) + (PushRowShown ? 1 : 0) + (_offer ? 1 : 0))</span></h2>
         <ul class="na-list">
             @if (PushRowShown)
             {
@@ -92,6 +92,20 @@
                             @Inner(row)
                         </div>
                     }
+                </li>
+            }
+            @foreach (var ending in EndingRows)
+            {
+                @* D52-X44 (#13219, board ActualMembershipEnding): «А · Абонемент · лишилось 1 · Продовжити» — an amber ring. Read, not stored: it goes when the membership is bought again or has ended. *@
+                <li class="na-ending" data-testid="membership-ending-row">
+                    <a class="na-row" href="/me/memberships?membership=@ending.MembershipId">
+                        <span class="na-disc na-disc--limit" aria-hidden="true"><span class="na-glyph">@Shared["Actual.Membership.Glyph"]</span></span>
+                        <span class="na-what">
+                            <span class="na-when">@Shared["Actual.Membership.Name"]</span>
+                            <span class="na-name">@EndingNote(ending)</span>
+                        </span>
+                        <span class="na-pill">@(ending.PlanId is null ? Shared["Actual.Membership.Open"] : Shared["Actual.Membership.Renew"])</span>
+                    </a>
                 </li>
             }
             @if (CardMissing is { } cardMissing)
@@ -327,6 +341,15 @@
 
     /// D52-P11: the roles whose profile is not complete and whose reminder the person has not hidden (<see cref="FlowOS.Web.Profile.IProfileReminderClient"/>).
     [Parameter] public IReadOnlyList<FlowOS.Web.Profile.ProfileReminder> ProfileRows { get; set; } = [];
+
+    /// D52-X44 (#13219) — the person's memberships that are about to end.
+    [Parameter] public IReadOnlyList<FlowOS.Web.Memberships.StudentMembershipView> EndingRows { get; set; } = [];
+
+    // What is running out: the visits when that is what made it end soon, else the day.
+    private string EndingNote(FlowOS.Web.Memberships.StudentMembershipView row) =>
+        !row.IsUnlimited && row.RemainingVisits <= FlowOS.Modules.Memberships.Domain.Aggregates.Membership.HolderEndingVisitsThreshold
+            ? Shared["Actual.Membership.Left", row.RemainingVisits]
+            : Shared["Actual.Membership.Until", row.ValidUntil.UtcDateTime.ToString("d MMM", System.Globalization.CultureInfo.CurrentCulture)];
 
     /// #12093 — the space's Pro will end for lack of a card; null when there is nothing to say.
     [Parameter] public ProCardMissingRow? CardMissing { get; set; }

@@ -492,6 +492,10 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Profile.IProfileReminderClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Payments.IOnlinePaymentLimitReminderClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Billing.IProCardMissingRowClient>());
+        // #13219 — no membership is about to end unless a test says so.
+        var memberships = NSubstitute.Substitute.For<FlowOS.Web.Memberships.IStudentMembershipsClient>();
+        NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(memberships.GetMineAsync(default, default), System.Threading.Tasks.Task.FromResult<System.Collections.Generic.IReadOnlyList<FlowOS.Web.Memberships.StudentMembershipView>>([]));
+        Services.AddSingleton(memberships);
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Settings.ISpaceSettingsFactsClient>());
         // LauncherSheet's tiles read their facts (today's class, the next one, plans, rent) through IMenuFactsReader; an empty answer is the default, a test about a tile replaces it.
         var menuFacts = NSubstitute.Substitute.For<FlowOS.Web.Feed.IMenuFactsReader>();

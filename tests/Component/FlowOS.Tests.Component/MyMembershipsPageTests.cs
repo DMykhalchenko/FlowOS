@@ -200,6 +200,37 @@ public sealed class MyMembershipsPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Renew_BuysTheSamePlanAgain_AndAHandIssuedOneHasNoKey()
+    {
+        var plan = Guid.NewGuid();
+        var cut = Picked(Held("Абонемент", "Простір", 1, 8, expiring: true) with { PlanId = plan, SpaceSlug = "prostir" }, StudentMembershipDetail.Empty);
+
+        cut.WaitForAssertion(() => Assert.Equal($"/s/prostir/buy/{plan}", cut.Find("[data-testid=membership-renew]").GetAttribute("href")));
+    }
+
+    [Fact]
+    public void AMembershipWithNoPlanToBuy_HasNoRenewKey()
+    {
+        var cut = Picked(Held("Абонемент", "Простір", 5, 8) with { SpaceSlug = "prostir" }, StudentMembershipDetail.Empty);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-sheet=membership]")));
+        Assert.Empty(cut.FindAll("[data-testid=membership-renew]"));
+    }
+
+    [Fact]
+    public void AMembershipBoughtAgain_IsNotAskedAboutInTheFeed()
+    {
+        var plan = Guid.NewGuid();
+        var space = Guid.NewGuid();
+        var ending = Held("Абонемент", "Простір", 1, 8, expiring: true) with { PlanId = plan, TenantId = space };
+        var again = Held("Абонемент", "Простір", 8, 8) with { PlanId = plan, TenantId = space };
+
+        Assert.Single(MembershipEnding.Of([ending]));
+        Assert.Empty(MembershipEnding.Of([ending, again]));
+        Assert.Single(MembershipEnding.Of([ending, again with { TenantId = Guid.NewGuid() }]));
+    }
+
+    [Fact]
     public void WithNothingPicked_OnAPhone_NoPanelIsOpen()
     {
         Holds(Held("Абонемент · 8 занять", "Простір Дихання", 5, 8));

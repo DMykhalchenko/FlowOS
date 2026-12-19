@@ -30,6 +30,27 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         });
     }
 
+    // D52-X44 (#13219, board ActualMembershipEnding).
+    [Theory]
+    [InlineData(1, true, "1 left", "Renew")]
+    [InlineData(5, false, "until 12 Dec", "Open")]
+    public void AnEndingMembership_IsARow_ThatOpensItsPanel(int left, bool bought, string note, string key)
+    {
+        var id = Guid.NewGuid();
+        var until = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        var row = new FlowOS.Web.Memberships.StudentMembershipView(id, Guid.NewGuid(), "Простір", "Абонемент", left, 8, false, "Active", until.AddDays(-30), until,
+            IsCurrent: true, IsExpiring: true, HasLapsed: false, NotStarted: false, IsPaused: false, IsFinished: false, PlanId: bought ? Guid.NewGuid() : null);
+        Services.AddSingleton<TimeProvider>(new FixedClock(Now));
+
+        var cut = Render<NeedsActionBlock>(p => p.Add(x => x.Rows, []).Add(x => x.EndingRows, [row]));
+
+        var link = cut.Find("[data-testid=membership-ending-row] a");
+        Assert.Equal("/me/memberships?membership=" + id, link.GetAttribute("href"));
+        Assert.Equal(note, link.QuerySelector(".na-name")!.TextContent.Trim());
+        Assert.Equal(key, link.QuerySelector(".na-pill")!.TextContent.Trim());
+        Assert.Equal("1", cut.Find(".na-count").TextContent.Trim());
+    }
+
     // D52-X94 (#12891, board ActualSeekRequest): «Ірина Мороз · запит» says on a second line where it was addressed; a row that could not read the addressee draws no second line.
     [Theory]
     [InlineData("to you", "to you")]

@@ -47,7 +47,7 @@ public sealed class GetTeacherMembershipsHeldQueryHandler
             m.ValidFrom,
             m.ValidUntil,
             IsCurrent: m.IsValidOn(query.Today),
-            IsExpiring: m.IsExpiringOn(query.Today),
+            IsExpiring: m.IsEndingForHolderOn(query.Today),
             HasLapsed: m.HasLapsedOn(query.Today),
             NotStarted: DateOnly.FromDateTime(m.ValidFrom.UtcDateTime) > query.Today,
             IsPaused: m.Status == MembershipStatus.Suspended,
