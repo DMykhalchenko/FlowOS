@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -30,5 +32,14 @@ public sealed class UnversionedScriptsCacheControlTests(ShopGatingWebFactory fac
 
         Assert.True(response.IsSuccessStatusCode);
         Assert.Null(response.Headers.CacheControl);
+    }
+
+    // #11830 — AssetVersion hashes the stylesheets through this provider; app.css is a static asset of the Razor class library, so it must be reachable here whatever the environment.
+    [Fact]
+    public void TheWebRootFileProvider_ReachesTheLibrarysStylesheet()
+    {
+        var env = factory.Services.GetRequiredService<IWebHostEnvironment>();
+
+        Assert.True(env.WebRootFileProvider.GetFileInfo("css/app.css").Exists);
     }
 }

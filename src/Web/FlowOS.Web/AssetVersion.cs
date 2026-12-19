@@ -3,6 +3,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.FileProviders;
 
 namespace FlowOS.Web;
 
@@ -73,35 +74,53 @@ internal static class AssetVersion
         uint hash = FnvOffset;
         Fold(ref hash, Encoding.UTF8.GetBytes(version));
 
-        if (env is not null && !string.IsNullOrEmpty(env.WebRootPath))
+        if (env is not null)
         {
-            foreach (var relative in EnumerateVersionedAssets(env.WebRootPath))
+            foreach (var relative in EnumerateVersionedAssets(env.WebRootFileProvider))
             {
-                var path = Path.Combine(env.WebRootPath, relative);
-                if (File.Exists(path))
-                    Fold(ref hash, File.ReadAllBytes(path));
+                var file = env.WebRootFileProvider.GetFileInfo(relative);
+                if (!file.Exists)
+                    continue;
+
+                using var stream = file.CreateReadStream();
+                using var buffer = new MemoryStream();
+                stream.CopyTo(buffer);
+                Fold(ref hash, buffer.ToArray());
             }
         }
 
         return hash.ToString("x8");
     }
 
-    // Sorted for a deterministic fold order: enumeration order off disk is not guaranteed, and the
-    // token must be stable across two boots that see the same bytes (Token_IsStable_WhenAssetsAreUnchanged).
-    private static IEnumerable<string> EnumerateVersionedAssets(string webRootPath)
+    // Read through the web root's file provider, not WebRootPath: the stylesheets are static assets of FlowOS.Web.UI (#11830), which an unpublished host serves from the library's own folder through
+    // the static-web-assets manifest, so a hash of the host's wwwroot alone would not move when app.css does.
+    // Sorted for a deterministic fold order: enumeration order is not guaranteed, and the token must be stable across two boots that see the same bytes (Token_IsStable_WhenAssetsAreUnchanged).
+    private static IEnumerable<string> EnumerateVersionedAssets(IFileProvider provider)
     {
         foreach (var file in VersionedFiles)
             yield return file;
 
         foreach (var directory in VersionedDirectories)
         {
-            var full = Path.Combine(webRootPath, directory);
-            if (!Directory.Exists(full))
-                continue;
+            foreach (var path in EnumerateFiles(provider, directory).OrderBy(p => p, StringComparer.Ordinal))
+                yield return path;
+        }
+    }
 
-            foreach (var path in Directory.EnumerateFiles(full, "*", SearchOption.AllDirectories)
-                         .OrderBy(p => p, StringComparer.Ordinal))
-                yield return Path.GetRelativePath(webRootPath, path);
+    private static IEnumerable<string> EnumerateFiles(IFileProvider provider, string directory)
+    {
+        foreach (var entry in provider.GetDirectoryContents(directory))
+        {
+            var path = directory + "/" + entry.Name;
+            if (entry.IsDirectory)
+            {
+                foreach (var nested in EnumerateFiles(provider, path))
+                    yield return nested;
+            }
+            else
+            {
+                yield return path;
+            }
         }
     }
 
