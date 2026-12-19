@@ -33,6 +33,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.JSInterop
 @inject IEventDetailClient Client
+@inject FlowOS.Web.Memberships.IStudentMembershipsClient Memberships
 @inject IJSRuntime JS
 @inject FlowOS.Web.PlatformServices.IViewportProbe Viewport
 @using FlowOS.Web.Components.Shared.Settings
@@ -308,6 +309,7 @@
                               TeacherName="@(BookedTeacherName ?? string.Empty)" TeacherAvatarRef="@_model.TeacherAvatarRef" WriteHref="@BookedWriteHref"
                               OthersLine="@(!_model.IsIndividual && _model.Capacity > 0 && _bookedCountVisible ? BookedOthersLine : null)"
                               CancelLine="@BookedCancelLine" CancelSub="@BookedCancelSub" CancelLate="@CancelIsBarredByLateMove"
+                              MembershipLine="@BookedMembershipLine"
                               LeaderLine="@BookedLeaderLine" PowerLine="@BookedPowerLine"
                               PowerSourceHref="@FlowOS.Modules.Integrations.Application.PowerSchedule.PowerScheduleSource.Url" PowerSourceLabel="@Localizer["PowerOutage.Source"].Value" />
         }
@@ -2331,6 +2333,13 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
     // #7789 — the note on the viewer's own booking (null = no row) and what the open edit sheet holds (null = closed).
     private string? _myNote;
+
+    // D52-X44 (#13219) — the membership the viewer's booking is on; null for any other booking.
+    private FlowOS.Web.Memberships.BookedMembershipView? _bookedMembership;
+
+    private string? BookedMembershipLine => _bookedMembership is { } on
+        ? Localizer["EventStudent.MembershipAfter", on.LeftAfter, on.Total, on.ValidUntil.UtcDateTime.ToString("d MMM", System.Globalization.CultureInfo.CurrentCulture)].Value
+        : null;
     private string? _noteDraft;
     private bool _noteSaving;
     private bool _noteFailed;
@@ -2789,6 +2798,11 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
                 : null;
             if (gen != _gen) return;
             _myNote = myNote;
+            var bookedMembership = model is not null && bookingId is { } drawn && _actor is { } drawnFor
+                ? await ReadBookedMembershipAsync(drawnFor, drawn, model)
+                : null;
+            if (gen != _gen) return;
+            _bookedMembership = bookedMembership;
             _noteDraft = null;
             _ownerRoster = null;
             _model = model;
@@ -5682,6 +5696,20 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     // #7376 — the host's «у кімнаті · записані · ще ні»; null unless this is an online class and the viewer is its host or instructor.
     private FlowOS.Web.Booking.OnlineRoomView? _room;
     private bool RoomRunning => _model is { } m && DateTimeOffset.UtcNow < m.EndUtc;
+
+    // A line of the sheet, not the sheet: a read that fails leaves it out.
+    private async Task<FlowOS.Web.Memberships.BookedMembershipView?> ReadBookedMembershipAsync(PlatformActorId actor, Guid bookingId, EventDetailViewModel model)
+    {
+        try
+        {
+            return await Memberships.GetBookedAsync(actor, bookingId, model.TenantId, model.StartUtc, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Services.GetRequiredService<ILogger<EventDetail>>().LogWarning(ex, "The membership of booking {BookingId} could not be read.", bookingId);
+            return null;
+        }
+    }
 
     private async Task LoadRosterAsync()
     {

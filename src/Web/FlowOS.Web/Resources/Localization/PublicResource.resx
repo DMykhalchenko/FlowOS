@@ -11629,4 +11629,10 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="MyMemberships.Detail.Renew" xml:space="preserve">
     <value>Renew</value>
   </data>
+  <data name="EventStudent.SectionMembership" xml:space="preserve">
+    <value>Membership</value>
+  </data>
+  <data name="EventStudent.MembershipAfter" xml:space="preserve">
+    <value>{0} of {1} left after this · until {2}</value>
+  </data>
 </root>

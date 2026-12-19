@@ -235,6 +235,25 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ABookedClass_SaysWhatItLeavesOnTheMembership()
+    {
+        var id = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var memberships = NSubstitute.Substitute.For<FlowOS.Web.Memberships.IStudentMembershipsClient>();
+        NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(
+            memberships.GetBookedAsync(default, default, default, default, default),
+            Task.FromResult<FlowOS.Web.Memberships.BookedMembershipView?>(new(4, 8, new DateTimeOffset(2099, 12, 12, 0, 0, 0, TimeSpan.Zero))));
+        Services.AddSingleton(memberships);
+        UseClient(new EventDetailViewModel(id, "Mat Pilates", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Катерина", null, 8, 4, "BookingOpen", null, 35_000), myBooking: booking);
+
+        var cut = RenderAs(id, StudentUser(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() => Assert.Equal("4 of 8 left after this · until 12 Dec", cut.Find("[data-testid=esv-membership]").TextContent.Trim()));
+        NSubstitute.SubstituteExtensions.Received(memberships, 1).GetBookedAsync(NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), booking, tenantId, Upcoming, NSubstitute.Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public void AnOfferForAClassThatHasBegun_IsNotShown()
     {
         var (cut, _) = RenderOffered(classStarted: true);

@@ -262,6 +262,12 @@
             }</p>
     }
 
+    @if (IsBooked && !string.IsNullOrWhiteSpace(MembershipLine))
+    {
+        <h3 class="esv-head">@Localizer["EventStudent.SectionMembership"]</h3>
+        <p class="esv-cancel" data-testid="esv-membership">@MembershipLine</p>
+    }
+
     @* D52-V2 (boards DetailContactLine, DetailContactPhone): who will see the phone after «Записатися», and — for an account with no phone — the optional field whose value is saved to the account.
        Both are drawn only when the caller has them (flag on, the phone switched on in «Безпека», someone to name). *@
     @if (!ReadOnly && !IsBooked && !string.IsNullOrWhiteSpace(ContactLine))
@@ -327,6 +333,9 @@
     [Parameter] public string? OthersLine { get; set; }
     [Parameter] public bool CancelLate { get; set; }
     [Parameter] public string? CancelSub { get; set; }
+
+    /// D52-X44 (#13219) — «після цього лишиться 4 з 8 · до 12 груд.»; null for a booking that is not on a membership.
+    [Parameter] public string? MembershipLine { get; set; }
     // «Оплатіть до чт 15:00 · 300 ₴» of a booking that still owes payment, and its second line («інакше місце звільниться для черги») when a deadline is set; null when nothing is owed.
     [Parameter] public string? UnpaidLine { get; set; }
 

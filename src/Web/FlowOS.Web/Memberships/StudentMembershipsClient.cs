@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Memberships.Application.Queries;
@@ -54,6 +57,9 @@ public sealed record StudentMembershipDetail(IReadOnlyList<MembershipVisitView> 
     public static StudentMembershipDetail Empty { get; } = new([], null);
 }
 
+/// <summary>D52-X44 (#13219) — what a booked class says about the membership it is booked on: the visits left after it, and the term.</summary>
+public sealed record BookedMembershipView(int LeftAfter, int Total, DateTimeOffset ValidUntil);
+
 /// <summary>D52-X44 (#13219) — the memberships to remind about in «Потребує дії»: those about to end, unless the same plan was already bought again in that space.</summary>
 public static class MembershipEnding
 {
@@ -69,6 +75,9 @@ public interface IStudentMembershipsClient
 
     /// <summary>The detail of one of the person's own memberships; empty for one that is not theirs.</summary>
     Task<StudentMembershipDetail> GetDetailAsync(PlatformActorId actorId, Guid membershipId, CancellationToken cancellationToken);
+
+    /// <summary>For one of the person's own bookings of a class; null when it was not booked on a membership of theirs with counted visits.</summary>
+    Task<BookedMembershipView?> GetBookedAsync(PlatformActorId actorId, Guid bookingId, Guid? tenantId, DateTimeOffset classStartUtc, CancellationToken cancellationToken);
 }
 
 // Resolved per operation from a fresh DI child scope (ADR-0014): the screens load this beside other components on one circuit, and overlapping reads must not share a DbContext.
@@ -134,6 +143,54 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
         }
 
         return StudentMembershipDetail.Empty;
+    }
+
+    public async Task<BookedMembershipView?> GetBookedAsync(PlatformActorId actorId, Guid bookingId, Guid? tenantId, DateTimeOffset classStartUtc, CancellationToken cancellationToken)
+    {
+        var rows = await GetMineAsync(actorId, cancellationToken).ConfigureAwait(false);
+        if (rows.Count == 0)
+            return null;
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var bookings = sp.GetRequiredService<IBookingRepository>();
+        var ofActor = await bookings.FindByActorSubjectAsync(actorId, cancellationToken).ConfigureAwait(false);
+        var booking = tenantId is { } space
+            ? await bookings.FindAsync(new BookingId(bookingId), new TenantId(space), cancellationToken).ConfigureAwait(false)
+            : ofActor.FirstOrDefault(b => b.Id.Value == bookingId);
+
+        // Only a membership that is among the person's own is told about, whatever the booking points at.
+        var membershipId = booking?.MembershipId ?? booking?.TeacherMembershipId;
+        var row = rows.FirstOrDefault(r => r.MembershipId == membershipId);
+        if (row is null || row.IsUnlimited)
+            return null;
+
+        // A visit is written off after the class, so «after this one» also leaves out the earlier classes still ahead that are booked on the same membership.
+        var onIt = booking!.MembershipId is not null && tenantId is { } tenant
+            ? await bookings.GetByMembershipAsync(new TenantId(tenant), row.MembershipId, cancellationToken).ConfigureAwait(false)
+            : ofActor.Where(b => b.TeacherMembershipId == row.MembershipId).ToList();
+        var slotIds = onIt.Where(b => b.Status != BookingStatus.Cancelled && b.Id.Value != bookingId).Select(b => b.SlotId.Value).Distinct().ToList();
+        var earlier = await CountAheadAsync(sp, slotIds, classStartUtc, cancellationToken).ConfigureAwait(false);
+
+        return new BookedMembershipView(Math.Max(0, row.RemainingVisits - earlier - 1), row.TotalVisits, row.ValidUntil);
+    }
+
+    private static async Task<int> CountAheadAsync(IServiceProvider sp, IReadOnlyList<Guid> slotIds, DateTimeOffset classStartUtc, CancellationToken cancellationToken)
+    {
+        if (slotIds.Count == 0)
+            return 0;
+
+        var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
+        var origins = await sp.GetRequiredService<ISlotOriginReader>().GetOriginsAsync(slotIds, cancellationToken).ConfigureAwait(false);
+        var ahead = 0;
+        foreach (var space in origins.Where(o => o.Value.TenantId is not null).GroupBy(o => o.Value.TenantId!.Value))
+        {
+            var slots = await sp.GetRequiredService<GetSlotsByIdsQueryHandler>()
+                .HandleAsync(new GetSlotsByIdsQuery(new TenantId(space.Key), [.. space.Select(o => o.Key)]), cancellationToken).ConfigureAwait(false);
+            ahead += slots.Count(s => s.StartUtc > now && s.StartUtc < classStartUtc);
+        }
+
+        return ahead;
     }
 
     // A visit is an attendance id; its class is read through the occurrence it belongs to, in whichever space that class was held. A visit whose class cannot be read is left out of the list.

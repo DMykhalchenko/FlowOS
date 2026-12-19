@@ -1,4 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
@@ -38,6 +43,7 @@ public sealed class StudentMembershipsClientTests
     private readonly IActOccurrenceRepository _occurrences = Substitute.For<IActOccurrenceRepository>();
     private readonly IScheduleSlotRepository _slots = Substitute.For<IScheduleSlotRepository>();
     private readonly ISlotOriginReader _origins = Substitute.For<ISlotOriginReader>();
+    private readonly IBookingRepository _bookings = Substitute.For<IBookingRepository>();
 
     private StudentMembershipsClient Sut()
     {
@@ -63,6 +69,8 @@ public sealed class StudentMembershipsClientTests
             .AddSingleton(_occurrences)
             .AddSingleton(_slots)
             .AddSingleton(_origins)
+            .AddSingleton(_bookings)
+            .AddSingleton(TimeProvider.System)
             .AddScoped<GetVisitSlotsQueryHandler>()
             .AddScoped<GetSlotsByIdsQueryHandler>();
         return new StudentMembershipsClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
@@ -83,6 +91,62 @@ public sealed class StudentMembershipsClientTests
 
     private static Membership Held(TenantId tenant, Client client, string plan, DateTimeOffset validUntil) =>
         Membership.Create(tenant, new MembershipClientId(client.Id.Value), plan, 8, LongAgo, validUntil);
+
+    private static ScheduleSlot Slot(TenantId tenant, int day)
+    {
+        var start = new DateTimeOffset(2099, 2, day, 10, 0, 0, TimeSpan.Zero);
+        return ScheduleSlot.Create(tenant, "Практика", new TimeRange(start, start.AddHours(1)), 8, "yoga", HallId.New());
+    }
+
+    private Booking Booked(TenantId tenant, Client client, ScheduleSlot slot, Guid? membership)
+    {
+        var booking = Booking.Create(tenant, new FlowOS.Modules.Booking.Domain.ValueObjects.ClientId(client.Id.Value), new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(slot.Id.Value),
+            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slot.TimeRange!.Value.StartUtc, LongAgo, membershipId: membership);
+        _bookings.FindAsync(booking.Id, tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Booking?>(booking));
+        return booking;
+    }
+
+    // #13219 — «after this one» leaves out this class and the earlier ones still ahead on the same membership.
+    [Theory]
+    [InlineData(false, 7)]
+    [InlineData(true, 6)]
+    public async Task ABookedClass_LeavesOneFewer_AndAnEarlierBookedOneOneMore(bool earlierBooked, int left)
+    {
+        var tenant = TenantId.New();
+        var client = LinkedClient(tenant, "Йога-простір");
+        var membership = Held(tenant, client, "Абонемент", new DateTimeOffset(2099, 6, 1, 0, 0, 0, TimeSpan.Zero));
+        _held = [membership];
+        var earlier = Slot(tenant, 1);
+        var mine = Slot(tenant, 2);
+        var booking = Booked(tenant, client, mine, membership.Id.Value);
+        IReadOnlyList<Booking> onIt = earlierBooked ? [booking, Booked(tenant, client, earlier, membership.Id.Value)] : [booking];
+        _bookings.GetByMembershipAsync(tenant, membership.Id.Value, Arg.Any<CancellationToken>()).Returns(Task.FromResult(onIt));
+        _bookings.FindByActorSubjectAsync(Person, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Booking>>([]));
+        _origins.GetOriginsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyDictionary<Guid, SlotOrigin>>(new Dictionary<Guid, SlotOrigin> { [earlier.Id.Value] = new(SlotOwnerKind.Studio, tenant.Value, ClassFormat.InPerson) }));
+        _slots.GetByIdsAsync(tenant, Arg.Any<IReadOnlyCollection<ScheduleSlotId>>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<ScheduleSlot>>([earlier]));
+
+        var view = await Sut().GetBookedAsync(Person, booking.Id.Value, tenant.Value, mine.TimeRange!.Value.StartUtc, CancellationToken.None);
+
+        Assert.Equal(left, view!.LeftAfter);
+        Assert.Equal(8, view.Total);
+    }
+
+    [Fact]
+    public async Task ABookingOnNoMembershipOfMine_SaysNothing()
+    {
+        var tenant = TenantId.New();
+        var client = LinkedClient(tenant, "Йога-простір");
+        _held = [Held(tenant, client, "Абонемент", new DateTimeOffset(2099, 6, 1, 0, 0, 0, TimeSpan.Zero))];
+        var slot = Slot(tenant, 2);
+        _bookings.FindByActorSubjectAsync(Person, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Booking>>([]));
+
+        foreach (var onWhat in new Guid?[] { null, Guid.NewGuid() })
+        {
+            var booking = Booked(tenant, client, slot, onWhat);
+            Assert.Null(await Sut().GetBookedAsync(Person, booking.Id.Value, tenant.Value, slot.TimeRange!.Value.StartUtc, CancellationToken.None));
+        }
+    }
 
     [Fact]
     public async Task TheMembershipsOfEverySpace_AreRead_ByTheNameOfTheSpace_TheOneThatCanBeUsedFirst()
