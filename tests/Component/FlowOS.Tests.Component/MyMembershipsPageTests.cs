@@ -136,15 +136,67 @@ public sealed class MyMembershipsPageTests : FlowOSTestContext
         Holds(row);
         Services.GetRequiredService<NavigationManager>().NavigateTo("/me/memberships?membership=" + row.MembershipId);
 
+        _client.GetDetailAsync(default, default, default).ReturnsForAnyArgs(StudentMembershipDetail.Empty);
         var cut = RenderPage();
 
         cut.WaitForAssertion(() =>
         {
             Assert.Single(cut.FindAll(".fsh-sheet.fsh-sheet--beside-list"));
             Assert.Equal("group · online", cut.Find("[data-sheet=membership] [data-field=covers]").TextContent.Trim());
-            Assert.Contains("12 December", cut.Find("[data-sheet=membership] [data-field=term]").TextContent);
+            Assert.Contains("days · until 12 Dec", cut.Find("[data-sheet=membership] [data-field=term]").TextContent);
             Assert.Contains("?membership=" + row.MembershipId, cut.Find("[data-membership]").GetAttribute("href"));
         });
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Picked(StudentMembershipView row, StudentMembershipDetail detail)
+    {
+        Holds(row);
+        _client.GetDetailAsync(Arg.Any<PlatformActorId>(), row.MembershipId, Arg.Any<CancellationToken>()).Returns(Task.FromResult(detail));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/memberships?membership=" + row.MembershipId);
+        return RenderPage();
+    }
+
+    private static MembershipVisitView Visit(int day, string title) => new(new DateTimeOffset(2026, 11, day, 15, 0, 0, TimeSpan.Zero), title);
+
+    [Fact]
+    public void ThePanel_ListsTheNewestThreeVisits_AndShowsTheRestOnAsk()
+    {
+        var cut = Picked(Held("Абонемент", "Простір", 3, 8),
+            new StudentMembershipDetail([Visit(25, "A"), Visit(21, "B"), Visit(18, "C"), Visit(15, "D"), Visit(12, "E")], null));
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("[data-field=visits] .mm-visit").Count));
+        Assert.Equal("25 Nov · A", cut.FindAll(".mm-visit")[0].TextContent.Trim());
+        var more = cut.Find(".mm-more");
+        Assert.Equal("2 more", more.TextContent.Trim());
+
+        more.Click();
+
+        Assert.Equal(5, cut.FindAll(".mm-visit").Count);
+        Assert.Empty(cut.FindAll(".mm-more"));
+    }
+
+    [Fact]
+    public void ThePanel_SaysWhatWasPaid_AndWritesToTheSpace()
+    {
+        var row = Held("Абонемент", "Простір", 5, 8);
+        var cut = Picked(row, new StudentMembershipDetail([], new MembershipPurchaseView(new DateTimeOffset(2026, 11, 12, 10, 0, 0, TimeSpan.Zero), 240000)));
+
+        cut.WaitForAssertion(() => Assert.Contains("Bought 12 November", cut.Find("[data-field=purchase]").TextContent));
+        Assert.Equal("/me/payments", cut.Find("[data-field=purchase] a").GetAttribute("href"));
+        Assert.Equal("/me/messages/c/new?space=" + row.TenantId, cut.Find("[data-testid=membership-write]").GetAttribute("href"));
+        Assert.Empty(cut.FindAll("[data-field=visits]"));
+        Assert.Equal("active", cut.Find("[data-field=state]").TextContent.Trim());
+    }
+
+    [Fact]
+    public void ATeachersMembership_WritesToTheTeacher_AndAnUnrecordedPriceIsNotShown()
+    {
+        var teacher = Guid.NewGuid();
+        var cut = Picked(Held("Абонемент", "Марія", 1, 4, expiring: true) with { TeacherId = teacher }, StudentMembershipDetail.Empty);
+
+        cut.WaitForAssertion(() => Assert.Equal("/me/messages/c/new?with=" + teacher, cut.Find("[data-testid=membership-write]").GetAttribute("href")));
+        Assert.Empty(cut.FindAll("[data-field=purchase]"));
+        Assert.Equal("ending", cut.Find("[data-field=state]").TextContent.Trim());
     }
 
     [Fact]
