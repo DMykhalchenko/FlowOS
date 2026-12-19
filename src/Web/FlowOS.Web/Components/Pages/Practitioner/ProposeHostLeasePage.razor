@@ -1,6 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/host-leases/new"
-@using System.ComponentModel.DataAnnotations
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Monetary
@@ -99,8 +98,6 @@
                         }
                     </div>
                 }
-                <ValidationMessage For="@(() => _model.GranteeActorId)" />
-
                 <div class="phl-rooms" role="group" aria-label="@Localizer["ProposeHostLease.Hall"]">
                     <span class="phl-field-label">@Localizer["ProposeHostLease.Hall"]</span>
                     <div class="phl-chips" role="radiogroup" aria-label="@Localizer["ProposeHostLease.Hall"]">
@@ -413,7 +410,7 @@
     // be a term the studio never chose.
     private sealed class ProposeLeaseModel
     {
-        [Required] public string? GranteeActorId { get; set; }
+        public string? GranteeActorId { get; set; }
 
         public string? HallId { get; set; }
 
