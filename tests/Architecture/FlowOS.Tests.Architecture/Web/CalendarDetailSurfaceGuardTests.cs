@@ -29,7 +29,7 @@ public sealed class CalendarDetailSurfaceGuardTests
     [Fact]
     public void TheSheetTokens_AreDefinedInBothThemes()
     {
-        var theme = Read("src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css");
+        var theme = Read("src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css");
 
         Assert.True(Regex.Matches(theme, @"--sheet-grad\s*:").Count >= 2, "--sheet-grad must be declared for the light and for the dark theme.");
         Assert.True(Regex.Matches(theme, @"--sheet-top\s*:").Count >= 2);

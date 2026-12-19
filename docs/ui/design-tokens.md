@@ -3,7 +3,7 @@
 Trace IDs: TRC-DESIGN-SYSTEM-001 · TRC-UI-CONTROLS-001
 Related: #1534
 
-Single authoritative reference for FlowOS CSS custom property tokens. **Source of truth is `src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css` `:root` / `[data-theme]` blocks** — the values there win if this doc drifts. Update this doc in the same PR when tokens change.
+Single authoritative reference for FlowOS CSS custom property tokens. **Source of truth is `src/Web/FlowOS.Web.UI/wwwroot/css/radzen-theme.css` `:root` / `[data-theme]` blocks** — the values there win if this doc drifts. Update this doc in the same PR when tokens change.
 
 Supersedes the token sections of `design-policy.md` and `docs/product/design-concept.md`. The semantic-alias names (`--color-surface-*`, `--color-text-*`, etc.) defined in `design-policy.md` are still valid but map onto the primitive tokens below.
 

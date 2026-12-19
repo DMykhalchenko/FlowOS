@@ -42,7 +42,7 @@ public sealed class ReconnectModalShipsNoTextGuardTests
     {
         var script = Read("src/Web/FlowOS.Web/wwwroot/js/circuit-reconnect.js");
         var telemetry = Read("src/Web/FlowOS.Web/wwwroot/js/circuit-telemetry.js");
-        var css = Read("src/Web/FlowOS.Web/wwwroot/css/app.css");
+        var css = Read("src/Web/FlowOS.Web.UI/wwwroot/css/app.css");
 
         Assert.Matches(@"const BAND_DELAY_MS = [12]\d{3};", script);
         Assert.Contains("setTimeout(showBand, BAND_DELAY_MS)", script);

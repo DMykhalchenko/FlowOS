@@ -10,7 +10,7 @@ namespace FlowOS.Tests.Architecture.Web;
 public sealed class FlowDataGridStylingGuardTests
 {
     private static readonly string AppCss = File.ReadAllText(Path.Combine(
-        FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
+        FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css"));
 
     [Fact]
     public void FlowDataGridHeader_IsStyledViaPlainThead()

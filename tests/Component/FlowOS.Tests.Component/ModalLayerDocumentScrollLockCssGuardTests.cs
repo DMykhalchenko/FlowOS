@@ -54,7 +54,7 @@ public sealed class ModalLayerDocumentScrollLockCssGuardTests
         var dir = AppContext.BaseDirectory;
         while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
             dir = Directory.GetParent(dir)?.FullName;
-        var text = File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
+        var text = File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css"));
         return Regex.Replace(text, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
     }
 }

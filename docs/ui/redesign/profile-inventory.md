@@ -307,7 +307,7 @@ Trace ID: N/A (исследовательский отчёт, не канон) �
 
 ### 5.6 Шрифты и цветовые токены
 
-- Шрифты: `--sans: 'Zen Kaku Gothic New'` (`src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css:558`), `--serif: 'Zen Old Mincho'` (`:559`). Имя в hero — serif 600 24px (`Profile.razor.css:156`), подписи секций — serif 13px (`:225-226`).
+- Шрифты: `--sans: 'Zen Kaku Gothic New'` (`src/Web/FlowOS.Web.UI/wwwroot/css/radzen-theme.css:558`), `--serif: 'Zen Old Mincho'` (`:559`). Имя в hero — serif 600 24px (`Profile.razor.css:156`), подписи секций — serif 13px (`:225-226`).
 - Цвета (light `:root`): бумага `--paper #e8ddc8`, `--paper-2 #f3ecdd` (`:457,459`); тушь `--sumi #2a2620`, `--sumi-2 #574f43`, `--sumi-3 #6a6153` (`:465-467`);
   акцент `--take #5e7a3f`, `--take-ink #495e30` (`:475,484`); линия `--line-1` (`:472`);
   элементы `--wood #6f8a4e`, `--fire #b25a42`, `--earth #bb8a3e`, `--metal #9a958c`, `--water #4a6075` (`:503-507`).

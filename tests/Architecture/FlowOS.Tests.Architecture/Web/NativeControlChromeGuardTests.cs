@@ -74,7 +74,7 @@ public sealed class NativeControlChromeGuardTests
     private static readonly string WebRoot = Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web");
 
     private static readonly string GlobalCssPath =
-        Path.Combine(WebRoot, "wwwroot", "css", "app.css");
+        Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css", "app.css");
 
     [Fact]
     public void EveryNativeControl_StripsItsOsChrome_OrIsNamedAsDeliberatelyNative()

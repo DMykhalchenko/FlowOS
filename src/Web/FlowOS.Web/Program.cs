@@ -77,7 +77,8 @@ using FlowOS.Modules.Platform.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 using Radzen;
 
-var builder = WebApplication.CreateBuilder(args);
+// net11 1.6 (#11830) — the stylesheets are static assets of FlowOS.Web.UI: a published host holds them in wwwroot, an unpublished one (dotnet run, the test host) reads them through the manifest, which the framework loads by itself only in Development.
+var builder = WebApplication.CreateBuilder(args); builder.WebHost.UseStaticWebAssets();
 
 // #5394 — prod's log stream went silent for two days with no trace of why: Serilog swallows any
 // exception a sink's Emit throws (so one broken sink can't crash the app or block the others) and

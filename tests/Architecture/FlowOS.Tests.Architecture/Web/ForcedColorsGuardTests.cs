@@ -12,7 +12,7 @@ public sealed class ForcedColorsGuardTests
     [Fact]
     public void AppCss_GivesAFieldInFocusTheSystemOutline_UnderForcedColors()
     {
-        var css = Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src/Web/FlowOS.Web/wwwroot/css/app.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var css = Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src/Web/FlowOS.Web.UI/wwwroot/css/app.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
         var block = Regex.Match(css, @"@media \(forced-colors: active\)\s*\{(?<body>.*?)\n\}", RegexOptions.Singleline);
         Assert.True(block.Success, "app.css has no @media (forced-colors: active) block.");

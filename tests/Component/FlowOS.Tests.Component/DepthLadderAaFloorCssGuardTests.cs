@@ -180,7 +180,7 @@ public sealed class DepthLadderAaFloorCssGuardTests
 
     private static string ThemeBlock(string selectorPattern)
     {
-        var css = ReadCss("wwwroot", "css", "radzen-theme.css");
+        var css = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
         var m = Regex.Match(css, selectorPattern + @"\s*\{(?<b>.*?)\n\}", RegexOptions.Singleline);
         Assert.True(m.Success, $"theme block '{selectorPattern}' not found in radzen-theme.css");
         return m.Groups["b"].Value;

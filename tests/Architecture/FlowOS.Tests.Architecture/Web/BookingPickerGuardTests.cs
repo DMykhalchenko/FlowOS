@@ -13,7 +13,7 @@ public sealed class BookingPickerGuardTests
         RepoRoot, "src", "Web", "FlowOS.Web", "Components", "Pages", "Admin", "Bookings", "CreateBookingPage.razor"));
 
     private static readonly string AppCss = File.ReadAllText(Path.Combine(
-        RepoRoot, "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
+        RepoRoot, "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css"));
 
     [Fact]
     public void NewBooking_UsesClientAndSlotPickers()

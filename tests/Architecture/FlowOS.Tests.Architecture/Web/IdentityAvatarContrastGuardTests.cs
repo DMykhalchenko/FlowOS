@@ -10,7 +10,7 @@ namespace FlowOS.Tests.Architecture.Web;
 /// </summary>
 public sealed class IdentityAvatarContrastGuardTests
 {
-    private static readonly string Theme = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css"));
+    private static readonly string Theme = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
 
     private static string Token(string name)
     {

@@ -97,7 +97,7 @@ public sealed class LandingTrustTests : FlowOSTestContext
     public void ClosingCard_UsesTheBoardTokens()
     {
         var css = File.ReadAllText(FindRepoFile("src", "Web", "FlowOS.Web", "Components", "Shared", "LandingTrust.razor.css"));
-        var theme = File.ReadAllText(FindRepoFile("src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css"));
+        var theme = File.ReadAllText(FindRepoFile("src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
 
         Assert.Contains("background: var(--lp-close-card);", css);
         Assert.Contains("border: 1px solid var(--lp-close-line);", css);

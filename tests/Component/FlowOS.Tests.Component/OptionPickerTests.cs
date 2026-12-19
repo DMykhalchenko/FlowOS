@@ -70,7 +70,7 @@ public sealed class OptionPickerTests : FlowOSTestContext
             dir = Path.GetDirectoryName(dir);
         }
 
-        var css = File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
+        var css = File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css"));
 
         Assert.Contains($"\n.{containerClass} {{", css);
     }
@@ -249,7 +249,7 @@ public sealed class OptionPickerTests : FlowOSTestContext
             dir = Path.GetDirectoryName(dir);
         }
 
-        return File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
+        return File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css"));
     }
 
     // #11774 — the picker is disposed while its overflow script is still loading: the reference that arrives later is released with it, not held until the circuit ends.

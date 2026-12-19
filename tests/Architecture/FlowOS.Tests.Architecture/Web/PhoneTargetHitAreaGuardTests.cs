@@ -12,7 +12,7 @@ public sealed class PhoneTargetHitAreaGuardTests
 {
     private static readonly (string File, string Selector)[] Rules =
     [
-        ("src/Web/FlowOS.Web/wwwroot/css/app.css", ".flow-brand::after"),
+        ("src/Web/FlowOS.Web.UI/wwwroot/css/app.css", ".flow-brand::after"),
         ("src/Web/FlowOS.Web/Components/Shared/FlowCalendar.razor.css", ".fcal-nav-btn::after"),
     ];
 

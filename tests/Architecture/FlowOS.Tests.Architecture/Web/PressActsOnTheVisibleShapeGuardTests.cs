@@ -16,7 +16,7 @@ public sealed class PressActsOnTheVisibleShapeGuardTests
     [Fact]
     public void TheGlobalPressRule_PaintsNoPlane()
     {
-        var css = File.ReadAllText(Path.Combine(Root, "src/Web/FlowOS.Web/wwwroot/css/app.css"));
+        var css = File.ReadAllText(Path.Combine(Root, "src/Web/FlowOS.Web.UI/wwwroot/css/app.css"));
         var rule = Regex.Match(css, @"button:not\(:disabled\):active,\s*summary:active,[^{]*\{([^}]*)\}");
         Assert.True(rule.Success, "the global press rule of app.css moved or was renamed");
         Assert.DoesNotContain("background", rule.Groups[1].Value);

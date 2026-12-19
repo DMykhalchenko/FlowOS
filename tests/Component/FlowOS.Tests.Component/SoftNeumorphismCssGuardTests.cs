@@ -11,7 +11,7 @@ public sealed class SoftNeumorphismCssGuardTests
     [Fact]
     public void Theme_KeepsTheK6ProdValues_AndHasNoSofterRaise()
     {
-        var theme = ReadText("src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css");
+        var theme = ReadText("src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css");
 
         // D52-K6b: K6a (#9742) is rolled back — the K6 values of prod stay; K6c then removed the one exception K6b had made for «Сьогодні».
         Assert.Contains("--key-raise: 3px 4px 9px rgba(140,120,90,.34), -2px -2px 6px rgba(255,255,255,.4);", theme);
@@ -24,7 +24,7 @@ public sealed class SoftNeumorphismCssGuardTests
     [Fact]
     public void PressedAndChosenKeys_HaveTheThinLine_InBothThemes_AndRaisedKeysHaveNone()
     {
-        var theme = ReadText("src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css");
+        var theme = ReadText("src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css");
 
         // D52-K11: a pressed or chosen key is the inset plus a 1px neutral line, drawn with the shadow (the size does not change).
         Assert.Contains("--key-press-line: rgba(42,38,32,.12);", theme);

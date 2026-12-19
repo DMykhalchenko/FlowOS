@@ -485,7 +485,7 @@ public sealed class EmailLetterComposerTests
     private static IReadOnlyList<string> DeclaredValues(string token)
     {
         var css = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css"));
+            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
 
         return
         [

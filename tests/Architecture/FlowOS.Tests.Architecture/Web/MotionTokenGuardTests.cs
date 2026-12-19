@@ -10,7 +10,7 @@ namespace FlowOS.Tests.Architecture.Web;
 // other declaration; this guard keeps what the tokens say honest.
 public sealed class MotionTokenGuardTests
 {
-    private const string CssPath = "src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css";
+    private const string CssPath = "src/Web/FlowOS.Web.UI/wwwroot/css/radzen-theme.css";
 
     private static readonly Regex Ease = new(
         @"(--ease-(?:out|in|std))\s*:\s*cubic-bezier\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)\s*;",

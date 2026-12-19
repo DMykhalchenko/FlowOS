@@ -19,7 +19,7 @@ public sealed class DockScrollPaddingGuardTests
     private const string Declaration = "scroll-padding-bottom: var(--dock-h)";
 
     [Theory]
-    [InlineData("src/Web/FlowOS.Web/wwwroot/css/app.css", ".flow-content")]
+    [InlineData("src/Web/FlowOS.Web.UI/wwwroot/css/app.css", ".flow-content")]
     [InlineData("src/Web/FlowOS.Web/Components/Shared/FlowSheetPanel.razor.css", ".fsh-sheet")]
     public void TheScrollContainer_ReservesTheDock_ForTheFocusItScrollsIntoView(string path, string selector)
     {
@@ -35,7 +35,7 @@ public sealed class DockScrollPaddingGuardTests
     public void TheBlockReader_FindsABlockThatLacksTheDeclaration()
     {
         // `.flow-header` is a real rule of app.css that is not a scroll container and carries no such declaration.
-        var block = RuleBlock("src/Web/FlowOS.Web/wwwroot/css/app.css", ".flow-header");
+        var block = RuleBlock("src/Web/FlowOS.Web.UI/wwwroot/css/app.css", ".flow-header");
 
         Assert.False(block.Contains(Declaration, StringComparison.Ordinal));
         Assert.True(block.Length > 0, "the reader returned an empty block, so the assertion above proved nothing");

@@ -99,7 +99,7 @@ public sealed class CalendarStickyHeaderCssGuardTests
         StripComments(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "CalendarPage.razor.css")));
 
     private static string ReadAppCss() =>
-        StripComments(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css")));
+        StripComments(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css")));
 
     private static string StripComments(string css) =>
         Regex.Replace(css, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);

@@ -18,7 +18,7 @@ public sealed class ScrollbarDeclarationGuardTests
         var root = RepoRoot();
         var offenders = new List<string>();
 
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src", "Web", "FlowOS.Web"), "*.css", SearchOption.AllDirectories))
+        foreach (var file in WebCss.Enumerate(Path.Combine(root, "src", "Web", "FlowOS.Web"), "*.css", SearchOption.AllDirectories))
         {
             var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
             if (relative.Contains("/obj/") || relative.Contains("/bin/") || relative.Contains("/lib/") || relative.EndsWith("wwwroot/css/app.css", StringComparison.Ordinal))
@@ -40,7 +40,7 @@ public sealed class ScrollbarDeclarationGuardTests
     [Fact]
     public void TheScrollbarTokens_AreDeclaredInBothThemes()
     {
-        var css = Comments.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css")), string.Empty);
+        var css = Comments.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src/Web/FlowOS.Web.UI/wwwroot/css/radzen-theme.css")), string.Empty);
 
         foreach (var token in new[] { "--scroll-thumb:", "--scroll-thumb-hover:", "--scroll-track:" })
             Assert.True(Regex.Matches(css, Regex.Escape(token)).Count == 2, $"{token} must be declared once per theme (light and dark).");

@@ -42,7 +42,7 @@ public sealed class DetailPanelSurfaceGuardTests
     [Fact]
     public void TheSheetAndPanelTokens_AreDefinedInBothThemes_WithTheOwnersValues()
     {
-        var theme = File.ReadAllText(Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css"));
+        var theme = File.ReadAllText(Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
 
         Assert.True(Regex.Matches(theme, @"--sheet-grad\s*:").Count >= 2);
         // D13-L5d: light / dark fill and edge, as the owner gave them (2026-10-22).

@@ -47,7 +47,7 @@ public sealed partial class CalendarPhoneLayoutCssGuardTests
     public void ThePhoneShell_IsAFlexColumnChain_AtLeastAsTallAsItsContainer_AndGrowsWithItsContent()
     {
         Assert.Matches(@"\.fcal-shell--phone\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column[^}]*min-height:\s*0[^}]*flex:\s*1 0 auto", Calendar());
-        var app = File.ReadAllText(Path.Combine(Web(), "wwwroot", "css", "app.css"));
+        var app = File.ReadAllText(Path.Combine(Web(), "..", "FlowOS.Web.UI", "wwwroot", "css", "app.css"));
         Assert.Matches(@"\.flow-content > \.cal-shell:has\(\.fcal-shell--phone\)\s*\{[^}]*display:\s*flex[^}]*height:\s*auto[^}]*min-height:\s*100%", app);
         Assert.Matches(@"\.fmd-master\s*\{[^}]*flex:\s*1 0 auto", app);   // no link of the chain is a fixed `height: 100%` that lets the content overflow past the page's reserve
     }

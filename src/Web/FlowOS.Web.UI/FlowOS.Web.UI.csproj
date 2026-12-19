@@ -3,6 +3,8 @@
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- wwwroot/css lives here and is served at /css/… exactly as before: the service worker, offline.html, the 404 page and the emails name those URLs. -->
+    <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
     <!-- net11 epic 1, row 1.6 (#11830, ADR-0033): the UI that both hosts — the web host and the MAUI shell — load. -->
   </PropertyGroup>
 

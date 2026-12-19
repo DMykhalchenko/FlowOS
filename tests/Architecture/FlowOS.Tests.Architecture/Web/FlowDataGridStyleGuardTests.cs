@@ -8,7 +8,7 @@ namespace FlowOS.Tests.Architecture.Web;
 public sealed class FlowDataGridStyleGuardTests
 {
     private static readonly string AppCss =
-        Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css");
+        Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css");
 
     [Fact]
     public void FlowDataGrid_DoesNotTargetStaleRzDatatableTheadClass()

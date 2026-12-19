@@ -9,7 +9,7 @@ Trace ID: N/A (исследовательский отчёт, не канон) �
 **Как читать ссылки.** Пути от корня репозитория. Голые имена: `page-canon.md`, `component-canon.md` → `docs/ui/`;
 `Profile.razor`, `FlowDock.razor` и пр. → `src/Web/FlowOS.Web/Components/Shared/`; `MainLayout.razor` → `…/Components/Layout/`;
 `FeedPage.razor` → `…/Components/Pages/Student/`; `FeedGroupPolicy.cs`, `FeedWindowPolicy.cs`, `FeedFilter.cs` → `src/Web/FlowOS.Web/Feed/`;
-`radzen-theme.css` → `src/Web/FlowOS.Web/wwwroot/css/`. Тесты — `tests/…`.
+`radzen-theme.css` → `src/Web/FlowOS.Web.UI/wwwroot/css/`. Тесты — `tests/…`.
 
 **Чего я не проверял.** E2E-набор `RequiresE2E` не запускался (он не входит ни в один гейт — `AGENTS.md`, «Testing and Quality»).
 Архитектурные и компонентные тесты **не запускались**: что именно упадёт, выведено чтением кода теста и кода под тестом, а не прогоном.

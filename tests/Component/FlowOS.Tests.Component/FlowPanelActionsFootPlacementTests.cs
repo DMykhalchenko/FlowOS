@@ -43,7 +43,7 @@ public sealed class FlowPanelActionsFootPlacementTests : FlowOSTestContext
     [Fact]
     public void AppCss_FromDesktopWidth_PlacesTheFootKeysOnTheEdgesOfTheFormColumn()
     {
-        var css = Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var css = Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
         var media = Regex.Match(css, @"@container wizhost \(min-width: 1164px\) \{\s*\.flow-create-view > \.fpa \.ar--foot \{(?<row>[^}]*)\}\s*\.flow-create-view > \.fpa \.ar--foot \.ar-key \{(?<key>[^}]*)\}");
 
         Assert.True(media.Success);

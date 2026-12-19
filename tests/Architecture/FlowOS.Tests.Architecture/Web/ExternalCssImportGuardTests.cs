@@ -12,7 +12,7 @@ namespace FlowOS.Tests.Architecture.Web;
 public sealed class ExternalCssImportGuardTests
 {
     private static readonly string CssRoot =
-        Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css");
+        Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css");
 
     private static readonly Regex ExternalImport =
         new(@"@import\s+(?:url\()?\s*['""]?https?://", RegexOptions.IgnoreCase | RegexOptions.Compiled);

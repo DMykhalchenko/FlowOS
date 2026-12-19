@@ -185,7 +185,7 @@ public sealed class DesignRuleRatchetGuardTests
             if (!IsBuildArtifact(f))
                 yield return f;
 
-        var shared = Path.Combine(WebRoot, "wwwroot", "css");
+        var shared = Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css");
         foreach (var f in Directory.EnumerateFiles(shared, "*.css", SearchOption.TopDirectoryOnly))
             yield return f;
     }

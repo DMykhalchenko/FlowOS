@@ -71,7 +71,7 @@ public sealed class PanelFootMechanismGuardTests
         var razor = File.ReadAllText(Path.Combine(Shared, "FlowMasterDetail.razor"));
         Assert.Contains("Sheet && OnDismiss.HasDelegate ? \"fmd--foot\"", razor);
 
-        var app = StripComments(File.ReadAllText(Path.Combine(Shared, "..", "..", "wwwroot", "css", "app.css")));
+        var app = StripComments(File.ReadAllText(Path.Combine(Shared, "..", "..", "..", "FlowOS.Web.UI", "wwwroot", "css", "app.css")));
         // #12492 — and the dock comes back while a sheet is open over the panel: the keys it then carries are the sheet's, the panel's foot is under the scrim.
         Assert.Contains($"body:not(:has(.fsh-scrim)):has(.fmd--foot.fmd-detail-open > .fmd-detail > {Foot}) :is(.dock-wrap, .dock-fade)", app);
     }

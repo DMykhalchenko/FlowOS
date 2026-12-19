@@ -24,7 +24,7 @@ public sealed class CrestSingleSourceGuardTests
     [Fact]
     public void SCrest_IsDeclaredExactlyOnce_InAppCss()
     {
-        var appCss = Path.Combine(WebRoot, "wwwroot", "css", "app.css");
+        var appCss = Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css", "app.css");
         var count = CrestRuleCount(File.ReadAllText(appCss));
 
         Assert.True(

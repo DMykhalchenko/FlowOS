@@ -11,7 +11,7 @@ public sealed class KeyFacePageGradientCssGuardTests
     [Fact]
     public void Theme_DeclaresTheFaceAsThePageGradient_PerTheme_WithAnIosZoneFallback()
     {
-        var theme = Read("src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css");
+        var theme = Read("src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css");
 
         Assert.Equal(2, Regex.Matches(theme, @"--key-face-fill:\s*var\(--bg-grad\) 0 0 / 100vw 100dvh fixed;").Count);
         Assert.Equal(2, Regex.Matches(theme, @"--key-face-head:\s*#[0-9a-f]{6};").Count);

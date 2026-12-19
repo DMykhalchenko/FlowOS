@@ -38,6 +38,18 @@ public sealed class UiClassLibraryWiringTests
     }
 
     [Fact]
+    public void TheSharedStylesheets_LiveInTheUiClassLibrary_AndAreServedAtTheirOldUrl()
+    {
+        foreach (var file in new[] { "app.css", "radzen-theme.css", "poster-print.css" })
+        {
+            Assert.True(File.Exists(Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", file)), file + " is in the library");
+            Assert.False(File.Exists(Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web", "wwwroot", "css", file)), file + " is no longer in the host");
+        }
+
+        Assert.Contains("<StaticWebAssetBasePath>/</StaticWebAssetBasePath>", Read("src", "Web", "FlowOS.Web.UI", "FlowOS.Web.UI.csproj"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheUiClassLibrary_ReferencesNeitherTheHostNorAnyInfrastructure()
     {
         var csproj = Read("src", "Web", "FlowOS.Web.UI", "FlowOS.Web.UI.csproj");
