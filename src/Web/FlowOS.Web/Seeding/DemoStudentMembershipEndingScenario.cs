@@ -45,6 +45,7 @@ internal sealed class DemoStudentMembershipEndingScenario : ISeedScenario
 
         var host = FlowOSUser.CreateTenantUser(SeedPhones.For(HostEmail), tenantId, HostEmail);
         host.EmailConfirmed = true;
+        host.PhoneNumberConfirmed = SeedPhones.IsSynthetic(host.PhoneNumber);
         ThrowIfFailed(await userManager.CreateAsync(host, DemoPassword).ConfigureAwait(false), "ending host");
         if (!await roleManager.RoleExistsAsync(FlowOSRoles.Host))
             await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Host)).ConfigureAwait(false);
@@ -58,6 +59,7 @@ internal sealed class DemoStudentMembershipEndingScenario : ISeedScenario
         {
             var student = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
             student.EmailConfirmed = true;
+            student.PhoneNumberConfirmed = SeedPhones.IsSynthetic(student.PhoneNumber);
             ThrowIfFailed(await userManager.CreateAsync(student, DemoPassword).ConfigureAwait(false), email);
             var clientId = await resolveClient
                 .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, new PlatformActorId(student.Id), email), cancellationToken)
