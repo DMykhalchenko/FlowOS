@@ -18,4 +18,8 @@
     <PackageReference Include="Radzen.Blazor" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\FlowOS.Web.Contracts\FlowOS.Web.Contracts.csproj" />
+  </ItemGroup>
+
 </Project>

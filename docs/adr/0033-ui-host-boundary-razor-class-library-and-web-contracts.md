@@ -1,7 +1,7 @@
 # ADR-0033: The UI/Host Boundary — the UI Moves to a Razor Class Library, the Clients Become Interfaces in `FlowOS.Web.Contracts`, and Contracts May Reference Module Domain/Application but Never Infrastructure
 
 Trace ID: TRC-ADR-0033
-Status: Proposed (for owner ratification — it fixes the dependency direction that epics 1 and 3 of the net11 milestone are built on)
+Status: Accepted — ratified by the owner in chat on 2026-12-19, as written. The `Platform.Domain` change of point 4 is made in the first layer of the 1.7 series (#11831), the first to reference `Contracts`. It fixes the dependency direction that epics 1 and 3 of the net11 milestone are built on
 Related: [`docs/planning/milestone-net11-blazor-hybrid.md`](../planning/milestone-net11-blazor-hybrid.md) §6 row 1.2 (#11826, epic #11822), [`docs/architecture/ui-rcl-inventory.md`](../architecture/ui-rcl-inventory.md) (every number below comes from it), [ADR-0014](0014-web-client-scope-isolation-for-circuit-scoped-dbcontext.md), ADR-0032 (reserved by the plan for first-party authentication, row 3.1), `AGENTS.md` → *Architecture Rules*, `tests/Architecture` ARCH-001 / ARCH-002 / `Web_DoesNotReferenceDomainProjects_Directly`
 
 ## Context

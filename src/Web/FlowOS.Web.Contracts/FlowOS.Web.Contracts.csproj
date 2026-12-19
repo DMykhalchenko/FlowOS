@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>FlowOS.Web</RootNamespace>
+    <!-- net11 epic 1, row 1.7 (#11831, ADR-0033): the interfaces the UI calls and the data they carry. It may reference module Domain/Application and the shared kernel, never an Infrastructure project, Microsoft.AspNetCore.App, EF Core, the host or the UI. -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\FlowOS.BuildingBlocks.Domain\FlowOS.BuildingBlocks.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

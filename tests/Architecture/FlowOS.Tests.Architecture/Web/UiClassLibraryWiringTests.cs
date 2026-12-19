@@ -60,6 +60,37 @@ public sealed class UiClassLibraryWiringTests
         Assert.DoesNotContain(references, r => r.EndsWith("FlowOS.Web.csproj", StringComparison.OrdinalIgnoreCase));
     }
 
+    // ADR-0033 point 1: Contracts carries the clients' interfaces and data, so it reaches neither the infrastructure nor ASP.NET Core nor either side of the boundary it describes.
+    [Fact]
+    public void TheContractsAssembly_ReferencesNoInfrastructureNoFrameworkAndNeitherHostNorUi()
+    {
+        var csproj = Read("src", "Web", "FlowOS.Web.Contracts", "FlowOS.Web.Contracts.csproj");
+
+        var references = Regex.Matches(csproj, @"ProjectReference Include=""([^""]+)""").Select(m => m.Groups[1].Value).ToArray();
+
+        Assert.NotEmpty(references);
+        Assert.DoesNotContain(references, r => r.Contains("Infrastructure", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(references, r => r.EndsWith("FlowOS.Web.csproj", StringComparison.OrdinalIgnoreCase) || r.EndsWith("FlowOS.Web.UI.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain("FrameworkReference", csproj);
+    }
+
+    [Fact]
+    public void TheUiClassLibraryAndTheHost_BothReferenceTheContractsAssembly()
+    {
+        Assert.Contains(@"FlowOS.Web.Contracts\FlowOS.Web.Contracts.csproj", Read("src", "Web", "FlowOS.Web.UI", "FlowOS.Web.UI.csproj"));
+        Assert.Contains(@"FlowOS.Web.Contracts\FlowOS.Web.Contracts.csproj", Read("src", "Web", "FlowOS.Web", "FlowOS.Web.csproj"));
+    }
+
+    // ADR-0033 point 4: Contracts reaches Platform.Domain through Platform.Application, so the identity model must not drag the ASP.NET Core framework into a project built for the shell.
+    [Fact]
+    public void PlatformDomain_TakesNoAspNetCoreFrameworkReference()
+    {
+        var csproj = Read("src", "Modules", "Platform", "FlowOS.Modules.Platform.Domain", "FlowOS.Modules.Platform.Domain.csproj");
+
+        Assert.DoesNotContain("Microsoft.AspNetCore.App", csproj);
+        Assert.Contains("Microsoft.Extensions.Identity.Stores", csproj);
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
