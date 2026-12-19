@@ -30,7 +30,7 @@ public sealed class SheetCloseContractGuardTests
     ];
 
     private static IEnumerable<string> Razor() =>
-        Directory.EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories)
+        WebSources.Enumerate(WebRoot, "*.razor", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"));
 
     [Fact]
@@ -67,7 +67,7 @@ public sealed class SheetCloseContractGuardTests
     public void TheRetiredSheetCloseClasses_AreGoneFromStylesheets()
     {
         var retired = new[] { ".op-sheet-close", ".ftf-sheet-close", ".amp-close", ".fp-close", ".fcal-panel-close", ".fu-ghost", ".fp-settle-scrim" };
-        var offenders = WebCss.Enumerate(WebRoot, "*.css", SearchOption.AllDirectories)
+        var offenders = WebSources.Enumerate(WebRoot, "*.css", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
             .Where(f => retired.Any(c => File.ReadAllText(f).Contains(c, StringComparison.Ordinal)))
             .Select(f => Path.GetRelativePath(WebRoot, f))
@@ -82,7 +82,7 @@ public sealed class SheetCloseContractGuardTests
     [Fact]
     public void EveryScopedStylesheet_HasBalancedBraces()
     {
-        var offenders = WebCss.Enumerate(WebRoot, "*.css", SearchOption.AllDirectories)
+        var offenders = WebSources.Enumerate(WebRoot, "*.css", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                         && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
             .Select(f => (File: f, Text: Regex.Replace(File.ReadAllText(f), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline)))

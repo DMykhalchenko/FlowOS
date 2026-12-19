@@ -1,3 +1,4 @@
+using FlowOS.Tests.Architecture.Web;
 namespace FlowOS.Tests.Architecture;
 
 // #4771 — the third sweep of the same defect. #3058 fixed slot rendering, #3750 found a form field is
@@ -37,7 +38,7 @@ public sealed class ServerLocalTimeGuardTests
         var webRoot = Path.Combine(RepoRoot, WebRelativeRoot);
         var offenders = new List<string>();
 
-        foreach (var path in Directory.EnumerateFiles(webRoot, "*", SearchOption.AllDirectories))
+        foreach (var path in WebSources.Enumerate(webRoot, "*", SearchOption.AllDirectories))
         {
             var extension = Path.GetExtension(path);
             if (extension is not (".cs" or ".razor")) continue;

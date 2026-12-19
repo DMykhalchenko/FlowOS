@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using FlowOS.Tests.Architecture.Web;
 
 namespace FlowOS.Tests.Architecture.Security;
 
@@ -78,7 +79,7 @@ public sealed class ActiveFacetGateGuardTests
         var webRoot = Path.Combine(FindRepoRoot(), "src", "Web");
         var offenders = new List<string>();
 
-        var files = Directory.EnumerateFiles(webRoot, "*.razor", SearchOption.AllDirectories)
+        var files = WebSources.Enumerate(webRoot, "*.razor", SearchOption.AllDirectories)
             .Concat(Directory.EnumerateFiles(webRoot, "*.cs", SearchOption.AllDirectories))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
@@ -109,7 +110,7 @@ public sealed class ActiveFacetGateGuardTests
     {
         var webRoot = Path.Combine(FindRepoRoot(), "src", "Web");
         var banned = new Regex(@"\b(ActiveFacetState|IActiveFacetClient|ActiveFacetClient|IsActiveAsync|EffectiveRolesAsync)\b|\.SetFacet\s*\(");
-        var offenders = Directory.EnumerateFiles(webRoot, "*.razor", SearchOption.AllDirectories)
+        var offenders = WebSources.Enumerate(webRoot, "*.razor", SearchOption.AllDirectories)
             .Concat(Directory.EnumerateFiles(webRoot, "*.cs", SearchOption.AllDirectories))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
@@ -154,7 +155,7 @@ public sealed class ActiveFacetGateGuardTests
     public void Scan_ReadsARealAndNonEmptySetOfWebSurfaces()
     {
         var webRoot = Path.Combine(FindRepoRoot(), "src", "Web");
-        var scanned = Directory.EnumerateFiles(webRoot, "*.razor", SearchOption.AllDirectories).Count();
+        var scanned = WebSources.Enumerate(webRoot, "*.razor", SearchOption.AllDirectories).Count();
 
         Assert.True(scanned > 50, $"Only {scanned} .razor files found under {webRoot} — the guard is scanning nothing.");
     }

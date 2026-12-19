@@ -155,7 +155,7 @@ public sealed class UiJsClassificationGuardTests
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
         var web = Path.Combine(RepoRoot, "src/Web/FlowOS.Web");
-        foreach (var path in Directory.EnumerateFiles(web, "*.*", SearchOption.AllDirectories))
+        foreach (var path in WebSources.Enumerate(web, "*.*", SearchOption.AllDirectories))
         {
             if (!path.EndsWith(".razor", StringComparison.Ordinal) && !path.EndsWith(".cs", StringComparison.Ordinal))
                 continue;

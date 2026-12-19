@@ -212,7 +212,7 @@ public sealed class SitemapCoverageGuardTests
     {
         yield return LandingRoute;
 
-        foreach (var file in Directory.EnumerateFiles(PublicPagesDir, "*.razor"))
+        foreach (var file in WebSources.Enumerate(PublicPagesDir, "*.razor"))
         {
             var markup = File.ReadAllText(file);
             if (!AllowAnonymous.IsMatch(markup))

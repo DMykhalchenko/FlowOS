@@ -40,7 +40,7 @@ public sealed class UploadControlGuardTests
     [Fact]
     public void OnlyFlowUpload_HoldsARawInputFile()
     {
-        var files = Directory.EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories).ToList();
+        var files = WebSources.Enumerate(WebRoot, "*.razor", SearchOption.AllDirectories).ToList();
         Assert.True(files.Count > 0, "No .razor files found — the guard is scanning nothing.");
 
         var offenders = files

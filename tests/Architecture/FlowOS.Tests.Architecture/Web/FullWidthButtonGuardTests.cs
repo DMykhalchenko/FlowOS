@@ -49,7 +49,7 @@ public sealed class FullWidthButtonGuardTests
     {
         var newOffenders = new SortedSet<string>(StringComparer.Ordinal);
 
-        foreach (var file in Directory.EnumerateFiles(ComponentsRoot, "*.razor.css", SearchOption.AllDirectories))
+        foreach (var file in WebSources.Enumerate(ComponentsRoot, "*.razor.css", SearchOption.AllDirectories))
         {
             if (IsBuildArtifact(file)) continue;
             var rel = ToRelative(file);

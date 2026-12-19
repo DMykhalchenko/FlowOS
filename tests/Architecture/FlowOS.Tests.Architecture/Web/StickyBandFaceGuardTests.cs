@@ -54,7 +54,7 @@ public sealed class StickyBandFaceGuardTests
     public void NoStickyBandInComponents_IsPaintedWithAFlatFace()
     {
         var components = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components");
-        var breaches = Directory.EnumerateFiles(components, "*.razor.css", SearchOption.AllDirectories)
+        var breaches = WebSources.Enumerate(components, "*.razor.css", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .SelectMany(f =>
             {

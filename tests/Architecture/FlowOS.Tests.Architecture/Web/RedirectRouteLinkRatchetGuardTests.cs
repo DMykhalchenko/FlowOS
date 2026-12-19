@@ -117,7 +117,7 @@ public sealed class RedirectRouteLinkRatchetGuardTests
     {
         var result = new SortedDictionary<string, int>(StringComparer.Ordinal);
 
-        foreach (var file in Directory.EnumerateFiles(WebRoot, "*.*", SearchOption.AllDirectories)
+        foreach (var file in WebSources.Enumerate(WebRoot, "*.*", SearchOption.AllDirectories)
                      .Where(f => (f.EndsWith(".razor", StringComparison.Ordinal) || f.EndsWith(".cs", StringComparison.Ordinal))
                                  && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                                  && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)))
@@ -171,7 +171,7 @@ public sealed class RedirectRouteLinkRatchetGuardTests
     }
 
     private static IEnumerable<string> PageFilesFor(string route) =>
-        Directory.EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories)
+        WebSources.Enumerate(WebRoot, "*.razor", SearchOption.AllDirectories)
             .Where(f => File.ReadAllText(f).Contains($"@page \"{route}\"", StringComparison.Ordinal));
 
     private static Dictionary<string, int> LoadBaseline()

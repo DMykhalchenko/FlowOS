@@ -27,7 +27,7 @@ public sealed class DeadComponentGuardTests
             .ToDictionary(f => f, File.ReadAllText, StringComparer.OrdinalIgnoreCase);
 
         var dead = new List<string>();
-        foreach (var component in Directory.EnumerateFiles(sharedDir, "*.razor"))
+        foreach (var component in WebSources.Enumerate(sharedDir, "*.razor"))
         {
             var name = Path.GetFileNameWithoutExtension(component);
 

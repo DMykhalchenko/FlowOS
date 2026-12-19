@@ -113,7 +113,7 @@ public sealed class SitemapDocCoverageGuardTests
     }
 
     private static HashSet<string> RoutablePages() =>
-        Directory.EnumerateFiles(ComponentsRoot, "*.razor", SearchOption.AllDirectories)
+        WebSources.Enumerate(ComponentsRoot, "*.razor", SearchOption.AllDirectories)
             .Where(p => !IsBuildArtifact(p))
             .SelectMany(p => PageDirective.Matches(File.ReadAllText(p)).Select(m => m.Groups["route"].Value))
             .ToHashSet(StringComparer.Ordinal);

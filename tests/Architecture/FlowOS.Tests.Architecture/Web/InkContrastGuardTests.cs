@@ -257,7 +257,7 @@ public sealed class InkContrastGuardTests
 
         foreach (var file in EnumerateAuthoredCss(webRoot))
         {
-            var relative = WebCss.Relative(webRoot, file).Replace('\\', '/');
+            var relative = WebSources.Relative(webRoot, file).Replace('\\', '/');
 
             foreach (Match rule in CssRule.Matches(File.ReadAllText(file)))
             {
@@ -321,7 +321,7 @@ public sealed class InkContrastGuardTests
 
         foreach (var file in EnumerateAuthoredCss(webRoot))
         {
-            var relative = WebCss.Relative(webRoot, file).Replace('\\', '/');
+            var relative = WebSources.Relative(webRoot, file).Replace('\\', '/');
             if (relative is "wwwroot/css/radzen-theme.css")
                 continue;
 
@@ -618,7 +618,7 @@ public sealed class InkContrastGuardTests
     {
         foreach (var file in EnumerateAuthoredCss(webRoot))
         {
-            var relative = WebCss.Relative(webRoot, file).Replace('\\', '/');
+            var relative = WebSources.Relative(webRoot, file).Replace('\\', '/');
             foreach (Match rule in CssRule.Matches(File.ReadAllText(file)))
             {
                 var selector = LastSelectorLine(rule.Groups["selector"].Value);
@@ -761,7 +761,7 @@ public sealed class InkContrastGuardTests
         var found = new SortedSet<string>(StringComparer.Ordinal);
         var wrappersSeen = 0;
 
-        foreach (var file in Directory.EnumerateFiles(webRoot, "*.razor", SearchOption.AllDirectories))
+        foreach (var file in WebSources.Enumerate(webRoot, "*.razor", SearchOption.AllDirectories))
         {
             if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                 || file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
@@ -978,7 +978,7 @@ public sealed class InkContrastGuardTests
     }
 
     private static IEnumerable<string> EnumerateAuthoredCss(string webRoot) =>
-        WebCss.Enumerate(webRoot, "*.css", SearchOption.AllDirectories)
+        WebSources.Enumerate(webRoot, "*.css", SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                         && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
 

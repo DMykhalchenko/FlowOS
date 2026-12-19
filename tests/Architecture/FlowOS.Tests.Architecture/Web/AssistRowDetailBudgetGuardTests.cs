@@ -68,7 +68,7 @@ public sealed class AssistRowDetailBudgetGuardTests
     private static IEnumerable<(string File, string Key)> EnumerateLiteralDetailKeys()
     {
         var web = Path.Combine(ResxSurface.RepoRoot, "src", "Web");
-        foreach (var file in Directory.EnumerateFiles(web, "*.razor", SearchOption.AllDirectories))
+        foreach (var file in WebSources.Enumerate(web, "*.razor", SearchOption.AllDirectories))
         {
             if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
                 continue;

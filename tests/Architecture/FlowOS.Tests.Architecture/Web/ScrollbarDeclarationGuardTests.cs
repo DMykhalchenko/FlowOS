@@ -18,7 +18,7 @@ public sealed class ScrollbarDeclarationGuardTests
         var root = RepoRoot();
         var offenders = new List<string>();
 
-        foreach (var file in WebCss.Enumerate(Path.Combine(root, "src", "Web", "FlowOS.Web"), "*.css", SearchOption.AllDirectories))
+        foreach (var file in WebSources.Enumerate(Path.Combine(root, "src", "Web", "FlowOS.Web"), "*.css", SearchOption.AllDirectories))
         {
             var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
             if (relative.Contains("/obj/") || relative.Contains("/bin/") || relative.Contains("/lib/") || relative.EndsWith("wwwroot/css/app.css", StringComparison.Ordinal))

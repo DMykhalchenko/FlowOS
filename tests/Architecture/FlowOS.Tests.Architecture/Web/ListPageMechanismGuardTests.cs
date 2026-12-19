@@ -98,7 +98,7 @@ public sealed class ListPageMechanismGuardTests
     }
 
     private static IEnumerable<string> ListKindPages() =>
-        Directory.EnumerateFiles(PagesRoot, "*.razor", SearchOption.AllDirectories)
+        WebSources.Enumerate(PagesRoot, "*.razor", SearchOption.AllDirectories)
             .Select(file => file[(PagesRoot.Length + 1)..].Replace(Path.DirectorySeparatorChar, '/'))
             .Where(page => ScopedFolders.Contains(page.Split('/')[0], StringComparer.Ordinal))
             .Where(page =>

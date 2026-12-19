@@ -52,7 +52,7 @@ public sealed class InlineStyleCspGuardTests
     }
 
     private static IEnumerable<string> RazorFiles() =>
-        Directory.EnumerateFiles(ComponentsRoot, "*.razor", SearchOption.AllDirectories)
+        WebSources.Enumerate(ComponentsRoot, "*.razor", SearchOption.AllDirectories)
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                         && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
 

@@ -13,11 +13,11 @@ public sealed partial class FocusRingTokenGuardTests
     public void NoStylesheetWrapsTheFocusRingTokenInAWidthAndStyleOfItsOwn()
     {
         var web = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");
-        var offenders = WebCss.Enumerate(web, "*.css", SearchOption.AllDirectories)
+        var offenders = WebSources.Enumerate(web, "*.css", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                         && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
             .Where(f => WidthAndStyleAroundTheToken().IsMatch(File.ReadAllText(f)))
-            .Select(f => WebCss.Relative(web, f))
+            .Select(f => WebSources.Relative(web, f))
             .Order(StringComparer.Ordinal)
             .ToList();
 

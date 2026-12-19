@@ -68,7 +68,7 @@ public sealed class ScopedCssBorrowGuardTests
         // Global stylesheets are fair game — `.flow-panel`, `.flow-inline-message` and friends are shared
         // on purpose and carry no scope attribute. Only `*.razor.css` is rewritten per component.
         var global = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var css in WebCss.Enumerate(webRoot, "*.css", SearchOption.AllDirectories).Where(f => !f.EndsWith(".razor.css", StringComparison.Ordinal) && f.Contains(Path.DirectorySeparatorChar + "wwwroot" + Path.DirectorySeparatorChar)))
+        foreach (var css in WebSources.Enumerate(webRoot, "*.css", SearchOption.AllDirectories).Where(f => !f.EndsWith(".razor.css", StringComparison.Ordinal) && f.Contains(Path.DirectorySeparatorChar + "wwwroot" + Path.DirectorySeparatorChar)))
             AddSelectors(File.ReadAllText(css), global);
 
         // Owner of each scoped class: the component whose own stylesheet defines it. A class may be
@@ -100,7 +100,7 @@ public sealed class ScopedCssBorrowGuardTests
         var webRoot = Path.Combine(root, "src", "Web", "FlowOS.Web");
 
         var global = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var css in WebCss.Enumerate(webRoot, "*.css", SearchOption.AllDirectories).Where(f => !f.EndsWith(".razor.css", StringComparison.Ordinal) && f.Contains(Path.DirectorySeparatorChar + "wwwroot" + Path.DirectorySeparatorChar)))
+        foreach (var css in WebSources.Enumerate(webRoot, "*.css", SearchOption.AllDirectories).Where(f => !f.EndsWith(".razor.css", StringComparison.Ordinal) && f.Contains(Path.DirectorySeparatorChar + "wwwroot" + Path.DirectorySeparatorChar)))
             AddSelectors(File.ReadAllText(css), global);
 
         var owners = ScopedClassOwners(webRoot);
@@ -118,7 +118,7 @@ public sealed class ScopedCssBorrowGuardTests
         string webRoot, Dictionary<string, List<string>> owners, HashSet<string> global)
     {
         var byComponent = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        foreach (var razor in Directory.EnumerateFiles(webRoot, "*.razor", SearchOption.AllDirectories))
+        foreach (var razor in WebSources.Enumerate(webRoot, "*.razor", SearchOption.AllDirectories))
         {
             if (razor.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
                 continue;
@@ -195,7 +195,7 @@ public sealed class ScopedCssBorrowGuardTests
     private static Dictionary<string, List<string>> ScopedClassOwners(string webRoot)
     {
         var owners = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        foreach (var css in Directory.EnumerateFiles(webRoot, "*.razor.css", SearchOption.AllDirectories))
+        foreach (var css in WebSources.Enumerate(webRoot, "*.razor.css", SearchOption.AllDirectories))
         {
             if (css.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
                 continue;
