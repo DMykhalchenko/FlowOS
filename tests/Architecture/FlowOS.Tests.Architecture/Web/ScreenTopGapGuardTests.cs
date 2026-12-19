@@ -18,12 +18,12 @@ public sealed class ScreenTopGapGuardTests
 
     private static readonly string Web = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");
 
-    private static string Read(params string[] parts) => File.ReadAllText(Path.Combine([Web, .. parts]));
+    private static string ReadUi(params string[] parts) => File.ReadAllText(Path.Combine([Web, "..", "FlowOS.Web.UI", .. parts]));
 
     [Fact]
     public void TheVariable_IsDefinedOnce_AsTheTwelvePixelGap()
     {
-        var theme = Read("wwwroot", "css", "radzen-theme.css");
+        var theme = ReadUi("wwwroot", "css", "radzen-theme.css");
 
         var definitions = Regex.Matches(theme, Regex.Escape(Variable) + @"\s*:\s*([^;]+);");
         Assert.Single(definitions);
@@ -34,7 +34,7 @@ public sealed class ScreenTopGapGuardTests
     [Fact]
     public void TheContentArea_SpendsTheVariable_ForAListPageAndForAnyOther()
     {
-        var app = Read("wwwroot", "css", "app.css");
+        var app = ReadUi("wwwroot", "css", "app.css");
 
         Assert.Matches(@"\.flow-content:has\(\.flow-list-page:not\(\.flow-list-page--wide\)\)\s*\{\s*padding:\s*var\(--screen-top-gap\) 0 0;", app);
         Assert.Contains("padding-top: var(--screen-top-gap);", app, StringComparison.Ordinal);

@@ -38,7 +38,7 @@ public sealed class ThemeTokenCssGuardTests
     public void AppCss_StatusBadges_UseRoseInkToken()
     {
         var css = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
+            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css"));
 
         // #3590 — the badge's LABEL takes --rose-ink; its tinted plane is unaffected and stays a literal
         // rgba wash. Both halves are asserted so a future edit cannot satisfy this by dropping the label
@@ -56,7 +56,7 @@ public sealed class ThemeTokenCssGuardTests
     public void RadzenTheme_DefinesQualitativeSeriesTokens_ForBothLightAndDark()
     {
         var css = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css"));
+            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
         var occurrences = Regex.Matches(css, @"--series-1:\s*#[0-9a-fA-F]{6};").Count;
         Assert.Equal(2, occurrences); // one per theme block (light + dark)
     }
@@ -70,7 +70,7 @@ public sealed class ThemeTokenCssGuardTests
     public void RadzenTheme_NativeSelectOptions_CarryTokenColours()
     {
         var css = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css"));
+            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
 
         var rule = ExtractRuleBlock(css, "select option");
         Assert.Contains("background-color: var(--paper-1)", rule);
@@ -98,7 +98,7 @@ public sealed class ThemeTokenCssGuardTests
     public void RadzenTheme_DarkRootSelector_OutspecifiesLightRootSelector()
     {
         var css = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css"));
+            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
 
         var lightSelectorList = ExtractSelectorListAfterMarker(css, "Washi token system — light");
         var darkSelectorList = ExtractSelectorListAfterMarker(css, "Washi token system — dark");

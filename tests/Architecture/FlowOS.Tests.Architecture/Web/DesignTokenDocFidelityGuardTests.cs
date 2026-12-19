@@ -32,7 +32,7 @@ namespace FlowOS.Tests.Architecture.Web;
 public sealed class DesignTokenDocFidelityGuardTests
 {
     private const string DocPath = "docs/ui/design-tokens.md";
-    private const string CssPath = "src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css";
+    private const string CssPath = "src/Web/FlowOS.Web.UI/wwwroot/css/radzen-theme.css";
 
     /// <summary>
     /// A hex on one of these lines is quoted as history — the value a token USED to have, and the reason

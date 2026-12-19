@@ -14,7 +14,7 @@ public sealed class IosRotationShellGuardTests
 
     private static string Read(string relative) => File.ReadAllText(Path.Combine(RepoRoot, relative));
 
-    private static string AppCss() => Read("src/Web/FlowOS.Web/wwwroot/css/app.css");
+    private static string AppCss() => Read("src/Web/FlowOS.Web.UI/wwwroot/css/app.css");
 
     [Fact]
     public void ViewportMeta_DeclaresViewportFitCover()

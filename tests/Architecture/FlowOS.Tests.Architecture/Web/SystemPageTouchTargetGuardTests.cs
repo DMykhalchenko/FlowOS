@@ -30,7 +30,7 @@ public sealed class SystemPageTouchTargetGuardTests
     // The shared AuthDock keys (sign-in/forgot/reset/sign-out) must meet the 44px touch target.
     public void AuthDockKeys_MeetTouchTarget()
     {
-        var appCss = File.ReadAllText(Path.Combine(RepoRoot, "src/Web/FlowOS.Web/wwwroot/css/app.css"));
+        var appCss = File.ReadAllText(Path.Combine(RepoRoot, "src/Web/FlowOS.Web.UI/wwwroot/css/app.css"));
         var rule = ExtractRuleBlock(appCss, ".auth-dock .adk");
         Assert.Contains("min-height: 44px", rule);
     }
@@ -89,7 +89,7 @@ public sealed class SystemPageTouchTargetGuardTests
     // so rem-based sizing means what its literal px value says.
     public void RootFontSize_IsNotOverridden_SoRemStaysAt16px()
     {
-        var appCss = File.ReadAllText(Path.Combine(RepoRoot, "src/Web/FlowOS.Web/wwwroot/css/app.css"));
+        var appCss = File.ReadAllText(Path.Combine(RepoRoot, "src/Web/FlowOS.Web.UI/wwwroot/css/app.css"));
 
         var htmlRule = ExtractRuleBlock(appCss, "html, body");
         Assert.DoesNotContain("font-size", htmlRule);

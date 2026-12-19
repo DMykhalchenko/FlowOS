@@ -19,9 +19,9 @@ public sealed class DockBottomReserveGuardTests
     private static readonly string WebRoot =
         Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");
 
-    private static string AppCss => File.ReadAllText(Path.Combine(WebRoot, "wwwroot", "css", "app.css"));
+    private static string AppCss => File.ReadAllText(Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css", "app.css"));
 
-    private static string ThemeCss => File.ReadAllText(Path.Combine(WebRoot, "wwwroot", "css", "radzen-theme.css"));
+    private static string ThemeCss => File.ReadAllText(Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
 
     private static string DockCss =>
         File.ReadAllText(Path.Combine(WebRoot, "Components", "Shared", "FlowDock.razor.css"));
@@ -88,7 +88,7 @@ public sealed class DockBottomReserveGuardTests
     [InlineData("Components/Shared/SettingsGroupList.razor.css", ".sgl")]
     public void RestingContentBody_ReservesTheFade_NotJustThePill(string relativePath, string selector)
     {
-        var css = File.ReadAllText(Path.Combine(WebRoot, relativePath.Replace('/', Path.DirectorySeparatorChar)));
+        var css = File.ReadAllText(Path.Combine(relativePath.StartsWith("wwwroot/", StringComparison.Ordinal) ? Path.Combine(WebRoot, "..", "FlowOS.Web.UI") : WebRoot, relativePath.Replace('/', Path.DirectorySeparatorChar)));
         var reserves = Regex.Matches(css, Regex.Escape(selector) + @"[^{}]*\{(?<body>[^}]*)\}")
             .Select(m => m.Groups["body"].Value)
             .Any(body => body.Contains("var(--dock-fade-h)"));
@@ -211,8 +211,8 @@ public sealed class DockBottomReserveGuardTests
         // AuthDock — a different surface with no fade behind it.
         var allowed = new[] { "FlowDock.razor.css", "AccountLayout.razor.css", "radzen-theme.css" };
 
-        var offenders = Directory
-            .EnumerateFiles(WebRoot, "*.css", SearchOption.AllDirectories)
+        var offenders = WebCss
+            .Enumerate(WebRoot, "*.css", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                      && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
                      && !f.Contains($"{Path.DirectorySeparatorChar}telegram-miniapp{Path.DirectorySeparatorChar}")

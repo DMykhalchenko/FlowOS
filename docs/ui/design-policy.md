@@ -1,6 +1,6 @@
 # Design Policy
 
-> **Scope:** Radzen-vs-custom strategy, component principles, product language, message standards, and localization. **Token values are NOT here** — they live in [`design-tokens.md`](design-tokens.md) (source of truth: `src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css :root`). Accessibility rules live in [`contracts/accessibility-responsive.md`](contracts/accessibility-responsive.md); icon rules in [`icon-system-spec.md`](icon-system-spec.md). On conflict, those win.
+> **Scope:** Radzen-vs-custom strategy, component principles, product language, message standards, and localization. **Token values are NOT here** — they live in [`design-tokens.md`](design-tokens.md) (source of truth: `src/Web/FlowOS.Web.UI/wwwroot/css/radzen-theme.css :root`). Accessibility rules live in [`contracts/accessibility-responsive.md`](contracts/accessibility-responsive.md); icon rules in [`icon-system-spec.md`](icon-system-spec.md). On conflict, those win.
 
 Trace IDs: FLOWOS-UI-M0-FOUNDATION, FLOWOS-BRANDING-THEMING, TRC-DESIGN-SYSTEM-001
 Related: #163, #164, #324

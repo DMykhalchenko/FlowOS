@@ -19,7 +19,7 @@ public sealed class StudioSheetScrollContainmentCssGuardTests
     [Fact]
     public void DocumentScroll_IsLockedOnPhone_WhileASheetIsUp()
     {
-        var css = Read("wwwroot", "css", "app.css");
+        var css = Read("..", "FlowOS.Web.UI", "wwwroot", "css", "app.css");
         Assert.Matches(new Regex(@"@media\s*\(max-width:\s*47\.99rem\)\s*\{\s*html:has\(body \.shs-layer\[data-open=""true""\]\),\s*body:has\(\.shs-layer\[data-open=""true""\]\)\s*\{[^}]*overflow:\s*hidden"), css);
         // #8471 — the sheets are always in the page, so the lock must follow the OPEN one, not the presence of a scrim.
         Assert.DoesNotMatch(new Regex(@"has\((body )?\.shs-scrim\)"), css);

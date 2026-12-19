@@ -65,7 +65,7 @@ public sealed class FlowMasterDetailTabletWidthCssGuardTests
     [Fact]
     public void TheDockStepsAsideForTheBar_FromTheTabletWidthUp()
     {
-        var app = File.ReadAllText(System.IO.Path.Combine(Root(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
+        var app = File.ReadAllText(System.IO.Path.Combine(Root(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css"));
         Assert.Matches(new Regex(@"@media\s*\(min-width:\s*768px\)\s*\{\s*body:has\(\.fpa\)\s*:is\(\.dock-wrap\.has-context,\s*\.dock-fade\)\s*\{\s*display:\s*none;"), app);
 
         var bar = Read("Shared", "FlowPanelActions.razor.css");

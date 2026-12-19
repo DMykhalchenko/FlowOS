@@ -43,7 +43,7 @@ public sealed partial class ZenFamilyLiteralGuardTests
         Assert.Matches(ZenFamily(), "font-family: 'Zen Old Mincho', serif;");
         Assert.DoesNotMatch(ZenFamily(), "font-family: var(--sans);");
 
-        var theme = File.ReadAllText(Path.Combine(WebRoot, "wwwroot", "css", "radzen-theme.css"));
+        var theme = File.ReadAllText(Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
         Assert.Matches(ZenFamily(), theme);
 
         Assert.True(

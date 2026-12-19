@@ -35,6 +35,6 @@ public sealed class ListScrollerScrollbarGapCssGuardTests
             current = Path.GetDirectoryName(current);
 
         Assert.NotNull(current);
-        return File.ReadAllText(Path.Combine(current, "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css")).ReplaceLineEndings("\n");
+        return File.ReadAllText(Path.Combine(current, "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css")).ReplaceLineEndings("\n");
     }
 }

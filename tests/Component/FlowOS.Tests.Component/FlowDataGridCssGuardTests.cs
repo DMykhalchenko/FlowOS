@@ -20,7 +20,7 @@ public sealed class FlowDataGridCssGuardTests
 
     private static string ReadAppCss()
     {
-        var path = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css");
+        var path = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css");
         Assert.True(File.Exists(path), $"app.css not found at {path}");
         return File.ReadAllText(path);
     }

@@ -20,7 +20,7 @@ public sealed partial class FlowCalendarTitleFontCssGuardTests
     [Fact]
     public void TheDisplayToken_NamesCormorantFirst_AndTheFontIsShippedForCyrillicAndLatin()
     {
-        var theme = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css"));
+        var theme = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
 
         Assert.Matches(@"--display:\s*'Cormorant Garamond'", theme);
         foreach (var subset in new[] { "cyrillic", "latin" })

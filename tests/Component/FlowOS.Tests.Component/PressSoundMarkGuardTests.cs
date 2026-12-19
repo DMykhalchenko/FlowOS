@@ -10,7 +10,7 @@ public sealed partial class PressSoundMarkGuardTests
 {
     private static readonly string Root = FindRoot();
     private static readonly string Script = File.ReadAllText(Path.Combine(Root, "src", "Web", "FlowOS.Web", "wwwroot", "js", "press-sound.js"));
-    private static readonly string AppCss = File.ReadAllText(Path.Combine(Root, "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
+    private static readonly string AppCss = File.ReadAllText(Path.Combine(Root, "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css"));
 
     [GeneratedRegex(@"\.([a-z0-9]+(?:-[a-z0-9]+)*-key)(?![A-Za-z0-9_])")]
     private static partial Regex KeyClass();

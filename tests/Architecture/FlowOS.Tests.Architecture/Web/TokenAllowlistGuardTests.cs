@@ -107,7 +107,7 @@ public sealed class TokenAllowlistGuardTests
 
     private static HashSet<string> SharedThemeTokens()
     {
-        var dir = Path.Combine(WebRoot, "wwwroot", "css");
+        var dir = Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css");
         var defined = new HashSet<string>(StringComparer.Ordinal);
         foreach (var css in Directory.EnumerateFiles(dir, "*.css", SearchOption.TopDirectoryOnly))
             foreach (Match m in TokenDef.Matches(File.ReadAllText(css)))
@@ -121,7 +121,7 @@ public sealed class TokenAllowlistGuardTests
         foreach (var f in Directory.EnumerateFiles(components, "*.razor.css", SearchOption.AllDirectories))
             if (!IsBuildArtifact(f)) yield return f;
 
-        var sharedCss = Path.Combine(WebRoot, "wwwroot", "css");
+        var sharedCss = Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css");
         foreach (var f in Directory.EnumerateFiles(sharedCss, "*.css", SearchOption.TopDirectoryOnly))
             yield return f;
     }

@@ -125,9 +125,9 @@ public sealed class BottomFixedElementGuardTests
     private static HashSet<string> Scan()
     {
         var found = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var file in Directory.EnumerateFiles(WebRoot, "*.css", SearchOption.AllDirectories))
+        foreach (var file in WebCss.Enumerate(WebRoot, "*.css", SearchOption.AllDirectories))
         {
-            var relative = Path.GetRelativePath(WebRoot, file).Replace('\\', '/');
+            var relative = WebCss.Relative(WebRoot, file).Replace('\\', '/');
             if (relative.StartsWith("obj/", StringComparison.Ordinal) || relative.StartsWith("bin/", StringComparison.Ordinal))
                 continue;
 

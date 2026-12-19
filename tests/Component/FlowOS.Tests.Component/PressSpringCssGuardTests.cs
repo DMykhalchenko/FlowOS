@@ -8,8 +8,8 @@ namespace FlowOS.Tests.Component;
 // already uses), and the spring is gone under prefers-reduced-motion. The pixels are measured in a browser; this holds the stylesheet.
 public sealed class PressSpringCssGuardTests
 {
-    private static readonly string App = Read("src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css");
-    private static readonly string Theme = Read("src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css");
+    private static readonly string App = Read("src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css");
+    private static readonly string Theme = Read("src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css");
 
     [Fact]
     public void ThePressTokens_AreTheOwnersNumbers()

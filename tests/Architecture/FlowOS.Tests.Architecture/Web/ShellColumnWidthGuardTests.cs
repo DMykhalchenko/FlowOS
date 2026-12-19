@@ -15,7 +15,7 @@ namespace FlowOS.Tests.Architecture.Web;
 /// </summary>
 public sealed class ShellColumnWidthGuardTests
 {
-    private const string AppCss = "src/Web/FlowOS.Web/wwwroot/css/app.css";
+    private const string AppCss = "src/Web/FlowOS.Web.UI/wwwroot/css/app.css";
     private const string Declaration = "grid-template-columns: minmax(0, 1fr)";
 
     [Fact]

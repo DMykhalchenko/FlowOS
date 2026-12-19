@@ -257,7 +257,7 @@ public sealed class InkContrastGuardTests
 
         foreach (var file in EnumerateAuthoredCss(webRoot))
         {
-            var relative = Path.GetRelativePath(webRoot, file).Replace('\\', '/');
+            var relative = WebCss.Relative(webRoot, file).Replace('\\', '/');
 
             foreach (Match rule in CssRule.Matches(File.ReadAllText(file)))
             {
@@ -321,7 +321,7 @@ public sealed class InkContrastGuardTests
 
         foreach (var file in EnumerateAuthoredCss(webRoot))
         {
-            var relative = Path.GetRelativePath(webRoot, file).Replace('\\', '/');
+            var relative = WebCss.Relative(webRoot, file).Replace('\\', '/');
             if (relative is "wwwroot/css/radzen-theme.css")
                 continue;
 
@@ -457,7 +457,7 @@ public sealed class InkContrastGuardTests
     private static (string Colour, double Alpha)? ReadTint(string token, string theme)
     {
         var themes = ReadThemeTokens();
-        var css = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css"));
+        var css = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
         var blockStart = theme == "light" ? ":root," : "[data-theme=\"dark\"] {";
         var start = css.IndexOf(blockStart, StringComparison.Ordinal);
         var open = css.IndexOf('{', start);
@@ -618,7 +618,7 @@ public sealed class InkContrastGuardTests
     {
         foreach (var file in EnumerateAuthoredCss(webRoot))
         {
-            var relative = Path.GetRelativePath(webRoot, file).Replace('\\', '/');
+            var relative = WebCss.Relative(webRoot, file).Replace('\\', '/');
             foreach (Match rule in CssRule.Matches(File.ReadAllText(file)))
             {
                 var selector = LastSelectorLine(rule.Groups["selector"].Value);
@@ -978,7 +978,7 @@ public sealed class InkContrastGuardTests
     }
 
     private static IEnumerable<string> EnumerateAuthoredCss(string webRoot) =>
-        Directory.EnumerateFiles(webRoot, "*.css", SearchOption.AllDirectories)
+        WebCss.Enumerate(webRoot, "*.css", SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                         && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
 
@@ -1002,7 +1002,7 @@ public sealed class InkContrastGuardTests
     /// </summary>
     private static Dictionary<string, Dictionary<string, string>> ReadThemeTokens()
     {
-        var themeFile = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css");
+        var themeFile = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css");
         var css = File.ReadAllText(themeFile);
 
         return new Dictionary<string, Dictionary<string, string>>
