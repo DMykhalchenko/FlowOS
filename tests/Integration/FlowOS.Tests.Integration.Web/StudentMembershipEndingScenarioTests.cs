@@ -71,6 +71,10 @@ public sealed class StudentMembershipEndingScenarioTests : IAsyncLifetime
             "memberships.memberships m join platform.tenants t on t.id = m.tenant_id join crm.clients c on c.id = m.client_id "
             + $"where t.slug = '{DemoStudentMembershipEndingScenario.TenantSlug}' and c.linked_actor_id is not null"));
 
+        // Without a confirmed number the app sends every page to /account/security, so the state cannot be walked.
+        Assert.Equal(3, await CountAsync(
+            "public.\"AspNetUsers\" u where u.\"Email\" like 'ending.%@demo.flowos.ua' and u.\"PhoneNumberConfirmed\""));
+
         var before = await SnapshotAsync();
         await SeedAsync();
         Assert.Equal(before, await SnapshotAsync());
