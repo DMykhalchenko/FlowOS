@@ -458,3 +458,9 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 - The platform list is judgement, written in the script where it can be disputed. A new platform type that is not on it is counted as platform only when no file declares it, and otherwise as (a) or (c) by where it is declared.
 - Module types in a signature are matched by name. Two types with the same name in two modules are both counted; a name that exists in Web is treated as Web.
 - JS files are classified by how a razor or C# file names them, not by whether the file is still reached at run time.
+
+## Moved so far (row 1.6, #11830)
+
+`src/Web/FlowOS.Web.UI` holds `wwwroot/css` (served at `/css/…`, `StaticWebAssetBasePath` `/`) and 28 components that name nothing the host declares, with their scoped CSS and the six plain types they use (`FlowDataGridColumn`, `FlowFeedTab`, `FlowIconState`, `FlowWordmarkSize`, `LiveRevalidation`, `FormFieldRegistry`): `Components/Shared` (`Flow*` primitives, `AuthSubmit`, `PlatformCard`, `PlatformSplit`, `ResetLink`, `AccentKeyFill`, `SpaceAlarmBanner`, `ClientsStats`, `AfterNavigation`), `Components/Layout` (`ReadingLayout`, `EmbedLayout`), `Components/Brand`, and three leaves under `Pages`. `RootNamespace` is `FlowOS.Web`, so no namespace and no `@using` changed. The host's `Routes.razor` and `MapRazorComponents` are given the library's assembly. `Routes.razor`, `MainLayout` and every page stay in the host until their clients move to Contracts (row 1.7): a text scan found no page that names nothing the host declares.
+
+The architecture and component tests that read «every razor file / stylesheet of the Web» go through `WebSources`, which reads both projects and reports a path relative to the project it lives in; a test that names one moved file by path points at the library.

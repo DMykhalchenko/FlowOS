@@ -23,7 +23,7 @@ namespace FlowOS.Tests.Architecture.Web;
 public sealed class CreateSlotPriceLabelInsetGuardTests
 {
     private static readonly string RowCss = Path.Combine(
-        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowFieldRow.razor.css");
+        FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowFieldRow.razor.css");
 
     private static readonly Regex CssRulePattern =
         new(@"([^{}]+)\{([^}]*)\}", RegexOptions.Singleline | RegexOptions.Compiled);

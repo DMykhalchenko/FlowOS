@@ -56,7 +56,7 @@ public sealed class DockKeyIconGuardTests
     private static HashSet<string> KnownGlyphs(string root)
     {
         var flowIcon = File.ReadAllText(
-            Path.Combine(root, "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowIcon.razor"));
+            Path.Combine(root, "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowIcon.razor"));
 
         return [.. Regex.Matches(flowIcon, @"case\s+""(?<name>[a-z0-9_-]+)""\s*:").Select(m => m.Groups["name"].Value)];
     }

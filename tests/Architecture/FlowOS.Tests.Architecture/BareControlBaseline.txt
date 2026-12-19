@@ -131,13 +131,13 @@ src/Web/FlowOS.Web/Components/Shared/AddStudentSheet.razor	2	3	0
 src/Web/FlowOS.Web/Components/Shared/AddressMapPicker.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/AssistRow.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/AuthLangTheme.razor	1	0	0
-src/Web/FlowOS.Web/Components/Shared/AuthSubmit.razor	1	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/AuthSubmit.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/BecomeTeacherSheet.razor	9	2	0
 src/Web/FlowOS.Web/Components/Shared/CheckMail.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/ClientDetail.razor	2	1	0
 src/Web/FlowOS.Web/Components/Shared/ClientImportSheet.razor	10	3	0
 src/Web/FlowOS.Web/Components/Shared/ClientMergeSheet.razor	1	1	0
-src/Web/FlowOS.Web/Components/Shared/ClientsStats.razor	1	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/ClientsStats.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/ClientsTable.razor	4	0	0
 src/Web/FlowOS.Web/Components/Shared/CollaborationSheet.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/ContentBlockEditor.razor	0	11	0
@@ -203,7 +203,7 @@ src/Web/FlowOS.Web/Components/Shared/QuickAddInstructorSheet.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/RecordPaymentSheet.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/RentChargeDetail.razor	0	1	0
 src/Web/FlowOS.Web/Components/Shared/RequestNoteField.razor	0	0	1
-src/Web/FlowOS.Web/Components/Shared/ResetLink.razor	1	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/ResetLink.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/RewardRuleSheet.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/SeekRequestSheet.razor	11	1	0
 src/Web/FlowOS.Web/Components/Shared/SeekTeacherSheet.razor	2	1	0
