@@ -36,4 +36,15 @@ public sealed record ClassCataloguePlaced(string City, string Group, PublicSlotD
 }
 
 /// <summary>The supply of the catalogue together with the classes behind its counts.</summary>
-public sealed record ClassCataloguePlacement(ClassCatalogueSupply Supply, IReadOnlyList<ClassCataloguePlaced> Classes);
+public sealed record ClassCataloguePlacement(ClassCatalogueSupply Supply, IReadOnlyList<ClassCataloguePlaced> Classes)
+{
+    /// <summary>The classes of the calendar's longer window (D52-C16b); <see cref="Classes"/> is its first fortnight.</summary>
+    public IReadOnlyList<ClassCataloguePlaced> Calendar { get; init; } = Classes;
+
+    /// <summary>
+    /// The sixty days read once, cut back to what the pages are made of: the counts, the pages and the linked classes are those of <paramref name="fortnight"/>,
+    /// and every class stays in <see cref="Calendar"/>.
+    /// </summary>
+    internal ClassCataloguePlacement Windowed(ClassCatalogueSupply fortnight, DateTimeOffset until) =>
+        this with { Supply = fortnight, Classes = [.. Classes.Where(c => c.Slot.StartUtc < until)], Calendar = Classes };
+}

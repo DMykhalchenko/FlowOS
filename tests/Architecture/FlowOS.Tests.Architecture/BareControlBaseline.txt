@@ -91,7 +91,9 @@ src/Web/FlowOS.Web/Components/Pages/Practitioner/VenuesPage.razor	8	2	0
 src/Web/FlowOS.Web/Components/Pages/Public/BookedCancelLink.razor	1	0	0
 src/Web/FlowOS.Web/Components/Pages/Public/BookingLinkPage.razor	2	0	0
 src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor	21	0	0
-src/Web/FlowOS.Web/Components/Pages/Public/ClassCataloguePage.razor	1	0	0
+src/Web/FlowOS.Web/Components/Pages/Public/ClassCatalogueCalendar.razor	5	0	0
+src/Web/FlowOS.Web/Components/Pages/Public/ClassCataloguePage.razor	3	0	0
+src/Web/FlowOS.Web/Components/Pages/Public/ClassCatalogueWhen.razor	7	0	0
 src/Web/FlowOS.Web/Components/Pages/Public/ContentPageView.razor	1	0	0
 src/Web/FlowOS.Web/Components/Pages/Public/ConversionFormPage.razor	1	4	0
 src/Web/FlowOS.Web/Components/Pages/Public/DataDeletionPage.razor	7	0	0

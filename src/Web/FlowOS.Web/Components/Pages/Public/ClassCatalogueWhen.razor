@@ -1,0 +1,106 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Boards ClassCatalogueWhen and DeskClassCatalogueWhen (D52-C16; #13234): day presets, a from–to range on one month, times of day, and a key that counts what the choice would show. *@
+@using System.Globalization
+@using FlowOS.Web.ClassCatalogue
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+
+<FlowSheet OnClose="OnClose" Label="@Localizer["Catalogue.Cal.When"]" CssClass="cc-when-sheet" HidesDock="true">
+    <div class="cc-when-body">
+        <h2 class="cc-when-title">@Localizer["Catalogue.Cal.When"]</h2>
+        <div class="cc-when-keys">
+            @foreach (var (key, from, to) in ClassCatalogueDates.Presets(Today))
+            {
+                var on = _from == from && _to == to;
+                <button type="button" class="cc-when-key @(on ? "cc-when-key--on" : null)" aria-pressed="@(on ? "true" : "false")" @onclick="() => Preset(from, to)">@Localizer["Catalogue.Cal.Preset." + key]</button>
+            }
+        </div>
+        <div class="cc-when-nav">
+            <button type="button" class="cc-when-step" aria-label="@Localizer["Catalogue.Cal.Prev"]" disabled="@(_month <= ClassCatalogueDates.MonthStart(Today))" @onclick="() => _month = _month.AddMonths(-1)">‹</button>
+            <span>@Heading</span>
+            <button type="button" class="cc-when-step" aria-label="@Localizer["Catalogue.Cal.Next"]" disabled="@(_month >= ClassCatalogueDates.MonthStart(ClassCatalogueDates.Last(Today)))" @onclick="() => _month = _month.AddMonths(1)">›</button>
+        </div>
+        <div class="cc-when-grid">
+            @foreach (var day in ClassCatalogueDates.Month(_month).Take(7))
+            {
+                <span class="cc-when-name @(day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "cc-when-name--rest" : null)">@CultureInfo.CurrentUICulture.DateTimeFormat.GetShortestDayName(day.DayOfWeek).ToLower(CultureInfo.CurrentUICulture)</span>
+            }
+            @foreach (var day in ClassCatalogueDates.Month(_month))
+            {
+                var within = day >= _from && day <= _to;
+                <button type="button" class="cc-when-day @(within ? "cc-when-day--in" : null) @(day == _from ? "cc-when-day--first" : null) @(day == _to ? "cc-when-day--last" : null) @(day == Today ? "cc-when-day--today" : null)"
+                        disabled="@(day < Today || day > ClassCatalogueDates.Last(Today))" aria-pressed="@(within ? "true" : "false")" aria-label="@day.ToString("d MMMM", CultureInfo.CurrentUICulture)" @onclick="() => Pick(day)">@day.Day</button>
+            }
+        </div>
+        <h3 class="cc-when-head">@Localizer["Catalogue.Cal.TimeHead"]</h3>
+        <div class="cc-when-keys">
+            @foreach (var time in new[] { ClassCatalogueTimes.Morning, ClassCatalogueTimes.Day, ClassCatalogueTimes.Evening })
+            {
+                var on = _times.HasFlag(time);
+                <button type="button" class="cc-when-key @(on ? "cc-when-key--on" : null)" aria-pressed="@(on ? "true" : "false")" @onclick="() => _times ^= time">@(on ? "✓ " : null)@Localizer["Catalogue.Cal.Pick." + time]</button>
+            }
+        </div>
+        <div class="cc-when-foot">
+            <button type="button" class="cc-when-reset" @onclick="Reset">@Localizer["Catalogue.Cal.Reset"]</button>
+            <button type="button" class="cc-when-show" @onclick="() => OnApply.InvokeAsync((_from, _to, _times))">@Localizer["Catalogue.Cal.Show", Classes(CountFor(_from, _to, _times))]</button>
+        </div>
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public ClassCatalogueFilter Filter { get; set; } = ClassCatalogueFilter.None;
+
+    [Parameter, EditorRequired] public DateOnly Today { get; set; }
+
+    /// <summary>How many classes the page would show for this choice.</summary>
+    [Parameter, EditorRequired] public Func<DateOnly?, DateOnly?, ClassCatalogueTimes, int> CountFor { get; set; } = default!;
+
+    [Parameter, EditorRequired] public EventCallback<(DateOnly? From, DateOnly? To, ClassCatalogueTimes Times)> OnApply { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    /// <summary>«5 занять», in the page's plural rule.</summary>
+    [Parameter, EditorRequired] public Func<int, string> Classes { get; set; } = default!;
+
+    private DateOnly? _from;
+    private DateOnly? _to;
+    private ClassCatalogueTimes _times;
+    private DateOnly _month;
+
+    // The first tap of a range waits for its other end.
+    private bool _open;
+
+    protected override void OnInitialized()
+    {
+        _from = Filter.RangeFrom;
+        _to = Filter.RangeTo;
+        _times = Filter.Times;
+        _month = ClassCatalogueDates.MonthStart(_from is { } from && from > Today ? from : Today);
+    }
+
+    private string Heading
+    {
+        get
+        {
+            var value = _month.ToString("MMMM yyyy", CultureInfo.CurrentUICulture);
+            return char.ToUpper(value[0], CultureInfo.CurrentUICulture) + value[1..];
+        }
+    }
+
+    private void Preset(DateOnly from, DateOnly to)
+    {
+        (_from, _to, _open) = (from, to, false);
+        _month = ClassCatalogueDates.MonthStart(from);
+    }
+
+    private void Pick(DateOnly day)
+    {
+        if (_open && _from is { } first)
+            (_from, _to, _open) = (day < first ? day : first, day < first ? first : day, false);
+        else
+            (_from, _to, _open) = (day, day, true);
+    }
+
+    private void Reset() => (_from, _to, _times, _open) = (null, null, ClassCatalogueTimes.None, false);
+}

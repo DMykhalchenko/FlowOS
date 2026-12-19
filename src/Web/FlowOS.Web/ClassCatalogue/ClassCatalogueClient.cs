@@ -25,12 +25,15 @@ public interface IClassCatalogueClient
 
     /// <summary>Every class the catalogue placed, with its city, group, space and teacher — what the links into the catalogue (a space's, a teacher's) are chosen from.</summary>
     Task<IReadOnlyList<ClassCataloguePlaced>> GetPlacedAsync(CancellationToken cancellationToken);
+
+    /// <summary>The rows of one page over the calendar's longer window (D52-C16b). Only the calendar and a chosen date ask for it: a page's existence and figures come from the fortnight.</summary>
+    Task<ClassCataloguePageContent> GetCalendarAsync(ClassCatalogueTarget target, CancellationToken cancellationToken) => GetPageAsync(target, cancellationToken);
 }
 
 /// <summary>
 /// The Web-layer client of the class catalogue (ADR-0014): one fresh scope per operation, composing two module reads that do not
 /// know each other — the listable places (Platform, through the single listability rule) and the open public slots of the next
-/// fourteen days (Scheduling, with a teacher hidden from the catalogue already dropped, DEC-139 item 4 and §8: an unready
+/// sixty days, of which every figure and page uses the first fourteen (Scheduling, with a teacher hidden from the catalogue already dropped, DEC-139 item 4 and §8: an unready
 /// projection returns nothing, so the catalogue shows nothing rather than a hidden person).
 /// </summary>
 internal sealed class ClassCatalogueClient(
@@ -53,6 +56,12 @@ internal sealed class ClassCatalogueClient(
         return ClassCataloguePageContent.For(target, placement.Classes);
     }
 
+    public async Task<ClassCataloguePageContent> GetCalendarAsync(ClassCatalogueTarget target, CancellationToken cancellationToken)
+    {
+        var placement = await ReadAsync(cancellationToken).ConfigureAwait(false);
+        return ClassCataloguePageContent.For(target, placement.Calendar);
+    }
+
     private async Task<ClassCataloguePlacement> ReadAsync(CancellationToken cancellationToken)
     {
         if (cache.TryGetValue(CacheKey, out ClassCataloguePlacement? cached) && cached is not null)
@@ -69,24 +78,29 @@ internal sealed class ClassCatalogueClient(
         var sp = scope.ServiceProvider;
 
         var from = clock.GetUtcNow();
-        var to = from.AddDays(ClassCatalogueThresholds.WindowDays);
+        var to = from.AddDays(ClassCatalogueThresholds.CalendarDays);
+        var fortnight = from.AddDays(ClassCatalogueThresholds.WindowDays);
 
         var places = await sp.GetRequiredService<IPublicStudioDirectoryClient>().GetAllListablePlacesAsync(cancellationToken).ConfigureAwait(false);
         var slots = await sp.GetRequiredService<GetPublicOpenSlotsHandler>()
             .HandleAsync(new GetPublicOpenSlotsQuery(from, to, HideLevel: HidingLevels.Catalogue), cancellationToken)
             .ConfigureAwait(false);
 
-        var placement = ClassCatalogueSupplyBuilder.Place(
-            from, to, slots,
-            places.ToDictionary(p => p.TenantId.Value),
+        var byTenant = places.ToDictionary(p => p.TenantId.Value);
+        ClassCataloguePlacement PlaceUntil(DateTimeOffset until, IReadOnlyList<PublicSlotDto> window) => ClassCatalogueSupplyBuilder.Place(
+            from, until, window, byTenant,
             sp.GetRequiredService<ICityReference>(),
             sp.GetRequiredService<ICatalogueReader>(),
             sp.GetRequiredService<IDisciplineTaxonomyReader>());
 
+        var placement = PlaceUntil(to, slots);
+
         placement = await WithSeatsAndTrialAsync(sp, placement, cancellationToken).ConfigureAwait(false);
         placement = await WithQueueAsync(sp, placement, cancellationToken).ConfigureAwait(false);
         placement = await ClassCataloguePlaceFacts.AddAsync(sp, placement, cancellationToken).ConfigureAwait(false);
-        var supply = placement.Supply;
+        // The pages, their counts and everything linked to them are the fortnight's: a class in seven weeks makes no page.
+        var supply = PlaceUntil(fortnight, [.. slots.Where(s => s.StartUtc < fortnight)]).Supply;
+        placement = placement.Windowed(supply, fortnight);
 
         // A locality with no entry has no page and is logged, never transliterated on the fly (§4.1). One line per read, names only.
         if (supply.UnknownLocalities.Count > 0)

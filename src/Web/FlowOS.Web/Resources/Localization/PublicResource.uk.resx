@@ -11671,4 +11671,100 @@
   <data name="Catalogue.JoinQueue" xml:space="preserve">
     <value>У чергу</value>
   </data>
+  <data name="Catalogue.Cal.Calendar" xml:space="preserve">
+    <value>Календар</value>
+  </data>
+  <data name="Catalogue.Cal.List" xml:space="preserve">
+    <value>Списком</value>
+  </data>
+  <data name="Catalogue.Cal.When" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="Catalogue.Cal.Week" xml:space="preserve">
+    <value>Тиждень</value>
+  </data>
+  <data name="Catalogue.Cal.Month" xml:space="preserve">
+    <value>Місяць</value>
+  </data>
+  <data name="Catalogue.Cal.Prev" xml:space="preserve">
+    <value>Раніше</value>
+  </data>
+  <data name="Catalogue.Cal.Next" xml:space="preserve">
+    <value>Пізніше</value>
+  </data>
+  <data name="Catalogue.Cal.NextDay" xml:space="preserve">
+    <value>Наступний день</value>
+  </data>
+  <data name="Catalogue.Cal.More" xml:space="preserve">
+    <value>+{0} ще</value>
+  </data>
+  <data name="Catalogue.Cal.Nearest" xml:space="preserve">
+    <value>Найближчі до вашого пошуку</value>
+  </data>
+  <data name="Catalogue.Cal.Empty" xml:space="preserve">
+    <value>У ці дні {0} занять немає.</value>
+  </data>
+  <data name="Catalogue.Cal.EmptyTimes" xml:space="preserve">
+    <value>Занять {0} немає.</value>
+  </data>
+  <data name="Catalogue.Cal.EmptyDays" xml:space="preserve">
+    <value>У ці дні занять немає.</value>
+  </data>
+  <data name="Catalogue.Cal.And" xml:space="preserve">
+    <value> та </value>
+  </data>
+  <data name="Catalogue.Cal.InMorning" xml:space="preserve">
+    <value>зранку</value>
+  </data>
+  <data name="Catalogue.Cal.InDay" xml:space="preserve">
+    <value>вдень</value>
+  </data>
+  <data name="Catalogue.Cal.InEvening" xml:space="preserve">
+    <value>увечері</value>
+  </data>
+  <data name="Catalogue.Cal.Time.Morning" xml:space="preserve">
+    <value>ранок</value>
+  </data>
+  <data name="Catalogue.Cal.Time.Day" xml:space="preserve">
+    <value>день</value>
+  </data>
+  <data name="Catalogue.Cal.Time.Evening" xml:space="preserve">
+    <value>вечір</value>
+  </data>
+  <data name="Catalogue.Cal.Pick.Morning" xml:space="preserve">
+    <value>Ранок · до 12:00</value>
+  </data>
+  <data name="Catalogue.Cal.Pick.Day" xml:space="preserve">
+    <value>День · 12–17</value>
+  </data>
+  <data name="Catalogue.Cal.Pick.Evening" xml:space="preserve">
+    <value>Вечір · з 17:00</value>
+  </data>
+  <data name="Catalogue.Cal.TimeHead" xml:space="preserve">
+    <value>Час доби · можна кілька</value>
+  </data>
+  <data name="Catalogue.Cal.Reset" xml:space="preserve">
+    <value>Скинути</value>
+  </data>
+  <data name="Catalogue.Cal.Show" xml:space="preserve">
+    <value>Показати {0}</value>
+  </data>
+  <data name="Catalogue.Cal.ClearWhen" xml:space="preserve">
+    <value>Прибрати дату й час</value>
+  </data>
+  <data name="Catalogue.Cal.Preset.Today" xml:space="preserve">
+    <value>Сьогодні</value>
+  </data>
+  <data name="Catalogue.Cal.Preset.Tomorrow" xml:space="preserve">
+    <value>Завтра</value>
+  </data>
+  <data name="Catalogue.Cal.Preset.Weekend" xml:space="preserve">
+    <value>Вихідні</value>
+  </data>
+  <data name="Catalogue.Cal.Preset.ThisWeek" xml:space="preserve">
+    <value>Цей тиждень</value>
+  </data>
+  <data name="Catalogue.Cal.Preset.NextWeek" xml:space="preserve">
+    <value>Наступний тиждень</value>
+  </data>
 </root>

@@ -1302,3 +1302,42 @@ select option {
 html:not([data-theme="dark"]) :is(body, .lp-root):has(.cc-shell) {
     background: var(--cat-canvas);
 }
+
+/* A window too short for the popover under its chip pins it to the bottom edge, over the chip, so its keys stay in reach. */
+@position-try --cc-when-low {
+    top: auto;
+    bottom: 12px;
+}
+
+/* Board DeskClassCatalogueWhen (D52-C16, #13234): from 1024 px «Коли» of the class catalogue is a popover under its own chip, not the side panel of D52-D1. The panel is the shared FlowSheet; a browser without
+   anchor positioning draws it centred under the filter row. */
+@media (min-width: 1024px) {
+    body .fsh-sheet.cc-when-sheet:not(.fsh-sheet--full):not(.fsh-sheet--centered) {
+        inset: auto;
+        top: 232px;
+        left: calc(50% - 231px);
+        margin: 0;
+        width: 462px;
+        height: fit-content;
+        max-height: calc(100% - 248px);
+        padding: 8px 20px 20px;
+        border-radius: 18px;
+        animation: none;
+    }
+
+    @supports (position-anchor: --cc-when) {
+        body .fsh-sheet.cc-when-sheet:not(.fsh-sheet--full):not(.fsh-sheet--centered) {
+            position-anchor: --cc-when;
+            position-try-fallbacks: flip-inline, --cc-when-low;
+            top: calc(anchor(bottom) + 8px);
+            left: anchor(left);
+            max-height: calc(100% - 24px);
+        }
+    }
+
+    body .fsh-scrim:has(+ .fsh-sheet.cc-when-sheet) {
+        background: transparent;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
