@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.PlatformAdmin.Connections;
 using Xunit;
@@ -17,6 +18,17 @@ public sealed class SmsRunwayTests
         var runway = SmsRunway.From(280m, 70, 1.50m);
 
         Assert.Equal(new SmsRunway(280m, 18), runway);
+    }
+
+    // net11 rounds double → decimal differently (#11834): the only such conversion beside money is the window's TotalDays, pinned at the floor's edge.
+    [Theory]
+    [InlineData("285.00", 19)]
+    [InlineData("284.99", 18)]
+    public void From_AtAWholeDayOfSpend_IsExact(string balance, int days)
+    {
+        var runway = SmsRunway.From(decimal.Parse(balance, CultureInfo.InvariantCulture), 70, 1.50m);
+
+        Assert.Equal(days, runway.DaysLeft);
     }
 
     [Theory]
