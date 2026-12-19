@@ -691,7 +691,7 @@ app.UseAuthorization();
 // would serve one tenant's answer to another caller or to an anonymous one.
 app.UseOutputCache();
 // After authentication so the user-setting culture provider can read the signed-in user's claim;
-// provider chain then falls through to cookie → Accept-Language → default (epic #942, #1014).
+// provider chain then falls through to cookie → default; Accept-Language is left out (epic #942, #1014).
 app.UseFlowOsRequestLocalization();
 app.UseAntiforgery();
 app.UseMiddleware<TenantIdEnricherMiddleware>();
