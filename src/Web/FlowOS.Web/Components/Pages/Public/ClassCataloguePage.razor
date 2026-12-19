@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* Canon: docs/operations/visibility-baseline-2026-11.md §4 · boards ClassCatalogue, ClassCatalogueThin, ClassCatalogueOnline, ClassCatalogueIndex, DeskClassCatalogue, DeskClassCatalogueThin, DeskClassCatalogueCity,
-   DeskClassCatalogueIndex (D52-C13, #9976), ClassCatalogueDistrict, DeskClassCatalogueDistrict (#10317). The class catalogue: /classes (the cities and groups that have a page), /classes/{city} (a city's groups and its nearest classes), /classes/{city}/{group} and
+   DeskClassCatalogueIndex (D52-C13, #9976), ClassCatalogueDistrict, DeskClassCatalogueDistrict (#10317); the rows, tabs and tokens of D52-C16a/C16b (#13234). The class catalogue: /classes (the cities and groups that have a page), /classes/{city} (a city's groups and its nearest classes), /classes/{city}/{group} and
    /classes/online/{group} (the classes of one group, by day), /classes/{city}/{group}/{district} (the same, for the spaces of one district). Whether a page exists, and whether it may be indexed, is the resolver's decision (IClassCatalogueResolver) — the middleware answers an Absent page with a
    404 before this component runs, so the not-found text below is only the answer to a race. *@
 @page "/classes"
@@ -124,7 +124,7 @@ else
         }
 
         <div class="cc-tabs">
-            <FlowSegmented Items="Tabs" ActiveIndex="0" ActiveIndexChanged="OpenTab" AriaLabel="@Localizer["Directory.Feed.AriaLabel"]" Class="cc-switch" />
+            <FlowSegmented Items="Tabs" Counts="TabCounts" Tabs="true" ActiveIndex="0" ActiveIndexChanged="OpenTab" AriaLabel="@Localizer["Directory.Feed.AriaLabel"]" Class="cc-switch" />
         </div>
 
         @if (target.City is null)
@@ -294,11 +294,15 @@ else
 
     private string[] Tabs =>
     [
-        EmptyDirection ? Localizer["Catalogue.Tab.Classes"].Value : $"{Localizer["Catalogue.Tab.Classes"]} {(_resolution is { Target.City: null } ? _resolution.Classes : _page!.Rows.Count).ToString(CultureInfo.CurrentCulture)}",
+        Localizer["Catalogue.Tab.Classes"].Value,
         Localizer["Directory.Feed.All"],
         Localizer["Directory.Feed.Teachers"],
         Localizer["Directory.Feed.Spaces"],
     ];
+
+    // Only «Заняття» has a count here, and a phone does not draw it (D52-C13).
+    private string?[] TabCounts =>
+        [EmptyDirection ? null : (_resolution is { Target.City: null } ? _resolution.Classes : _page!.Rows.Count).ToString(CultureInfo.CurrentCulture)];
 
     // The three tabs after «Заняття» are the directory's own switch; the catalogue is one more view of the same directory.
     private void OpenTab(int index)
@@ -338,52 +342,136 @@ else
                 @foreach (var row in day)
                 {
                     <div class="cc-row">
-                        <span class="cc-time">@StudioTime.ToDisplay(row.StartUtc).ToString("HH:mm", CultureInfo.InvariantCulture)</span>
-                        <a class="cc-class" href="@BookHref(row)">@row.Title</a>
-                        <span class="cc-who">
-                            @if (row.Teacher is { } teacher)
-                            {
-                                @if (row.TeacherSlug is { } profile)
-                                {
-                                    <a class="cc-teacher" href="/p/@profile">@teacher</a>
-                                }
-                                else
-                                {
-                                    <span class="cc-teacher">@teacher</span>
-                                }
-                            }
+                        <span class="cc-when">
+                            <span class="cc-time">@StudioTime.ToDisplay(row.StartUtc).ToString("HH:mm", CultureInfo.InvariantCulture)</span>
                             @if (row.Online)
                             {
-                                <span class="cc-space">@Localizer["Catalogue.OnlineSpace"]</span>
+                                <span class="cc-dur cc-dur--online">@Localizer["Catalogue.OnlineShort"]</span>
                             }
-                            else if (row.SpaceName is { } space)
+                            else if (row.EndUtc > row.StartUtc)
                             {
-                                <span class="cc-space">@space</span>
-                                @if (!string.IsNullOrWhiteSpace(row.Street))
+                                <span class="cc-dur">@Localizer["Catalogue.Minutes", (int)(row.EndUtc - row.StartUtc).TotalMinutes]</span>
+                            }
+                        </span>
+                        <span class="cc-main">
+                            <a class="cc-class" href="@BookHref(row)">@row.Title</a>
+                            <span class="cc-who">
+                                @if (row.Teacher is { } teacher)
                                 {
-                                    <span class="cc-street">@row.Street</span>
+                                    @if (row.TeacherSlug is { } profile)
+                                    {
+                                        <span class="cc-who-line"><a class="cc-name cc-teacher" href="/p/@profile"><span>@teacher</span></a></span>
+                                    }
+                                    else
+                                    {
+                                        <span class="cc-who-line cc-teacher"><span>@teacher</span></span>
+                                    }
                                 }
+                                @if (row.Online)
+                                {
+                                    <span class="cc-who-line cc-space">@Localizer["Catalogue.OnlineSpace"]</span>
+                                }
+                                else if (row.SpaceName is { } space)
+                                {
+                                    <span class="cc-who-line cc-space">
+                                        @if (row.SpaceSlug is { } spaceSlug)
+                                        {
+                                            <a class="cc-name" href="@H("/s/" + spaceSlug)"><span>@space</span></a>
+                                        }
+                                        else
+                                        {
+                                            <span class="cc-plain">@space</span>
+                                        }
+                                        @if (row.HasShelter)
+                                        {
+                                            <span class="cc-mark" role="img" aria-label="@Localizer["Catalogue.Shelter"]" title="@Localizer["Catalogue.Shelter"]">@ShelterIcon</span>
+                                        }
+                                        @if (row.HasGenerator)
+                                        {
+                                            <span class="cc-mark" role="img" aria-label="@Localizer["Catalogue.Generator"]" title="@Localizer["Catalogue.Generator"]">@GeneratorIcon</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(row.Street))
+                                        {
+                                            <span class="cc-street">@row.Street</span>
+                                        }
+                                    </span>
+                                }
+                            </span>
+                            @if (row.PowerWindows is { } windows)
+                            {
+                                <span class="cc-power">@Localizer["Catalogue.PowerOutage", windows]</span>
                             }
                         </span>
                         <span class="cc-price">
-                            <span class="cc-sum">@(row.PriceKopecks switch { > 0 => Money(row.PriceKopecks!.Value), 0 => Localizer["Catalogue.Free"].Value, _ => string.Empty })</span>
+                            <span class="cc-sum">@PriceText(row)</span>
                             @if (row.TrialKopecks is { } trial)
                             {
                                 <span class="cc-trial">@Localizer["Catalogue.Trial", trial > 0 ? Money(trial) : Localizer["Catalogue.Free"].Value]</span>
                             }
-                            @if (row.FreeSeats is { } seats)
-                            {
-                                @* #7673 (D52-X10 Q3): a confidential class is listed with one bit, «Є місця» or «Запис закрито», never a number of seats. *@
-                                <span class="cc-seats @(seats == 0 ? "cc-seats--full" : null)">@(row.Confidential ? Localizer[seats > 0 ? "Public.SeatsBitOpen" : "Public.SeatsBitFull"].Value : seats > 0 ? _text!.Count("Catalogue.Seats", seats) : Localizer["Catalogue.Full"].Value)</span>
-                            }
                         </span>
-                        <span class="cc-book" aria-hidden="true">@Localizer["Catalogue.Book"]</span>
-                        <span class="cc-chev" aria-hidden="true">›</span>
+                        @if (SeatsText(row) is { } seats)
+                        {
+                            <span class="cc-seats @(row.FreeSeats is > 0 and <= LowSeats && !row.Confidential ? "cc-seats--low" : null)">@seats</span>
+                        }
+                        @* The whole row is the link, so this is a picture of the key, not a second control. *@
+                        @if (row.FreeSeats is 0)
+                        {
+                            @if (!row.Confidential && row.TakesQueue)
+                            {
+                                <span class="cc-book cc-book--queue" aria-hidden="true">@Localizer["Catalogue.JoinQueue"]</span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="cc-book" aria-hidden="true">
+                                <span class="cc-book-phone">@(PriceText(row) is { Length: > 0 } sum ? sum : Localizer["Catalogue.Book"].Value) →</span>
+                                <span class="cc-book-wide">@Localizer["Catalogue.Book"]</span>
+                            </span>
+                        }
                     </div>
                 }
             </section>
         }
+        @if (rows.Any(r => r.HasShelter || r.HasGenerator || r.PowerWindows is not null))
+        {
+            <p class="cc-legend">
+                @if (rows.Any(r => r.HasShelter))
+                {
+                    <span class="cc-legend-item">@ShelterIcon @Localizer["Catalogue.ShelterLegend"]</span>
+                }
+                @if (rows.Any(r => r.HasGenerator))
+                {
+                    <span class="cc-legend-item">@GeneratorIcon @Localizer["Catalogue.GeneratorLegend"]</span>
+                }
+                @if (rows.Any(r => r.PowerWindows is not null))
+                {
+                    <a class="cc-source" href="@FlowOS.Modules.Integrations.Application.PowerSchedule.PowerScheduleSource.Url" target="_blank" rel="noopener noreferrer">@Localizer["PowerOutage.Source"]</a>
+                }
+            </p>
+        }
     </div>;
+
+    // D52-C16a — «осталось 1–2» is drawn in the warning ink; D52-C16b — a queue of up to three is counted, a longer one is only named.
+    private const int LowSeats = 2;
+    private const int CountedQueue = 3;
+
+    private string PriceText(ClassCatalogueRow row) =>
+        row.PriceKopecks switch { > 0 => Money(row.PriceKopecks!.Value), 0 => Localizer["Catalogue.Free"].Value, _ => string.Empty };
+
+    // #7673 (D52-X10 Q3): a confidential class is listed with one bit, «Є місця» or «Запис закрито», never a number of seats or of people waiting.
+    private string? SeatsText(ClassCatalogueRow row) => row.FreeSeats switch
+    {
+        null => null,
+        { } seats when row.Confidential => Localizer[seats > 0 ? "Public.SeatsBitOpen" : "Public.SeatsBitFull"].Value,
+        > 0 and { } seats => _text!.Count("Catalogue.Seats", seats),
+        _ when row.QueueLength > CountedQueue => Localizer["Catalogue.QueueLong"].Value,
+        _ when row.QueueLength > 0 => Localizer["Catalogue.Queue", row.QueueLength].Value,
+        _ => Localizer["Catalogue.Full"].Value,
+    };
+
+    private static readonly MarkupString ShelterIcon = new("<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6z\"/></svg>");
+
+    private static readonly MarkupString GeneratorIcon = new("<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13 3L5 14h6l-1 7 8-11h-6z\"/></svg>");
 
     // The filters as links: a chip is the same page with one query value changed, so it works before the circuit and can be shared (§4.4). A chip that is on, links to the page without it.
     // #10495 — a link to a catalogue page, the landing or a platform page goes to its English address on an English page (DEC-412 item 3).

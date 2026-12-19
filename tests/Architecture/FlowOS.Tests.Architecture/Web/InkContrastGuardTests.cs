@@ -89,6 +89,8 @@ public sealed class InkContrastGuardTests
         "--cover-ink", "--cover-ink-2", "--cover-ink-3", "--cover-sign-ink", "--avatar-ink",
         "--accent-ink-light", "--accent-ink-dark",   // #7444 — the text of the space's accent key, on the accent fill; `TenantAccent` checks every pair on the server (AA 4.5 : 1)
         "--gift-card-ink",   // D52-X39 (#11551) — the words of the gift card, on its own dark green gradient in both themes
+        // D52-C16a (#13234) — the class catalogue's inks sit on its own surfaces, not on the paper family; CatalogueInk_ClearsAaOnItsOwnSurfaces measures every pair.
+        "--cat-ink", "--cat-muted", "--cat-accent", "--cat-accent-ink", "--cat-soft-ink", "--cat-queue-ink", "--cat-low",
     ];
 
     /// <summary>
@@ -247,6 +249,30 @@ public sealed class InkContrastGuardTests
 
         Assert.True(ContrastRatio("#ffffff", "#000000") > 20.9, "Contrast formula does not reproduce the known 21:1 maximum.");
         Assert.True(ContrastRatio("#5e7a3f", "#e8ddc8") < AaNormalText, "Contrast formula does not reproduce the measured 3.60:1 for --take on --paper (#3571).");
+    }
+
+    [Theory]
+    [InlineData("--cat-ink", "--cat-surface")]
+    [InlineData("--cat-ink", "--cat-canvas")]
+    [InlineData("--cat-muted", "--cat-surface")]
+    [InlineData("--cat-muted", "--cat-canvas")]
+    [InlineData("--cat-accent", "--cat-surface")]
+    [InlineData("--cat-low", "--cat-surface")]
+    [InlineData("--cat-soft-ink", "--cat-soft")]
+    [InlineData("--cat-queue-ink", "--cat-queue")]
+    [InlineData("--cat-accent-ink", "--cat-accent")]
+    public void CatalogueInk_ClearsAaOnItsOwnSurfaces(string ink, string surface)
+    {
+        // The light values only: in the dark theme every catalogue name is an alias of a washi token.
+        var light = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
+        string Value(string token)
+        {
+            var hex = Regex.Match(light, $@"{token}:\s*(#[0-9a-fA-F]{{3,6}})\s*;").Groups[1].Value;
+            Assert.NotEmpty(hex);
+            return hex.Length == 4 ? $"#{hex[1]}{hex[1]}{hex[2]}{hex[2]}{hex[3]}{hex[3]}" : hex;
+        }
+
+        Assert.True(ContrastRatio(Value(ink), Value(surface)) >= AaNormalText, $"{ink} on {surface} is under WCAG AA {AaNormalText}:1.");
     }
 
     [Fact]

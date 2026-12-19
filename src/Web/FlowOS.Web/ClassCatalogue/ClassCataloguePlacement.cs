@@ -10,6 +10,18 @@ public sealed record ClassCataloguePlaced(string City, string Group, PublicSlotD
     /// <summary>Seats still free (capacity minus confirmed bookings); null when the class declares no capacity. A count of free places is the only thing a page derives from students (baseline §4.2).</summary>
     public int? FreeSeats { get; init; }
 
+    /// <summary>How many people wait for a seat; 0 while the class has free seats and for a confidential class, which gives no count (D52-C16b).</summary>
+    public int QueueLength { get; init; }
+
+    /// <summary>The hosting space marked a shelter in its card (D52-C16b: no mark, no icon).</summary>
+    public bool HasShelter { get; init; }
+
+    /// <summary>The hosting space marked an emergency power source.</summary>
+    public bool HasGenerator { get; init; }
+
+    /// <summary>The planned outage that overlaps this class («18:00–22:00»), or null when there is nothing to say (DEC-409, amended 2026-12-19).</summary>
+    public string? PowerWindows { get; init; }
+
     /// <summary>What the first class costs at the hosting space: null when the space offers no trial, 0 when it is free, else the discounted price in kopecks.</summary>
     public long? TrialKopecks { get; init; }
 

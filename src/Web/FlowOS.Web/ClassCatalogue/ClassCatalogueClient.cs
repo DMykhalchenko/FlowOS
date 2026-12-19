@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -83,6 +84,8 @@ internal sealed class ClassCatalogueClient(
             sp.GetRequiredService<IDisciplineTaxonomyReader>());
 
         placement = await WithSeatsAndTrialAsync(sp, placement, cancellationToken).ConfigureAwait(false);
+        placement = await WithQueueAsync(sp, placement, cancellationToken).ConfigureAwait(false);
+        placement = await ClassCataloguePlaceFacts.AddAsync(sp, placement, cancellationToken).ConfigureAwait(false);
         var supply = placement.Supply;
 
         // A locality with no entry has no page and is logged, never transliterated on the fly (§4.1). One line per read, names only.
@@ -124,6 +127,21 @@ internal sealed class ClassCatalogueClient(
                 }),
             ],
         };
+    }
+
+    // D52-C16b — the length of the queue of each full class. A count only: no entry, and nobody in it, leaves this method.
+    internal static async Task<ClassCataloguePlacement> WithQueueAsync(IServiceProvider sp, ClassCataloguePlacement placement, CancellationToken cancellationToken)
+    {
+        var full = placement.Classes.Where(c => c.FreeSeats is 0 && !c.Slot.Confidential).Select(c => new SlotId(c.Slot.SlotId)).ToList();
+        if (full.Count == 0)
+            return placement;
+
+        var queued = (await sp.GetRequiredService<IWaitlistRepository>().GetBySlotIdsAsync(full, cancellationToken).ConfigureAwait(false))
+            .Where(e => e.Status == WaitlistStatus.Queued)
+            .GroupBy(e => e.SlotId.Value)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        return placement with { Classes = [.. placement.Classes.Select(c => c with { QueueLength = queued.GetValueOrDefault(c.Slot.SlotId) })] };
     }
 
     // #11986 — the trial price a catalogue row shows: only where it applies, an ordinary class, one-off or recurring

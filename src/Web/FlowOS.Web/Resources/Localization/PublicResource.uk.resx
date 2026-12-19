@@ -11641,4 +11641,34 @@
   <data name="EventStudent.MembershipAfter" xml:space="preserve">
     <value>після цього лишиться {0} з {1} · до {2}</value>
   </data>
+  <data name="Catalogue.Minutes" xml:space="preserve">
+    <value>{0} хв</value>
+  </data>
+  <data name="Catalogue.OnlineShort" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
+  <data name="Catalogue.Shelter" xml:space="preserve">
+    <value>Є укриття</value>
+  </data>
+  <data name="Catalogue.Generator" xml:space="preserve">
+    <value>Є генератор</value>
+  </data>
+  <data name="Catalogue.ShelterLegend" xml:space="preserve">
+    <value>укриття</value>
+  </data>
+  <data name="Catalogue.GeneratorLegend" xml:space="preserve">
+    <value>генератор</value>
+  </data>
+  <data name="Catalogue.PowerOutage" xml:space="preserve">
+    <value>Світло: за графіком не буде {0}</value>
+  </data>
+  <data name="Catalogue.Queue" xml:space="preserve">
+    <value>черга · {0}</value>
+  </data>
+  <data name="Catalogue.QueueLong" xml:space="preserve">
+    <value>є черга</value>
+  </data>
+  <data name="Catalogue.JoinQueue" xml:space="preserve">
+    <value>У чергу</value>
+  </data>
 </root>

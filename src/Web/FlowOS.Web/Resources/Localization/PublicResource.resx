@@ -11635,4 +11635,34 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="EventStudent.MembershipAfter" xml:space="preserve">
     <value>{0} of {1} left after this · until {2}</value>
   </data>
+  <data name="Catalogue.Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Catalogue.OnlineShort" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="Catalogue.Shelter" xml:space="preserve">
+    <value>Has a shelter</value>
+  </data>
+  <data name="Catalogue.Generator" xml:space="preserve">
+    <value>Has a generator</value>
+  </data>
+  <data name="Catalogue.ShelterLegend" xml:space="preserve">
+    <value>shelter</value>
+  </data>
+  <data name="Catalogue.GeneratorLegend" xml:space="preserve">
+    <value>generator</value>
+  </data>
+  <data name="Catalogue.PowerOutage" xml:space="preserve">
+    <value>Power: scheduled off {0}</value>
+  </data>
+  <data name="Catalogue.Queue" xml:space="preserve">
+    <value>queue · {0}</value>
+  </data>
+  <data name="Catalogue.QueueLong" xml:space="preserve">
+    <value>there is a queue</value>
+  </data>
+  <data name="Catalogue.JoinQueue" xml:space="preserve">
+    <value>Join the queue</value>
+  </data>
 </root>
