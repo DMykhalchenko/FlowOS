@@ -53,6 +53,21 @@ public sealed class EventStudentViewTests : FlowOSTestContext
         Assert.DoesNotContain("}", cut.Find(".esv").TextContent);
     }
 
+    // D52-X44 (#13219, board EventStudentBookedMembership) — only a booked student is told what the class leaves on the membership.
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void TheMembershipRow_IsDrawnForABookedClass(bool booked, int rows)
+    {
+        var cut = Render<EventStudentView>(p => p
+            .Add(c => c.Title, "Вечірня віньяса").Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddMinutes(75))
+            .Add(c => c.SpaceName, "Простір Дихання").Add(c => c.Capacity, 12).Add(c => c.Booked, 1)
+            .Add(c => c.TeacherName, "Марія Бондар").Add(c => c.IsBooked, booked).Add(c => c.MembershipLine, "4 of 8 left"));
+
+        Assert.NotNull(cut.Find(".esv-title"));
+        Assert.Equal(rows, cut.FindAll("[data-testid=esv-membership]").Count);
+    }
+
     // D52-V2 (boards DetailContactLine, DetailContactPhone).
     private IRenderedComponent<EventStudentView> RenderContact(
         string? line, bool ask = false, string phone = "", string? error = null, Action? onChange = null, Action<string>? onTyped = null) =>

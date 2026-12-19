@@ -11635,4 +11635,10 @@
   <data name="MyMemberships.Detail.Renew" xml:space="preserve">
     <value>Продовжити</value>
   </data>
+  <data name="EventStudent.SectionMembership" xml:space="preserve">
+    <value>Абонемент</value>
+  </data>
+  <data name="EventStudent.MembershipAfter" xml:space="preserve">
+    <value>після цього лишиться {0} з {1} · до {2}</value>
+  </data>
 </root>

@@ -27,6 +27,18 @@ public sealed class TeacherMembershipExpiringTests
         Assert.False(membership.IsExpiringOn(lastDay.AddDays(1)));
     }
 
+    // #13219 — the holder is told later than the seller: 2 visits or 3 days.
+    [Theory]
+    [InlineData(2, 4, true)]
+    [InlineData(3, 4, false)]
+    [InlineData(8, 3, true)]
+    public void TheHolder_IsToldAtTwoVisits_OrThreeDaysLeft(int visits, int daysLeft, bool ending)
+    {
+        var membership = Sold(visits, days: 30);
+
+        Assert.Equal(ending, membership.IsEndingForHolderOn(DateOnly.FromDateTime(membership.ValidUntil.UtcDateTime).AddDays(-daysLeft)));
+    }
+
     [Fact]
     public void ItIsExpiring_OnItsLastVisit() => Assert.True(Sold(visits: 1, days: 30).IsExpiringOn(First));
 }
