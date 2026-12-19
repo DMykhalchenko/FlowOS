@@ -117,6 +117,10 @@
                 @Localizer[selected.TeacherId is null ? "MyMemberships.Detail.Ask.Space" : "MyMemberships.Detail.Ask.Teacher"]
                 <a class="mm-link" data-testid="membership-write" href="@WriteHref(selected)">@Localizer["MyMemberships.Detail.Write"]</a>
             </p>
+            @if (RenewHref(selected) is { } renew)
+            {
+                <a class="mm-key" data-testid="membership-renew" href="@renew">@Localizer["MyMemberships.Detail.Renew"]</a>
+            }
         </div>
     </FlowSheet>
 }
@@ -216,6 +220,10 @@
     private string PurchaseDay(DateTimeOffset at) => Studio.ToDisplay(at).ToString("d MMMM", CultureInfo.CurrentCulture);
 
     private static string ShortDay(DateTimeOffset value) => value.ToString("d MMM", CultureInfo.CurrentCulture);
+
+    // «Продовжити» is buying the same plan again (owner 19.12, #13219); what has no plan to buy has no key.
+    private static string? RenewHref(StudentMembershipView row) =>
+        row.PlanId is { } plan && !string.IsNullOrEmpty(row.SpaceSlug) ? $"/s/{row.SpaceSlug}/buy/{plan}" : null;
 
     private static string WriteHref(StudentMembershipView row) =>
         row.TeacherId is { } teacher ? $"/me/messages/c/new?with={teacher}" : $"/me/messages/c/new?space={row.TenantId}";

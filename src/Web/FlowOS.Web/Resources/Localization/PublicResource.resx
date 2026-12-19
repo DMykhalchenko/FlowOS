@@ -11626,4 +11626,7 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="MyMemberships.Detail.Write" xml:space="preserve">
     <value>Write</value>
   </data>
+  <data name="MyMemberships.Detail.Renew" xml:space="preserve">
+    <value>Renew</value>
+  </data>
 </root>

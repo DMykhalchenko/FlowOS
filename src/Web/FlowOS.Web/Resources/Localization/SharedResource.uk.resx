@@ -6668,4 +6668,22 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Halls.DeclineFailed" xml:space="preserve">
     <value>Не вдалося відхилити запит. Спробуйте ще раз.</value>
   </data>
+  <data name="Actual.Membership.Glyph" xml:space="preserve">
+    <value>А</value>
+  </data>
+  <data name="Actual.Membership.Name" xml:space="preserve">
+    <value>Абонемент</value>
+  </data>
+  <data name="Actual.Membership.Left" xml:space="preserve">
+    <value>лишилось {0}</value>
+  </data>
+  <data name="Actual.Membership.Until" xml:space="preserve">
+    <value>до {0}</value>
+  </data>
+  <data name="Actual.Membership.Renew" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
+  <data name="Actual.Membership.Open" xml:space="preserve">
+    <value>Відкрити</value>
+  </data>
 </root>

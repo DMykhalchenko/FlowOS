@@ -11632,4 +11632,7 @@
   <data name="MyMemberships.Detail.Write" xml:space="preserve">
     <value>Написати</value>
   </data>
+  <data name="MyMemberships.Detail.Renew" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
 </root>

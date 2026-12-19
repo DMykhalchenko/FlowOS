@@ -55,6 +55,8 @@ a.mm-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus
 .mm-sheet-row dt { flex: none; width: 104px; font-size: 13px; color: var(--sumi-3); }
 .mm-sheet-row dd { flex: 1 1 0; min-width: 0; margin: 0; font-size: 15px; color: var(--sumi); }
 .mm-visit { display: block; }
+.mm-key { display: flex; align-items: center; justify-content: center; margin-top: 20px; min-height: 56px; border-radius: 28px; background: var(--take); color: var(--paper); font-size: 16px; font-weight: 700; text-decoration: none; }
+.mm-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* #13036 (D52-X103, owner 16.12): beside the panel the column ends 28 px before it. From 1366 the panel is 520 px, 16 px from the edge (760 px of list at 1440, as the board; wider, the column grows, as «Учні»).
    Below 1366 the panel is 440 px and 12 px from the edge, so the column gives way only while it is open. */

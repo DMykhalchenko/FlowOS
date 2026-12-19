@@ -97,6 +97,12 @@ public sealed class TeacherMembership : IPlatformOwned, IHasDomainEvents
         && ((!IsUnlimited && RemainingVisits <= Membership.ExpiringVisitsThreshold)
             || DateOnly.FromDateTime(ValidUntil.UtcDateTime).DayNumber - today.DayNumber <= Membership.ExpiringDaysThreshold);
 
+    // D52-X44 (#13219) — what the holder is told, by the same numbers as a space's membership.
+    public bool IsEndingForHolderOn(DateOnly today) =>
+        IsValidOn(today)
+        && ((!IsUnlimited && RemainingVisits <= Membership.HolderEndingVisitsThreshold)
+            || DateOnly.FromDateTime(ValidUntil.UtcDateTime).DayNumber - today.DayNumber <= Membership.HolderEndingDaysThreshold);
+
     // Idempotent per attendance, like Membership.TryConsumeVisit: a redelivered event does not take a second visit.
     public bool TryRedeemVisit(Guid attendanceId, PlatformActorId classOwner, DateOnly classDay, DateTimeOffset now)
     {

@@ -38,7 +38,9 @@ public sealed record StudentMembershipView(
     // D52-X98 (#12978): the areas the plan covers, shown as «Діє на» in the detail panel.
     PlanScope Scope = PlanScopes.Default,
     // #13219 — the teacher of a teacher's membership; null for a space's.
-    Guid? TeacherId = null);
+    Guid? TeacherId = null,
+    // The plan it was bought from, to buy it again; null when it was issued by hand, and for a teacher's (a teacher sells their own).
+    Guid? PlanId = null);
 
 /// <summary>One class a visit was written off for.</summary>
 public sealed record MembershipVisitView(DateTimeOffset StartUtc, string Title);
@@ -50,6 +52,14 @@ public sealed record MembershipPurchaseView(DateTimeOffset At, long PriceKopecks
 public sealed record StudentMembershipDetail(IReadOnlyList<MembershipVisitView> Visits, MembershipPurchaseView? Purchase)
 {
     public static StudentMembershipDetail Empty { get; } = new([], null);
+}
+
+/// <summary>D52-X44 (#13219) — the memberships to remind about in «Потребує дії»: those about to end, unless the same plan was already bought again in that space.</summary>
+public static class MembershipEnding
+{
+    public static IReadOnlyList<StudentMembershipView> Of(IReadOnlyList<StudentMembershipView> rows) =>
+        [.. rows.Where(r => r.IsExpiring && !rows.Any(other => other.MembershipId != r.MembershipId && r.PlanId is not null && other.PlanId == r.PlanId
+            && other.TenantId == r.TenantId && !other.IsFinished && !other.IsExpiring))];
 }
 
 public interface IStudentMembershipsClient
@@ -177,7 +187,7 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
             var m = row.Membership;
             result.Add(new StudentMembershipView(
                 m.Id, row.TenantId, space.Name, m.PlanName, m.RemainingVisits, row.TotalVisits, m.IsUnlimited, m.Status, m.ValidFrom, m.ValidUntil,
-                m.IsValidToday == true, m.IsExpiring == true, m.HasLapsed == true, row.NotStarted, row.IsPaused, row.IsFinished, space.Slug, m.Scope));
+                m.IsValidToday == true, row.IsEnding, m.HasLapsed == true, row.NotStarted, row.IsPaused, row.IsFinished, space.Slug, m.Scope, PlanId: row.SourcePlanId));
         }
 
         return result;

@@ -6695,4 +6695,22 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Halls.DeclineFailed" xml:space="preserve">
     <value>Could not decline the request. Try again.</value>
   </data>
+  <data name="Actual.Membership.Glyph" xml:space="preserve">
+    <value>M</value>
+  </data>
+  <data name="Actual.Membership.Name" xml:space="preserve">
+    <value>Membership</value>
+  </data>
+  <data name="Actual.Membership.Left" xml:space="preserve">
+    <value>{0} left</value>
+  </data>
+  <data name="Actual.Membership.Until" xml:space="preserve">
+    <value>until {0}</value>
+  </data>
+  <data name="Actual.Membership.Renew" xml:space="preserve">
+    <value>Renew</value>
+  </data>
+  <data name="Actual.Membership.Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
 </root>

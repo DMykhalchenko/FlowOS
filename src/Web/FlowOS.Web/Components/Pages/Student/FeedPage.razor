@@ -44,6 +44,7 @@
 @inject FlowOS.Web.Profile.IProfileReminderClient ProfileReminders
 @inject FlowOS.Web.Payments.IOnlinePaymentLimitReminderClient LimitReminders
 @inject FlowOS.Web.Billing.IProCardMissingRowClient CardMissingRows
+@inject FlowOS.Web.Memberships.IStudentMembershipsClient Memberships
 @inject IPractitionerScheduleClient ScheduleClient
 @inject IHostPaymentClient PaymentClient
 @inject FlowOS.Web.Memberships.IMembershipAdminClient MembershipsAdmin
@@ -253,7 +254,7 @@
         }
         @if (_actionsLoaded)
         {
-            <NeedsActionBlock Rows="NeedsActionRows" ProfileRows="_profileReminders" LimitRows="_limitReminders" CardMissing="_cardMissing" ReflectionRows="_reflectionRows" OnReflect="(TrustReflectionFeedItem r) => OpenItem(r)" OnOpen="OpenActionAsync" ActorId="@(ViewFacet == AppFacet.Student ? _actorId?.Value : null)" />
+            <NeedsActionBlock Rows="NeedsActionRows" ProfileRows="_profileReminders" LimitRows="_limitReminders" CardMissing="_cardMissing" ReflectionRows="_reflectionRows" EndingRows="@(ViewFacet == AppFacet.Student ? _endingMemberships : [])" OnReflect="(TrustReflectionFeedItem r) => OpenItem(r)" OnOpen="OpenActionAsync" ActorId="@(ViewFacet == AppFacet.Student ? _actorId?.Value : null)" />
         }
 
         @* The sheets of a row of «Потребує дії» — an unpaid booking (board ActualHostUnpaidSheet), a teacher's invitation (StudentInviteReceive), a studio's hosting request (HostingRequest) — are the host's (#7350). *@
@@ -2456,6 +2457,28 @@
             StateHasChanged();
     }
 
+    // D52-X44 (#13219) — the memberships about to end, read once after the first render. One already bought again (a later one of the same plan in the same space) is not asked about.
+    private IReadOnlyList<FlowOS.Web.Memberships.StudentMembershipView> _endingMemberships = [];
+
+    private async Task LoadEndingMembershipsAsync()
+    {
+        if (_actorId is not { } actor)
+            return;
+
+        try
+        {
+            var rows = await Memberships.GetMineAsync(actor, CancellationToken.None);
+            _endingMemberships = FlowOS.Web.Memberships.MembershipEnding.Of(rows);
+            if (_endingMemberships.Count > 0)
+                StateHasChanged();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A missing reminder row is no reason to lose the page.
+            Logger.LogWarning(ex, "The ending memberships could not be read.");
+        }
+    }
+
     private async Task LoadHiddenBannersAsync()
     {
         if (_actorId is not { } actor)
@@ -3964,6 +3987,7 @@
             await LoadProfileRemindersAsync();
             await LoadLimitRemindersAsync();
             await LoadCardMissingRowAsync();
+            await LoadEndingMembershipsAsync();
         }
 
         await LoadSpaceAlarmFactsAsync();

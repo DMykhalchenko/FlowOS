@@ -17,6 +17,10 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     /// <summary>#7332 (D15-S3, DEC-215) — «закінчується» by date: the last valid day is this many days away or fewer.</summary>
     public const int ExpiringDaysThreshold = 7;
 
+    // D52-X44 (#13219, owner 19.12) — the holder is told later than the studio: 1–2 visits or 3 days left.
+    public const int HolderEndingVisitsThreshold = 2;
+    public const int HolderEndingDaysThreshold = 3;
+
     private readonly List<object> _events = [];
     // #3093 — a LIST of a mapped value type, not a HashSet<Guid>. EF maps this to its own table with a
     // composite key (membership, attendance), so the uniqueness lives in the DATABASE. The HashSet it
@@ -442,6 +446,11 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     // today and is about to run out, by visits (count-based only — an unlimited one has no balance) or by days.
     // IsValidOn already refuses a suspended, lapsed, not-yet-started or spent membership, so none of those is
     // «expiring»: a pause is not an ending, and a lapsed one needs a new purchase or an Extend, not a reminder.
+    public bool IsEndingForHolderOn(DateOnly studioToday) =>
+        IsValidOn(studioToday)
+        && ((!IsUnlimited && RemainingVisits <= HolderEndingVisitsThreshold)
+            || ValidUntilDate.DayNumber - studioToday.DayNumber <= HolderEndingDaysThreshold);
+
     public bool IsExpiringOn(DateOnly studioToday) =>
         IsValidOn(studioToday)
         && ((!IsUnlimited && RemainingVisits <= ExpiringVisitsThreshold)

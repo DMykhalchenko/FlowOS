@@ -15,7 +15,7 @@ public sealed record GetMembershipsOfClientsQuery(PlatformActorId Actor, IReadOn
 /// One membership with the space it belongs to. <see cref="TotalVisits"/> is what the membership was issued with — what is left plus what was drawn — so a row can say «5 з 8»; a membership has no stored total.
 /// <see cref="IsFinished"/> is a term that is over or a count that is spent; a membership that has not begun, or is paused, is not finished (the boards of D52-X44 have no group for either).
 /// </summary>
-public sealed record StudentMembershipRowDto(Guid TenantId, MembershipDto Membership, int TotalVisits, bool NotStarted, bool IsPaused, bool IsFinished);
+public sealed record StudentMembershipRowDto(Guid TenantId, MembershipDto Membership, int TotalVisits, bool NotStarted, bool IsPaused, bool IsFinished, bool IsEnding, Guid? SourcePlanId);
 
 public sealed class GetMembershipsOfClientsQueryHandler
 {
@@ -34,7 +34,9 @@ public sealed class GetMembershipsOfClientsQueryHandler
                 m.IsUnlimited ? 0 : m.RemainingVisits + m.ConsumedVisits.Count,
                 NotStarted: m.ValidFromDate > query.StudioToday,
                 IsPaused: m.Status == MembershipStatus.Suspended,
-                IsFinished: m.HasLapsedOn(query.StudioToday) || (!m.IsUnlimited && m.RemainingVisits <= 0)))
+                IsFinished: m.HasLapsedOn(query.StudioToday) || (!m.IsUnlimited && m.RemainingVisits <= 0),
+                IsEnding: m.IsEndingForHolderOn(query.StudioToday),
+                SourcePlanId: m.SourcePlanId))
             .ToList();
 
         return
