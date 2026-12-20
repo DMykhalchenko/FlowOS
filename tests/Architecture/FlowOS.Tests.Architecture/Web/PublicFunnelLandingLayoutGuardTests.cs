@@ -77,8 +77,8 @@ public sealed class PublicFunnelLandingLayoutGuardTests
     }
 
     private static IEnumerable<(string Name, string Markup)> AnonymousPublicPages() =>
-        Directory
-            .EnumerateFiles(PublicPagesDir, "*.razor", SearchOption.AllDirectories)
+        WebSources
+            .Enumerate(PublicPagesDir, "*.razor", SearchOption.AllDirectories)
             .Select(file => (Name: Path.GetFileName(file), Markup: File.ReadAllText(file)))
             .Where(page => PageRoute.IsMatch(page.Markup) && AllowAnonymous.IsMatch(page.Markup));
 

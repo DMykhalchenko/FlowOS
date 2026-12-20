@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowAvatar` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowAvatar.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowAvatar.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §7 — Avatar (nebula) · TRC-AVATAR-001 |
 | **Vocabulary** | *(identity primitive)* |
 | **Board** | `canvas/Profile.html`, `canvas/Leaders.html`, `canvas/Students.html`, `canvas/A11yChecklist.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
@@ -40,7 +40,7 @@
 
 ## Discrepancies / backlog
 
-- ~~**LIVE — canon §7 and the component disagree about the ring + backing (canon-rot sweep #2460).**~~ **RESOLVED (#2468).** Decision: the component was correct, canon was stale — the ring + frosted backing were deliberately dropped in the same session that ratified the current nebula-weaves-from-behind-the-core treatment (`src/Web/FlowOS.Web/Components/Shared/FlowAvatar.razor:1`, verified: 2026-07-12), 15 minutes before an unrelated same-day terminology-rename commit incidentally left canon's ring/backing text in place without re-affirming it — not a considered re-ratification. §7 rewritten to match the shipped design.
+- ~~**LIVE — canon §7 and the component disagree about the ring + backing (canon-rot sweep #2460).**~~ **RESOLVED (#2468).** Decision: the component was correct, canon was stale — the ring + frosted backing were deliberately dropped in the same session that ratified the current nebula-weaves-from-behind-the-core treatment (`src/Web/FlowOS.Web.UI/Components/Shared/FlowAvatar.razor:1`, verified: 2026-07-12), 15 minutes before an unrelated same-day terminology-rename commit incidentally left canon's ring/backing text in place without re-affirming it — not a considered re-ratification. §7 rewritten to match the shipped design.
 - ~~**Canon §7 update** — drop the "future nebula open ring" direction and the weighted-arc geometry; keep the discipline-light aura. Pending smith's mockup ratification. (#1884)~~ **RESOLVED** — the §7 update landed: canon now says the ring is a closed circle with "**no segmented arc**" and carries an explicit "**No nebula ring** … dropped (smith)" clause (canon-rot sweep #2460).
 - ~~**Simplify the component:** strip the 300° arc / weighted-**segment** / head-overlay drawing; keep the `Disciplines` parameter (now driving aura hue); render the aura as a radial nebula instead. (#1884)~~ **RESOLVED** — `FlowAvatar.razor:14-76` is already the radial/filament nebula; no arc, no weighted segments, no head overlay remain, and `:83` still takes `Disciplines` (canon-rot sweep #2460).
 - ~~**Size degradation missing** — `Build()` computed filament/haze counts purely from `Practice`, with zero reference to `Size`, so a 32px list-row avatar paid the same render cost (up to 160 filaments, 11 haze circles) as a 140px hero — contradicting docs/product/avatar-nebula-ring.md's own degradation intent (dominant-colour-only below ~36px) and this spec's prior "no threshold behaviour" line, which mis-generalized the "same mechanism, not a distinct asset" point into "no threshold at all." (#4006)~~ **RESOLVED** — spec + canon §7 amended to state the icon-size threshold explicitly; `FlowAvatar.razor` degrades below `IconSizeThreshold`.

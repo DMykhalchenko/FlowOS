@@ -37,8 +37,8 @@ public sealed class ThemeTokenCssGuardTests
     [Fact]
     public void AppCss_StatusBadges_UseRoseInkToken()
     {
-        var css = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css"));
+        var css = File.ReadAllText(WebSources.Resolve(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css")));
 
         // #3590 — the badge's LABEL takes --rose-ink; its tinted plane is unaffected and stays a literal
         // rgba wash. Both halves are asserted so a future edit cannot satisfy this by dropping the label
@@ -55,8 +55,8 @@ public sealed class ThemeTokenCssGuardTests
     [Fact]
     public void RadzenTheme_DefinesQualitativeSeriesTokens_ForBothLightAndDark()
     {
-        var css = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
+        var css = File.ReadAllText(WebSources.Resolve(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css")));
         var occurrences = Regex.Matches(css, @"--series-1:\s*#[0-9a-fA-F]{6};").Count;
         Assert.Equal(2, occurrences); // one per theme block (light + dark)
     }
@@ -69,8 +69,8 @@ public sealed class ThemeTokenCssGuardTests
     [Fact]
     public void RadzenTheme_NativeSelectOptions_CarryTokenColours()
     {
-        var css = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
+        var css = File.ReadAllText(WebSources.Resolve(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css")));
 
         var rule = ExtractRuleBlock(css, "select option");
         Assert.Contains("background-color: var(--paper-1)", rule);
@@ -80,8 +80,8 @@ public sealed class ThemeTokenCssGuardTests
     [Fact]
     public void FlowTimeField_KeepsTheLineTrigger_NoBoxOnTheControl()
     {
-        var css = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowTimeField.razor.css"));
+        var css = File.ReadAllText(WebSources.Resolve(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowTimeField.razor.css")));
 
         var rule = ExtractRuleBlock(css, ".ftf-trigger");
         Assert.Contains("background: none", rule);
@@ -97,8 +97,8 @@ public sealed class ThemeTokenCssGuardTests
     [Fact]
     public void RadzenTheme_DarkRootSelector_OutspecifiesLightRootSelector()
     {
-        var css = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
+        var css = File.ReadAllText(WebSources.Resolve(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css")));
 
         var lightSelectorList = ExtractSelectorListAfterMarker(css, "Washi token system — light");
         var darkSelectorList = ExtractSelectorListAfterMarker(css, "Washi token system — dark");
@@ -147,8 +147,8 @@ public sealed class ThemeTokenCssGuardTests
 
     private static string ReadPageCss(string area, string page)
     {
-        var path = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages",
-            area, $"{page}.razor.css");
+        var path = WebSources.Resolve(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages",
+            area, $"{page}.razor.css"));
         Assert.True(File.Exists(path), $"{page}.razor.css not found at {path}");
         return File.ReadAllText(path);
     }

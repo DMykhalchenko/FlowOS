@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Catalogue;
-using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Domain.Tenants;
-using FlowOS.Modules.Scheduling.Application.Queries;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.SEO;
 
@@ -35,15 +32,6 @@ public sealed record StudioBusinessFacts(
 
     /// <summary>The direction of the catalogue whose spaces are «a sports location» for schema.org (a yoga or dance space; not a gym, not a club).</summary>
     public const string MovementBodyDirection = "movement-body";
-
-    /// <summary>Reads what the facts need from the caller's own scope (ADR-0014): the disciplines the space teaches, and the catalogue that says which direction each is in.</summary>
-    public static async Task<StudioBusinessFacts> ReadAsync(IServiceProvider scope, Tenant tenant, CancellationToken cancellationToken)
-    {
-        var taught = await scope.GetRequiredService<ITenantTaughtDisciplinesReader>().GetAsync(tenant.Id, cancellationToken).ConfigureAwait(false);
-        var conditions = await scope.GetRequiredService<GetPlaceConditionsHandler>()
-            .HandleAsync(new GetPlaceConditionsQuery(tenant.Id, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName), cancellationToken).ConfigureAwait(false);
-        return From(tenant, taught, scope.GetRequiredService<ICatalogueReader>(), scope.GetService<ICityReference>(), AmenityFeatureFact.From(conditions));
-    }
 
     public static StudioBusinessFacts From(
         Tenant tenant, IReadOnlyList<string> taughtDisciplines, ICatalogueReader catalogue, ICityReference? cities = null, IReadOnlyList<AmenityFeatureFact>? amenities = null) =>

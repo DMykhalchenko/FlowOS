@@ -107,8 +107,8 @@ public sealed class DomainRejectionGuardTests
     {
         var root = FindWebRoot();
 
-        return Directory
-            .EnumerateFiles(root, "*.*", SearchOption.AllDirectories)
+        return WebSources
+            .Enumerate(root, "*.*", SearchOption.AllDirectories)
             .Where(f => f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal));

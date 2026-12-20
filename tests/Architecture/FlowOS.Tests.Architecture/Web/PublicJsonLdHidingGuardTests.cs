@@ -40,7 +40,7 @@ public sealed class PublicJsonLdHidingGuardTests
     private static readonly Dictionary<string, string> ArticleCallers = new(StringComparer.Ordinal)
     {
         ["src/Web/FlowOS.Web/Components/Pages/Public/PlatformContentPublicPage.razor"] = "a practitioner's page: the author is the profile the visibility-gated lookup returned; no profile, no page, no markup",
-        ["src/Web/FlowOS.Web/Components/Pages/Public/PublicContentPage.razor"] = "a space's page: the author is the space",
+        ["src/Web/FlowOS.Web.UI/Components/Pages/Public/PublicContentPage.razor"] = "a space's page: the author is the space",
         ["src/Web/FlowOS.Web/Components/Pages/Public/GuidePage.razor"] = "a guide of the platform: the author is FlowOS itself (an Organization), no person; the classes it shows come from the catalogue, which hides what the hiding projection hides",
     };
 
@@ -103,7 +103,7 @@ public sealed class PublicJsonLdHidingGuardTests
     [Fact]
     public void ThePerformerOfAnEventIsWrittenOnlyBehindTheNameableFlag_AndTheWebClientSetsItFromTheProjection()
     {
-        var builder = File.ReadAllText(Path.Combine(RepoRoot, "src/Web/FlowOS.Web/SEO/JsonLdSchemas.cs"));
+        var builder = File.ReadAllText(Path.Combine(RepoRoot, "src/Web/FlowOS.Web.UI/SEO/JsonLdSchemas.cs"));
         var client = File.ReadAllText(Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Scheduling/PublicScheduleClient.cs"));
 
         // Every «performer» is written in a branch that asks the flag.

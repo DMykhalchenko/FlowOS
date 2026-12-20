@@ -36,8 +36,8 @@ public sealed class CrestSingleSourceGuardTests
     [Fact]
     public void SCrest_IsNotRedeclared_InScopedRazorCss()
     {
-        var offenders = Directory
-            .EnumerateFiles(WebRoot, "*.razor.css", SearchOption.AllDirectories)
+        var offenders = WebSources
+            .Enumerate(WebRoot, "*.razor.css", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                      && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
             .Where(f => CrestRuleCount(File.ReadAllText(f)) > 0)

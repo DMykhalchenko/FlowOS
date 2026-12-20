@@ -280,6 +280,9 @@ public sealed class WebClientScopeIsolationGuardTests : IDisposable
         // Infrastructure Scoped dependency (repository, handler, query, DbContext — whatever it is
         // named), which is exactly the shape a name-suffix list kept missing.
         && type.Assembly != WebAssembly
+        // A Web client interface moved to the contracts or component library (#11831) is still a Web type, not an Application one.
+        && type.Assembly != typeof(FlowOS.Web.Scheduling.IPublicScheduleClient).Assembly
+        && type.Assembly != FlowOS.Web.UI.UiAssembly.Assembly
         // The circuit's own browser handle (#7505's DraftStore holds it): scoped by Blazor itself, owns no database context, and is the one framework
         // type a Web composition type has to take. Named exactly rather than excusing every non-FlowOS assembly — UserManager<T> and its Identity
         // DbContext live in framework assemblies too, and that is the hazard this guard exists for.

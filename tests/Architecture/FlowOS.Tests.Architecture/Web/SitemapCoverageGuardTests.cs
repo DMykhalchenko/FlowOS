@@ -157,8 +157,7 @@ public sealed class SitemapCoverageGuardTests
 
         // /discover is the one excluded route outside Components/Pages/Public, so the sweep above
         // cannot see it; its existence is checked against its own file.
-        if (File.Exists(Path.Combine(
-                FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "DiscoverPage.razor")))
+        if (File.Exists(WebSources.Resolve(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "DiscoverPage.razor"))))
             live.Add("/discover");
 
         var stale = ReadKeysFromPolicyDictionary("DeliberatelyExcludedStaticRoutes")

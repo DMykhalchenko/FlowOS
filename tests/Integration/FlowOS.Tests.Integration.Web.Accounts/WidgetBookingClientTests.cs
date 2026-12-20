@@ -118,7 +118,7 @@ public sealed class WidgetBookingClientTests : IDisposable
         var services = scope.ServiceProvider;
         var tenant = await services.GetRequiredService<ITenantRepository>().FindAsync(studio.Id, CancellationToken.None);
 
-        var before = await FlowOS.Web.SEO.StudioBusinessFacts.ReadAsync(services, tenant!, CancellationToken.None);
+        var before = await FlowOS.Web.SEO.StudioBusinessFactsReader.ReadAsync(services, tenant!, CancellationToken.None);
         Assert.True(before.Amenities is null or { Count: 0 });
 
         await services.GetRequiredService<FlowOS.Modules.Platform.Application.Places.SetPlaceAmenitiesHandler>().HandleAsync(
@@ -128,7 +128,7 @@ public sealed class WidgetBookingClientTests : IDisposable
                 [], "test"),
             CancellationToken.None);
 
-        var after = await FlowOS.Web.SEO.StudioBusinessFacts.ReadAsync(services, tenant!, CancellationToken.None);
+        var after = await FlowOS.Web.SEO.StudioBusinessFactsReader.ReadAsync(services, tenant!, CancellationToken.None);
         var feature = Assert.Single(after.Amenities!);
         Assert.Contains("6", feature.Detail);
     }

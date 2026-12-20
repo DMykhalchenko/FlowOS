@@ -2,7 +2,6 @@
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Web.Localization;
-using FlowOS.Web.Profile;
 using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Scheduling;
@@ -21,10 +20,10 @@ internal static class StudioPlanTerms
         var parts = new List<string>(3);
         if (ScopeLine(plan, words) is { Length: > 0 } scope) parts.Add(scope);
 
-        parts.Add(ProfileMetaFormatter.Plural(words, "StudioHome.PlanDays", plan.ValidityDays));
+        parts.Add(UkrainianPlurals.Plural(words, "StudioHome.PlanDays", plan.ValidityDays));
         parts.Add(plan.IsUnlimited
             ? words["StudioHome.PlanUnlimited"].Value
-            : ProfileMetaFormatter.Plural(words, "StudioHome.PlanVisits", plan.VisitCount));
+            : UkrainianPlurals.Plural(words, "StudioHome.PlanVisits", plan.VisitCount));
 
         return string.Join(" · ", parts);
     }

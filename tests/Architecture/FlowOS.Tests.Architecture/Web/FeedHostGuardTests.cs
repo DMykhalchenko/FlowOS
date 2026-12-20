@@ -23,13 +23,13 @@ public sealed class FeedHostGuardTests
     [Fact]
     public void NoProduction_Razor_InstantiatesAGenericFlowFeedHost()
     {
-        var offenders = Directory
-            .EnumerateFiles(Path.Combine(RepoRoot, WebComponents), "*.razor", SearchOption.AllDirectories)
+        var offenders = WebSources
+            .Enumerate(Path.Combine(RepoRoot, WebComponents), "*.razor", SearchOption.AllDirectories)
             .Where(f => File.ReadAllText(f) is var text
                 && (text.Contains("<FlowFeed ", StringComparison.Ordinal)
                  || text.Contains("<FlowFeed>", StringComparison.Ordinal)
                  || text.Contains("FlowFeed<", StringComparison.Ordinal)))
-            .Select(f => Path.GetRelativePath(RepoRoot, f))
+            .Select(f => WebSources.Relative(RepoRoot, f))
             .ToList();
 
         Assert.True(
