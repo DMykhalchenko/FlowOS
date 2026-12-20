@@ -35,7 +35,7 @@ def handlers():
 
 
 # Handlers that only write a log or a marker and print nothing the turn needs. skill-invoke-log, subagent-stop-log,
-# instructions-loaded-log and the retro-nudge --record / commit-route / flowos-heartbeat writers decide nothing.
+# instructions-loaded-log and the retro-nudge --record / flowos-heartbeat writers decide nothing.
 WRITE_ONLY = (
     "skill-invoke-log.sh",
     "subagent-stop-log.sh",
@@ -43,7 +43,6 @@ WRITE_ONLY = (
     "instructions-loaded-log.sh",
     "retro-nudge.sh --record",
     "flowos-heartbeat.sh",
-    "commit-route.sh",
     "tool-failure-log.sh",
 )
 

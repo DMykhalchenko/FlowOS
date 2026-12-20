@@ -65,7 +65,7 @@ def main():
         def run(command, cwd=None, extra_env=None, args=()):
             env = {
                 **os.environ,
-                "TMPDIR": str(state),
+                "FLOWOS_COMMIT_ROUTE_DIR": str(state),
                 "FLOWOS_CONTEXT_FILE": str(ctx_file),
                 **(extra_env or {}),
             }
@@ -84,7 +84,7 @@ def main():
             )
 
         def rows():
-            path = state / "flowos-commit-route" / "log.jsonl"
+            path = state / "log.jsonl"
             return (
                 [
                     json.loads(line)
@@ -286,7 +286,7 @@ def main():
             input="not json",
             capture_output=True,
             text=True,
-            env={**os.environ, "TMPDIR": str(state)},
+            env={**os.environ, "FLOWOS_COMMIT_ROUTE_DIR": str(state)},
         )
         check(
             "garbage on stdin: exit 0, no output",
@@ -297,7 +297,7 @@ def main():
             input="",
             capture_output=True,
             text=True,
-            env={**os.environ, "TMPDIR": str(state)},
+            env={**os.environ, "FLOWOS_COMMIT_ROUTE_DIR": str(state)},
         )
         check("empty stdin: exit 0", empty.returncode == 0)
 
@@ -323,9 +323,46 @@ def main():
             [sys.executable, str(HOOK), "--report"],
             capture_output=True,
             text=True,
-            env={**os.environ, "TMPDIR": str(empty_state)},
+            env={**os.environ, "FLOWOS_COMMIT_ROUTE_DIR": str(empty_state)},
         )
         check("--report with no rows says so", "no commits recorded" in none.stdout)
+
+        # --- the wrapper and the wiring: the filter lives in the .sh, not in an `if` that recorded nothing live
+        def wrapper(command, home):
+            env = {**os.environ, "XDG_STATE_HOME": str(home), "TMPDIR": str(home)}
+            env.pop("FLOWOS_COMMIT_ROUTE_DIR", None)
+            subprocess.run(
+                ["bash", str(HOOK.with_suffix(".sh"))],
+                input=json.dumps(
+                    {"tool_input": {"command": command}, "cwd": str(repo)}
+                ),
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+            return home / "flowos-commit-route" / "log.jsonl"
+
+        check(
+            "the wrapper records a chained commit under XDG_STATE_HOME, not TMPDIR",
+            wrapper('git add -A && git commit -s -m "w"', tmp / "xdg").exists(),
+        )
+        check(
+            "the wrapper records nothing for a command without a commit",
+            not wrapper("git status", tmp / "xdg2").exists(),
+        )
+        settings = json.loads(
+            HOOK.parents[1].joinpath("settings.json").read_text(encoding="utf-8")
+        )
+        wired = [
+            h
+            for group in settings["hooks"]["PostToolUse"]
+            for h in group["hooks"]
+            if "commit-route.sh" in h.get("command", "")
+        ]
+        check(
+            "wired once, with no `if` and not async",
+            len(wired) == 1 and "if" not in wired[0] and "async" not in wired[0],
+        )
 
     print(f"{'FAILED' if failures else 'OK'}: {len(failures)} failure(s)")
     return 1 if failures else 0
