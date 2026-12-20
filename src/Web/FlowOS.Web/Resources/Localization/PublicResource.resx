@@ -11809,4 +11809,7 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Catalogue.Peek.BookFor" xml:space="preserve">
     <value>Book, {0}</value>
   </data>
+  <data name="Calendar.CellTwoDisciplines" xml:space="preserve">
+    <value>classes: {0}, disciplines of the first: 2</value>
+  </data>
 </root>

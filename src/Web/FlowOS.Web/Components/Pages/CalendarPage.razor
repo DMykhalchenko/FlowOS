@@ -16,6 +16,7 @@
 @inject IHostingRequestClient HostingRequests
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ActiveFacetRoles FacetRoles
+@inject IServiceProvider Services
 @inject FlowOS.Web.Feed.ICalendarNearbyClient Nearby
 @inject ShellDockState Dock
 @inject NavigationManager Nav
@@ -58,7 +59,8 @@
                               RequestsVersion="_requestsVersion"
                               OnItemSelected="SelectSlot"
                               OnDayPanelOpened="ClearSelection"
-                              ShowSources="@(_menuRole == CalendarRole.Consumer)" />
+                              ShowSources="@(_menuRole == CalendarRole.Consumer)"
+                              ElementOf="ElementOf" />
             </Master>
             <Detail>
                 @if (_selectedSlot is { } slot)
@@ -82,6 +84,11 @@
 </div>
 
 @code {
+    private string? ElementOf(string discipline)
+        => Services.GetService<FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader>() is { } taxonomy && taxonomy.TryGetElement(discipline, out var element)
+            ? element
+            : null;
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 

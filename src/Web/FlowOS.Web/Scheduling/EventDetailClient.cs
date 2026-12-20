@@ -126,7 +126,9 @@ public sealed record EventDetailViewModel(
     // #11698 — the practitioner who owns a class held in a studio's hall she rents; null on every other class. Kept apart from OwnerActorId, which means «a class with no studio».
     Guid? RentedOwnerActorId = null,
     // #11698 — «hall · space» of the hall the owner's class rents: the one it is held in, or the one her draft plans (#11695); null on every other class.
-    string? RentedPlace = null)
+    string? RentedPlace = null,
+    // D52-X85 (#7669): the class's two discipline slugs, in the parts' order; null for a class of one.
+    IReadOnlyList<string>? Disciplines = null)
 {
     public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 
@@ -553,7 +555,8 @@ public sealed class EventDetailClient : IEventDetailClient
                 HallBooked: await HallBookedAsync(sp, detail, slotId, cancellationToken).ConfigureAwait(false),
                 MeetingProvider: detail.MeetingProvider,
                 Confidential: detail.Confidential,
-                RentedPlace: await PlannedRentedPlaceAsync(sp, detail, slotId, cancellationToken).ConfigureAwait(false));
+                RentedPlace: await PlannedRentedPlaceAsync(sp, detail, slotId, cancellationToken).ConfigureAwait(false),
+            Disciplines: ClassDisciplines(detail));
         }
 
         var tenantId = RequireTenantId(detail);
@@ -617,7 +620,8 @@ public sealed class EventDetailClient : IEventDetailClient
             AlarmSinceUtc: detail.AlarmSinceUtc,
             Confidential: detail.Confidential,
             RentedOwnerActorId: detail.Owner.Kind == SlotOwnerKind.Practitioner ? detail.Owner.Id : null,
-            RentedPlace: detail.Owner.Kind == SlotOwnerKind.Practitioner ? RentedPlaceName.Join(detail.HallName, tenant?.Name) : null);
+            RentedPlace: detail.Owner.Kind == SlotOwnerKind.Practitioner ? RentedPlaceName.Join(detail.HallName, tenant?.Name) : null,
+            Disciplines: ClassDisciplines(detail));
     }
 
     // #11695 — a draft that plans a rented hall carries no studio yet; the planned hall is read only for such a draft.
@@ -1799,5 +1803,11 @@ public sealed class EventDetailClient : IEventDetailClient
         await handler.HandleAsync(
             new FlowOS.Modules.Scheduling.Application.Commands.OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(slotId), tenantId is null ? actorId : null),
             cancellationToken).ConfigureAwait(false);
+    }
+
+    private static IReadOnlyList<string>? ClassDisciplines(EventDetailDto detail)
+    {
+        string[] slugs = [.. new[] { detail.Discipline }.Concat(detail.PartDisciplines ?? []).OfType<string>().Where(d => d.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)];
+        return slugs.Length > 1 ? slugs : null;
     }
 }

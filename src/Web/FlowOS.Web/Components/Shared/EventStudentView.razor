@@ -4,6 +4,7 @@
    and «Скасувати». No cover, no strip with dots. It is handed only what a not-booked student may see, and the dock stays EventDetail's own — the board draws «Записатися» alone and the sheet
    closes by swipe, scrim or Esc. *@
 @using FlowOS.Web.Payments
+@inject IServiceProvider Services
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
@@ -29,6 +30,16 @@
     }
     <h2 class="esv-title" data-testid="esv-title">@Title</h2>
     <p class="esv-when" data-testid="esv-when">@WhenLine</p>
+    @if (Disciplines is { Count: > 1 })
+    {
+        @* D52-X85 (board EventStudentBookedTwoDisciplines, #7669): both disciplines under the date, each with its element dot. *@
+        <p class="esv-disciplines" data-testid="esv-disciplines">
+            @foreach (var (name, element) in DisciplineLines())
+            {
+                <span class="esv-discipline"><i class="esv-discipline-dot @(element is null ? null : $"flow-el-{element.ToLowerInvariant()}")" aria-hidden="true"></i>@name</span>
+            }
+        </p>
+    }
     @if (IsBooked && Tags.Count > 0)
     {
         @* #12799 (D52-X86, boards EventStudentBookedOffer, DeskEventStudentBookedOffer). *@
@@ -307,6 +318,18 @@
 </div>
 
 @code {
+    [Parameter] public IReadOnlyList<string>? Disciplines { get; set; }
+
+    private IEnumerable<(string Name, string? Element)> DisciplineLines()
+    {
+        var taxonomy = Services.GetService<FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader>();
+        var entries = taxonomy?.GetAll() ?? [];
+        foreach (var slug in Disciplines!)
+        {
+            yield return (FlowOS.Web.Localization.DisciplineDisplayName.Resolve(slug, entries), taxonomy is not null && taxonomy.TryGetElement(slug, out var element) ? element : null);
+        }
+    }
+
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
     [Parameter, EditorRequired] public DateTimeOffset StartUtc { get; set; }
     [Parameter, EditorRequired] public DateTimeOffset EndUtc { get; set; }

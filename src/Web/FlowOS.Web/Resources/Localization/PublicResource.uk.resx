@@ -11815,4 +11815,7 @@
   <data name="Catalogue.Peek.BookFor" xml:space="preserve">
     <value>Записатися, {0}</value>
   </data>
+  <data name="Calendar.CellTwoDisciplines" xml:space="preserve">
+    <value>занять: {0}, дисциплін першого: 2</value>
+  </data>
 </root>
