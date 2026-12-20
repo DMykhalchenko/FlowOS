@@ -74,7 +74,9 @@ public sealed record CreateSlotSeriesCommand(
     // #7673 — see CreateScheduleSlotCommand.Confidential; every class of the series gets it.
     bool Confidential = false,
     // «Для кого» (#7671): the audiences the class is for. Null is none.
-    IReadOnlyList<string>? Audiences = null);
+    IReadOnlyList<string>? Audiences = null,
+    // #7669 — the class as parts, as CreateScheduleSlotCommand.Parts; every class of the series gets them. Null = no parts given.
+    IReadOnlyList<SlotPartInput>? Parts = null);
 
 public sealed class CreateSlotSeriesHandler
 {
@@ -214,9 +216,11 @@ public sealed class CreateSlotSeriesHandler
             owner = SlotOwner.Practitioner(command.CreatedByActorId!.Value);
         }
 
+        var parts = await SlotPartsResolver.ResolveAsync(command.Parts, command.TenantId, _taxonomy, _roster, cancellationToken).ConfigureAwait(false);
+
         // D49-D8 (#7669) — once for the whole series, before the loop writes anything: the discipline is one of the leader's own.
         await TeacherOwnDisciplineGuard.EnsureAsync(
-            _flags, _ownDisciplines, _roster, owner ?? SlotOwner.Studio(command.TenantId!.Value), command.TenantId, [(command.Discipline, command.InstructorId)], cancellationToken).ConfigureAwait(false);
+            _flags, _ownDisciplines, _roster, owner ?? SlotOwner.Studio(command.TenantId!.Value), command.TenantId, parts is { Count: > 0 } ? parts.Select(p => ((string?)p.Discipline, p.LeaderId)) : [(command.Discipline, command.InstructorId)], cancellationToken).ConfigureAwait(false);
 
         var groupId = Guid.NewGuid();
         var duration = command.EndUtc - command.StartUtc;
@@ -235,10 +239,12 @@ public sealed class CreateSlotSeriesHandler
             // #3352 — each generated occurrence is checked individually: a series can span months, and an
             // occurrence three weeks in may collide with something booked after the series was started.
             // #6978 — an online occurrence has no hall to double-book; only a named instructor can collide.
-            if (command.Format.HasPlace() || command.InstructorId is not null)
+            if (command.Format.HasPlace() || (command.InstructorId is not null && parts is null))
                 await SlotAvailabilityGuard.EnsureAvailableAsync(
-                    _repository, command.TenantId, start, start + duration, hall?.Id, command.InstructorId,
+                    _repository, command.TenantId, start, start + duration, hall?.Id, parts is null ? command.InstructorId : null,
                     excludeSlotId: null, cancellationToken).ConfigureAwait(false);
+            if (parts is not null && command.TenantId is { } partsTenant)
+                await SlotPartsResolver.EnsureLeadersFreeAsync(_repository, partsTenant, start, parts, excludeSlotId: null, cancellationToken).ConfigureAwait(false);
 
             // D16-R6 — every occurrence, like the availability above: a rental confirmed for week six closes week six.
             await HallRentalClosureGuard.EnsureOpenAsync(_closure, owner, command.TenantId, hall?.Id, start, start + duration, cancellationToken).ConfigureAwait(false);
@@ -264,7 +270,8 @@ public sealed class CreateSlotSeriesHandler
                 geoLocation: command.GeoLocation,
                 format: command.Format,
                 meetingLink: command.MeetingLink,
-                paymentTerms: command.PaymentTerms);
+                paymentTerms: command.PaymentTerms,
+                parts: parts);
 
             slot.SetWhatToBring(command.WhatToBring);
             slot.ApplyLowAttendanceRule(command.MinBookings, command.RemindBelow);

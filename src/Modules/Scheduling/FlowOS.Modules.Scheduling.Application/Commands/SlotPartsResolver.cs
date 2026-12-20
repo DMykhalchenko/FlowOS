@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Scheduling.Application.Commands;
@@ -42,5 +43,26 @@ internal static class SlotPartsResolver
         }
 
         return parts;
+    }
+
+    // DEC-229 item 3 (owner 2026-10-28) — each leader is taken for the window of their own part, not for the whole class.
+    public static async Task EnsureLeadersFreeAsync(
+        IScheduleSlotRepository repository,
+        TenantId tenantId,
+        DateTimeOffset startUtc,
+        IReadOnlyList<SlotPart> parts,
+        ScheduleSlotId? excludeSlotId,
+        CancellationToken cancellationToken)
+    {
+        var windowStart = startUtc;
+        foreach (var part in parts)
+        {
+            var windowEnd = windowStart.AddMinutes(part.Minutes);
+            if (part.LeaderId is { } leader)
+                await SlotAvailabilityGuard.EnsureAvailableAsync(
+                    repository, tenantId, windowStart, windowEnd, hallId: null, leader, excludeSlotId, cancellationToken).ConfigureAwait(false);
+
+            windowStart = windowEnd;
+        }
     }
 }
