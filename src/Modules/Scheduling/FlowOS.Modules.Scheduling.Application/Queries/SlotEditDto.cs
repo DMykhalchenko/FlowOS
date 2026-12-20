@@ -52,7 +52,9 @@ public sealed record SlotEditDto(
     // #11698 — the hall a practitioner's own class rents, and its studio: the one it is held in, or the one a draft plans (#11695). Both null for every other class.
     Guid? RentedStudioId = null,
     Guid? RentedHallId = null,
-    IReadOnlyList<string>? Audiences = null)
+    IReadOnlyList<string>? Audiences = null,
+    // #7669 — the stored parts of a class of parts, so the wizard can edit them; null for a class given none.
+    IReadOnlyList<SlotPartDto>? Parts = null)
 {
     public static SlotEditDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -80,7 +82,8 @@ public sealed record SlotEditDto(
         Confidential: slot.Confidential,
         Audiences: slot.Audiences,
         RentedStudioId: Rented(slot)?.Studio.Value,
-        RentedHallId: Rented(slot)?.Hall.Value);
+        RentedHallId: Rented(slot)?.Hall.Value,
+        Parts: slot.Parts.Count == 0 ? null : [.. slot.Parts.Select(p => new SlotPartDto(p.Order, p.Discipline, p.LeaderId?.Value, p.Minutes))]);
 
     private static PlannedLeasedHall? Rented(ScheduleSlot slot)
         => slot.Owner.Kind != SlotOwnerKind.Practitioner ? null

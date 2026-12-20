@@ -45,3 +45,6 @@ Scoped to the workflows, `dev.ps1` and the compose files: loaded when one is ope
 - **Symptom:** `AccessibilityTests` on `/` failed in 5 of 7 runs with a different node count each time; the colours never changed.
 - **Cause / check:** the landing fades its copy in (`.lp-reveal`, `.lp-scroll`), only under `prefers-reduced-motion: no-preference`, and axe ran on whatever frame it landed on. The context is opened with `ReducedMotion = Reduce` (#11499): the settled colours, which is what WCAG measures. A count that moves between runs on one commit is timing; `AxeHelper` now prints the nodes with axe's ratio, which says which.
 - 2026-11-26 · Brushka
+
+### A workflow that checks its script out from the BASE sha fails on the PR that adds the script
+- **Check:** `Test-Path`, then `::notice::` and `exit 0` (#12567). · 2026-12-10

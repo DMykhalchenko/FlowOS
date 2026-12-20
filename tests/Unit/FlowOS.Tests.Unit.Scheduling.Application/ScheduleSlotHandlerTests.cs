@@ -1655,4 +1655,27 @@ public sealed class ScheduleSlotHandlerTests
         Assert.NotEmpty(slot.DomainEvents.OfType<ScheduleUpdated>());
         Assert.Empty(slot.DomainEvents.OfType<ClassTermsChanged>());
     }
+
+    // #12684 — the edit takes a new address for a class with no hall, and refuses one for a class in a hall.
+    [Fact]
+    public async Task UpdateSlot_ANewAddress_IsSaved_ForAClassWithNoHall()
+    {
+        var (repo, handler, slot, actor) = await OwnVenuelessClassAsync();
+
+        await handler.HandleAsync(EditConfidential(slot, actor, null) with { Location = "New street 2" }, CancellationToken.None);
+
+        Assert.Equal("New street 2", (await repo.FindByIdAsync(slot.Id, CancellationToken.None))!.Location);
+    }
+
+    [Fact]
+    public async Task UpdateSlot_AnAddress_ForAClassInAHall_IsRefused()
+    {
+        var (_, handler, slot, _) = await OwnVenuelessClassAsync(studioOwned: true);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, Now.AddDays(1), Now.AddDays(1).AddHours(1), 5, HallId: slot.HallId, Discipline: "Yin", Location: "New street 2"),
+            CancellationToken.None));
+
+        Assert.Equal("schedule.slot_has_a_venue", ex.Message);
+    }
 }

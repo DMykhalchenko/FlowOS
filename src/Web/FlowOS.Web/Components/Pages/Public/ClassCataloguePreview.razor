@@ -1,0 +1,199 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The preview a teacher's or a space's name opens without leaving the catalogue (#13234, D52-C16c): boards ClassCataloguePeek, ClassCataloguePeekSpace, DeskClassCataloguePeek.
+   It opens once its data is read; with nothing to show, or a read that failed, the name is only its link. *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.Web.Feed
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Web.ClassCatalogue
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject IClassCatalogueClient Catalogue
+@inject ICityReference Cities
+@inject ICatalogueReader CatalogueReader
+@inject StudioTime StudioTime
+@inject TimeProvider Clock
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<ClassCataloguePreview> Logger
+
+@if (_peek is { } peek)
+{
+    <FlowSheet Label="@(peek.Teacher?.Name ?? peek.Space!.Name)" HidesDock="true" OnClose="OnClose">
+        <div class="cc-peek">
+            <div class="cc-peek-head">
+                <span class="cc-peek-avatar" aria-hidden="true">@Initials(peek.Teacher?.Name ?? peek.Space!.Name)</span>
+                <span class="cc-peek-who">
+                    @if (Role(peek) is { Length: > 0 } role)
+                    {
+                        <span class="cc-peek-role">@role</span>
+                    }
+                    <span class="cc-peek-name">@(peek.Teacher?.Name ?? peek.Space!.Name)</span>
+                    @if (Line(peek) is { Length: > 0 } line)
+                    {
+                        <span class="cc-peek-line">@line</span>
+                    }
+                </span>
+                <a class="cc-peek-page" href="@Href" aria-label="@Localizer[peek.Teacher is null ? "Catalogue.Peek.SpacePage" : "Catalogue.Peek.TeacherPage"]">@Localizer["Catalogue.Peek.Page"] <span aria-hidden="true">→</span></a>
+            </div>
+            @if (peek.Space is { } space && (space.HasShelter || space.HasGenerator || Route(space) is not null))
+            {
+                <div class="cc-peek-facts">
+                    @if (space.HasShelter)
+                    {
+                        <span class="cc-peek-fact">@ClassCatalogueIcons.Shelter @Localizer["Catalogue.Peek.Shelter"]</span>
+                    }
+                    @if (space.HasGenerator)
+                    {
+                        <span class="cc-peek-fact">@ClassCatalogueIcons.Generator @Localizer["Catalogue.Peek.Generator"]</span>
+                    }
+                    @if (Route(space) is { } route)
+                    {
+                        <a class="cc-peek-route" href="@route" target="_blank" rel="noopener noreferrer">@Localizer["Catalogue.Peek.Route"] <span aria-hidden="true">↗</span></a>
+                    }
+                </div>
+            }
+            <h3 class="cc-peek-title">@Localizer["Catalogue.Peek.Nearest"]</h3>
+            <ul class="cc-peek-list">
+                @foreach (var row in peek.Rows)
+                {
+                    var start = StudioTime.ToDisplay(row.StartUtc);
+                    <li class="cc-peek-row">
+                        <span>
+                            <span class="cc-peek-day">@Day(start.Date)</span>
+                            <span class="cc-peek-time">@start.ToString("HH:mm", CultureInfo.InvariantCulture)</span>
+                        </span>
+                        <span class="cc-peek-main">
+                            <span class="cc-peek-class">@row.Title</span>
+                            <span class="cc-peek-meta">@Meta(row, peek.Teacher is not null)</span>
+                        </span>
+                        @if (row.FreeSeats is 0)
+                        {
+                            @if (!row.Confidential && row.TakesQueue)
+                            {
+                                <a class="cc-peek-key cc-peek-key--queue" href="@ClassCataloguePage.BookHref(row)">@Localizer["Catalogue.JoinQueue"]</a>
+                            }
+                        }
+                        else if (Price(row) is { Length: > 0 } price)
+                        {
+                            <a class="cc-peek-key" href="@ClassCataloguePage.BookHref(row)" aria-label="@Localizer["Catalogue.Peek.BookFor", price]">@price <span aria-hidden="true">→</span></a>
+                        }
+                        else
+                        {
+                            <a class="cc-peek-key" href="@ClassCataloguePage.BookHref(row)">@Localizer["Catalogue.Book"] <span aria-hidden="true">→</span></a>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    </FlowSheet>
+}
+
+@code {
+    [Parameter, EditorRequired] public ClassCataloguePeekSubject Subject { get; set; } = default!;
+
+    /// <summary>The page the name links to.</summary>
+    [Parameter, EditorRequired] public string Href { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private ClassCataloguePeek? _peek;
+    private ClassCatalogueText _text = default!;
+    private bool _disposed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _text = new ClassCatalogueText(Localizer, CultureInfo.CurrentUICulture, Cities, CatalogueReader);
+        try
+        {
+            _peek = await Catalogue.GetPeekAsync(Subject, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The catalogue preview of {Kind} {Slug} could not be read", Subject.Kind, Subject.Slug);
+        }
+
+        if (_peek is null && !_disposed)
+            Nav.NavigateTo(Href);
+    }
+
+    public void Dispose() => _disposed = true;
+
+    private string Role(ClassCataloguePeek peek)
+    {
+        if (peek.Teacher is { } teacher)
+        {
+            return string.Join(" · ", new[]
+            {
+                Localizer["Catalogue.Peek.Teacher"].Value,
+                teacher.City,
+                teacher.Years is > 0 and { } years ? _text.Count("Catalogue.Peek.Years", years) : null,
+            }.Where(part => !string.IsNullOrWhiteSpace(part)));
+        }
+
+        var space = peek.Space!;
+        if (space.City is { } city && Cities.TryGetBySlug(city, out var known))
+        {
+            return string.Join(", ", new[]
+            {
+                space.District is { } district ? _text.DistrictName(city, district) : null,
+                CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk" ? known.NameUk : known.NameEn ?? known.NameUk,
+            }.Where(part => part is not null));
+        }
+
+        return space.Locality ?? string.Empty;
+    }
+
+    private string Line(ClassCataloguePeek peek)
+    {
+        if (peek.Teacher is not { } teacher)
+            return peek.Space!.Street ?? string.Empty;
+
+        var places = new List<string>();
+        if (teacher.Online)
+            places.Add(Localizer["Catalogue.Peek.Online"].Value);
+        places.AddRange(teacher.Districts.Select(d => _text.PlaceLocative(new ClassCatalogueTarget(d.City, null, d.District))));
+        return string.Join(" · ", teacher.Disciplines.Append(string.Join(Localizer["Catalogue.Peek.And"].Value, places)).Where(part => part.Length > 0));
+    }
+
+    private static string? Route(ClassCataloguePeekSpace space) =>
+        string.IsNullOrWhiteSpace(space.Street) ? null : StudioDirections.BuildAddressUrl(string.IsNullOrWhiteSpace(space.Locality) ? space.Street : $"{space.Street}, {space.Locality}");
+
+    // The other side of the row: a teacher's classes say where, a space's say who.
+    private string Meta(ClassCatalogueRow row, bool ofTeacher) => string.Join(" · ", new[]
+    {
+        ofTeacher ? (row.Online ? Localizer["Catalogue.OnlineSpace"].Value : row.SpaceName) : row.Teacher,
+        _text.Seats(row),
+    }.Where(part => !string.IsNullOrEmpty(part)));
+
+    // Sixty days reach past one month, so «Чт 12» is written only inside the current one.
+    private string Day(DateTime date)
+    {
+        var culture = CultureInfo.CurrentUICulture;
+        var today = StudioTime.ToDisplay(Clock.GetUtcNow()).Date;
+        if (date == today)
+            return Localizer["Catalogue.Peek.Today"].Value;
+        if (date == today.AddDays(1))
+            return Localizer["Catalogue.Peek.Tomorrow"].Value;
+        if (date.Month != today.Month || date.Year != today.Year)
+            return date.ToString("d MMM", culture);
+
+        var weekday = culture.DateTimeFormat.GetShortestDayName(date.DayOfWeek);
+        return char.ToUpper(weekday[0], culture) + weekday[1..] + " " + date.Day.ToString(culture);
+    }
+
+    private string Price(ClassCatalogueRow row) => row.PriceKopecks switch
+    {
+        > 0 and { } sum => ClassMoneyText.Sum(sum, CultureInfo.CurrentUICulture) + " ₴",
+        0 => Localizer["Catalogue.Free"].Value,
+        _ => string.Empty,
+    };
+
+    // The first letter or digit of each of two words: a quote mark or an emoji in a studio's name is not an initial.
+    private static string Initials(string name) => string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Select(word => word.FirstOrDefault(char.IsLetterOrDigit))
+        .Where(letter => letter != default)
+        .Take(2)
+        .Select(char.ToUpperInvariant));
+}

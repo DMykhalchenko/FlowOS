@@ -191,8 +191,10 @@ public sealed class OpenSlotForBookingHandler
 
         await SlotAvailabilityGuard.EnsureAvailableAsync(
             _repository, tenantId, range.StartUtc, range.EndUtc,
-            slot.Format == ClassFormat.Online ? null : slot.HallId, slot.InstructorId,
+            slot.Format == ClassFormat.Online ? null : slot.HallId, slot.Parts.Count > 0 ? null : slot.InstructorId,
             excludeSlotId: slot.Id, cancellationToken).ConfigureAwait(false);
+        if (tenantId is { } partsTenant)
+            await SlotPartsResolver.EnsureLeadersFreeAsync(_repository, partsTenant, range.StartUtc, slot.Parts, slot.Id, cancellationToken).ConfigureAwait(false);
 
         // D16-R6 — opening a studio draft is the moment it takes the hall: a rental confirmed since the draft was written closes the window.
         if (slot.Format != ClassFormat.Online)

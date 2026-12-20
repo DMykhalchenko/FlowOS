@@ -1962,13 +1962,13 @@ Email: {Email}
     <value>Перевірка підпису зараз недоступна. Спробуйте за кілька хвилин.</value>
   </data>
   <data name="Subscription.Signing.Failure.platform.signing.filekey_signer_certificate_missing" xml:space="preserve">
-    <value>У завантаженому файлі немає сертифіката підписувача.</value>
+    <value>У завантаженому файлі немає сертифіката підписувача. Оберіть інший файл ключа.</value>
   </data>
   <data name="Subscription.Signing.Failure.platform.signing.filekey_signer_identity_mismatch" xml:space="preserve">
-    <value>Підпис не відповідає особі, зазначеній у цьому запиті.</value>
+    <value>Підпис не відповідає особі, зазначеній у цьому запиті. Підпишіть ключем цієї особи.</value>
   </data>
   <data name="Subscription.Signing.Failure.platform.signing.filekey_signing_time_missing" xml:space="preserve">
-    <value>У підписі відсутній час підписання.</value>
+    <value>У підписі відсутній час підписання. Підпишіть файл ще раз.</value>
   </data>
   <data name="Subscription.Signing.Start" xml:space="preserve">
     <value>Підписати</value>
@@ -1983,7 +1983,7 @@ Email: {Email}
     <value>Щось пішло не так. Спробуйте ще раз.</value>
   </data>
   <data name="Subscription.Signing.TooLarge" xml:space="preserve">
-    <value>Цей файл завеликий.</value>
+    <value>Цей файл завеликий. Оберіть менший файл.</value>
   </data>
   <data name="PrivacySettings.CookiePreferencesHint" xml:space="preserve">
     <value>Оберіть, які файли cookie ми можемо використовувати.</value>
@@ -3199,6 +3199,9 @@ Email: {Email}
   </data>
   <data name="Wizard.When.Duration" xml:space="preserve">
     <value>Тривалість</value>
+  </data>
+  <data name="Wizard.When.LengthFromParts" xml:space="preserve">
+    <value>довжину змінюють разом із частинами</value>
   </data>
   <data name="Wizard.When.Minutes" xml:space="preserve">
     <value>{0} хв</value>
@@ -6685,5 +6688,44 @@ FlowOS росте разом із людьми, які ним користуют
   </data>
   <data name="Actual.Membership.Open" xml:space="preserve">
     <value>Відкрити</value>
+  </data>
+  <data name="Wizard.Parts.Total" xml:space="preserve">
+    <value>разом {0} хв</value>
+  </data>
+  <data name="Wizard.Parts.Add" xml:space="preserve">
+    <value>+ Додати частину · звук, чай, медитація…</value>
+  </data>
+  <data name="Wizard.Parts.Title" xml:space="preserve">
+    <value>Частина практики</value>
+  </data>
+  <data name="Wizard.Parts.NewTitle" xml:space="preserve">
+    <value>Нова частина</value>
+  </data>
+  <data name="Wizard.Parts.Leader" xml:space="preserve">
+    <value>Веде</value>
+  </data>
+  <data name="Wizard.Parts.OneOfTwo" xml:space="preserve">
+    <value>одна з двох можливих</value>
+  </data>
+  <data name="Wizard.Parts.TwoOfTwo" xml:space="preserve">
+    <value>вже дві з двох можливих</value>
+  </data>
+  <data name="Wizard.Parts.LimitHint" xml:space="preserve">
+    <value>У занятті вже дві дисципліни, {0} і {1}. Для цієї частини оберіть одну з них; інші стануть доступні, коли звільниться місце. «+ інша» додасть нову і до вашого профілю, коли місце є.</value>
+  </data>
+  <data name="Wizard.Parts.Other" xml:space="preserve">
+    <value>+ інша</value>
+  </data>
+  <data name="Wizard.Parts.Remove" xml:space="preserve">
+    <value>Прибрати частину</value>
+  </data>
+  <data name="Wizard.Parts.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Wizard.Parts.Add.Key" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="Wizard.Parts.AddFailed" xml:space="preserve">
+    <value>Не вдалося додати дисципліну до профілю.</value>
   </data>
 </root>

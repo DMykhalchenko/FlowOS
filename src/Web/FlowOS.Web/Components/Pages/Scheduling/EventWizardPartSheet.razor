@@ -1,0 +1,224 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject ShellDockState Dock
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7669 — the sheet of one part of a class (boards EventFormPartSheet, EventFormPartNew, EventFormPartDiscipline): who leads it, how long, and its discipline — from the leader's own list,
+   «+ інша» adding one to the profile. A class takes two different disciplines (D49-D8): with two on the other parts, the rest are dimmed and a line says why. *@
+<FlowSheet OnClose="CloseAsync" Label="@Title">
+    <SheetListFrame>
+        <Head>
+            <p class="wzp-title">@Title</p>
+        </Head>
+        <ChildContent>
+            <div class="wzp">
+                @if (!Model.IsPersonal)
+                {
+                    <OptionPicker TValue="Guid?" Name="wzt-part-leader" Label="@Shared["Wizard.Parts.Leader"].Value" Options="_leaders" Mode="PickerMode.Sheet" Placeholder="@Shared["Wizard.Who.LeaderPick"].Value"
+                                  Value="@(_leaderId ?? Model.InstructorId)" ValueChanged="OnLeaderChanged" />
+                }
+
+                <FlowSegmented Filled="true" Items="_durationLabels" Label="@Shared["Wizard.When.Duration"].Value" AriaLabel="@Shared["Wizard.When.Duration"].Value"
+                               ActiveIndex="DurationIndex" ActiveIndexChanged="OnDurationChanged" />
+
+                @if (_list.Names is null)
+                {
+                    <OptionPicker TValue="string" Name="wzt-part-discipline" Label="@Shared["Wizard.What.Discipline"].Value" Options="Allowed"
+                                  Placeholder="@Shared["Wizard.What.DisciplinePlaceholder"].Value" Value="@_discipline" ValueChanged="OnDisciplinePicked" />
+                }
+                else
+                {
+                    <div class="wzp-head">
+                        <span>@Shared["Wizard.What.Discipline"]</span>
+                        @if (UsedCount > 0)
+                        {
+                            <span class="wzp-count">@Shared[UsedCount >= EventWizardModel.MaxDisciplines ? "Wizard.Parts.TwoOfTwo" : "Wizard.Parts.OneOfTwo"]</span>
+                        }
+                    </div>
+                    <div class="wzp-pills" role="radiogroup" aria-label="@Shared["Wizard.What.Discipline"].Value">
+                        @foreach (var option in Pills)
+                        {
+                            var current = option;
+                            var on = Same(current.Value, _discipline);
+                            <button type="button" role="radio" aria-checked="@(on ? "true" : "false")" class="@("wzp-pill" + (on ? " wzp-pill--on" : string.Empty))"
+                                    disabled="@(!IsAllowed(current.Value))" @onclick="@(() => Pick(current.Value))">
+                                <span class="wzp-pill-face">
+                                    @if (current.Color is { Length: > 0 } element)
+                                    {
+                                        <span class="@($"flow-el-dot flow-el-{element.ToLowerInvariant()}")" aria-hidden="true"></span>
+                                    }
+                                    @current.Label
+                                </span>
+                            </button>
+                        }
+                        @if (_list.CanAdd && Others.Count > 0)
+                        {
+                            <div class="wzp-other">
+                                <OptionPicker TValue="string" Name="wzt-part-other" Label="@Shared["Wizard.Parts.Other"].Value" Options="Others" Mode="PickerMode.Sheet"
+                                              Placeholder="@Shared["Wizard.Parts.Other"].Value" Disabled="@(Besides.Count >= EventWizardModel.MaxDisciplines)" ValueChanged="OnOtherPicked" />
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (Besides.Count >= EventWizardModel.MaxDisciplines)
+                {
+                    <p class="wzp-hint">@string.Format(Shared["Wizard.Parts.LimitHint"].Value, LabelOf(Besides[0]), LabelOf(Besides[1]))</p>
+                }
+                @if (_error is not null)
+                {
+                    <p class="wzp-err" role="alert">@_error</p>
+                }
+
+                @if (Index is { } index && Model.HasParts)
+                {
+                    <FlowButton Style="FlowButtonStyle.Ghost" Class="wzp-remove" Text="@Shared["Wizard.Parts.Remove"].Value" Click="@(_ => RemoveAsync(index))" />
+                }
+            </div>
+        </ChildContent>
+    </SheetListFrame>
+    <FlowPanelActions />
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public EventWizardModel Model { get; set; } = default!;
+
+    // The part being edited; null = a new one.
+    [Parameter] public int? Index { get; set; }
+
+    [Parameter] public IReadOnlyList<PickerOption<string>> Disciplines { get; set; } = [];
+
+    [Parameter] public IReadOnlyList<PickerOption<Guid?>> Leaders { get; set; } = [];
+
+    [Parameter] public Func<Guid?, Task<LeaderDisciplineList>>? LeaderDisciplines { get; set; }
+
+    // Adds a discipline of the taxonomy to the signed-in person's profile; false = refused.
+    [Parameter] public Func<PickerOption<string>, Task<bool>>? AddDiscipline { get; set; }
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private IReadOnlyList<PickerOption<Guid?>> _leaders = [];
+    private LeaderDisciplineList _list = LeaderDisciplineList.Unknown;
+    private string[] _durationLabels = [];
+    private Guid? _leaderId;
+    private string _discipline = string.Empty;
+    private int _minutes;
+    private int _dockToken;
+    private string? _error;
+
+    private string Title => Shared[Index is null ? "Wizard.Parts.NewTitle" : "Wizard.Parts.Title"].Value;
+
+    // The disciplines of the other parts: with two of them, only these can be chosen.
+    private IReadOnlyList<string> Besides => Model.DisciplinesBesides(Index);
+
+    private int UsedCount => Besides.Append(_discipline).Where(name => name.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+
+    private bool IsAllowed(string name) => Besides.Count < EventWizardModel.MaxDisciplines || Besides.Any(used => Same(used, name));
+
+    private IReadOnlyList<PickerOption<string>> Allowed => [.. Disciplines.Where(d => IsAllowed(d.Value))];
+
+    // The leader's list, plus the discipline the part already has, so a stored value is never invisible.
+    private IEnumerable<PickerOption<string>> Pills =>
+        Disciplines.Where(d => _list.Names!.Any(name => Same(name, d.Value)) || Same(d.Value, _discipline));
+
+    private IReadOnlyList<PickerOption<string>> Others => [.. Disciplines.Where(d => !Pills.Any(pill => Same(pill.Value, d.Value)))];
+
+    private int DurationIndex => EventWizardModel.PartDurationChoices.ToList().IndexOf(_minutes);
+
+    private static bool Same(string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
+
+    private string LabelOf(string name) => Disciplines.FirstOrDefault(d => Same(d.Value, name))?.Label ?? name;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var part = Index is { } index ? Model.Parts[index] : new WizardPart(string.Empty, null, EventWizardModel.DefaultPartMinutes);
+        (_discipline, _leaderId, _minutes) = (part.Discipline, part.LeaderId, part.Minutes);
+        _leaders = Leaders;
+        _durationLabels = [.. EventWizardModel.PartDurationChoices.Select(m => string.Format(Shared["Wizard.When.Minutes"].Value, m))];
+        await LoadListAsync();
+        RefreshDock();
+    }
+
+    private async Task LoadListAsync()
+        => _list = LeaderDisciplines is null ? LeaderDisciplineList.Unknown : await LeaderDisciplines(_leaderId ?? Model.InstructorId);
+
+    private async Task OnLeaderChanged(Guid? leaderId)
+    {
+        _leaderId = leaderId;
+        await LoadListAsync();
+    }
+
+    private void OnDurationChanged(int index)
+    {
+        if (index >= 0 && index < EventWizardModel.PartDurationChoices.Count)
+            _minutes = EventWizardModel.PartDurationChoices[index];
+    }
+
+    private void Pick(string name)
+    {
+        _discipline = name;
+        RefreshDock();
+    }
+
+    private void OnDisciplinePicked(string? name) => Pick(name ?? string.Empty);
+
+    private async Task OnOtherPicked(string? name)
+    {
+        if (Disciplines.FirstOrDefault(d => name is not null && Same(d.Value, name)) is not { } option || AddDiscipline is null)
+            return;
+
+        _error = null;
+        if (!await AddDiscipline(option))
+        {
+            _error = Shared["Wizard.Parts.AddFailed"].Value;
+            return;
+        }
+
+        _list = _list with { Names = [.. _list.Names ?? [], option.Value] };
+        Pick(option.Value);
+    }
+
+    private void RefreshDock()
+    {
+        var key = new DockKey(Shared[Index is null ? "Wizard.Parts.Add.Key" : "Wizard.Parts.Done"].Value, "check",
+            EventCallback.Factory.Create(this, ConfirmAsync), DockKeyKind.Primary, Enabled: _discipline.Length > 0 && IsAllowed(_discipline));
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: [key]);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
+    private async Task ConfirmAsync()
+    {
+        var part = new WizardPart(_discipline, Index == 0 ? _leaderId ?? Model.InstructorId : _leaderId, _minutes);
+        if (Index is { } index)
+            Model.SetPart(index, part);
+        else
+            Model.AddPart(part);
+
+        await OnChanged.InvokeAsync();
+        await CloseAsync();
+    }
+
+    private async Task RemoveAsync(int index)
+    {
+        Model.RemovePart(index);
+        await OnChanged.InvokeAsync();
+        await CloseAsync();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    public void Dispose()
+    {
+        if (_dockToken != 0)
+            Dock.Exit(_dockToken);
+    }
+}

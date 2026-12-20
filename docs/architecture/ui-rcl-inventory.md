@@ -464,3 +464,56 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 `src/Web/FlowOS.Web.UI` holds `wwwroot/css` (served at `/css/…`, `StaticWebAssetBasePath` `/`) and 28 components that name nothing the host declares, with their scoped CSS and the six plain types they use (`FlowDataGridColumn`, `FlowFeedTab`, `FlowIconState`, `FlowWordmarkSize`, `LiveRevalidation`, `FormFieldRegistry`): `Components/Shared` (`Flow*` primitives, `AuthSubmit`, `PlatformCard`, `PlatformSplit`, `ResetLink`, `AccentKeyFill`, `SpaceAlarmBanner`, `ClientsStats`, `AfterNavigation`), `Components/Layout` (`ReadingLayout`, `EmbedLayout`), `Components/Brand`, and three leaves under `Pages`. `RootNamespace` is `FlowOS.Web`, so no namespace and no `@using` changed. The host's `Routes.razor` and `MapRazorComponents` are given the library's assembly. `Routes.razor`, `MainLayout` and every page stay in the host until their clients move to Contracts (row 1.7): a text scan found no page that names nothing the host declares.
 
 The architecture and component tests that read «every razor file / stylesheet of the Web» go through `WebSources`, which reads both projects and reports a path relative to the project it lives in; a test that names one moved file by path points at the library.
+
+## Localization (net11 Л0, #11850)
+
+Snapshot of `main` at `43f619f4`, a text scan of `src/` and `pro/`. Built-in .NET 11 validation localization was not tried here.
+
+### Registration and pipeline
+
+- `AddFlowOsLocalization()` (`Localization/LocalizationExtensions.cs`), called from `HostWebExtensions.AddHostWebPart8`, is the only `AddLocalization` call (`ResourcesPath = "Resources"`).
+- `UseFlowOsRequestLocalization()` runs twice in `Program.cs`: early for `/s`, `/p`, `/pages`, `/help` (before the middleware that can answer 404 itself), and for every request after `UseAuthentication()`.
+- There is no forms `AddValidation()` and no `AddDataAnnotationsLocalization()`; the one `.AddValidation(` is OpenIddict's.
+- Cultures come from `SupportedCultures`; the default is Ukrainian.
+
+### Culture providers, in order of precedence
+
+| № | Provider | Answers from |
+|---|---|---|
+| 1 | `EmbedRequestCultureProvider` | `lang` of the frame URL, `/embed` only |
+| 2 | `PublicPathCultureProvider` | the URL of a public page that has both languages |
+| 3 | `UserSettingRequestCultureProvider` | the signed-in user's claim |
+| 4 | `CookieRequestCultureProvider` | the switcher's cookie (`CultureEndpoints`) |
+
+`Accept-Language` and the query string are left out on purpose.
+
+### Resources (`Resources/Localization`)
+
+| Resource | Keys (en / uk) |
+|---|---|
+| `AdminResource` | 4265 / 4265 |
+| `PublicResource` | 3853 / 3855 (the two extra are Ukrainian plural forms: `LearningPath.StepCount.Few`, `LearningPlans.Students.Few`) |
+| `SharedResource` | 2200 / 2200 |
+| `StudioConditionsResource` | 31 / 31 |
+| `ValidationMessages` | 20 / 20 |
+
+### Form models with validation attributes
+
+All are classes declared inside a `.razor` file, so the .NET 11 validation source generator would see none of them. No `IValidatableObject`, no own `ValidationAttribute`, no `[ValidatableType]`.
+
+| File (under `Components/`) | Model | Attributes / with `ErrorMessageResourceType` |
+|---|---|---|
+| `Pages/Admin/Content/CreateContentPage.razor` | `CreateContentModel` | 4 / 2 |
+| `Pages/Admin/Content/EditContentPage.razor` | `EditContentModel` | 4 / 2 |
+| `Pages/Admin/Memberships/CreateMembershipPlanPage.razor` | `CreateMembershipPlanModel` | 4 / 4 |
+| `Pages/Admin/Shop/CreateProductPage.razor` | `CreateProductModel` | 6 / 4 |
+| `Pages/Practitioner/ContentHub/CreatePlatformContentPage.razor` | `CreateModel` | 4 / 0 |
+| `Pages/Practitioner/ContentHub/EditPlatformContentPage.razor` | `EditModel` | 4 / 0 |
+| `Pages/Practitioner/CreateStudioInstructorPage.razor` | `CreateInstructorModel` | 2 / 2 |
+| `Pages/Practitioner/ProposeHostLeasePage.razor` | `ProposeLeaseModel` | 1 / 0 (shows the built-in English text, #13229) |
+| `Pages/Practitioner/TeacherPlanFormPage.razor` | `PlanModel` | 4 / 4 |
+| `Shared/FlowClientPicker.razor` | `InlineCreateModel` | 7 / 3 |
+| `Shared/LearningPathEditor.razor` | `LearningPathEditorModel`, `StepEditorItem` | 4 / 2 |
+
+So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsValidator` is in 11 `.razor` files and `<EditForm>` in 12 (`GiftFields.razor` has a form without the validator). The two `ContentHub` pages render no validation message. `ValidationMessageStore` (server errors on fields) is used by `ServerFieldErrors.cs`, `MembershipPurchasePage.razor` and `TeacherGiftBuyPage.razor`.
+

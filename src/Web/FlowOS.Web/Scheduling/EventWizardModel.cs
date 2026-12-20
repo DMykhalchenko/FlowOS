@@ -115,7 +115,7 @@ public enum WhoError
 // #7317 — the state of the event wizard. It grows one step at a time: each step moves the fields it touches here from the flat form, and the rules that
 // decide whether a step may be left live here too, so they are tested without a page. Times are the STUDIO's wall clock (StudioTime), never UTC: the
 // caller hands in "now" in that frame, and converts to an instant at the one place the class is saved.
-public sealed class EventWizardModel
+public sealed partial class EventWizardModel
 {
     public static readonly IReadOnlyList<int> DurationChoices = [45, 60, 75, 90];
 
@@ -394,7 +394,14 @@ public sealed class EventWizardModel
 
     public DateOnly Date { get; set; }
     public TimeOnly Start { get; set; }
-    public int DurationMinutes { get; set; } = DefaultDurationMinutes;
+    // A class of several parts is as long as their sum, and only the parts change it (D52-E6): a set is then ignored.
+    public int DurationMinutes
+    {
+        get => HasParts ? _firstPartMinutes + _moreParts.Sum(part => part.Minutes) : _durationMinutes;
+        set => _durationMinutes = value;
+    }
+
+    private int _durationMinutes = DefaultDurationMinutes;
 
     // D52-G1 — the days of the class are PICKED, not derived from a rule on save: the weekdays and «До» draw a first set on the calendar, a tap adds or takes off ONE day over it,
     // and what is left is the list the create command receives. The model never holds a «frequency» or a count any more.
@@ -664,26 +671,31 @@ public sealed class EventWizardModel
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
         model.ReadMinBookings(slot.MinBookingsCount, slot.MinBookingsHoursBefore, slot.RemindBelowCount);
-        model.LockStoredAddress(slot);
+        model.ReadStoredAddress(slot);
+        model.ReadParts(slot.Parts is null ? null : [.. slot.Parts.Select(p => new WizardPart(p.Discipline, p.LeaderId, p.Minutes))]);
         return model;
     }
 
-    // #10828 layer 7f — an in-person class with no hall but a stored address (an older or imported class): the update command has no place for an address, so the
-    // overview shows it and offers no «Змінити» for the place, as for a teacher's own class (#10112). A class with neither stays «У просторі» with no hall, and «Де» asks
-    // for one (HallRequired) before it saves.
-    private void LockStoredAddress(SlotEditDto slot)
+    // #10828 layer 7f, #12684 — an in-person class with no hall but a stored address: the overview reads it as «Інше місце», and «Змінити» edits it.
+    private void ReadStoredAddress(SlotEditDto slot)
     {
         if (IsOnline || HallId is not null || string.IsNullOrWhiteSpace(slot.Location))
             return;
 
         SetPlace(EventPlace.Elsewhere);
         Address = slot.Location.Trim();
-        PlaceLocked = true;
+        OriginalAddress = Address;
     }
 
-    // #10112 — a teacher's own class, opened on the overview. The teacher organises it herself, and the address it was created with (#6538) is not editable: booked people
-    // travel to it, so the update has no place to carry one and the overview draws the «Де» row without «Змінити» (PlaceLocked). An online class has no address to lock.
-    // #11698 — a class in a hall she rents (or a draft that plans one) keeps that hall the same way: `rentedPlaceName` is what the row says, and the update leaves the hall as it is.
+    // #12684 — the address as it was stored; null for a class that has none to edit.
+    private string? OriginalAddress { get; set; }
+
+    // #12684 — the address to save: only a changed one is sent, so an edit of something else never rewrites the address of a later class in the series.
+    public string? AddressForSave =>
+        !IsOnline && !PlaceLocked && Place == EventPlace.Elsewhere && !string.IsNullOrWhiteSpace(Address) && Address.Trim() != OriginalAddress ? Address.Trim() : null;
+
+    // #10112 — a teacher's own class, opened on the overview. The teacher organises it herself; its address is read by FromSlot and can be changed (#12684).
+    // #11698 — a class in a hall she rents (or a draft that plans one) keeps that hall: `rentedPlaceName` is what the locked row says, and the update leaves the hall as it is.
     public static EventWizardModel FromVenuelessSlot(SlotEditDto slot, DateTime startLocal, int bookedCount = 0, string? rentedPlaceName = null)
     {
         var model = FromSlot(slot, startLocal, null, bookedCount);
@@ -696,16 +708,11 @@ public sealed class EventWizardModel
             return model;
         }
 
-        if (model.IsOnline || string.IsNullOrWhiteSpace(slot.Location))
-            return model;
-
-        model.SetPlace(EventPlace.Elsewhere);
-        model.Address = slot.Location.Trim();
-        model.PlaceLocked = true;
+        model.ReadStoredAddress(slot);   // again: taking «особисто» sets the place afresh
         return model;
     }
 
-    // The address of this class cannot be changed any more (see FromVenuelessSlot): the overview shows the place and offers no «Змінити» for it.
+    // A rented hall cannot be changed here (see FromVenuelessSlot): the overview shows the place and offers no «Змінити» for it.
     public bool PlaceLocked { get; private set; }
 
     // #11698 — the name of a locked rented hall: the edit overview is given no rentals to look it up in.
@@ -747,6 +754,7 @@ public sealed class EventWizardModel
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
         model.ReadMinBookings(slot.MinBookingsCount, slot.MinBookingsHoursBefore, slot.RemindBelowCount);
+        model.ReadParts(slot.Parts is null ? null : [.. slot.Parts.Select(p => new WizardPart(p.Discipline, p.LeaderId, p.Minutes))]);
         return model;
     }
 
@@ -759,7 +767,7 @@ public sealed class EventWizardModel
         model.SetOrganiser(EventOrganiser.Self);
 
         // #12640 — a class of her own held at an address copies to «Інше місце» (board EventWhereOut) with that address, free to change: the copy is a new
-        // class, and creating one takes the address (CreateVenuelessSlotAsync). Only an EDIT keeps it locked (LockStoredAddress), the update having no address.
+        // class, and creating one takes the address (CreateVenuelessSlotAsync).
         if (!model.IsOnline && slot.RentedHallId is null && !string.IsNullOrWhiteSpace(slot.Location))
         {
             model.SetPlace(EventPlace.Elsewhere);

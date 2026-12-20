@@ -641,7 +641,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // #8531 — an occurrence of a drafted series: the group every occurrence shares, which makes the draft a Series (the aggregate's own guard refuses either without the other).
         Guid? recurrenceGroupId = null,
         // DEC-406 (#10259) — see Create: the id the class is born with when its Google event was made first.
-        ScheduleSlotId? slotId = null)
+        ScheduleSlotId? slotId = null,
+        // #7669 — the parts a draft of a timed class already holds; their minutes add up to the time, so a draft with no time cannot have them.
+        IReadOnlyList<SlotPart>? parts = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -689,6 +691,11 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         {
             CreationPending = true,
         };
+
+        if (parts is not null)
+            slot.Parts = ResolveParts(
+                parts, slot.Discipline ?? string.Empty, instructorId,
+                timeRange ?? throw new InvalidOperationException("schedule.slot_invalid_time_range"));
 
         return slot;
     }
@@ -1079,7 +1086,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // caller already has the Hall loaded for the hall-capacity invariant, so it costs no extra query.
     // Only an ACTUAL move raises ScheduleUpdated — an unchanged resubmission (the trap this method already
     // guards against, see the comment below) must not push a needless update to Google either.
-    public void UpdateTimeRange(TimeRange timeRange, DateTimeOffset nowUtc, string? location = null)
+    // D52-E6 (#7669): the parts and the length change in ONE edit. A given list replaces the stored one; its first part is the class's discipline and leader.
+    public void UpdateTimeRange(TimeRange timeRange, DateTimeOffset nowUtc, string? location = null, IReadOnlyList<SlotPart>? parts = null)
     {
         if (!timeRange.IsValid())
         {
@@ -1091,7 +1099,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // A move keeps the length; a change of length breaks the sum of the parts. One part simply takes the new length; how to divide a new length among
         // several is not decided, so that edit is refused (schedule.parts_edit_unsupported) rather than guessed.
         var lengthChanged = TimeRange is { } kept && timeRange.EndUtc - timeRange.StartUtc != kept.EndUtc - kept.StartUtc;
-        if (lengthChanged && Parts.Count > 1)
+        var replacement = ReplacementParts(parts, timeRange);
+        if (replacement is null && lengthChanged && Parts.Count > 1)
             throw new InvalidOperationException("schedule.parts_edit_unsupported");
 
         // Refuse an actual MOVE, never an unchanged resubmission. The edit form posts every field, the
@@ -1109,11 +1118,27 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (moved && Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused or ScheduleSlotStatus.Alarm && OriginalStart is null && TimeRange is { } told)
             OriginalStart = told.StartUtc;
         TimeRange = timeRange;
-        if (lengthChanged && Parts.Count == 1)
+        var newLeader = (StudioInstructorId?)null;
+        if (replacement is not null)
+        {
+            if (replacement[0].LeaderId != InstructorId)
+                newLeader = replacement[0].LeaderId;
+
+            Parts = replacement;
+            Discipline = replacement[0].Discipline;
+            InstructorId = replacement[0].LeaderId;
+        }
+        else if (lengthChanged && Parts.Count == 1)
+        {
             Parts = [Parts[0] with { Minutes = (int)Math.Round((timeRange.EndUtc - timeRange.StartUtc).TotalMinutes) }];
+        }
+
         Touch(nowUtc);
 
-        if (moved && !CreationPending)
+        if (newLeader is { } assigned)
+            AddDomainEvent(new SlotInstructorAssigned(TenantId, Id, assigned, nowUtc));
+
+        if ((moved || replacement is not null) && !CreationPending)
         {
             AddDomainEvent(new ScheduleUpdated(
                 TenantId, Id, nowUtc, Title, timeRange.StartUtc, timeRange.EndUtc, ResolveLocation(location), Owner, Format,
@@ -1121,14 +1146,30 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         }
     }
 
+    // The list to store, or null when there is nothing to replace: none given, or the same parts sent back by a form that always posts them.
+    private IReadOnlyList<SlotPart>? ReplacementParts(IReadOnlyList<SlotPart>? parts, TimeRange timeRange)
+    {
+        if (parts is null)
+            return null;
+
+        var resolved = ResolveParts(
+            parts, parts.Count > 0 ? parts[0].Discipline?.Trim() ?? string.Empty : string.Empty, parts.Count > 0 ? parts[0].LeaderId : null, timeRange);
+
+        // A class that has a leader is not left without one by an edit of its parts.
+        if (InstructorId.HasValue && resolved[0].LeaderId is null)
+            throw new InvalidOperationException("schedule.parts_disagree_with_slot");
+
+        return resolved.SequenceEqual(EffectiveParts) ? null : resolved;
+    }
+
     // #8129 — what the booked agreed to, as it stood BEFORE the first mutation of this unit of work: time, hall and price. Not persisted (EF maps only properties, a
     // private field is ignored, like DomainEvents) and never read outside ConcludeEdit. Captured once — by whichever of UpdateTimeRange / UpdateDetails runs first —
     // so an edit that calls both is compared against the state it started from, not against the half-edited one.
-    private readonly record struct TermsBaseline(TimeRange? Range, HallId? HallId, long? PriceKopecks);
+    private readonly record struct TermsBaseline(TimeRange? Range, HallId? HallId, long? PriceKopecks, string? Location);
 
     private TermsBaseline? _termsBaseline;
 
-    private void CaptureTermsBaseline() => _termsBaseline ??= new TermsBaseline(TimeRange, HallId, PriceKopecks);
+    private void CaptureTermsBaseline() => _termsBaseline ??= new TermsBaseline(TimeRange, HallId, PriceKopecks, Location);
 
     // #8129 — the end of an edit: raises exactly ONE ClassTermsChanged naming which terms moved, so the people booked into the class can be told once per edit however
     // many aggregate calls it took. The caller invokes it after UpdateTimeRange / UpdateDetails, before saving. Silent (and the baseline is dropped) when: nothing a
@@ -1154,7 +1195,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         var changed = ClassTermsChange.None;
         if (current != previous)
             changed |= ClassTermsChange.Time;
-        if (HallId != before.HallId)
+        // #12684 — a class with no hall is held at its address, so a new address is a change of place as a new hall is.
+        if (HallId != before.HallId || (HallId is null && Location != before.Location))
             changed |= ClassTermsChange.Place;
         if (PriceKopecks != before.PriceKopecks)
             changed |= ClassTermsChange.Price;
@@ -1164,7 +1206,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 
         AddDomainEvent(new ClassTermsChanged(
             TenantId, Id, Guid.NewGuid(), nowUtc, changed, previous.StartUtc, previous.EndUtc, current.StartUtc, current.EndUtc,
-            before.HallId, HallId, before.PriceKopecks, PriceKopecks));
+            before.HallId, HallId, before.PriceKopecks, PriceKopecks, before.Location, Location));
     }
 
     // Edit an existing slot's descriptive fields (#2173). Re-runs the same invariants Create enforces —
@@ -1478,6 +1520,41 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             AddDomainEvent(new ScheduleUpdated(
                 TenantId, Id, nowUtc, Title, range.StartUtc, range.EndUtc, ResolveLocation(Location), Owner, Format, Parts: EffectiveParts));
             AddDomainEvent(new ClassPlaceSet(TenantId, Id, nowUtc));
+        }
+    }
+
+    // #12684 — the edit's address: an in-person class with no hall, a studio's or a teacher's own. A class in a hall (and a request to a foreign studio, which takes
+    // that studio's hall) refuses it. The old map point goes with the old address. The same address again is a no-op; the people booked are told by ConcludeEdit.
+    public void ChangeAddress(string? address, DateTimeOffset nowUtc)
+    {
+        EnsureNotCancelled();
+
+        if (Format == ClassFormat.Online)
+            throw new InvalidOperationException("schedule.online_class_has_no_venue");
+
+        if (HallId is not null || IsHostingRequestDraft)
+            throw new InvalidOperationException("schedule.slot_has_a_venue");
+
+        if (string.IsNullOrWhiteSpace(address))
+            throw new InvalidOperationException("schedule.place_required");
+
+        var next = address.Trim();
+        if (next == Location)
+            return;
+
+        var hadNoPlace = Location is null && GeoLocation is null;
+        CaptureTermsBaseline();
+        ForgetPlannedHall();
+        Location = next;
+        GeoLocation = null;
+        Touch(nowUtc);
+
+        if (!CreationPending && TimeRange is { } range)
+        {
+            AddDomainEvent(new ScheduleUpdated(
+                TenantId, Id, nowUtc, Title, range.StartUtc, range.EndUtc, ResolveLocation(Location), Owner, Format, Parts: EffectiveParts));
+            if (hadNoPlace)
+                AddDomainEvent(new ClassPlaceSet(TenantId, Id, nowUtc));
         }
     }
 

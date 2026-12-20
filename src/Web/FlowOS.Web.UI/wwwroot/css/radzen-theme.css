@@ -501,6 +501,22 @@
     /* Native form controls (date pickers, spinners, validation bubbles) follow the theme. */
     color-scheme: light;
     /* Paper surfaces */
+    /* #13234, D52-C16a/C16b — the class catalogue's own surfaces and ink (boards ClassCatalogue*, DeskClassCatalogue*). */
+    --cat-canvas:      #f4f1ea;
+    --cat-surface:     #fcfbf8;
+    --cat-line:        rgba(45,42,36,.10);
+    --cat-line-strong: rgba(45,42,36,.22);
+    --cat-shadow:      1.5px 2px 8px rgba(31,33,29,.04);
+    --cat-ink:         #1f211d;
+    --cat-muted:       #575a52;
+    --cat-accent:      #4e6342;
+    --cat-accent-ink:  #fff;
+    --cat-soft:        #e3e9dc;
+    --cat-soft-ink:    #2f3e27;
+    --cat-queue:       #f5ebd6;
+    --cat-queue-ink:   #7a5218;
+    --cat-low:         #9a4a1c;
+    --cat-underline:   rgba(87,90,82,.35);
     --paper:      #e8ddc8;
     --paper-1:    #eee5d3;
     --paper-2:    #f3ecdd;
@@ -980,6 +996,22 @@ body:has(.flow-bottom-bar) {
    .account-shell), where no light-block rule competes for specificity anyway. */
 :root[data-theme="dark"],
 [data-theme="dark"] {
+    /* #13234 — the catalogue's boards are light only (D52-C16a): in the dark theme its names resolve to the washi tokens. */
+    --cat-canvas:      var(--paper);
+    --cat-surface:     var(--paper-2);
+    --cat-line:        var(--line-row);
+    --cat-line-strong: var(--line-1);
+    --cat-shadow:      none;
+    --cat-ink:         var(--sumi);
+    --cat-muted:       var(--sumi-2);
+    --cat-accent:      var(--take);
+    --cat-accent-ink:  var(--ink-on-take);
+    --cat-soft:        var(--take-lo);
+    --cat-soft-ink:    var(--take-ink);
+    --cat-queue:       var(--paper-1);
+    --cat-queue-ink:   var(--sumi);
+    --cat-low:         var(--sumi);
+    --cat-underline:   var(--line-1);
     /* Native form controls (date pickers, spinners, validation bubbles) follow the theme. */
     color-scheme: dark;
     /* Paper surfaces — sumi-soaked, never pure black */
@@ -1263,5 +1295,49 @@ select option {
     [data-theme="dark"] {
         --key-face-fill: var(--key-face-head);
         --key-face-fill-dock: var(--key-face-dock);
+    }
+}
+
+/* #13234 — the catalogue page stands on its board's canvas; the dark theme keeps its own page. */
+html:not([data-theme="dark"]) :is(body, .lp-root):has(.cc-shell) {
+    background: var(--cat-canvas);
+}
+
+/* A window too short for the popover under its chip pins it to the bottom edge, over the chip, so its keys stay in reach. */
+@position-try --cc-when-low {
+    top: auto;
+    bottom: 12px;
+}
+
+/* Board DeskClassCatalogueWhen (D52-C16, #13234): from 1024 px «Коли» of the class catalogue is a popover under its own chip, not the side panel of D52-D1. The panel is the shared FlowSheet; a browser without
+   anchor positioning draws it centred under the filter row. */
+@media (min-width: 1024px) {
+    body .fsh-sheet.cc-when-sheet:not(.fsh-sheet--full):not(.fsh-sheet--centered) {
+        inset: auto;
+        top: 232px;
+        left: calc(50% - 231px);
+        margin: 0;
+        width: 462px;
+        height: fit-content;
+        max-height: calc(100% - 248px);
+        padding: 8px 20px 20px;
+        border-radius: 18px;
+        animation: none;
+    }
+
+    @supports (position-anchor: --cc-when) {
+        body .fsh-sheet.cc-when-sheet:not(.fsh-sheet--full):not(.fsh-sheet--centered) {
+            position-anchor: --cc-when;
+            position-try-fallbacks: flip-inline, --cc-when-low;
+            top: calc(anchor(bottom) + 8px);
+            left: anchor(left);
+            max-height: calc(100% - 24px);
+        }
+    }
+
+    body .fsh-scrim:has(+ .fsh-sheet.cc-when-sheet) {
+        background: transparent;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
     }
 }

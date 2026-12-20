@@ -28,6 +28,27 @@
     color: var(--sumi-2);
 }
 
+.esv-disciplines {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 8px 0 0;
+    font: 14px/1.4 var(--sans);
+    color: var(--sumi);
+}
+
+.esv-discipline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.esv-discipline-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+}
+
 .esv-tags {
     display: flex;
     flex-wrap: wrap;

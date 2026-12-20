@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -41,16 +42,23 @@ public sealed record CreateSlotSeriesDraftCommand(
     // #7673 — see CreateScheduleSlotCommand.Confidential.
     bool Confidential = false,
     // «Для кого» (#7671): the audiences the class is for. Null is none.
-    IReadOnlyList<string>? Audiences = null);
+    IReadOnlyList<string>? Audiences = null,
+    // #7669 — the class as parts, as CreateScheduleSlotCommand.Parts; null = no parts given. Practice and leader are checked here, as they are when the class is made whole.
+    IReadOnlyList<SlotPartInput>? Parts = null);
 
 public sealed class CreateSlotSeriesDraftHandler
 {
     private readonly IScheduleSlotRepository _repository;
     private readonly IHallRepository _halls;
+    private readonly IDisciplineTaxonomyReader? _taxonomy;
+    private readonly IStudioInstructorRepository? _roster;
     private readonly IScheduleTimeZone? _zone;
 
-    public CreateSlotSeriesDraftHandler(IScheduleSlotRepository repository, IHallRepository halls, IScheduleTimeZone? zone = null)
+    // Optional so a draft with no parts is built as before; one WITH parts and nothing to check them against fails closed.
+    public CreateSlotSeriesDraftHandler(IScheduleSlotRepository repository, IHallRepository halls, IScheduleTimeZone? zone = null, IDisciplineTaxonomyReader? taxonomy = null, IStudioInstructorRepository? roster = null)
     {
+        _taxonomy = taxonomy;
+        _roster = roster;
         _repository = repository;
         _halls = halls;
         _zone = zone;
@@ -97,6 +105,11 @@ public sealed class CreateSlotSeriesDraftHandler
         var owner = command.TenantId is null ? SlotOwner.Practitioner(command.CreatedByActorId!.Value) : (SlotOwner?)null;
         var groupId = Guid.NewGuid();
         var duration = command.EndUtc - command.StartUtc;
+        var parts = command.Parts is null
+            ? null
+            : await SlotPartsResolver.ResolveAsync(
+                command.Parts, command.TenantId, _taxonomy ?? throw new InvalidOperationException("schedule.discipline_unknown"), _roster, cancellationToken).ConfigureAwait(false);
+
         var slots = new List<ScheduleSlot>();
 
         foreach (var start in picked ?? CreateSlotSeriesHandler.StartsOf(command.StartUtc, command.Frequency, command.OccurrenceCount, command.UntilUtc, _zone?.Zone))
@@ -104,7 +117,7 @@ public sealed class CreateSlotSeriesDraftHandler
             var draft = ScheduleSlot.CreateDraft(
                 command.TenantId, command.Title, owner, new TimeRange(start, start + duration), command.Capacity, command.Discipline,
                 command.HallId, command.InstructorId, command.PriceKopecks, command.Description, command.Format, command.MeetingLink,
-                paymentTerms: command.PaymentTerms, recurrenceGroupId: groupId);
+                paymentTerms: command.PaymentTerms, recurrenceGroupId: groupId, parts: parts);
             draft.SetWhatToBring(command.WhatToBring);
             draft.ApplyLowAttendanceRule(command.MinBookings, command.RemindBelow);
             draft.SetAudiences(command.Audiences ?? []);

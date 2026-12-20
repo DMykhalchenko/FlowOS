@@ -24,4 +24,7 @@ public sealed record ClassTermsChanged(
     HallId? PreviousHallId,
     HallId? HallId,
     long? PreviousPriceKopecks,
-    long? PriceKopecks);
+    long? PriceKopecks,
+    // #12684 — the address of a class with no hall, before and after. Optional: a message written before them carries none.
+    string? PreviousLocation = null,
+    string? Location = null);

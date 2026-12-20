@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* Canon: docs/operations/visibility-baseline-2026-11.md §4 · boards ClassCatalogue, ClassCatalogueThin, ClassCatalogueOnline, ClassCatalogueIndex, DeskClassCatalogue, DeskClassCatalogueThin, DeskClassCatalogueCity,
-   DeskClassCatalogueIndex (D52-C13, #9976), ClassCatalogueDistrict, DeskClassCatalogueDistrict (#10317). The class catalogue: /classes (the cities and groups that have a page), /classes/{city} (a city's groups and its nearest classes), /classes/{city}/{group} and
+   DeskClassCatalogueIndex (D52-C13, #9976), ClassCatalogueDistrict, DeskClassCatalogueDistrict (#10317); the rows, tabs and tokens of D52-C16a/C16b (#13234). The class catalogue: /classes (the cities and groups that have a page), /classes/{city} (a city's groups and its nearest classes), /classes/{city}/{group} and
    /classes/online/{group} (the classes of one group, by day), /classes/{city}/{group}/{district} (the same, for the spaces of one district). Whether a page exists, and whether it may be indexed, is the resolver's decision (IClassCatalogueResolver) — the middleware answers an Absent page with a
    404 before this component runs, so the not-found text below is only the answer to a race. *@
 @page "/classes"
@@ -124,14 +124,14 @@ else
         }
 
         <div class="cc-tabs">
-            <FlowSegmented Items="Tabs" ActiveIndex="0" ActiveIndexChanged="OpenTab" AriaLabel="@Localizer["Directory.Feed.AriaLabel"]" Class="cc-switch" />
+            <FlowSegmented Items="Tabs" Counts="TabCounts" Tabs="true" ActiveIndex="0" ActiveIndexChanged="OpenTab" AriaLabel="@Localizer["Directory.Feed.AriaLabel"]" Class="cc-switch" />
         </div>
 
         @if (target.City is null)
         {
             @IndexBody
         }
-        else if (target.Group is null)
+        else if (target.Group is null && View is null)
         {
             @CityBody
         }
@@ -153,6 +153,12 @@ else
         else
         {
             @GroupBody
+        }
+
+        @* Over every body that draws rows: a city's and a direction's page open the same preview as a group's. *@
+        @if (_peek is { } peek)
+        {
+            <ClassCataloguePreview @key="peek" Subject="peek" Href="@PeekHref(peek)" OnClose="() => _peek = null" />
         }
     </div>
 }
@@ -180,10 +186,42 @@ else
 
     [SupplyParameterFromQuery(Name = "teacher")] public string? TeacherQuery { get; set; }
 
-    private ClassCatalogueFilter Filter => ClassCatalogueFilter.From(DisciplineQuery, DayQuery, FreeQuery, TrialQuery, TeacherQuery);
+    // D52-C16 — the calendar of a group page, and the dates and times of day of «Коли».
+    [SupplyParameterFromQuery(Name = "view")] public string? ViewQuery { get; set; }
 
-    private IReadOnlyList<ClassCatalogueRow> FilteredRows =>
-        Filter.Apply(_page!.Rows, utc => StudioTime.ToDisplay(utc).Date, StudioTime.Today);
+    [SupplyParameterFromQuery(Name = "from")] public string? FromQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "to")] public string? ToQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "time")] public string? TimeQuery { get; set; }
+
+    // A city's page of one group (D52-C16) and the city's own page (D52-C16d) have the calendar; elsewhere the four values are not read.
+    private bool HasCalendar =>
+        _resolution?.Target is { City: { } city, District: null } && city != ICityReference.OnlineSlug && !SeveralGroups && !EmptyDirection;
+
+    private bool IsCityPage => _resolution?.Target is { City: not null, Group: null };
+
+    private ClassCatalogueView? View => HasCalendar ? ClassCatalogueDates.ViewOf(ViewQuery) : null;
+
+    private ClassCatalogueFilter Filter => HasCalendar
+        // The calendar has no «Сьогодні» chips, so a ?day= there would narrow it with nothing on screen saying so.
+        ? ClassCatalogueFilter.From(DisciplineQuery, View is null ? DayQuery : null, FreeQuery, TrialQuery, TeacherQuery, FromQuery, ToQuery, TimeQuery)
+        : ClassCatalogueFilter.From(DisciplineQuery, DayQuery, FreeQuery, TrialQuery, TeacherQuery);
+
+    // The sixty-day rows, read only when the calendar, a date or the «Коли» sheet asks for them. A time of day alone keeps the list at its fortnight.
+    private ClassCataloguePageContent? _long;
+    private bool _whenOpen;
+    private ClassCataloguePeekSubject? _peek;
+
+    private bool LooksFar(DateOnly? from) => View is not null || from is not null;
+
+    private IReadOnlyList<ClassCatalogueRow> SourceRows => (LooksFar(Filter.RangeFrom) ? _long?.Rows : null) ?? _page!.Rows;
+
+    private DateOnly TodayDate => DateOnly.FromDateTime(StudioTime.Today);
+
+    private DateTime Local(DateTimeOffset utc) => StudioTime.ToDisplay(utc).DateTime;
+
+    private IReadOnlyList<ClassCatalogueRow> FilteredRows => Filter.Apply(SourceRows, Local, StudioTime.Today);
 
     private bool _loading = true;
     private ClassCatalogueResolution? _resolution;
@@ -202,8 +240,13 @@ else
     private int _visible = PageSize;
 
     // #13166 (D51-L11, boards DirectionCatalogue*) — a direction with several groups lists all their classes, with chips to the group pages that exist.
-    private bool SeveralGroups =>
-        _resolution?.Target is { Group: { } key } && CatalogueReader.GetGroups(CatalogueKind.Discipline).Any(d => d.Key == key && d.Families is { Count: > 0 });
+    private bool SeveralGroups => _resolution?.Target is { Group: { } key } && HasSeveralGroups(key);
+
+    private bool HasSeveralGroups(string key) => CatalogueReader.GetGroups(CatalogueKind.Discipline).Any(d => d.Key == key && d.Families is { Count: > 0 });
+
+    private IEnumerable<ClassCatalogueResolution> CityGroups() =>
+        _all.Where(r => r.Target.City == _resolution!.Target.City && r.Target.Group is not null)
+            .OrderByDescending(r => r.Classes).ThenBy(r => _text!.GroupName(r.Target.Group!), StringComparer.CurrentCultureIgnoreCase); // #11449 — the name read last
 
     private bool EmptyDirection =>
         _resolution?.Target is { Group: { } key } && _page?.Rows.Count == 0 && ClassCatalogueGroups.Direction(CatalogueReader, key) is not null;
@@ -278,8 +321,13 @@ else
         _text = text;
         _page = page;
         _resolution = resolution;
+        _long = null;
+        _whenOpen = false;
+        _peek = null;
         _cityPage = target.Group is not null && target.City != ICityReference.OnlineSlug ? _all.FirstOrDefault(r => r.Target == new ClassCatalogueTarget(target.City, null)) : null;
         _onlinePage = target.Group is not null && target.City != ICityReference.OnlineSlug ? _all.FirstOrDefault(r => r.Target == new ClassCatalogueTarget(ICityReference.OnlineSlug, target.Group)) : null;
+        if (LooksFar(Filter.RangeFrom))
+            _long = await Catalogue.GetCalendarAsync(target, CancellationToken.None);
         _loading = false;
     }
 
@@ -294,11 +342,15 @@ else
 
     private string[] Tabs =>
     [
-        EmptyDirection ? Localizer["Catalogue.Tab.Classes"].Value : $"{Localizer["Catalogue.Tab.Classes"]} {(_resolution is { Target.City: null } ? _resolution.Classes : _page!.Rows.Count).ToString(CultureInfo.CurrentCulture)}",
+        Localizer["Catalogue.Tab.Classes"].Value,
         Localizer["Directory.Feed.All"],
         Localizer["Directory.Feed.Teachers"],
         Localizer["Directory.Feed.Spaces"],
     ];
+
+    // Only «Заняття» has a count here, and a phone does not draw it (D52-C13).
+    private string?[] TabCounts =>
+        [EmptyDirection ? null : (_resolution is { Target.City: null } ? _resolution.Classes : _page!.Rows.Count).ToString(CultureInfo.CurrentCulture)];
 
     // The three tabs after «Заняття» are the directory's own switch; the catalogue is one more view of the same directory.
     private void OpenTab(int index)
@@ -324,7 +376,7 @@ else
     }
 
     // A class of a space books on the space's page; a teacher's own class, with no space, on the slug-less door (the same two addresses the public schedules use).
-    private static string BookHref(ClassCatalogueRow row) =>
+    internal static string BookHref(ClassCatalogueRow row) =>
         row.SpaceSlug is { } slug ? $"/s/{slug}/book/{row.SlotId}" : $"/events/{row.SlotId}/book";
 
     private RenderFragment Rows(IReadOnlyList<ClassCatalogueRow> rows) => @<div class="cc-list">
@@ -338,78 +390,183 @@ else
                 @foreach (var row in day)
                 {
                     <div class="cc-row">
-                        <span class="cc-time">@StudioTime.ToDisplay(row.StartUtc).ToString("HH:mm", CultureInfo.InvariantCulture)</span>
-                        <a class="cc-class" href="@BookHref(row)">@row.Title</a>
-                        <span class="cc-who">
-                            @if (row.Teacher is { } teacher)
-                            {
-                                @if (row.TeacherSlug is { } profile)
-                                {
-                                    <a class="cc-teacher" href="/p/@profile">@teacher</a>
-                                }
-                                else
-                                {
-                                    <span class="cc-teacher">@teacher</span>
-                                }
-                            }
+                        <span class="cc-when">
+                            <span class="cc-time">@StudioTime.ToDisplay(row.StartUtc).ToString("HH:mm", CultureInfo.InvariantCulture)</span>
                             @if (row.Online)
                             {
-                                <span class="cc-space">@Localizer["Catalogue.OnlineSpace"]</span>
+                                <span class="cc-dur cc-dur--online">@Localizer["Catalogue.OnlineShort"]</span>
                             }
-                            else if (row.SpaceName is { } space)
+                            else if (row.EndUtc > row.StartUtc)
                             {
-                                <span class="cc-space">@space</span>
-                                @if (!string.IsNullOrWhiteSpace(row.Street))
+                                <span class="cc-dur">@Localizer["Catalogue.Minutes", (int)(row.EndUtc - row.StartUtc).TotalMinutes]</span>
+                            }
+                        </span>
+                        <span class="cc-main">
+                            <a class="cc-class" href="@BookHref(row)">@row.Title</a>
+                            <span class="cc-who">
+                                @if (row.Teacher is { } teacher)
                                 {
-                                    <span class="cc-street">@row.Street</span>
+                                    @if (row.TeacherSlug is { } profile)
+                                    {
+                                        <span class="cc-who-line"><a class="cc-name cc-teacher" href="/p/@profile" data-peek @onclick="() => OpenPeek(ClassCataloguePeekKind.Teacher, profile)" @onclick:preventDefault><span>@teacher</span></a></span>
+                                    }
+                                    else
+                                    {
+                                        <span class="cc-who-line cc-teacher"><span>@teacher</span></span>
+                                    }
                                 }
+                                @if (row.Online)
+                                {
+                                    <span class="cc-who-line cc-space">@Localizer["Catalogue.OnlineSpace"]</span>
+                                }
+                                else if (row.SpaceName is { } space)
+                                {
+                                    <span class="cc-who-line cc-space">
+                                        @if (row.SpaceSlug is { } spaceSlug)
+                                        {
+                                            <a class="cc-name" href="@H("/s/" + spaceSlug)" data-peek @onclick="() => OpenPeek(ClassCataloguePeekKind.Space, spaceSlug)" @onclick:preventDefault><span>@space</span></a>
+                                        }
+                                        else
+                                        {
+                                            <span class="cc-plain">@space</span>
+                                        }
+                                        @if (row.HasShelter)
+                                        {
+                                            <span class="cc-mark" role="img" aria-label="@Localizer["Catalogue.Shelter"]" title="@Localizer["Catalogue.Shelter"]">@ClassCatalogueIcons.Shelter</span>
+                                        }
+                                        @if (row.HasGenerator)
+                                        {
+                                            <span class="cc-mark" role="img" aria-label="@Localizer["Catalogue.Generator"]" title="@Localizer["Catalogue.Generator"]">@ClassCatalogueIcons.Generator</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(row.Street))
+                                        {
+                                            <span class="cc-street">@row.Street</span>
+                                        }
+                                    </span>
+                                }
+                            </span>
+                            @if (row.PowerWindows is { } windows)
+                            {
+                                <span class="cc-power">@Localizer["Catalogue.PowerOutage", windows]</span>
                             }
                         </span>
                         <span class="cc-price">
-                            <span class="cc-sum">@(row.PriceKopecks switch { > 0 => Money(row.PriceKopecks!.Value), 0 => Localizer["Catalogue.Free"].Value, _ => string.Empty })</span>
+                            <span class="cc-sum">@PriceText(row)</span>
                             @if (row.TrialKopecks is { } trial)
                             {
                                 <span class="cc-trial">@Localizer["Catalogue.Trial", trial > 0 ? Money(trial) : Localizer["Catalogue.Free"].Value]</span>
                             }
-                            @if (row.FreeSeats is { } seats)
-                            {
-                                @* #7673 (D52-X10 Q3): a confidential class is listed with one bit, «Є місця» or «Запис закрито», never a number of seats. *@
-                                <span class="cc-seats @(seats == 0 ? "cc-seats--full" : null)">@(row.Confidential ? Localizer[seats > 0 ? "Public.SeatsBitOpen" : "Public.SeatsBitFull"].Value : seats > 0 ? _text!.Count("Catalogue.Seats", seats) : Localizer["Catalogue.Full"].Value)</span>
-                            }
                         </span>
-                        <span class="cc-book" aria-hidden="true">@Localizer["Catalogue.Book"]</span>
-                        <span class="cc-chev" aria-hidden="true">›</span>
+                        @if (_text!.Seats(row) is { } seats)
+                        {
+                            <span class="cc-seats @(row.FreeSeats is > 0 and <= LowSeats && !row.Confidential ? "cc-seats--low" : null)">@seats</span>
+                        }
+                        @* The whole row is the link, so this is a picture of the key, not a second control. *@
+                        @if (row.FreeSeats is 0)
+                        {
+                            @if (!row.Confidential && row.TakesQueue)
+                            {
+                                <span class="cc-book cc-book--queue" aria-hidden="true">@Localizer["Catalogue.JoinQueue"]</span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="cc-book" aria-hidden="true">
+                                <span class="cc-book-phone">@(PriceText(row) is { Length: > 0 } sum ? sum : Localizer["Catalogue.Book"].Value) →</span>
+                                <span class="cc-book-wide">@Localizer["Catalogue.Book"]</span>
+                            </span>
+                        }
                     </div>
                 }
             </section>
         }
+        @if (rows.Any(r => r.HasShelter || r.HasGenerator || r.PowerWindows is not null))
+        {
+            <p class="cc-legend">
+                @if (rows.Any(r => r.HasShelter))
+                {
+                    <span class="cc-legend-item">@ClassCatalogueIcons.Shelter @Localizer["Catalogue.ShelterLegend"]</span>
+                }
+                @if (rows.Any(r => r.HasGenerator))
+                {
+                    <span class="cc-legend-item">@ClassCatalogueIcons.Generator @Localizer["Catalogue.GeneratorLegend"]</span>
+                }
+                @if (rows.Any(r => r.PowerWindows is not null))
+                {
+                    <a class="cc-source" href="@FlowOS.Modules.Integrations.Application.PowerSchedule.PowerScheduleSource.Url" target="_blank" rel="noopener noreferrer">@Localizer["PowerOutage.Source"]</a>
+                }
+            </p>
+        }
     </div>;
+
+    // D52-C16a — «осталось 1–2» is drawn in the warning ink; D52-C16b — a queue of up to three is counted, a longer one is only named.
+    private const int LowSeats = 2;
+
+    private string PriceText(ClassCatalogueRow row) =>
+        row.PriceKopecks switch { > 0 => Money(row.PriceKopecks!.Value), 0 => Localizer["Catalogue.Free"].Value, _ => string.Empty };
+
+    private void OpenPeek(ClassCataloguePeekKind kind, string slug) => _peek = new ClassCataloguePeekSubject(kind, slug);
+
+    private string PeekHref(ClassCataloguePeekSubject subject) => subject.Kind == ClassCataloguePeekKind.Teacher ? "/p/" + subject.Slug : H("/s/" + subject.Slug);
 
     // The filters as links: a chip is the same page with one query value changed, so it works before the circuit and can be shared (§4.4). A chip that is on, links to the page without it.
     // #10495 — a link to a catalogue page, the landing or a platform page goes to its English address on an English page (DEC-412 item 3).
     private string H(string href) => PublicLanguage.HrefIn(href, Nav);
 
-    private string FilterHref(ClassCatalogueFilter f)
+    private string FilterHref(ClassCatalogueFilter f) => FilterHref(f, View);
+
+    private string FilterHref(ClassCatalogueFilter f, ClassCatalogueView? view) => FilterHref(_resolution!.CanonicalPath, f, view);
+
+    private string FilterHref(string path, ClassCatalogueFilter f, ClassCatalogueView? view)
     {
         var query = new List<string>();
+        if (view is { } shown)
+        {
+            query.Add("view=" + ClassCatalogueDates.ViewKey(shown));
+            f = f with { Day = null }; // the calendar has no «Сьогодні» chips: its days are «Коли»
+        }
+        if (f.RangeFrom is { } first) query.Add("from=" + ClassCatalogueFilter.DateKey(first));
+        if (f.RangeTo is { } last) query.Add("to=" + ClassCatalogueFilter.DateKey(last));
+        if (f.Times != ClassCatalogueTimes.None) query.Add("time=" + ClassCatalogueFilter.TimesKey(f.Times));
         if (f.Discipline is not null) query.Add("d=" + Uri.EscapeDataString(f.Discipline));
         if (f.Day is { } day) query.Add("day=" + ClassCatalogueFilter.DayKey(day));
         if (f.FreeSeats) query.Add("free=1");
         if (f.Trial) query.Add("trial=1");
         if (f.Teacher is not null) query.Add("teacher=" + Uri.EscapeDataString(f.Teacher));
-        return H(_resolution!.CanonicalPath + (query.Count == 0 ? string.Empty : "?" + string.Join('&', query)));
+        return H(path + (query.Count == 0 ? string.Empty : "?" + string.Join('&', query)));
     }
 
     private string DisciplineName(string key) => CatalogueReader.TryGet(CatalogueKind.Discipline, key, out var entry) ? entry.NameUk : key;
 
     private RenderFragment Chip(string label, bool on, ClassCatalogueFilter next) => @<a class="cc-chip @(on ? "cc-chip--on" : null)" href="@FilterHref(next)" aria-pressed="@(on ? "true" : "false")">@label</a>;
 
-    private RenderFragment Chips => @<div class="cc-filters" role="group" aria-label="@Localizer["Catalogue.FiltersLabel"]">
+    // Boards ClassCatalogue* (D52-C16): on a page with a calendar the row starts with the key to it (or back to the list), and «Коли» — first on a phone, last on a wide screen.
+    private RenderFragment Chips => @<div class="cc-filters @(View is null ? null : "cc-filters--sticky")" role="group" aria-label="@Localizer["Catalogue.FiltersLabel"]">
         @{
             var f = Filter;
-            var disciplines = _page!.Rows.Where(r => r.Discipline is not null).GroupBy(r => r.Discipline!, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase).Select(g => g.Key).ToList(); // #11449 — the name last: equal counts keep one order
+            var disciplines = SourceRows.Where(r => r.Discipline is not null).GroupBy(r => r.Discipline!, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase).Select(g => g.Key).ToList(); // #11449 — the name last: equal counts keep one order
         }
-        @if (disciplines.Count > 1)
+        @if (HasCalendar)
+        {
+            @if (View is null)
+            {
+                <a class="cc-chip cc-chip--view" href="@FilterHref(f, ClassCatalogueView.Week)">@ClassCatalogueIcons.Calendar @Localizer["Catalogue.Cal.Calendar"]</a>
+            }
+            else
+            {
+                <a class="cc-chip cc-chip--view" href="@FilterHref(f, null)">@ClassCatalogueIcons.List @Localizer["Catalogue.Cal.List"]</a>
+            }
+        }
+        @if (IsCityPage)
+        {
+            // Board ClassCatalogueCityMonth: a direction chip of a city's calendar leads to that direction's calendar.
+            <span class="cc-chip cc-chip--on" aria-current="page">@Localizer["Catalogue.AllDirections"]</span>
+            @foreach (var g in CityGroups().Where(g => !HasSeveralGroups(g.Target.Group!)))
+            {
+                <a class="cc-chip" href="@FilterHref(g.CanonicalPath, f with { Discipline = null, Teacher = null }, View)">@_text!.GroupName(g.Target.Group!)</a>
+            }
+        }
+        else if (disciplines.Count > 1)
         {
             @Chip(Localizer["Catalogue.AllDirections"], f.Discipline is null, f with { Discipline = null })
             @foreach (var d in disciplines)
@@ -418,14 +575,58 @@ else
                 @Chip(DisciplineName(d), on, f with { Discipline = on ? null : d })
             }
         }
-        @foreach (var day in new[] { ClassCatalogueDay.Today, ClassCatalogueDay.Tomorrow, ClassCatalogueDay.Weekend })
+        @if (View is null)
         {
-            var on = f.Day == day;
-            @Chip(Localizer["Catalogue.Day." + ClassCatalogueFilter.DayKey(day)], on, f with { Day = on ? null : day })
+            @foreach (var day in new[] { ClassCatalogueDay.Today, ClassCatalogueDay.Tomorrow, ClassCatalogueDay.Weekend })
+            {
+                var on = f.Day == day;
+                <a class="cc-chip @(on ? "cc-chip--on" : null) @(HasCalendar ? "cc-chip--day" : null)" href="@FilterHref(f with { Day = on ? null : day })" aria-pressed="@(on ? "true" : "false")">@Localizer["Catalogue.Day." + ClassCatalogueFilter.DayKey(day)]</a>
+            }
         }
         @Chip(Localizer["Catalogue.FreeSeats"], f.FreeSeats, f with { FreeSeats = !f.FreeSeats })
         @Chip(Localizer["Catalogue.TrialFilter"], f.Trial, f with { Trial = !f.Trial })
+        @if (HasCalendar)
+        {
+            if (f.HasWhen)
+            {
+                <span class="cc-chip cc-chip--on cc-chip--when cc-chip--applied">
+                    <button type="button" class="cc-when-label" @onclick="OpenWhenAsync">@ClassCatalogueIcons.Calendar @WhenLabel(f)</button>
+                    <a class="cc-when-clear" href="@FilterHref(f.WithoutWhen())" aria-label="@Localizer["Catalogue.Cal.ClearWhen"]">✕</a>
+                </span>
+            }
+            else
+            {
+                <button type="button" class="cc-chip cc-chip--when" @onclick="OpenWhenAsync">@ClassCatalogueIcons.Calendar @Localizer["Catalogue.Cal.When"]</button>
+            }
+        }
     </div>;
+
+    private string ClassesCount(int classes) => _text!.Count("Catalogue.Classes", classes);
+
+    private string WhenLabel(ClassCatalogueFilter f)
+    {
+        var parts = new List<string>();
+        if (f.RangeFrom is { } from)
+            parts.Add(ClassCatalogueDates.Label(from, f.RangeTo ?? from, CultureInfo.CurrentUICulture));
+        parts.AddRange(new[] { ClassCatalogueTimes.Morning, ClassCatalogueTimes.Day, ClassCatalogueTimes.Evening }
+            .Where(t => f.Times.HasFlag(t)).Select(t => Localizer["Catalogue.Cal.Time." + t].Value));
+        return string.Join(" · ", parts);
+    }
+
+    private async Task OpenWhenAsync()
+    {
+        _long ??= await Catalogue.GetCalendarAsync(_resolution!.Target, CancellationToken.None);
+        _whenOpen = true;
+    }
+
+    private int CountFor(DateOnly? from, DateOnly? to, ClassCatalogueTimes times) =>
+        (Filter with { Day = null, RangeFrom = from, RangeTo = to, Times = times }).Apply(LooksFar(from) ? _long!.Rows : _page!.Rows, Local, StudioTime.Today).Count;
+
+    private void ApplyWhen((DateOnly? From, DateOnly? To, ClassCatalogueTimes Times) when)
+    {
+        _whenOpen = false;
+        Nav.NavigateTo(FilterHref(Filter with { Day = null, RangeFrom = when.From, RangeTo = when.To, Times = when.Times }));
+    }
 
     private RenderFragment GroupBody => @<text>
         @if (_page!.Rows.Count > 0)
@@ -435,6 +636,10 @@ else
         @if (_page!.Rows.Count == 0)
         {
             <p class="cc-empty" role="status">@Localizer["Catalogue.Empty"]</p>
+        }
+        else if (View is { } view)
+        {
+            <ClassCatalogueCalendar View="view" Filter="Filter" Rows="SourceRows" Today="TodayDate" Local="Local" Href="FilterHref" LinkHref="H" PriceText="PriceText" DayRows="Rows" Classes="ClassesCount" OnPeek="s => _peek = s" />
         }
         else if (FilteredRows.Count == 0)
         {
@@ -474,6 +679,10 @@ else
             </p>
         }
         @DistrictLinks
+        @if (_whenOpen)
+        {
+            <ClassCatalogueWhen Filter="Filter" Today="TodayDate" CountFor="CountFor" OnApply="ApplyWhen" OnClose="() => _whenOpen = false" Classes="ClassesCount" />
+        }
     </text>;
 
     // #10317 — boards DeskClassCatalogue / ClassCatalogue (the group page) and …District (a district page): one line under the list. The group page names the district pages of its
@@ -545,16 +754,20 @@ else
 
     private RenderFragment CityBody => @<text>
         @{
-            var groups = _all.Where(r => r.Target.City == _resolution!.Target.City && r.Target.Group is not null).OrderByDescending(r => r.Classes).ThenBy(r => _text!.GroupName(r.Target.Group!), StringComparer.CurrentCultureIgnoreCase).ToList(); // #11449 — the name read last
+            var groups = CityGroups().ToList();
             var cards = groups.Where(g => g.State == ClassCataloguePageState.Indexable).ToList();
             var rest = groups.Except(cards).ToList();
         }
-        <div class="cc-cards">
+        <div class="cc-filters">
+            <a class="cc-chip cc-chip--view" href="@FilterHref(ClassCatalogueFilter.None, ClassCatalogueView.Week)">@ClassCatalogueIcons.Calendar @Localizer["Catalogue.Cal.Calendar"]</a>
+        </div>
+        <div class="cc-cards cc-cards--city">
             @foreach (var g in cards)
             {
                 <a class="cc-card" href="@H(g.CanonicalPath)">
                     <span class="cc-card-name">@_text!.GroupName(g.Target.Group!)</span>
                     <span class="cc-card-line">@GroupLine(g)</span>
+                    <span class="cc-card-count">@_text.Count("Catalogue.Classes", g.Classes) ›</span>
                     <span class="cc-card-go">@Localizer["Catalogue.Details"] ›</span>
                 </a>
             }
@@ -620,6 +833,7 @@ else
         <a class="cc-card-name" href="@H(path)">@name</a>
         <span class="cc-card-line">@Localizer["Catalogue.CityLine", _text!.Count("Catalogue.Classes", classes)]</span>
         <span class="cc-chips">
+            <a class="cc-chip cc-chip--calendar" href="@H(path + "?view=" + ClassCatalogueDates.ViewKey(ClassCatalogueView.Week))">@ClassCatalogueIcons.Calendar @Localizer["Catalogue.Cal.Calendar"]</a>
             @foreach (var g in _all.Where(r => r.Target.City == citySlug && r.Target.Group is not null).OrderByDescending(r => r.Classes).ThenBy(r => _text!.GroupName(r.Target.Group!), StringComparer.CurrentCultureIgnoreCase))
             {
                 <a class="cc-chip" href="@H(g.CanonicalPath)">@_text.GroupName(g.Target.Group!) @g.Classes</a>

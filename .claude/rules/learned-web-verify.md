@@ -13,20 +13,14 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 
 ## Entries
 
+### An element colour that is missing on screen with green tests: the taxonomy says «Earth», the CSS class is `flow-el-earth`
+- **Cause / check:** element names come capitalised, the classes are lower-case, so the dot is transparent (#7669, seen only in a screenshot). Lower-case before building the class; a test stub returns the capitalised form; on the page read the computed `background-color`.
+- 2026-12-20 · Brushka
+
 ### A probe that clicks a key by its text presses the same word BEHIND the sheet
 - **Symptom:** «Відкликати» ran and the key stayed (#13019): the row link behind the sheet and the sheet's confirm key share the label, and the first visible match was the row.
 - **Cause / check:** take the LAST visible match, or scope to the sheet; take labels from the resx (the key read «На перевірку», the probe waited for another word and reported FAIL). Assert the state change, never the click.
 - 2026-12-16 · Brushka
-
-### A scratch request that «stopped being listed» was the evening tariff, not a regression
-- **Symptom:** the host's «Шукають зал» block vanished after a rebuild though the probe fixture was unchanged (#12320 layer 4).
-- **Cause / check:** the request (19:00, ceiling 400 ₴) is read against `RentalTerms.PriceOf`, and the demo hall's evening price is 600 ₴ from 18:00. Before debugging the page, set `max_hour_price_kopecks = null`: if the block returns, the fit rule is the answer.
-- 2026-12-07 · Tesseract
-
-### A scratch row seeded `from <table> limit 1` takes ANOTHER tenant's id, and the probe reads the old state
-- **Symptom:** the shop counter stayed «2 з 3» after a third product was inserted (#12216 layer 9).
-- **Cause / check:** the demo seed holds other tenants' rows, so `select …, tenant_id, … from shop.products limit 1` copied a foreign tenant. Read the tenant from `"AspNetUsers".tenant_id` of the signed-in account and write it literally; after the insert `select tenant_id='<T>', name` to see which rows are the stand account's.
-- 2026-12-06 · Tesseract
 
 ### A full-page `cdpshot` of a booking sheet repeats the sheet; a scratch SQL script through `podman exec` without `-i` runs nothing
 - **Cause / check:** the sheet is fixed, so the stitched capture draws it once per viewport; for a sheet shoot the viewport after `scrollIntoView` of the action (`Page.captureScreenshot`, no `captureBeyondViewport`). `podman exec flowos_db_1 psql … <<'E'` reads no stdin without `-i` and prints nothing: read the row back after every scratch write.
@@ -41,10 +35,6 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 - **Cause / check:** every `H.open` clears cookies, so read the session in the SAME process that booked; `clickSelector` drops `offsetParent === null` (a fixed button): print the rect, use `el.click()` and say so. `stand-session.ps1 -Phone` with a NEW `+999…` number per walk (#11911); ~10 sign-ins an hour → `/error/429`. Delete throwaways via «Приватність → Видалити обліковий запис», never SQL.
 - 2026-12-01 · Tesseract
 
-### A scripted card sale and phone sign-up on a local stand stop silently in three places
-- **Cause / check:** the card is refused unless the studio has Pro and its LiqPay key does not start `flowos_placeholder_`; a made-up pair works with a POSTed, signed `/payments/callback`. The phone field prefixes +380 on key typing: set `.value` whole. Smooth scroll never ends in headless Chrome: scroll `instant`.
-- 2026-11-29 · Brushka
-
 ### A probe's sign-in fails «email/password not found inside the auth sheet»: the tab keeps the last run's viewport
 - **Cause / check:** `H.open` signs in BEFORE it sets the viewport, so the door (its shape: verify `SKILL.md`, gate 6) is drawn for whatever the tab still emulates. `chrome-up.js --force` resets the container; for 1440 open at 390, then `s.viewport(1440, 900, { mobile: false })`. Proof: the path after sign-in is not `/account/sign-in`.
 - 2026-11-26 … 11-28 · Tesseract
@@ -57,10 +47,6 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 ### A read in a Web client BEFORE a handler that locks and re-reads, in the SAME DI scope, hands the handler stale values
 - **Cause / check:** EF returns the tracked instance unrefreshed, so the handler's re-read after its lock sees the client's copy (#11704, the 24 h limit passable twice). Pre-read in its own `CreateAsyncScope`; test lock before read with a store per scope.
 - 2026-11-29 · Brushka
-
-### A scratch payment inserted by SQL is invisible in «Оплати» unless it has an order whose payee is the studio
-- **Cause / check:** `PaymentRepository.GetByTenantInWindowAsync` INNER JOINs `payments.orders` with `payee_kind = Studio AND payee_id = tenant_id`; a random `order_id` has no order, a cloned order keeps ITS payee (set `payee_id = tenant_id`). Pick amounts unique on screen; delete rows and orders after (local DB only).
-- 2026-11-24 · Tesseract
 
 ### A «the step is gone» check passes when the step never opened — assert the open step in the same run
 - **Symptom:** a staging probe printed `PASS … the step is gone` twice with 0 radio rows before and after: the pay key had not been found (#11046).
@@ -75,10 +61,6 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 - **Check:** `curl -s -o /dev/null -w "%{redirect_url}" -H "Cookie: …" http://127.0.0.1:18080/<route>` names the final URL; open that in a host Chrome on its own CDP port, and send `stand-session.ps1` output (it prints the cookie) to a file.
 - 2026-11-20 · Brushka
 
-### A local dev server has the release flags OFF; staging has them ON
-- **Cause / check:** a local server showed no rail at 1440 and a wrong claim reached a PR; `appsettings.Staging.json` → `Release` turns 25 flags on; before a 1440 / menu / calendar measurement flatten it into `Release__<Group>__<Key>=true` env vars (`.claude/skills/verify`, `staging-flags.js`) and say in the PR which flag state the numbers are from.
-- 2026-11-11 · Brushka
-
 ### The over-settled («Переплата») sheet is not opened by `?item=`, and opening it writes audit rows
 - **Cause / check:** `?item=` is honoured only by some cells; tag the row by its text and use a real click (`s.click`). Each open writes one `Order`-kind `compliance.contact_disclosures` row and a worker adds a `notifications.action_items` row: after the pass `select count(*) … where subject_id=<order>` on both must be 0.
 - 2026-11-20 · Tesseract
@@ -86,10 +68,6 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 ### A probe that clicks the first element matching a dock key's label hits a hidden 0×0 copy
 - **Cause / check:** the label exists twice — a hidden `.ar-key.ar-dock` (rect 0×0) and the visible `.fpa-key`. Select by `getBoundingClientRect().width > 0`; the browser container reaches the dev server as `http://host.containers.internal:5000`. A LAN-IP base URL fails as «no sign-in door at /me/feed» then «documentElement=null» — the page never loaded, and `chrome-up.js --force` does not fix it (12-11, Brushka).
 - 2026-11-23 · Tesseract
-
-### The shared local database holds rows encrypted with lost DataProtection keys, so every demo seed fails there
-- **Cause / check:** `/embed/s/demo-stand` answers «Сервіс тимчасово недоступний», the log says `Seed scenario … failed`, `key {…} was not found in the key ring`: the ring is `.flowos/dp-keys` in the checkout (a worktree has none) while the DB keeps rows from an older one (`grep -c "Seed scenario.*failed" .tmp/devserver.log`). Use a scratch database (`ConnectionStrings__Platform` / `__Integrations`); never reset the shared one.
-- 2026-11-26 · Brushka
 
 ### `Blazor.navigateTo` between routes of different analytics kinds is a full load, so an «in-circuit» probe measures a prerender
 - **Cause / check:** `AnalyticsBoundary` forces a document load when the kind changes (marketing / app / none) and between two marketing pages (#11604). Start from the same kind (`/account/sign-in` → `/invite/…`) and assert a `window` marker survived.

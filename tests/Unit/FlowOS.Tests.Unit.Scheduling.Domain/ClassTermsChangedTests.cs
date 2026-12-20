@@ -210,4 +210,63 @@ public sealed class ClassTermsChangedTests
 
         Assert.Null(Assert.Single(Raised(slot)).TenantId);
     }
+
+    // #12684 — a class with no hall is held at its address.
+    private static ScheduleSlot AtAddress()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Morning Yoga", Range, 10, "Hatha", null, location: "Old street 1", priceKopecks: 30000);
+        slot.OpenBooking(silent: true, nowUtc: Now);
+        slot.ClearDomainEvents();
+        return slot;
+    }
+
+    [Fact]
+    public void ANewAddress_RaisesOneEvent_Place_WithBothAddresses()
+    {
+        var slot = AtAddress();
+
+        slot.ChangeAddress(" New street 2 ", Now);
+        slot.ConcludeEdit(Now);
+
+        var e = Assert.Single(Raised(slot));
+        Assert.Equal(ClassTermsChange.Place, e.Changed);
+        Assert.Equal("Old street 1", e.PreviousLocation);
+        Assert.Equal("New street 2", e.Location);
+        Assert.Equal("New street 2", slot.Location);
+    }
+
+    [Fact]
+    public void TheSameAddressAgain_RaisesNothing()
+    {
+        var slot = AtAddress();
+
+        slot.ChangeAddress("Old street 1", Now);
+        slot.ConcludeEdit(Now);
+
+        Assert.Empty(slot.DomainEvents);
+    }
+
+    [Fact]
+    public void AClassInAHall_TakesNoAddress()
+    {
+        var slot = Published();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.ChangeAddress("New street 2", Now));
+
+        Assert.Equal("schedule.slot_has_a_venue", ex.Message);
+        Assert.NotEqual("New street 2", slot.Location);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void AnAddressCannotBeCleared(string blank)
+    {
+        var slot = AtAddress();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.ChangeAddress(blank, Now));
+
+        Assert.Equal("schedule.place_required", ex.Message);
+        Assert.Equal("Old street 1", slot.Location);
+    }
 }

@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Domain.HostLeases;
 using FlowOS.Web.Components;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Components.Pages.Practitioner;
 using FlowOS.Web.Leasing;
 using FlowOS.Web.Practitioner;
@@ -70,6 +71,20 @@ public sealed class ProposeHostLeasePageTests : FlowOSTestContext
         cut.Find(".phl-who-change").Click();
 
         Assert.Single(cut.FindAll(".phl-chips--who .phl-chip"));
+    }
+
+    // #13229 — sending without a practitioner answers with the page's own text, not the built-in «The GranteeActorId field is required.».
+    [Fact]
+    public async Task SendingWithoutAPractitioner_SaysSoInThePagesOwnWords()
+    {
+        var cut = RenderPage(halls: []);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".phl-chips--who .phl-chip")));
+        var panel = cut.FindComponent<FlowCreatePanel>();
+
+        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
+
+        Assert.Contains("Choose a practitioner.", cut.Markup);
+        Assert.DoesNotContain("field is required", cut.Markup);
     }
 
     // #6843 — the window is one range picker, not two native date inputs (whose «mm/dd/yyyy» follows the

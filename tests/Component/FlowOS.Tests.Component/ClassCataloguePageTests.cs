@@ -243,7 +243,7 @@ public sealed class ClassCataloguePageTests : FlowOSTestContext
 
         Assert.Equal("Заняття", cut.Find("h1.cc-title").TextContent.Trim());
         Assert.Equal("/classes/kyiv", cut.Find("a.cc-card-name").GetAttribute("href"));
-        Assert.Equal("/classes/kyiv/yoga", cut.Find("a.cc-chip").GetAttribute("href"));
+        Assert.Equal(["/classes/kyiv?view=week", "/classes/kyiv/yoga"], cut.FindAll("a.cc-chip").Select(c => c.GetAttribute("href")));
         Assert.Contains("Міста з’являються тут", cut.Find(".cc-foot").TextContent, StringComparison.Ordinal);
     }
 
@@ -261,7 +261,7 @@ public sealed class ClassCataloguePageTests : FlowOSTestContext
         var cut = Render<CataloguePage>();
 
         Assert.Equal(["/classes/kyiv", "/classes/kharkiv"], cut.FindAll("a.cc-card-name").Select(a => a.GetAttribute("href")));
-        Assert.Equal(["/classes/kyiv/yoga", "/classes/kyiv/dance"], cut.FindAll("a.cc-chip").Select(a => a.GetAttribute("href")));
+        Assert.Equal(["/classes/kyiv/yoga", "/classes/kyiv/dance"], cut.FindAll("a.cc-chip:not(.cc-chip--calendar)").Select(a => a.GetAttribute("href")));
     }
 
     [Fact]

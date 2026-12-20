@@ -1989,13 +1989,13 @@ Submitted: {SubmittedAt}</value>
     <value>Signature verification is not available right now. Try again later.</value>
   </data>
   <data name="Subscription.Signing.Failure.platform.signing.filekey_signer_certificate_missing" xml:space="preserve">
-    <value>The uploaded file has no signer certificate.</value>
+    <value>The uploaded file has no signer certificate. Choose another key file.</value>
   </data>
   <data name="Subscription.Signing.Failure.platform.signing.filekey_signer_identity_mismatch" xml:space="preserve">
-    <value>The signature does not match the signer named on this request.</value>
+    <value>The signature does not match the signer named on this request. Sign with that person’s key.</value>
   </data>
   <data name="Subscription.Signing.Failure.platform.signing.filekey_signing_time_missing" xml:space="preserve">
-    <value>The signature has no signing time.</value>
+    <value>The signature has no signing time. Sign the file again.</value>
   </data>
   <data name="Subscription.Signing.Start" xml:space="preserve">
     <value>Sign</value>
@@ -2010,7 +2010,7 @@ Submitted: {SubmittedAt}</value>
     <value>Something went wrong. Try again.</value>
   </data>
   <data name="Subscription.Signing.TooLarge" xml:space="preserve">
-    <value>That file is too large.</value>
+    <value>That file is too large. Choose a smaller file.</value>
   </data>
   <data name="PrivacySettings.CookiePreferencesHint" xml:space="preserve">
     <value>Choose which cookies we may use.</value>
@@ -3226,6 +3226,9 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Wizard.When.Duration" xml:space="preserve">
     <value>Duration</value>
+  </data>
+  <data name="Wizard.When.LengthFromParts" xml:space="preserve">
+    <value>the length changes together with the parts</value>
   </data>
   <data name="Wizard.When.Minutes" xml:space="preserve">
     <value>{0} min</value>
@@ -6712,5 +6715,44 @@ Open FlowOS to book it or to say it does not suit you.</value>
   </data>
   <data name="Actual.Membership.Open" xml:space="preserve">
     <value>Open</value>
+  </data>
+  <data name="Wizard.Parts.Total" xml:space="preserve">
+    <value>{0} min in total</value>
+  </data>
+  <data name="Wizard.Parts.Add" xml:space="preserve">
+    <value>+ Add a part · sound, tea, meditation…</value>
+  </data>
+  <data name="Wizard.Parts.Title" xml:space="preserve">
+    <value>Part of the practice</value>
+  </data>
+  <data name="Wizard.Parts.NewTitle" xml:space="preserve">
+    <value>New part</value>
+  </data>
+  <data name="Wizard.Parts.Leader" xml:space="preserve">
+    <value>Led by</value>
+  </data>
+  <data name="Wizard.Parts.OneOfTwo" xml:space="preserve">
+    <value>one of two possible</value>
+  </data>
+  <data name="Wizard.Parts.TwoOfTwo" xml:space="preserve">
+    <value>already two of two possible</value>
+  </data>
+  <data name="Wizard.Parts.LimitHint" xml:space="preserve">
+    <value>The class already has two disciplines, {0} and {1}. Choose one of them for this part; the others open up when a place is free. “+ other” adds a new one to your profile too, when there is room.</value>
+  </data>
+  <data name="Wizard.Parts.Other" xml:space="preserve">
+    <value>+ other</value>
+  </data>
+  <data name="Wizard.Parts.Remove" xml:space="preserve">
+    <value>Remove the part</value>
+  </data>
+  <data name="Wizard.Parts.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Wizard.Parts.Add.Key" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Wizard.Parts.AddFailed" xml:space="preserve">
+    <value>Could not add the discipline to the profile.</value>
   </data>
 </root>

@@ -38,3 +38,8 @@
 
 /* D52-G1 — «Початок і тривалість»: the start and the length chips share one row. */
 .wzw-startrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* D52-E6 (board EventWhenParts) — the length of a class of several parts is read, not chosen. */
+.wzw-parts-length { flex: 1 1 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--line-1); }
+.wzw-parts-total { flex-shrink: 0; font-size: 16px; font-variant-numeric: tabular-nums; }
+.wzw-parts-reason { font-size: 13px; color: var(--sumi-3); text-align: right; }

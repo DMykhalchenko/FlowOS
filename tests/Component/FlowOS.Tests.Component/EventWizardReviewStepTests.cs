@@ -341,10 +341,10 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
         Assert.True(Row(cut, 5).Split(" · ").Length == 3);
     }
 
-    // #10112 (board EditOverview) — the overview of a class of a teacher without a studio: the «Де» row shows the address without «Змінити» (it cannot change once saved), «Хто» is her
+    // #10112 (board EditOverview) — the overview of a class of a teacher without a studio: the «Де» row shows the address with its «Змінити» (#12684), «Хто» is her
     // own name, and there is no feed switch (the class has no space to be shown in).
     [Fact]
-    public void AVenuelessClass_ShowsItsAddressLocked_ItsTeacherByName_AndNoFeedSwitch()
+    public void AVenuelessClass_ShowsItsAddressToChange_ItsTeacherByName_AndNoFeedSwitch()
     {
         var start = new DateTimeOffset(2031, 3, 12, 17, 0, 0, TimeSpan.Zero);
         var model = EventWizardModel.FromVenuelessSlot(
@@ -358,9 +358,8 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
             .Add(x => x.OnEdit, EventCallback.Factory.Create<int>(this, _edited.Add)));
 
         Assert.Equal(5, cut.FindAll(".wzr-row").Count);
-        Assert.Equal(4, cut.FindAll(".wzr-change").Count);
-        Assert.Equal("вул. Хрещатик, 1", Row(cut, 2).Trim());
-        Assert.Empty(cut.Find(".wzr-row:nth-of-type(4)").QuerySelectorAll(".wzr-change"));
+        Assert.Equal(5, cut.FindAll(".wzr-change").Count);
+        Assert.Contains("вул. Хрещатик, 1", Row(cut, 2));
         Assert.Contains("Марія Бондар", Row(cut, 3));
         Assert.Empty(cut.FindAll("button[role='switch']"));
     }

@@ -53,7 +53,14 @@
             </div>
             <div class="wzw-startrow" role="group" aria-labelledby="wzw-when-label">
                 <FlowTimeField Value="@Model.Start.ToString("HH:mm", CultureInfo.InvariantCulture)" ValueChanged="OnStartChanged" MinuteStep="5" Busy="Busy" DurationMinutes="Model.DurationMinutes" EveningFromMinutes="EveningFromMinutes" />
-                <FlowSegmented Filled="true" Items="_durationLabels" AriaLabel="@Shared["Wizard.When.Duration"].Value" ActiveIndex="DurationIndex" ActiveIndexChanged="OnDurationChanged" />
+                @if (Model.HasParts)
+                {
+                    @PartsLength
+                }
+                else
+                {
+                    <FlowSegmented Filled="true" Items="_durationLabels" AriaLabel="@Shared["Wizard.When.Duration"].Value" ActiveIndex="DurationIndex" ActiveIndexChanged="OnDurationChanged" />
+                }
             </div>
         </div>
         @if (Has(WhenError.StartInPast))
@@ -76,7 +83,11 @@
                 <span class="wzw-range">@Range</span>
             </div>
             @* A moved class keeps its length (the domain refuses another): the range is the whole row. *@
-            @if (!NewTimeOnly)
+            @if (!NewTimeOnly && Model.HasParts)
+            {
+                @PartsLength
+            }
+            else if (!NewTimeOnly)
             {
                 <FlowSegmented Filled="true" Items="_durationLabels" AriaLabel="@Shared["Wizard.When.Duration"].Value" ActiveIndex="DurationIndex" ActiveIndexChanged="OnDurationChanged" />
             }
@@ -162,6 +173,12 @@
             await ChangedAsync();
         }
     }
+
+    // D52-E6 (boards EventWhenParts, DeskWizardParts) — a class of several parts is as long as their sum: the length is shown, not chosen, with the reason in words.
+    private RenderFragment PartsLength => @<div class="wzw-parts-length">
+        <span class="wzw-parts-total">@string.Format(Shared["Wizard.When.Minutes"].Value, Model.DurationMinutes)</span>
+        <span class="wzw-parts-reason">@Shared["Wizard.When.LengthFromParts"]</span>
+    </div>;
 
     private async Task OnDurationChanged(int index)
     {

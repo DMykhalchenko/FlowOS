@@ -1,0 +1,329 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Boards ClassCatalogueWeek, ClassCatalogueMonth, ClassCatalogueMonthEmpty, ClassCatalogueScrolled and their Desk pairs (D52-C16, C16a, C16b; #13234): the week and the month of one group page. *@
+@using System.Globalization
+@using FlowOS.Web.ClassCatalogue
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+
+@{
+    var shown = Filter.Apply(Rows, Local, Today.ToDateTime(TimeOnly.MinValue));
+    var days = shown.ToLookup(Date);
+    var week = ClassCatalogueDates.Weeks(_anchor, _anchor);
+    var period = View == ClassCatalogueView.Week ? week : ClassCatalogueDates.Month(_anchor);
+    var nothing = Filter.HasWhen ? shown.Count == 0 : false;
+    var selected = Selected(days, period);
+}
+
+<div class="cc-cal cc-cal--@ClassCatalogueDates.ViewKey(View) @(nothing ? "cc-cal--nothing" : null)">
+    <div class="cc-cal-board">
+        <div class="cc-cal-head">
+            <span class="cc-cal-nav">
+                <button type="button" class="cc-cal-step" aria-label="@Localizer["Catalogue.Cal.Prev"]" disabled="@(!CanStep(-1))" @onclick="() => Step(-1)">‹</button>
+                <h2 class="cc-cal-title">@Title(week)</h2>
+                <button type="button" class="cc-cal-step" aria-label="@Localizer["Catalogue.Cal.Next"]" disabled="@(!CanStep(1))" @onclick="() => Step(1)">›</button>
+            </span>
+            <span class="cc-cal-switch" role="group" aria-label="@Localizer["Catalogue.Cal.Calendar"]">
+                <a href="@Href(Filter, ClassCatalogueView.Week)" aria-current="@(View == ClassCatalogueView.Week ? "true" : null)">@Localizer["Catalogue.Cal.Week"]</a>
+                <a href="@Href(Filter, ClassCatalogueView.Month)" aria-current="@(View == ClassCatalogueView.Month ? "true" : null)">@Localizer["Catalogue.Cal.Month"]</a>
+            </span>
+        </div>
+
+        @if (View == ClassCatalogueView.Week)
+        {
+            <div class="cc-strip">
+                @foreach (var day in week)
+                {
+                    <button type="button" class="cc-strip-day @(day == selected ? "cc-strip-day--on" : null) @(InRange(day) ? "cc-strip-day--range" : null)"
+                            disabled="@(!Offered(day))" aria-pressed="@(day == selected ? "true" : "false")" aria-label="@Long(day)" @onclick="() => _selected = day">
+                        <span class="cc-strip-name">@Weekday(day)</span>
+                        <span class="cc-strip-number">@day.Day</span>
+                        <i class="@(day == Today ? "cc-dot" : null)" aria-hidden="true"></i>
+                    </button>
+                }
+            </div>
+        }
+        else
+        {
+            // An empty result folds the month to the weeks of the range.
+            var cells = nothing && Filter.RangeFrom is { } first ? ClassCatalogueDates.Weeks(first, Filter.RangeTo ?? first) : period;
+            <div class="cc-month">
+                @foreach (var day in cells.Take(7))
+                {
+                    <span class="cc-month-name @(Weekend(day) ? "cc-month-name--rest" : null)">@Weekday(day)</span>
+                }
+                @foreach (var day in cells)
+                {
+                    var rows = days[day].ToList();
+                    var other = day.Month != _anchor.Month;
+                    <button type="button" class="cc-cell @(day < Today ? "cc-cell--past" : null) @(other ? "cc-cell--other" : null) @(day == Today ? "cc-cell--today" : null) @(day == selected ? "cc-cell--on" : null) @(nothing && InRange(day) ? "cc-cell--range" : null)"
+                            disabled="@(rows.Count == 0)" aria-pressed="@(day == selected ? "true" : "false")" aria-label="@CellLabel(day, rows.Count)" @onclick="() => _selected = day">
+                        <span class="cc-cell-number">@day.Day</span>
+                        @if (rows.Count > 0)
+                        {
+                            <span class="cc-cell-dots" aria-hidden="true">
+                                @for (var i = 0; i < Math.Min(rows.Count, 3); i++)
+                                {
+                                    <i class="cc-dot"></i>
+                                }
+                            </span>
+                            <span class="cc-cell-slots" aria-hidden="true">
+                                @foreach (var row in rows.Take(2))
+                                {
+                                    <span class="cc-cell-slot">@Time(row) @row.Title</span>
+                                }
+                                @if (rows.Count > 2)
+                                {
+                                    <span class="cc-cell-more">@Localizer["Catalogue.Cal.More", rows.Count - 2]</span>
+                                }
+                            </span>
+                        }
+                    </button>
+                }
+            </div>
+        }
+    </div>
+
+    @if (nothing || !period.Any(d => days[d].Any()))
+    {
+        <div class="cc-cal-empty">
+            <div class="cc-cal-nothing" role="status">
+                <p>@EmptyLine</p>
+                <a class="cc-cal-reset" href="@Href(Filter.WithoutWhen(), View)">@Localizer["Catalogue.ResetFilters"]</a>
+            </div>
+            @if (Nearest(shown) is { Count: > 0 } nearest)
+            {
+                <h3 class="cc-cal-nearest">@Localizer["Catalogue.Cal.Nearest"]</h3>
+                @foreach (var row in nearest)
+                {
+                    <div class="cc-near">
+                        <span class="cc-near-when"><span class="cc-near-time">@Time(row)</span><span>@Short(Date(row))</span></span>
+                        <span class="cc-near-main">
+                            <a class="cc-near-title" href="@ClassCataloguePage.BookHref(row)">@row.Title</a>
+                            <span class="cc-near-line">@string.Join(" · ", new[] { TimeWord(ClassCatalogueFilter.TimeOf(Local(row.StartUtc).Hour)), row.Teacher }.Where(p => p is not null))</span>
+                        </span>
+                        @Price(row)
+                    </div>
+                }
+            }
+        </div>
+    }
+    else if (View == ClassCatalogueView.Month)
+    {
+        @if (selected is { } day)
+        {
+            var rows = days[day].ToList();
+            <div class="cc-panel">
+                <div class="cc-panel-head">
+                    <span>
+                        <span class="cc-panel-kicker">@(day == Today ? Localizer["Catalogue.Today"] + " · " : null)@Classes(rows.Count)</span>
+                        <span class="cc-panel-day">@Long(day)</span>
+                    </span>
+                    @if (days.Select(g => g.Key).Where(d => d > day && d <= period[^1]).Order().Cast<DateOnly?>().FirstOrDefault() is { } next)
+                    {
+                        <button type="button" class="cc-panel-next" @onclick="() => _selected = next">@Localizer["Catalogue.Cal.NextDay"] →</button>
+                    }
+                </div>
+                @DayRows(rows)
+            </div>
+        }
+    }
+    else
+    {
+        <div class="cc-week-list">
+            @DayRows([.. week.Where(d => selected is null || d >= selected).SelectMany(d => days[d])])
+        </div>
+        <div class="cc-columns">
+            @foreach (var day in week)
+            {
+                <section class="cc-column" aria-label="@Long(day)">
+                    <h3 class="cc-column-head @(InRange(day) ? "cc-column-head--range" : null) @(day == Today ? "cc-column-head--today" : null) @(day < Today ? "cc-column-head--past" : null)">@Weekday(day) @day.Day</h3>
+                    @foreach (var row in days[day])
+                    {
+                        <div class="cc-card-slot">
+                            <span class="cc-card-time">@Time(row)</span>
+                            <a class="cc-card-title" href="@ClassCataloguePage.BookHref(row)">@row.Title</a>
+                            @if (row.Teacher is { } teacher)
+                            {
+                                @if (row.TeacherSlug is { } profile)
+                                {
+                                    <a class="cc-card-who" href="/p/@profile" data-peek @onclick="() => OnPeek.InvokeAsync(new(ClassCataloguePeekKind.Teacher, profile))" @onclick:preventDefault>@teacher</a>
+                                }
+                                else
+                                {
+                                    <span class="cc-card-plain">@teacher</span>
+                                }
+                            }
+                            <span class="cc-card-place">
+                                @if (row.Online)
+                                {
+                                    <span class="cc-card-plain">@Localizer["Catalogue.OnlineSpace"]</span>
+                                }
+                                else if (row.SpaceName is { } space)
+                                {
+                                    @if (row.SpaceSlug is { } slug)
+                                    {
+                                        <a class="cc-card-who" href="@LinkHref("/s/" + slug)" data-peek @onclick="() => OnPeek.InvokeAsync(new(ClassCataloguePeekKind.Space, slug))" @onclick:preventDefault>@space</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="cc-card-plain">@space</span>
+                                    }
+                                    @if (row.HasShelter)
+                                    {
+                                        <span role="img" aria-label="@Localizer["Catalogue.Shelter"]" title="@Localizer["Catalogue.Shelter"]">@ClassCatalogueIcons.Shelter</span>
+                                    }
+                                    @if (row.HasGenerator)
+                                    {
+                                        <span role="img" aria-label="@Localizer["Catalogue.Generator"]" title="@Localizer["Catalogue.Generator"]">@ClassCatalogueIcons.Generator</span>
+                                    }
+                                }
+                            </span>
+                            @Price(row)
+                        </div>
+                    }
+                </section>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public EventCallback<ClassCataloguePeekSubject> OnPeek { get; set; }
+
+    [Parameter, EditorRequired] public ClassCatalogueView View { get; set; }
+
+    [Parameter, EditorRequired] public ClassCatalogueFilter Filter { get; set; } = ClassCatalogueFilter.None;
+
+    [Parameter, EditorRequired] public IReadOnlyList<ClassCatalogueRow> Rows { get; set; } = [];
+
+    [Parameter, EditorRequired] public DateOnly Today { get; set; }
+
+    /// <summary>A start in the studio's time.</summary>
+    [Parameter, EditorRequired] public Func<DateTimeOffset, DateTime> Local { get; set; } = default!;
+
+    /// <summary>This page with these filters in this view.</summary>
+    [Parameter, EditorRequired] public Func<ClassCatalogueFilter, ClassCatalogueView?, string> Href { get; set; } = default!;
+
+    /// <summary>A link to another public page, in the page's language.</summary>
+    [Parameter, EditorRequired] public Func<string, string> LinkHref { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Func<ClassCatalogueRow, string> PriceText { get; set; } = default!;
+
+    [Parameter, EditorRequired] public RenderFragment<IReadOnlyList<ClassCatalogueRow>> DayRows { get; set; } = default!;
+
+    /// <summary>«5 занять», in the page's plural rule.</summary>
+    [Parameter, EditorRequired] public Func<int, string> Classes { get; set; } = default!;
+
+    private DateOnly _anchor;
+    private DateOnly? _selected;
+    private (ClassCatalogueView, ClassCatalogueFilter)? _shownFor;
+
+    protected override void OnParametersSet()
+    {
+        if (_shownFor == (View, Filter))
+            return;
+
+        _shownFor = (View, Filter);
+        _anchor = Filter.RangeFrom is { } from && from > Today ? from : Today;
+        _selected = null;
+    }
+
+    private CultureInfo Culture => CultureInfo.CurrentUICulture;
+
+    private DateOnly Date(ClassCatalogueRow row) => DateOnly.FromDateTime(Local(row.StartUtc));
+
+    private string Time(ClassCatalogueRow row) => Local(row.StartUtc).ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    private bool Offered(DateOnly day) => day >= Today && day <= ClassCatalogueDates.Last(Today);
+
+    private bool InRange(DateOnly day) => day >= Filter.RangeFrom && day <= Filter.RangeTo;
+
+    private static bool Weekend(DateOnly day) => day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+
+    // The chosen day, else the first day of the shown period that has a class.
+    private DateOnly? Selected(ILookup<DateOnly, ClassCatalogueRow> days, IReadOnlyList<DateOnly> period)
+    {
+        if (_selected is { } chosen && period.Contains(chosen))
+            return chosen;
+
+        bool Own(DateOnly d) => View == ClassCatalogueView.Week || d.Month == _anchor.Month;
+        return period.Where(d => d >= Today && Own(d) && days[d].Any()).Cast<DateOnly?>().FirstOrDefault()
+            ?? (View == ClassCatalogueView.Week && period.Contains(Today) ? Today : null);
+    }
+
+    private DateOnly Stepped(int by) => View == ClassCatalogueView.Week ? _anchor.AddDays(7 * by) : ClassCatalogueDates.MonthStart(_anchor).AddMonths(by);
+
+    private bool CanStep(int by)
+    {
+        var next = Stepped(by);
+        var (first, last) = View == ClassCatalogueView.Week
+            ? (ClassCatalogueDates.Monday(next), ClassCatalogueDates.Monday(next).AddDays(6))
+            : (ClassCatalogueDates.MonthStart(next), ClassCatalogueDates.MonthStart(next).AddMonths(1).AddDays(-1));
+        return last >= Today && first <= ClassCatalogueDates.Last(Today);
+    }
+
+    private void Step(int by)
+    {
+        _anchor = Stepped(by);
+        _selected = null;
+    }
+
+    private string Title(IReadOnlyList<DateOnly> week) => View == ClassCatalogueView.Week
+        ? ClassCatalogueDates.Label(week[0], week[^1], Culture, "MMMM")
+        : Capitalised(_anchor.ToString("MMMM yyyy", Culture));
+
+    private string Capitalised(string value) => value.Length == 0 ? value : char.ToUpper(value[0], Culture) + value[1..];
+
+    private string Weekday(DateOnly day) => Culture.DateTimeFormat.GetShortestDayName(day.DayOfWeek).ToLower(Culture);
+
+    private string Long(DateOnly day) => Capitalised(day.ToString("dddd, d MMMM", Culture));
+
+    private string Short(DateOnly day) => Capitalised(Weekday(day)) + " " + day.Day.ToString(Culture);
+
+    private string CellLabel(DateOnly day, int classes) => classes == 0 ? Long(day) : Long(day) + " · " + Classes(classes);
+
+    private string? TimeWord(ClassCatalogueTimes time) => time switch
+    {
+        ClassCatalogueTimes.Morning => Localizer["Catalogue.Cal.InMorning"].Value,
+        ClassCatalogueTimes.Day => Localizer["Catalogue.Cal.InDay"].Value,
+        ClassCatalogueTimes.Evening => Localizer["Catalogue.Cal.InEvening"].Value,
+        _ => null,
+    };
+
+    private string EmptyLine
+    {
+        get
+        {
+            var words = string.Join(Localizer["Catalogue.Cal.And"].Value, new[] { ClassCatalogueTimes.Morning, ClassCatalogueTimes.Day, ClassCatalogueTimes.Evening }
+                .Where(t => Filter.Times.HasFlag(t)).Select(t => TimeWord(t)));
+            if (words.Length == 0)
+                return Localizer["Catalogue.Cal.EmptyDays"].Value;
+
+            return Filter.RangeFrom is null ? Localizer["Catalogue.Cal.EmptyTimes", words].Value : Localizer["Catalogue.Cal.Empty", words].Value;
+        }
+    }
+
+    // Board …MonthEmpty: up to three classes of another time or another day, the nearest to what was asked first.
+    private IReadOnlyList<ClassCatalogueRow> Nearest(IReadOnlyList<ClassCatalogueRow> shown)
+    {
+        var from = Filter.RangeFrom ?? Today;
+        return [.. Filter.WithoutWhen().Apply(Rows, Local, Today.ToDateTime(TimeOnly.MinValue))
+            .Except(shown)
+            .OrderBy(r => Math.Abs(Date(r).DayNumber - from.DayNumber)).ThenBy(r => r.StartUtc)
+            .Take(3)];
+    }
+
+    private RenderFragment Price(ClassCatalogueRow row) => @<text>
+        @if (row.FreeSeats is 0)
+        {
+            @if (!row.Confidential && row.TakesQueue)
+            {
+                <a class="cc-pill cc-pill--queue" href="@ClassCataloguePage.BookHref(row)">@Localizer["Catalogue.JoinQueue"]</a>
+            }
+        }
+        else
+        {
+            <a class="cc-pill" href="@ClassCataloguePage.BookHref(row)">@(PriceText(row) is { Length: > 0 } sum ? sum : Localizer["Catalogue.Book"].Value) →</a>
+        }
+    </text>;
+}
