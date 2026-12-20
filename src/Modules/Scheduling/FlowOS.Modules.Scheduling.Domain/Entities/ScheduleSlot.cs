@@ -641,7 +641,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // #8531 — an occurrence of a drafted series: the group every occurrence shares, which makes the draft a Series (the aggregate's own guard refuses either without the other).
         Guid? recurrenceGroupId = null,
         // DEC-406 (#10259) — see Create: the id the class is born with when its Google event was made first.
-        ScheduleSlotId? slotId = null)
+        ScheduleSlotId? slotId = null,
+        // #7669 — the parts a draft of a timed class already holds; their minutes add up to the time, so a draft with no time cannot have them.
+        IReadOnlyList<SlotPart>? parts = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -689,6 +691,11 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         {
             CreationPending = true,
         };
+
+        if (parts is not null)
+            slot.Parts = ResolveParts(
+                parts, slot.Discipline ?? string.Empty, instructorId,
+                timeRange ?? throw new InvalidOperationException("schedule.slot_invalid_time_range"));
 
         return slot;
     }

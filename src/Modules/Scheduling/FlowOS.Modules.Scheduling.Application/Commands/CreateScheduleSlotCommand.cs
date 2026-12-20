@@ -264,17 +264,7 @@ public sealed class CreateScheduleSlotHandler
         // last half hour is free before it. The hall was checked for the whole class above, so the window check names the person alone.
         if (parts is not null && command.TenantId is { } partsTenant)
         {
-            var windowStart = command.StartUtc;
-            foreach (var part in parts)
-            {
-                var windowEnd = windowStart.AddMinutes(part.Minutes);
-                if (part.LeaderId is { } leader)
-                    await SlotAvailabilityGuard.EnsureAvailableAsync(
-                        _repository, partsTenant, windowStart, windowEnd, hallId: null, leader,
-                        excludeSlotId: null, cancellationToken).ConfigureAwait(false);
-
-                windowStart = windowEnd;
-            }
+            await SlotPartsResolver.EnsureLeadersFreeAsync(_repository, partsTenant, command.StartUtc, parts, excludeSlotId: null, cancellationToken).ConfigureAwait(false);
         }
 
         var slot = ScheduleSlot.Create(
