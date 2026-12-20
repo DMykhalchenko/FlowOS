@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/me/membership` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/MyMembershipPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Student/MyMembershipPage.razor` |
 | **Layout** | StudentMeLayout (`Student/_Imports.razor`) |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | **Redirect** → `/me/profile` (membership is a fact-row on the profile) |

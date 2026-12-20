@@ -10,7 +10,7 @@
 | field | value |
 |---|---|
 | **Route** | `/me/event/{SlotId:guid}` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/EventDetailPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Student/EventDetailPage.razor` |
 | **Layout** | StudentMeLayout (`Student/_Imports.razor`) |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop |

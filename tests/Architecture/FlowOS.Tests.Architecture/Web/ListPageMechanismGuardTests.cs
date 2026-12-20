@@ -99,7 +99,7 @@ public sealed class ListPageMechanismGuardTests
 
     private static IEnumerable<string> ListKindPages() =>
         WebSources.Enumerate(PagesRoot, "*.razor", SearchOption.AllDirectories)
-            .Select(file => file[(PagesRoot.Length + 1)..].Replace(Path.DirectorySeparatorChar, '/'))
+            .Select(file => WebSources.Relative(PagesRoot, file).Replace(Path.DirectorySeparatorChar, '/'))
             .Where(page => ScopedFolders.Contains(page.Split('/')[0], StringComparer.Ordinal))
             .Where(page =>
             {
@@ -124,7 +124,7 @@ public sealed class ListPageMechanismGuardTests
         return register;
     }
 
-    private static string PathOf(string page) => Path.Combine(PagesRoot, page.Replace('/', Path.DirectorySeparatorChar));
+    private static string PathOf(string page) => WebSources.Resolve(Path.Combine(PagesRoot, page.Replace('/', Path.DirectorySeparatorChar)));
 
     private static string FindRepoRoot()
     {

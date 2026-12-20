@@ -123,8 +123,8 @@ src/Web/FlowOS.Web/Components/Pages/Scheduling/EventWizardWhereStep.razor	3	0	0
 src/Web/FlowOS.Web/Components/Pages/Scheduling/EventWizardWhoStep.razor	0	1	0
 src/Web/FlowOS.Web/Components/Pages/Scheduling/ImportSchedulePage.razor	10	1	0
 src/Web/FlowOS.Web/Components/Pages/Settings/PosterPage.razor	1	0	0
-src/Web/FlowOS.Web/Components/Pages/Student/MyMembershipsPage.razor	1	0	0
-src/Web/FlowOS.Web/Components/Pages/Student/MyPlansPage.razor	1	0	0
+src/Web/FlowOS.Web.UI/Components/Pages/Student/MyMembershipsPage.razor	1	0	0
+src/Web/FlowOS.Web.UI/Components/Pages/Student/MyPlansPage.razor	1	0	0
 src/Web/FlowOS.Web/Components/Pages/Student/MyTeachersView.razor	7	0	0
 src/Web/FlowOS.Web/Components/Pages/WhatsNew/WhatsNewPage.razor	5	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/ActionRow.razor	2	0	0

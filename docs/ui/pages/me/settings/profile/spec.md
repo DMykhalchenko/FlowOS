@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/me/settings/profile` (gate mode under `?gate=new-account`) |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/NewAccountProfilePage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Student/NewAccountProfilePage.razor` |
 | **Layout** | **MainLayout** — explicit `@layout MainLayout`, matching the sibling gate at [`../disciplines`](../disciplines/spec.md) and page-canon §8's settings-layout matrix. |
 | **Auth** | auth (`[Authorize]`) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — flat form on the page tone (§0 lines-not-boxes), one key in the shell dock. |

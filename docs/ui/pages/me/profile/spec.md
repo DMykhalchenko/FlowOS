@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/me/profile` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/MyProfileRedirectPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Student/MyProfileRedirectPage.razor` |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Board** | none — the student's identity page is gone; the redirect target `/me/account` has its own boards ([`board-index.md`](../../../redesign/board-index.md)) |
 | **Status** | redirect only (22j / 22q, owner 2026-10-22, #8337) |

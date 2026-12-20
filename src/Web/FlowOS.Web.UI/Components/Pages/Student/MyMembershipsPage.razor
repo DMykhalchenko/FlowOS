@@ -1,12 +1,10 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/me/memberships"
-@layout MainLayout
 @attribute [Authorize]
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Memberships.Domain.ValueObjects
 @using FlowOS.Web.Memberships
-@using FlowOS.Web.Profile
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Feed
 @inject IStudentMembershipsClient Memberships
@@ -200,7 +198,7 @@
     }
 
     private string LeftLabel(StudentMembershipView row) =>
-        row.IsUnlimited ? string.Empty : ProfileMetaFormatter.Plural(Localizer, "MyMemberships.Detail.VisitsLeft", row.TotalVisits);
+        row.IsUnlimited ? string.Empty : UkrainianPlurals.Plural(Localizer, "MyMemberships.Detail.VisitsLeft", row.TotalVisits);
 
     private (string Text, bool Alert) State(StudentMembershipView row) =>
         row.IsFinished || row.IsPaused || row.NotStarted || row.IsExpiring ? Sub(row) : (Localizer["MyMemberships.Detail.State.Active"].Value, false);
@@ -212,7 +210,7 @@
     private string Term(StudentMembershipView row)
     {
         var days = DateOnly.FromDateTime(row.ValidUntil.UtcDateTime).DayNumber - DateOnly.FromDateTime(row.ValidFrom.UtcDateTime).DayNumber;
-        return ProfileMetaFormatter.Plural(Localizer, "MyMemberships.Detail.TermDays", days, ShortDay(row.ValidUntil.ToUniversalTime()));
+        return UkrainianPlurals.Plural(Localizer, "MyMemberships.Detail.TermDays", days, ShortDay(row.ValidUntil.ToUniversalTime()));
     }
 
     private string VisitLine(MembershipVisitView visit) => $"{ShortDay(Studio.ToDisplay(visit.StartUtc))} · {visit.Title}";
@@ -288,7 +286,7 @@
         if (row.IsUnlimited)
         {
             var days = Math.Max(0, DateOnly.FromDateTime(row.ValidUntil.UtcDateTime).DayNumber - DateOnly.FromDateTime(Studio.Today).DayNumber);
-            return (ProfileMetaFormatter.Plural(Localizer, "MyMemberships.DaysLeft", days), false);
+            return (UkrainianPlurals.Plural(Localizer, "MyMemberships.DaysLeft", days), false);
         }
 
         return (Localizer["MyMemberships.Left"].Value, false);

@@ -14,15 +14,15 @@ public sealed class EmptyMyListsWidthCssGuardTests
     [InlineData("Shared/MySeekRequestsBody", "msr", "[data-state=\"empty\"]", "data-state=\"empty\"")]
     public void AnEmptyList_HoldsNoPlaceForThePanel(string component, string root, string emptyState, string markup)
     {
-        var path = Path.Combine(Root(), "src", "Web", "FlowOS.Web", "Components", component);
-        var css = Regex.Replace(File.ReadAllText(path + ".razor.css"), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var page = Path.Combine(Root(), "src", "Web", "FlowOS.Web", "Components", component);
+        var css = Regex.Replace(File.ReadAllText(WebSources.Resolve(page + ".razor.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
         var held = Regex.Match(css, $@"\.flow-shell--rail \.{root} \{{ max-width: calc");
         var released = Regex.Match(css, $@"@media \(min-width: 1366px\) \{{ \.flow-shell--rail \.{root}:has\({Regex.Escape(emptyState)}\) \{{ max-width: none; \}} \}}");
 
         Assert.True(held.Success);
         Assert.True(released.Success && released.Index > held.Index);
-        Assert.Contains(markup, File.ReadAllText(path + ".razor"));
+        Assert.Contains(markup, File.ReadAllText(WebSources.Resolve(page + ".razor")));
     }
 
     private static string Root()
