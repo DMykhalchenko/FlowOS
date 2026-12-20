@@ -83,7 +83,8 @@ public sealed class GetPublicClassCalendarHandler
                 BookingOpenedAtUtc: slot.BookingOpenedAtUtc,
                 Confidential: slot.IsConfidential,
                 TrialOfferKind: slot.PaymentTerms.Trial().Kind.ToString(),
-                TrialOfferPercent: slot.PaymentTerms.Trial().Percent));
+                TrialOfferPercent: slot.PaymentTerms.Trial().Percent,
+                SecondDiscipline: SlotSecondDiscipline.Of(slot)));
         }
 
         return result;
@@ -160,4 +161,6 @@ public sealed record PublicClassSlot(
     bool Confidential = false,
     // #12660 (#7424) — the class's own first-class offer, TrialOfferKind name («None» | «Free» | «Percent») and its percent: what a listing needs to draw the same mark the booking page offers. Straight off PaymentTerms.Trial().
     string TrialOfferKind = "None",
-    byte TrialOfferPercent = 0);
+    byte TrialOfferPercent = 0,
+    // D49-D8 (#7669): the one other discipline of a class of two, so the schedule's discipline filter finds the class by either.
+    string? SecondDiscipline = null);

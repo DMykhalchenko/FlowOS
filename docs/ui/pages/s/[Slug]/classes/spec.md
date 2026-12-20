@@ -32,6 +32,9 @@ Board: `canvas/SpaceClasses.html`, `canvas/SpaceClassesFilter.html` (phone), `ca
 
 ## Purpose
 
+A class of two disciplines answers to either of them in the discipline filter, and both are offered (#7669).
+
+
 A studio's public, bookable-class listing — the tenant-scoped counterpart to the practitioner's `/p/{slug}` public profile (page-canon §6 "Content Hub: hosted pages" — studio side, `/s/{slug}`). This is the **discovery** surface: an anonymous visitor browses what is on and taps a class to book. Booking a specific class hands off to [`../book/[SlotId]/spec.md`](../book/[SlotId]/spec.md).
 
 **#2846 (Blueprint Part B) upgrades it from a flat date-grouped list to a tenant-branded public discovery calendar** with three views — **agenda** (the page below 1024px, not a mode of the switch; D52-C14a), **week** (the default from 1024px), and **month** (day-cell density + tap-day → that day's agenda). This does NOT touch the authenticated feed; it is the public/marketing surface only.

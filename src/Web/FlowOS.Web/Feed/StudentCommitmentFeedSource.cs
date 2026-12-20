@@ -134,6 +134,8 @@ internal sealed class StudentCommitmentFeedSource
             InAlarm: b.SlotInAlarm,
             StudioAddress: b.StudioAddress,
             LeaderReplaced: b.LeaderReplaced,
-            SpaceId: b.TenantId);
+            SpaceId: b.TenantId,
+            DisciplineKey: b.Discipline,
+            SecondDisciplineKey: b.SecondDiscipline);
     }
 }

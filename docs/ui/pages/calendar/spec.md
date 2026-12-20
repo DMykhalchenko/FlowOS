@@ -4,6 +4,8 @@
 
 ## Redesign by the boards (owner 2026-10-21, 15:00 — P1, #8201)
 
+> **A class of two disciplines (D52-X85, #7669, board `CalendarMonthTwoDisciplines`):** in the phone month cell the role dot of that class's role is replaced by two element-colour dots, one per discipline; the day panel is unchanged.
+
 **The boards are the only visual source** (`board-index.md`: `DeskCalMonth`, `DeskCalWeek` for 1440 px; `CalendarMonth`, `Calendar` for a phone; `FeedFan` / `FeedCard` for the filter on a phone; `SwipeDays`; the shell rail `DeskCalMonth` draws is #7657, not this page). Where a section below describes something the boards do not draw — the TYPE-SPINES plates, the day panel, the «Фільтр подій» tags and the «Завершені / Закриті» chips, the source chips — **this section wins**. An element absent from the boards is not built (rule of 2026-10-21): the list at the end names each such place, one `нет доски` line per place, in the chat.
 
 ### ≥ 768 px — `DeskCalMonth`, `DeskCalWeek`

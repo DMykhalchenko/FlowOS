@@ -233,7 +233,7 @@
         @* #8254, a student who has not booked this class reads the sheet the board Detail draws. A step of the sheet (the pay step, the cancel reason)
            and every other relation have the body below to themselves; this view comes back when the step is left. *@
         <PageTitle>@_model.Title</PageTitle>
-        <EventStudentView Title="@_model.Title"
+        <EventStudentView Title="@_model.Title" Disciplines="@_model.Disciplines"
                           StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
                           SpaceName="@_model.StudioName"
                           ReadOnly="@ClosedViewShown" StateEyebrow="@ClosedStateEyebrow" StateIsCancelled="@(_model.Status == "Cancelled")" QueueLine="@ClosedQueueLine" MarkLine="@ClosedMarkLine" MarkValue="@ClosedMarkValue" MarkPresent="@(_myMark == FlowOS.Modules.Attendance.Application.Queries.StudentMark.Present)"
@@ -295,7 +295,7 @@
         {
             @* D52-X68 / #12490 (boards EventStudentBooked, DeskEventStudentBooked) — the booked student's sheet of a class that is still ahead, in the language of the not-booked one; the alarm and the unpaid notices are drawn inside it, under the date (#10828 layer 7e). *@
             <PageTitle>@_model.Title</PageTitle>
-            <EventStudentView IsBooked="true" Title="@_model.Title"
+            <EventStudentView IsBooked="true" Title="@_model.Title" Disciplines="@_model.Disciplines"
                               StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
                               StateEyebrow="@($"{Localizer[UnpaidBannerShown || OnSiteBannerShown ? "Detail.YouAreBooked" : "Detail.Booked.Booked"].Value} · {BookedWhen}")" StateIsBooked="@(!UnpaidBannerShown && !OnSiteBannerShown)"
                               OnSiteLine="@(OnSiteBannerShown ? OnSiteBannerText : null)"

@@ -489,7 +489,8 @@ else
 
     private bool MatchesFilters(PublicClassSlot slot) =>
         (_filterInstructorKey is null || slot.InstructorId?.ToString() == _filterInstructorKey) &&
-        (_filterDisciplineKey is null || string.Equals(slot.Discipline, _filterDisciplineKey, StringComparison.OrdinalIgnoreCase)) &&
+        (_filterDisciplineKey is null || string.Equals(slot.Discipline, _filterDisciplineKey, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(slot.SecondDiscipline, _filterDisciplineKey, StringComparison.OrdinalIgnoreCase)) && // #7669: a class of two answers to either
         (_filterHallKey is null || slot.HallId?.ToString() == _filterHallKey);
 
     private static List<(string Key, string Label)> DistinctOptions(IEnumerable<(string Key, string Label)> raw) =>
@@ -510,8 +511,9 @@ else
 
         var taxonomy = Taxonomy.GetAll();
         _disciplineFilterOptions = DistinctOptions(_slots
-            .Where(s => !string.IsNullOrWhiteSpace(s.Discipline))
-            .Select(s => s.Discipline!)
+            .SelectMany(s => new[] { s.Discipline, s.SecondDiscipline })
+            .OfType<string>()
+            .Where(d => !string.IsNullOrWhiteSpace(d))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Select(slug => (Key: slug, Label: DisciplineDisplayName.Resolve(slug, taxonomy))));
 
