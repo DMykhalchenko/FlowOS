@@ -255,7 +255,7 @@
                 <div class="fcal-cell @(c.IsToday ? "fcal-cell--today" : "") @(c.IsCurrentMonth ? "" : "fcal-cell--other") @(isSelected ? "fcal-cell--selected" : "") @(PhoneDay?.Date == c.Date ? "fcal-cell--pick" : "") @(c.Date < cellToday ? "fcal-cell--past" : "") @rangeClass"
                      role="button"
                      tabindex="@(disabled ? "-1" : "0")"
-                     aria-label="@c.Date.ToString("d MMMM")"
+                     aria-label="@CellLabel(c)"
                      aria-expanded="@(RangeMode ? null : isSelected.ToString().ToLower())"
                      aria-pressed="@(RangeMode ? (IsInRange(c.Date)).ToString().ToLower() : null)"
                      aria-disabled="@(disabled ? "true" : null)"
@@ -266,9 +266,9 @@
                     @* C6 (board CalendarMonth): below 768 the month is the numbers with a dot per role under each date; the event lines are not drawn there. The dots are the
                        distinct roles of the day's events (C7: CalendarEventRole), in the legend's order. *@
                     <span class="fcal-dots" aria-hidden="true">
-                        @foreach (var role in DotRoles(c))
+                        @foreach (var dot in Dots(c))
                         {
-                            <i class="fcal-dot fcal-dot--@role.ToString().ToLowerInvariant()"></i>
+                            <i class="fcal-dot @dot"></i>
                         }
                         @if (c.IsCurrentMonth && HasRequestOn(c.Date))
                         {
@@ -674,6 +674,10 @@
     // a creator's calendar and /discover render exactly as before. The show/hide block that came with it is gone (#8304).
     [Parameter]
     public bool ShowSources { get; set; }
+
+    /// <summary>The element of a discipline slug, for the two dots of a class of two disciplines (D52-X85). Null = the month keeps its role dots.</summary>
+    [Parameter]
+    public Func<string, string?>? ElementOf { get; set; }
 
     [Parameter]
     public DateOnly? RangeFrom { get; set; }
@@ -1282,10 +1286,18 @@
     // The dots under a date: one per distinct role the day's events have, in the legend's order (● викладаю, ■ мій простір, ○ відвідую). An event with no role (a followed class
     // the person has not booked) draws none.
     // Boards CalendarMonth / CalendarMonthEmpty (owner 2026-10-21): the days of the neighbouring months are muted and lie outside the month, so they carry no dots even when a class is there.
-    private static IEnumerable<CalendarEventRole> DotRoles(DayCell cell) =>
-        cell.IsCurrentMonth
-            ? cell.Items.Select(i => i.CalendarRole).OfType<CalendarEventRole>().Distinct().Order()
-            : [];
+    private IReadOnlyList<string> Dots(DayCell cell) =>
+        cell.IsCurrentMonth ? CalendarDayDots.Of(Ordered(cell), ElementOf) : [];
+
+    private static List<TItem> Ordered(DayCell cell) => [.. cell.Items.OrderBy(i => i.StartUtc).ThenBy(i => i.EndUtc).ThenBy(i => i.Id)];
+
+    private string CellLabel(DayCell cell)
+    {
+        var date = cell.Date.ToString("d MMMM");
+        return cell.IsCurrentMonth && Ordered(cell) is [{ DisciplineKey: not null, SecondDisciplineKey: not null }, ..] ordered && ElementOf is not null
+            ? $"{date}, {Localizer["Calendar.CellTwoDisciplines", ordered.Count].Value}"
+            : date;
+    }
     private sealed record WeekDay(string DayName, string DayNum, DateOnly Date, bool IsToday, List<TItem> Items);
 
     private CalState _state = CalState.Loading;

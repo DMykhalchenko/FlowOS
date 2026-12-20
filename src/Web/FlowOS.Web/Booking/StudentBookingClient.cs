@@ -44,7 +44,10 @@ public sealed record EnrichedBookingDto(
     // #8762 (answer 13) — the studio's street address and city as one line, the destination of «Маршрут»; null when the studio has not given one.
     string? StudioAddress = null,
     // DEC-255 D21-S6 (#7432) — the class's leader is not the one it was made with: the person's row says «Ім'я · заміна».
-    bool LeaderReplaced = false);
+    bool LeaderReplaced = false,
+    // D49-D8 (#7669): the class's discipline slug and, for a class of two, the other one — the calendar's two dots and the discipline filter.
+    string? Discipline = null,
+    string? SecondDiscipline = null);
 
 public interface IStudentBookingClient
 {
@@ -214,7 +217,9 @@ public sealed class StudentBookingClient : IStudentBookingClient
                 SlotCancelled: slot?.Status == ScheduleSlotStatus.Cancelled,
                 SlotInAlarm: slot?.Status == ScheduleSlotStatus.Alarm,
                 StudioAddress: tenantAddresses.GetValueOrDefault(b.TenantId),
-                LeaderReplaced: slot?.LeaderReplaced ?? false));
+                LeaderReplaced: slot?.LeaderReplaced ?? false,
+                Discipline: slot?.Discipline is { Length: > 0 } discipline ? discipline : null,
+                SecondDiscipline: slot is null ? null : FlowOS.Modules.Scheduling.Application.Queries.SlotSecondDiscipline.Of(slot)));
         }
         return result;
     }
