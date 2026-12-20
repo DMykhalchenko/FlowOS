@@ -39,7 +39,7 @@ guard killed mid-answer fails open for the wrong reason.
 ## Async
 
 `async: true` only for handlers that decide nothing and print nothing the turn needs: `skill-invoke-log`, `subagent-stop-log`, `review-denied-log`,
-`instructions-loaded-log`, `retro-nudge --record`, `flowos-heartbeat`, and — since #3062 — `commit-route` (both handlers). **A guard is never
+`instructions-loaded-log`, `retro-nudge --record`, `flowos-heartbeat`. (`commit-route` was async from #3062 until 2026-12-20: with `async` and `if` it recorded nothing live.) **A guard is never
 async** (an async hook cannot block), nor is anything on `UserPromptSubmit`, nor `board-gate-read` (the next call may be the gated Edit).
 
 ## Measured: a Bash call before and after
@@ -52,6 +52,6 @@ The handlers of one event run in parallel, so a call waits for the slowest synch
 | slowest synchronous handler | 74 ms | 83 ms (`handoff --nudge`) | 82 ms (`handoff --nudge`) |
 | handlers off the path | 0 | 2 (`retro-nudge`, heartbeat) | 3 (+ `commit-route`, 1 ms) |
 
-**No change on the typical call, said plainly:** `commit-route` matches `git commit` only and took 1 ms, so moving it to async removes almost
+**No change on the typical call, said plainly:** `commit-route` matched `git commit` only when this was measured and took 1 ms, so moving it to async removes almost
 nothing from the path, and the timeouts change no handler that answers in time. What changed is the worst case: before, a hung dependency held a
 call for the 600 s default; now a guard is bounded at 10–30 s and then fails open, a non-guard at 5 s.

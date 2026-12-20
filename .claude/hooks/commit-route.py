@@ -15,7 +15,8 @@ number needs to be honest:
            the flags, so the answer is the same for a raw commit (`-s`) and for a tool that adds it itself.
            None = could not read it, which is never counted as «no».
 
-Rows go to $TMPDIR/flowos-commit-route/log.jsonl, per host like the other hook state. `--report` counts them.
+Rows go to $XDG_STATE_HOME (else ~/.local/state)/flowos-commit-route/log.jsonl, per host; `--report` counts them.
+Not $TMPDIR like the other hook state: the measurement needs a week of rows and /tmp is emptied at every boot.
 PostToolUse fires only for a command that succeeded, so a refused commit (a pre-commit hook said no) is not a row.
 Fail-open: a measurement must never cost a session.
 """
@@ -27,11 +28,17 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import hook_readback as rb  # noqa: E402
-
 HOOK_NAME = "commit-route"
 CONTEXT_ENV = "FLOWOS_CONTEXT_FILE"  # test seam; the real file is ~/.local/share/flowos-ops/context.json
+LOG_DIR_ENV = "FLOWOS_COMMIT_ROUTE_DIR"  # test seam
+
+
+def log_dir():
+    base = os.environ.get("XDG_STATE_HOME") or os.path.join(
+        os.path.expanduser("~"), ".local", "state"
+    )
+    return os.environ.get(LOG_DIR_ENV) or os.path.join(base, f"flowos-{HOOK_NAME}")
+
 
 _HEREDOC = re.compile(
     r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*$", re.DOTALL | re.MULTILINE
@@ -169,14 +176,14 @@ def record(payload):
         "repo": repo_of(cwd),
         "cwd": how,
     }
-    directory = rb.state_dir(HOOK_NAME)
+    directory = log_dir()
     os.makedirs(directory, exist_ok=True)
     with open(os.path.join(directory, "log.jsonl"), "a", encoding="utf-8") as fh:
         fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
 def report():
-    path = os.path.join(rb.state_dir(HOOK_NAME), "log.jsonl")
+    path = os.path.join(log_dir(), "log.jsonl")
     rows = []
     try:
         with open(path, encoding="utf-8") as fh:
