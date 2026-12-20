@@ -3227,6 +3227,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.When.Duration" xml:space="preserve">
     <value>Duration</value>
   </data>
+  <data name="Wizard.When.LengthFromParts" xml:space="preserve">
+    <value>the length changes together with the parts</value>
+  </data>
   <data name="Wizard.When.Minutes" xml:space="preserve">
     <value>{0} min</value>
   </data>

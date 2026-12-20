@@ -3200,6 +3200,9 @@ Email: {Email}
   <data name="Wizard.When.Duration" xml:space="preserve">
     <value>Тривалість</value>
   </data>
+  <data name="Wizard.When.LengthFromParts" xml:space="preserve">
+    <value>довжину змінюють разом із частинами</value>
+  </data>
   <data name="Wizard.When.Minutes" xml:space="preserve">
     <value>{0} хв</value>
   </data>
