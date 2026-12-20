@@ -13,6 +13,10 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 
 ## Entries
 
+### An element colour that is missing on screen with green tests: the taxonomy says «Earth», the CSS class is `flow-el-earth`
+- **Cause / check:** element names come capitalised, the classes are lower-case, so the dot is transparent (#7669, seen only in a screenshot). Lower-case before building the class; a test stub returns the capitalised form; on the page read the computed `background-color`.
+- 2026-12-20 · Brushka
+
 ### A probe that clicks a key by its text presses the same word BEHIND the sheet
 - **Symptom:** «Відкликати» ran and the key stayed (#13019): the row link behind the sheet and the sheet's confirm key share the label, and the first visible match was the row.
 - **Cause / check:** take the LAST visible match, or scope to the sheet; take labels from the resx (the key read «На перевірку», the probe waited for another word and reported FAIL). Assert the state change, never the click.
