@@ -31,7 +31,7 @@ public sealed class ExportReadyLetterCarriesItsLinkGuardTests
     private static readonly string RepoRoot = FindRepoRoot();
 
     private static readonly string LocalizationDir =
-        Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Resources/Localization");
+        Path.Combine(RepoRoot, "src/Web/FlowOS.Web.UI/Resources/Localization");
 
     public static TheoryData<string> EveryCulture()
     {

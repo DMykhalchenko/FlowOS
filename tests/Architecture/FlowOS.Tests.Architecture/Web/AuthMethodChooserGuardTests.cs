@@ -31,7 +31,7 @@ public sealed class AuthMethodChooserGuardTests
         Assert.Contains("ContinueWithFacebook", SignIn);
 
         var publicResx = File.ReadAllText(Path.Combine(
-            RepoRoot, "src", "Web", "FlowOS.Web", "Resources", "Localization", "PublicResource.resx"));
+            RepoRoot, "src", "Web", "FlowOS.Web.UI", "Resources", "Localization", "PublicResource.resx"));
         Assert.Contains("Continue with Google", publicResx);
         Assert.Contains("Continue with Facebook", publicResx);
     }

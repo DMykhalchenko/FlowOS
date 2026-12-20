@@ -40,6 +40,6 @@ public sealed class FeedGroupLabelTests
             dir = Directory.GetParent(dir)?.FullName;
         Assert.NotNull(dir);
         return File.ReadAllText(Path.Combine(dir!,
-            "src", "Web", "FlowOS.Web", "Resources", "Localization", name));
+            "src", "Web", "FlowOS.Web.UI", "Resources", "Localization", name));
     }
 }

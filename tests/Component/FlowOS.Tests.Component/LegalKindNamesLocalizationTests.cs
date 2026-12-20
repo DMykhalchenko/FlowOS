@@ -11,7 +11,7 @@ namespace FlowOS.Tests.Component;
 public sealed class LegalKindNamesLocalizationTests
 {
     private static readonly ResourceManager Admin = new(
-        "FlowOS.Web.Resources.Localization.AdminResource", typeof(AuditActionCatalog).Assembly);
+        "FlowOS.Web.Resources.Localization.AdminResource", typeof(FlowOS.Web.Localization.AdminResource).Assembly);
 
     [Theory]
     [InlineData("Legal.KindPrivacyPolicy", "en")]

@@ -28,8 +28,7 @@ public sealed class LocalizerKeysExistGuardTests
     private static readonly Lazy<HashSet<string>> ResourceKeys = new(() =>
         // The neutral (en) files only: a key that survives only in a .uk.resx is exactly the half-deleted pair
         // this guard exists to catch, and the union with the uk files would hide it.
-        Directory.EnumerateFiles(
-                Path.Combine(WebRoot(), "Resources"), "*.resx", SearchOption.AllDirectories)
+        WebSources.Enumerate(Path.Combine(WebRoot(), "Resources"), "*.resx", SearchOption.AllDirectories)
             .Where(f => !f.EndsWith(".uk.resx", StringComparison.Ordinal))
             .SelectMany(f => XDocument.Load(f).Root!.Elements("data").Select(d => (string)d.Attribute("name")!))
             .ToHashSet(StringComparer.Ordinal));

@@ -55,7 +55,7 @@ internal static class SessionInterestFormatter
         string.Join(", ", SeekFormState.Week.Where(d => when.Days.HasFlag(d)).Select(d => PublicText($"Seek.Day.{d}")));
 
     private static readonly ResourceManager PublicStrings =
-        new("FlowOS.Web.Resources.Localization.PublicResource", typeof(SessionInterestFormatter).Assembly);
+        new("FlowOS.Web.Resources.Localization.PublicResource", typeof(PublicResource).Assembly);
 
     private static string PublicText(string key) => PublicStrings.GetString(key, CultureInfo.CurrentUICulture) ?? key;
 

@@ -13,7 +13,7 @@ namespace FlowOS.Tests.Architecture.Web;
 // only shrink, which the second test enforces.
 public sealed class FavoritesVocabularyGuardTests
 {
-    private static readonly string Localization = Path.Combine(FindRepoRoot(), "src/Web/FlowOS.Web/Resources/Localization");
+    private static readonly string Localization = Path.Combine(FindRepoRoot(), "src/Web/FlowOS.Web.UI/Resources/Localization");
 
     private static readonly Regex Ukrainian = new(@"\b(стеж|слідк|підписат|відписат)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex English = new(@"\bunfollow|\bfollow(s|ed|ing|er|ers)?\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);

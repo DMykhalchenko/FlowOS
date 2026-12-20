@@ -29,7 +29,7 @@ public sealed class NoChannelWordInUserCopyGuardTests
     [Fact]
     public void UserFacingResources_DoNotUseTheChannelWord()
     {
-        var dir = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Resources", "Localization");
+        var dir = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Resources", "Localization");
         var offenders = Directory.GetFiles(dir, "*.resx")
             .SelectMany(file => XDocument.Load(file).Descendants("data")
                 .Where(d => Words.Any(w => ((string?)d.Element("value") ?? string.Empty)

@@ -25,7 +25,7 @@ public sealed class BareShlyakhCopyGuardTests
     [InlineData("AdminResource.uk.resx", "LearningPathEditor.NotFoundTitle", "План навчання не знайдено")]
     public void KeyUsesTheFullForm(string fileName, string key, string expected)
     {
-        var file = Path.Combine(ResxSurface.RepoRoot, "src", "Web", "FlowOS.Web", "Resources", "Localization", fileName);
+        var file = Path.Combine(ResxSurface.RepoRoot, "src", "Web", "FlowOS.Web.UI", "Resources", "Localization", fileName);
 
         var value = XDocument.Load(file).Root!.Elements("data")
             .Single(d => (string?)d.Attribute("name") == key)

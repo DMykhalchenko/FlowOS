@@ -102,7 +102,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
     [Fact]
     public void TheOwedRowsCaption_IsTheBoardsOwn()
     {
-        var resx = System.Xml.Linq.XDocument.Load(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Resources", "Localization", "AdminResource.uk.resx"));
+        var resx = System.Xml.Linq.XDocument.Load(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web.UI", "Resources", "Localization", "AdminResource.uk.resx"));
 
         Assert.Equal("Потрібно повернути", resx.Root!.Elements("data").Single(d => (string?)d.Attribute("name") == "Payments.RefundOwedOn").Element("value")!.Value);
     }

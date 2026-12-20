@@ -7,4 +7,4 @@ namespace FlowOS.Web.Localization;
 /// account, public landing, student, and error pages live here; cross-cutting chrome (buttons, labels)
 /// lives in <see cref="SharedResource"/>.
 /// </summary>
-internal sealed class PublicResource;
+public sealed class PublicResource;

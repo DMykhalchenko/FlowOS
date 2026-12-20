@@ -8,7 +8,7 @@ namespace FlowOS.Tests.Component;
 public sealed class LandingEnglishTextsTests
 {
     private static readonly string ResourcePath = Path.Combine(
-        AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "src", "Web", "FlowOS.Web", "Resources", "Localization", "PublicResource.resx");
+        AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "src", "Web", "FlowOS.Web.UI", "Resources", "Localization", "PublicResource.resx");
 
     private static string English(string key) =>
         XDocument.Load(ResourcePath).Root!.Elements("data").Single(d => (string?)d.Attribute("name") == key).Element("value")!.Value;

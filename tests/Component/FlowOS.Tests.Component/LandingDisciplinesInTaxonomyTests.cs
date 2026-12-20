@@ -12,7 +12,7 @@ namespace FlowOS.Tests.Component;
 // searches for in the picker.
 public sealed class LandingDisciplinesInTaxonomyTests
 {
-    private const string ResourceDir = "src/Web/FlowOS.Web/Resources/Localization";
+    private const string ResourceDir = "src/Web/FlowOS.Web.UI/Resources/Localization";
 
     [Theory]
     [InlineData("PublicResource.resx")]

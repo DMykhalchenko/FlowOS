@@ -14,7 +14,7 @@ public sealed class PublicResourceNoCyrillicGuardTests
     private static readonly Regex Cyrillic = new(@"\p{IsCyrillic}", RegexOptions.Compiled);
 
     private static readonly string ResxPath = Path.Combine(
-        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Resources", "Localization", "PublicResource.resx");
+        FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Resources", "Localization", "PublicResource.resx");
 
     [Fact]
     public void NoEntryContainsCyrillicText()

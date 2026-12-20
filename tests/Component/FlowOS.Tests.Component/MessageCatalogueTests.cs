@@ -10,7 +10,7 @@ namespace FlowOS.Tests.Component;
 // no classification would fall to the Operational default, which a person may switch off: a billing or privacy letter that can be muted.
 public sealed partial class MessageCatalogueTests
 {
-    private static readonly string Localization = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Resources", "Localization");
+    private static readonly string Localization = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Resources", "Localization");
 
     [GeneratedRegex("<data name=\"(Email\\.[^\"]+)\"[^>]*>\\s*<value>(.*?)</value>", RegexOptions.Singleline)]
     private static partial Regex EmailEntry();

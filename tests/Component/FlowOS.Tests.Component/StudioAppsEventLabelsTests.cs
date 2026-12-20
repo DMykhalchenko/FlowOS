@@ -9,7 +9,7 @@ namespace FlowOS.Tests.Component;
 public sealed class StudioAppsEventLabelsTests
 {
     private static readonly ResourceManager Admin = new(
-        "FlowOS.Web.Resources.Localization.AdminResource", typeof(WebhookEventCatalogue).Assembly);
+        "FlowOS.Web.Resources.Localization.AdminResource", typeof(FlowOS.Web.Localization.AdminResource).Assembly);
 
     public static TheoryData<string> Events => [.. WebhookEventCatalogue.Events.Select(e => e.Event.Name)];
 

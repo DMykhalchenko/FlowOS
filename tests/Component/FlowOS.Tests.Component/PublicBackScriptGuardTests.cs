@@ -79,8 +79,8 @@ public sealed class PublicBackScriptGuardTests
 
         Assert.Contains("data-pub-back hidden", markup);
         Assert.Contains("PublicHeader.Back", markup);
-        Assert.Contains("PublicHeader.Back", Web("Resources", "Localization", "PublicResource.resx"));
-        Assert.Contains("PublicHeader.Back", Web("Resources", "Localization", "PublicResource.uk.resx"));
+        Assert.Contains("PublicHeader.Back", File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Resources", "Localization", "PublicResource.resx")));
+        Assert.Contains("PublicHeader.Back", File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Resources", "Localization", "PublicResource.uk.resx")));
     }
 
     private static string FindRepoRoot()

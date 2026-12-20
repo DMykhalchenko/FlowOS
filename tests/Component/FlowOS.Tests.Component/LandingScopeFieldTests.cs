@@ -10,7 +10,7 @@ namespace FlowOS.Tests.Component;
 // on the page that promised interactivity while giving none.
 public sealed class LandingScopeFieldTests : FlowOSTestContext
 {
-    private const string ResourceDir = "src/Web/FlowOS.Web/Resources/Localization";
+    private const string ResourceDir = "src/Web/FlowOS.Web.UI/Resources/Localization";
 
     [Fact]
     public void ScopeSection_ContainsNothingInteractive()
