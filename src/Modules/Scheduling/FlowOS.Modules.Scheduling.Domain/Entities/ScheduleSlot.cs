@@ -1079,7 +1079,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // caller already has the Hall loaded for the hall-capacity invariant, so it costs no extra query.
     // Only an ACTUAL move raises ScheduleUpdated — an unchanged resubmission (the trap this method already
     // guards against, see the comment below) must not push a needless update to Google either.
-    public void UpdateTimeRange(TimeRange timeRange, DateTimeOffset nowUtc, string? location = null)
+    // D52-E6 (#7669): the parts and the length change in ONE edit. A given list replaces the stored one; its first part is the class's discipline and leader.
+    public void UpdateTimeRange(TimeRange timeRange, DateTimeOffset nowUtc, string? location = null, IReadOnlyList<SlotPart>? parts = null)
     {
         if (!timeRange.IsValid())
         {
@@ -1091,7 +1092,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // A move keeps the length; a change of length breaks the sum of the parts. One part simply takes the new length; how to divide a new length among
         // several is not decided, so that edit is refused (schedule.parts_edit_unsupported) rather than guessed.
         var lengthChanged = TimeRange is { } kept && timeRange.EndUtc - timeRange.StartUtc != kept.EndUtc - kept.StartUtc;
-        if (lengthChanged && Parts.Count > 1)
+        var replacement = ReplacementParts(parts, timeRange);
+        if (replacement is null && lengthChanged && Parts.Count > 1)
             throw new InvalidOperationException("schedule.parts_edit_unsupported");
 
         // Refuse an actual MOVE, never an unchanged resubmission. The edit form posts every field, the
@@ -1109,16 +1111,48 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (moved && Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused or ScheduleSlotStatus.Alarm && OriginalStart is null && TimeRange is { } told)
             OriginalStart = told.StartUtc;
         TimeRange = timeRange;
-        if (lengthChanged && Parts.Count == 1)
+        var newLeader = (StudioInstructorId?)null;
+        if (replacement is not null)
+        {
+            if (replacement[0].LeaderId != InstructorId)
+                newLeader = replacement[0].LeaderId;
+
+            Parts = replacement;
+            Discipline = replacement[0].Discipline;
+            InstructorId = replacement[0].LeaderId;
+        }
+        else if (lengthChanged && Parts.Count == 1)
+        {
             Parts = [Parts[0] with { Minutes = (int)Math.Round((timeRange.EndUtc - timeRange.StartUtc).TotalMinutes) }];
+        }
+
         Touch(nowUtc);
 
-        if (moved && !CreationPending)
+        if (newLeader is { } assigned)
+            AddDomainEvent(new SlotInstructorAssigned(TenantId, Id, assigned, nowUtc));
+
+        if ((moved || replacement is not null) && !CreationPending)
         {
             AddDomainEvent(new ScheduleUpdated(
                 TenantId, Id, nowUtc, Title, timeRange.StartUtc, timeRange.EndUtc, ResolveLocation(location), Owner, Format,
                 OriginalStart, EffectiveParts));
         }
+    }
+
+    // The list to store, or null when there is nothing to replace: none given, or the same parts sent back by a form that always posts them.
+    private IReadOnlyList<SlotPart>? ReplacementParts(IReadOnlyList<SlotPart>? parts, TimeRange timeRange)
+    {
+        if (parts is null)
+            return null;
+
+        var resolved = ResolveParts(
+            parts, parts.Count > 0 ? parts[0].Discipline?.Trim() ?? string.Empty : string.Empty, parts.Count > 0 ? parts[0].LeaderId : null, timeRange);
+
+        // A class that has a leader is not left without one by an edit of its parts.
+        if (InstructorId.HasValue && resolved[0].LeaderId is null)
+            throw new InvalidOperationException("schedule.parts_disagree_with_slot");
+
+        return resolved.SequenceEqual(EffectiveParts) ? null : resolved;
     }
 
     // #8129 — what the booked agreed to, as it stood BEFORE the first mutation of this unit of work: time, hall and price. Not persisted (EF maps only properties, a

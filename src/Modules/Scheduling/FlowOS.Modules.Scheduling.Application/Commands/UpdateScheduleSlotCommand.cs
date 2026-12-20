@@ -69,7 +69,10 @@ public sealed record UpdateScheduleSlotCommand(
     // «Для кого» (#7671): the audiences the class is for. Null leaves what the class has.
     IReadOnlyList<string>? Audiences = null,
     // #12684 — a new address for an in-person class with no hall; null keeps the stored one.
-    string? Location = null);
+    string? Location = null,
+    // D52-E6 (#7669) — the class's parts as the form holds them; null keeps the stored ones. Part 0 carries the command's Discipline and, when named, InstructorId;
+    // the minutes add up to the class's length, so a compound class changes its length only together with them.
+    IReadOnlyList<SlotPartInput>? Parts = null);
 
 // #13155 (D52-X104) — the edit sets the whole rule: Rule (cancel), RemindBelow (remind) or neither (nothing); both is refused.
 public sealed record MinBookingsEdit(MinBookingsRule? Rule, int? RemindBelow = null);
@@ -131,6 +134,13 @@ public sealed class UpdateScheduleSlotHandler
         if (!_taxonomy.TryGetElement(command.Discipline, out _))
             throw new InvalidOperationException("schedule.discipline_unknown");
 
+        // Part 0 is the class (DEC-229 item 3), so a list that says otherwise is a caller who lost one of the two.
+        var parts = await SlotPartsResolver.ResolveAsync(command.Parts, command.TenantId, _taxonomy, _instructors, cancellationToken).ConfigureAwait(false);
+        if (parts is { Count: > 0 }
+            && (!string.Equals(parts[0].Discipline?.Trim(), command.Discipline.Trim(), StringComparison.Ordinal)
+                || (command.InstructorId is { } named && parts[0].LeaderId != named)))
+            throw new InvalidOperationException("schedule.parts_disagree_with_slot");
+
         ScheduleSlot slot;
         FlowOS.Modules.Scheduling.Domain.Entities.Hall? hall = null;
 
@@ -155,9 +165,11 @@ public sealed class UpdateScheduleSlotHandler
             var targetInstructorId = command.InstructorId ?? slot.InstructorId;
             // #6978 — an online class with no instructor has neither hall nor instructor to clash on; the
             // repository would otherwise match it against every other hall-less class of the studio.
-            if (slot.Format != ClassFormat.Online || targetInstructorId is not null)
+            // With parts given, the hall is taken for the whole class and each leader for the window of their own part, as at creation.
+            var wholeClassLeader = parts is null ? targetInstructorId : null;
+            if (slot.Format != ClassFormat.Online || wholeClassLeader is not null)
                 await SlotAvailabilityGuard.EnsureAvailableAsync(
-                    _repository, tenantId, command.StartUtc, command.EndUtc, hall?.Id, targetInstructorId,
+                    _repository, tenantId, command.StartUtc, command.EndUtc, hall?.Id, wholeClassLeader,
                     excludeSlotId: slot.Id, cancellationToken).ConfigureAwait(false);
 
             // D16-R6 — only a MOVE (another time, another hall) takes a window; a title edit of a class that already sits there must still save.
@@ -175,13 +187,24 @@ public sealed class UpdateScheduleSlotHandler
             // roster entry (DEC-031), and so is a not-found lookup — neither case has a personal calendar to
             // check, and this handler has never validated instructor existence beyond what AssignInstructor
             // itself does (a bare FK, no existence guard), so this does not add a new one.
-            if (targetInstructorId is { } targetId)
+            var windowStart = command.StartUtc;
+            foreach (var (leader, minutes) in LeaderWindows(parts, targetInstructorId, command))
             {
-                var targetInstructor = await _instructors.FindAsync(targetId, tenantId, cancellationToken).ConfigureAwait(false);
-                await PractitionerAvailabilityGuard
-                    .EnsureAvailableAsync(
-                        _availability, targetInstructor?.LinkedActorId, new TimeRange(command.StartUtc, command.EndUtc), cancellationToken)
-                    .ConfigureAwait(false);
+                var windowEnd = windowStart.AddMinutes(minutes);
+                if (leader is { } leaderId)
+                {
+                    if (parts is not null)
+                        await SlotAvailabilityGuard.EnsureAvailableAsync(
+                            _repository, tenantId, windowStart, windowEnd, hallId: null, leaderId,
+                            excludeSlotId: slot.Id, cancellationToken).ConfigureAwait(false);
+
+                    var instructor = await _instructors.FindAsync(leaderId, tenantId, cancellationToken).ConfigureAwait(false);
+                    await PractitionerAvailabilityGuard
+                        .EnsureAvailableAsync(_availability, instructor?.LinkedActorId, new TimeRange(windowStart, windowEnd), cancellationToken)
+                        .ConfigureAwait(false);
+                }
+
+                windowStart = windowEnd;
             }
 
         }
@@ -223,9 +246,15 @@ public sealed class UpdateScheduleSlotHandler
         // D49-D8 (#7669) — only a CHANGED discipline or a CHANGED leader is asked of the leader's list, so the time of an old class can still be corrected. The list asked is the one of the leader the class
         // will HAVE after this save (a named instructor replaces the current one, null leaves it), and the class's discipline is part 0's, whose leader is the class's.
         var leaderAfter = command.InstructorId ?? slot.InstructorId;
-        if (!string.Equals(command.Discipline.Trim(), slot.Discipline, StringComparison.Ordinal) || leaderAfter != slot.InstructorId)
+        IReadOnlyList<(string? Discipline, StudioInstructorId? Leader)> ownChecks = parts is { Count: > 0 }
+            ? [.. parts.Where(p => !slot.EffectiveParts.Any(s => s.Discipline == p.Discipline.Trim() && s.LeaderId == p.LeaderId))
+                .Select(p => ((string?)p.Discipline, p.LeaderId))]
+            : !string.Equals(command.Discipline.Trim(), slot.Discipline, StringComparison.Ordinal) || leaderAfter != slot.InstructorId
+                ? [(command.Discipline, leaderAfter)]
+                : [];
+        if (ownChecks.Count > 0)
             await TeacherOwnDisciplineGuard.EnsureAsync(
-                _flags, _ownDisciplines, _instructors, slot.Owner, slot.TenantId, [(command.Discipline, leaderAfter)], cancellationToken).ConfigureAwait(false);
+                _flags, _ownDisciplines, _instructors, slot.Owner, slot.TenantId, ownChecks, cancellationToken).ConfigureAwait(false);
 
         // #3067 — the aggregate refuses a MOVE of a class that has begun; an unchanged range passes through
         // untouched, so the details below can still be corrected on a past class.
@@ -233,7 +262,7 @@ public sealed class UpdateScheduleSlotHandler
         if (command.Location is { } address && address.Trim() != slot.Location)
             slot.ChangeAddress(address, _clock.GetUtcNow());
 
-        slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc), _clock.GetUtcNow(), hall?.Name ?? slot.Location);
+        slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc), _clock.GetUtcNow(), hall?.Name ?? slot.Location, parts);
         // #3330 — same "only if named and changed" shape as the instructor reassignment above: an
         // ordinary save with no type change must not re-run the aggregate's Series/RecurrenceGroupId
         // guard for nothing.
@@ -300,6 +329,12 @@ public sealed class UpdateScheduleSlotHandler
 
         return ScheduleSlotDto.From(slot);
     }
+
+    private static IEnumerable<(StudioInstructorId? Leader, int Minutes)> LeaderWindows(
+        IReadOnlyList<SlotPart>? parts, StudioInstructorId? wholeClassLeader, UpdateScheduleSlotCommand command)
+        => parts is null
+            ? [(wholeClassLeader, (int)Math.Round((command.EndUtc - command.StartUtc).TotalMinutes))]
+            : parts.Select(p => (p.LeaderId, p.Minutes));
 
     // #11698 (D52-X46) — a class the person holds in a rented hall: the studio is only its venue, so its owner edits it, and its time and hall stay inside what they rent.
     // The rental is asked only when the class MOVES (as the closure of a rented window is, D16-R6), so its words can still be corrected after the rental ended.
