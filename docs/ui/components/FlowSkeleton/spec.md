@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowSkeleton` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowSkeleton.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowSkeleton.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §4 — Loading (skeleton) |
 | **Vocabulary** | *(feedback primitive)* |
 | **Board** | `canvas/StatesLight.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

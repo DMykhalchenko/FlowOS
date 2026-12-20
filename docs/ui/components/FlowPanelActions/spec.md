@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowPanelActions` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowPanelActions.razor` (+ `.razor.css`), mounted by `FlowMasterDetail` inside its detail pane when `Sheet` is true |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowPanelActions.razor` (+ `.razor.css`), mounted by `FlowMasterDetail` inside its detail pane when `Sheet` is true |
 | **Board** | `canvas/TabletSplit.html` — the bar inside the panel («Пауза · Змінити · Відмітити всіх»); via [`board-index.md`](../../redesign/board-index.md) |
 | **Reads** | `ShellDockState.Current.Keys` — the keys the open detail already handed to the dock (`DockContext.Keys`, `DockKey`) |
 

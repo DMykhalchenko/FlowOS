@@ -45,7 +45,8 @@
    above never reached it; FlowTimeField carries no invalid state of its own (it is used standalone on
    settings rows with no validation), so FlowDateTimeField applies the rose underline itself via the
    Class parameter it passes down. */
-.dtf-time-invalid ::deep .ftf-trigger {
+/* Focus and the open list keep the trigger's own colour: the library stylesheet is bundled before the host's (#11831), so an equal selector here would override it. */
+.dtf-time-invalid ::deep .ftf-trigger:not(:where(:focus-visible, [aria-expanded="true"])) {
     border-bottom-color: var(--rose);
 }
 

@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowErrorState` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowErrorState.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowErrorState.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §4 (line-icon + message) · §6b (failure renders in the surface, not the row) · the shell `ErrorBoundary` fallback (`MainLayout` `.flow-page-empty`) it is visually consistent with |
 | **Mockup** | none — crest error-icon + serif title + muted body + Retry key IS the visual |
 | **Status** | spec-done (#2900 — unifies five bespoke `.xx-retry` ghost buttons into one Retry contract) |

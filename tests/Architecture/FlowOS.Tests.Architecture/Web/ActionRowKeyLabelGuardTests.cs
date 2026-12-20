@@ -11,7 +11,7 @@ namespace FlowOS.Tests.Architecture.Web;
 /// </summary>
 public sealed class ActionRowKeyLabelGuardTests
 {
-    private const string Row = "src/Web/FlowOS.Web/Components/Shared/ActionRow.razor";
+    private const string Row = "src/Web/FlowOS.Web.UI/Components/Shared/ActionRow.razor";
     private const string Resources = "src/Web/FlowOS.Web.UI/Resources/Localization";
 
     private static readonly Regex Pair = new(

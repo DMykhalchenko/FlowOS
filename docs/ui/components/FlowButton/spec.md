@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowButton` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowButton.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowButton.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §3 — Buttons (NO fill) |
 | **Vocabulary** | *(primitive)* |
 | **Board** | `canvas/StatesLight.html`, `canvas/StatesDark.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

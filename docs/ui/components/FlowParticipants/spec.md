@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowParticipants` (+ `FlowParticipant` record) |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowParticipants.razor` (+ `.razor.css`) |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowParticipants.razor` (+ `.razor.css`) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §4a — the «Учасники» section of the form law · §7 (element aura) · §0 (lines, not boxes) |
 | **Board** | `canvas/EventTeacher.html`, `canvas/EventOwner.html`, `canvas/EventConfidential.html`, `canvas/EventDesk.html`, `canvas/EventFacets.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done (#2446); settlement marker added #3416 |

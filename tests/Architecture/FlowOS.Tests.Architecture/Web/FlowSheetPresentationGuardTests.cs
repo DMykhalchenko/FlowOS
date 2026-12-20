@@ -88,8 +88,8 @@ public sealed class FlowSheetPresentationGuardTests
 
         // D52-D1, layer 3b: the hall rules sheet is a panel with its steps swapped in one sheet, so it is NOT centred — and it does hold a FlowSheet, so its absence from the list is a measurement, not an empty scan.
         Assert.False(found.ContainsKey("Components/Pages/Practitioner/HallRulesSheet.razor"));
-        Assert.Equal(1, CountTags(File.ReadAllText(Path.Combine(WebRoot, "Components/Pages/Practitioner/HallRulesSheet.razor"))).Total);
-        Assert.True(CountTags(File.ReadAllText(Path.Combine(WebRoot, "Components/Shared/Settings/SecurityPasswordSheet.razor"))).Total >= 1);
+        Assert.Equal(1, CountTags(File.ReadAllText(WebSources.Resolve(Path.Combine(WebRoot, "Components/Pages/Practitioner/HallRulesSheet.razor")))).Total);
+        Assert.True(CountTags(File.ReadAllText(WebSources.Resolve(Path.Combine(WebRoot, "Components/Shared/Settings/SecurityPasswordSheet.razor")))).Total >= 1);
     }
 
     private static Dictionary<string, int> CenteredSitesByFile()
@@ -97,11 +97,11 @@ public sealed class FlowSheetPresentationGuardTests
         var found = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var file in WebSources.Enumerate(WebRoot, "*.razor", SearchOption.AllDirectories))
         {
-            var relative = Path.GetRelativePath(WebRoot, file).Replace('\\', '/');
+            var relative = WebSources.Relative(WebRoot, file).Replace('\\', '/');
             if (relative.StartsWith("obj/", StringComparison.Ordinal) || relative.StartsWith("bin/", StringComparison.Ordinal))
                 continue;
 
-            var counts = CountTags(File.ReadAllText(file));
+            var counts = CountTags(File.ReadAllText(WebSources.Resolve(file)));
             if (counts.Centered > 0)
                 found[relative] = counts.Centered;
         }

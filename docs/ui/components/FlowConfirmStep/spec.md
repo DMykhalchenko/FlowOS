@@ -2,7 +2,7 @@
 
 | field | value |
 |---|---|
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowConfirmStep.razor` · `wwwroot/js/confirm-step.js` · `FlowNotices` (announcement and toast) |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowConfirmStep.razor` · `wwwroot/js/confirm-step.js` · `FlowNotices` (announcement and toast) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §18 · D41-F6a, D41-F6b, D41-L1 ([`../../redesign/decisions-D41-states-focus-a11y.md`](../../redesign/decisions-D41-states-focus-a11y.md)) · D41-V3 (a sheet over a sheet is not opened) |
 | **Mockup** | the owner's canvas v148, boards **W1-M2-04** «Скасувати заняття?» and **W25-03** (no separate `mockup.html`: a parallel mockup is how a canon drifts) |
 | **Status** | spec-first (#7752). The component is built; **no page uses it yet** — each of the 13 places moves in the PR that rewrites its page (D44-R3, stage by the row of `Baselines/dock-danger-keys.txt`), and removes its line from the ratchet there |

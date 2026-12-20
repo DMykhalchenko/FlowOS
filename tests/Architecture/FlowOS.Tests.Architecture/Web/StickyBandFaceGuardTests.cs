@@ -59,7 +59,7 @@ public sealed class StickyBandFaceGuardTests
             .SelectMany(f =>
             {
                 var rel = Path.GetRelativePath(components, f).Replace('\\', '/');
-                return Exempt.Contains(rel) ? [] : Breaches(rel, File.ReadAllText(f));
+                return Exempt.Contains(rel) ? [] : Breaches(rel, File.ReadAllText(WebSources.Resolve(f)));
             })
             .ToList();
 
@@ -77,11 +77,11 @@ public sealed class StickyBandFaceGuardTests
     public void EveryHostOfAPinnedListHead_SaysHowFarTheHeadReachesOverItsTopPadding(string hostCss, int minimum)
     {
         var webRoot = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");
-        var head = File.ReadAllText(Path.Combine(webRoot, "Components", "Shared", "SheetListFrame.razor.css"));
+        var head = File.ReadAllText(WebSources.Resolve(Path.Combine(webRoot, "Components", "Shared", "SheetListFrame.razor.css")));
         Assert.Contains("top: calc(-1 * var(--sticky-pad-top", head, StringComparison.Ordinal);
         Assert.Contains("margin-block-start: calc(-1 * var(--sticky-pad-top", head, StringComparison.Ordinal);
 
-        var host = File.ReadAllText(Path.Combine(webRoot, hostCss));
+        var host = File.ReadAllText(WebSources.Resolve(Path.Combine(webRoot, hostCss)));
         Assert.True(Regex.Matches(host, @"--sticky-pad-top\s*:").Count >= minimum, $"{hostCss} pads its top and scrolls a pinned list head: it must set --sticky-pad-top (at least {minimum}x).");
     }
 

@@ -29,7 +29,7 @@ public sealed class DockDangerKeyRatchetGuardTests
 
     /// <summary>Repo-relative paths of the confirmation component (D41-F6a, #7752).</summary>
     private static readonly HashSet<string> ConfirmationComponentFiles =
-        new(StringComparer.Ordinal) { "src/Web/FlowOS.Web/Components/Shared/FlowConfirmStep.razor" };
+        new(StringComparer.Ordinal) { "src/Web/FlowOS.Web.UI/Components/Shared/FlowConfirmStep.razor" };
 
     /// <summary>
     /// The row of keys itself. <c>ActionRow</c> (D52-K1, #9394) maps the kind to the class <c>ar-key--danger</c> when it DRAWS a key, in the phone dock and in the foot of a panel; it arms no confirmation and is not a place to migrate, so it is not counted
@@ -38,7 +38,7 @@ public sealed class DockDangerKeyRatchetGuardTests
     private static readonly HashSet<string> RendererFiles =
         new(StringComparer.Ordinal)
         {
-            "src/Web/FlowOS.Web/Components/Shared/ActionRow.razor",
+            "src/Web/FlowOS.Web.UI/Components/Shared/ActionRow.razor",
         };
 
     private static readonly Regex BlockComments =

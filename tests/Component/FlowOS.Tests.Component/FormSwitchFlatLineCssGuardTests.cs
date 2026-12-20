@@ -8,7 +8,7 @@ namespace FlowOS.Tests.Component;
 // under the chosen one, no frame, no fill, no shadow. The sunken K7 switch is for views. What is read here is the stylesheet and the wizard steps; the pixels are measured in a browser.
 public sealed class FormSwitchFlatLineCssGuardTests
 {
-    private static readonly string Css = StripComments(ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowSegmented.razor.css"));
+    private static readonly string Css = StripComments(ReadText("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowSegmented.razor.css"));
 
     [Fact]
     public void TheFormSwitch_IsARowOfLabels_WithAOnePixelLineUnderIt_AndNoFrameFillOrShadow()

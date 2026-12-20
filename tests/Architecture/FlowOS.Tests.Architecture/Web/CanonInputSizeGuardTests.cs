@@ -12,7 +12,7 @@ namespace FlowOS.Tests.Architecture.Web;
 public sealed class CanonInputSizeGuardTests
 {
     private static readonly string FlowLineFieldCss = Path.Combine(
-        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowLineField.razor.css");
+        FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowLineField.razor.css");
 
     private static readonly Regex CssRulePattern =
         new(@"([^{]+)\{([^}]+)\}", RegexOptions.Singleline | RegexOptions.Compiled);

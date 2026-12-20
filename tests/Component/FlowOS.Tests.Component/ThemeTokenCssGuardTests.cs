@@ -81,7 +81,7 @@ public sealed class ThemeTokenCssGuardTests
     public void FlowTimeField_KeepsTheLineTrigger_NoBoxOnTheControl()
     {
         var css = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowTimeField.razor.css"));
+            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowTimeField.razor.css"));
 
         var rule = ExtractRuleBlock(css, ".ftf-trigger");
         Assert.Contains("background: none", rule);

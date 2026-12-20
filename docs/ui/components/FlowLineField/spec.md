@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowLineField` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowLineField.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowLineField.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Fields & selection (line field) |
 | **Vocabulary** | *(field primitive)* |
 | **Board** | `canvas/ValidationPhone.html`, `canvas/ValidationDesk.html`, `canvas/StatesLight.html`, `canvas/StatesDark.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

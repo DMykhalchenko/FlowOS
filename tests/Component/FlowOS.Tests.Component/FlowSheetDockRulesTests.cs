@@ -87,7 +87,7 @@ public sealed class FlowSheetDockRulesTests : FlowOSTestContext
 
         Assert.Matches(@"@media \(max-width: 599px\)\s*\{\s*\.dock--under-sheet\s*\{\s*display:\s*none;", css);
 
-        var panel = Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowSheetPanel.razor.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var panel = Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowSheetPanel.razor.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
         Assert.Matches(@"body:has\(\.dock--under-sheet\)\s+\.fsh-sheet\s*\{[^}]*padding-bottom:\s*calc\(24px \+ env\(safe-area-inset-bottom\)\)", panel); // no dead band where the hidden dock was
 
         var phoneDock = string.Concat(Regex.Matches(css, @"@media \(max-width: 767px\)\s*\{\s*\.dock\.dock--keys\s*\{([^}]*)\}").Select(m => m.Groups[1].Value));

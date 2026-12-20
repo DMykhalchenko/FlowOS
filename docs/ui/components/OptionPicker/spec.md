@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Type** | `OptionPicker<TValue>` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/OptionPicker.razor` (+ `.razor.css`), `PickerOption.cs`, `PickerMode.cs` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/OptionPicker.razor` (+ `.razor.css`), `PickerOption.cs`, `PickerMode.cs` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §0a (the named "no fills" exception this control is), §2 (fields & selection) |
 | **Vocabulary** | Editor-Form *(primitive)* |
 | **Board** | `canvas/SelectPhone.html`, `canvas/SelectDesk.html`, `canvas/PickerRules.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

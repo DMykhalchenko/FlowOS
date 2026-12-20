@@ -10,7 +10,7 @@ namespace FlowOS.Tests.Architecture.Web;
 /// </summary>
 public sealed class ActionRowIsTheOnlyContextKeyDrawerGuardTests
 {
-    private const string Row = "src/Web/FlowOS.Web/Components/Shared/ActionRow.razor";
+    private const string Row = "src/Web/FlowOS.Web.UI/Components/Shared/ActionRow.razor";
 
     // A key DRAWN as markup: the button carrying the old key classes, or the attribute only the row writes.
     private static readonly Regex DrawnKey = new(@"class\s*=\s*""[^""]*\b(?:dk-act|fpa-key)\b|data-dock-role\s*=", RegexOptions.Compiled);
@@ -36,7 +36,7 @@ public sealed class ActionRowIsTheOnlyContextKeyDrawerGuardTests
     [Fact]
     public void TheDockAndThePanelFoot_DrawTheirKeysThroughTheRow()
     {
-        foreach (var file in new[] { "src/Web/FlowOS.Web/Components/Shared/FlowDock.razor", "src/Web/FlowOS.Web/Components/Shared/FlowPanelActions.razor" })
+        foreach (var file in new[] { "src/Web/FlowOS.Web/Components/Shared/FlowDock.razor", "src/Web/FlowOS.Web.UI/Components/Shared/FlowPanelActions.razor" })
         {
             var text = BlockComments.Replace(File.ReadAllText(Path.Combine(Root, file)), string.Empty);
             Assert.Contains("<ActionRow", text);
@@ -47,7 +47,7 @@ public sealed class ActionRowIsTheOnlyContextKeyDrawerGuardTests
     public void TheKeyCell_AnswersNothingToAPress_TheCircleDoes()
     {
         // app.css presses every button (a tone plane and a 1 px shift); a key is a glyph, so ActionRow must undo that on the CELL and keep the press on the circle (owner 03.11, #9394).
-        var css = File.ReadAllText(Path.Combine(Root, "src/Web/FlowOS.Web/Components/Shared/ActionRow.razor.css"));
+        var css = File.ReadAllText(Path.Combine(Root, "src/Web/FlowOS.Web.UI/Components/Shared/ActionRow.razor.css"));
         var cell = Regex.Match(css, @"\.ar-key:active:not\(:disabled\)\s*\{([^}]*)\}");
         Assert.True(cell.Success, "ActionRow.razor.css has no `.ar-key:active:not(:disabled)` rule — the global button press would fill the whole cell");
         Assert.Matches(@"background-color:\s*transparent", cell.Groups[1].Value);

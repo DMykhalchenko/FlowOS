@@ -2,7 +2,7 @@
 
 | field | value |
 |---|---|
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowUpload.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowUpload.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 (controls) · §4a (editing surface) · §1 (touch + danger) |
 | **Status** | spec-done (#2662) — **new component**; it did not exist, which is the whole point |
 | **Replaces** | `Gallery`'s `.gallery-add-label` · `Profile`'s `.pf-av-input` · `VenuesPage`'s `.ven-photo-input` · `CreateSlotPage`'s `.cs-cover-*` |

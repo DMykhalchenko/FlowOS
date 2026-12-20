@@ -37,7 +37,7 @@ public sealed class SheetCloseContractGuardTests
     public void NoFlowSheet_CarriesItsOwnCloseAffordance()
     {
         var offenders = Razor()
-            .SelectMany(f => SheetBlock.Matches(File.ReadAllText(f)).Select(m => (File: f, m.Value)))
+            .SelectMany(f => SheetBlock.Matches(File.ReadAllText(WebSources.Resolve(f))).Select(m => (File: f, m.Value)))
             .Where(x => Forbidden.Any(r => r.IsMatch(x.Value)))
             .Select(x => Path.GetRelativePath(WebRoot, x.File))
             .Distinct()
@@ -56,7 +56,7 @@ public sealed class SheetCloseContractGuardTests
     [Fact]
     public void TheSharedSheet_IsActuallyUsed()
     {
-        var users = Razor().Count(f => File.ReadAllText(f).Contains("<FlowSheet", StringComparison.Ordinal)
+        var users = Razor().Count(f => File.ReadAllText(WebSources.Resolve(f)).Contains("<FlowSheet", StringComparison.Ordinal)
                                        && !f.EndsWith("FlowSheetHost.razor", StringComparison.Ordinal));
 
         Assert.True(users >= 4, $"Expected the pickers to use FlowSheet; found {users}.");
@@ -69,7 +69,7 @@ public sealed class SheetCloseContractGuardTests
         var retired = new[] { ".op-sheet-close", ".ftf-sheet-close", ".amp-close", ".fp-close", ".fcal-panel-close", ".fu-ghost", ".fp-settle-scrim" };
         var offenders = WebSources.Enumerate(WebRoot, "*.css", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
-            .Where(f => retired.Any(c => File.ReadAllText(f).Contains(c, StringComparison.Ordinal)))
+            .Where(f => retired.Any(c => File.ReadAllText(WebSources.Resolve(f)).Contains(c, StringComparison.Ordinal)))
             .Select(f => Path.GetRelativePath(WebRoot, f))
             .ToList();
 
@@ -85,7 +85,7 @@ public sealed class SheetCloseContractGuardTests
         var offenders = WebSources.Enumerate(WebRoot, "*.css", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                         && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
-            .Select(f => (File: f, Text: Regex.Replace(File.ReadAllText(f), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline)))
+            .Select(f => (File: f, Text: Regex.Replace(File.ReadAllText(WebSources.Resolve(f)), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline)))
             .Where(x => x.Text.Count(c => c == '{') != x.Text.Count(c => c == '}'))
             .Select(x => Path.GetRelativePath(WebRoot, x.File))
             .ToList();
@@ -101,7 +101,7 @@ public sealed class SheetCloseContractGuardTests
     [InlineData("Components/Shared/FlowParticipants.razor")]
     public void TheMigratedSurfaces_AreFlowSheets_NotTheirOwnDialogOrScrim(string relative)
     {
-        var text = File.ReadAllText(Path.Combine(WebRoot, relative.Replace('/', Path.DirectorySeparatorChar)));
+        var text = File.ReadAllText(WebSources.Resolve(Path.Combine(WebRoot, relative.Replace('/', Path.DirectorySeparatorChar))));
 
         Assert.Contains("<FlowSheet", text, StringComparison.Ordinal);
         Assert.DoesNotContain("<dialog", text, StringComparison.Ordinal);
@@ -113,7 +113,7 @@ public sealed class SheetCloseContractGuardTests
     [Fact]
     public void TheSignInSheet_SwipesAndHandlesEscape_ThroughTheSharedModule()
     {
-        var text = File.ReadAllText(Path.Combine(WebRoot, "Components", "Pages", "Account", "SignInPage.razor"));
+        var text = File.ReadAllText(WebSources.Resolve(Path.Combine(WebRoot, "Components", "Pages", "Account", "SignInPage.razor")));
 
         Assert.Contains("sheet-swipe.js", text, StringComparison.Ordinal);
         Assert.Contains("\"Escape\"", text, StringComparison.Ordinal);
@@ -128,7 +128,7 @@ public sealed class SheetCloseContractGuardTests
     [Fact]
     public void TheSwipeModule_ChecksEveryScrollerUnderTheFinger_AndIgnoresAGestureThatScrolled()
     {
-        var text = File.ReadAllText(Path.Combine(WebRoot, "wwwroot", "js", "sheet-swipe.js"));
+        var text = File.ReadAllText(WebSources.Resolve(Path.Combine(WebRoot, "wwwroot", "js", "sheet-swipe.js")));
 
         Assert.Contains("n.scrollTop > 0", text, StringComparison.Ordinal);
         Assert.Contains("parentElement", text, StringComparison.Ordinal);

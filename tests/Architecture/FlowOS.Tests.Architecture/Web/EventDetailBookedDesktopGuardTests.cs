@@ -22,7 +22,7 @@ public sealed class EventDetailBookedDesktopGuardTests
     public void AtDesktop_TheNotBookedStudentsPanelHasNoCrossAndNoRoomReservedForIt()
     {
         var pane = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowMasterDetail.razor.css"));
+            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowMasterDetail.razor.css"));
 
         Assert.Matches(Desktop + @"[^@]*\.fmd-detail:has\(\.esv\) > \.fmd-close\s*\{\s*display:\s*none;", pane);
         Assert.Matches(Desktop + @"[^@]*\.fmd-detail:has\(\.esv\) > \.fmd-detail-body\s*\{\s*padding-right:\s*0;", pane);

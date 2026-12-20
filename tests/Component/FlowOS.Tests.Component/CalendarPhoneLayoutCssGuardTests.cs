@@ -47,7 +47,7 @@ public sealed partial class CalendarPhoneLayoutCssGuardTests
     public void ThePhoneShell_IsAFlexColumnChain_AtLeastAsTallAsItsContainer_AndGrowsWithItsContent()
     {
         Assert.Matches(@"\.fcal-shell--phone\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column[^}]*min-height:\s*0[^}]*flex:\s*1 0 auto", Calendar());
-        var app = File.ReadAllText(Path.Combine(Web(), "..", "FlowOS.Web.UI", "wwwroot", "css", "app.css"));
+        var app = File.ReadAllText(WebSources.Resolve(Path.Combine(Web(), "..", "FlowOS.Web.UI", "wwwroot", "css", "app.css")));
         Assert.Matches(@"\.flow-content > \.cal-shell:has\(\.fcal-shell--phone\)\s*\{[^}]*display:\s*flex[^}]*height:\s*auto[^}]*min-height:\s*100%", app);
         Assert.Matches(@"\.fmd-master\s*\{[^}]*flex:\s*1 0 auto", app);   // no link of the chain is a fixed `height: 100%` that lets the content overflow past the page's reserve
     }
@@ -58,7 +58,7 @@ public sealed partial class CalendarPhoneLayoutCssGuardTests
     {
         Assert.DoesNotMatch(ActiveTabCarriesItsOwnBorder(), Calendar());
         Assert.DoesNotMatch(SlidingLineIsOffOnThePhone(), Calendar());
-        var seg = File.ReadAllText(Path.Combine(Web(), "Components", "Shared", "FlowSegmented.razor.css"));
+        var seg = File.ReadAllText(WebSources.Resolve(Path.Combine(Web(), "Components", "Shared", "FlowSegmented.razor.css")));
         Assert.Matches(@"\.seg:not\(\.seg-filled\):not\(\.seg-tabs\)\s*\{[^}]*box-shadow:\s*var\(--key-press\)", seg);
         Assert.Matches(@"\.seg-pill\s*\{[^}]*box-shadow:\s*var\(--key-raise\)", seg);
     }
@@ -68,7 +68,7 @@ public sealed partial class CalendarPhoneLayoutCssGuardTests
     // probe at 1440 and 1850 (the key's centre = the title's, ‹ ›, «Сьогодні» and the switch, ±1px).
     public void TheHeadActionLabel_HangsFromTheKey_NotInTheCellHeight()
     {
-        var fha = File.ReadAllText(Path.Combine(Web(), "Components", "Shared", "FlowHeadActions.razor.css"));
+        var fha = File.ReadAllText(WebSources.Resolve(Path.Combine(Web(), "Components", "Shared", "FlowHeadActions.razor.css")));
         Assert.Matches(@"\.fha-cell\s*\{[^}]*height:\s*var\(--key-size-action\)", fha);
         Assert.Matches(@"\.fha-label\s*\{[^}]*position:\s*absolute[^}]*top:\s*calc\(100% \+ 5px\)", fha);
     }
@@ -117,7 +117,7 @@ public sealed partial class CalendarPhoneLayoutCssGuardTests
         var css = Calendar();
         Assert.Matches(@"\.flow-shell--rail \.fcal-header\s*\{[^}]*padding-inline:\s*0", css);
         Assert.Matches(@"\.flow-shell--rail \.fcal-filter-row ::deep \.ff-row\s*\{[^}]*padding-inline:\s*0", css);
-        var layout = File.ReadAllText(Path.Combine(Web(), "Components", "Layout", "MainLayout.razor.css"));
+        var layout = File.ReadAllText(WebSources.Resolve(Path.Combine(Web(), "Components", "Layout", "MainLayout.razor.css")));
         Assert.Matches(@"\.flow-shell--rail ::deep \.cal-shell\s*\{[^}]*padding-inline:\s*0", layout);
     }
 
@@ -131,7 +131,7 @@ public sealed partial class CalendarPhoneLayoutCssGuardTests
         Assert.DoesNotMatch(PinnedUnitIsOnThePageGradient(), ".fcal-shell--phone .fcal-pin { background: color-mix(in srgb, var(--paper) 94%, transparent); }");
     }
 
-    private static string Calendar() => File.ReadAllText(Path.Combine(Web(), "Components", "Shared", "FlowCalendar.razor.css"));
+    private static string Calendar() => File.ReadAllText(WebSources.Resolve(Path.Combine(Web(), "Components", "Shared", "FlowCalendar.razor.css")));
 
     private static string Web()
     {

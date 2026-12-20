@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowEmptyState` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowEmptyState.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowEmptyState.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §4 «Empty state» (line-icon empty tier + message + the one relevant action) · §0/§6a (a feed keeps its assist-row law — see Discrepancies) |
 | **Mockup** | the plain variant (circle + message + action): none — it draws the §4 shape directly. The **titled** variant (D29-E1): the ratified boards [`MyStudentsEmpty`](../../redesign/canvas/MyStudentsEmpty.html) and [`MyTeachersEmpty`](../../redesign/canvas/MyTeachersEmpty.html) (PR #9418), and [`OverviewEmpty`](../../redesign/canvas/OverviewEmpty.html) — read through `docs/ui/redesign/board-index.md`; a board is the only visual source, so there is no `mockup.html` for it |
 | **Status** | spec-done (#2900 — the first component to make §4's «line-icon (empty tier)» clause real; every prior empty state was text-only); the titled variant: #7507 (DEC-286 item 1, D29-K10) |

@@ -17,7 +17,7 @@ public sealed class DetailPanelSurfaceGuardTests
 
     // Comments name issues («#2959») and colours in prose; only declarations count.
     private static string Css(string file) =>
-        Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web", "Components", "Shared", file)), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        Regex.Replace(File.ReadAllText(WebSources.Resolve(Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web", "Components", "Shared", file))), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
     [Fact]
     public void TheMasterDetailPanel_IsTheRaisedKeyFaceOnTheDesktop_AndTheSheetGradientOnAPhone_AndNeverAFlatPaper()
@@ -42,7 +42,7 @@ public sealed class DetailPanelSurfaceGuardTests
     [Fact]
     public void TheSheetAndPanelTokens_AreDefinedInBothThemes_WithTheOwnersValues()
     {
-        var theme = File.ReadAllText(Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
+        var theme = File.ReadAllText(WebSources.Resolve(Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css")));
 
         Assert.True(Regex.Matches(theme, @"--sheet-grad\s*:").Count >= 2);
         // D13-L5d: light / dark fill and edge, as the owner gave them (2026-10-22).

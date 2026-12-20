@@ -67,6 +67,6 @@ public sealed class PressSpringCssGuardTests
         while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
             dir = Directory.GetParent(dir)?.FullName;
         Assert.NotNull(dir);
-        return File.ReadAllText(Path.Combine([dir!, .. path]));
+        return File.ReadAllText(WebSources.Resolve(Path.Combine([dir!, .. path])));
     }
 }

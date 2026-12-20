@@ -75,5 +75,5 @@ public sealed class KeyFacePageGradientCssGuardTests
         return dir!;
     }
 
-    private static string Read(params string[] path) => File.ReadAllText(Path.Combine([Root(), .. path]));
+    private static string Read(params string[] path) => File.ReadAllText(WebSources.Resolve(Path.Combine([Root(), .. path])));
 }

@@ -20,7 +20,7 @@ public sealed class DockScrollPaddingGuardTests
 
     [Theory]
     [InlineData("src/Web/FlowOS.Web.UI/wwwroot/css/app.css", ".flow-content")]
-    [InlineData("src/Web/FlowOS.Web/Components/Shared/FlowSheetPanel.razor.css", ".fsh-sheet")]
+    [InlineData("src/Web/FlowOS.Web.UI/Components/Shared/FlowSheetPanel.razor.css", ".fsh-sheet")]
     public void TheScrollContainer_ReservesTheDock_ForTheFocusItScrollsIntoView(string path, string selector)
     {
         var block = RuleBlock(path, selector);

@@ -32,8 +32,8 @@ public sealed class FlowUploadFailureReasonGuardTests
     [Fact]
     public void EachReason_HasItsOwnLine_AndItsOwnRule()
     {
-        var razor = Read("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowUploadStatus.razor");
-        var css = Read("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowUploadStatus.razor.css");
+        var razor = Read("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowUploadStatus.razor");
+        var css = Read("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowUploadStatus.razor.css");
 
         foreach (var reason in Reasons)
         {
@@ -45,7 +45,7 @@ public sealed class FlowUploadFailureReasonGuardTests
     [Fact]
     public void TheGalleryFullLine_NamesTheLimitTheGalleryHas()
     {
-        var limit = Regex.Match(Read("src", "Web", "FlowOS.Web", "Components", "Shared", "PhotoLimits.cs"), @"MaxGalleryPhotos\s*=\s*(\d+)").Groups[1].Value;
+        var limit = Regex.Match(Read("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "PhotoLimits.cs"), @"MaxGalleryPhotos\s*=\s*(\d+)").Groups[1].Value;
         var localizer = Read("src", "BuildingBlocks", "FlowOS.BuildingBlocks.Application", "Errors", "DomainErrorLocalizer.cs");
 
         var lines = localizer.Split('\n').Where(l => l.Contains("Tenant.GalleryFull] =", StringComparison.Ordinal)).ToList();

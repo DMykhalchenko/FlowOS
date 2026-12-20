@@ -65,7 +65,7 @@ public sealed class FlowMasterDetailTabletWidthCssGuardTests
     [Fact]
     public void TheDockStepsAsideForTheBar_FromTheTabletWidthUp()
     {
-        var app = File.ReadAllText(System.IO.Path.Combine(Root(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css"));
+        var app = File.ReadAllText(WebSources.Resolve(System.IO.Path.Combine(Root(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "app.css")));
         Assert.Matches(new Regex(@"@media\s*\(min-width:\s*768px\)\s*\{\s*body:has\(\.fpa\)\s*:is\(\.dock-wrap\.has-context,\s*\.dock-fade\)\s*\{\s*display:\s*none;"), app);
 
         var bar = Read("Shared", "FlowPanelActions.razor.css");
@@ -152,7 +152,7 @@ public sealed class FlowMasterDetailTabletWidthCssGuardTests
         var dir = AppContext.BaseDirectory;
         while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
             dir = Directory.GetParent(dir)?.FullName;
-        var text = File.ReadAllText(Path.Combine([dir!, "src", "Web", "FlowOS.Web", "Components", .. under]));
+        var text = File.ReadAllText(WebSources.Resolve(Path.Combine([dir!, "src", "Web", "FlowOS.Web", "Components", .. under])));
         return Regex.Replace(text, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
     }
 }

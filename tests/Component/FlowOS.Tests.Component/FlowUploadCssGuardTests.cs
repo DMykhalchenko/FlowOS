@@ -49,7 +49,7 @@ public sealed class FlowUploadCssGuardTests
     private static string ReadFlowUploadCss()
     {
         var path = Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowUpload.razor.css");
+            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowUpload.razor.css");
         Assert.True(File.Exists(path), $"FlowUpload.razor.css not found at {path}");
         return File.ReadAllText(path);
     }

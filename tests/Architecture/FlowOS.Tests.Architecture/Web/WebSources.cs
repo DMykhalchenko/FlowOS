@@ -23,6 +23,10 @@ internal static class WebSources
     public static IEnumerable<string> Enumerate(string dir, string pattern, SearchOption option = SearchOption.TopDirectoryOnly) =>
         Roots(dir).Where(Directory.Exists).SelectMany(root => Directory.EnumerateFiles(root, pattern, option));
 
+    // A path a guard spells under the host, for a file that has since moved to the library (#11831).
+    public static string Resolve(string path) =>
+        System.IO.File.Exists(path) ? path : Roots(Path.GetDirectoryName(Path.GetFullPath(path))!).Select(root => Path.Combine(root, Path.GetFileName(path))).FirstOrDefault(System.IO.File.Exists) ?? path;
+
     public static string Relative(string dir, string file)
     {
         var root = Roots(dir).First(r => file.StartsWith(r + Path.DirectorySeparatorChar, StringComparison.Ordinal));

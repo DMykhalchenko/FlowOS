@@ -7,7 +7,7 @@ namespace FlowOS.Tests.Architecture.Web;
 // brings a plain foot a column and pins the foot to its bottom edge; this holds the rule, not the pixels (the pixels are measured live, boards DeskMySeekRequests / ActionBarDeskActual).
 public sealed class SheetFootPinnedGuardTests
 {
-    private static readonly string Css = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowSheetPanel.razor.css"));
+    private static readonly string Css = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowSheetPanel.razor.css"));
 
     private static string FootBlock()
     {

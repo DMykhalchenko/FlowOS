@@ -29,7 +29,7 @@ public sealed class DockKeyLimitGuardTests
     [Fact]
     public void TheLimitIsEnforcedWhereEverySurfacePassesThrough_AndTheThreeEntryPointsAskIt()
     {
-        var state = Src("Web", "FlowOS.Web", "Components", "ShellDockState.cs");
+        var state = Src("Web", "FlowOS.Web.UI", "Components", "ShellDockState.cs");
 
         // The positive halves: the limit exists and is thrown in strict mode, and Enter, EnterOver and Replace all ask it (the one that did not, Replace, was the hole in the first version).
         Assert.Contains("dock.too_many_keys", state);
