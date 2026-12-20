@@ -131,7 +131,7 @@ else
         {
             @IndexBody
         }
-        else if (target.Group is null)
+        else if (target.Group is null && View is null)
         {
             @CityBody
         }
@@ -195,9 +195,11 @@ else
 
     [SupplyParameterFromQuery(Name = "time")] public string? TimeQuery { get; set; }
 
-    // Only a city's page of one group has the calendar (boards …/classes/{city}/{group}); elsewhere the four values are not read.
+    // A city's page of one group (D52-C16) and the city's own page (D52-C16d) have the calendar; elsewhere the four values are not read.
     private bool HasCalendar =>
-        _resolution?.Target is { City: { } city, Group: not null, District: null } && city != ICityReference.OnlineSlug && !SeveralGroups && !EmptyDirection;
+        _resolution?.Target is { City: { } city, District: null } && city != ICityReference.OnlineSlug && !SeveralGroups && !EmptyDirection;
+
+    private bool IsCityPage => _resolution?.Target is { City: not null, Group: null };
 
     private ClassCatalogueView? View => HasCalendar ? ClassCatalogueDates.ViewOf(ViewQuery) : null;
 
@@ -238,8 +240,13 @@ else
     private int _visible = PageSize;
 
     // #13166 (D51-L11, boards DirectionCatalogue*) — a direction with several groups lists all their classes, with chips to the group pages that exist.
-    private bool SeveralGroups =>
-        _resolution?.Target is { Group: { } key } && CatalogueReader.GetGroups(CatalogueKind.Discipline).Any(d => d.Key == key && d.Families is { Count: > 0 });
+    private bool SeveralGroups => _resolution?.Target is { Group: { } key } && HasSeveralGroups(key);
+
+    private bool HasSeveralGroups(string key) => CatalogueReader.GetGroups(CatalogueKind.Discipline).Any(d => d.Key == key && d.Families is { Count: > 0 });
+
+    private IEnumerable<ClassCatalogueResolution> CityGroups() =>
+        _all.Where(r => r.Target.City == _resolution!.Target.City && r.Target.Group is not null)
+            .OrderByDescending(r => r.Classes).ThenBy(r => _text!.GroupName(r.Target.Group!), StringComparer.CurrentCultureIgnoreCase); // #11449 — the name read last
 
     private bool EmptyDirection =>
         _resolution?.Target is { Group: { } key } && _page?.Rows.Count == 0 && ClassCatalogueGroups.Direction(CatalogueReader, key) is not null;
@@ -508,7 +515,9 @@ else
 
     private string FilterHref(ClassCatalogueFilter f) => FilterHref(f, View);
 
-    private string FilterHref(ClassCatalogueFilter f, ClassCatalogueView? view)
+    private string FilterHref(ClassCatalogueFilter f, ClassCatalogueView? view) => FilterHref(_resolution!.CanonicalPath, f, view);
+
+    private string FilterHref(string path, ClassCatalogueFilter f, ClassCatalogueView? view)
     {
         var query = new List<string>();
         if (view is { } shown)
@@ -524,7 +533,7 @@ else
         if (f.FreeSeats) query.Add("free=1");
         if (f.Trial) query.Add("trial=1");
         if (f.Teacher is not null) query.Add("teacher=" + Uri.EscapeDataString(f.Teacher));
-        return H(_resolution!.CanonicalPath + (query.Count == 0 ? string.Empty : "?" + string.Join('&', query)));
+        return H(path + (query.Count == 0 ? string.Empty : "?" + string.Join('&', query)));
     }
 
     private string DisciplineName(string key) => CatalogueReader.TryGet(CatalogueKind.Discipline, key, out var entry) ? entry.NameUk : key;
@@ -548,7 +557,16 @@ else
                 <a class="cc-chip cc-chip--view" href="@FilterHref(f, null)">@ClassCatalogueIcons.List @Localizer["Catalogue.Cal.List"]</a>
             }
         }
-        @if (disciplines.Count > 1)
+        @if (IsCityPage)
+        {
+            // Board ClassCatalogueCityMonth: a direction chip of a city's calendar leads to that direction's calendar.
+            <span class="cc-chip cc-chip--on" aria-current="page">@Localizer["Catalogue.AllDirections"]</span>
+            @foreach (var g in CityGroups().Where(g => !HasSeveralGroups(g.Target.Group!)))
+            {
+                <a class="cc-chip" href="@FilterHref(g.CanonicalPath, f with { Discipline = null, Teacher = null }, View)">@_text!.GroupName(g.Target.Group!)</a>
+            }
+        }
+        else if (disciplines.Count > 1)
         {
             @Chip(Localizer["Catalogue.AllDirections"], f.Discipline is null, f with { Discipline = null })
             @foreach (var d in disciplines)
@@ -736,16 +754,20 @@ else
 
     private RenderFragment CityBody => @<text>
         @{
-            var groups = _all.Where(r => r.Target.City == _resolution!.Target.City && r.Target.Group is not null).OrderByDescending(r => r.Classes).ThenBy(r => _text!.GroupName(r.Target.Group!), StringComparer.CurrentCultureIgnoreCase).ToList(); // #11449 — the name read last
+            var groups = CityGroups().ToList();
             var cards = groups.Where(g => g.State == ClassCataloguePageState.Indexable).ToList();
             var rest = groups.Except(cards).ToList();
         }
-        <div class="cc-cards">
+        <div class="cc-filters">
+            <a class="cc-chip cc-chip--view" href="@FilterHref(ClassCatalogueFilter.None, ClassCatalogueView.Week)">@ClassCatalogueIcons.Calendar @Localizer["Catalogue.Cal.Calendar"]</a>
+        </div>
+        <div class="cc-cards cc-cards--city">
             @foreach (var g in cards)
             {
                 <a class="cc-card" href="@H(g.CanonicalPath)">
                     <span class="cc-card-name">@_text!.GroupName(g.Target.Group!)</span>
                     <span class="cc-card-line">@GroupLine(g)</span>
+                    <span class="cc-card-count">@_text.Count("Catalogue.Classes", g.Classes) ›</span>
                     <span class="cc-card-go">@Localizer["Catalogue.Details"] ›</span>
                 </a>
             }
@@ -811,6 +833,7 @@ else
         <a class="cc-card-name" href="@H(path)">@name</a>
         <span class="cc-card-line">@Localizer["Catalogue.CityLine", _text!.Count("Catalogue.Classes", classes)]</span>
         <span class="cc-chips">
+            <a class="cc-chip cc-chip--calendar" href="@H(path + "?view=" + ClassCatalogueDates.ViewKey(ClassCatalogueView.Week))">@ClassCatalogueIcons.Calendar @Localizer["Catalogue.Cal.Calendar"]</a>
             @foreach (var g in _all.Where(r => r.Target.City == citySlug && r.Target.Group is not null).OrderByDescending(r => r.Classes).ThenBy(r => _text!.GroupName(r.Target.Group!), StringComparer.CurrentCultureIgnoreCase))
             {
                 <a class="cc-chip" href="@H(g.CanonicalPath)">@_text.GroupName(g.Target.Group!) @g.Classes</a>

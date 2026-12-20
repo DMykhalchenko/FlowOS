@@ -561,6 +561,53 @@ button.cc-chip--when {
     text-decoration: none;
 }
 
+/* Board ClassCatalogueIndex (D52-C16d): the calendar is the first key of a city's card, in the take colour. */
+.cc-chips .cc-chip--calendar {
+    gap: 6px;
+    border: 1.5px solid var(--take-ink);
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.cc-card-count {
+    display: none;
+}
+
+/* Cards of one row are as tall as the tallest: the lines stay at the top, the keys keep their own height. */
+.cc-cards--index .cc-card {
+    align-content: start;
+}
+
+/* Board ClassCatalogueCity: on a phone a direction of the city is one line, its name and its count. */
+@media (max-width: 767.98px) {
+    .cc-cards--city {
+        gap: 8px;
+    }
+
+    .cc-cards--city a.cc-card {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        min-height: 44px;
+        padding: 10px 16px;
+        border-radius: 14px;
+    }
+
+    .cc-cards--city a.cc-card .cc-card-name {
+        font: 700 var(--text-md)/1.2 var(--sans);
+    }
+
+    .cc-cards--city a.cc-card .cc-card-line,
+    .cc-cards--city a.cc-card .cc-card-go {
+        display: none;
+    }
+
+    .cc-cards--city .cc-card-count {
+        display: inline;
+        font-size: var(--text-sm);
+        color: var(--sumi-2);
+    }
+}
+
 .cc-section {
     margin: 22px 0 0;
     font-size: var(--text-xs);
