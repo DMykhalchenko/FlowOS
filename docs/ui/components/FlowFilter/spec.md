@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowFilter` (+ `FilterCategory` model, `FilterCategoryKind`) |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowFilter.razor` (+ `.razor.css`), `FilterCategory.cs` — built by S1 (#8115) on the studio schedule only |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowFilter.razor` (+ `.razor.css`), `FilterCategory.cs` — built by S1 (#8115) on the studio schedule only |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6a-filter (new), §6a (the plate it leaves), §4d/§4e (sheets); [`../../page-canon.md`](../../page-canon.md) §6 → *A narrowing names itself* |
 | **Vocabulary** | Feed chrome *(primitive; replaces `FlowFeedToolbar`'s period and sub-view axes, `FlowHeaderSearch`, the calendar's «Фільтр подій» panel)* |
 | **Board** | `canvas/Main.html`, `canvas/FeedFan.html`, `canvas/FeedCard.html`, `canvas/FeedSearch.html`, `canvas/FeedNarrowedDark.html`, `canvas/RoleFilter.html`, `canvas/Calendar.html`, `canvas/DeskSpace.html`, `canvas/DeskCalWeek.html`, `canvas/FlowV4.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

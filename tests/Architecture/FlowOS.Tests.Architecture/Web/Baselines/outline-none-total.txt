@@ -11,10 +11,10 @@ src/Web/FlowOS.Web/Components/Shared/CrmClientDetail.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/DisciplineMultiSelect.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/EventDetail.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/FlowCalendar.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/FlowLineField.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/FlowSheetPanel.razor.css	1
+src/Web/FlowOS.Web.UI/Components/Shared/FlowLineField.razor.css	1
+src/Web/FlowOS.Web.UI/Components/Shared/FlowSheetPanel.razor.css	1
 src/Web/FlowOS.Web.UI/Components/Shared/FlowTextarea.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/FlowTimeField.razor.css	1
+src/Web/FlowOS.Web.UI/Components/Shared/FlowTimeField.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/LauncherSheet.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/OptionPicker.razor.css	1
+src/Web/FlowOS.Web.UI/Components/Shared/OptionPicker.razor.css	1
 src/Web/FlowOS.Web.UI/wwwroot/css/app.css	3

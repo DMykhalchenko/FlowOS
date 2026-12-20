@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowFeedGroupBar` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowFeedGroupBar.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowFeedGroupBar.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6a — flow-feed groups (ring of feeds) · TRC-FEED-PROJECTION-001 |
 | **Vocabulary** | FeedGroup |
 | **Board** | `canvas/Payments.html`, `canvas/PaymentsDark.html`, `canvas/DeskSpace.html`, `canvas/Main.html`, `canvas/Actual.html`, `canvas/DeskActual.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

@@ -13,9 +13,9 @@ public sealed class SheetContainingBlockGuardTests
 {
     private static readonly string[] SheetStylesheets =
     [
-        "src/Web/FlowOS.Web/Components/Shared/FlowSheetPanel.razor.css",
+        "src/Web/FlowOS.Web.UI/Components/Shared/FlowSheetPanel.razor.css",
         "src/Web/FlowOS.Web/Components/Shared/LauncherSheet.razor.css",
-        "src/Web/FlowOS.Web/Components/Shared/FlowMasterDetail.razor.css",
+        "src/Web/FlowOS.Web.UI/Components/Shared/FlowMasterDetail.razor.css",
     ];
 
     private static readonly Regex Animation = new(@"animation\s*:\s*(?<value>[^;]+);", RegexOptions.Compiled);

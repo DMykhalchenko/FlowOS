@@ -10,12 +10,12 @@ public sealed class SheetBesideListGuardTests
     [InlineData("Components/Shared/MyPaymentsBody.razor")]
     [InlineData("Components/Pages/Student/MyMembershipsPage.razor")]
     public void TheListPage_SaysItsPanelStandsBesideTheList(string page) =>
-        Assert.Contains("CssClass=\"fsh-sheet--beside-list\"", File.ReadAllText(Path.Combine(Web, page)));
+        Assert.Contains("CssClass=\"fsh-sheet--beside-list\"", File.ReadAllText(WebSources.Resolve(Path.Combine(Web, page))));
 
     [Fact]
     public void FromTheWideWidth_TheScrimOfSuchAPanel_TakesNoPointer()
     {
-        var css = File.ReadAllText(Path.Combine(Web, "Components", "Shared", "FlowSheetPanel.razor.css"));
+        var css = File.ReadAllText(WebSources.Resolve(Path.Combine(Web, "Components", "Shared", "FlowSheetPanel.razor.css")));
         var wide = css[css.IndexOf("@media (min-width: 1024px)", StringComparison.Ordinal)..css.IndexOf("@media (min-width: 1366px)", StringComparison.Ordinal)];
 
         Assert.Matches(@"\.fsh-scrim:has\(\+ \.fsh-sheet\.fsh-sheet--beside-list\)\s*\{\s*pointer-events:\s*none;\s*\}", wide);

@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowLanguageSwitcher` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowLanguageSwitcher.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowLanguageSwitcher.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §9 |
 | **Vocabulary** | *(chrome control)* |
 | **Board** | `canvas/Profile.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

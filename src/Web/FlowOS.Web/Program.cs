@@ -286,7 +286,7 @@ app.Logger.LogInformation("{EmailRecipientPolicy}", FlowOS.Modules.Notifications
     app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<FlowOS.Modules.Notifications.Infrastructure.Email.EmailOptions>>().Value.RecipientPolicy));
 
 // Compute the static-asset cache-bust token from the deployed asset bytes (see AssetVersion / #1796).
-FlowOS.Web.AssetVersion.Initialize(app.Environment);
+FlowOS.Web.AssetVersionStamp.Initialize(app.Environment);
 
 // Migrations apply automatically in dev/container, and on demand in staging/production when the
 // deploy command sets FLOWOS_APPLY_MIGRATIONS=true (ADR-0008: migrations are part of the deploy,

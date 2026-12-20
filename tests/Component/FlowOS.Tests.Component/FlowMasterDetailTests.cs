@@ -137,7 +137,7 @@ public sealed class FlowMasterDetailTests : FlowOSTestContext
     private static string ReadCss()
     {
         var path = Path.Combine(FindRepoRoot(),
-            "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowMasterDetail.razor.css");
+            "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowMasterDetail.razor.css");
         Assert.True(File.Exists(path), $"FlowMasterDetail.razor.css not found at {path}");
         return File.ReadAllText(path);
     }

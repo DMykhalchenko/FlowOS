@@ -9,7 +9,7 @@ namespace FlowOS.Tests.Architecture.Web;
 public sealed partial class FlowSegmentedTouchTargetGuardTests
 {
     private static readonly string Css = File.ReadAllText(Path.Combine(
-        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowSegmented.razor.css"));
+        FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowSegmented.razor.css"));
 
     // The base rule only: a line that starts with `.seg-item {` (not `.seg-filled .seg-item {`, not a pseudo or
     // descendant selector).

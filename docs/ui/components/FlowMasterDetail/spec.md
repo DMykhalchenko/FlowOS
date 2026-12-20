@@ -7,7 +7,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowMasterDetail` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowMasterDetail.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowMasterDetail.razor` |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §2 — layout law · TRC-SHELL-001 |
 | **Vocabulary** | *(layout primitive)* |
 | **Board** | `canvas/TabletSplit.html`, `canvas/TabletStudents.html`, `canvas/DeskActual.html`, `canvas/DeskChatTeacher.html`, `canvas/DeskStudents.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

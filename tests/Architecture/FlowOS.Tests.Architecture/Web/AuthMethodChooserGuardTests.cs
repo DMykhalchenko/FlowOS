@@ -77,7 +77,7 @@ public sealed class AuthMethodChooserGuardTests
     public void AuthInputs_ViaFlowLineField_MeetTouchTargetAndFontSize()
     {
         var rule = ExtractRuleBlock(File.ReadAllText(Path.Combine(
-            RepoRoot, "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowLineField.razor.css")), ".lf-input");
+            RepoRoot, "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowLineField.razor.css")), ".lf-input");
 
         Assert.Contains("min-height: 44px", rule);
         Assert.Contains("font-size: 1rem", rule); // 1rem == 16px — see the #1533 comment on the rule itself

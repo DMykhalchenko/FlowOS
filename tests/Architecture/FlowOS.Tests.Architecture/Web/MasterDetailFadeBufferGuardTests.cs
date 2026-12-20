@@ -15,7 +15,7 @@ namespace FlowOS.Tests.Architecture.Web;
 public sealed class MasterDetailFadeBufferGuardTests
 {
     private static readonly string MasterDetailCss = Path.Combine(
-        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowMasterDetail.razor.css");
+        FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowMasterDetail.razor.css");
 
     private static readonly Regex MaskGradient =
         new(@"mask:\s*linear-gradient\(to bottom,\s*#000\s*(\d+)%,\s*transparent\s*(\d+)%\)", RegexOptions.Compiled);

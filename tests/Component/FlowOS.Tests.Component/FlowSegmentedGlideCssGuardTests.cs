@@ -56,6 +56,6 @@ public sealed class FlowSegmentedGlideCssGuardTests
         while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
             dir = Directory.GetParent(dir)?.FullName;
         Assert.NotNull(dir);
-        return File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "Components", "Shared", file));
+        return File.ReadAllText(WebSources.Resolve(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "Components", "Shared", file)));
     }
 }

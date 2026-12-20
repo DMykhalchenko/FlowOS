@@ -14,11 +14,11 @@ public sealed class AssetVersionTests
         try
         {
             WriteAsset(root, "css/app.css", "body{color:red}");
-            AssetVersion.Initialize(MakeEnv(root));
+            AssetVersionStamp.Initialize(MakeEnv(root));
             var before = AssetVersion.Current;
 
             WriteAsset(root, "css/app.css", "body{color:blue}");
-            AssetVersion.Initialize(MakeEnv(root));
+            AssetVersionStamp.Initialize(MakeEnv(root));
             var after = AssetVersion.Current;
 
             Assert.NotEqual(before, after);
@@ -41,11 +41,11 @@ public sealed class AssetVersionTests
         try
         {
             WriteAsset(root, "js/circuit-reconnect.js", "console.log('a')");
-            AssetVersion.Initialize(MakeEnv(root));
+            AssetVersionStamp.Initialize(MakeEnv(root));
             var before = AssetVersion.Current;
 
             WriteAsset(root, "js/circuit-reconnect.js", "console.log('b')");
-            AssetVersion.Initialize(MakeEnv(root));
+            AssetVersionStamp.Initialize(MakeEnv(root));
             var after = AssetVersion.Current;
 
             Assert.NotEqual(before, after);
@@ -66,11 +66,11 @@ public sealed class AssetVersionTests
         try
         {
             WriteAsset(root, "css/app.css", "body{color:red}");
-            AssetVersion.Initialize(MakeEnv(root));
+            AssetVersionStamp.Initialize(MakeEnv(root));
             var before = AssetVersion.Current;
 
             WriteAsset(root, "icons/icon-192.png", "not-really-a-png");
-            AssetVersion.Initialize(MakeEnv(root));
+            AssetVersionStamp.Initialize(MakeEnv(root));
             var after = AssetVersion.Current;
 
             Assert.NotEqual(before, after);
@@ -90,9 +90,9 @@ public sealed class AssetVersionTests
             WriteAsset(root, "css/app.css", "body{color:red}");
             WriteAsset(root, "FlowOS.Web.styles.css", ".x{display:none}");
 
-            AssetVersion.Initialize(MakeEnv(root));
+            AssetVersionStamp.Initialize(MakeEnv(root));
             var first = AssetVersion.Current;
-            AssetVersion.Initialize(MakeEnv(root));
+            AssetVersionStamp.Initialize(MakeEnv(root));
             var second = AssetVersion.Current;
 
             Assert.Equal(first, second);

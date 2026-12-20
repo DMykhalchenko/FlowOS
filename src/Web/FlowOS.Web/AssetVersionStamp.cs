@@ -31,7 +31,7 @@ namespace FlowOS.Web;
 // fix can never ship stale even when the build does not stamp a unique InformationalVersion — which
 // is exactly what #1796 found (the deploy never passed --build-arg VERSION, freezing the token at
 // FNV("0.0.0-dev") = 14f7d90d across every deploy).
-internal static class AssetVersion
+internal static class AssetVersionStamp
 {
     private const uint FnvOffset = 2166136261;
     private const uint FnvPrime = 16777619;
@@ -55,18 +55,13 @@ internal static class AssetVersion
     // (STATIC_PREFIXES) — every file under each is folded into the token, recursively.
     private static readonly string[] VersionedDirectories = ["css", "js", "icons", "fonts"];
 
-    // Version-only fallback until Initialize folds in the asset bytes at startup.
-    private static string _current = Token(env: null);
-
-    public static string Current => _current;
-
     // Call once during startup (before the host serves requests) so the token reflects the deployed
     // asset content. Reading the bytes once at boot is negligible.
-    public static void Initialize(IWebHostEnvironment env) => _current = Token(env);
+    public static void Initialize(IWebHostEnvironment env) => AssetVersion.Current = Token(env);
 
-    private static string Token(IWebHostEnvironment? env)
+    private static string Token(IWebHostEnvironment env)
     {
-        var version = typeof(AssetVersion).Assembly
+        var version = typeof(AssetVersionStamp).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
             ?? "0";
 
@@ -74,19 +69,16 @@ internal static class AssetVersion
         uint hash = FnvOffset;
         Fold(ref hash, Encoding.UTF8.GetBytes(version));
 
-        if (env is not null)
+        foreach (var relative in EnumerateVersionedAssets(env.WebRootFileProvider))
         {
-            foreach (var relative in EnumerateVersionedAssets(env.WebRootFileProvider))
-            {
-                var file = env.WebRootFileProvider.GetFileInfo(relative);
-                if (!file.Exists)
-                    continue;
+            var file = env.WebRootFileProvider.GetFileInfo(relative);
+            if (!file.Exists)
+                continue;
 
-                using var stream = file.CreateReadStream();
-                using var buffer = new MemoryStream();
-                stream.CopyTo(buffer);
-                Fold(ref hash, buffer.ToArray());
-            }
+            using var stream = file.CreateReadStream();
+            using var buffer = new MemoryStream();
+            stream.CopyTo(buffer);
+            Fold(ref hash, buffer.ToArray());
         }
 
         return hash.ToString("x8");

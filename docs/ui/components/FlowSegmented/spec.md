@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowSegmented` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowSegmented.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowSegmented.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Segment (moving line, not a filled pill) |
 | **Vocabulary** | *(field variant)* |
 | **Board** | `canvas/EventWhen.html`, `canvas/PlanNew.html`, `canvas/StatesLight.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

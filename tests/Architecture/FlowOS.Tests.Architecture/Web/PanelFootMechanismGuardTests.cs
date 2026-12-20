@@ -16,7 +16,7 @@ public sealed class PanelFootMechanismGuardTests
     [Fact]
     public void TheFoot_HasNoGroundOfItsOwn_AndIsNotSticky()
     {
-        var css = StripComments(File.ReadAllText(Path.Combine(Shared, "FlowPanelActions.razor.css")));
+        var css = StripComments(File.ReadAllText(WebSources.Resolve(Path.Combine(Shared, "FlowPanelActions.razor.css"))));
         var rule = AllRules(css, @"\.fpa");
 
         foreach (var forbidden in new[] { "background", "backdrop-filter", "border-radius", "position: sticky", "position:sticky" })
@@ -28,7 +28,7 @@ public sealed class PanelFootMechanismGuardTests
     [Fact]
     public void ThePaneThatCarriesAFoot_DoesNotScroll_ItsBodyIsTheOneScroller()
     {
-        var css = StripComments(File.ReadAllText(Path.Combine(Shared, "FlowMasterDetail.razor.css")));
+        var css = StripComments(File.ReadAllText(WebSources.Resolve(Path.Combine(Shared, "FlowMasterDetail.razor.css"))));
 
         var pane = Rule(css, @"\.fmd-detail:has\(> \.fpa\)");
         Assert.Contains("overflow: hidden", pane);
@@ -46,7 +46,7 @@ public sealed class PanelFootMechanismGuardTests
     [Fact]
     public void FlowMasterDetail_PutsTheDetailInItsOwnBody_AndTheFootOutsideIt()
     {
-        var razor = File.ReadAllText(Path.Combine(Shared, "FlowMasterDetail.razor"));
+        var razor = File.ReadAllText(WebSources.Resolve(Path.Combine(Shared, "FlowMasterDetail.razor")));
 
         var body = razor.IndexOf("<div class=\"fmd-detail-body\">@Detail</div>", StringComparison.Ordinal);
         var foot = razor.IndexOf("<FlowPanelActions />", StringComparison.Ordinal);
@@ -59,7 +59,7 @@ public sealed class PanelFootMechanismGuardTests
     public void ADismissibleDetailSheet_CarriesItsOwnFoot_AndCoversTheDock()
     {
         const string Foot = ".fpa:not([class*=\"fpa--\"])";
-        var css = StripComments(File.ReadAllText(Path.Combine(Shared, "FlowMasterDetail.razor.css")));
+        var css = StripComments(File.ReadAllText(WebSources.Resolve(Path.Combine(Shared, "FlowMasterDetail.razor.css"))));
         var phone = css[css.IndexOf("@media (max-width: 767px) {\n    .fmd--foot", StringComparison.Ordinal)..];
 
         Assert.Contains($".fmd--foot.fmd-detail-open > .fmd-detail ::deep > {Foot}", phone);
@@ -68,10 +68,10 @@ public sealed class PanelFootMechanismGuardTests
         Assert.Contains("overflow: hidden", Rule(phone, Regex.Escape(pane)));
         Assert.Contains("overflow-y: auto", Rule(phone, Regex.Escape(pane + " > .fmd-detail-body")));
 
-        var razor = File.ReadAllText(Path.Combine(Shared, "FlowMasterDetail.razor"));
+        var razor = File.ReadAllText(WebSources.Resolve(Path.Combine(Shared, "FlowMasterDetail.razor")));
         Assert.Contains("Sheet && OnDismiss.HasDelegate ? \"fmd--foot\"", razor);
 
-        var app = StripComments(File.ReadAllText(Path.Combine(Shared, "..", "..", "..", "FlowOS.Web.UI", "wwwroot", "css", "app.css")));
+        var app = StripComments(File.ReadAllText(WebSources.Resolve(Path.Combine(Shared, "..", "..", "..", "FlowOS.Web.UI", "wwwroot", "css", "app.css"))));
         // #12492 — and the dock comes back while a sheet is open over the panel: the keys it then carries are the sheet's, the panel's foot is under the scrim.
         Assert.Contains($"body:not(:has(.fsh-scrim)):has(.fmd--foot.fmd-detail-open > .fmd-detail > {Foot}) :is(.dock-wrap, .dock-fade)", app);
     }
@@ -82,9 +82,9 @@ public sealed class PanelFootMechanismGuardTests
     public void ADetailComponent_HasNoBodyScrollerOfItsOwn_ThatThePaneDoesNotSwitchOff()
     {
         var components = Path.Combine(Shared, "..");
-        var mdCss = StripComments(File.ReadAllText(Path.Combine(Shared, "FlowMasterDetail.razor.css")));
+        var mdCss = StripComments(File.ReadAllText(WebSources.Resolve(Path.Combine(Shared, "FlowMasterDetail.razor.css"))));
         var hosted = WebSources.Enumerate(components, "*.razor", SearchOption.AllDirectories)
-            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"<Detail>(?<body>.*?)</Detail>", RegexOptions.Singleline).Select(m => m.Groups["body"].Value))
+            .SelectMany(f => Regex.Matches(File.ReadAllText(WebSources.Resolve(f)), @"<Detail>(?<body>.*?)</Detail>", RegexOptions.Singleline).Select(m => m.Groups["body"].Value))
             .SelectMany(body => Regex.Matches(body, @"<(?<name>[A-Z]\w+)").Select(m => m.Groups["name"].Value))
             .ToHashSet();
 
@@ -96,7 +96,7 @@ public sealed class PanelFootMechanismGuardTests
             if (file is null)
                 continue;
 
-            foreach (Match rule in Regex.Matches(StripComments(File.ReadAllText(file)), @"(?<sel>[^{}]+)\{(?<body>[^}]*)\}"))
+            foreach (Match rule in Regex.Matches(StripComments(File.ReadAllText(WebSources.Resolve(file))), @"(?<sel>[^{}]+)\{(?<body>[^}]*)\}"))
             {
                 var body = rule.Groups["body"].Value;
                 if (!Regex.IsMatch(body, @"overflow(-y)?\s*:\s*(auto|scroll)\b") || body.Contains("max-height"))

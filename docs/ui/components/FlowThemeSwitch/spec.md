@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowThemeSwitch` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowThemeSwitch.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowThemeSwitch.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §9 — light + dark, one law |
 | **Vocabulary** | *(chrome control)* |
 | **Board** | `canvas/Profile.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

@@ -7,7 +7,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowTimeField` |
-| **Source** | [`src/Web/FlowOS.Web/Components/Shared/FlowTimeField.razor`](../../../../src/Web/FlowOS.Web/Components/Shared/FlowTimeField.razor) · the rules (digits, chips, parts of the day) in [`FlowTimeEntry.cs`](../../../../src/Web/FlowOS.Web/Components/Shared/FlowTimeEntry.cs) |
+| **Source** | [`src/Web/FlowOS.Web.UI/Components/Shared/FlowTimeField.razor`](../../../../src/Web/FlowOS.Web.UI/Components/Shared/FlowTimeField.razor) · the rules (digits, chips, parts of the day) in [`FlowTimeEntry.cs`](../../../../src/Web/FlowOS.Web.UI/Components/Shared/FlowTimeEntry.cs) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Time field (chips, sheet / popover) · §1 (44px touch target) · §9 (one component, the shell by width) |
 | **Vocabulary** | *(field variant)* |
 | **Board** | `canvas/TimePhone.html`, `canvas/DateTimeDesk.html`, `canvas/PickerRules.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

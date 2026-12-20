@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowKeyRow` — a row contract, not a wrapper: the `data-key-row` attribute, `key-row-fit.js`, the shared `.fkr-*` rules in `app.css`, and the `FlowKeyRowToggle` key |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowKeyRowToggle.razor` · `src/Web/FlowOS.Web/wwwroot/js/key-row-fit.js` · `.fkr-*` in `src/Web/FlowOS.Web/wwwroot/app.css` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowKeyRowToggle.razor` · `src/Web/FlowOS.Web/wwwroot/js/key-row-fit.js` · `.fkr-*` in `src/Web/FlowOS.Web/wwwroot/app.css` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §3b — Key-row overflow · §1 (44px target) |
 | **Vocabulary** | Key row |
 | **Board** | `canvas/DockFour.html`, `canvas/EventReview.html`, `canvas/FocusFlow.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

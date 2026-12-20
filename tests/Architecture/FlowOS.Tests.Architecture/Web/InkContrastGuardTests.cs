@@ -264,7 +264,7 @@ public sealed class InkContrastGuardTests
     public void CatalogueInk_ClearsAaOnItsOwnSurfaces(string ink, string surface)
     {
         // The light values only: in the dark theme every catalogue name is an alias of a washi token.
-        var light = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
+        var light = File.ReadAllText(WebSources.Resolve(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css")));
         string Value(string token)
         {
             var hex = Regex.Match(light, $@"{token}:\s*(#[0-9a-fA-F]{{3,6}})\s*;").Groups[1].Value;
@@ -285,7 +285,7 @@ public sealed class InkContrastGuardTests
         {
             var relative = WebSources.Relative(webRoot, file).Replace('\\', '/');
 
-            foreach (Match rule in CssRule.Matches(File.ReadAllText(file)))
+            foreach (Match rule in CssRule.Matches(File.ReadAllText(WebSources.Resolve(file))))
             {
                 var selector = LastSelectorLine(rule.Groups["selector"].Value);
 
@@ -351,7 +351,7 @@ public sealed class InkContrastGuardTests
             if (relative is "wwwroot/css/radzen-theme.css")
                 continue;
 
-            foreach (Match rule in CssRule.Matches(File.ReadAllText(file)))
+            foreach (Match rule in CssRule.Matches(File.ReadAllText(WebSources.Resolve(file))))
             {
                 var body = rule.Groups["body"].Value;
                 var ink = LiteralColourDeclaration.Match(body);
@@ -483,7 +483,7 @@ public sealed class InkContrastGuardTests
     private static (string Colour, double Alpha)? ReadTint(string token, string theme)
     {
         var themes = ReadThemeTokens();
-        var css = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
+        var css = File.ReadAllText(WebSources.Resolve(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css")));
         var blockStart = theme == "light" ? ":root," : "[data-theme=\"dark\"] {";
         var start = css.IndexOf(blockStart, StringComparison.Ordinal);
         var open = css.IndexOf('{', start);
@@ -645,7 +645,7 @@ public sealed class InkContrastGuardTests
         foreach (var file in EnumerateAuthoredCss(webRoot))
         {
             var relative = WebSources.Relative(webRoot, file).Replace('\\', '/');
-            foreach (Match rule in CssRule.Matches(File.ReadAllText(file)))
+            foreach (Match rule in CssRule.Matches(File.ReadAllText(WebSources.Resolve(file))))
             {
                 var selector = LastSelectorLine(rule.Groups["selector"].Value);
                 foreach (Match declaration in ForegroundDeclaration.Matches(rule.Groups["body"].Value))
@@ -672,7 +672,7 @@ public sealed class InkContrastGuardTests
         {
             if (Path.GetFileName(file) == "radzen-theme.css")
                 continue;
-            foreach (Match match in LocalAliasDeclaration.Matches(File.ReadAllText(file)))
+            foreach (Match match in LocalAliasDeclaration.Matches(File.ReadAllText(WebSources.Resolve(file))))
             {
                 if (!aliases.TryGetValue(match.Groups[1].Value, out var targets))
                     aliases[match.Groups[1].Value] = targets = new HashSet<string>(StringComparer.Ordinal);
@@ -736,10 +736,10 @@ public sealed class InkContrastGuardTests
 
         foreach (var stylesheet in LadderComponentStylesheets)
         {
-            var file = Path.Combine(webRoot, stylesheet.Replace('/', Path.DirectorySeparatorChar));
+            var file = WebSources.Resolve(Path.Combine(webRoot, stylesheet.Replace('/', Path.DirectorySeparatorChar)));
             Assert.True(File.Exists(file), $"A ladder component stylesheet named by the guard does not exist: {stylesheet}");
 
-            foreach (Match rule in CssRule.Matches(File.ReadAllText(file)))
+            foreach (Match rule in CssRule.Matches(File.ReadAllText(WebSources.Resolve(file))))
             {
                 var selector = LastSelectorLine(rule.Groups["selector"].Value);
 
@@ -793,7 +793,7 @@ public sealed class InkContrastGuardTests
                 || file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
                 continue;
 
-            var markup = File.ReadAllText(file);
+            var markup = File.ReadAllText(WebSources.Resolve(file));
 
             foreach (var wrapper in LadderWrapperClasses)
             {
@@ -1029,7 +1029,7 @@ public sealed class InkContrastGuardTests
     private static Dictionary<string, Dictionary<string, string>> ReadThemeTokens()
     {
         var themeFile = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css");
-        var css = File.ReadAllText(themeFile);
+        var css = File.ReadAllText(WebSources.Resolve(themeFile));
 
         return new Dictionary<string, Dictionary<string, string>>
         {

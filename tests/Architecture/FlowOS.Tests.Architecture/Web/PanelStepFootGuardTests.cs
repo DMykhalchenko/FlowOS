@@ -33,6 +33,6 @@ public sealed class PanelStepFootGuardTests
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "FlowOS.sln")))
             dir = dir.Parent;
         var root = dir?.FullName ?? throw new InvalidOperationException("tests.repo_root_not_found");
-        return File.ReadAllText(Path.Combine(root, "src", "Web", "FlowOS.Web", "Components", file));
+        return File.ReadAllText(WebSources.Resolve(Path.Combine(root, "src", "Web", "FlowOS.Web", "Components", file)));
     }
 }

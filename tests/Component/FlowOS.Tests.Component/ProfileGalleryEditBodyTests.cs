@@ -167,7 +167,7 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
     public void TheInputIsHiddenThroughDeep_BecauseInputFileIsAChildComponent()
     {
         var css = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowUpload.razor.css"));
+            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowUpload.razor.css"));
 
         Assert.Contains(".fu ::deep .fu-input", css);
         Assert.Contains("opacity: 0", css);

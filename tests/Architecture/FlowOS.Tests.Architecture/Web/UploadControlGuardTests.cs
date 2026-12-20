@@ -44,7 +44,7 @@ public sealed class UploadControlGuardTests
         Assert.True(files.Count > 0, "No .razor files found — the guard is scanning nothing.");
 
         var offenders = files
-            .Where(f => HoldsAnInputFile(File.ReadAllText(f)))
+            .Where(f => HoldsAnInputFile(File.ReadAllText(WebSources.Resolve(f))))
             .Where(f => !NotYetMigrated.ContainsKey(Path.GetFileName(f)))
             .Select(f => Path.GetRelativePath(WebRoot, f))
             .OrderBy(x => x)
@@ -63,9 +63,9 @@ public sealed class UploadControlGuardTests
     [Fact]
     public void TheAllowlist_NamesOnlyFilesThatStillHoldAnInputFile()
     {
-        var holders = Directory
-            .EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories)
-            .Where(f => HoldsAnInputFile(File.ReadAllText(f)))
+        var holders = WebSources
+            .Enumerate(WebRoot, "*.razor", SearchOption.AllDirectories)
+            .Where(f => HoldsAnInputFile(File.ReadAllText(WebSources.Resolve(f))))
             .Select(Path.GetFileName)
             .ToHashSet(StringComparer.Ordinal);
 

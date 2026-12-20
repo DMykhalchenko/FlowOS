@@ -11,7 +11,7 @@ public sealed class DockKeyLabelWrapGuardTests
 {
     private static readonly string Root = FindRepoRoot();
 
-    private static readonly string Css = File.ReadAllText(Path.Combine(Root, "src/Web/FlowOS.Web/Components/Shared/ActionRow.razor.css"));
+    private static readonly string Css = File.ReadAllText(Path.Combine(Root, "src/Web/FlowOS.Web.UI/Components/Shared/ActionRow.razor.css"));
 
     [Fact]
     public void ALongLabelOfAThreeKeyRow_Wraps()

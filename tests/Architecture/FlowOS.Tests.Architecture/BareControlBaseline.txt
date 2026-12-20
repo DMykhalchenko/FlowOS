@@ -127,7 +127,7 @@ src/Web/FlowOS.Web/Components/Pages/Student/MyMembershipsPage.razor	1	0	0
 src/Web/FlowOS.Web/Components/Pages/Student/MyPlansPage.razor	1	0	0
 src/Web/FlowOS.Web/Components/Pages/Student/MyTeachersView.razor	7	0	0
 src/Web/FlowOS.Web/Components/Pages/WhatsNew/WhatsNewPage.razor	5	0	0
-src/Web/FlowOS.Web/Components/Shared/ActionRow.razor	2	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/ActionRow.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/ActualAlarmBanner.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/ActualSoonBanner.razor	3	0	0
 src/Web/FlowOS.Web/Components/Shared/AddStudentSheet.razor	2	3	0
@@ -184,10 +184,10 @@ src/Web/FlowOS.Web/Components/Shared/NeedsActionBlock.razor	4	0	0
 src/Web/FlowOS.Web/Components/Shared/OfferHallSheet.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/OgImagePicker.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/OlderDebtsFold.razor	1	0	0
-src/Web/FlowOS.Web/Components/Shared/OptionPicker.razor	13	2	0
+src/Web/FlowOS.Web.UI/Components/Shared/OptionPicker.razor	13	2	0
 src/Web/FlowOS.Web/Components/Shared/OverviewBody.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/OverviewFrame.razor	1	0	0
-src/Web/FlowOS.Web/Components/Shared/PanelStepChrome.razor	1	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/PanelStepChrome.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/PasskeyPrompt.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/PayLinkSheet.razor	6	0	0
 src/Web/FlowOS.Web/Components/Shared/PayWaySheet.razor	1	0	0

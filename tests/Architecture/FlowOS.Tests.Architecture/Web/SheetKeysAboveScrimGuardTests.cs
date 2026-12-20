@@ -15,7 +15,7 @@ public sealed class SheetKeysAboveScrimGuardTests
     [Fact]
     public void ThePanelActionsBar_RisesAboveTheSheetScrim_WhileASheetIsOpen()
     {
-        var css = File.ReadAllText(Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css", "app.css"));
+        var css = File.ReadAllText(WebSources.Resolve(Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css", "app.css")));
 
         var rule = Regex.Match(css, @"body:has\(\.fsh-scrim\)\s+\.fpa\s*\{[^}]*z-index\s*:\s*(\d+)", RegexOptions.Singleline);
 
@@ -27,7 +27,7 @@ public sealed class SheetKeysAboveScrimGuardTests
     [Fact]
     public void ThePageFoot_StepsAside_WhileASheetDrawsItsOwn()
     {
-        var css = File.ReadAllText(Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css", "app.css"));
+        var css = File.ReadAllText(WebSources.Resolve(Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css", "app.css")));
 
         Assert.Matches(@"@media\s*\(min-width:\s*1024px\)\s*\{\s*body:has\(\.fsh-sheet \.fpa\)\s+\.fpa:not\(\.fsh-sheet \.fpa\)\s*\{[^}]*display\s*:\s*none", css);
     }
@@ -35,7 +35,7 @@ public sealed class SheetKeysAboveScrimGuardTests
     [Fact]
     public void TheScrim_StillSitsAtTheIndexThisGuardAssumes()
     {
-        var css = File.ReadAllText(Path.Combine(WebRoot, "Components", "Shared", "FlowSheetPanel.razor.css"));
+        var css = File.ReadAllText(WebSources.Resolve(Path.Combine(WebRoot, "Components", "Shared", "FlowSheetPanel.razor.css")));
 
         Assert.Matches(@"\.fsh-scrim\s*\{[^}]*z-index\s*:\s*27\s*;", css);
     }

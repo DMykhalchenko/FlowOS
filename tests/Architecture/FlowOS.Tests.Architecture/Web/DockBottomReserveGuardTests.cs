@@ -19,12 +19,12 @@ public sealed class DockBottomReserveGuardTests
     private static readonly string WebRoot =
         Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");
 
-    private static string AppCss => File.ReadAllText(Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css", "app.css"));
+    private static string AppCss => File.ReadAllText(WebSources.Resolve(Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css", "app.css")));
 
-    private static string ThemeCss => File.ReadAllText(Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css"));
+    private static string ThemeCss => File.ReadAllText(WebSources.Resolve(Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css")));
 
     private static string DockCss =>
-        File.ReadAllText(Path.Combine(WebRoot, "Components", "Shared", "FlowDock.razor.css"));
+        File.ReadAllText(WebSources.Resolve(Path.Combine(WebRoot, "Components", "Shared", "FlowDock.razor.css")));
 
     // A hand-rolled dock reserve: a bottom padding that adds the home-indicator inset to a pixel
     // literal large enough to be clearing the dock (≥60px — an ordinary page gutter is 12-32px),
@@ -88,7 +88,7 @@ public sealed class DockBottomReserveGuardTests
     [InlineData("Components/Shared/SettingsGroupList.razor.css", ".sgl")]
     public void RestingContentBody_ReservesTheFade_NotJustThePill(string relativePath, string selector)
     {
-        var css = File.ReadAllText(Path.Combine(relativePath.StartsWith("wwwroot/", StringComparison.Ordinal) ? Path.Combine(WebRoot, "..", "FlowOS.Web.UI") : WebRoot, relativePath.Replace('/', Path.DirectorySeparatorChar)));
+        var css = File.ReadAllText(WebSources.Resolve(Path.Combine(relativePath.StartsWith("wwwroot/", StringComparison.Ordinal) ? Path.Combine(WebRoot, "..", "FlowOS.Web.UI") : WebRoot, relativePath.Replace('/', Path.DirectorySeparatorChar))));
         var reserves = Regex.Matches(css, Regex.Escape(selector) + @"[^{}]*\{(?<body>[^}]*)\}")
             .Select(m => m.Groups["body"].Value)
             .Any(body => body.Contains("var(--dock-fade-h)"));
@@ -110,8 +110,8 @@ public sealed class DockBottomReserveGuardTests
     [Fact]
     public void EveryScrollOwningDetailPane_ReservesTheFade()
     {
-        var masterDetailCss = File.ReadAllText(Path.Combine(
-            WebRoot, "Components", "Shared", "FlowMasterDetail.razor.css"));
+        var masterDetailCss = File.ReadAllText(WebSources.Resolve(Path.Combine(
+            WebRoot, "Components", "Shared", "FlowMasterDetail.razor.css")));
 
         var scrollPanes = Regex.Matches(masterDetailCss, @"(?<sel>[^{}]*fmd-detail[^{}]*)\{(?<body>[^}]*)\}")
             .Where(m => m.Groups["body"].Value.Contains("overflow-y"))
@@ -140,8 +140,8 @@ public sealed class DockBottomReserveGuardTests
     public void SheetThatHidesTheDock_DoesNotKeepTheFadeReserve()
     {
         var shared = Path.Combine(WebRoot, "Components", "Shared");
-        var panelCss = File.ReadAllText(Path.Combine(shared, "FlowSheetPanel.razor.css"));
-        var sheet = File.ReadAllText(Path.Combine(shared, "FlowSheet.razor"));
+        var panelCss = File.ReadAllText(WebSources.Resolve(Path.Combine(shared, "FlowSheetPanel.razor.css")));
+        var sheet = File.ReadAllText(WebSources.Resolve(Path.Combine(shared, "FlowSheet.razor")));
 
         Assert.Contains("HidesDock ? \"fsh-sheet--nodock\"", sheet);
         var rule = Regex.Match(panelCss, @"\.fsh-sheet--nodock\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
@@ -162,7 +162,7 @@ public sealed class DockBottomReserveGuardTests
         // #9462 — the feed is a list page now: its rows scroll in `.me-feed-scroll` (the list-page mechanism), no longer in the content area, so that is where the bottom reserve lives. Exactly ONE rule
         // of the feed's stylesheet sets it — two rules setting padding-bottom for the same surface is itself the ambiguity this guard exists to prevent — and `.flow-content:has(.me-feed)` must not
         // bring its own back (the content area has no padding-bottom of its own on a list page).
-        var feedCss = File.ReadAllText(Path.Combine(WebRoot, "Components", "Pages", "Student", "FeedPage.razor.css"));
+        var feedCss = File.ReadAllText(WebSources.Resolve(Path.Combine(WebRoot, "Components", "Pages", "Student", "FeedPage.razor.css")));
         var reserveRules = Regex.Matches(feedCss, @"\.me-feed-scroll\s*\{(?<body>[^}]*)\}")
             .Select(m => m.Groups["body"].Value)
             .Where(body => body.Contains("padding-bottom"))
@@ -192,7 +192,7 @@ public sealed class DockBottomReserveGuardTests
     [Fact]
     public void FeedList_ReservesItsLeadOutAsAnEndSpacer_NotAPaddingOnTheShrinkingBox()
     {
-        var feedCss = File.ReadAllText(Path.Combine(WebRoot, "Components", "Pages", "Student", "FeedPage.razor.css"));
+        var feedCss = File.ReadAllText(WebSources.Resolve(Path.Combine(WebRoot, "Components", "Pages", "Student", "FeedPage.razor.css")));
 
         var spacer = Regex.Match(feedCss, @"\.fd::after\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
         Assert.False(string.IsNullOrWhiteSpace(spacer), ".fd::after (the feed's end spacer) was not found in FeedPage.razor.css.");
@@ -217,7 +217,7 @@ public sealed class DockBottomReserveGuardTests
                      && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
                      && !f.Contains($"{Path.DirectorySeparatorChar}telegram-miniapp{Path.DirectorySeparatorChar}")
                      && !allowed.Contains(Path.GetFileName(f)))
-            .SelectMany(f => HandRolledDockReserve.Matches(File.ReadAllText(f))
+            .SelectMany(f => HandRolledDockReserve.Matches(File.ReadAllText(WebSources.Resolve(f)))
                 .Where(m => !m.Value.Contains("--dock"))
                 .Select(m => $"{Path.GetFileName(f)}: {m.Value.Trim()}"))
             .ToList();
