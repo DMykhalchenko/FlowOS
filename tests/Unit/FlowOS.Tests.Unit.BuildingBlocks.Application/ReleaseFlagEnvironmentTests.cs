@@ -11,14 +11,9 @@ namespace FlowOS.Tests.Unit.BuildingBlocks.Application;
 // An environment variable beats these files, so the stand compose must not default a flag to false on staging (flowos-ops#2461).
 public sealed class ReleaseFlagEnvironmentTests
 {
-    // A flag that must NOT be on at staging yet, with the reason. Each entry is a decision, not a convenience: remove it in the same
-    // change that turns the flag on.
-    private static readonly IReadOnlyDictionary<string, string> NotYetOnAtStaging = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        ["Release.Account.TelegramSignIn"] = "owner 2026-10-30 (#9154): Telegram is not an entry point; the bot is not needed",
-        ["Release.Integrations.GoogleMeetLink"] = "owner 2026-11-14 (#10259, DEC-406): off at staging until the walk of the Meet link with a real account is recorded in google-integrations-setup.md; switched on for the walk and then on for good",
-        ["Release.Scheduling.OwnDisciplineCheck"] = "#7669 layer 2 (author's call, not an owner ruling): off at staging until layer 4 gives a teacher the pills of their list and «+ інша»; before it a class of a teacher whose profile lacks the discipline would be refused; the layer-4 PR turns it on and removes this entry",
-    };
+    // A flag that must NOT be on at staging, with the reason. Empty: every flag is on there (owner 2026-12-20, #13241). Only the
+    // owner's word adds an entry.
+    private static readonly IReadOnlyDictionary<string, string> NotYetOnAtStaging = new Dictionary<string, string>(StringComparer.Ordinal);
 
     // Production runs a flag only on the owner's word; the allowlist is that word, written down. Add a name here in the PR that turns it on.
     private static readonly IReadOnlySet<string> OnInProduction = new HashSet<string>(StringComparer.Ordinal)
