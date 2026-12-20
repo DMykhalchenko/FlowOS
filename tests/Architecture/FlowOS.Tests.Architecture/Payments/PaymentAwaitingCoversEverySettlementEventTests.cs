@@ -49,7 +49,7 @@ public sealed class PaymentAwaitingCoversEverySettlementEventTests
         var program = WithoutComments(ProgramFile);
         var subscribed = new HashSet<string>();
 
-        foreach (var file in Directory.EnumerateFiles(ActionItemsDir, "*PaymentAwaitingActionItemHandler.cs"))
+        foreach (var file in WebSources.Enumerate(ActionItemsDir, "*PaymentAwaitingActionItemHandler.cs"))
         {
             var source = File.ReadAllText(file);
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Tests.Architecture.Web;
 using System.Text.RegularExpressions;
 
 namespace FlowOS.Tests.Architecture;
@@ -17,10 +18,10 @@ public sealed class DockKeyLimitGuardTests
     [Fact]
     public void NoSurfaceCanNameItselfOverTheLimit()
     {
-        var offenders = Directory.EnumerateFiles(Path.Combine(RepoRoot, "src"), "*.*", SearchOption.AllDirectories)
+        var offenders = WebSources.Enumerate(Path.Combine(RepoRoot, "src"), "*.*", SearchOption.AllDirectories)
             .Where(f => (f.EndsWith(".razor") || f.EndsWith(".cs")) && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
             .Where(f => Regex.IsMatch(File.ReadAllText(f), @"OverLimit|Waiver\s*[:=]"))
-            .Select(f => Path.GetRelativePath(RepoRoot, f))
+            .Select(f => WebSources.Relative(RepoRoot, f))
             .ToList();
 
         Assert.True(offenders.Count == 0, "A dock exemption has come back — the limit of three keys has none (owner, 2026-10-21): " + string.Join(", ", offenders));
@@ -50,10 +51,10 @@ public sealed class DockKeyLimitGuardTests
     [Fact]
     public void NothingHidesDockKeysBehindAMoreKey()
     {
-        var offenders = Directory.EnumerateFiles(Path.Combine(RepoRoot, "src"), "*.*", SearchOption.AllDirectories)
+        var offenders = WebSources.Enumerate(Path.Combine(RepoRoot, "src"), "*.*", SearchOption.AllDirectories)
             .Where(f => (f.EndsWith(".razor") || f.EndsWith(".cs")) && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
             .Where(f => Regex.IsMatch(File.ReadAllText(f), @"DockKeyLimit|DockMoreSheet"))
-            .Select(f => Path.GetRelativePath(RepoRoot, f))
+            .Select(f => WebSources.Relative(RepoRoot, f))
             .ToList();
 
         Assert.True(offenders.Count == 0, "A dock key is hidden behind «Ще» again (#8251) — draw the keys the board gives the screen instead (owner, 2026-10-21): " + string.Join(", ", offenders));

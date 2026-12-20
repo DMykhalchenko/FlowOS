@@ -219,7 +219,7 @@ public sealed class NativeControlChromeGuardTests
 
     private static IEnumerable<NativeControl> Discover(string razorRoot)
     {
-        foreach (var path in Directory.EnumerateFiles(razorRoot, "*.razor", SearchOption.AllDirectories))
+        foreach (var path in WebSources.Enumerate(razorRoot, "*.razor", SearchOption.AllDirectories))
         {
             var markup = StripComments(File.ReadAllText(path));
 

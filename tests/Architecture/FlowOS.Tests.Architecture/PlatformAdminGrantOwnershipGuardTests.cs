@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Tests.Architecture.Web;
 namespace FlowOS.Tests.Architecture;
 
 // #5721 — the escalation this guards against was not a code defect: `PlatformAdminSeeder` was and
@@ -27,9 +28,9 @@ public sealed class PlatformAdminGrantOwnershipGuardTests
         var seedingDir = Path.Combine(RepoRoot, SeedingDirectory);
         Assert.True(Directory.Exists(seedingDir), $"expected seeding directory at {seedingDir}");
 
-        var offenders = Directory.EnumerateFiles(seedingDir, "*.cs", SearchOption.AllDirectories)
+        var offenders = WebSources.Enumerate(seedingDir, "*.cs", SearchOption.AllDirectories)
             .Where(f => File.ReadAllText(f).Contains("PlatformAdmin", StringComparison.Ordinal))
-            .Select(f => Path.GetRelativePath(RepoRoot, f))
+            .Select(f => WebSources.Relative(RepoRoot, f))
             .ToList();
 
         Assert.True(

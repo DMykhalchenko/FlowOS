@@ -172,7 +172,7 @@ internal static class ScopedCssRenderGuard
         var scopedCss = FindScopedCssDirectory(FindWebProject());
         var components = new List<ScopedComponent>();
 
-        foreach (var file in Directory.EnumerateFiles(scopedCss, "*.rz.scp.css", SearchOption.AllDirectories))
+        foreach (var file in WebSources.Enumerate(scopedCss, "*.rz.scp.css", SearchOption.AllDirectories))
             components.AddRange(ParseScopedComponents(
                 File.ReadAllText(file),
                 Path.GetFileName(file).Replace(".rz.scp.css", string.Empty)));
@@ -211,10 +211,10 @@ internal static class ScopedCssRenderGuard
                 $"No scoped-css output at '{dir}'. Build FlowOS.Web in {configuration} before running the " +
                 "component suite — the guard cannot check markup against a stylesheet it does not have.");
 
-        foreach (var compiled in Directory.EnumerateFiles(dir, "*.rz.scp.css", SearchOption.AllDirectories))
+        foreach (var compiled in WebSources.Enumerate(dir, "*.rz.scp.css", SearchOption.AllDirectories))
         {
             var source = Path.Combine(webProject,
-                Path.GetRelativePath(dir, compiled).Replace(".rz.scp.css", ".css"));
+                WebSources.Relative(dir, compiled).Replace(".rz.scp.css", ".css"));
 
             if (File.Exists(source) && File.GetLastWriteTimeUtc(source) > File.GetLastWriteTimeUtc(compiled))
                 throw new InvalidOperationException(

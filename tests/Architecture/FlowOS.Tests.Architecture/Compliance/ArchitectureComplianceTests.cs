@@ -1,3 +1,4 @@
+using FlowOS.Tests.Architecture.Web;
 using System.Xml.Linq;
 
 namespace FlowOS.Tests.Architecture.Compliance;
@@ -165,7 +166,7 @@ public sealed class ArchitectureComplianceTests
         var srcRoot = Path.Combine(RepoRoot, "src");
 
         var violations = new List<string>();
-        foreach (var csproj in Directory.EnumerateFiles(srcRoot, "*.csproj", SearchOption.AllDirectories))
+        foreach (var csproj in WebSources.Enumerate(srcRoot, "*.csproj", SearchOption.AllDirectories))
         {
             var csprojDir = Path.GetDirectoryName(csproj)!;
             foreach (var include in XDocument.Load(csproj).Descendants("ProjectReference")
@@ -174,7 +175,7 @@ public sealed class ArchitectureComplianceTests
             {
                 var resolved = Path.GetFullPath(Path.Combine(csprojDir, include.Replace('\\', Path.DirectorySeparatorChar)));
                 if (resolved.StartsWith(proRoot, StringComparison.OrdinalIgnoreCase))
-                    violations.Add($"{Path.GetRelativePath(RepoRoot, csproj)} → {include}");
+                    violations.Add($"{WebSources.Relative(RepoRoot, csproj)} → {include}");
             }
         }
 

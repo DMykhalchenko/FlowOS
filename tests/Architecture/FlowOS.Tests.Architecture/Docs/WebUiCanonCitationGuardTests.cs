@@ -1,3 +1,4 @@
+using FlowOS.Tests.Architecture.Web;
 using System.Text.RegularExpressions;
 
 namespace FlowOS.Tests.Architecture.Docs;
@@ -41,7 +42,7 @@ public sealed class WebUiCanonCitationGuardTests
     {
         var offenders = new List<string>();
 
-        foreach (var specPath in Directory.EnumerateFiles(DocsUiRoot, "spec.md", SearchOption.AllDirectories))
+        foreach (var specPath in WebSources.Enumerate(DocsUiRoot, "spec.md", SearchOption.AllDirectories))
         {
             var text = File.ReadAllText(specPath);
             var section = DiscrepanciesSection.Match(text);
@@ -53,7 +54,7 @@ public sealed class WebUiCanonCitationGuardTests
                 var content = bullet.Value;
                 if (VerifiedStamp.IsMatch(content) && !Citation.IsMatch(content))
                 {
-                    var relative = Path.GetRelativePath(FindRepoRoot(), specPath).Replace('\\', '/');
+                    var relative = WebSources.Relative(FindRepoRoot(), specPath).Replace('\\', '/');
                     var preview = content.Length > 80 ? content[..80] + "…" : content;
                     offenders.Add($"{relative}: \"{preview.Replace('\n', ' ')}\"");
                 }

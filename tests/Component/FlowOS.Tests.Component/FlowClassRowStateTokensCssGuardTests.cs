@@ -28,7 +28,7 @@ public sealed class FlowClassRowStateTokensCssGuardTests
     public void NoComponentHoverOrPressRule_UsesKeyPress()
     {
         var root = RepoRoot();
-        var offenders = Directory.EnumerateFiles(Path.Combine(root, "src", "Web", "FlowOS.Web", "Components"), "*.razor.css", SearchOption.AllDirectories)
+        var offenders = WebSources.Enumerate(Path.Combine(root, "src", "Web", "FlowOS.Web", "Components"), "*.razor.css", SearchOption.AllDirectories)
             .SelectMany(f => Regex.Matches(StripComments(File.ReadAllText(f)), @"([^{}]+)\{([^{}]*)\}").Select(m => (File: Path.GetFileName(f), Sel: m.Groups[1].Value.Trim(), Body: m.Groups[2].Value)))
             .Where(r => r.File is not ("CollaborationsPage.razor.css" or "PractitionerDirectoryPage.razor.css")) // Left out of #8473 slice 2: their #8226 rows carry a state («—», «сверяется · PR #8413 …») the PR board gate cannot cite; swap them once those rows have one.
             .Where(r => IsStateRuleNamingKeyPress(r.Sel, r.Body))

@@ -46,7 +46,7 @@ public sealed class ActionRowKeyLabelGuardTests
             foreach (var site in FindSites(File.ReadAllText(file)))
             {
                 sites++;
-                offenders.AddRange(Check(site, resources).Select(m => $"{Path.GetRelativePath(Root, file).Replace('\\', '/')}: {m}"));
+                offenders.AddRange(Check(site, resources).Select(m => $"{WebSources.Relative(Root, file).Replace('\\', '/')}: {m}"));
             }
         }
 
@@ -96,12 +96,12 @@ public sealed class ActionRowKeyLabelGuardTests
     }
 
     private static IEnumerable<string> SourceFiles() =>
-        Directory.EnumerateFiles(Path.Combine(Root, "src", "Web", "FlowOS.Web"), "*.*", SearchOption.AllDirectories)
+        WebSources.Enumerate(Path.Combine(Root, "src", "Web", "FlowOS.Web"), "*.*", SearchOption.AllDirectories)
             .Where(f => (f.EndsWith(".razor", StringComparison.Ordinal) || f.EndsWith(".cs", StringComparison.Ordinal))
                 && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
 
     private static Dictionary<string, Dictionary<string, string>> LoadResources() =>
-        Directory.EnumerateFiles(Path.Combine(Root, Resources), "*.resx").ToDictionary(
+        WebSources.Enumerate(Path.Combine(Root, Resources), "*.resx").ToDictionary(
             f => Path.GetFileNameWithoutExtension(f),
             f => XDocument.Load(f).Root!.Elements("data")
                 .ToDictionary(d => (string)d.Attribute("name")!, d => (string?)d.Element("value") ?? string.Empty));

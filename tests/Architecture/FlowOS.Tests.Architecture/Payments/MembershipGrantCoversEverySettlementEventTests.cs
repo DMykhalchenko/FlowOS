@@ -102,7 +102,7 @@ public sealed class MembershipGrantCoversEverySettlementEventTests
         var program = ProgramWithoutComments();
         var subscribed = new HashSet<string>();
 
-        foreach (var file in Directory.EnumerateFiles(WebPaymentsDir, "*.cs"))
+        foreach (var file in WebSources.Enumerate(WebPaymentsDir, "*.cs"))
         {
             var source = File.ReadAllText(file);
 

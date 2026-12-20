@@ -23,7 +23,7 @@ public sealed class MeterRegistrationGuardTests
     public void EveryMeterTheSourceCreates_IsRegisteredForExport()
     {
         var root = RepoRoot();
-        var files = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
+        var files = WebSources.Enumerate(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                      && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
             .ToList();
@@ -56,9 +56,9 @@ public sealed class MeterRegistrationGuardTests
             {
                 var name = Resolve(m.Groups["arg"].Value, Path.GetFileNameWithoutExtension(file));
                 if (name is null)
-                    unresolved.Add($"{Path.GetRelativePath(root, file)}: {m.Groups["arg"].Value.Trim()}");
+                    unresolved.Add($"{WebSources.Relative(root, file)}: {m.Groups["arg"].Value.Trim()}");
                 else
-                    created[name] = Path.GetRelativePath(root, file);
+                    created[name] = WebSources.Relative(root, file);
             }
         }
 

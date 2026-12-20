@@ -114,10 +114,10 @@ public sealed class BreakpointScaleCssGuardTests
         return Path.Combine(dir!, "src", "Web", "FlowOS.Web");
     }
 
-    private static string Relative(string file) => Path.GetRelativePath(WebRoot(), file).Replace('\\', '/');
+    private static string Relative(string file) => WebSources.Relative(WebRoot(), file).Replace('\\', '/');
 
     private static IEnumerable<string> WebFiles(string pattern) =>
-        Directory.EnumerateFiles(WebRoot(), pattern, SearchOption.AllDirectories)
+        WebSources.Enumerate(WebRoot(), pattern, SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                         && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
                         && !f.Contains($"{Path.DirectorySeparatorChar}lib{Path.DirectorySeparatorChar}"));

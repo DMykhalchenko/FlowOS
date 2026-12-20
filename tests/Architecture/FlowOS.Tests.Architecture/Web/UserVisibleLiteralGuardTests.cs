@@ -41,10 +41,10 @@ public sealed class UserVisibleLiteralGuardTests
     {
         var offenders = new List<string>();
 
-        foreach (var file in Directory.EnumerateFiles(
+        foreach (var file in WebSources.Enumerate(
             Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Components"), "*.razor", SearchOption.AllDirectories))
         {
-            var rel = Path.GetRelativePath(Path.Combine(RepoRoot, "src/Web/FlowOS.Web"), file).Replace('\\', '/');
+            var rel = WebSources.Relative(Path.Combine(RepoRoot, "src/Web/FlowOS.Web"), file).Replace('\\', '/');
             if (Allowed.Any(a => rel.EndsWith(a.File, StringComparison.Ordinal)))
                 continue;
 

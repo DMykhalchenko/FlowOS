@@ -57,7 +57,7 @@ public sealed class ScrollAxisSilenceGuardTests
     {
         var repoRoot = FindRepoRoot();
         var componentsRoot = Path.Combine(repoRoot, "src", "Web", "FlowOS.Web", "Components");
-        var cssFiles = Directory.GetFiles(componentsRoot, "*.razor.css", SearchOption.AllDirectories);
+        var cssFiles = WebSources.Enumerate(componentsRoot, "*.razor.css", SearchOption.AllDirectories).ToArray();
 
         Assert.True(cssFiles.Length > 0, $"No .razor.css files found under {componentsRoot}.");
 
@@ -69,7 +69,7 @@ public sealed class ScrollAxisSilenceGuardTests
             foreach (var block in ExtractRuleBlocks(css))
             {
                 if (OverflowYAutoOrScroll.IsMatch(block) && !OverflowXDecided.IsMatch(block))
-                    silentRules.Add($"{Path.GetRelativePath(repoRoot, file)}: {Truncate(block)}");
+                    silentRules.Add($"{WebSources.Relative(repoRoot, file)}: {Truncate(block)}");
             }
         }
 
@@ -87,7 +87,7 @@ public sealed class ScrollAxisSilenceGuardTests
     {
         var repoRoot = FindRepoRoot();
         var componentsRoot = Path.Combine(repoRoot, "src", "Web", "FlowOS.Web", "Components");
-        var cssFiles = Directory.GetFiles(componentsRoot, "*.razor.css", SearchOption.AllDirectories);
+        var cssFiles = WebSources.Enumerate(componentsRoot, "*.razor.css", SearchOption.AllDirectories).ToArray();
 
         Assert.True(cssFiles.Length > 0, $"No .razor.css files found under {componentsRoot}.");
 
@@ -99,7 +99,7 @@ public sealed class ScrollAxisSilenceGuardTests
             foreach (var block in ExtractRuleBlocks(css))
             {
                 if (OverflowXAutoOrScroll.IsMatch(block) && !OverflowYDecided.IsMatch(block))
-                    silentRules.Add($"{Path.GetRelativePath(repoRoot, file)}: {Truncate(block)}");
+                    silentRules.Add($"{WebSources.Relative(repoRoot, file)}: {Truncate(block)}");
             }
         }
 

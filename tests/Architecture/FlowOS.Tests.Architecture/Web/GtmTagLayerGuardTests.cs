@@ -100,11 +100,11 @@ public sealed class GtmTagLayerGuardTests
     [InlineData("complete_booking")]
     public void TheAppEvents_AreNotEmittedByAnySurface(string name)
     {
-        var offenders = Directory.EnumerateFiles(Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web"), "*.razor", SearchOption.AllDirectories)
+        var offenders = WebSources.Enumerate(Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web"), "*.razor", SearchOption.AllDirectories)
             .Select(f => (File: f, Text: File.ReadAllText(f)))
             .Where(x => x.Text.Contains($"data-track-event=\"{name}\"", StringComparison.Ordinal)
                 || x.Text.Contains($"\"{name}\" : null", StringComparison.Ordinal))
-            .Select(x => Path.GetRelativePath(RepoRoot, x.File))
+            .Select(x => WebSources.Relative(RepoRoot, x.File))
             .ToList();
 
         Assert.Empty(offenders);

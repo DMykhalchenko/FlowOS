@@ -124,13 +124,13 @@ public sealed class PublicJsonLdHidingGuardTests
     private static IEnumerable<(string Path, string Text)> Files()
     {
         var src = Path.Combine(RepoRoot, "src");
-        foreach (var file in Directory.EnumerateFiles(src, "*.*", SearchOption.AllDirectories).Where(f => f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal)))
+        foreach (var file in WebSources.Enumerate(src, "*.*", SearchOption.AllDirectories).Where(f => f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal)))
         {
             var normalized = file.Replace('\\', '/');
             if (normalized.Contains("/obj/", StringComparison.Ordinal) || normalized.Contains("/bin/", StringComparison.Ordinal) || normalized.Contains("/Migrations/", StringComparison.Ordinal))
                 continue;
 
-            yield return (Path.GetRelativePath(RepoRoot, file).Replace('\\', '/'), File.ReadAllText(file));
+            yield return (WebSources.Relative(RepoRoot, file).Replace('\\', '/'), File.ReadAllText(file));
         }
     }
 

@@ -92,7 +92,7 @@ public sealed class PanelFootMechanismGuardTests
         var found = 0;
         foreach (var name in hosted)
         {
-            var file = Directory.EnumerateFiles(components, name + ".razor.css", SearchOption.AllDirectories).FirstOrDefault();
+            var file = WebSources.Enumerate(components, name + ".razor.css", SearchOption.AllDirectories).FirstOrDefault();
             if (file is null)
                 continue;
 

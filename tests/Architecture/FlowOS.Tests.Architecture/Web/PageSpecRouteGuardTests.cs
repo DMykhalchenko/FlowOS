@@ -127,9 +127,9 @@ public sealed class PageSpecRouteGuardTests
             .ToHashSet(StringComparer.Ordinal);
 
         var offenders = new List<string>();
-        foreach (var spec in Directory.EnumerateFiles(PagesDocs, "spec.md", SearchOption.AllDirectories))
+        foreach (var spec in WebSources.Enumerate(PagesDocs, "spec.md", SearchOption.AllDirectories))
         {
-            var label = Path.GetRelativePath(RepoRoot, spec).Replace('\\', '/');
+            var label = WebSources.Relative(RepoRoot, spec).Replace('\\', '/');
             offenders.AddRange(Offenders(label, File.ReadLines(spec), Exists));
         }
 

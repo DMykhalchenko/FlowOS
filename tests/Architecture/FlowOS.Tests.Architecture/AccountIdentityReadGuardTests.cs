@@ -1,3 +1,4 @@
+using FlowOS.Tests.Architecture.Web;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -146,9 +147,9 @@ public sealed class AccountIdentityReadGuardTests
         var src = Path.Combine(repoRoot, "src");
         if (!Directory.Exists(src)) return result;
 
-        foreach (var path in Directory.EnumerateFiles(src, "*", SearchOption.AllDirectories))
+        foreach (var path in WebSources.Enumerate(src, "*", SearchOption.AllDirectories))
         {
-            var relative = Path.GetRelativePath(repoRoot, path).Replace('\\', '/');
+            var relative = WebSources.Relative(repoRoot, path).Replace('\\', '/');
             if (!Scope.IsMatch(relative) || Skip.IsMatch(relative)) continue;
 
             var count = CountReads(File.ReadAllText(path));

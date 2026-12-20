@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `AuthLangTheme` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/AuthLangTheme.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/AuthLangTheme.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §9 — light + dark, one law |
 | **Vocabulary** | *(chrome control)* |
 | **Board** | `canvas/SignInMore.html`, `canvas/DeskSignIn.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

@@ -94,7 +94,7 @@ public sealed class FoldedRouteDeclarationGuardTests
     /// </summary>
     private static IEnumerable<string> RoutesReferencedByE2ETests()
     {
-        var files = Directory.EnumerateFiles(E2ERoot, "*.cs", SearchOption.AllDirectories)
+        var files = WebSources.Enumerate(E2ERoot, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Where(f => Path.GetFileName(f) != "FoldedRoutes.cs");

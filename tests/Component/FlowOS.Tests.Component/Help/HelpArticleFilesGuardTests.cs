@@ -11,7 +11,7 @@ namespace FlowOS.Tests.Component.Help;
 public sealed partial class HelpArticleFilesGuardTests
 {
     private static readonly string Root = FindRoot();
-    private static readonly string[] Files = [.. Directory.GetFiles(Path.Combine(Root, "docs", "help", "articles"), "*.md").Order(StringComparer.Ordinal)];
+    private static readonly string[] Files = [.. WebSources.Enumerate(Path.Combine(Root, "docs", "help", "articles"), "*.md").Order(StringComparer.Ordinal)];
 
     private static string FindRoot()
     {

@@ -1,3 +1,4 @@
+using FlowOS.Tests.Architecture.Web;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 
@@ -70,13 +71,13 @@ public sealed class PractitionerIntegrationInvisibleToStudioAdminTests
         var adminDir = Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web", "Admin");
         Assert.True(Directory.Exists(adminDir), $"Expected the Studio-admin surface directory at {adminDir} — the repo layout moved.");
 
-        var offenders = Directory.EnumerateFiles(adminDir, "*.cs", SearchOption.AllDirectories)
+        var offenders = WebSources.Enumerate(adminDir, "*.cs", SearchOption.AllDirectories)
             .Where(file =>
             {
                 var content = File.ReadAllText(file);
                 return content.Contains("PractitionerIntegration", StringComparison.Ordinal);
             })
-            .Select(file => Path.GetRelativePath(RepoRoot, file))
+            .Select(file => WebSources.Relative(RepoRoot, file))
             .ToList();
 
         Assert.True(

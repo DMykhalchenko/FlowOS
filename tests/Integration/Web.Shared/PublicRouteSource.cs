@@ -23,12 +23,13 @@ internal static class PublicRouteSource
 
     public static string CultureCookie(string culture) => $".AspNetCore.Culture=c%3D{culture}%7Cuic%3D{culture}";
 
-    // Every routable component of FlowOS.Web marked [AllowAnonymous], as a concrete path.
+    // Every routable component of FlowOS.Web and FlowOS.Web.UI marked [AllowAnonymous], as a concrete path.
     public static IReadOnlyList<string> Routes()
     {
         var paths = new SortedSet<string>(StringComparer.Ordinal);
 
-        foreach (var type in typeof(Program).Assembly.GetTypes())
+        // The host and the component library: a page moved to the library (#11831) is as public as it was.
+        foreach (var type in typeof(Program).Assembly.GetTypes().Concat(FlowOS.Web.UI.UiAssembly.Assembly.GetTypes()))
         {
             // Every page carries [Authorize] (the shared _Imports), and a public one ALSO says [AllowAnonymous]: that second
             // attribute is what makes a route public, so it is the one read here.

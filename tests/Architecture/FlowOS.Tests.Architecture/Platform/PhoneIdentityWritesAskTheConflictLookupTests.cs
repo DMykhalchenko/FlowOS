@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Tests.Architecture.Web;
 using System.Text.RegularExpressions;
 
 namespace FlowOS.Tests.Architecture.Platform;
@@ -821,8 +822,8 @@ public sealed class FlowOSUser
         var srcRoot = Path.Combine(repoRoot, "src");
         var separator = Path.DirectorySeparatorChar;
 
-        foreach (var path in Directory.EnumerateFiles(srcRoot, "*.cs", SearchOption.AllDirectories)
-                     .Concat(Directory.EnumerateFiles(srcRoot, "*.razor", SearchOption.AllDirectories))
+        foreach (var path in WebSources.Enumerate(srcRoot, "*.cs", SearchOption.AllDirectories)
+                     .Concat(WebSources.Enumerate(srcRoot, "*.razor", SearchOption.AllDirectories))
                      .OrderBy(p => p, StringComparer.Ordinal))
         {
             // Migrations and build output declare the COLUMN, or restate generated code — neither is a
@@ -832,7 +833,7 @@ public sealed class FlowOSUser
                 || path.Contains($"{separator}bin{separator}", StringComparison.Ordinal))
                 continue;
 
-            yield return (Path.GetRelativePath(repoRoot, path).Replace('\\', '/'), File.ReadAllText(path));
+            yield return (WebSources.Relative(repoRoot, path).Replace('\\', '/'), File.ReadAllText(path));
         }
     }
 

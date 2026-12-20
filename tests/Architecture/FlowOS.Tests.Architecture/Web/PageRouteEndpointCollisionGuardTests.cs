@@ -52,7 +52,7 @@ public sealed class PageRouteEndpointCollisionGuardTests
 
     private static IEnumerable<(string Path, string File)> ApiGetPaths()
     {
-        foreach (var file in Directory.EnumerateFiles(WebRoot, "*Endpoints.cs", SearchOption.AllDirectories))
+        foreach (var file in WebSources.Enumerate(WebRoot, "*Endpoints.cs", SearchOption.AllDirectories))
         {
             var text = File.ReadAllText(file);
 
@@ -60,7 +60,7 @@ public sealed class PageRouteEndpointCollisionGuardTests
             foreach (Match m in GroupAssignment.Matches(text))
                 groupBase[m.Groups[1].Value] = m.Groups[2].Value;
 
-            var relative = Path.GetRelativePath(FindRepoRoot(), file).Replace('\\', '/');
+            var relative = WebSources.Relative(FindRepoRoot(), file).Replace('\\', '/');
             foreach (Match m in GetRegistration.Matches(text))
             {
                 var receiver = m.Groups[1].Value;

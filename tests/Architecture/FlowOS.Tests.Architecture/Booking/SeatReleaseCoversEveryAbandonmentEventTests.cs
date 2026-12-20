@@ -154,7 +154,7 @@ public sealed class SeatReleaseCoversEveryAbandonmentEventTests
         var program = ProgramWithoutComments();
         var subscribed = new HashSet<string>();
 
-        foreach (var file in Directory.EnumerateFiles(WebBookingDir, "*.cs"))
+        foreach (var file in WebSources.Enumerate(WebBookingDir, "*.cs"))
         {
             var source = File.ReadAllText(file);
 

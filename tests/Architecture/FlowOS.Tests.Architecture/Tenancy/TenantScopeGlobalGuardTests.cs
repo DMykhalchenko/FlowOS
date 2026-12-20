@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Tests.Architecture.Web;
 namespace FlowOS.Tests.Architecture.Tenancy;
 
 // #4629 — TenantScope.Global lets a caller step outside per-tenant isolation deliberately
@@ -36,7 +37,7 @@ public sealed class TenantScopeGlobalGuardTests
         var srcRoot = Path.Combine(RepoRoot, "src");
         var offenders = new List<string>();
 
-        foreach (var file in Directory.EnumerateFiles(srcRoot, "*.cs", SearchOption.AllDirectories))
+        foreach (var file in WebSources.Enumerate(srcRoot, "*.cs", SearchOption.AllDirectories))
         {
             if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 || file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
@@ -50,7 +51,7 @@ public sealed class TenantScopeGlobalGuardTests
                 continue;
             }
 
-            var relative = Path.GetRelativePath(RepoRoot, file).Replace('\\', '/');
+            var relative = WebSources.Relative(RepoRoot, file).Replace('\\', '/');
 
             // TenantScope.cs itself defines the member; that is not a call.
             if (relative.EndsWith("Tenancy/TenantScope.cs", StringComparison.Ordinal))

@@ -22,7 +22,7 @@ public sealed class ActionRowIsTheOnlyContextKeyDrawerGuardTests
     [Fact]
     public void NoComponentButTheRow_DrawsAContextKey()
     {
-        var offenders = Directory.EnumerateFiles(Path.Combine(Root, "src", "Web", "FlowOS.Web"), "*.razor", SearchOption.AllDirectories)
+        var offenders = WebSources.Enumerate(Path.Combine(Root, "src", "Web", "FlowOS.Web"), "*.razor", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
             .Select(f => (Path: Relative(f), Text: BlockComments.Replace(File.ReadAllText(f), string.Empty)))
             .Where(f => f.Path != Row && DrawnKey.IsMatch(f.Text))
@@ -65,7 +65,7 @@ public sealed class ActionRowIsTheOnlyContextKeyDrawerGuardTests
         Assert.DoesNotMatch(DrawnKey, "<span class=\"ar-key\">Save</span>");
     }
 
-    private static string Relative(string path) => Path.GetRelativePath(Root, path).Replace('\\', '/');
+    private static string Relative(string path) => WebSources.Relative(Root, path).Replace('\\', '/');
 
     private static string FindRepoRoot()
     {

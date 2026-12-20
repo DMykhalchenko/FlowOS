@@ -47,7 +47,7 @@ public sealed class LogoutControlPresenceGuardTests
     [Fact]
     public void AccountPage_IsOnlyReachableWhenSignedIn()
     {
-        Assert.Contains("@attribute [Authorize]", File.ReadAllText(AccountPage));
+        Assert.Contains("@attribute [Authorize]", File.ReadAllText(WebSources.Resolve(AccountPage)));
     }
 
     [Fact]

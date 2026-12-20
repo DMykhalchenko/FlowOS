@@ -7,7 +7,7 @@
 | field | value |
 |---|---|
 | **Route** | `/me/account` (new; D46-N7 keeps every other route and screen as it is) |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Account/AccountPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Account/AccountPage.razor` |
 | **Layout** | `MainLayout` — a personal page in the family of [`/me/notifications`](../notifications/spec.md) and [`/me/whats-new`](../whats-new/spec.md), not a Feed cell and not a Settings ring |
 | **Auth** | auth (base `[Authorize]`, no policy) — every role |
 | **Archetype** | Settings-like list of line rows; every row is a link or an instant control, nothing is submitted as a batch |

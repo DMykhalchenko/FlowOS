@@ -40,7 +40,7 @@ public sealed class NoRegistrationModeOrRegisterEndpointGuardTests
     // The control: the scan must be able to read a file it is meant to read — the redirect page that lost the parameter still names the door it forwards to.
     [Fact]
     public void TheScan_ReadsTheRedirectPage_AndFindsTheDoorItForwardsTo()
-        => Assert.Contains("/account/sign-in", File.ReadAllText(Path.Combine(WebRoot, "Components", "Pages", "Account", "RegisterPage.razor")), StringComparison.Ordinal);
+        => Assert.Contains("/account/sign-in", File.ReadAllText(WebSources.Resolve(Path.Combine(WebRoot, "Components", "Pages", "Account", "RegisterPage.razor"))), StringComparison.Ordinal);
 
     private static string FindRepoRoot()
     {

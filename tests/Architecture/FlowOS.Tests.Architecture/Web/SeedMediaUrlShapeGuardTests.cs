@@ -37,7 +37,7 @@ public sealed class SeedMediaUrlShapeGuardTests
     ];
 
     private static IEnumerable<string> SourceFiles() =>
-        Roots.SelectMany(root => Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories));
+        Roots.SelectMany(root => WebSources.Enumerate(root, "*.cs", SearchOption.AllDirectories));
 
     // A media upload whose result is assigned to something named like an image URL. The name is the whole
     // signal: `*Ref` is deliberately NOT matched, because a bare key is the correct value there.

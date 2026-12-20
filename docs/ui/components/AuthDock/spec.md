@@ -5,7 +5,7 @@ Board: `canvas/SignInCode.html`, `canvas/SignInMore.html`, `canvas/DeskSignIn.ht
 | field | value |
 |---|---|
 | **Type** | `AuthDock` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/AuthDock.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/AuthDock.razor` |
 | **Status** | **folded** → see [`FlowPlate`](../FlowPlate/spec.md) |
 
 A FlowPlate of .adk keys — the auth key row.

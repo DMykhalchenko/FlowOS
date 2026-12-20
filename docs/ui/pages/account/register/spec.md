@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Route** | `/account/register` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Account/RegisterPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Account/RegisterPage.razor` |
 | **Layout** | AccountLayout |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) Discrepancies |

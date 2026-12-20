@@ -118,7 +118,7 @@ public sealed class PrivacyEventsReachSomebodyTests
         var program = ProgramWithoutComments();
         var subscribed = new HashSet<string>(StringComparer.Ordinal);
 
-        foreach (var file in Directory.EnumerateFiles(WebPrivacyDir, "*.cs"))
+        foreach (var file in WebSources.Enumerate(WebPrivacyDir, "*.cs"))
         {
             var source = File.ReadAllText(file);
 

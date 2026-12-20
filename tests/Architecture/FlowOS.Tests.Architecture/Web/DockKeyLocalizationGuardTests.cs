@@ -21,11 +21,11 @@ public sealed class DockKeyLocalizationGuardTests
     {
         var offenders = new List<string>();
 
-        foreach (var file in Directory.EnumerateFiles(
+        foreach (var file in WebSources.Enumerate(
             Path.Combine(RepoRoot, "src/Web/FlowOS.Web"), "*.razor", SearchOption.AllDirectories))
         {
             foreach (var offence in FindOffences(File.ReadAllLines(file)))
-                offenders.Add($"{Path.GetRelativePath(RepoRoot, file)}:{offence}");
+                offenders.Add($"{WebSources.Relative(RepoRoot, file)}:{offence}");
         }
 
         Assert.True(offenders.Count == 0, Explanation + string.Join("\n", offenders));

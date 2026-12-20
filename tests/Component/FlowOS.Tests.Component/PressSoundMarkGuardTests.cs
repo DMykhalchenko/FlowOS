@@ -35,7 +35,7 @@ public sealed partial class PressSoundMarkGuardTests
     {
         var registry = Registry();
         var marked = KeyClass().Matches(registry).Select(m => m.Groups[1].Value).ToHashSet();
-        var stylesheets = Directory.EnumerateFiles(Path.Combine(Root, "src", "Web", "FlowOS.Web"), "*.css", SearchOption.AllDirectories)
+        var stylesheets = WebSources.Enumerate(Path.Combine(Root, "src", "Web", "FlowOS.Web"), "*.css", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
         var unmarked = stylesheets
             .SelectMany(f => KeyClass().Matches(File.ReadAllText(f)).Select(m => m.Groups[1].Value))
