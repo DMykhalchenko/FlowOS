@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
+@using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Scheduling
 @inject IStringLocalizer<SharedResource> Shared
 
@@ -34,19 +35,42 @@
         }
     </div>
 
-    @* «Складники практики», interim single part (owner 2026-10-19): one discipline pick from the taxonomy. The part's
-       leader and duration are the class's «Веде» (step 4) and duration (step 2), not re-entered here; «+ Додати частину»
-       and a parts list wait for the parts domain (DEC-229 item 3, #7345). In the wizard the teacher is step 4, so the
-       list is the FULL taxonomy — not filtered by the teacher the way the flat form does (#5871), which has it on screen. *@
+    @* «Складники практики» (boards EventForm / EventFormPartsEmpty, #7669): one line per part — discipline, who, minutes — each opening its sheet. A class with one part is a class as before. *@
     <div class="wzt-group">
-        <div class="wzt-head"><span class="wzt-label">@Shared["Wizard.What.Parts"]</span></div>
-        <OptionPicker TValue="string" Name="wzt-discipline" Label="@Shared["Wizard.What.Discipline"].Value" Options="Disciplines"
-                      Placeholder="@Shared["Wizard.What.DisciplinePlaceholder"].Value" Value="@Model.Discipline" ValueChanged="OnDisciplineChanged" />
+        <div class="wzt-head">
+            <span class="wzt-label">@Shared["Wizard.What.Parts"]</span>
+            <span class="wzt-label">@string.Format(Shared["Wizard.Parts.Total"].Value, Model.DurationMinutes)</span>
+        </div>
+        @foreach (var (part, index) in Model.Parts.Select((part, index) => (part, index)))
+        {
+            var option = Disciplines.FirstOrDefault(d => string.Equals(d.Value, part.Discipline, StringComparison.OrdinalIgnoreCase));
+            <button type="button" class="wzt-part" data-testid="wizard-part" @onclick="@(() => OpenPart(index))">
+                @if (option?.Color is { Length: > 0 } element)
+                {
+                    <span class="@($"flow-el-dot flow-el-{element.ToLowerInvariant()}")" aria-hidden="true"></span>
+                }
+                <span class="wzt-part-name">
+                    <span>@(option?.Label ?? (part.Discipline.Length > 0 ? part.Discipline : Shared["Wizard.What.DisciplinePlaceholder"].Value))</span>
+                    <span class="wzt-part-leader">@LeaderName(part.LeaderId)</span>
+                </span>
+                <span class="wzt-part-minutes">@string.Format(Shared["Wizard.When.Minutes"].Value, part.Minutes)</span>
+            </button>
+        }
+        @if (Model.CanAddPart && !string.IsNullOrEmpty(Model.Discipline))
+        {
+            <FlowButton Style="FlowButtonStyle.Ghost" Class="wzt-add-part" Text="@Shared["Wizard.Parts.Add"].Value" Click="@(_ => AddPart())" />
+        }
         @if (Has(WhatError.DisciplineRequired))
         {
             <p class="wzt-err" role="alert">@Shared["Wizard.What.ErrDisciplineRequired"]</p>
         }
     </div>
+
+    @if (_sheetOpen)
+    {
+        <EventWizardPartSheet Model="Model" Index="_sheetIndex" Disciplines="Disciplines" Leaders="LeaderOptions" LeaderDisciplines="LeaderDisciplines" AddDiscipline="AddDiscipline"
+                              OnChanged="ChangedAsync" OnClose="ClosePart" />
+    }
 
     <FlowLineField Label="@Shared["Wizard.What.Title"].Value" Name="wzt-title" Value="@Model.Title" ValueChanged="OnTitleChanged"
                    MaxLength="EventWizardModel.TitleMaxLength" />
@@ -80,9 +104,16 @@
 
     [Parameter] public IReadOnlyCollection<WhatError> Errors { get; set; } = [];
 
-    // The discipline taxonomy, loaded once by the create page and threaded down — the single part's «Складники практики»
-    // pick. The wizard runs no query of its own, exactly as step 3/4 take their halls/instructors from the host.
+    // The discipline taxonomy, the roster and the leader's own list come from the host: the wizard runs no query of its own, exactly as steps 3 and 4 do with halls and instructors.
     [Parameter] public IReadOnlyList<PickerOption<string>> Disciplines { get; set; } = [];
+
+    [Parameter] public IReadOnlyList<StudioInstructorDto> Instructors { get; set; } = [];
+
+    [Parameter] public string? OwnName { get; set; }
+
+    [Parameter] public Func<Guid?, Task<LeaderDisciplineList>>? LeaderDisciplines { get; set; }
+
+    [Parameter] public Func<PickerOption<string>, Task<bool>>? AddDiscipline { get; set; }
 
     [Parameter] public EventCallback OnChanged { get; set; }
 
@@ -170,11 +201,21 @@
         await ChangedAsync();
     }
 
-    private async Task OnDisciplineChanged(string? value)
-    {
-        Model.Discipline = value ?? string.Empty;
-        await ChangedAsync();
-    }
+    private bool _sheetOpen;
+    private int? _sheetIndex;
+
+    private IReadOnlyList<PickerOption<Guid?>> LeaderOptions => [.. Instructors.Select(i => new PickerOption<Guid?>(i.Id, i.DisplayName, AvatarUrl: i.AvatarUrl))];
+
+    // A part with no leader of its own is led by whoever leads the class; a teacher's own class by the teacher.
+    private string LeaderName(Guid? leaderId) => Model.IsPersonal
+        ? OwnName ?? string.Empty
+        : Instructors.FirstOrDefault(i => i.Id == (leaderId ?? Model.InstructorId))?.DisplayName ?? string.Empty;
+
+    private void OpenPart(int index) => (_sheetOpen, _sheetIndex) = (true, index);
+
+    private void AddPart() => (_sheetOpen, _sheetIndex) = (true, null);
+
+    private void ClosePart() => _sheetOpen = false;
 
     private void OpenDescription() => _descriptionOpen = true;
 }

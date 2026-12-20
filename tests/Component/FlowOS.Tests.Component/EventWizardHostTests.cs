@@ -48,9 +48,13 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         await cut.InvokeAsync(() => Dock.Current!.Keys!.Last().OnClick.InvokeAsync());   // «Обрати»
     }
 
-    // On step 1: pick the single discipline chip (the final publish pass refuses with none).
-    private Task PickDisciplineAsync(IRenderedComponent<EventWizardHost> cut) =>
-        cut.InvokeAsync(() => cut.FindAll(".opt-chip").First(c => c.TextContent.Contains("Хатха-йога")).Click());
+    // On step 1: open the part's sheet, pick the discipline and confirm it (the final publish pass refuses with none).
+    private async Task PickDisciplineAsync(IRenderedComponent<EventWizardHost> cut)
+    {
+        await cut.InvokeAsync(() => cut.Find("[data-testid=wizard-part]").Click());
+        await cut.InvokeAsync(() => cut.FindAll(".opt-chip").First(c => c.TextContent.Contains("Хатха-йога")).Click());
+        await cut.InvokeAsync(() => Dock.Current!.Keys!.Last().OnClick.InvokeAsync());   // «Готово»
+    }
 
     // Name the class and walk to step 5, picking the required teacher on step 4. Leaves the discipline alone.
     private async Task DriveToReviewAsync(IRenderedComponent<EventWizardHost> cut)

@@ -89,6 +89,21 @@ public sealed class EventWizardWhenStepTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AClassOfSeveralParts_ShowsTheSumAndTheReason_AndNoLengthToChoose()
+    {
+        _model = EventWizardModel.CreateDefault(new DateTime(2026, 10, 14, 17, 25, 0));
+        _model.Discipline = "Vinyasa";
+        Assert.Empty(RenderStep().FindAll(".wzw-parts-length"));
+
+        _model.AddPart(new WizardPart("Meditation", null, 30));
+        var cut = RenderStep();
+
+        Assert.Equal("90", new string([.. cut.Find(".wzw-parts-total").TextContent.Where(char.IsDigit)]));
+        Assert.Single(cut.FindAll(".wzw-parts-reason"));
+        Assert.DoesNotContain(cut.FindAll(".seg-item"), item => item.TextContent.Contains("75", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void PickingADuration_WritesItToTheModel_AndMovesTheRange()
     {
         var cut = RenderStep();

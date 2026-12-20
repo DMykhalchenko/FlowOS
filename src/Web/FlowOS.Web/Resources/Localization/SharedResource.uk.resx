@@ -3200,6 +3200,9 @@ Email: {Email}
   <data name="Wizard.When.Duration" xml:space="preserve">
     <value>Тривалість</value>
   </data>
+  <data name="Wizard.When.LengthFromParts" xml:space="preserve">
+    <value>довжину змінюють разом із частинами</value>
+  </data>
   <data name="Wizard.When.Minutes" xml:space="preserve">
     <value>{0} хв</value>
   </data>
@@ -6685,5 +6688,44 @@ FlowOS росте разом із людьми, які ним користуют
   </data>
   <data name="Actual.Membership.Open" xml:space="preserve">
     <value>Відкрити</value>
+  </data>
+  <data name="Wizard.Parts.Total" xml:space="preserve">
+    <value>разом {0} хв</value>
+  </data>
+  <data name="Wizard.Parts.Add" xml:space="preserve">
+    <value>+ Додати частину · звук, чай, медитація…</value>
+  </data>
+  <data name="Wizard.Parts.Title" xml:space="preserve">
+    <value>Частина практики</value>
+  </data>
+  <data name="Wizard.Parts.NewTitle" xml:space="preserve">
+    <value>Нова частина</value>
+  </data>
+  <data name="Wizard.Parts.Leader" xml:space="preserve">
+    <value>Веде</value>
+  </data>
+  <data name="Wizard.Parts.OneOfTwo" xml:space="preserve">
+    <value>одна з двох можливих</value>
+  </data>
+  <data name="Wizard.Parts.TwoOfTwo" xml:space="preserve">
+    <value>вже дві з двох можливих</value>
+  </data>
+  <data name="Wizard.Parts.LimitHint" xml:space="preserve">
+    <value>У занятті вже дві дисципліни, {0} і {1}. Для цієї частини оберіть одну з них; інші стануть доступні, коли звільниться місце. «+ інша» додасть нову і до вашого профілю, коли місце є.</value>
+  </data>
+  <data name="Wizard.Parts.Other" xml:space="preserve">
+    <value>+ інша</value>
+  </data>
+  <data name="Wizard.Parts.Remove" xml:space="preserve">
+    <value>Прибрати частину</value>
+  </data>
+  <data name="Wizard.Parts.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Wizard.Parts.Add.Key" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="Wizard.Parts.AddFailed" xml:space="preserve">
+    <value>Не вдалося додати дисципліну до профілю.</value>
   </data>
 </root>

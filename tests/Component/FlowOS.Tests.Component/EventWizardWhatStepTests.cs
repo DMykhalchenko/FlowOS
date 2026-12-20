@@ -139,26 +139,30 @@ public sealed class EventWizardWhatStepTests : FlowOSTestContext
         Assert.Single(RenderStep(WhatError.TitleRequired).FindAll(".wzt-err"));
     }
 
-    // #7317 — «Складники практики», the interim single part: a discipline pick from the taxonomy (owner 2026-10-19).
+    // #7669 (boards EventForm / EventFormPartsEmpty) — one row per part; with no discipline yet the row asks for one and no part can be added.
     [Fact]
-    public void TheDisciplinePicker_ShowsTheTaxonomyOptions()
+    public void ANewClass_ShowsOnePartAskingForADiscipline_AndNoAddLink()
     {
         var cut = RenderStep();
 
-        var chips = cut.FindAll(".opt-chip").Select(c => c.TextContent).ToArray();
-        Assert.Contains(chips, t => t.Contains("Хатха-йога"));
-        Assert.Contains(chips, t => t.Contains("Віньяса"));
+        Assert.Contains("Choose a discipline", cut.Find("[data-testid=wizard-part]").TextContent);
+        Assert.Empty(cut.FindAll(".wzt-add-part"));
     }
 
     [Fact]
-    public void PickingADiscipline_WritesTheSlugToTheModel()
+    public void TwoParts_ShowTheirDisciplinesAndMinutes_WithTheTotal()
     {
+        _model.Discipline = "hatha";
+        _model.AddPart(new WizardPart("vinyasa", null, 45));
+
         var cut = RenderStep();
 
-        cut.FindAll(".opt-chip").First(c => c.TextContent.Contains("Віньяса")).Click();
-
-        Assert.Equal("vinyasa", _model.Discipline);
-        Assert.True(_changes > 0);
+        var rows = cut.FindAll("[data-testid=wizard-part]");
+        Assert.Equal(2, rows.Count);
+        Assert.Single(cut.FindAll(".wzt-add-part"));   // the positive half of the absence above
+        Assert.Contains("Віньяса", rows[1].TextContent);
+        Assert.Contains("45 min", rows[1].TextContent);
+        Assert.Contains($"{_model.DurationMinutes} min in total", cut.Markup);
     }
 
     // The discipline error is a publish-time refusal (never a leave-rule), so it renders only when the final pass supplies it.
