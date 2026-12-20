@@ -230,7 +230,8 @@ else if (_model is not null && _wizardModel is not null)
                 CancellationToken.None,
                 confidential: wizard.ConfidentialForEdit, audiences: wizard.AudiencesForSave, whatToBring: wizard.BringWhat,
                 minBookings: new FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit(wizard.MinBookingsForSave, wizard.RemindBelowForSave),
-                location: wizard.AddressForSave);
+                location: wizard.AddressForSave,
+                parts: wizard.PartsToSave);
 
             Navigation.NavigateTo("/calendar");
         }

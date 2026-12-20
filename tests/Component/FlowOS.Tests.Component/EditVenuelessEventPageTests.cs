@@ -250,6 +250,22 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         Assert.Equal(mode == 2 ? new FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule(4, 3) : null, sent.Rule);
     }
 
+    // #13250: the parts of a class without a studio are sent with the save — without them a changed part was refused (the length) or silently kept (a discipline).
+    [Fact]
+    public async Task SavingHerOwnClassOfSeveralParts_SendsTheParts()
+    {
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Вечірня віньяса", DraftStartUtc, DraftStartUtc.AddMinutes(90), 8, null, "Hatha", null, "BookingOpen",
+            Parts: [new SlotPartDto(0, "Hatha", null, 60), new SlotPartDto(1, "Ashtanga Mysore", null, 30)]);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wiz")));
+        var host = cut.FindComponent<EventWizardHost>().Instance;
+        host.Existing!.SetPart(1, new WizardPart("Ashtanga Mysore", null, 45));
+
+        await cut.InvokeAsync(() => host.OnSave.InvokeAsync(host.Existing));
+
+        Assert.Equal([new WizardPart("Hatha", null, 60), new WizardPart("Ashtanga Mysore", null, 45)], _scheduleClient.LastParts);
+    }
+
     private static PractitionerProfileDto MakeProfile(IReadOnlyList<(string Name, string Category)> disciplines) =>
         new(
             Guid.NewGuid(),
@@ -330,6 +346,8 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         public bool UpdateCalled { get; private set; }
 
         public FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? LastMinBookings { get; private set; }
+
+        public IReadOnlyList<WizardPart>? LastParts { get; private set; }
         public PlatformActorId? LastUpdateActorId { get; private set; }
         public Guid? LastUpdateSlotId { get; private set; }
         public string? LastUpdateTitle { get; private set; }
@@ -371,6 +389,7 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
             LastUpdateTitle = title;
             LastUpdateLocation = location;
             LastMinBookings = minBookings;
+            LastParts = parts;
             return Task.FromResult(new ScheduleSlotDto(slotId, title, startUtc, endUtc, capacity, "BookingOpen"));
         }
 
