@@ -42,3 +42,11 @@
     .wzt-group--type:has(.wzt-type-row) > .wzt-head { display: none; }
 }
 
+
+/* #7669 — boards EventForm: a part is a 52 px line with its element dot, the discipline and who leads, and its minutes. */
+.wzt-part { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0; border: 0; border-bottom: 1px solid var(--line-1); background: transparent; font: inherit; color: var(--sumi); text-align: left; cursor: pointer; }
+.wzt-part:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.wzt-part-name { display: flex; flex: 1 1 0%; align-items: baseline; gap: 8px; min-width: 0; font-size: 16px; white-space: nowrap; }
+.wzt-part-leader { overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--sumi-3); }
+.wzt-part-minutes { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--sumi-2); }
+.wzt ::deep .wzt-add-part { align-self: flex-start; min-height: 44px; padding: 10px 0; border: 0; background: transparent; font: 600 14px var(--sans); color: var(--take-ink); cursor: pointer; }

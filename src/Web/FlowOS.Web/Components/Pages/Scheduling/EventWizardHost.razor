@@ -46,7 +46,7 @@
     <ChildContent>
     @if (_step == 1)
     {
-        <EventWizardWhatStep Model="_model" Disciplines="Disciplines" Errors="_whatErrors" OnChanged="WhatChanged" ImportOffered="@(!NoStudio)" />
+        <EventWizardWhatStep Model="_model" Disciplines="Disciplines" Instructors="Instructors" OwnName="@OwnName" LeaderDisciplines="LeaderDisciplines" AddDiscipline="AddDiscipline" Errors="_whatErrors" OnChanged="WhatChanged" ImportOffered="@(!NoStudio)" />
     }
     else if (_step == 2)
     {
@@ -117,6 +117,10 @@
 
     // The discipline taxonomy for step 1's single-part «Складники практики», loaded once by the create page.
     [Parameter] public IReadOnlyList<PickerOption<string>> Disciplines { get; set; } = [];
+
+    [Parameter] public Func<Guid?, Task<LeaderDisciplineList>>? LeaderDisciplines { get; set; }
+
+    [Parameter] public Func<PickerOption<string>, Task<bool>>? AddDiscipline { get; set; }
 
     // «Створити заняття» (D13-W3) — the page opens the class for booking (it owns the tenant, actor and client), exactly
     // as OnSaveDraft does for a draft. Raised only after the final pass is clean, so the page never has to refuse the model.

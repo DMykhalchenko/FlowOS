@@ -115,7 +115,7 @@ public enum WhoError
 // #7317 — the state of the event wizard. It grows one step at a time: each step moves the fields it touches here from the flat form, and the rules that
 // decide whether a step may be left live here too, so they are tested without a page. Times are the STUDIO's wall clock (StudioTime), never UTC: the
 // caller hands in "now" in that frame, and converts to an instant at the one place the class is saved.
-public sealed class EventWizardModel
+public sealed partial class EventWizardModel
 {
     public static readonly IReadOnlyList<int> DurationChoices = [45, 60, 75, 90];
 
@@ -394,7 +394,14 @@ public sealed class EventWizardModel
 
     public DateOnly Date { get; set; }
     public TimeOnly Start { get; set; }
-    public int DurationMinutes { get; set; } = DefaultDurationMinutes;
+    // A class of several parts is as long as their sum, and only the parts change it (D52-E6): a set is then ignored.
+    public int DurationMinutes
+    {
+        get => HasParts ? _firstPartMinutes + _moreParts.Sum(part => part.Minutes) : _durationMinutes;
+        set => _durationMinutes = value;
+    }
+
+    private int _durationMinutes = DefaultDurationMinutes;
 
     // D52-G1 — the days of the class are PICKED, not derived from a rule on save: the weekdays and «До» draw a first set on the calendar, a tap adds or takes off ONE day over it,
     // and what is left is the list the create command receives. The model never holds a «frequency» or a count any more.
@@ -665,6 +672,7 @@ public sealed class EventWizardModel
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
         model.ReadMinBookings(slot.MinBookingsCount, slot.MinBookingsHoursBefore, slot.RemindBelowCount);
         model.ReadStoredAddress(slot);
+        model.ReadParts(slot.Parts is null ? null : [.. slot.Parts.Select(p => new WizardPart(p.Discipline, p.LeaderId, p.Minutes))]);
         return model;
     }
 
@@ -746,6 +754,7 @@ public sealed class EventWizardModel
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
         model.ReadMinBookings(slot.MinBookingsCount, slot.MinBookingsHoursBefore, slot.RemindBelowCount);
+        model.ReadParts(slot.Parts is null ? null : [.. slot.Parts.Select(p => new WizardPart(p.Discipline, p.LeaderId, p.Minutes))]);
         return model;
     }
 

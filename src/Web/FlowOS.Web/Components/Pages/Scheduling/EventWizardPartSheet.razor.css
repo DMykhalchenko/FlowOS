@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #7669 — boards EventFormPartSheet / EventFormPartDiscipline: a serif title, the leader row, the duration line, the discipline pills. */
+.wzp-title { margin: 0; font: 600 24px/1.1 var(--display); color: var(--sumi); }
+.wzp { display: flex; flex-direction: column; gap: 14px; }
+.wzp-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 5px; border-bottom: 1px solid var(--line-1); font-size: 13px; font-weight: 700; color: var(--sumi); }
+.wzp-count { font-weight: 500; font-size: 12px; color: var(--sumi-3); }
+.wzp-pills { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+
+/* The pill reads 34 px tall on the board; the button around it is the 44 px hit area. */
+.wzp-pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; font: inherit; color: var(--sumi); cursor: pointer; }
+.wzp-pill-face { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid var(--line-1); font-size: 14px; }
+.wzp-pill--on .wzp-pill-face { border-color: var(--take-ink); background: color-mix(in srgb, var(--take-ink) 16%, transparent); color: var(--take-ink); font-weight: 700; }
+.wzp-pill:disabled { cursor: default; color: var(--sumi-3); }
+.wzp-pill:disabled .wzp-pill-face { border-color: var(--line-1); }
+.wzp-pill:disabled .flow-el-dot { filter: grayscale(1); }
+.wzp-pill:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+/* «+ інша» is a dashed pill among the others (board EventFormPartSheet), not the picker's line field. */
+.wzp-other ::deep .op-label, .wzp-other ::deep .op-sheet-trigger svg { display: none; }
+.wzp-other ::deep .op-sheet-trigger { width: auto; min-height: 34px; height: 34px; margin: 0 0 0 0; padding: 0 14px; border: 1px dashed var(--line-1); border-radius: 17px; font: 14px var(--sans); }
+.wzp-hint { margin: 0; font-size: 13px; line-height: 1.45; color: var(--sumi-2); }
+.wzp ::deep .wzp-remove { align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; font: 700 14px var(--sans); color: var(--ouchre-ink); }
+.wzp-err { margin: 0; font-size: 12px; color: var(--ouchre-ink); }
+.wzp-other ::deep .op-sheet-trigger:not(:disabled) * { color: var(--sumi); }
