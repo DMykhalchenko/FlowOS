@@ -10,6 +10,7 @@ attribution | host | - | First-touch UTM/referrer attribution capture (docs/arch
 auth-code-autosubmit | host | - | #6913 / DEC-158 — the code step submits itself on the sixth digit, so a person who types or autofills
 auth-phone-memory | host | - | #5322 — the door remembers the number this browser last submitted, so a returning person presses one
 calendar-prefs | module | yes | Device settings of the calendar, each a 1-year cookie mirrored into localStorage and read once per circuit (th
+catalogue-peek | host | - | #13234 — a click with a modifier on a name of the class catalogue keeps its link instead of opening the preview
 chat-search | module | yes | D52-H1 (#9746) — brings the message the search stands on to the middle of the chat's stream. The stream is a r
 circuit-reconnect | host | - | Wires the reconnect-modal buttons (#3897). Kept as a same-origin script rather than inline
 circuit-telemetry | host | - | #7239 — reports each reconnect "episode" so the share of sessions that see the banner, and how long

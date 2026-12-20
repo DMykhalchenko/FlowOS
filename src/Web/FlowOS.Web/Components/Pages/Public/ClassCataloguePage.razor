@@ -154,6 +154,12 @@ else
         {
             @GroupBody
         }
+
+        @* Over every body that draws rows: a city's and a direction's page open the same preview as a group's. *@
+        @if (_peek is { } peek)
+        {
+            <ClassCataloguePreview @key="peek" Subject="peek" Href="@PeekHref(peek)" OnClose="() => _peek = null" />
+        }
     </div>
 }
 
@@ -203,6 +209,7 @@ else
     // The sixty-day rows, read only when the calendar, a date or the «Коли» sheet asks for them. A time of day alone keeps the list at its fortnight.
     private ClassCataloguePageContent? _long;
     private bool _whenOpen;
+    private ClassCataloguePeekSubject? _peek;
 
     private bool LooksFar(DateOnly? from) => View is not null || from is not null;
 
@@ -309,6 +316,7 @@ else
         _resolution = resolution;
         _long = null;
         _whenOpen = false;
+        _peek = null;
         _cityPage = target.Group is not null && target.City != ICityReference.OnlineSlug ? _all.FirstOrDefault(r => r.Target == new ClassCatalogueTarget(target.City, null)) : null;
         _onlinePage = target.Group is not null && target.City != ICityReference.OnlineSlug ? _all.FirstOrDefault(r => r.Target == new ClassCatalogueTarget(ICityReference.OnlineSlug, target.Group)) : null;
         if (LooksFar(Filter.RangeFrom))
@@ -393,7 +401,7 @@ else
                                 {
                                     @if (row.TeacherSlug is { } profile)
                                     {
-                                        <span class="cc-who-line"><a class="cc-name cc-teacher" href="/p/@profile"><span>@teacher</span></a></span>
+                                        <span class="cc-who-line"><a class="cc-name cc-teacher" href="/p/@profile" data-peek @onclick="() => OpenPeek(ClassCataloguePeekKind.Teacher, profile)" @onclick:preventDefault><span>@teacher</span></a></span>
                                     }
                                     else
                                     {
@@ -409,7 +417,7 @@ else
                                     <span class="cc-who-line cc-space">
                                         @if (row.SpaceSlug is { } spaceSlug)
                                         {
-                                            <a class="cc-name" href="@H("/s/" + spaceSlug)"><span>@space</span></a>
+                                            <a class="cc-name" href="@H("/s/" + spaceSlug)" data-peek @onclick="() => OpenPeek(ClassCataloguePeekKind.Space, spaceSlug)" @onclick:preventDefault><span>@space</span></a>
                                         }
                                         else
                                         {
@@ -442,7 +450,7 @@ else
                                 <span class="cc-trial">@Localizer["Catalogue.Trial", trial > 0 ? Money(trial) : Localizer["Catalogue.Free"].Value]</span>
                             }
                         </span>
-                        @if (SeatsText(row) is { } seats)
+                        @if (_text!.Seats(row) is { } seats)
                         {
                             <span class="cc-seats @(row.FreeSeats is > 0 and <= LowSeats && !row.Confidential ? "cc-seats--low" : null)">@seats</span>
                         }
@@ -486,21 +494,13 @@ else
 
     // D52-C16a — «осталось 1–2» is drawn in the warning ink; D52-C16b — a queue of up to three is counted, a longer one is only named.
     private const int LowSeats = 2;
-    private const int CountedQueue = 3;
 
     private string PriceText(ClassCatalogueRow row) =>
         row.PriceKopecks switch { > 0 => Money(row.PriceKopecks!.Value), 0 => Localizer["Catalogue.Free"].Value, _ => string.Empty };
 
-    // #7673 (D52-X10 Q3): a confidential class is listed with one bit, «Є місця» or «Запис закрито», never a number of seats or of people waiting.
-    private string? SeatsText(ClassCatalogueRow row) => row.FreeSeats switch
-    {
-        null => null,
-        { } seats when row.Confidential => Localizer[seats > 0 ? "Public.SeatsBitOpen" : "Public.SeatsBitFull"].Value,
-        > 0 and { } seats => _text!.Count("Catalogue.Seats", seats),
-        _ when row.QueueLength > CountedQueue => Localizer["Catalogue.QueueLong"].Value,
-        _ when row.QueueLength > 0 => Localizer["Catalogue.Queue", row.QueueLength].Value,
-        _ => Localizer["Catalogue.Full"].Value,
-    };
+    private void OpenPeek(ClassCataloguePeekKind kind, string slug) => _peek = new ClassCataloguePeekSubject(kind, slug);
+
+    private string PeekHref(ClassCataloguePeekSubject subject) => subject.Kind == ClassCataloguePeekKind.Teacher ? "/p/" + subject.Slug : H("/s/" + subject.Slug);
 
     // The filters as links: a chip is the same page with one query value changed, so it works before the circuit and can be shared (§4.4). A chip that is on, links to the page without it.
     // #10495 — a link to a catalogue page, the landing or a platform page goes to its English address on an English page (DEC-412 item 3).
@@ -621,7 +621,7 @@ else
         }
         else if (View is { } view)
         {
-            <ClassCatalogueCalendar View="view" Filter="Filter" Rows="SourceRows" Today="TodayDate" Local="Local" Href="FilterHref" LinkHref="H" PriceText="PriceText" DayRows="Rows" Classes="ClassesCount" />
+            <ClassCatalogueCalendar View="view" Filter="Filter" Rows="SourceRows" Today="TodayDate" Local="Local" Href="FilterHref" LinkHref="H" PriceText="PriceText" DayRows="Rows" Classes="ClassesCount" OnPeek="s => _peek = s" />
         }
         else if (FilteredRows.Count == 0)
         {
