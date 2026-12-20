@@ -6,12 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.ContentHub;
 
-public interface IPublicLegalDocumentClient
-{
-    // `version` opens the announced version by its number before its date (#7558); null, or any other number, serves the version in force.
-    Task<PublicLegalDocumentDto?> GetPublishedAsync(LegalDocumentKind kind, string locale, CancellationToken ct, int? version = null);
-}
-
 // Resolves its handler from a fresh DI child scope instead of constructor-injecting it, so
 // overlapping calls from a page and its children never share (and race on) the one
 // circuit-scoped DbContext — the hazard behind #2453. See ADR-0014.

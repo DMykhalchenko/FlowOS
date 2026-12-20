@@ -404,8 +404,8 @@ public sealed class PublicContentPageTests : FlowOSTestContext
 
     private static string ReadScopedCss()
     {
-        var path = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components",
-            "Pages", "Public", "ContentPageView.razor.css");
+        var path = WebSources.Resolve(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components",
+            "Pages", "Public", "ContentPageView.razor.css"));
         Assert.True(File.Exists(path), $"scoped stylesheet not found at {path}");
         return File.ReadAllText(path);
     }

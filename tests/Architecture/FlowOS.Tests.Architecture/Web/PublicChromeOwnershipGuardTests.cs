@@ -81,14 +81,14 @@ public sealed class PublicChromeOwnershipGuardTests
 
         // And the negative case: a page-level <header> that is content, not chrome, must not be
         // swept up. LegalDocumentPage renders one for its title block and is not an offender.
-        var legal = File.ReadAllText(Path.Combine(PagesDir, "Public", "LegalDocumentPage.razor"));
+        var legal = File.ReadAllText(WebSources.Resolve(Path.Combine(PagesDir, "Public", "LegalDocumentPage.razor")));
         Assert.Contains("<header", legal);
         Assert.DoesNotMatch(LayoutOwnedChrome[0].Pattern, legal);
     }
 
     private static IEnumerable<(string Name, string Markup)> LandingLayoutPages() =>
-        Directory
-            .EnumerateFiles(PagesDir, "*.razor", SearchOption.AllDirectories)
+        WebSources
+            .Enumerate(PagesDir, "*.razor", SearchOption.AllDirectories)
             .Select(file => (Name: Path.GetFileName(file), Markup: File.ReadAllText(file)))
             .Where(page => LandingLayout.IsMatch(page.Markup));
 

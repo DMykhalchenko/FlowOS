@@ -55,6 +55,6 @@ public sealed class StudioSheetPinnedHeadCssGuardTests
             current = Path.GetDirectoryName(current);
 
         Assert.NotNull(current);
-        return File.ReadAllText(Path.Combine(current, "src", "Web", "FlowOS.Web", "Components", "Pages", "Public", "StudioSheetFrame.razor.css")).ReplaceLineEndings("\n");
+        return File.ReadAllText(WebSources.Resolve(Path.Combine(current, "src", "Web", "FlowOS.Web", "Components", "Pages", "Public", "StudioSheetFrame.razor.css"))).ReplaceLineEndings("\n");
     }
 }

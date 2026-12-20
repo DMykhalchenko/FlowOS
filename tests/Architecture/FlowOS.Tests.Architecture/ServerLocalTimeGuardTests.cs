@@ -7,7 +7,7 @@ namespace FlowOS.Tests.Architecture;
 //
 // `DateTimeOffset.ToLocalTime()` in a Blazor Server render answers in the SERVER's zone, never the
 // browser's or the tenant's — both stands run UTC, so every such site is three hours behind for a Kyiv
-// user. `StudioTime.ToDisplay(utc)` / `StudioTime.Today` (src/Web/FlowOS.Web/Scheduling/StudioTime.cs)
+// user. `StudioTime.ToDisplay(utc)` / `StudioTime.Today` (src/Web/FlowOS.Web.UI/Scheduling/StudioTime.cs)
 // exist for exactly this. This guard is the thing #4771's own report asked for: without it, a fourth
 // call site added next month looks exactly like the (now) twenty-five that were fixed.
 //
@@ -44,7 +44,7 @@ public sealed class ServerLocalTimeGuardTests
             if (extension is not (".cs" or ".razor")) continue;
             if (path.Replace('\\', '/').Contains("/bin/") || path.Replace('\\', '/').Contains("/obj/")) continue;
 
-            var relativeToWeb = Path.GetRelativePath(webRoot, path).Replace('\\', '/');
+            var relativeToWeb = WebSources.Relative(webRoot, path).Replace('\\', '/');
             if (AllowlistedFiles.Contains(relativeToWeb)) continue;
 
             if (File.ReadAllText(path).Contains(".ToLocalTime()", StringComparison.Ordinal))
@@ -82,8 +82,8 @@ public sealed class ServerLocalTimeGuardTests
     public void TheWebTreeIsActuallyWalked()
     {
         var webRoot = Path.Combine(RepoRoot, WebRelativeRoot);
-        var count = Directory
-            .EnumerateFiles(webRoot, "*", SearchOption.AllDirectories)
+        var count = WebSources
+            .Enumerate(webRoot, "*", SearchOption.AllDirectories)
             .Count(p => Path.GetExtension(p) is ".cs" or ".razor");
 
         Assert.True(count > 100, $"[TIME-002] Only {count} Web source files were enumerated — the walk is broken.");

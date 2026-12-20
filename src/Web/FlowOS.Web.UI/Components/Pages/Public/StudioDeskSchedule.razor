@@ -3,7 +3,6 @@
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
-@using FlowOS.Web.Profile
 @using FlowOS.Web.Scheduling
 @inject IStringLocalizer<PublicResource> Localizer
 @inject StudioTime StudioTime
@@ -51,7 +50,7 @@
                     }
                 </span>
                 @* #7673 (D52-X10 Q3): a confidential class says one bit, never a number of seats. *@
-                <span class="shd-seats">@(slot.Confidential ? Localizer["Public.SeatsBitOpen"].Value : ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", slot.Available))</span>
+                <span class="shd-seats">@(slot.Confidential ? Localizer["Public.SeatsBitOpen"].Value : UkrainianPlurals.Plural(Localizer, "ProfileSocial.HallCapacity", slot.Available))</span>
                 @if (Home.IsBookingOpen)
                 {
                     <a class="shd-chip flow-price-key" href="/s/@Slug/book/@slot.Id">@ChipText(slot)</a>

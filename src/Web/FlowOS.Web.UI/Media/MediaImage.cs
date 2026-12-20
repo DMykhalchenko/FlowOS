@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Media;
-using FlowOS.Media;
 
 namespace FlowOS.Web.Media;
 
 /// <summary>
 /// The responsive sources of a stored photo. A page holds the plain <c>/media/{ref}</c> URL; the
-/// browser should be handed the resized renditions (<see cref="MediaRenditions"/>), not the upload as
+/// browser should be handed the resized renditions (MediaRenditions), not the upload as
 /// it came. A URL that is not a bare <c>/media/{ref}</c> (an external image, one already carrying a
 /// query) is returned unchanged and gets no <c>srcset</c>.
 /// </summary>

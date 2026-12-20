@@ -469,6 +469,8 @@ Row 1.7, layer 2 of 8 (#11831): the Shared and Layout components that need no cl
 
 Layer 3 of 8 (#11831): from Account, three pages moved (`/account/register`, `/me/account`, the Facebook sign-up form) with the parts they share with other account pages (`AuthDock`, `AuthLangTheme`, `AssistRow`, `CheckMail`, `ExpiredLink`) and the facet routes. The other account pages stay in the host: they inject server services (data protection, Identity options, the Telegram bot options, host services) or a client that has no contract yet, or declare the host's `MainLayout`.
 
+Layer 4 of 9 (#11831): from Public, only what moves without server services: the `/discover` redirect page, the studio page sheets (frame, about, conditions, halls, pages, plans, schedule, teachers) with their client interfaces and DTOs in `FlowOS.Web.Contracts`, the content and legal document pages, and the shared components and helpers they use (`FlowAvatar`, `CatalogueMoreLine`, `PublicPageMeta`, `Nebula`, JSON-LD schemas). Two splits were needed: `StudioBusinessFacts` reads its repositories in the host's `StudioBusinessFactsReader`, and the Ukrainian plural forms are `UkrainianPlurals` in the library. The library now references HtmlSanitizer and Markdig. `LandingLayout` with the pages that declare it, and the booking pages, wait for their clients and are a later layer (9 layers in all).
+
 ## Localization (net11 Л0, #11850)
 
 Snapshot of `main` at `43f619f4`, a text scan of `src/` and `pro/`. Built-in .NET 11 validation localization was not tried here.

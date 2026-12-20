@@ -1,3 +1,4 @@
+using FlowOS.Tests.Architecture.Web;
 namespace FlowOS.Tests.Architecture.Security;
 
 /// <summary>
@@ -31,8 +32,8 @@ public sealed class ClientPrivateNoteHostOnlyGuardTests
         var root = FindRepoRoot();
         var allowed = HostSideFiles.Select(f => Path.GetFullPath(Path.Combine(root, f))).ToHashSet(StringComparer.Ordinal);
 
-        var offenders = Directory
-            .EnumerateFiles(Path.Combine(root, "src"), "*.*", SearchOption.AllDirectories)
+        var offenders = WebSources
+            .Enumerate(Path.Combine(root, "src"), "*.*", SearchOption.AllDirectories)
             .Where(f => f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}Migrations{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
@@ -40,7 +41,7 @@ public sealed class ClientPrivateNoteHostOnlyGuardTests
             .Where(NamesThePropertyInCode)
             .Select(Path.GetFullPath)
             .Where(f => !allowed.Contains(f))
-            .Select(f => Path.GetRelativePath(root, f))
+            .Select(f => WebSources.Relative(root, f))
             .Order(StringComparer.Ordinal)
             .ToList();
 
@@ -59,10 +60,10 @@ public sealed class ClientPrivateNoteHostOnlyGuardTests
 
         // FeedPage hosts the host's clients cell, which opens ClientDetail for the OWNER of the space; that route is
         // the one place a student-folder file may name the card, and it never binds a note directly.
-        var offenders = Directory
-            .EnumerateFiles(studentPages, "*.razor", SearchOption.AllDirectories)
+        var offenders = WebSources
+            .Enumerate(studentPages, "*.razor", SearchOption.AllDirectories)
             .Where(NamesThePropertyInCode)
-            .Select(f => Path.GetRelativePath(root, f))
+            .Select(f => WebSources.Relative(root, f))
             .ToList();
 
         Assert.True(offenders.Count == 0, $"[PRIV-NOTE] Student pages name PrivateNote: {string.Join(", ", offenders)}");

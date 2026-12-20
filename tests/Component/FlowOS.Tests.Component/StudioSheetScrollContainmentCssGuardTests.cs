@@ -65,7 +65,7 @@ public sealed class StudioSheetScrollContainmentCssGuardTests
         var dir = AppContext.BaseDirectory;
         while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
             dir = Directory.GetParent(dir)?.FullName;
-        var text = File.ReadAllText(Path.Combine([dir!, "src", "Web", "FlowOS.Web", .. parts]));
+        var text = File.ReadAllText(WebSources.Resolve(Path.Combine([dir!, "src", "Web", "FlowOS.Web", .. parts])));
         return Regex.Replace(text, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
     }
 }

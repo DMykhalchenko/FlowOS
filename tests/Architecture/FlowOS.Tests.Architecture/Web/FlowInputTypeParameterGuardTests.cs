@@ -24,8 +24,8 @@ public sealed class FlowInputTypeParameterGuardTests
     [Fact]
     public void EveryFlowInputTypeUsage_IsBackedByTheParameter()
     {
-        var passesType = Directory
-            .EnumerateFiles(ComponentsRoot, "*.razor", SearchOption.AllDirectories)
+        var passesType = WebSources
+            .Enumerate(ComponentsRoot, "*.razor", SearchOption.AllDirectories)
             .Any(f => System.Text.RegularExpressions.Regex.IsMatch(
                 File.ReadAllText(f), @"<FlowInput\b[^>]*\bType="));
 

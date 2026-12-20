@@ -23,8 +23,8 @@ public sealed class ThemeSingleCarrierGuardTests
     [Fact]
     public void OnlyAppRazorEmitsADataThemeAttribute()
     {
-        var emitters = Directory
-            .EnumerateFiles(Path.Combine(RepoRoot, "src/Web"), "*.razor", SearchOption.AllDirectories)
+        var emitters = WebSources
+            .Enumerate(Path.Combine(RepoRoot, "src/Web"), "*.razor", SearchOption.AllDirectories)
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
             .Where(path => Regex.IsMatch(File.ReadAllText(path), @"<[^>]*\sdata-theme="))
             .Select(path => Path.GetFileName(path))

@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Route** | `/pages/{TenantSlug}/{Slug}` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/PublicContentPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Public/PublicContentPage.razor` |
 | **Layout** | EmbedLayout — the board draws no site header and no footer (#9322) |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (block-editor render) |

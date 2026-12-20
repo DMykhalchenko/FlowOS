@@ -13,12 +13,12 @@ public sealed class NoKanjiInUiGuardTests
     [Fact]
     public void WebComponents_ContainNoKanji()
     {
-        var offenders = Directory
-            .EnumerateFiles(ComponentsRoot, "*.razor", SearchOption.AllDirectories)
+        var offenders = WebSources
+            .Enumerate(ComponentsRoot, "*.razor", SearchOption.AllDirectories)
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                         && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
             .Where(file => ContainsCjkIdeograph(File.ReadAllText(file)))
-            .Select(file => Path.GetRelativePath(FindRepoRoot(), file).Replace('\\', '/'))
+            .Select(file => WebSources.Relative(FindRepoRoot(), file).Replace('\\', '/'))
             .ToArray();
 
         Assert.True(

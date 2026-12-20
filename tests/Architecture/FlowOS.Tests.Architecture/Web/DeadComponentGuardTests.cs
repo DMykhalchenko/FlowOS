@@ -22,8 +22,8 @@ public sealed class DeadComponentGuardTests
     {
         var root = FindRepoRoot();
         var sharedDir = Path.Combine(root, "src", "Web", "FlowOS.Web", "Components", "Shared");
-        var markup = Directory
-            .EnumerateFiles(Path.Combine(root, "src"), "*.razor", SearchOption.AllDirectories)
+        var markup = WebSources
+            .Enumerate(Path.Combine(root, "src"), "*.razor", SearchOption.AllDirectories)
             .ToDictionary(f => f, File.ReadAllText, StringComparer.OrdinalIgnoreCase);
 
         var dead = new List<string>();

@@ -30,10 +30,10 @@ public sealed class DetailSheetExitKeyGuardTests
     [Fact]
     public void NoDetailSheet_HandWritesACloseExitKey_InsteadOfDockKeyExit()
     {
-        var offenders = Directory
-            .EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories)
+        var offenders = WebSources
+            .Enumerate(WebRoot, "*.razor", SearchOption.AllDirectories)
             .Where(f => CloseExitLiteral.IsMatch(File.ReadAllText(f)))
-            .Select(f => Path.GetRelativePath(WebRoot, f))
+            .Select(f => WebSources.Relative(WebRoot, f))
             .OrderBy(x => x)
             .ToList();
 
@@ -50,8 +50,8 @@ public sealed class DetailSheetExitKeyGuardTests
     [Fact]
     public void TheFamily_ActuallyUsesTheSharedExitFactory()
     {
-        var users = Directory
-            .EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories)
+        var users = WebSources
+            .Enumerate(WebRoot, "*.razor", SearchOption.AllDirectories)
             .Count(f => Regex.IsMatch(File.ReadAllText(f), @"\bDockKey\.Exit\s*\("));
 
         Assert.True(users > 0, "Found no component calling DockKey.Exit — the guard above is scanning a rule "

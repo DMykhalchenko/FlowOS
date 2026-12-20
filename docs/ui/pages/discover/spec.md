@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/discover` — **a redirect, not a page** |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/DiscoverPage.razor` (`OnInitialized` → `NavigateTo("/practitioners", replace: true)`) |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/DiscoverPage.razor` (`OnInitialized` → `NavigateTo("/practitioners", replace: true)`) |
 | **Layout** | MainLayout (never rendered — the redirect fires on init) |
 | **Auth** | any session (`[AllowAnonymous]`) — the catalogue it lands on is public |
 | **Archetype** | none — a redirect, not a page |

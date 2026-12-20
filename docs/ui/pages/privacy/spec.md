@@ -7,7 +7,7 @@
 | field | value |
 |---|---|
 | **Route** | `/privacy` · `/terms` · `/offer` · `/refund-policy` (one component, four `@page` directives) |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/LegalDocumentPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Public/LegalDocumentPage.razor` |
 | **Layout** | `DocumentLayout` (#8389) — «‹ Назад» + wordmark, no site strip (boards `LegalDoc`, `LegalDesk`) |
 | **Auth** | anon (`[AllowAnonymous]`) |
 | **Archetype** | Public-Marketing (document render) — see [`../../archetypes.md`](../../archetypes.md) |

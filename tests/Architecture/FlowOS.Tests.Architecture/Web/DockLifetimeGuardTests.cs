@@ -32,13 +32,13 @@ public sealed class DockLifetimeGuardTests
     [Fact]
     public void EveryComponentThatEntersTheDock_AlsoExitsIt()
     {
-        var offenders = Directory
-            .EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories)
+        var offenders = WebSources
+            .Enumerate(WebRoot, "*.razor", SearchOption.AllDirectories)
             .Where(f => !PagesThatOwnTheirDockForTheirWholeLife.Contains(Path.GetFileName(f)))
             .Select(f => (File: f, Text: File.ReadAllText(f)))
             .Where(x => Regex.IsMatch(x.Text, @"\bDock\.Enter\s*\("))
             .Where(x => !Regex.IsMatch(x.Text, @"\bDock\.Exit\s*\("))
-            .Select(x => Path.GetRelativePath(WebRoot, x.File))
+            .Select(x => WebSources.Relative(WebRoot, x.File))
             .OrderBy(x => x)
             .ToList();
 
@@ -55,8 +55,8 @@ public sealed class DockLifetimeGuardTests
     [Fact]
     public void TheScan_ActuallyFindsComponentsThatUseTheDock()
     {
-        var users = Directory
-            .EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories)
+        var users = WebSources
+            .Enumerate(WebRoot, "*.razor", SearchOption.AllDirectories)
             .Count(f => Regex.IsMatch(File.ReadAllText(f), @"\bDock\.Enter\s*\("));
 
         Assert.True(users > 0, "Found no component calling Dock.Enter — the guard above is scanning nothing.");

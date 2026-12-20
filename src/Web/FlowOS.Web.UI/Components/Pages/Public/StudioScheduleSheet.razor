@@ -4,7 +4,6 @@
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Presentation
-@using FlowOS.Web.Profile
 @using FlowOS.Web.Scheduling
 @inject IStringLocalizer<PublicResource> Localizer
 @inject StudioTime StudioTime
@@ -96,7 +95,7 @@
         if (!string.IsNullOrWhiteSpace(slot.InstructorName)) parts.Add(slot.InstructorName);
         // #7673 (D52-X10 Q3): a confidential class never says how many seats are left.
         if (!slot.Confidential && slot.Available <= FewPlacesAtMost)
-            parts.Add(ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", slot.Available));
+            parts.Add(UkrainianPlurals.Plural(Localizer, "ProfileSocial.HallCapacity", slot.Available));
         return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 

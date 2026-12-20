@@ -31,7 +31,7 @@ public sealed class PosterClient : IPosterClient
             return null;
 
         // The same facts and display names the public page /s/{slug} titles itself with (#10315), so the poster and the page agree.
-        var facts = await StudioBusinessFacts.ReadAsync(scope.ServiceProvider, tenant, cancellationToken).ConfigureAwait(false);
+        var facts = await StudioBusinessFactsReader.ReadAsync(scope.ServiceProvider, tenant, cancellationToken).ConfigureAwait(false);
         var taxonomy = scope.ServiceProvider.GetRequiredService<IDisciplineTaxonomyReader>().GetAll();
         var directions = (facts.Disciplines ?? []).Select(d => DisciplineDisplayName.Resolve(d, taxonomy));
         var place = PublicMetaDescriptions.CityWithDistrict(tenant.AddressLocality, facts.District);

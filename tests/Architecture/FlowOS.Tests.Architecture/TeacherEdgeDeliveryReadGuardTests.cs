@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Tests.Architecture.Web;
 namespace FlowOS.Tests.Architecture;
 
 // DEC-123 point 6 (docs/domain/decision-log.md) — a guardrail shipped WITH #4953, not deferred with the
@@ -57,14 +58,14 @@ public sealed class TeacherEdgeDeliveryReadGuardTests
     {
         var srcRoot = Path.Combine(RepoRoot, "src");
 
-        var offenders = Directory
-            .EnumerateFiles(srcRoot, "*.cs", SearchOption.AllDirectories)
+        var offenders = WebSources
+            .Enumerate(srcRoot, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                         && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .Where(f => !Path.GetRelativePath(RepoRoot, f).StartsWith(RelationshipsModulePrefix, StringComparison.Ordinal))
+            .Where(f => !WebSources.Relative(RepoRoot, f).StartsWith(RelationshipsModulePrefix, StringComparison.Ordinal))
             .Select(f => (File: f, Text: File.ReadAllText(f)))
             .Where(t => GatedEventTypeNames.Any(name => t.Text.Contains(name, StringComparison.Ordinal)))
-            .Select(t => Path.GetRelativePath(RepoRoot, t.File))
+            .Select(t => WebSources.Relative(RepoRoot, t.File))
             .OrderBy(f => f, StringComparer.Ordinal)
             .ToList();
 

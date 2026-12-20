@@ -2,6 +2,7 @@
 using System.Globalization;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Commands;
+using Microsoft.Extensions.Configuration;
 
 namespace FlowOS.Web.Scheduling;
 
