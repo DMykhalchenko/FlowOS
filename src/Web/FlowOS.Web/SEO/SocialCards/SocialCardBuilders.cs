@@ -13,7 +13,7 @@ namespace FlowOS.Web.SEO.SocialCards;
 /// </summary>
 internal static class SocialCardText
 {
-    private static readonly ResourceManager Resources = new("FlowOS.Web.Resources.Localization.PublicResource", typeof(SocialCardText).Assembly);
+    private static readonly ResourceManager Resources = new("FlowOS.Web.Resources.Localization.PublicResource", typeof(FlowOS.Web.Localization.PublicResource).Assembly);
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("uk");
 
     internal static string Eyebrow(SocialCardKind kind) => Resources.GetString("SocialCard.Eyebrow." + SocialCardKey.Slug(kind), Culture) ?? string.Empty;

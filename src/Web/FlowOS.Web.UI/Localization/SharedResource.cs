@@ -6,4 +6,4 @@ namespace FlowOS.Web.Localization;
 /// resolves keys from <c>Resources/Localization/SharedResource.{culture}.resx</c>. Page-specific
 /// strings use their own per-page resource; common chrome (buttons, labels) lives here.
 /// </summary>
-internal sealed class SharedResource;
+public sealed class SharedResource;

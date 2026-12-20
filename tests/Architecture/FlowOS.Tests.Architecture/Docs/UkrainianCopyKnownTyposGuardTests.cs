@@ -14,7 +14,7 @@ public sealed class UkrainianCopyKnownTyposGuardTests
     [Fact]
     public void TheUkrainianResources_DoNotCarryAKnownTypo()
     {
-        var resources = Directory.GetFiles(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Resources", "Localization"), "*.uk.resx");
+        var resources = Directory.GetFiles(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Resources", "Localization"), "*.uk.resx");
         Assert.True(resources.Length >= 3, $"found only {resources.Length} Ukrainian resource files — the scan is not scanning");
 
         var found = new List<string>();
@@ -33,7 +33,7 @@ public sealed class UkrainianCopyKnownTyposGuardTests
     [Fact]
     public void TheScan_SeesTheCorrectForm_SoAnEmptyMatchIsNotAnEmptyScan()
     {
-        var shared = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Resources", "Localization", "PublicResource.uk.resx"));
+        var shared = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Resources", "Localization", "PublicResource.uk.resx"));
 
         Assert.Contains("Зворотний зв", shared, StringComparison.Ordinal);
     }

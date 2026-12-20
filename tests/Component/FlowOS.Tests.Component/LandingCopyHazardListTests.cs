@@ -38,7 +38,7 @@ public sealed class LandingCopyHazardListTests
         var dir = AppContext.BaseDirectory;
         while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
             dir = Directory.GetParent(dir)?.FullName;
-        var path = Path.Combine(dir ?? throw new InvalidOperationException("FlowOS.sln not found"), "src/Web/FlowOS.Web/Resources/Localization", resx);
+        var path = Path.Combine(dir ?? throw new InvalidOperationException("FlowOS.sln not found"), "src/Web/FlowOS.Web.UI/Resources/Localization", resx);
 
         return XDocument.Load(path).Root!.Elements("data")
             .Where(d => ((string)d.Attribute("name")!).StartsWith("Home.", StringComparison.Ordinal))

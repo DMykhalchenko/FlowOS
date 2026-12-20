@@ -6,4 +6,4 @@ namespace FlowOS.Web.Localization;
 /// resolves keys from <c>Resources/Localization/AdminResource.{culture}.resx</c>. Strings unique to a
 /// single admin page live here; cross-cutting chrome (buttons, labels) lives in <see cref="SharedResource"/>.
 /// </summary>
-internal sealed class AdminResource;
+public sealed class AdminResource;

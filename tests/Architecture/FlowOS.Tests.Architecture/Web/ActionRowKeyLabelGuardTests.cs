@@ -12,7 +12,7 @@ namespace FlowOS.Tests.Architecture.Web;
 public sealed class ActionRowKeyLabelGuardTests
 {
     private const string Row = "src/Web/FlowOS.Web/Components/Shared/ActionRow.razor";
-    private const string Resources = "src/Web/FlowOS.Web/Resources/Localization";
+    private const string Resources = "src/Web/FlowOS.Web.UI/Resources/Localization";
 
     private static readonly Regex Pair = new(
         @"new\s+DockKey\(\s*(?<lres>\w+)\[""(?<lkey>[^""]+)""\]\.Value[^;]*?VisibleLabel:\s*(?<vres>\w+)\[""(?<vkey>[^""]+)""\]\.Value",

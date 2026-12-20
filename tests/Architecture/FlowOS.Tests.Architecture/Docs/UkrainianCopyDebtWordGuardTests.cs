@@ -16,7 +16,7 @@ public sealed class UkrainianCopyDebtWordGuardTests
     [Fact]
     public void TheUkrainianResources_DoNotCarryTheRemovedDebtPhrases()
     {
-        var resources = Directory.GetFiles(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Resources", "Localization"), "*.uk.resx");
+        var resources = Directory.GetFiles(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Resources", "Localization"), "*.uk.resx");
         Assert.True(resources.Length >= 3, $"found only {resources.Length} Ukrainian resource files — the scan is not scanning");
 
         var found = resources
@@ -31,7 +31,7 @@ public sealed class UkrainianCopyDebtWordGuardTests
     [Fact]
     public void TheScan_SeesTheReplacementLine_SoAnEmptyMatchIsNotAnEmptyScan()
     {
-        var admin = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Resources", "Localization", "AdminResource.uk.resx"));
+        var admin = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Resources", "Localization", "AdminResource.uk.resx"));
 
         Assert.Contains("Неоплаченої оренди немає", admin, StringComparison.Ordinal);
     }

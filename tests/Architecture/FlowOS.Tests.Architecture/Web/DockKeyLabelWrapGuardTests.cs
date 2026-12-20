@@ -32,7 +32,7 @@ public sealed class DockKeyLabelWrapGuardTests
     [InlineData("PublicResource.resx", "Cancel without\u00a0a\u00a0refund")]
     public void TheNoRefundCancelLabel_BreaksOnlyAfterItsVerb(string file, string expected)
     {
-        var value = XDocument.Load(Path.Combine(Root, "src/Web/FlowOS.Web/Resources/Localization", file))
+        var value = XDocument.Load(Path.Combine(Root, "src/Web/FlowOS.Web.UI/Resources/Localization", file))
             .Descendants("data")
             .Single(d => (string?)d.Attribute("name") == "Detail.CancelBookingNoRefundKey")
             .Element("value")!.Value;

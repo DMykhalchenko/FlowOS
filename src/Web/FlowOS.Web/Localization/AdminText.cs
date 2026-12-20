@@ -13,7 +13,7 @@ namespace FlowOS.Web.Localization;
 internal static class AdminText
 {
     private static readonly ResourceManager Rm =
-        new("FlowOS.Web.Resources.Localization.AdminResource", typeof(AdminText).Assembly);
+        new("FlowOS.Web.Resources.Localization.AdminResource", typeof(AdminResource).Assembly);
 
     public static string Get(string key) => Rm.GetString(key, CultureInfo.CurrentUICulture) ?? key;
 }

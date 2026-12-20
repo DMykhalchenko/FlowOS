@@ -25,11 +25,11 @@ public sealed class CompiledResourceFidelityGuardTests
     private static readonly string RepoRoot = FindRepoRoot();
 
     private static readonly string LocalizationDir =
-        Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web", "Resources", "Localization");
+        Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web.UI", "Resources", "Localization");
 
     // The assembly under test — reached through a type that lives in it, so the reference is checked at
     // compile time rather than by string.
-    private static readonly System.Reflection.Assembly WebAssembly = typeof(global::Program).Assembly;
+    private static readonly System.Reflection.Assembly WebAssembly = typeof(FlowOS.Web.Localization.SharedResource).Assembly;
 
     public static TheoryData<string> ResourceFiles()
     {
