@@ -76,7 +76,7 @@ public sealed class SystemPageTouchTargetGuardTests
         // Assist actions are AssistRows now (the barrel is retired, #2137) — the shared action row
         // must meet the 44px touch target.
         var css = File.ReadAllText(Path.Combine(
-            RepoRoot, "src/Web/FlowOS.Web/Components/Shared/AssistRow.razor.css"));
+            RepoRoot, "src/Web/FlowOS.Web.UI/Components/Shared/AssistRow.razor.css"));
         var rule = ExtractRuleBlock(css, ".asr");
         Assert.Contains("min-height: 44px", rule);
     }

@@ -1,3 +1,4 @@
+using FlowOS.Tests.Architecture.Web;
 using FlowOS.Modules.Gamification.Application.Rewards;
 using FlowOS.Modules.Gamification.Domain.ValueObjects;
 using FlowOS.Modules.Gamification.Infrastructure.Persistence;
@@ -67,7 +68,7 @@ public sealed class GamificationNeverRewardsTrustGuardTests
         };
 
         var files = roots
-            .SelectMany(r => Directory.EnumerateFiles(r, "*.cs", SearchOption.AllDirectories))
+            .SelectMany(r => WebSources.Enumerate(r, "*.cs", SearchOption.AllDirectories))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                 && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
                 && !f.Contains($"{Path.DirectorySeparatorChar}Migrations{Path.DirectorySeparatorChar}"))

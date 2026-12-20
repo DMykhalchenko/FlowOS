@@ -79,7 +79,7 @@ public sealed class NavTargetsResolveToPagesGuardTests
 
     private static IEnumerable<string> SourceFiles() =>
         WebSources.Enumerate(WebRoot, "*.razor", SearchOption.AllDirectories)
-            .Concat(Directory.EnumerateFiles(WebRoot, "*.cs", SearchOption.AllDirectories))
+            .Concat(WebSources.Enumerate(WebRoot, "*.cs", SearchOption.AllDirectories))
             .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                         && !p.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
 

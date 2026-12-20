@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/account/complete-facebook-signup-form` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Account/CompleteFacebookSignupPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Account/CompleteFacebookSignupPage.razor` |
 | **Layout** | AccountLayout |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) Discrepancies |
@@ -41,5 +41,5 @@ Order is **fields → `.auth-util` → `AuthDock`**, as on [`../sign-in/spec.md`
 
 ## Discrepancies / backlog
 
-- ~~The only page in the auth funnel using a bare `<button class="signin-btn">` instead of `AuthDock` — every sibling auth page (sign-in, forgot/reset-password, sign-out, onboarding) uses the dock pattern. Component-canon §4 also forbids a full-width single-action button.~~ **RESOLVED** — the page uses `<AuthDock>` with two `.adk` keys (back to sign-in · continue), verified `src/Web/FlowOS.Web/Components/Pages/Account/CompleteFacebookSignupPage.razor:36-45` (canon-rot sweep #2449).
+- ~~The only page in the auth funnel using a bare `<button class="signin-btn">` instead of `AuthDock` — every sibling auth page (sign-in, forgot/reset-password, sign-out, onboarding) uses the dock pattern. Component-canon §4 also forbids a full-width single-action button.~~ **RESOLVED** — the page uses `<AuthDock>` with two `.adk` keys (back to sign-in · continue), verified `src/Web/FlowOS.Web.UI/Components/Pages/Account/CompleteFacebookSignupPage.razor:36-45` (canon-rot sweep #2449).
 - ~~Email field was a plain `<input class="flow-field">`~~ **RESOLVED (#9310)** — now the canon `FlowLineField` (line field, label above), as on the sibling auth pages.

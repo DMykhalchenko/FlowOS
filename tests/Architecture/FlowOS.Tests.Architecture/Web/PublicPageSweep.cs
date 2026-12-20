@@ -32,8 +32,8 @@ internal static class PublicPageSweep
 
     /// <summary>Every (file, route) pair under <paramref name="root"/> that is routable and anonymous.</summary>
     internal static IReadOnlyList<(string File, string Route)> AnonymousRoutes(string root) =>
-        Directory
-            .EnumerateFiles(root, "*.razor", SearchOption.AllDirectories)
+        WebSources
+            .Enumerate(root, "*.razor", SearchOption.AllDirectories)
             .Select(file => (Name: Path.GetFileName(file), Markup: File.ReadAllText(file)))
             .Where(page => AllowAnonymous.IsMatch(page.Markup))
             .SelectMany(page => PageRoute

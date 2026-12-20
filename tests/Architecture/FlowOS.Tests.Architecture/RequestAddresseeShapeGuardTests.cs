@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Tests.Architecture.Web;
 using System.Text.RegularExpressions;
 
 namespace FlowOS.Tests.Architecture;
@@ -58,7 +59,7 @@ public sealed class RequestAddresseeShapeGuardTests
 
     private static IEnumerable<string> OptionalAddressees()
     {
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(RepoRoot, "src", "Modules"), "*.cs", SearchOption.AllDirectories)
+        foreach (var file in WebSources.Enumerate(Path.Combine(RepoRoot, "src", "Modules"), "*.cs", SearchOption.AllDirectories)
                      .Where(f => f.Replace('\\', '/').Contains("/Events/", StringComparison.Ordinal)))
         {
             foreach (Match record in Record.Matches(File.ReadAllText(file)))

@@ -41,7 +41,7 @@ public sealed class ConfidentialClassReadersGuardTests
     public void TheFunction_IsCalledOnlyFromTheSlot()
     {
         var root = FindRepoRoot();
-        var callers = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
+        var callers = WebSources.Enumerate(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
             .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal) && !p.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Where(p => File.ReadAllText(p).Contains("ClassConfidentiality.IsConfidential(", StringComparison.Ordinal))
             .Select(p => Path.GetFileName(p))

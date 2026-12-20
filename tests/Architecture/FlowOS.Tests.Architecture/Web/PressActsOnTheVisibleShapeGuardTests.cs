@@ -28,7 +28,7 @@ public sealed class PressActsOnTheVisibleShapeGuardTests
     public void AControlWithNoDrawnShape_SetsNoPressPlane()
     {
         var offenders = new List<string>();
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(Root, "src", "Web", "FlowOS.Web"), "*.css", SearchOption.AllDirectories)
+        foreach (var file in WebSources.Enumerate(Path.Combine(Root, "src", "Web", "FlowOS.Web"), "*.css", SearchOption.AllDirectories)
                      .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")))
         {
             var css = Regex.Replace(File.ReadAllText(file), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);

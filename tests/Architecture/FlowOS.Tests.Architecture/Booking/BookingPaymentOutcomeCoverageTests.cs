@@ -188,7 +188,7 @@ public sealed class BookingPaymentOutcomeCoverageTests
             var qualified = registration.Groups[1].Value;
             var handler = qualified[(qualified.LastIndexOf('.') + 1)..];
 
-            var file = Directory.EnumerateFiles(WebRoot, "*.cs", SearchOption.AllDirectories)
+            var file = WebSources.Enumerate(WebRoot, "*.cs", SearchOption.AllDirectories)
                 .FirstOrDefault(f => Regex.IsMatch(File.ReadAllText(f), $@"\bclass {Regex.Escape(handler)}\b"));
 
             Assert.True(file is not null,
@@ -208,7 +208,7 @@ public sealed class BookingPaymentOutcomeCoverageTests
             if (!terminalEvents.Contains(raisedEvent))
                 continue;
 
-            var relativePath = Path.GetRelativePath(WebRoot, file).Replace('\\', '/');
+            var relativePath = WebSources.Relative(WebRoot, file).Replace('\\', '/');
             var isBookingSubject = relativePath.StartsWith("Booking/", StringComparison.Ordinal);
             var isOrderLevel = handler.EndsWith("OnVoidedOrderHandler", StringComparison.Ordinal);
 

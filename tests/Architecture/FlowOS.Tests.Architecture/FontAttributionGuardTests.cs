@@ -1,3 +1,4 @@
+using FlowOS.Tests.Architecture.Web;
 namespace FlowOS.Tests.Architecture;
 
 // #5860 — every font under wwwroot/fonts is self-hosted, and a woff2 the browser downloads from our
@@ -98,7 +99,7 @@ public sealed class FontAttributionGuardTests
         var dir = Path.Combine(RepoRoot, FontsDir, "licenses");
         var referenced = Bundled.Select(b => b.LicenceFile).ToHashSet(StringComparer.Ordinal);
 
-        var orphans = Directory.EnumerateFiles(dir, "*.txt")
+        var orphans = WebSources.Enumerate(dir, "*.txt")
             .Select(Path.GetFileName)
             .Where(name => name is not null && !referenced.Contains(name))
             .Order(StringComparer.Ordinal)
@@ -130,7 +131,7 @@ public sealed class FontAttributionGuardTests
     }
 
     private static IEnumerable<string> FontFiles() =>
-        Directory.EnumerateFiles(Path.Combine(RepoRoot, FontsDir), "*.woff2", SearchOption.TopDirectoryOnly);
+        WebSources.Enumerate(Path.Combine(RepoRoot, FontsDir), "*.woff2", SearchOption.TopDirectoryOnly);
 
     private static string FindRepoRoot()
     {

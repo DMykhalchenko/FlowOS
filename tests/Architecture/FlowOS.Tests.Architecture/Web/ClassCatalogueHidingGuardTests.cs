@@ -14,7 +14,7 @@ public sealed class ClassCatalogueHidingGuardTests
     [Fact]
     public void EveryReadOfOpenSlots_InTheCatalogue_AsksForTheCatalogueLevel()
     {
-        var reads = Directory.EnumerateFiles(CatalogueDir, "*.cs")
+        var reads = WebSources.Enumerate(CatalogueDir, "*.cs")
             .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"new GetPublicOpenSlotsQuery\([^;]*;").Select(m => (file, m.Value)))
             .ToList();
 

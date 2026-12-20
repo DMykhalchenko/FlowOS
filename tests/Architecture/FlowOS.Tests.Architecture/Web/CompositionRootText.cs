@@ -11,7 +11,7 @@ internal static class CompositionRootText
     {
         var web = Path.Combine(repoRoot, "src", "Web", "FlowOS.Web");
         var files = new[] { Path.Combine(web, "Program.cs"), Path.Combine(web, "HostEndpoints.cs") }
-            .Concat(Directory.GetFiles(web, "*WebExtensions.cs", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal));
+            .Concat(WebSources.Enumerate(web, "*WebExtensions.cs", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal));
 
         return string.Join('\n', files.Select(File.ReadAllText));
     }

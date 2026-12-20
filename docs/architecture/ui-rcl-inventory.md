@@ -467,6 +467,8 @@ The architecture and component tests that read «every razor file / stylesheet o
 
 Row 1.7, layer 2 of 8 (#11831): the Shared and Layout components that need no client moved too — 36 `Components/Shared` components (the sheet, segmented, upload, time and picker families, `ActionRow`, `FlowButton`), the `Account`, `Document` and `Error` layouts, the dock, sheet-host and notice state, the JS-module helpers and `NameInitials`. `AssetVersion` is split: the library holds the value, the host's `AssetVersionStamp` computes it from the web root. The rest of Shared and Layout injects a client or names a host type and follows its client. The library's stylesheet bundle is imported before the host's, so a host `::deep` rule of equal specificity now wins over a moved component's own rule.
 
+Layer 3 of 8 (#11831): from Account, three pages moved (`/account/register`, `/me/account`, the Facebook sign-up form) with the parts they share with other account pages (`AuthDock`, `AuthLangTheme`, `AssistRow`, `CheckMail`, `ExpiredLink`) and the facet routes. The other account pages stay in the host: they inject server services (data protection, Identity options, the Telegram bot options, host services) or a client that has no contract yet, or declare the host's `MainLayout`.
+
 ## Localization (net11 Л0, #11850)
 
 Snapshot of `main` at `43f619f4`, a text scan of `src/` and `pro/`. Built-in .NET 11 validation localization was not tried here.

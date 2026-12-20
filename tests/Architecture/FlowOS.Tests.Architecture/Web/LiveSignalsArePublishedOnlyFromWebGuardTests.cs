@@ -16,11 +16,11 @@ public sealed class LiveSignalsArePublishedOnlyFromWebGuardTests
     public void NoModule_ReferencesTheLiveSignalsContract()
     {
         var root = FindRepoRoot();
-        var offenders = Directory.EnumerateFiles(Path.Combine(root, "src", "Modules"), "*.cs", SearchOption.AllDirectories)
+        var offenders = WebSources.Enumerate(Path.Combine(root, "src", "Modules"), "*.cs", SearchOption.AllDirectories)
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                         && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
             .Where(path => File.ReadAllText(path).Contains("LiveSignals", StringComparison.Ordinal))
-            .Select(path => Path.GetRelativePath(root, path))
+            .Select(path => WebSources.Relative(root, path))
             .Order(StringComparer.Ordinal)
             .ToList();
 
@@ -36,9 +36,9 @@ public sealed class LiveSignalsArePublishedOnlyFromWebGuardTests
     public void TheScan_DoesSeeLiveSignals_WhereTheyAreMeantToBe()
     {
         var root = FindRepoRoot();
-        var inWeb = Directory.EnumerateFiles(Path.Combine(root, "src", "Web", "FlowOS.Web", "LiveSignals"), "*.cs", SearchOption.TopDirectoryOnly)
+        var inWeb = WebSources.Enumerate(Path.Combine(root, "src", "Web", "FlowOS.Web", "LiveSignals"), "*.cs", SearchOption.TopDirectoryOnly)
             .Count(path => File.ReadAllText(path).Contains("LiveSignals", StringComparison.Ordinal));
-        var inKernel = Directory.EnumerateFiles(
+        var inKernel = WebSources.Enumerate(
                 Path.Combine(root, "src", "BuildingBlocks", "FlowOS.BuildingBlocks.Application", "LiveSignals"), "*.cs")
             .Count();
 

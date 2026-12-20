@@ -18,7 +18,7 @@ public sealed class SheetPanelFootGuardTests
     private static readonly Dictionary<string, string> NeedsNoFoot = new(StringComparer.Ordinal);
 
     private static List<string> SheetsWithoutAFoot() =>
-        Directory.EnumerateFiles(Components, "*.razor", SearchOption.AllDirectories)
+        WebSources.Enumerate(Components, "*.razor", SearchOption.AllDirectories)
             .Where(file =>
             {
                 var source = Comment.Replace(File.ReadAllText(file), string.Empty);

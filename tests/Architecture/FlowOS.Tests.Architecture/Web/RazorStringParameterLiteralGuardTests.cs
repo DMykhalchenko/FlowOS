@@ -122,10 +122,12 @@ public sealed class RazorStringParameterLiteralGuardTests
     // string on one and an enum on another (Role, on AuthDock and FlowCalendar).
     private static Dictionary<string, HashSet<string>> StringParametersByComponent()
     {
-        var assembly = typeof(FlowOS.Web.Components.ShellDockState).Assembly;
+        // Both halves of the Web (#11831). typeof a moved type would name only the library and leave the host unread.
+        System.Reflection.Assembly[] assemblies = [typeof(Program).Assembly, FlowOS.Web.UI.UiAssembly.Assembly];
+        Assert.All(assemblies, a => Assert.Contains(a.GetTypes(), t => typeof(IComponent).IsAssignableFrom(t) && !t.IsAbstract));
 
-        return assembly
-            .GetTypes()
+        return assemblies
+            .SelectMany(a => a.GetTypes())
             .Where(t => typeof(IComponent).IsAssignableFrom(t) && t is { IsAbstract: false })
             .Select(t => (
                 Name: t.Name,

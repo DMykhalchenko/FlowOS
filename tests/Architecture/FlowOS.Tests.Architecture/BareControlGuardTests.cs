@@ -1,3 +1,4 @@
+using FlowOS.Tests.Architecture.Web;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -142,9 +143,9 @@ public sealed class BareControlGuardTests
         var src = Path.Combine(root, "src");
         if (!Directory.Exists(src)) return result;
 
-        foreach (var file in Directory.EnumerateFiles(src, "*.razor", SearchOption.AllDirectories))
+        foreach (var file in WebSources.Enumerate(src, "*.razor", SearchOption.AllDirectories))
         {
-            var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
+            var relative = WebSources.Relative(root, file).Replace('\\', '/');
             if (relative.Contains("/bin/", StringComparison.Ordinal) || relative.Contains("/obj/", StringComparison.Ordinal)) continue;
             if (FlowComponent.IsMatch(Path.GetFileName(file))) continue;
 

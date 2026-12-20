@@ -13,7 +13,7 @@ public sealed class ClipboardWriteIsGuardedGuardTests
         var js = Path.Combine(FindRepoRoot(), "src/Web/FlowOS.Web/wwwroot/js");
         var unguarded = new List<string>();
 
-        foreach (var path in Directory.EnumerateFiles(js, "*.js", SearchOption.AllDirectories).Where(p => !p.Contains($"{Path.DirectorySeparatorChar}lib{Path.DirectorySeparatorChar}", StringComparison.Ordinal)))
+        foreach (var path in WebSources.Enumerate(js, "*.js", SearchOption.AllDirectories).Where(p => !p.Contains($"{Path.DirectorySeparatorChar}lib{Path.DirectorySeparatorChar}", StringComparison.Ordinal)))
         {
             var lines = File.ReadAllLines(path);
             for (var i = 0; i < lines.Length; i++)

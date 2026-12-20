@@ -37,13 +37,13 @@ public sealed class LocalizerKeysExistGuardTests
     {
         var used = new Dictionary<string, string>(StringComparer.Ordinal);
         var root = WebRoot();
-        foreach (var file in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories)
+        foreach (var file in WebSources.Enumerate(root, "*.*", SearchOption.AllDirectories)
                      .Where(f => (f.EndsWith(".razor", StringComparison.Ordinal) || f.EndsWith(".cs", StringComparison.Ordinal))
                                  && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                                  && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")))
         {
             foreach (Match m in Indexer.Matches(File.ReadAllText(file)))
-                used.TryAdd(m.Groups["key"].Value, Path.GetRelativePath(root, file));
+                used.TryAdd(m.Groups["key"].Value, WebSources.Relative(root, file));
         }
 
         return used;

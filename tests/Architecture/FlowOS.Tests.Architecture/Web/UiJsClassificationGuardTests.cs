@@ -146,7 +146,7 @@ public sealed class UiJsClassificationGuardTests
             RegexOptions.CultureInvariant);
 
     private static List<string> JsFiles()
-        => Directory.EnumerateFiles(Path.Combine(RepoRoot, "src/Web/FlowOS.Web/wwwroot/js"), "*.js")
+        => WebSources.Enumerate(Path.Combine(RepoRoot, "src/Web/FlowOS.Web/wwwroot/js"), "*.js")
             .Select(p => Path.GetFileNameWithoutExtension(p))
             .OrderBy(n => n, StringComparer.Ordinal)
             .ToList();
@@ -160,7 +160,7 @@ public sealed class UiJsClassificationGuardTests
             if (!path.EndsWith(".razor", StringComparison.Ordinal) && !path.EndsWith(".cs", StringComparison.Ordinal))
                 continue;
 
-            var relative = Path.GetRelativePath(web, path).Replace('\\', '/');
+            var relative = WebSources.Relative(web, path).Replace('\\', '/');
             if (relative.StartsWith("obj/", StringComparison.Ordinal) || relative.StartsWith("bin/", StringComparison.Ordinal) || relative.StartsWith("wwwroot/", StringComparison.Ordinal))
                 continue;
 

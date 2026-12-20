@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `AssistRow` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/AssistRow.razor` (+ `.razor.css`) |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/AssistRow.razor` (+ `.razor.css`) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6a — the feed row law · §0 (lines, not boxes) |
 | **Mockup** | none — the row *is* the §6a row; a second drawing of it would be a second source of truth |
 | **Status** | spec-done (#2446 — the component shipped long before this spec; written by reading the `.razor` + `.razor.css`, not from intent) |

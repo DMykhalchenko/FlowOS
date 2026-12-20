@@ -21,10 +21,10 @@ public sealed partial class ZenFamilyLiteralGuardTests
     [Fact]
     public void ComponentStylesheets_NameNoZenFamily()
     {
-        var offenders = Directory.EnumerateFiles(Path.Combine(WebRoot, "Components"), "*.css", SearchOption.AllDirectories)
+        var offenders = WebSources.Enumerate(Path.Combine(WebRoot, "Components"), "*.css", SearchOption.AllDirectories)
             .SelectMany(file => File.ReadLines(file).Select((line, index) => (file, line, number: index + 1)))
             .Where(x => ZenFamily().IsMatch(x.line))
-            .Select(x => $"{Path.GetRelativePath(RepoRoot, x.file).Replace('\\', '/')}:{x.number}")
+            .Select(x => $"{WebSources.Relative(RepoRoot, x.file).Replace('\\', '/')}:{x.number}")
             .ToArray();
 
         Assert.True(
@@ -47,7 +47,7 @@ public sealed partial class ZenFamilyLiteralGuardTests
         Assert.Matches(ZenFamily(), theme);
 
         Assert.True(
-            Directory.EnumerateFiles(Path.Combine(WebRoot, "Components"), "*.css", SearchOption.AllDirectories).Count() > 100,
+            WebSources.Enumerate(Path.Combine(WebRoot, "Components"), "*.css", SearchOption.AllDirectories).Count() > 100,
             "The guard is looking at too few component stylesheets — the path is wrong, and the test above passes on an empty set.");
     }
 

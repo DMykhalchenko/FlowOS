@@ -95,7 +95,7 @@ public sealed class UnattemptedSweepScopeCoversEverySubscriberTests
         var program = WithoutComments(CompositionRootText.Read(RepoRoot));
         var conventions = new HashSet<string>();
 
-        foreach (var file in SubscriberDirs.SelectMany(dir => Directory.EnumerateFiles(dir, "*.cs")))
+        foreach (var file in SubscriberDirs.SelectMany(dir => WebSources.Enumerate(dir, "*.cs")))
         {
             var source = WithoutComments(File.ReadAllText(file));
 

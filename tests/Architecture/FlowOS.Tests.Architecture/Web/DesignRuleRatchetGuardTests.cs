@@ -186,7 +186,7 @@ public sealed class DesignRuleRatchetGuardTests
                 yield return f;
 
         var shared = Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css");
-        foreach (var f in Directory.EnumerateFiles(shared, "*.css", SearchOption.TopDirectoryOnly))
+        foreach (var f in WebSources.Enumerate(shared, "*.css", SearchOption.TopDirectoryOnly))
             yield return f;
     }
 
@@ -195,7 +195,7 @@ public sealed class DesignRuleRatchetGuardTests
         || path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}");
 
     private static string ToRelative(string path) =>
-        Path.GetRelativePath(Root, path).Replace('\\', '/');
+        WebSources.Relative(Root, path).Replace('\\', '/');
 
     private static string FindRepoRoot()
     {

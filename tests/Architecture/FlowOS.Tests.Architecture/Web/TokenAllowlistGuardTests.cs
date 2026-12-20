@@ -109,7 +109,7 @@ public sealed class TokenAllowlistGuardTests
     {
         var dir = Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css");
         var defined = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var css in Directory.EnumerateFiles(dir, "*.css", SearchOption.TopDirectoryOnly))
+        foreach (var css in WebSources.Enumerate(dir, "*.css", SearchOption.TopDirectoryOnly))
             foreach (Match m in TokenDef.Matches(File.ReadAllText(css)))
                 defined.Add(m.Groups[1].Value);
         return defined;
@@ -122,7 +122,7 @@ public sealed class TokenAllowlistGuardTests
             if (!IsBuildArtifact(f)) yield return f;
 
         var sharedCss = Path.Combine(WebRoot, "..", "FlowOS.Web.UI", "wwwroot", "css");
-        foreach (var f in Directory.EnumerateFiles(sharedCss, "*.css", SearchOption.TopDirectoryOnly))
+        foreach (var f in WebSources.Enumerate(sharedCss, "*.css", SearchOption.TopDirectoryOnly))
             yield return f;
     }
 
@@ -131,7 +131,7 @@ public sealed class TokenAllowlistGuardTests
         || path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}");
 
     private static string ToRelative(string path) =>
-        Path.GetRelativePath(FindRepoRoot(), path).Replace('\\', '/');
+        WebSources.Relative(FindRepoRoot(), path).Replace('\\', '/');
 
     private static string FindRepoRoot()
     {

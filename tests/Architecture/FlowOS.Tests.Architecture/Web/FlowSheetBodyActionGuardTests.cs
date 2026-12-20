@@ -36,9 +36,9 @@ public sealed class FlowSheetBodyActionGuardTests
     public void ASheetWithNoDockOfItsOwn_DrawsNoActionButtonInItsBody_ExceptTheShrinkingList()
     {
         var root = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components");
-        var found = Directory.EnumerateFiles(root, "*.razor", SearchOption.AllDirectories)
+        var found = WebSources.Enumerate(root, "*.razor", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
-            .Select(f => (Path: Path.GetRelativePath(root, f).Replace('\\', '/'), Text: File.ReadAllText(f)))
+            .Select(f => (Path: WebSources.Relative(root, f).Replace('\\', '/'), Text: File.ReadAllText(f)))
             .Where(f => Sheet.IsMatch(f.Text) && !OwnDock.IsMatch(f.Text) && ActionButton.IsMatch(f.Text))
             .Select(f => f.Path)
             .OrderBy(p => p, StringComparer.Ordinal)
