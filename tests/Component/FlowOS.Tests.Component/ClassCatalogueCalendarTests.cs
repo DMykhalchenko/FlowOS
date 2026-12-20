@@ -71,6 +71,65 @@ public sealed class ClassCatalogueCalendarTests : FlowOSTestContext
         return Render<CataloguePage>(p => p.Add(c => c.City, city).Add(c => c.Group, group));
     }
 
+    private IRenderedComponent<CataloguePage> RenderCity(string query, string? city = "kyiv")
+    {
+        var target = new ClassCatalogueTarget(city, null);
+        var yoga = new ClassCatalogueResolution(new ClassCatalogueTarget("kyiv", "yoga"), ClassCataloguePageState.Indexable, 12, 4);
+        var online = new ClassCatalogueResolution(new ClassCatalogueTarget("online", "yoga"), ClassCataloguePageState.Indexable, 5, 2);
+        var town = new ClassCatalogueResolution(new ClassCatalogueTarget("kyiv", null), ClassCataloguePageState.Indexable, 12, 4);
+        var resolved = city is null ? new ClassCatalogueResolution(target, ClassCataloguePageState.Indexable, 17, 6) : town;
+        ClassCatalogueRow[] near = [Tonight, Tomorrow, Saturday];
+        _client = Substitute.For<IClassCatalogueClient>();
+        _client.GetPageAsync(Arg.Any<ClassCatalogueTarget>(), Arg.Any<CancellationToken>()).Returns(new ClassCataloguePageContent(target, near, 1, 1, 30_000));
+        _client.GetCalendarAsync(Arg.Any<ClassCatalogueTarget>(), Arg.Any<CancellationToken>()).Returns(new ClassCataloguePageContent(target, [.. near, Far], 1, 1, 30_000));
+        _client.GetPlacedAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<ClassCataloguePlaced>>([]));
+        var resolver = Substitute.For<IClassCatalogueResolver>();
+        resolver.ResolveAsync(target, Arg.Any<CancellationToken>()).Returns(resolved);
+        resolver.ResolveAllAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<ClassCatalogueResolution>>([town, yoga, online]));
+        Services.AddSingleton<ICityReference>(Cities);
+        Services.AddSingleton(_client);
+        Services.AddSingleton(resolver);
+        Services.AddSingleton<TimeProvider>(new FixedClock(Now));
+        Services.AddSingleton(new StudioTime(new ConfigurationBuilder().Build(), new FixedClock(Now)));
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/classes{(city is null ? null : "/" + city)}{query}");
+
+        return Render<CataloguePage>(p => p.Add(c => c.City, city));
+    }
+
+    // D52-C16d — the calendar of a whole city, entered from the «Заняття» tab and the city page.
+    [Fact]
+    public void TheCityPage_LinksToItsCalendar()
+    {
+        var cut = RenderCity(string.Empty);
+
+        Assert.EndsWith("/classes/kyiv?view=week", cut.Find("a.cc-chip--view").GetAttribute("href"), StringComparison.Ordinal);
+        Assert.NotEmpty(cut.FindAll(".cc-cards"));
+        Assert.Empty(cut.FindAll(".cc-cal"));
+    }
+
+    [Fact]
+    public void TheCitysCalendar_ShowsTheCity_AndADirectionChipLeadsToItsCalendar()
+    {
+        var cut = RenderCity("?view=month&free=1");
+
+        Assert.NotEmpty(cut.FindAll(".cc-cal"));
+        Assert.Empty(cut.FindAll(".cc-cards"));
+        Assert.EndsWith("/classes/kyiv?free=1", cut.Find("a.cc-chip--view").GetAttribute("href"), StringComparison.Ordinal);
+        var chips = cut.FindAll(".cc-filters a").Select(a => a.GetAttribute("href")!).ToList();
+        Assert.Contains(chips, h => h.EndsWith("/classes/kyiv/yoga?view=month&free=1", StringComparison.Ordinal));
+        Assert.DoesNotContain(chips, h => h.Contains("/classes/online", StringComparison.Ordinal));
+    }
+
+    // Online has no page of its own (ClassCatalogueTarget), so there is no calendar for its card to open.
+    [Fact]
+    public void TheTab_PutsTheCalendarKeyOnEachCityCard_AndNotOnTheOnlineOne()
+    {
+        var cut = RenderCity(string.Empty, city: null);
+
+        var key = Assert.Single(cut.FindAll("a.cc-chip--calendar"));
+        Assert.EndsWith("/classes/kyiv?view=week", key.GetAttribute("href"), StringComparison.Ordinal);
+    }
+
     private static string[] Titles(IRenderedComponent<CataloguePage> cut, string selector) => [.. cut.FindAll(selector).Select(e => e.TextContent.Trim())];
 
     [Theory]
@@ -199,7 +258,7 @@ public sealed class ClassCatalogueCalendarTests : FlowOSTestContext
     [Fact]
     public void APageWithoutACalendar_ReadsNoneOfItsAddress()
     {
-        var cut = Render("?view=month&from=2026-12-20", group: null);
+        var cut = Render("?view=month&from=2026-12-20", city: "online");
 
         Assert.Empty(cut.FindAll(".cc-cal"));
         Assert.Empty(cut.FindAll(".cc-chip--view"));
