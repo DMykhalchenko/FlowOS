@@ -11,22 +11,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Booking;
 
-// #6523 Part 3 — the Blazor-Server-side counterpart of VenuelessBookingEndpoints.cs's own minimal-API
-// route. NOT a self-HTTP-call to that endpoint: every other I*Client in src/Web (EventDetailClient,
-// ScheduleAdminClient, ...) resolves its handlers directly from a per-operation DI scope rather than
-// re-entering the app over HTTP, and this client follows the same convention — it replicates the
-// endpoint's own guard order and error keys exactly (see below) rather than sharing code with it,
-// because the endpoint is the door for a caller with no Blazor circuit (a raw HTTP client, a future
-// bot integration); this door is for one that already has a DI scope and an authenticated
-// ClaimsPrincipal on it. Keeping both readable independently was judged better than factoring a
-// third, shared internal method neither caller could see in full at its own call site.
-public interface IVenuelessBookingClient
-{
-    // `attribution` is the visitor's first touch where the door could read it (#11751), otherwise null.
-    // `consent` is what the person agreed to by this booking where the sheet asked (#7558), otherwise null.
-    Task<VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, BookingAuthor author, AttributionInfo? attribution, CancellationToken cancellationToken, ConsentRecord? consent = null, AttributionInfo? lastTouch = null, string? studentNote = null);
-}
-
 public sealed class VenuelessBookingClient : IVenuelessBookingClient
 {
     private readonly IServiceScopeFactory _scopeFactory;

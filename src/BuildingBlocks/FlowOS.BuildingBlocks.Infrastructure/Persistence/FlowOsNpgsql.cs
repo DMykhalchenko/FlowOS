@@ -26,21 +26,7 @@ public static class FlowOsNpgsql
     public static NpgsqlDataSource DataSource(string connectionString) =>
         Sources.GetOrAdd(connectionString, static cs =>
         {
-            var builder = new NpgsqlDataSourceBuilder(WithAHost(cs)) { Name = NameFor(cs) };
+            var builder = new NpgsqlDataSourceBuilder(cs) { Name = NameFor(cs) };
             return builder.Build();
         });
-
-    // A host that composes its settings after the registration reads them (a test host) hands over a string with no Host. The string
-    // overload of UseNpgsql never minded until a connection was opened; a data source minds when it is built. An unresolvable name keeps
-    // the old behaviour: building succeeds and opening a connection fails by name.
-    public const string UnconfiguredHost = "flowos-host-not-configured.invalid";
-
-    public static string WithAHost(string connectionString)
-    {
-        var builder = new NpgsqlConnectionStringBuilder(connectionString);
-        if (string.IsNullOrWhiteSpace(builder.Host))
-            builder.Host = UnconfiguredHost;
-
-        return builder.ConnectionString;
-    }
 }

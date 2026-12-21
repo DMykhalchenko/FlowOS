@@ -28,7 +28,7 @@ public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
         // #6959 — a student has no first-run gate, so the body carries no GateActive parameter and binds no gate error; its
         // rejections surface through the row's own flow-inline-message.
         var markup = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "Settings", "StudentDisciplinesSettingsBody.razor"));
+            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "Settings", "StudentDisciplinesSettingsBody.razor"));
 
         Assert.DoesNotContain("GateActive", markup);
         Assert.DoesNotContain("Error=\"_error\"", markup);
