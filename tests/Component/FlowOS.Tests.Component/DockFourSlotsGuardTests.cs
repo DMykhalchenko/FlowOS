@@ -11,7 +11,7 @@ public sealed class DockFourSlotsGuardTests
     [Fact]
     public void FourthSlot_IsInTheDom_AndTheDockIsFourOnlyWhileThePageHasActions()
     {
-        var dock = ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDock.razor");
+        var dock = ReadText("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowDock.razor");
 
         Assert.Contains(@"(Dock.ContextActive || !HasActionsKey ? null : ""dock--four"")", dock);
         Assert.Matches(@"dk-wrap dk-wrap--actions"" \+ \(HasActionsKey \? null : "" dk-wrap--idle""\)", dock);
@@ -20,7 +20,7 @@ public sealed class DockFourSlotsGuardTests
     [Fact]
     public void IdleSlot_TakesNoCell()
     {
-        var css = StripComments(ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDock.razor.css"));
+        var css = StripComments(ReadText("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowDock.razor.css"));
         var idle = Regex.Match(css, @"\.dk-wrap--idle\s*\{([^{}]*)\}").Groups[1].Value;
 
         Assert.Contains("display: none", idle);
@@ -30,8 +30,8 @@ public sealed class DockFourSlotsGuardTests
     [Fact]
     public void Menu_IsWarmedWhenTheDockFirstRenders_AndKeptBetweenOpens()
     {
-        var dock = ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDock.razor");
-        var sheet = ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "LauncherSheet.razor");
+        var dock = ReadText("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowDock.razor");
+        var sheet = ReadText("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "LauncherSheet.razor");
 
         Assert.Contains(@"<LauncherSheet Warm=""true"" OnLoaded=""MenuWarmed"" OnClose=""MenuWarmed"" />", dock);
         Assert.Contains("MenuCache.Snapshot = new Snapshot(", sheet);
@@ -42,7 +42,7 @@ public sealed class DockFourSlotsGuardTests
     public void Calendar_RegistersItsDockFilterInOnInitialized_AndTheSheetReservesItsScrollbar()
     {
         var calendar = ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowCalendar.razor");
-        var sheetCss = ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "LauncherSheet.razor.css");
+        var sheetCss = ReadText("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "LauncherSheet.razor.css");
 
         Assert.Matches(@"_weekStart = CurrentWeekStart\(\);\s*//[^\n]*\n\s*SyncDockFilter\(\);", calendar);
         Assert.Equal(2, Regex.Matches(sheetCss, @"scrollbar-gutter:\s*stable;").Count);

@@ -9,7 +9,7 @@ namespace FlowOS.Tests.Architecture.Web;
 public sealed class MenuPersonSheetGuardTests
 {
     private static readonly string Css = File.ReadAllText(Path.Combine(
-        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "LauncherSheet.razor.css"));
+        FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "LauncherSheet.razor.css"));
 
     private const string Phone = @"@media \(max-width: 767\.98px\)\s*\{";
 

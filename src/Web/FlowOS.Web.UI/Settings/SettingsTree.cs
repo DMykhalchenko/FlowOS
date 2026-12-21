@@ -48,8 +48,8 @@ public sealed record SettingsTreeContext(
 // per facet carry a facet prefix.
 public static class SettingsTree
 {
-    public const string Profile = "profile";
-    public const string Security = "security";
+    public const string Profile = SettingsCategoryIds.Profile;
+    public const string Security = SettingsCategoryIds.Security;
     // «Приватність» (board Privacy, #8354) — cookie · copy of the data · deletion. Reached from the «Приватність ›» row of «Безпека»,
     // which is where it was folded in as an accordion until then; it has no row in the list.
     public const string Privacy = "privacy";
@@ -58,7 +58,7 @@ public static class SettingsTree
     // D52-K12 (board SettingsInterface): the feel of the interface — for now one row, «Звук натискань».
     public const string Interface = "interface";
 
-    public const string Disciplines = "disciplines";
+    public const string Disciplines = SettingsCategoryIds.Disciplines;
     public const string PaymentMethods = "payment-methods";
     // «Викладачі» (#6950, renamed from «Люди» by #7118) — the student lens: teachers with an open channel, with the
     // contact-disclosure consent above them. It absorbed the student's «Підписники» and «Доступ вчителів».

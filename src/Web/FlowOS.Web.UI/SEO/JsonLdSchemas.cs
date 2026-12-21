@@ -281,13 +281,13 @@ internal static class JsonLdSchemas
     }
 
     /// <summary>The window and the cap of the classes the list names (baseline §5): the next 14 days, at most 30.</summary>
-    internal static readonly TimeSpan EventWindow = TimeSpan.FromDays(14);
+    internal static readonly TimeSpan EventWindow = PublicClassWindow.EventWindow;
 
     internal const int MaxEvents = 30;
 
     /// <summary>The classes a crawler is shown: open, and starting inside the window. ONE definition — the visibility checklist (#9982) counts the same classes the markup names.</summary>
     internal static IEnumerable<PublicClassSlot> UpcomingInWindow(IEnumerable<PublicClassSlot> slots, DateTimeOffset nowUtc) =>
-        slots.Where(s => s.Status == PublicClassStatus.Open && s.StartUtc >= nowUtc && s.StartUtc <= nowUtc + EventWindow);
+        PublicClassWindow.Upcoming(slots, nowUtc);
 
     /// <summary>
     /// DEC-413 item 1 — an <c>ItemList</c> of <c>ListItem</c> for the classes a studio offers in the next 14 days (cap 30), or null when there is none. A list carries NO <c>Event</c> objects: Google's event experience

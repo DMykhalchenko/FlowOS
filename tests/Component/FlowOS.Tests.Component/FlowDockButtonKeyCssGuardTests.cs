@@ -24,7 +24,7 @@ public sealed class FlowDockButtonKeyCssGuardTests
 
     private static string ReadCss()
     {
-        var path = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web",
+        var path = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI",
             "Components", "Shared", "FlowDock.razor.css");
         Assert.True(File.Exists(path), $"FlowDock.razor.css not found at {path}");
         return File.ReadAllText(path);

@@ -10,16 +10,6 @@ using FlowOS.Web.SEO;
 
 namespace FlowOS.Web.Practitioner;
 
-/// <summary>The teacher's own visibility (D52-V2a, #9982): the six-item checklist, and «Нові записи · 4 тижні» on their classes by the channel of the person's first touch.</summary>
-/// <param name="NewBookings">Null when it could not be read: the line is then not drawn, never a zero.</param>
-public sealed record TeacherVisibility(TeacherVisibilityChecklist Checklist, FirstTouchSources? NewBookings);
-
-public interface ITeacherVisibilityClient
-{
-    /// <summary>Null when the person has no teacher profile or the checklist could not be read. Its own scope (ADR-0014).</summary>
-    Task<TeacherVisibility?> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken);
-}
-
 public sealed class TeacherVisibilityClient : ITeacherVisibilityClient
 {
     private readonly IServiceScopeFactory _scopeFactory;

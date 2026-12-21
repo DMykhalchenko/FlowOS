@@ -83,7 +83,7 @@ public sealed class FlowSheetDockRulesTests : FlowOSTestContext
     [Fact]
     public void TheHidingRule_AppliesOnAPhoneOnly_AndThePhoneDockHasNoPlate()
     {
-        var css = Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDock.razor.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var css = Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowDock.razor.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
         Assert.Matches(@"@media \(max-width: 599px\)\s*\{\s*\.dock--under-sheet\s*\{\s*display:\s*none;", css);
 

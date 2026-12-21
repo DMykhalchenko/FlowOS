@@ -40,7 +40,7 @@ public sealed class DockKeyLimitGuardTests
     [Fact]
     public void ThePillDoesNotScrollSideways_AKeyThatDoesNotFitIsNotHiddenBehindAScroll()
     {
-        var css = Regex.Replace(Src("Web", "FlowOS.Web", "Components", "Shared", "FlowDock.razor.css"), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var css = Regex.Replace(Src("Web", "FlowOS.Web.UI", "Components", "Shared", "FlowDock.razor.css"), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
         var pill = Regex.Match(css, @"\.dock\s*\{[^}]*\}", RegexOptions.Singleline);
 
         Assert.True(pill.Success);                       // the positive half: the pill's rule is found, so «no scroll» means something

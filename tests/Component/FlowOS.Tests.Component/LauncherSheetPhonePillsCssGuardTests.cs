@@ -68,6 +68,6 @@ public sealed class LauncherSheetPhonePillsCssGuardTests
         while (current is not null && !File.Exists(Path.Combine(current, "FlowOS.sln")))
             current = Path.GetDirectoryName(current);
 
-        return File.ReadAllText(Path.Combine(current!, "src", "Web", "FlowOS.Web", "Components", "Shared", "LauncherSheet.razor.css")).ReplaceLineEndings("\n");
+        return File.ReadAllText(Path.Combine(current!, "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "LauncherSheet.razor.css")).ReplaceLineEndings("\n");
     }
 }
