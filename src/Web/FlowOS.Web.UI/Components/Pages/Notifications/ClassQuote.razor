@@ -9,7 +9,7 @@
 
 @if (Card is { } about)
 {
-    <a class="ic-class @(about.IsCancelled ? "ic-class--cancelled" : "")" href="@NotificationTarget.ForEvent(about.ClassId)">
+    <a class="ic-class @(about.IsCancelled ? "ic-class--cancelled" : "")" href="/me/event/@about.ClassId">
         <span class="ic-class-when">@When(about)</span>
         <span class="ic-class-title">@about.Title</span>
         @if (Place(about) is { } place)
