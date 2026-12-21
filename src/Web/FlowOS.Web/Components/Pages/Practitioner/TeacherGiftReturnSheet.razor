@@ -2,6 +2,7 @@
 @* TeacherGiftReturnSheet — a teacher's gift past its date: record that the money went back (#12603; boards TeacherGiftReturn, DeskTeacherGiftReturn). *@
 @using System.Globalization
 @using Microsoft.EntityFrameworkCore
+@using FlowOS.BuildingBlocks.Infrastructure.Persistence
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Memberships.Domain.ValueObjects
 @using FlowOS.Web.Errors
@@ -189,7 +190,7 @@
 
             await OnReturned.InvokeAsync();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException ex) when (!ex.IsDatabaseAbort())
         {
             Logger.LogInformation(ex, "Gift {GiftId} was changed while its return was recorded", Row.Gift.Id);
             _notice = Localizer["TeacherGiftSale.Closed"].Value;

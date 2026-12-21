@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Persistence;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Invitations;
@@ -81,7 +82,7 @@ internal sealed class InstructorInvitationClient : IInstructorInvitationClient
                 .ConfigureAwait(false);
         }
         // The row version lost a race with another tap on the same link: report what the winner made true.
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateConcurrencyException ex) when (!ex.IsDatabaseAbort())
         {
             throw new InvalidOperationException("practitioner.instructor_invitation_already_accepted");
         }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Application.Feedback;
 using FlowOS.Modules.Platform.Domain.Feedback;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
@@ -71,10 +72,11 @@ public sealed class FeedbackSubmissionRepository : IFeedbackSubmissionRepository
         {
             await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateConcurrencyException ex) when (!ex.IsDatabaseAbort())
         {
             // The xmin token didn't match: another operator changed this message between our read and our
-            // write. It is the same refusal as acting on a state that no longer allows the move.
+            // write. It is the same refusal as acting on a state that no longer allows the move. A deadlock
+            // or serialization failure is not that — nobody changed the message — so it is not caught here.
             throw new InvalidOperationException("feedback.invalid_transition");
         }
     }
