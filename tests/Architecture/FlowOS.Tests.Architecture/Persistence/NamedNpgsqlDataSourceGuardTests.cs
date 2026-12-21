@@ -23,6 +23,21 @@ public sealed class NamedNpgsqlDataSourceGuardTests
         Assert.Empty(offenders);
     }
 
+    // Npgsql 11 removed the key; a string or a builder that still sets it fails to compile or to connect there.
+    [Fact]
+    public void NoSourceOrSettingNamesTheRemovedMultiplexingKey()
+    {
+        var src = Path.Combine(FindRepoRoot(), "src");
+        var offenders = Directory.EnumerateFiles(src, "*", SearchOption.AllDirectories)
+            .Where(f => f.EndsWith(".cs", StringComparison.Ordinal) || Path.GetFileName(f).StartsWith("appsettings", StringComparison.Ordinal))
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .Where(f => File.ReadAllText(f).Contains("Multiplexing", StringComparison.OrdinalIgnoreCase))
+            .Select(f => Path.GetRelativePath(src, f))
+            .ToList();
+
+        Assert.Empty(offenders);
+    }
+
     [Fact]
     public void TheDetector_SeesABareRegistration_AndNotTheNamedOne()
     {
