@@ -105,6 +105,17 @@ public sealed class PublicBookingSheetKeyboardTests
     }
 
     [Fact]
+    public void Escape_PressedInsideADialogOverTheSheet_IsLeftToThatDialog()
+    {
+        var e = Load();
+
+        e.Execute("var over = { closest: function (s) { return s === '[role=\"dialog\"]' ? this : null; } };");
+        e.Execute("listeners.document.filter(function (l) { return l.t === 'keydown'; }).forEach(function (l) { l.fn({ key: 'Escape', target: over, defaultPrevented: false, preventDefault: function () { } }); });");
+
+        Assert.Equal(0, e.Evaluate("scrim.clicks").AsNumber());
+    }
+
+    [Fact]
     public void Tab_OnTheLastKey_WrapsToTheFirst_AndShiftTabOnTheFirstToTheLast()
     {
         var e = Load();
