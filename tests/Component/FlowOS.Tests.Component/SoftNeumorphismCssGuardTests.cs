@@ -38,7 +38,7 @@ public sealed class SoftNeumorphismCssGuardTests
     [Fact]
     public void TheRailsCurrentKey_IsPressedWithTheLine_NotWithTheBareInset()
     {
-        var rail = ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowRail.razor.css");
+        var rail = ReadText("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowRail.razor.css");
 
         Assert.Matches(@"\.frl-keys \.frl-key\.is-on \.frl-ico\s*\{\s*box-shadow:\s*var\(--glyph-sunk\);", rail);
         Assert.Matches(@"\.frl-key--bell\.is-on\s*\{\s*box-shadow:\s*var\(--glyph-sunk\);", rail);

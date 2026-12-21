@@ -42,7 +42,7 @@ public sealed class ActiveFacetGateGuardTests
         // that is the single legitimate reader of it.
         ["FlowOS.Web/Security/ClientPermissionCheck.cs"] = "the primitive being wrapped",
         ["FlowOS.Web.Contracts/Security/IClientPermissionCheck.cs"] = "the declaration of the primitive being wrapped",
-        ["FlowOS.Web/Components/ActiveFacetRoles.cs"] = "the resolver — the one place the question is answered",
+        ["FlowOS.Web.UI/Components/ActiveFacetRoles.cs"] = "the resolver — the one place the question is answered",
 
         // The platform half of the same idiom (#3553). PlatformAdmin is authorization, not a facet —
         // FlowOSUser refuses to wear it (#2583, DEC-075) — so there is no active facet to compare

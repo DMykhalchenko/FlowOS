@@ -14,7 +14,7 @@ public sealed class SheetContainingBlockGuardTests
     private static readonly string[] SheetStylesheets =
     [
         "src/Web/FlowOS.Web.UI/Components/Shared/FlowSheetPanel.razor.css",
-        "src/Web/FlowOS.Web/Components/Shared/LauncherSheet.razor.css",
+        "src/Web/FlowOS.Web.UI/Components/Shared/LauncherSheet.razor.css",
         "src/Web/FlowOS.Web.UI/Components/Shared/FlowMasterDetail.razor.css",
     ];
 

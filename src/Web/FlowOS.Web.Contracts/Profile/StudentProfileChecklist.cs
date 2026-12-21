@@ -54,9 +54,9 @@ public sealed record StudentProfileChecklist(IReadOnlyList<StudentProfileItemSta
     /// <summary>Where each item is fixed: its own settings category, and for favourites the catalogue, where «В обране» is pressed on a teacher's or space's page.</summary>
     public static string FixHref(StudentProfileItem item) => item switch
     {
-        StudentProfileItem.Photo or StudentProfileItem.FullName => "/settings?active=" + Settings.SettingsTree.Profile,
-        StudentProfileItem.Phone or StudentProfileItem.Email => "/settings?active=" + Settings.SettingsTree.Security,
-        StudentProfileItem.Interests => "/settings?active=" + Settings.SettingsTree.Disciplines,
+        StudentProfileItem.Photo or StudentProfileItem.FullName => "/settings?active=" + FlowOS.Web.Settings.SettingsCategoryIds.Profile,
+        StudentProfileItem.Phone or StudentProfileItem.Email => "/settings?active=" + FlowOS.Web.Settings.SettingsCategoryIds.Security,
+        StudentProfileItem.Interests => "/settings?active=" + FlowOS.Web.Settings.SettingsCategoryIds.Disciplines,
         StudentProfileItem.Favourites => "/practitioners",
         _ => throw new ArgumentOutOfRangeException(nameof(item), item, null),
     };

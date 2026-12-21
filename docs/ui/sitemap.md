@@ -347,7 +347,7 @@ evaluator (`IClientPermissionCheck` wraps `IAuthorizationService`), before any d
 `/me/feed?group=<id>[&view=<id>]` is the shell's real navigation: most of what the retired `/admin/*` and
 `/practitioner/*` routes above redirect to is a **cell** of the feed ring, not a page. A route table that
 omits them describes a product with 138 doors and no rooms. **Source of truth is
-`src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs`** — this section is a reading of it on 2026-10-03, not a second
+`src/Web/FlowOS.Web.UI/Feed/FeedGroupPolicy.cs`** — this section is a reading of it on 2026-10-03, not a second
 copy to maintain; where they differ, the code wins.
 
 A facet sees a ring ranked by its own list (`HostRankOrder`, `TeacherRankOrder`, `StudentRankOrder`),

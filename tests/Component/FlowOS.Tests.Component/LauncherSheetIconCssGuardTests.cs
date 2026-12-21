@@ -26,7 +26,7 @@ public sealed class LauncherSheetIconCssGuardTests
     private static string ReadLauncherCss()
     {
         var path = Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "LauncherSheet.razor.css");
+            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "LauncherSheet.razor.css");
         Assert.True(File.Exists(path), $"LauncherSheet.razor.css not found at {path}");
         return File.ReadAllText(path);
     }

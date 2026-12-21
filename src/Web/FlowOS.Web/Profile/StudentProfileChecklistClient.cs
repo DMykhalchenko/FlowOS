@@ -5,13 +5,6 @@ using FlowOS.Web.Student;
 
 namespace FlowOS.Web.Profile;
 
-/// <summary>Reads a student's profile checklist (D52-P11): what «Меню» counts on the role card and the sheet lists.</summary>
-public interface IStudentProfileChecklistClient
-{
-    /// <summary>Null when it could not be read: the caller then draws no counter, never «0 з 5».</summary>
-    Task<StudentProfileChecklist?> GetAsync(ClaimsPrincipal user, PlatformActorId actorId, CancellationToken cancellationToken);
-}
-
 // Each client below resolves its own store per operation (ADR-0014), and the reads run one after another, so nothing here shares the circuit's DbContext
 // with a sibling component's load (#2453).
 public sealed class StudentProfileChecklistClient(

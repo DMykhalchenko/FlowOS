@@ -34,7 +34,7 @@
 | field | value |
 |---|---|
 | **Route** | none — a sheet raised by the dock's «Меню» key over any nav-mode page (#6368). `/me/workspace` was removed. |
-| **Component** | `src/Web/FlowOS.Web/Components/Shared/LauncherSheet.razor` (rendered by `FlowDock`) |
+| **Component** | `src/Web/FlowOS.Web.UI/Components/Shared/LauncherSheet.razor` (rendered by `FlowDock`) |
 | **Layout** | shell overlay — no layout of its own; it sits over whatever page is open |
 | **Auth** | auth |
 | **Archetype** | SHELL-tier overlay: a bottom sheet on narrow, a floating window above the dock on wide |
@@ -675,7 +675,7 @@ colour, matching the icon.
 ## Content — real destinations, not placeholders
 
 Feed tiles are drawn from `FeedGroupPolicy`'s per-role rank order
-(`src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs`) — same source of truth the ring itself resolves from,
+(`src/Web/FlowOS.Web.UI/Feed/FeedGroupPolicy.cs`) — same source of truth the ring itself resolves from,
 so the grid is a second projection of the same destination set, not a competing one.
 
 | Role | Feed tiles (`FeedGroupPolicy`) | + role-specific extra | Total | Lines (packed, #6490/#6518) |

@@ -8,11 +8,6 @@ using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Feed;
 
-public interface IMenuFactsReader
-{
-    Task<MenuFacts> ReadAsync(PlatformActorId actorId, TenantId? spaceTenant, bool teaches, CancellationToken cancellationToken);
-}
-
 // Reads the facts of the tiles from the readers that own them (ADR-0014: each one opens its own scope, so this is safe on a circuit-scoped component).
 internal sealed class MenuFactsReader : IMenuFactsReader
 {

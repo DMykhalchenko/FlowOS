@@ -36,7 +36,7 @@ public sealed class ActionRowIsTheOnlyContextKeyDrawerGuardTests
     [Fact]
     public void TheDockAndThePanelFoot_DrawTheirKeysThroughTheRow()
     {
-        foreach (var file in new[] { "src/Web/FlowOS.Web/Components/Shared/FlowDock.razor", "src/Web/FlowOS.Web.UI/Components/Shared/FlowPanelActions.razor" })
+        foreach (var file in new[] { "src/Web/FlowOS.Web.UI/Components/Shared/FlowDock.razor", "src/Web/FlowOS.Web.UI/Components/Shared/FlowPanelActions.razor" })
         {
             var text = BlockComments.Replace(File.ReadAllText(Path.Combine(Root, file)), string.Empty);
             Assert.Contains("<ActionRow", text);

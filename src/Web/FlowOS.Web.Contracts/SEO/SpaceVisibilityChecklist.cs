@@ -68,7 +68,7 @@ public sealed record SpaceVisibilityChecklist(IReadOnlyList<VisibilityItemState>
 
     private static VisibilityItemState ClassesItem(IReadOnlyList<PublicClassSlot> publicClasses, DateTimeOffset nowUtc)
     {
-        var count = JsonLdSchemas.UpcomingInWindow(publicClasses, nowUtc).Count();
+        var count = PublicClassWindow.Upcoming(publicClasses, nowUtc).Count();
         return new(VisibilityItem.ClassesInTwoWeeks, count > 0, Count: count);
     }
 

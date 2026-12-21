@@ -20,7 +20,7 @@ public sealed class LogoutControlPresenceGuardTests
         FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Layout", "MainLayout.razor");
 
     private static readonly string LauncherSheet = Path.Combine(
-        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "LauncherSheet.razor");
+        FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "LauncherSheet.razor");
 
     private static readonly string AccountPage = Path.Combine(
         FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Account", "AccountPage.razor");
