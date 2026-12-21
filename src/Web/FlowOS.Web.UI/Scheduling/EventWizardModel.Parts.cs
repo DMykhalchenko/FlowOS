@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Scheduling;
 
-// One part of a class as the wizard holds it. LeaderId null on a part after the first means «whoever leads the class»: the teacher is chosen at step 4, after the parts.
-public sealed record WizardPart(string Discipline, Guid? LeaderId, int Minutes);
-
 // #7669 (D16-W1, D52-E6) — «Складники практики». The first part IS the class: its discipline and leader are Discipline and InstructorId, so the two can never disagree with the
 // domain's rule that part 0 equals the class. Only the parts after it are stored, with the minutes of the first; a class of several parts is exactly as long as their sum.
 public sealed partial class EventWizardModel

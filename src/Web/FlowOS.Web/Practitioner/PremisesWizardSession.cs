@@ -11,7 +11,7 @@ namespace FlowOS.Web.Practitioner;
 public sealed class PremisesWizardSession
 {
     // The tariff, where «Активувати Pro» goes (board Tariff).
-    public const string TariffHref = "/settings";
+    public const string TariffHref = WizardRoutes.Tariff;
 
     // The hall step and step 5 as typed, put back when the wizard opens again; taken once.
     public PremisesHallDraft? HallDraft { get; set; }

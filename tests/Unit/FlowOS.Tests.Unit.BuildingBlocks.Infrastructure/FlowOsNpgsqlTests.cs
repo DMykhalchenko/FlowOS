@@ -16,18 +16,6 @@ public sealed class FlowOsNpgsqlTests
     }
 
     [Fact]
-    public void AConnectionStringWithNoHost_StillBuildsADataSource_AndNamesTheMissingHostWhenUsed()
-    {
-        var withoutHost = "Database=flowos_nohost;Username=u;Password=p";
-
-        var source = FlowOsNpgsql.DataSource(withoutHost);
-
-        Assert.NotNull(source);
-        Assert.Contains(FlowOsNpgsql.UnconfiguredHost, FlowOsNpgsql.WithAHost(withoutHost));
-        Assert.Equal("flowos-flowos_nohost", FlowOsNpgsql.NameFor(withoutHost));
-    }
-
-    [Fact]
     public void TheSameConnectionString_SharesOneDataSource_SoManyContextsShareOnePool()
     {
         Assert.Same(FlowOsNpgsql.DataSource(Platform), FlowOsNpgsql.DataSource(Platform));

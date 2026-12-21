@@ -5,7 +5,7 @@ Board: `canvas/Policies.html` — via `docs/ui/redesign/board-index.md`; the old
 | field | value |
 |---|---|
 | **Type** | `SpaceBookingSettingsBody` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/SpaceBookingSettingsBody.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/Settings/SpaceBookingSettingsBody.razor` |
 | **Canon** | page-canon §5a (settings row-law) |
 | **Category** | id `space-bookings`, label `Settings.Section.Bookings` («Заняття» / "Classes") in the «Простір» section of `/settings` — Host only |
 | **Status** | live (#6957); §5b pass #7062 — help captions and group headings gone; default class format + room link rows #6957 (DEC-165 slice c) |

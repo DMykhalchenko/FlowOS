@@ -21,7 +21,7 @@ public sealed partial class TouchTargetFloorGuardTests
         { Pages + "Scheduling/EventWizardDaysPicker.razor.css", ".wzdy-pill" },
         { Pages + "Scheduling/EventWizardDaysPicker.razor.css", ".wzdy-chip" },
         { Pages + "Scheduling/EventWizardDaysPicker.razor.css", ".wzdy-cell" },
-        { Pages + "Scheduling/EventWizardWhereStep.razor.css", ".wzd-rent-find" },
+        { "src/Web/FlowOS.Web.UI/Components/Pages/Scheduling/EventWizardWhereStep.razor.css", ".wzd-rent-find" },
         { Pages + "Account/SignInPage.razor.css", ".auth-prov" },
         { Pages + "Account/SignInPage.razor.css", ".auth-foot ::deep a" },
         { Pages + "Notifications/NotificationsPage.razor.css", ".mn-mark-all" },

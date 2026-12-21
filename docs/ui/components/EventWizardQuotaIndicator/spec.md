@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `EventWizardQuotaIndicator` |
-| **Source** | `src/Web/FlowOS.Web/Components/Pages/Scheduling/EventWizardQuotaIndicator.razor` (+ `.razor.css`) |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Pages/Scheduling/EventWizardQuotaIndicator.razor` (+ `.razor.css`) |
 | **Canon** | `component-canon.md` §4e (the «Ліміт» indicator, D17-Q2…Q4, DEC-231); `docs/ui/pages/admin/schedule/new/spec.md` step 3 «Де» |
 | **Board** | `canvas/EventWhereOnline.html`, `canvas/EventWhereQuota.html`, `canvas/NewSpaceQuota.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | new (#7373); drawn by `EventWizardWhereStep`, read and acted on by `EventWizardHost` (#7373, second slice) |

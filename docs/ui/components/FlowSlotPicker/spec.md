@@ -5,7 +5,7 @@ Board: `canvas/SelectPhone.html`, `canvas/DatePhone.html`, `canvas/TimePhone.htm
 | field | value |
 |---|---|
 | **Type** | `FlowSlotPicker` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowSlotPicker.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowSlotPicker.razor` |
 | **Status** | **folded** → see [`FlowEntityPicker`](../FlowEntityPicker/spec.md) |
 
 Load+select → FlowEntityPicker<Slot>.

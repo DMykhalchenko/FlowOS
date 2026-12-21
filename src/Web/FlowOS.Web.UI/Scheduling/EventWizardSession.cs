@@ -8,7 +8,7 @@ namespace FlowOS.Web.Scheduling;
 // again, the same way the premises wizard does it (PremisesWizardSession). Scoped: one circuit, one person; nothing here is written to a store.
 public sealed class EventWizardSession
 {
-    public const string TariffHref = PremisesWizardSession.TariffHref;
+    public const string TariffHref = WizardRoutes.Tariff;
 
     private (TenantId? Tenant, EventWizardModel Model, int Step)? _held;
 

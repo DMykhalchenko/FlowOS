@@ -45,7 +45,7 @@ public sealed class FormSwitchFlatLineCssGuardTests
     [InlineData("EventWizardWhereStep.razor")]
     public void EverySwitchOfAWizardStep_IsTheFormSwitch_NeverTheViewSwitch(string step)
     {
-        var markup = ReadText("src", "Web", "FlowOS.Web", "Components", "Pages", "Scheduling", step);
+        var markup = ReadText("src", "Web", step == "EventWizardWhereStep.razor" ? "FlowOS.Web.UI" : "FlowOS.Web", "Components", "Pages", "Scheduling", step);
         var tags = Regex.Matches(markup, @"<FlowSegmented\b").Count;
 
         Assert.True(tags > 0, "the step has no FlowSegmented at all, so the guard would pass for the wrong reason");
