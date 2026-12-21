@@ -101,7 +101,7 @@ public sealed class BottomFixedElementGuardTests
         {
             var cssPath = key[..key.IndexOf('|', StringComparison.Ordinal)];
             var razor = Path.Combine(WebRoot, cssPath[..^".css".Length]);
-            var layout = Regex.Match(File.ReadAllText(razor), @"^@layout\s+(\w+)", RegexOptions.Multiline);
+            var layout = Regex.Match(File.ReadAllText(WebSources.Resolve(razor)), @"^@layout\s+(\w+)", RegexOptions.Multiline);
             if (!layout.Success || layout.Groups[1].Value == "MainLayout")
                 wrong.Add($"{key} — page layout: {(layout.Success ? layout.Groups[1].Value : "none")}");
         }

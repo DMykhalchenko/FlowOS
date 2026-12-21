@@ -1,6 +1,6 @@
 # Bare <button>, <input> (not hidden) and <textarea> per .razor file outside the Flow* components — a ratchet, see BareControlGuardTests (#10631, D52-K20).
 # path<TAB>buttons<TAB>inputs<TAB>textareas. Only ever lowered; regenerate with FLOWOS_UPDATE_BARE_CONTROL_BASELINE=1.
-src/Web/FlowOS.Web/Components/Layout/LandingLayout.razor	8	0	0
+src/Web/FlowOS.Web.UI/Components/Layout/LandingLayout.razor	8	0	0
 src/Web/FlowOS.Web/Components/Pages/Account/PhoneClaimPage.razor	2	0	0
 src/Web/FlowOS.Web/Components/Pages/Account/SignInPage.razor	7	0	0
 src/Web/FlowOS.Web/Components/Pages/Account/TelegramSignInWaitingPage.razor	1	0	0
@@ -95,9 +95,9 @@ src/Web/FlowOS.Web/Components/Pages/Public/ClassCatalogueCalendar.razor	5	0	0
 src/Web/FlowOS.Web/Components/Pages/Public/ClassCataloguePage.razor	3	0	0
 src/Web/FlowOS.Web/Components/Pages/Public/ClassCatalogueWhen.razor	7	0	0
 src/Web/FlowOS.Web.UI/Components/Pages/Public/ContentPageView.razor	1	0	0
-src/Web/FlowOS.Web/Components/Pages/Public/ConversionFormPage.razor	1	4	0
+src/Web/FlowOS.Web.UI/Components/Pages/Public/ConversionFormPage.razor	1	4	0
 src/Web/FlowOS.Web/Components/Pages/Public/DataDeletionPage.razor	7	0	0
-src/Web/FlowOS.Web/Components/Pages/Public/FeedbackPage.razor	1	7	1
+src/Web/FlowOS.Web.UI/Components/Pages/Public/FeedbackPage.razor	1	7	1
 src/Web/FlowOS.Web/Components/Pages/Public/GiftRedeemPage.razor	2	0	0
 src/Web/FlowOS.Web/Components/Pages/Public/HelpIndexPage.razor	1	1	0
 src/Web/FlowOS.Web/Components/Pages/Public/MembershipPurchasePage.razor	8	0	0
@@ -196,7 +196,7 @@ src/Web/FlowOS.Web/Components/Shared/PhoneCodeResend.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/PlaceSuggestField.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/PractitionerDetail.razor	3	0	0
 src/Web/FlowOS.Web/Components/Shared/ProposeSessionSheet.razor	7	1	0
-src/Web/FlowOS.Web/Components/Shared/PublicBackButton.razor	1	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/PublicBackButton.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/PublicDeskFrame.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/PublicHero.razor	4	0	0
 src/Web/FlowOS.Web/Components/Shared/PublicLearningPlans.razor	1	0	0

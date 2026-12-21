@@ -18,7 +18,7 @@ public sealed partial class FixedBottomDockSafeAreaGuardTests
     [MemberData(nameof(AuditedDocks))]
     public void TheFixedDockPadsTheSafeAreaInset(string relativePath, string selector)
     {
-        var css = File.ReadAllText(Path.Combine(FindRepoRoot(), relativePath));
+        var css = File.ReadAllText(WebSources.Resolve(Path.Combine(FindRepoRoot(), relativePath)));
 
         Assert.True(
             PadsTheInset(css, selector),

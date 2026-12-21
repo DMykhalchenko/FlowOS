@@ -73,8 +73,8 @@ public sealed class PublicChromeOwnershipGuardTests
         Assert.Contains("PractitionerDirectoryPage.razor", pages);
         Assert.Contains("PricingPage.razor", pages);
 
-        var layout = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Layout", "LandingLayout.razor"));
+        var layout = File.ReadAllText(WebSources.Resolve(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Layout", "LandingLayout.razor")));
 
         foreach (var (what, pattern) in LayoutOwnedChrome)
             Assert.True(pattern.IsMatch(layout), $"The pattern for {what} no longer matches LandingLayout's own markup, so it would never flag a page either.");

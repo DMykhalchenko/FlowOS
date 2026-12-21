@@ -94,6 +94,7 @@ public static class PlatformWebExtensions
         // rather than needing a registration that differs per stand.
         services.Configure<FlowOS.Web.Platform.PublicSocialLinksOptions>(
             configuration.GetSection(FlowOS.Web.Platform.PublicSocialLinksOptions.SectionName));
+        services.AddSingleton<FlowOS.Web.Presentation.IPublicChromeSettings, FlowOS.Web.Platform.PublicChromeSettingsProvider>();
 
         // #6976 slice 2 — ReleaseNotePublished (slice 1's publication event) had no consumer: a published window was
         // readable on the What's New page but nobody was told. This handler fans it out role-scoped and in-app,

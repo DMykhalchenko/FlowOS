@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Route** | `/bring-flowos` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/ConversionFormPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Public/ConversionFormPage.razor` |
 | **Layout** | LandingLayout |
 | **Auth** | anon (`[AllowAnonymous]`) |
 | **Archetype** | Public-Marketing (form) — see [`../ARCHETYPES.md`](../ARCHETYPES.md) |

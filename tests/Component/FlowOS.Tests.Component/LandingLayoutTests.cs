@@ -513,7 +513,7 @@ public sealed class LandingLayoutTests : FlowOSTestContext
             Options.Create(new PlatformBillingOptions { Provider = provider }));
 
     private static string FindLandingLayoutSourcePath() =>
-        RepoFile("src/Web/FlowOS.Web/Components/Layout/LandingLayout.razor");
+        RepoFile("src/Web/FlowOS.Web.UI/Components/Layout/LandingLayout.razor");
 
     private static string RepoFile(string relativePath)
     {

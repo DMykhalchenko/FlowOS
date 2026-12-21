@@ -3,14 +3,11 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Platform
-@using FlowOS.Modules.Platform.Infrastructure.Billing
 @using Microsoft.Extensions.Options
 @inject IStringLocalizer<PublicResource> Localizer
 @inject NavigationManager Navigation
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
-@inject IOptions<PlatformBillingOptions> BillingOptions
-@inject IOptions<PublicSocialLinksOptions> SocialLinks
-@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject IPublicChromeSettings ChromeSettings
 
 @* #4129 — this layout carries NO data-theme of its own. It used to force a flat washi light on
    anonymous visitors (#1990/#2233), which is not what either report asked for: #2233's own words
@@ -176,7 +173,7 @@
                     <a class="lp-link" href="@Href("/offer")">@Localizer["Home.FooterOffer"]</a>
                     <a class="lp-link" href="@Href("/refund-policy")">@Localizer["Home.FooterRefunds"]</a>
                     @* #7533 — the cookie notice is mounted only where the GTM container is set, so the way back into its manager is too. *@
-                    @if (!string.IsNullOrWhiteSpace(Configuration["Analytics:Gtm:ContainerId"]))
+                    @if (Chrome.CookieManagerEnabled)
                     {
                         <button type="button" class="lp-link" data-cc-open>@Localizer["Consent.ManagerTitle"]</button>
                     }
@@ -201,7 +198,7 @@
                        applies), while naming a brand in text is ordinary nominative use. Rendered from
                        configuration and omitted entirely when unset — never a placeholder, per #5096/#4911:
                        inside a labelled cluster of destinations, a non-destination is worse than a 404. *@
-                    @foreach (var (label, url) in SocialLinks.Value.Configured)
+                    @foreach (var (label, url) in Chrome.SocialLinks)
                     {
                         <a class="lp-link" href="@url" target="_blank" rel="noopener noreferrer me">@label</a>
                     }
@@ -217,13 +214,13 @@
                     <a class="lp-link" href="@Href("/privacy")">@Localizer["Home.FooterPrivacyShort"]</a>
                     <a class="lp-link" href="@Href("/offer")">@Localizer["Home.FooterOfferShort"]</a>
                     <a class="lp-link" href="@Href("/refund-policy")">@Localizer["Home.FooterRefundsShort"]</a>
-                    @if (!string.IsNullOrWhiteSpace(Configuration["Analytics:Gtm:ContainerId"]))
+                    @if (Chrome.CookieManagerEnabled)
                     {
                         <button type="button" class="lp-link" data-cc-open>@Localizer["Consent.ManagerTitle"]</button>
                     }
                     <a class="lp-link" href="@Href("/contacts")">@Localizer["Contacts.Title"]</a>
                 </div>
-                @if (SocialLinks.Value.Configured is { Count: > 0 } accounts)
+                @if (Chrome.SocialLinks is { Count: > 0 } accounts)
                 {
                     <div class="lp-footer-row">
                         @foreach (var (label, url) in accounts)
@@ -247,7 +244,7 @@
                (owner's/legal's call, not a code decision), so the row renders nothing rather than a false
                claim once the stand is no longer on LiqPay. See docs/ui/pages/index/spec.md's Payment-provider
                trust marks section. *@
-            @if (string.Equals(BillingOptions.Value.Provider, PlatformBillingProviders.LiqPay, StringComparison.OrdinalIgnoreCase))
+            @if (Chrome.ShowLiqPayMark)
             {
                 <div class="lp-footer-marks">
                     <a href="https://www.liqpay.ua" target="_blank" rel="noopener noreferrer" class="lp-mark">
@@ -261,6 +258,8 @@
 </div>
 
 @code {
+    private PublicChromeSettings Chrome => ChromeSettings.Get();
+
     private const string MainLandmarkId = "lp-main";
 
     // #6975 — the footer's "create your practice" link targets the same route Home's hero uses.
