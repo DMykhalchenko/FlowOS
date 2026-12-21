@@ -21,7 +21,7 @@ public sealed class ClientPrivateNoteHostOnlyGuardTests
         "src/Modules/CRM/FlowOS.Modules.CRM.Application/Queries/ClientDto.cs",
         // The person's own copy, once, in the personal-data export.
         "src/Modules/CRM/FlowOS.Modules.CRM.Application/Queries/ExportClientNotesQuery.cs",
-        "src/Web/FlowOS.Web/CRM/ClientCardModel.cs",
+        "src/Web/FlowOS.Web.Contracts/CRM/ClientCardModel.cs",
         "src/Web/FlowOS.Web/CRM/CrmAdminClient.cs",
         "src/Web/FlowOS.Web/Components/Shared/CrmClientDetail.razor",
     ];

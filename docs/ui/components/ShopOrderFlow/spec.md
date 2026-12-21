@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `ShopOrderFlow` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/ShopOrderFlow.razor` (hosts `ShopOrderPanel` and `ShopIssueSheet`) |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/ShopOrderFlow.razor` (hosts `ShopOrderPanel` and `ShopIssueSheet`) |
 | **Board** | `canvas/Shop.html`, `canvas/ShopIssue.html`, `canvas/DeskShop.html` — via [`board-index.md`](../../redesign/board-index.md) |
 | **Decisions** | D30-S2 (a paid order is handed over at once), D30-S3 (an unpaid one opens the sheet where the money is taken first), D30-S4 («Скасувати замовлення»), D52-K1 (the panel's keys), D41-F6a/b (the cancel is a step) |
 | **Status** | built in #10601 as page code of «Магазин»; extracted as one component in #10828 layer 4b |

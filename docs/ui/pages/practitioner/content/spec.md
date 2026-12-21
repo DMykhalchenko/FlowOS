@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/practitioner/content` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/ContentHub/PractitionerContentHubPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Practitioner/ContentHub/PractitionerContentHubPage.razor` |
 | **Layout** | `PractitionerGateLayout` (folder default) |
 | **Auth** | auth (gate) — `[Authorize]`, practitioner-and-above (self-presentation is a role capability, page-canon §7) |
 | **Archetype** | **Redirect** (since #6954) — the catalogue moved into the settings tree; this route is a redirect-only shell. |

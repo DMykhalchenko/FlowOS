@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/admin/memberships/plans` — **a redirect, not a screen**. The plan forms (`/admin/memberships/plans/new`, `/admin/memberships/plans/{PlanId:guid}/edit`) are their own route — a create/edit surface is a form, and a form is not folded (page-canon §6). |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/MembershipPlansListPage.razor` (a redirect: `OnInitialized` → `/settings?active=membership-plans`, `SettingsDeepLinks.MembershipPlansRoute`) |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Admin/Memberships/MembershipPlansListPage.razor` (a redirect: `OnInitialized` → `/settings?active=membership-plans`, `SettingsDeepLinks.MembershipPlansRoute`) |
 | **Layout** | — (nothing renders; the redirect fires on init) |
 | **Auth** | auth (gate) |
 | **Archetype** | none — the catalogue is a **settings category**, not a page |

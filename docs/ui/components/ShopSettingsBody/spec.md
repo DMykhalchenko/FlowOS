@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `ShopSettingsBody` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/ShopSettingsBody.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/Settings/ShopSettingsBody.razor` |
 | **Status** | **live (#6956, epic #6941)** — the shop product **catalogue** moves out of the feed («Товари» cell, #2512) into the «Магазин» category of «Простір» settings. |
 | **Canon** | `docs/ui/pages/settings/spec.md` (the «Магазин» row, id `shop`) · page-canon §5a (settings row-law) · §6 rule C (a catalogue of what a role OFFERS lives in settings; an event/record lives in the feed) · component-canon §6a (flat line-row law) |
 

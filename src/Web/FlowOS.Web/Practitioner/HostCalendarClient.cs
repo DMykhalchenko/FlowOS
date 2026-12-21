@@ -10,30 +10,6 @@ using FlowOS.Web.People;
 
 namespace FlowOS.Web.Practitioner;
 
-public sealed record HostCalendarDay(
-    DateOnly Date,
-    IReadOnlyList<HostCalendarLane> Lanes,
-    IReadOnlyList<HallView> AllHalls);
-
-public sealed record HostCalendarLane(Guid? HallId, string? HallName, IReadOnlyList<HostCalendarSlot> Slots);
-
-public sealed record HostCalendarSlot(
-    Guid Id, string Title,
-    DateTimeOffset StartUtc, DateTimeOffset EndUtc,
-    int Capacity, string Status, Guid? HallId, string? InstructorName);
-
-public sealed record HallView(Guid Id, string Name, int Capacity, string? Equipment, string? PhotoUrl);
-
-public interface IHostCalendarClient
-{
-    Task<HostCalendarDay> GetCalendarAsync(Guid tenantId, DateOnly date, CancellationToken cancellationToken);
-    Task<IReadOnlyList<HallView>> GetHallsAsync(Guid tenantId, CancellationToken cancellationToken);
-    Task<Guid> CreateHallAsync(Guid tenantId, string name, int capacity, string? equipment, string? photoUrl, CancellationToken cancellationToken);
-    Task UpdateHallAsync(Guid tenantId, Guid hallId, string name, int capacity, string? equipment, string? photoUrl, CancellationToken cancellationToken);
-    Task DeleteHallAsync(Guid tenantId, Guid hallId, CancellationToken cancellationToken);
-    Task<string> UploadHallPhotoAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken);
-}
-
 // Each operation resolves its handler/service from a fresh DI child scope instead of
 // constructor-injecting them, so overlapping calls from a page and its children never share
 // (and race on) the one circuit-scoped DbContext — the hazard behind #2453. See ADR-0014,

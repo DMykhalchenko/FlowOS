@@ -12,16 +12,6 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Web.Leasing;
 
-// What happens to the classes a teacher made inside a rented window when the rental is cancelled (DEC-236 item 2): one choice for ALL of them.
-public enum RentalCancellationClassChoice
-{
-    // The ordinary cancellation of each class (the participants are told and refunded by the paths that already exist).
-    CancelClasses = 0,
-
-    // The classes stay, online, on the teacher's link (MoveOnline); the participants may leave with a full refund (#7385).
-    MoveOnline = 1,
-}
-
 public sealed record CancelHallRentalOperationCommand(
     TenantId LandlordTenantId,
     HallRentalRequestId RequestId,

@@ -5,7 +5,7 @@ Board: `canvas/SelectPhone.html`, `canvas/SelectDesk.html`, `canvas/PickerRules.
 | field | value |
 |---|---|
 | **Type** | `FlowClientPicker` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowClientPicker.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowClientPicker.razor` |
 | **Status** | **folded** → see [`FlowEntityPicker`](../FlowEntityPicker/spec.md) |
 
 Search+select → FlowEntityPicker<Client>.

@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `RoomsSettingsBody` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/RoomsSettingsBody.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/Settings/RoomsSettingsBody.razor` |
 | **Status** | **live (#7063, epic #6941)** — replaces `SpacesSettingsBody` (a single link-out `AssistRow`). |
 | **Board** | `canvas/Halls.html`, `canvas/HallRules.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Canon** | `docs/ui/pages/settings/spec.md` (the «Приміщення» row, id `rooms`) · page-canon §8 «Tenant-Desktop for a self-contained list/record surface» (#4970 — card grid) · page-canon §5b (layout law) · `docs/ui/pages/practitioner/venues/spec.md` (the editor) |

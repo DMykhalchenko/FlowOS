@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `SeoPreviewCard` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/SeoPreviewCard.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/SeoPreviewCard.razor` |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §7 "Content Hub management" · TRC-CONTENT-HUB-001 |
 | **Vocabulary** | *(read-only display primitive — not a form control)* |
 | **Board** | `canvas/SpacePage.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
