@@ -7,6 +7,8 @@ namespace FlowOS.Tests.Architecture.Persistence;
 // set on purpose. A bare UseNpgsql(connectionString) under src/ would put an unnamed pool back. The design-time factories (localhost, migrations only) are not registrations.
 public sealed class NamedNpgsqlDataSourceGuardTests
 {
+    private static readonly Regex PostgresImage = new(@"(?<![A-Za-z/])postgres:(\d+)", RegexOptions.CultureInvariant);
+
     private static readonly Regex Bare = new(@"UseNpgsql\(\s*(connectionString|configuration\.GetConnectionString)", RegexOptions.CultureInvariant);
 
     [Fact]
@@ -36,6 +38,23 @@ public sealed class NamedNpgsqlDataSourceGuardTests
             .ToList();
 
         Assert.Empty(offenders);
+    }
+
+    // Npgsql EF 11 assumes PostgreSQL 16 when nothing says otherwise (it was 14): the images this repository starts must not be older, or a query the provider
+    // now writes for 16 meets a server that does not know it. The stands' own compose files are flowos-ops's and are read there (Д4 of the inventory).
+    [Fact]
+    public void EveryPostgresImageThisRepositoryStartsIsSixteenOrNewer()
+    {
+        var root = FindRepoRoot();
+        var files = new[] { Path.Combine(root, "compose.yaml"), Path.Combine(root, "tests", "FlowOS.Tests.TestKit", "SharedPostgresContainer.cs") };
+        var versions = files
+            .SelectMany(f => PostgresImage.Matches(File.ReadAllText(f)).Select(m => (File: Path.GetFileName(f), Major: int.Parse(m.Groups[1].Value))))
+            .ToList();
+
+        Assert.NotEmpty(versions);
+        Assert.All(versions, v => Assert.True(v.Major >= 16, $"{v.File} starts postgres:{v.Major}"));
+        Assert.Matches(PostgresImage, "image: postgres:16-alpine");
+        Assert.DoesNotMatch(PostgresImage, "image: redis:7");
     }
 
     [Fact]
