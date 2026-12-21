@@ -561,6 +561,11 @@ button.cc-chip--when {
     text-decoration: none;
 }
 
+/* Board ClassCatalogueIndex: a direction key of a city card has its own 1px line; in the dark theme its fill is the card's, so without the line it reads as text (#13257). */
+.cc-chips .cc-chip {
+    border: 1px solid var(--line-1);
+}
+
 /* Board ClassCatalogueIndex (D52-C16d): the calendar is the first key of a city's card, in the take colour. */
 .cc-chips .cc-chip--calendar {
     gap: 6px;
