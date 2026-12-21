@@ -49,7 +49,7 @@ public sealed class ScreenTopGapGuardTests
     [InlineData("Components/Pages/Practitioner/FindHallPage.razor.css", @"@media \(max-width: 767\.98px\)\s*\{[^}]*\.fh-shell\s*\{\s*padding:\s*0;")]
     public void ACorrectedPage_AddsNoRoomAboveItsTitle_OnAPhone(string file, string pattern)
     {
-        var css = File.ReadAllText(Path.Combine(Web, file));
+        var css = File.ReadAllText(File.Exists(Path.Combine(Web, file)) ? Path.Combine(Web, file) : Path.Combine(Web, "..", "FlowOS.Web.UI", file));
 
         Assert.Matches(pattern, css);
     }

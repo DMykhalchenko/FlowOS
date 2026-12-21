@@ -2,7 +2,7 @@
 
 | field | value |
 |---|---|
-| **Component** | `src/Web/FlowOS.Web/Components/Shared/ClassPlaceDetail.razor` |
+| **Component** | `src/Web/FlowOS.Web.UI/Components/Shared/ClassPlaceDetail.razor` |
 | **Used by** | `FeedPage` («Актуальне»), opened from the row of the item «Додайте адресу заняття» ([`NeedsActionBlock`](../NeedsActionBlock/spec.md)) |
 | **Boards** | `canvas/ActionClassPlace.html` (phone), `canvas/DeskActionClassPlace.html` (1440), the row on `canvas/ActualClassPlace.html` — via [`board-index.md`](../../redesign/board-index.md) |
 | **Issue** | #8950 (INV-SCH-020, `Release.Scheduling.ClassPlaceItem`) |

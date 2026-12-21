@@ -86,7 +86,7 @@ public sealed class FeedItemMetaIconLawTests : FlowOSTestContext
     private sealed record Projection(string Name, bool Declares, string Icon);
 
     private static IReadOnlyList<Projection> Projections() =>
-        [.. new[] { typeof(FlowOS.Web.Scheduling.SlotFeedItem).Assembly, typeof(FlowOS.Web.Student.StudentFeedItemDto).Assembly }
+        [.. new[] { typeof(FlowOS.Web.Scheduling.SlotFeedItem).Assembly, typeof(FlowOS.Web.Student.StudentFeedItemDto).Assembly, typeof(FlowOS.Web.CRM.ClientFeedItem).Assembly }
             .Distinct()
             .SelectMany(a => a.GetTypes())
             .Where(t => t is { IsAbstract: false, IsInterface: false } && typeof(IEventFeedItem).IsAssignableFrom(t))

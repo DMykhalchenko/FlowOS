@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowEventFacts` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowEventFacts.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowEventFacts.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6 (public event surfaces) · `../EventDetail/spec.md` (the order this component states once) |
 | **Vocabulary** | *(read-only display primitive)* |
 | **Board** | `canvas/Detail.html`, `canvas/EventStudent.html`, `canvas/EventTeacher.html`, `canvas/EventDesk.html`, `canvas/EventFacets.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

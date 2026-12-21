@@ -97,7 +97,7 @@ own shape rather than the practitioner side's single-handler call — the listab
 three modules, so there is no one module's handler to call:
 
 - `IPublicStudioDirectoryClient.GetListableStudiosAsync(skip, take, ct)`
-  (`src/Web/FlowOS.Web/Platform/PublicStudioDirectoryClient.cs`) composes, in one DI child scope:
+  (`src/Web/FlowOS.Web.UI/Platform/PublicStudioDirectoryClient.cs`) composes, in one DI child scope:
   1. `ITenantRepository.ListActiveAsync(skip, take, ct)` — a page of **candidate** tenants (`Status ==
      Active`). New method; no prior enumeration of all tenants existed.
   2. `IContentPageRepository.ListTenantIdsWithPublishedPageAsync(candidateIds, ct)` — which of those
