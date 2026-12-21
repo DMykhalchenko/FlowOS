@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/admin/settings/messenger` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Settings/Messenger/MessengerSettingsPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Admin/Settings/Messenger/MessengerSettingsPage.razor` |
 | **Layout** | `AdminDisciplineGateLayout` (folder default, not overridden). Mirrors `/admin/settings/telegram`'s own gate behaviour — see that page's spec for the redirect mechanics. |
 | **Auth** | staff (`[Authorize(Policy = StudioStaff)]`, inherited from `Admin/_Imports.razor`) |
 | **Archetype** | deep-link fallback (no UI archetype — the page renders nothing, when it renders at all) |

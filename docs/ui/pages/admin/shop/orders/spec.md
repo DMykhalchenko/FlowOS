@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/admin/shop/orders` — **a redirect, not a screen**. The place-order form (`/admin/shop/orders/new`) is **unchanged** (page-canon §6: a create surface is a form). |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Shop/OrderListPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=orders`) |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Admin/Shop/OrderListPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=orders`) |
 | **Layout** | — (nothing renders; the redirect fires on init) |
 | **Auth** | auth (gate) |
 | **Archetype** | none — the surface is a **feed cell**, not a page |

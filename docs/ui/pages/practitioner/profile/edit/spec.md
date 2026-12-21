@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/practitioner/profile/edit` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/EditProfilePage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Practitioner/EditProfilePage.razor` |
 | **Layout** | `MainLayout` (explicit override, same as `/practitioner/settings`) |
 | **Auth** | auth (base `[Authorize]`) — own-mode only, no `{slug}`/peer variant |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface** (`SettingsShell` reused): a ring over the active category's inline body; no page-level primary action, each category saves itself. |

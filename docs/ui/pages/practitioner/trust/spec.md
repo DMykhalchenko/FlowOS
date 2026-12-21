@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/practitioner/trust` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/TrustLedgerPage.razor` (redirect stub) → content now in `src/Web/FlowOS.Web/Components/Shared/Settings/TrustLedgerSettingsBody.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Practitioner/TrustLedgerPage.razor` (redirect stub) → content now in `src/Web/FlowOS.Web/Components/Shared/Settings/TrustLedgerSettingsBody.razor` |
 | **Layout** | PractitionerGateLayout |
 | **Auth** | auth (gate) + `AuthorizationPolicies.Practitioner` (RequireRole Teacher, per #1847) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop |

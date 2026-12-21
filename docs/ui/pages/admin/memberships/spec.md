@@ -7,7 +7,7 @@ Board: `canvas/Memberships.html`, `canvas/SwipePlans.html` — via `docs/ui/rede
 | field | value |
 |---|---|
 | **Route** | `/admin/memberships` — **a redirect, not a screen**. The create/edit forms are unchanged (page-canon §6). |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/MembershipListPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=memberships`) |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Admin/Memberships/MembershipListPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=memberships`) |
 | **Layout** | — (nothing renders; the redirect fires on init) |
 | **Auth** | auth (gate) |
 | **Archetype** | none — the surface is a **feed cell**, not a page |

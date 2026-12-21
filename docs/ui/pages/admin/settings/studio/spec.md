@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Route** | `/admin/settings/studio` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Settings/StudioSettingsPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Admin/Settings/StudioSettingsPage.razor` |
 | **Layout** | `AdminDisciplineGateLayout` (folder default, **not overridden** — this page declares no `@layout` of its own). Nests `MainLayout`. If the studio-staff discipline gate is active for the tenant, `AdminDisciplineGateLayout` intercepts and redirects to `/admin/settings/disciplines` **before** this page's own `OnInitialized` ever runs — see Behaviour. |
 | **Auth** | staff (`[Authorize(Policy = StudioStaff)]`, inherited from `Admin/_Imports.razor`) |
 | **Archetype** | deep-link fallback (no UI archetype — the page renders nothing, when it renders at all) |

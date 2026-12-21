@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/admin/payments/checkout` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Payments/CheckoutRedirectPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Admin/Payments/CheckoutRedirectPage.razor` |
 | **Layout** | AdminDisciplineGateLayout |
 | **Auth** | auth (gate) |
 | **Archetype** | redirect shell — no screen of its own |

@@ -7,7 +7,7 @@
 | field | value |
 |---|---|
 | **Type** | `CookieConsent` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/CookieConsent.razor` (static markup) + `wwwroot/js/consent.js` (state) |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/CookieConsent.razor` (static markup) + `wwwroot/js/consent.js` (state) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §12 — Consent notice (system surface) |
 | **Vocabulary** | *(system surface — not Feed / Form / Settings; a document-level notice)* |
 | **Board** | `canvas/CookieBanner.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

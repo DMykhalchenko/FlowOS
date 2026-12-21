@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Route** | `/practitioner/profile` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Profile/PractitionerProfilePage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Profile/PractitionerProfilePage.razor` |
 | **Layout** | PractitionerGateLayout |
 | **Auth** | auth (gate) + `AuthorizationPolicies.Practitioner` (RequireRole Teacher, per #1847) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop |

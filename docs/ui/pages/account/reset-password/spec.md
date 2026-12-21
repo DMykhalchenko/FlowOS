@@ -9,7 +9,7 @@
 | field | value |
 |---|---|
 | **Route** | `/account/reset-password` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Account/ResetPasswordPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Account/ResetPasswordPage.razor` |
 | **Layout** | AccountLayout |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) Discrepancies |
@@ -70,4 +70,4 @@ A "Back to sign-in" footer link is shown whenever the form itself is not the pri
 ## Discrepancies / backlog
 
 - No client-side "passwords match" check — a mismatch is only caught after a full server round-trip (`error=mismatch`). Could be tightened to instant inline validation per component-canon §4a ("Validation … per-field, inline").
-- ~~Plain `<input>` fields rather than `FlowLineField`, same drift noted on `/account/forgot-password`.~~ **RESOLVED** — both password fields are `FlowLineField` (the remaining plain inputs are the hidden `Email`/`Token` carriers, not form fields), verified `src/Web/FlowOS.Web/Components/Pages/Account/ResetPasswordPage.razor:34-44` (canon-rot sweep #2449).
+- ~~Plain `<input>` fields rather than `FlowLineField`, same drift noted on `/account/forgot-password`.~~ **RESOLVED** — both password fields are `FlowLineField` (the remaining plain inputs are the hidden `Email`/`Token` carriers, not form fields), verified `src/Web/FlowOS.Web.UI/Components/Pages/Account/ResetPasswordPage.razor:34-44` (canon-rot sweep #2449).

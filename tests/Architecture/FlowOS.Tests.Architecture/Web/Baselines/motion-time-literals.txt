@@ -14,8 +14,8 @@ src/Web/FlowOS.Web/Components/Pages/Public/VenuelessBookingPage.razor.css	2
 src/Web/FlowOS.Web/Components/Pages/Student/FeedPage.razor.css	1
 src/Web/FlowOS.Web.UI/Components/Shared/AuthSubmit.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/ClientDetail.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/CookieConsent.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/DisciplineMultiSelect.razor.css	3
+src/Web/FlowOS.Web.UI/Components/Shared/CookieConsent.razor.css	1
+src/Web/FlowOS.Web.UI/Components/Shared/DisciplineMultiSelect.razor.css	3
 src/Web/FlowOS.Web/Components/Shared/EnrolSheet.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/EventDetail.razor.css	2
 src/Web/FlowOS.Web.UI/Components/Shared/FlowAccountMenu.razor.css	1

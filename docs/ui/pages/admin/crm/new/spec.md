@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/admin/crm/new` — a redirect, not a screen (#9445, owner 03.11) |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Crm/CreateClientPage.razor` (redirect only) |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Admin/Crm/CreateClientPage.razor` (redirect only) |
 | **Sheet** | `src/Web/FlowOS.Web/Components/Shared/AddStudentSheet.razor` |
 | **Board** | `canvas/StudentAdd.html`, `canvas/StudentAddInvite.html`, `canvas/DeskStudentAdd.html`; after: `canvas/FeedClientsCreated.html`, `canvas/InviteStudentCreated.html` — via [`board-index.md`](../../../../redesign/board-index.md) |
 | **Эталон** | D52-K1 (label-less circle key), D52-C8 (the created row is lit, one toast) |
