@@ -117,6 +117,11 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
             .HandleAsync(new AddDisciplineCommand(new PractitionerProfileId(profileDto.Id), "Pilates", "Yoga"), cancellationToken)
             .ConfigureAwait(false);
 
+        // The upcoming class below is a Vinyasa one, and a class takes its discipline from its leader's own list (#13243).
+        await services.GetRequiredService<AddDisciplineHandler>()
+            .HandleAsync(new AddDisciplineCommand(new PractitionerProfileId(profileDto.Id), "Vinyasa", "Yoga"), cancellationToken)
+            .ConfigureAwait(false);
+
         await services.GetRequiredService<ActivatePractitionerProfileHandler>()
             .HandleAsync(new ActivatePractitionerProfileCommand(new PractitionerProfileId(profileDto.Id)), cancellationToken)
             .ConfigureAwait(false);

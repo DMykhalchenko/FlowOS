@@ -7,6 +7,7 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Telegram.Application.Ports;
@@ -109,8 +110,11 @@ internal sealed class DemoHostGatesAndAcquirersScenario : ISeedScenario
 
         var hostActorId = new PlatformActorId(host.Id);
         const string instructorName = "Демо Викладач";
-        await services.GetRequiredService<CreatePractitionerProfileHandler>()
+        var profile = await services.GetRequiredService<CreatePractitionerProfileHandler>()
             .HandleAsync(new CreatePractitionerProfileCommand(hostActorId, instructorName), cancellationToken).ConfigureAwait(false);
+        // The classes below take their discipline from this list (#13243); DemoTeacherProfile adds it only after them.
+        await services.GetRequiredService<AddDisciplineHandler>()
+            .HandleAsync(new AddDisciplineCommand(new PractitionerProfileId(profile.Id), Discipline, "Yoga"), cancellationToken).ConfigureAwait(false);
         var instructor = await services.GetRequiredService<CreateStudioInstructorHandler>()
             .HandleAsync(new CreateStudioInstructorCommand(tenantId, instructorName), cancellationToken).ConfigureAwait(false);
         await services.GetRequiredService<LinkInstructorActorHandler>()
