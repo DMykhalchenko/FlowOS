@@ -364,6 +364,7 @@ public abstract class FlowOSTestContext : BunitContext
         // the LiqPay mark renders nothing off a null provider and the social cluster renders no links.
         Services.Configure<FlowOS.Modules.Platform.Infrastructure.Billing.PlatformBillingOptions>(_ => { });
         Services.Configure<FlowOS.Web.Platform.PublicSocialLinksOptions>(_ => { });
+        Services.AddSingleton<FlowOS.Web.Presentation.IPublicChromeSettings, FlowOS.Web.Platform.PublicChromeSettingsProvider>();
         Services.AddSingleton<FlowOS.Web.Platform.SupportContactResolver>();
 
         // #4518 — StudioClassesPage also injects the probe that catches a configured-but-refused key.

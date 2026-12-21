@@ -9,7 +9,7 @@ namespace FlowOS.Tests.Component;
 // tap, an entry from outside, the standalone PWA — is driven in a browser (see the PR).
 public sealed class PublicBackScriptGuardTests
 {
-    private static string Web(params string[] parts) => File.ReadAllText(Path.Combine([FindRepoRoot(), "src", "Web", "FlowOS.Web", .. parts]));
+    private static string Web(params string[] parts) => File.ReadAllText(WebSources.Resolve(Path.Combine([FindRepoRoot(), "src", "Web", "FlowOS.Web", .. parts])));
 
     private static string Script => Web("wwwroot", "js", "public-back.js");
 

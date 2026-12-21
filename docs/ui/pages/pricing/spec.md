@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/pricing` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/PricingPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Public/PricingPage.razor` |
 | **Layout** | `LandingLayout` (banner: wordmark, nav, auth keys, `FlowLanguageSwitcher` — #3612) |
 | **Auth** | anon (`@attribute [AllowAnonymous]` — `Components/Pages/_Imports.razor` authorizes by default) |
 | **Archetype** | Public-Marketing ([`../ARCHETYPES.md`](../ARCHETYPES.md)) |

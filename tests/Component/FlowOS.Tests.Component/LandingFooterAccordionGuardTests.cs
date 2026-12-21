@@ -24,7 +24,7 @@ public sealed class LandingFooterAccordionGuardTests
     [Fact]
     public void OnAPhone_ACollapsedGroupHidesItsPanel_AndTheWideLayoutNeverDoes()
     {
-        var css = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Layout", "LandingLayout.razor.css"));
+        var css = File.ReadAllText(WebSources.Resolve(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Layout", "LandingLayout.razor.css")));
 
         var phone = Regex.Match(css, @"@media \(max-width: 767\.98px\) \{(?<body>[\s\S]*?)\n\}");
         Assert.True(phone.Success, "the phone media block of the footer accordion is missing");

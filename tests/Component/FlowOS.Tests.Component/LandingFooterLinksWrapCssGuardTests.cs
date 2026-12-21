@@ -64,7 +64,7 @@ public sealed class LandingFooterLinksWrapCssGuardTests
         while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
             dir = Directory.GetParent(dir)?.FullName;
         Assert.NotNull(dir);
-        var css = File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "Components", "Layout", "LandingLayout.razor.css"));
+        var css = File.ReadAllText(WebSources.Resolve(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "Components", "Layout", "LandingLayout.razor.css")));
         return Regex.Replace(css, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
     }
 }

@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Route** | `/feedback` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/FeedbackPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Public/FeedbackPage.razor` |
 | **Layout** | `LandingLayout` (banner: wordmark, nav, auth keys, `FlowLanguageSwitcher`) |
 | **Auth** | anon (`@attribute [AllowAnonymous]`) |
 | **Archetype** | Public-Marketing (form) — [`../ARCHETYPES.md`](../ARCHETYPES.md) |

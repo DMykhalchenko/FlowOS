@@ -30,7 +30,7 @@ public sealed class NoindexMetaGuardTests
     {
         // A <HeadContent> re-added to LandingLayout (or any other Layout under App.razor's Routes
         // tree) would collide with every page's own HeadContent again — exactly this bug, again.
-        var layout = Read("src/Web/FlowOS.Web/Components/Layout/LandingLayout.razor");
+        var layout = Read("src/Web/FlowOS.Web.UI/Components/Layout/LandingLayout.razor");
 
         Assert.DoesNotContain("HeadContent", layout);
     }

@@ -18,7 +18,7 @@ public sealed class StickyBandFaceGuardTests
     private static readonly IReadOnlySet<string> Exempt = new HashSet<string>(StringComparer.Ordinal)
     {
         // The public landing's own nav: translucent over a page whose ground is flat --paper, not over the app gradient.
-        "Layout/LandingLayout.razor.css",
+        "../../FlowOS.Web.UI/Components/Layout/LandingLayout.razor.css",
     };
 
     [Fact]
