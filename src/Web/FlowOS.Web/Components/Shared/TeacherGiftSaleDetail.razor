@@ -3,6 +3,7 @@
    grammar with its own facts: what, for whom, when the order lapses, and how the money came (cash, terminal or transfer). The code is made only on «Прийняти». *@
 @using System.Globalization
 @using Microsoft.EntityFrameworkCore
+@using FlowOS.BuildingBlocks.Infrastructure.Persistence
 @using FlowOS.Modules.Memberships.Domain.ValueObjects
 @using FlowOS.Web.Errors
 @using FlowOS.Web.Localization
@@ -216,7 +217,7 @@
 
             await OnResolved.InvokeAsync();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException ex) when (!ex.IsDatabaseAbort())
         {
             Logger.LogInformation(ex, "Gift order {OrderId} was closed by someone else first", Sale.Row.Order.Id);
             _notice = Localizer["TeacherGiftSale.Closed"].Value;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Infrastructure.Persistence;
 using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.HallSeeks;
@@ -68,7 +69,7 @@ public sealed class HallSeekOfferClient(IServiceScopeFactory scopeFactory, TimeP
             rentals = await sp.GetRequiredService<BookHallSeekOfferHandler>()
                 .HandleAsync(new BookHallSeekOfferCommand(teacher, offerId, studio.TimeZoneId), cancellationToken).ConfigureAwait(false);
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateConcurrencyException ex) when (!ex.IsDatabaseAbort())
         {
             // Two answers at once (the host closed it, or the request was booked through another offer): the second one finds it no longer offered.
             throw new InvalidOperationException(DomainErrorCodes.HallSeekOffer.NotOffered);
@@ -87,7 +88,7 @@ public sealed class HallSeekOfferClient(IServiceScopeFactory scopeFactory, TimeP
             await sp.GetRequiredService<DeclineHallSeekOfferHandler>()
                 .HandleAsync(new DeclineHallSeekOfferCommand(teacher, offerId), cancellationToken).ConfigureAwait(false);
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateConcurrencyException ex) when (!ex.IsDatabaseAbort())
         {
             throw new InvalidOperationException(DomainErrorCodes.HallSeekOffer.NotOffered);
         }
