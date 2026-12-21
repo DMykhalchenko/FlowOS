@@ -85,31 +85,35 @@ internal static class ProCutoverGrandfatherBackfill
         ILogger logger,
         CancellationToken cancellationToken = default)
     {
-        // Any module context on the shared database works — used only for its connection string, not its model.
-        var connectionString = connectionSource.Database.GetConnectionString()
-            ?? throw new InvalidOperationException("GamificationDbContext has no connection string.");
-
-        await using var conn = new NpgsqlConnection(connectionString);
-        await conn.OpenAsync(cancellationToken);
-
+        // Any module context on the shared database works — used only for its connection, not its model.
+        // The context's own connection, not a new one from its connection string: with a named data source the string carries no password.
+        await connectionSource.Database.OpenConnectionAsync(cancellationToken);
         var tenantIds = new HashSet<Guid>();
-        foreach (var source in UsageTables)
+        try
         {
-            if (!await TableExistsAsync(conn, source.Schema, source.Table, cancellationToken))
-                continue; // module not migrated in this database yet — nothing to read.
-
-            if (!await ColumnExistsAsync(conn, source.Schema, source.Table, source.TenantColumn, cancellationToken)
-                || (source.FilterColumn is { } filterColumn
-                    && !await ColumnExistsAsync(conn, source.Schema, source.Table, filterColumn, cancellationToken)))
+            var conn = (NpgsqlConnection)connectionSource.Database.GetDbConnection();
+            foreach (var source in UsageTables)
             {
-                logger.LogError(
-                    "Pro cutover backfill: {Schema}.{Table} does not carry the column(s) this backfill reads ({Columns}) — the schema has moved on and this source is being SKIPPED. Studios that use only this feature will not be grandfathered until the list in ProCutoverGrandfatherBackfill is corrected (#4558).",
-                    source.Schema, source.Table,
-                    source.FilterColumn is null ? source.TenantColumn : $"{source.TenantColumn}, {source.FilterColumn}");
-                continue;
-            }
+                if (!await TableExistsAsync(conn, source.Schema, source.Table, cancellationToken))
+                    continue; // module not migrated in this database yet — nothing to read.
 
-            await CollectTenantIdsAsync(conn, source, tenantIds, cancellationToken);
+                if (!await ColumnExistsAsync(conn, source.Schema, source.Table, source.TenantColumn, cancellationToken)
+                    || (source.FilterColumn is { } filterColumn
+                        && !await ColumnExistsAsync(conn, source.Schema, source.Table, filterColumn, cancellationToken)))
+                {
+                    logger.LogError(
+                        "Pro cutover backfill: {Schema}.{Table} does not carry the column(s) this backfill reads ({Columns}) — the schema has moved on and this source is being SKIPPED. Studios that use only this feature will not be grandfathered until the list in ProCutoverGrandfatherBackfill is corrected (#4558).",
+                        source.Schema, source.Table,
+                        source.FilterColumn is null ? source.TenantColumn : $"{source.TenantColumn}, {source.FilterColumn}");
+                    continue;
+                }
+
+                await CollectTenantIdsAsync(conn, source, tenantIds, cancellationToken);
+            }
+        }
+        finally
+        {
+            await connectionSource.Database.CloseConnectionAsync();
         }
 
         if (tenantIds.Count == 0)

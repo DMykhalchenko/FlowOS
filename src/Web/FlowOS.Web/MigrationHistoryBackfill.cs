@@ -23,16 +23,21 @@ internal static class MigrationHistoryBackfill
         AttendanceDbContext attendance,
         NotificationsDbContext notifications)
     {
-        var connectionString = crm.Database.GetConnectionString()
-            ?? throw new InvalidOperationException("CrmDbContext has no connection string.");
+        // The context's own connection, not a new one from its connection string: with a named data source the string carries no password.
+        await crm.Database.OpenConnectionAsync();
+        try
+        {
+            var conn = (NpgsqlConnection)crm.Database.GetDbConnection();
 
-        await using var conn = new NpgsqlConnection(connectionString);
-        await conn.OpenAsync();
-
-        // Schema names are compile-time constants, not user input — no injection risk.
-        await BackfillAsync(conn, "crm", crm.Database.GetMigrations().ToList(), "clients");
-        await BackfillAsync(conn, "attendance", attendance.Database.GetMigrations().ToList(), "attendance_records");
-        await BackfillAsync(conn, "notifications", notifications.Database.GetMigrations().ToList(), "notification_requests");
+            // Schema names are compile-time constants, not user input — no injection risk.
+            await BackfillAsync(conn, "crm", crm.Database.GetMigrations().ToList(), "clients");
+            await BackfillAsync(conn, "attendance", attendance.Database.GetMigrations().ToList(), "attendance_records");
+            await BackfillAsync(conn, "notifications", notifications.Database.GetMigrations().ToList(), "notification_requests");
+        }
+        finally
+        {
+            await crm.Database.CloseConnectionAsync();
+        }
     }
 
     private static async Task BackfillAsync(
