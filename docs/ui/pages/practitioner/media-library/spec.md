@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/practitioner/media-library` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/MediaLibraryPage.razor` (redirect stub) → content now in `src/Web/FlowOS.Web/Components/Shared/Settings/ProfileGalleryEditBody.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Practitioner/MediaLibraryPage.razor` (redirect stub) → content now in `src/Web/FlowOS.Web.UI/Components/Shared/Settings/ProfileGalleryEditBody.razor` |
 | **Layout** | `MainLayout` (redirect stub) |
 | **Auth** | auth (gate) + `AuthorizationPolicies.Practitioner` (RequireRole Teacher, per #1847) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop |

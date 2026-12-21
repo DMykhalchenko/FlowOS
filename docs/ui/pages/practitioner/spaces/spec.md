@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/practitioner/spaces` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/SpacesPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Practitioner/SpacesPage.razor` |
 | **Layout** | `MainLayout` (base, no override) |
 | **Auth** | auth (`[Authorize]`) |
 | **Archetype** | deep-link fallback (no UI archetype — the page renders nothing) |

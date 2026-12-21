@@ -57,6 +57,20 @@ public sealed class NamedNpgsqlDataSourceGuardTests
         Assert.DoesNotMatch(PostgresImage, "image: redis:7");
     }
 
+    // A context built from a data source reports a connection string WITHOUT the password, so a raw NpgsqlConnection opened from
+    // Database.GetConnectionString() fails to authenticate (staging, 2026-12-21: the migration backfill crashed the start). Use the context's own connection.
+    [Fact]
+    public void NoSourceOpensARawConnectionFromAContextsConnectionString()
+    {
+        var offenders = Directory.EnumerateFiles(Path.Combine(FindRepoRoot(), "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.EndsWith("Factory.cs", StringComparison.Ordinal))
+            .Where(f => File.ReadAllText(f).Contains("Database.GetConnectionString()", StringComparison.Ordinal))
+            .Select(f => Path.GetRelativePath(FindRepoRoot(), f))
+            .ToList();
+
+        Assert.Empty(offenders);
+    }
+
     [Fact]
     public void TheDetector_SeesABareRegistration_AndNotTheNamedOne()
     {

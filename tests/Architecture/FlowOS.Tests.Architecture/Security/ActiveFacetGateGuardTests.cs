@@ -49,7 +49,7 @@ public sealed class ActiveFacetGateGuardTests
         // against and membership IS what the effect looks at: amending the platform's legal instruments
         // reaches the platform whatever hat the person wears. One entry, not one per page, because the
         // gate lives in this primitive and /platform/legal's two pages inject it.
-        ["FlowOS.Web/Security/PlatformAdminGate.cs"] = "the platform-admin resolver — PlatformAdmin is not a facet",
+        ["FlowOS.Web.UI/Security/PlatformAdminGate.cs"] = "the platform-admin resolver — PlatformAdmin is not a facet",
 
         // #5990 — the DEC-138 graded read (Support/Operator/Admin/Owner). Same reasoning as
         // PlatformAdminGate.cs directly above: none of the four levels is a facet (DEC-075), so

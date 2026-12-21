@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/practitioner/settings/disciplines` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/DisciplinesSettingsPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Practitioner/DisciplinesSettingsPage.razor` |
 | **Layout** | `MainLayout` — explicit override of the folder's `PractitionerGateLayout` (`Practitioner/_Imports.razor`). Still required for the same reason as before #1890: `PractitionerGateLayout` redirects here (`/practitioner/settings/disciplines`) when its own hard gate is active — if this page inherited that layout, the layout's own gate check would redirect back to itself in a loop. |
 | **Auth** | auth (page's own `[Authorize]` + `AuthorizationPolicies.Practitioner` inherited from `Pages/Practitioner/_Imports.razor` — both apply) |
 | **Archetype** | deep-link fallback (no UI archetype — the page renders nothing) |

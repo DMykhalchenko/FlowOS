@@ -7,7 +7,7 @@ Board: `canvas/Leaders.html`, `canvas/LeaderSheet.html`, `canvas/LeaderRemove.ht
 | field | value |
 |---|---|
 | **Route** | `/admin/practitioners` — **redirect only**, to `/practitioner/instructors` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/PractitionerBrowsePage.razor` (a redirect) |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Admin/PractitionerBrowsePage.razor` (a redirect) |
 | **Cell** | «Викладачі» (`FeedGroupPolicy.PractitionersId`), host facet — reached by the recommendations, not by this route |
 | **Detail** | `PractitionerDetail` (shared with the student's Discover — component-canon §6b) |
 | **Archetype** | Feed cell (relationship feed) — page-canon §6, §6c A |

@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/account/settings/security` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Account/SecuritySettingsPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Account/SecuritySettingsPage.razor` |
 | **Layout** | MainLayout (app-shell settings, not the auth funnel — page-canon §8 layout-selection matrix) |
 | **Auth** | auth |
 | **Archetype** | Admin (settings surface) |

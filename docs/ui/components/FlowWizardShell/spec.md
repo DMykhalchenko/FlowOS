@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowWizardShell` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowWizardShell.razor` — built in #7317 slice 2; its first caller is `EventWizardHost`, mounted by `CreateSlotPage` behind `Release.Scheduling.EventWizard` (default off) |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowWizardShell.razor` — built in #7317 slice 2; its first caller is `EventWizardHost`, mounted by `CreateSlotPage` behind `Release.Scheduling.EventWizard` (default off) |
 | **Canon** | [`../../pages/admin/schedule/new/spec.md`](../../pages/admin/schedule/new/spec.md) → *Wizard* (the steps and the dock sets) · [`../../component-canon.md`](../../component-canon.md) §4a-event · [`FlowDock`](../FlowDock/spec.md) Mode 3 (*contextual, morphed keys*) |
 | **Vocabulary** | *(form chrome)* — sibling of [`FlowCreatePanel`](../FlowCreatePanel/spec.md), which stays the chrome of the single-screen forms |
 | **Board** | `canvas/EventForm.html`, `canvas/NewSpace.html`, `canvas/DeskWizard.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

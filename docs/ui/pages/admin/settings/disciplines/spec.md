@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/admin/settings/disciplines` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Settings/DisciplinesSettingsPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Admin/Settings/DisciplinesSettingsPage.razor` |
 | **Layout** | `MainLayout` — **explicit override** (`@layout MainLayout`), bypassing the folder-default `AdminDisciplineGateLayout`. Still required for the same reason as before #1890: `AdminDisciplineGateLayout` redirects here (`/admin/settings/disciplines`) when its gate is active — if this page inherited that layout, the layout's own gate check would redirect back to itself in a loop. |
 | **Auth** | staff (page's own explicit `[Authorize(Policy = StudioStaff)]`, redundant with the folder default on `Admin/_Imports.razor`) |
 | **Archetype** | deep-link fallback (no UI archetype — the page renders nothing) |

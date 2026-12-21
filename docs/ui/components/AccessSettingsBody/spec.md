@@ -5,7 +5,7 @@ Boards (via `docs/ui/redesign/board-index.md`): phone `Access`, `AccessSheet`, `
 | field | value |
 |---|---|
 | **Type** | settings category body (`SettingsTree.SpaceAccess` = `space-access`, section «Простір») |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/AccessSettingsBody.razor` (+ `AccessInviteSheet`, `AccessMemberSheet`) |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/Settings/AccessSettingsBody.razor` (+ `AccessInviteSheet`, `AccessMemberSheet`) |
 | **Reached by** | `/settings?place=space` → row «Доступи» (between «Сповіщення учням» and «Тариф і рахунки»); `/settings?active=space-access` |
 | **Data** | `ISpaceAccessClient` (`GetAsync`, `InviteAsync`, `RemoveAsync`), each call from its own child scope (ADR-0014) |
 | **Visible to** | the owner and the administrators of the space (the Host role) |

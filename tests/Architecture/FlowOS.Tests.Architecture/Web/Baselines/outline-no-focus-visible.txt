@@ -1,11 +1,11 @@
 # path<TAB>count — a file may not exceed its count; when a count falls, lower it here in the same change.
 src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor.css	1
-src/Web/FlowOS.Web/Components/Pages/Platform/Billing/SubscriptionActionSheet.razor.css	1
+src/Web/FlowOS.Web.UI/Components/Pages/Platform/Billing/SubscriptionActionSheet.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Platform/Studios/StudioStatusSheet.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Practitioner/VenuesPage.razor.css	1
 src/Web/FlowOS.Web.UI/Components/Pages/Public/FeedbackPage.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/CrmClientDetail.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/DisciplineMultiSelect.razor.css	1
+src/Web/FlowOS.Web.UI/Components/Shared/DisciplineMultiSelect.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/EventDetail.razor.css	1
 src/Web/FlowOS.Web.UI/Components/Shared/FlowLineField.razor.css	1
 src/Web/FlowOS.Web.UI/Components/Shared/FlowSheetPanel.razor.css	1

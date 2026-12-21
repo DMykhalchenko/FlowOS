@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/practitioner/host-leases` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/HostLeasesPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Practitioner/HostLeasesPage.razor` |
 | **Layout** | `PractitionerGateLayout` (folder default) |
 | **Auth** | `[Authorize]` (any authenticated) + `PractitionerGateLayout` |
 | **Archetype** | **Retired — this route is a redirect** (#5953). It was a cross-tenant list in the `/practitioner/*` family; the list is now the **«Оренда приміщень» feed cell** (`docs/ui/pages/me/feed/spec.md`). |

@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Routes** | `/help` (the list), `/help/{slug}` (one article) |
-| **Page files** | `src/Web/FlowOS.Web/Components/Pages/Public/HelpIndexPage.razor`, `HelpArticlePage.razor`; shared, in `Components/Pages/Help/`: `HelpFrame.razor` (list column + page), `HelpArticleView.razor` (the article), `HelpShotFigure.razor` (a picture with its marker) |
+| **Page files** | `src/Web/FlowOS.Web.UI/Components/Pages/Public/HelpIndexPage.razor`, `HelpArticlePage.razor`; shared, in `Components/Pages/Help/`: `HelpFrame.razor` (list column + page), `HelpArticleView.razor` (the article), `HelpShotFigure.razor` (a picture with its marker) |
 | **Layout** | `ReadingLayout` — no app chrome; a signed-out reader sees the same page |
 | **Auth** | anon (`@attribute [AllowAnonymous]`) |
 | **Archetype** | Public reading page |
