@@ -113,7 +113,7 @@ public sealed class FlowCardPastMarkSubjectLawTests : FlowOSTestContext
     private sealed record Projection(string Name, FeedItemKind Kind, bool Declares);
 
     private static IReadOnlyList<Projection> Projections() =>
-        [.. typeof(IEventFeedItem).Assembly
+        [.. typeof(FlowOS.Web.Scheduling.SlotFeedItem).Assembly
             .GetTypes()
             .Where(t => t is { IsAbstract: false, IsInterface: false } && typeof(IEventFeedItem).IsAssignableFrom(t))
             .Select(t => new Projection(t.Name, KindOf(t), DeclaresOwnSubjectIsEventInTime(t)))];

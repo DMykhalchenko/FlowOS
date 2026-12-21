@@ -25,6 +25,8 @@ public sealed class MeetingLinkLeakGuardTests
     [
         typeof(ScheduleSlotDto).Assembly,
         typeof(ScheduleSlot).Assembly,
+        typeof(FlowOS.Web.Scheduling.SlotFeedItem).Assembly,
+        typeof(FlowOS.Web.Feed.FeedGroup).Assembly,
         typeof(FlowOS.Web.Feed.FeedGroupPolicy).Assembly,
     ];
 

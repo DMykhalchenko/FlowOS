@@ -11,39 +11,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Access;
 
-/// <summary>One person of «Доступи»: the owner, an administrator, or someone invited who has not accepted.</summary>
-public sealed record SpaceAccessPerson(
-    PlatformActorId ActorId, string DisplayName, string? AvatarUrl, SpaceRole Role, SpaceMemberStatus Status, DateTimeOffset? JoinedAtUtc, bool IsViewer);
-
-/// <param name="ViewerIsOwner">The viewer may invite and remove; an administrator reads the list only (DEC-257).</param>
-public sealed record SpaceAccessView(IReadOnlyList<SpaceAccessPerson> Owners, IReadOnlyList<SpaceAccessPerson> Administrators, bool ViewerIsOwner);
-
-public sealed record SpaceAccessResult(bool Success, string? ErrorCode)
-{
-    public static SpaceAccessResult Ok() => new(true, null);
-
-    public static SpaceAccessResult Fail(string errorCode) => new(false, errorCode);
-}
-
-// «Доступи» of a space (DEC-257, boards Access*, DeskAccess*). The viewer is passed by the caller, as ClientNoteAccess does: a client resolves its handlers from a
-// fresh child scope per operation (ADR-0014), so it cannot read the circuit's own person.
-/// <summary>What the invited person is shown of their invitation (board AccessInviteReceive).</summary>
-public sealed record SpaceInvitationView(string SpaceName, string InviterName);
-
-public interface ISpaceAccessClient
-{
-    /// <summary>The invitation of this person to this space, or null when it is no longer waiting (accepted, withdrawn).</summary>
-    Task<SpaceInvitationView?> GetInvitationAsync(TenantId space, PlatformActorId invitee, CancellationToken cancellationToken);
-
-    Task<SpaceAccessResult> AcceptInvitationAsync(TenantId space, PlatformActorId invitee, CancellationToken cancellationToken);
-
-    Task<SpaceAccessView> GetAsync(TenantId space, PlatformActorId viewer, CancellationToken cancellationToken);
-
-    Task<SpaceAccessResult> InviteAsync(TenantId space, PlatformActorId viewer, string email, CancellationToken cancellationToken);
-
-    Task<SpaceAccessResult> RemoveAsync(TenantId space, PlatformActorId viewer, PlatformActorId member, CancellationToken cancellationToken);
-}
-
 public sealed class SpaceAccessClient : ISpaceAccessClient
 {
     private readonly IServiceScopeFactory _scopeFactory;

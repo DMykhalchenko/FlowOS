@@ -9,7 +9,7 @@ namespace FlowOS.Tests.Component;
 // below 768» passes just as well when the pill never existed.
 public sealed class PhoneDockNoPlateCssGuardTests
 {
-    private static readonly string Css = StripComments(ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDock.razor.css"));
+    private static readonly string Css = StripComments(ReadText("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowDock.razor.css"));
 
     private static readonly string[] PlateProperties = ["background: transparent", "backdrop-filter: none", "-webkit-backdrop-filter: none", "border: 0", "box-shadow: none"];
 

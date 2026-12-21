@@ -12,7 +12,7 @@ namespace FlowOS.Tests.Architecture.Web;
 public sealed class LauncherSheetTabletBandGuardTests
 {
     private static readonly string Css = File.ReadAllText(Path.Combine(
-        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "LauncherSheet.razor.css"));
+        FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "LauncherSheet.razor.css"));
 
     // The control: the generic window rule is what the override answers. If it ever goes, so can the override — but the guard
     // must not pass by matching an empty block.

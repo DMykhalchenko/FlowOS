@@ -62,7 +62,7 @@ public sealed class LauncherSheetDesktopMenuCssGuardTests
 
     private static string ReadCss(string name)
     {
-        var path = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", name);
+        var path = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", name);
         Assert.True(File.Exists(path), $"{name} not found at {path}");
         return File.ReadAllText(path);
     }

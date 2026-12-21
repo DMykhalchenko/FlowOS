@@ -7,7 +7,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowRail` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowRail.razor` (+ `.razor.css`), mounted by `MainLayout` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowRail.razor` (+ `.razor.css`), mounted by `MainLayout` |
 | **Below 1024 px** | not drawn (CSS); the header (wordmark · bell · avatar) and the three-key dock stay. 768–1023 is the phone's frame. |
 | **Shape** | a floating glass plate: 12 px from the edges, 84 wide, radius 24, `--header-glass` + `--header-glass-blur`, a 1 px `--glass-border`, `--glass-shadow` — tokens only, both themes (boards `DeskActual`, `DeskCalMonth`, `DeskCalWeek`) |
 

@@ -15,7 +15,7 @@ namespace FlowOS.Tests.Architecture.Web;
 public sealed class NavDockThreeKeysGuardTests
 {
     private static readonly string FlowDock = Path.Combine(
-        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDock.razor");
+        FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowDock.razor");
 
     private static readonly Regex DockKey =
         new(@"class=""dk-key\b", RegexOptions.Compiled);

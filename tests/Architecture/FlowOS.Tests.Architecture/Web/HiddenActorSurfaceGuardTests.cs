@@ -28,7 +28,7 @@ public sealed class HiddenActorSurfaceGuardTests
         ["src/Modules/Practitioner/FlowOS.Modules.Practitioner.Application/Queries/GetPublicProfileBySlugQuery.cs"] = "the direct /p link keeps working for a catalogue-hidden practitioner (DEC-139 item 4)",
         ["src/Web/FlowOS.Web/Middleware/PublicSurfaceExistenceMiddleware.cs"] = "the same direct link: a hidden profile still exists at its own address (DEC-139 item 4)",
         ["src/Modules/Practitioner/FlowOS.Modules.Practitioner.Application/Commands/InviteCollaborationCommand.cs"] = "a command on a profile the studio already named, not a public list",
-        ["src/Web/FlowOS.Web/Components/AccountSurface.cs"] = "the signed-in person's own account menu, not a list others read",
+        ["src/Web/FlowOS.Web.UI/Components/AccountSurface.cs"] = "the signed-in person's own account menu, not a list others read",
         ["src/Web/FlowOS.Web/Profile/ProfileHeroClient.cs"] = "the person's own profile page header",
         ["src/Web/FlowOS.Web/Components/Pages/Platform/Practitioners/PractitionersPage.razor"] = "the operator page that sets the hide",
         ["src/Modules/Practitioner/FlowOS.Modules.Practitioner.Infrastructure/Persistence/EfTeacherSignupReader.cs"] = "the operator's activation cohorts count every teacher who signed up, hidden ones included, and show sums only, never a profile (#11814)",

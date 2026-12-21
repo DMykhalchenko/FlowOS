@@ -11,8 +11,8 @@ public sealed class DockFacetColumnFitsCssGuardTests
     [Fact]
     public void TheColumnKeepsThePageMargin_AndTheOptionRowWraps()
     {
-        var css = Strip(File.ReadAllText(Path.Combine(Root(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDock.razor.css")));
-        var dock = File.ReadAllText(Path.Combine(Root(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDock.razor"));
+        var css = Strip(File.ReadAllText(Path.Combine(Root(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowDock.razor.css")));
+        var dock = File.ReadAllText(Path.Combine(Root(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowDock.razor"));
 
         Assert.Contains("dka-opts", dock);
         Assert.Matches(@"\.dka-opts\s*\{[^}]*flex-wrap:\s*wrap;[^}]*justify-content:\s*flex-end;", css);
@@ -23,7 +23,7 @@ public sealed class DockFacetColumnFitsCssGuardTests
     [Fact]
     public void TheTypingState_HidesTheDockAndTheOtherRows_AndLeavesOneBarAboveTheKeyboard()
     {
-        var css = Strip(File.ReadAllText(Path.Combine(Root(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDock.razor.css")));
+        var css = Strip(File.ReadAllText(Path.Combine(Root(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowDock.razor.css")));
 
         Assert.Matches(@"\.dock-wrap\.dock--typing\s*>\s*\.dock\s*\{[^}]*display:\s*none", css);
         Assert.Matches(@"\.dka--typing\s+\.dka-row:not\(\.dka-row--search\)\s*\{[^}]*display:\s*none", css);
