@@ -7,15 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Shop;
 
-public interface IPublicShopClient
-{
-    // The public storefront's read (#4765): a tenant's published catalogue only. Mirrors
-    // IPublicScheduleClient.GetPublicCalendarAsync's (StudioName, Items) shape so the storefront page
-    // reads the same way as the classes page it sits beside.
-    Task<(string? StudioName, IReadOnlyList<ProductDto> Products)> GetPublicProductsAsync(
-        string tenantSlug, CancellationToken cancellationToken);
-}
-
 // ADR-0014 (#2454): resolves handlers/repositories from a fresh DI child scope per operation, never
 // constructor-injected, so this client never races the circuit-scoped DbContext with a sibling component.
 public sealed class PublicShopClient : IPublicShopClient

@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Route** | `/platform/legal` (list) · `/platform/legal/{Id:guid}` (version editor) |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Platform/Legal/LegalDocumentsPage.razor` · `LegalDocumentEditorPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Platform/Legal/LegalDocumentsPage.razor` · `LegalDocumentEditorPage.razor` |
 | **Layout** | `MainLayout` |
 | **Auth** | `[Authorize]` + an in-page `AuthorizationPolicies.PlatformAdmin` check — `PlatformOwner`/`PlatformAdmin` only, **never** `Host`. Not a route attribute; see below |
 | **Archetype** | Tenant-Desktop — web master-detail, list master + editor detail. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |

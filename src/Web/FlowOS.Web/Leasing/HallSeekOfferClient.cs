@@ -13,23 +13,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Web.Leasing;
 
-// What the teacher reads of a host's offer (D52-X63b, #12320, board HallOfferSheet): the hall by name, the space and its place, the window on the host's own clock and its price.
-public sealed record HallOfferDto(
-    Guid OfferId, string HallName, string SpaceName, string? Place, HallSeekDays Days, TimeOnly Start, HallSeekDuration Duration,
-    bool Weekly, DateOnly Until, int Seats, long PriceKopecks, IReadOnlyList<string>? Conditions = null);
-
-// «Забронювати» / «Відхилити» of the teacher's side of one offer. ADR-0014: each operation resolves its handlers from a fresh child scope.
-public interface IHallSeekOfferClient
-{
-    // Null when the offer is gone, not for this teacher, or already answered.
-    Task<HallOfferDto?> GetAsync(PlatformActorId teacher, Guid offerId, CancellationToken cancellationToken);
-
-    // The number of rentals confirmed. All or none: a window of the series that is taken fails the whole booking with a HallSeekWindowTakenException that names its date.
-    Task<int> BookAsync(PlatformActorId teacher, Guid offerId, CancellationToken cancellationToken);
-
-    Task DeclineAsync(PlatformActorId teacher, Guid offerId, CancellationToken cancellationToken);
-}
-
 public sealed class HallSeekOfferClient(IServiceScopeFactory scopeFactory, TimeProvider clock, ILogger<HallSeekOfferClient> logger) : IHallSeekOfferClient
 {
     // «Умови» of the board: the place's own amenities as the class sheet's strip reads them (the owner's top ones first); a place that declared nothing has no row.

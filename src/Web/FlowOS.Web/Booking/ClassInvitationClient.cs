@@ -10,20 +10,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Booking;
 
-// DEC-394 (#9279; boards ActualStudentInvite, StudentInviteReceive) — what the STUDENT sees of a teacher's invitation, and their answer. The class's facts belong to Scheduling and the
-// teacher's name to Practitioner, so they are composed here, as everywhere (no module references another). The invitation belongs to the person it names: for anyone else it reads as absent.
-public sealed record ClassInvitationView(
-    Guid BookingId, Guid SlotId, string ClassTitle, DateTimeOffset StartUtc, string? PlaceName, string TeacherName, int SeatsTaken, int Capacity, DateTimeOffset ExpiresAtUtc);
-
-public interface IClassInvitationClient
-{
-    Task<ClassInvitationView?> GetAsync(PlatformActorId student, Guid bookingId, CancellationToken cancellationToken);
-
-    Task AcceptAsync(PlatformActorId student, Guid bookingId, CancellationToken cancellationToken);
-
-    Task DeclineAsync(PlatformActorId student, Guid bookingId, CancellationToken cancellationToken);
-}
-
 // ADR-0014: one child scope per operation — the sheet loads beside the feed on the one circuit.
 public sealed class ClassInvitationClient : IClassInvitationClient
 {

@@ -8,25 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Feeds;
 
-// Shared status DTO the settings body renders from — the SubscribeUrl is built here (base URI + token +
-// the .ics route #4405 owns), never in the component, so the URL shape has one place to change.
-public sealed record PublicCalendarFeedStatus(bool IsActive, string? SubscribeUrl, DateTimeOffset? IssuedAt, DateTimeOffset? RotatedAt);
-
-public sealed record PublicCalendarFeedResult(bool Success, string? Error);
-
-public interface IPublicCalendarFeedClient
-{
-    Task<PublicCalendarFeedStatus> GetPractitionerStatusAsync(PlatformActorId actorId, string webhookBaseUrl, CancellationToken cancellationToken);
-    Task<PublicCalendarFeedResult> EnablePractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken);
-    Task<PublicCalendarFeedResult> RegeneratePractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken);
-    Task<PublicCalendarFeedResult> DisablePractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken);
-
-    Task<PublicCalendarFeedStatus> GetStudioStatusAsync(TenantId tenantId, string webhookBaseUrl, CancellationToken cancellationToken);
-    Task<PublicCalendarFeedResult> EnableStudioAsync(TenantId tenantId, CancellationToken cancellationToken);
-    Task<PublicCalendarFeedResult> RegenerateStudioAsync(TenantId tenantId, CancellationToken cancellationToken);
-    Task<PublicCalendarFeedResult> DisableStudioAsync(TenantId tenantId, CancellationToken cancellationToken);
-}
-
 // Each operation resolves its handler from a fresh DI child scope rather than constructor-injecting them,
 // so an overlapping read from this settings body never shares (and races on) the circuit-scoped DbContext
 // of either module (ADR-0014, twin of TelegramAdminClient/StudioSettingsClient). One client spans both
