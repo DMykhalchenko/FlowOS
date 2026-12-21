@@ -5,7 +5,7 @@ Board: `canvas/ContentPage.html` — via `docs/ui/redesign/board-index.md`; the 
 | field | value |
 |---|---|
 | **Route** | `/admin/content` — **a redirect, not a screen**. The editor routes (`/admin/content/new`, `/admin/content/{Id:guid}`) are **unchanged** — a create/edit surface is a form, and a form is not folded (page-canon §6). |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Content/ContentHubPage.razor` (a redirect: `OnInitialized` → `/settings?active=space-pages`) |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Admin/Content/ContentHubPage.razor` (a redirect: `OnInitialized` → `/settings?active=space-pages`) |
 | **Layout** | — (nothing renders; the redirect fires on init) |
 | **Auth** | auth (gate) |
 | **Archetype** | none — the surface is a **settings catalogue** now, not a page |

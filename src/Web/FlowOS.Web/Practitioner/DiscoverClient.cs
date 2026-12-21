@@ -8,25 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Practitioner;
 
-public interface IDiscoverClient
-{
-    Task<IReadOnlyList<PractitionerSearchResultReadModel>> SearchPractitionersAsync(
-        IReadOnlyList<string>? elements,
-        IReadOnlyList<string>? disciplines,
-        string? locality,
-        string? nameContains,
-        int pageSize,
-        CancellationToken ct);
-
-    Task<IReadOnlyList<SpaceSearchResultDto>> SearchSpacesAsync(
-        IReadOnlyList<string>? disciplineNames,
-        CancellationToken ct);
-
-    // #8389 — the total the catalogue switcher's «Викладачі» cell shows: every listed practitioner the page's own
-    // city filter lets through, not the window the cards have loaded so far.
-    Task<int> CountPractitionersAsync(string? locality, CancellationToken ct);
-}
-
 // Each operation resolves its handlers from a fresh DI child scope instead of constructor-injecting
 // them, so an overlapping read from FindSpacePage's own gate check never shares (and races on) the
 // one circuit-scoped DbContext — the hazard behind #2453. See ADR-0014, StudioSettingsClient.

@@ -9,11 +9,6 @@ using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Overview;
 
-public interface ISpaceOverviewClient
-{
-    Task<SpaceOverview> GetAsync(TenantId tenant, OverviewPeriod period, CancellationToken cancellationToken);
-}
-
 // DEC-268 (D25-O1…O6, K1): the overview of a space, composed in Web over the modules that own each number — Scheduling (the classes and their places), Attendance (who was Present at a closed class), Payments (money received)
 // and Leasing (rent Settled). Payments and Leasing are read here and never reference each other (D18-H5), and the rent is counted once: Settled charges only, by when they were settled.
 //

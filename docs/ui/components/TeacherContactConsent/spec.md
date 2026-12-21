@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Type** | a family of surfaces, no longer one component: «Мої викладачі» (`MyTeachersSettingsBody`), the switches in «Безпека» (`SecuritySettingsBody`), the sentence on the name step (`NewAccountGateBody`) |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/MyTeachersSettingsBody.razor`, `SecuritySettingsBody.razor`, `NewAccountGateBody.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/Settings/MyTeachersSettingsBody.razor`, `SecuritySettingsBody.razor`, `NewAccountGateBody.razor` |
 | **Issue** | #6560 (DEC-153 piece 1, the retired control) · #7118 · #7152 · «Мої викладачі» and the switches: #7501 on top of #7500 |
 | **Status** | shipped by #7501 (layers 1–6). The file keeps its name because boards, decisions and the board index cite it |
 

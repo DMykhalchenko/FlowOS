@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `ContentBlockEditor` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/ContentBlockEditor.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/ContentBlockEditor.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 · §4a |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done |
