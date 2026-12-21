@@ -22,7 +22,7 @@ public static class MembershipsInfrastructureExtensions
                 "Connection string 'Memberships' or fallback 'Platform' is required but not configured.");
 
         services.AddDbContext<MembershipsDbContext>(options =>
-            options.UseNpgsql(connectionString, npgsql =>
+            options.UseNpgsql(FlowOS.BuildingBlocks.Infrastructure.Persistence.FlowOsNpgsql.DataSource(connectionString), npgsql =>
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         // DEC-417 (#9266) — the account merge's emptiness probe for a teacher's packages.

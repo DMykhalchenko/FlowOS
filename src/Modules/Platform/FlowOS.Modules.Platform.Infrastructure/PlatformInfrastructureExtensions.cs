@@ -69,7 +69,7 @@ public static class PlatformInfrastructureExtensions
 
         services.AddDbContext<PlatformDbContext>(options =>
         {
-            options.UseNpgsql(connectionString, npgsql =>
+            options.UseNpgsql(FlowOS.BuildingBlocks.Infrastructure.Persistence.FlowOsNpgsql.DataSource(connectionString), npgsql =>
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public"));
             options.UseOpenIddict();
         });

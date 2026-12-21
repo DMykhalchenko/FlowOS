@@ -21,10 +21,10 @@ public static class ContentHubInfrastructureExtensions
             ?? throw new InvalidOperationException(
                 "Connection string 'ContentHub' or fallback 'Platform' is required but not configured.");
 
-        services.AddDbContext<ContentHubDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<ContentHubDbContext>(options => options.UseNpgsql(FlowOS.BuildingBlocks.Infrastructure.Persistence.FlowOsNpgsql.DataSource(connectionString)));
 
         services.AddDbContext<ContentHubPlatformDbContext>(options =>
-            options.UseNpgsql(connectionString, npgsql =>
+            options.UseNpgsql(FlowOS.BuildingBlocks.Infrastructure.Persistence.FlowOsNpgsql.DataSource(connectionString), npgsql =>
                 npgsql.MigrationsHistoryTable("__ef_migrations_history_platform", "content_hub")));
 
         services.AddScoped<IContentPageRepository, ContentPageRepository>();

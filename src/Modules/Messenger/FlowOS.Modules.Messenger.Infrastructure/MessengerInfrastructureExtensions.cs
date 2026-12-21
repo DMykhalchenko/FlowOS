@@ -30,7 +30,7 @@ public static class MessengerInfrastructureExtensions
                 "Connection string 'Messenger' or fallback 'Platform' is required but not configured.");
 
         services.AddDbContext<MessengerDbContext>(options => options
-            .UseNpgsql(connectionString, npgsql =>
+            .UseNpgsql(FlowOS.BuildingBlocks.Infrastructure.Persistence.FlowOsNpgsql.DataSource(connectionString), npgsql =>
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public"))
             .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning)));
 
