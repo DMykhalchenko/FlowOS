@@ -1,12 +1,10 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/me/plans"
-@layout MainLayout
 @attribute [Authorize]
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Feed
 @using FlowOS.Web.LearningPaths
-@using FlowOS.Web.Security
 @inject IEnrollmentClient Enrollments
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
@@ -93,7 +91,7 @@ else
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
 
-    private static string RowHref(MyPlanRow row) => $"{FacetRoutes.Feed}?group={FeedGroupPolicy.EnrollmentsId}&item={row.EnrollmentId}";
+    private static string RowHref(MyPlanRow row) => $"{FacetRoutes.Feed}?group={FeedGroupIds.Enrollments}&item={row.EnrollmentId}";
 
     // «Марія Б. · кроки»: whose the plan is and its form, as the boards MyPlans draw the second line.
     private string Meta(MyPlanRow row)

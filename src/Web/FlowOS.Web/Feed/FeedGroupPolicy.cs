@@ -64,7 +64,7 @@ public static class FeedGroupPolicy
     // Retired as a cell by #6954 — the «Плани навчання» catalogue moved to the settings tree. Kept only as
     // an alias key so a stale `?group=learning-paths` deep link falls back to the ring default.
     public const string LearningPathsId = "learning-paths";
-    public const string EnrollmentsId = "enrollments";
+    public const string EnrollmentsId = FeedGroupIds.Enrollments;
     // «Довіра» (#6948, epic #6941) — the owner's private trust ledger. Teacher only; was the settings
     // category `trust` (#2323) until the unified settings tree (page-canon §5a) dropped it.
     public const string TrustId = "trust";

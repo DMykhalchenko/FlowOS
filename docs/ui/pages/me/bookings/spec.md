@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/me/bookings` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/MyBookingsPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Student/MyBookingsPage.razor` |
 | **Layout** | StudentMeLayout (`Student/_Imports.razor`) |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | **Redirect** → `/me/feed` (the ring's «Актуальне») |
