@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Shell;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FlowOS.Web.Localization;
@@ -28,6 +28,7 @@ internal static class CultureEndpoints
         HttpContext context,
         UserManager<FlowOSUser> userManager,
         SignInManager<FlowOSUser> signInManager,
+        ICultureSource cultureSource,
         [FromForm] string culture,
         [FromForm] string? returnUrl)
     {
@@ -39,10 +40,7 @@ internal static class CultureEndpoints
 
         var resolved = ResolveCulture(culture);
 
-        context.Response.Cookies.Append(
-            CookieRequestCultureProvider.DefaultCookieName,
-            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(resolved)),
-            new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), IsEssential = true, Secure = context.Request.IsHttps });
+        cultureSource.Remember(resolved);
 
         // Authenticated: persist the choice as a user claim so it wins on every future request/session
         // (UserSettingRequestCultureProvider reads it). RefreshSignInAsync rebuilds the auth cookie so

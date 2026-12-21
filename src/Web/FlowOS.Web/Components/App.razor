@@ -2,8 +2,9 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @inject IStringLocalizer<SharedResource> Shared
 @inject IHostEnvironment HostEnvironment
+@inject FlowOS.Web.Shell.ICultureSource Culture
 <!DOCTYPE html>
-<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-theme="@Theme" data-press-sound="@PressSound" data-notify-sound="@NotifySound">
+<html lang="@Culture.Language" data-theme="@Theme" data-press-sound="@PressSound" data-notify-sound="@NotifySound">
 <head>
     <meta charset="utf-8" />
     @* interactive-widget=resizes-content (#2803): when the on-screen keyboard opens, the browser

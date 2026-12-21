@@ -19,6 +19,8 @@ internal static class LocalizationExtensions
     {
         services.AddLocalization(options => options.ResourcesPath = "Resources");
         services.Configure<RequestLocalizationOptions>(ConfigureRequestLocalization);
+        services.AddHttpContextAccessor();
+        services.AddScoped<FlowOS.Web.Shell.ICultureSource, WebCultureSource>();
         return services;
     }
 
