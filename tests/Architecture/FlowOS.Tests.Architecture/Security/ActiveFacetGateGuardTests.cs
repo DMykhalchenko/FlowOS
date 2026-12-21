@@ -58,7 +58,7 @@ public sealed class ActiveFacetGateGuardTests
         ["FlowOS.Web/Security/PlatformRoleGate.cs"] = "the graded platform-role resolver — DEC-138 levels are not facets",
 
         // The two legitimate askers: which hats are in the wardrobe, and which can still be put on.
-        ["FlowOS.Web/Components/Layout/MainLayout.razor"] = "builds the facet switcher — must list every held facet",
+        ["FlowOS.Web.UI/Components/Layout/MainLayout.razor"] = "builds the facet switcher — must list every held facet",
         ["FlowOS.Web/Components/Pages/Account/ActivateFacetPage.razor"] = "facet activation — which facets are not yet held",
 
         // A route gate, not a surface gate: "has this person set up ANY facet at all", used to skip the

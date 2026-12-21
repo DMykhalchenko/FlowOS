@@ -54,6 +54,7 @@ public static class NotificationsWebExtensions
 
         // #2876 — first-run "next step" nudge seeder, invoked from MainLayout after the active facet resolves.
         services.AddScoped<FlowOS.Web.Notifications.FirstRunNudgeService>();
+        services.AddScoped<FlowOS.Web.Shell.IFirstRunNudges>(sp => sp.GetRequiredService<FlowOS.Web.Notifications.FirstRunNudgeService>());
 
         // #8950 / INV-SCH-020 — «Додайте адресу заняття» for an in-person class with no studio and no place: opened by the clock behind Release.Scheduling.ClassPlaceItem,
         // closed by the place being set or the class being cancelled.

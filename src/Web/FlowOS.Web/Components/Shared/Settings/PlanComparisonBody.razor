@@ -282,8 +282,8 @@
     [Parameter]
     public bool ForPractitioner { get; set; }
 
-    public const string SpaceRoute = FlowOS.Web.Feed.RoleBasedFeedAssistProvider.Routes.PlanComparison;
-    public const string PractitionerRoute = "/practitioner/settings/billing/plans";
+    public const string SpaceRoute = FlowOS.Web.Billing.PlanComparisonRoutes.Space;
+    public const string PractitionerRoute = FlowOS.Web.Billing.PlanComparisonRoutes.Practitioner;
 
     private string Route => ForPractitioner ? PractitionerRoute : SpaceRoute;
 

@@ -26,7 +26,7 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         public const string StudioDisciplines = "/settings?active=space-disciplines";
         // #3183 — the in-app upgrade destination: the capabilities × plans comparison. Backed by
         // PlanComparisonPage; the nav-target architecture guard enforces the page exists.
-        public const string PlanComparison = "/admin/settings/billing/plans";
+        public const string PlanComparison = FlowOS.Web.Billing.PlanComparisonRoutes.Space;
     }
 
     // Cards reused across empty barrels and end-of-feed slots.
