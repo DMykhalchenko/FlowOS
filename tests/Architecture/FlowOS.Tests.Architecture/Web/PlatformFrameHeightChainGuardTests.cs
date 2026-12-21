@@ -15,7 +15,7 @@ namespace FlowOS.Tests.Architecture.Web;
 /// </summary>
 public sealed class PlatformFrameHeightChainGuardTests
 {
-    private const string Css = "src/Web/FlowOS.Web/Components/Layout/PlatformLayout.razor.css";
+    private const string Css = "src/Web/FlowOS.Web.UI/Components/Layout/PlatformLayout.razor.css";
     private const string ListFrame = ".plf:has(.flow-list-page)";
     private const string Rail = ".flow-shell--rail .plf ::deep .fmd.fmd-detail-open";
 

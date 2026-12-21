@@ -27,6 +27,6 @@ public sealed class PlatformTreeDockFadeTests
             dir = Path.GetDirectoryName(dir);
         }
 
-        return File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "Components", "Layout", "PlatformLayout.razor.css"));
+        return File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web.UI", "Components", "Layout", "PlatformLayout.razor.css"));
     }
 }
