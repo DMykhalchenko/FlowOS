@@ -106,7 +106,7 @@ src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor	1
 src/Web/FlowOS.Web.UI/Components/Pages/Public/PractitionerScheduleByDay.razor	1	0	0
 src/Web/FlowOS.Web/Components/Pages/Public/SeekFormPage.razor	14	1	0
 src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor	8	0	0
-src/Web/FlowOS.Web/Components/Pages/Public/StudioRequestSheet.razor	2	0	0
+src/Web/FlowOS.Web.UI/Components/Pages/Public/StudioRequestSheet.razor	2	0	0
 src/Web/FlowOS.Web/Components/Pages/Public/TeacherGiftBuyPage.razor	2	0	0
 src/Web/FlowOS.Web/Components/Pages/Public/VenuelessBookingPage.razor	5	0	0
 src/Web/FlowOS.Web/Components/Pages/Scheduling/CreateSlotPage.razor	2	0	0
@@ -131,7 +131,7 @@ src/Web/FlowOS.Web.UI/Components/Shared/ActionRow.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/ActualAlarmBanner.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/ActualSoonBanner.razor	3	0	0
 src/Web/FlowOS.Web/Components/Shared/AddStudentSheet.razor	2	3	0
-src/Web/FlowOS.Web/Components/Shared/AddressMapPicker.razor	2	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/AddressMapPicker.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/AssistRow.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/AuthLangTheme.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/AuthSubmit.razor	1	0	0
@@ -255,7 +255,7 @@ src/Web/FlowOS.Web/Components/Shared/Settings/TeacherDisciplinesBoard.razor	14	4
 src/Web/FlowOS.Web/Components/Shared/Settings/TeacherPaymentRulesGroup.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/TelegramSettingsBody.razor	8	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/VisibilityChecklistSheet.razor	2	0	0
-src/Web/FlowOS.Web/Components/Shared/SettingsGroupList.razor	1	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/SettingsGroupList.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/ShopIssueSheet.razor	3	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/ShortSheetRow.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/SignInWaysSheet.razor	7	0	0
