@@ -13,7 +13,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowAccountMenu` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowAccountMenu.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowAccountMenu.razor` |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §1 · TRC-SHELL-001 |
 | **Board** | `canvas/NavProfile.html`, `canvas/NavDeskItems.html`, `canvas/NavRules.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | built (#2609, extended #2611); narrowed to the account only by #7053; **a link to «Акаунт» since #7655** |

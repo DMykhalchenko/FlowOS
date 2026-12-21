@@ -200,8 +200,8 @@ src/Web/FlowOS.Web.UI/Components/Shared/PublicBackButton.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/PublicDeskFrame.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/PublicHero.razor	4	0	0
 src/Web/FlowOS.Web/Components/Shared/PublicLearningPlans.razor	1	0	0
-src/Web/FlowOS.Web/Components/Shared/PushAskSheet.razor	2	0	0
-src/Web/FlowOS.Web/Components/Shared/PushHowToSheet.razor	1	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/PushAskSheet.razor	2	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/PushHowToSheet.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/QuickAddInstructorSheet.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/RecordPaymentSheet.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/RentChargeDetail.razor	0	1	0
