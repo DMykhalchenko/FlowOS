@@ -5,7 +5,7 @@ namespace FlowOS.Web.Admin;
 
 // Scoped per Blazor circuit: caches whether the admin discipline gate is active.
 // Gate is active when PlaceCharacteristics.DisciplinesWelcomed.Count == 0.
-internal sealed class AdminDisciplineGateState
+public sealed class AdminDisciplineGateState
 {
     private bool? _gateActive;
 
