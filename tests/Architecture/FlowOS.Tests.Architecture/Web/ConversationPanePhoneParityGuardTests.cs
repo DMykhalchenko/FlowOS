@@ -12,8 +12,8 @@ namespace FlowOS.Tests.Architecture.Web;
 public sealed class ConversationPanePhoneParityGuardTests
 {
     [Theory]
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Notifications/InboxConversation.razor.css", "ic")]
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Notifications/TeamChatPane.razor.css", "tc")]
+    [InlineData("src/Web/FlowOS.Web.UI/Components/Pages/Notifications/InboxConversation.razor.css", "ic")]
+    [InlineData("src/Web/FlowOS.Web.UI/Components/Pages/Notifications/TeamChatPane.razor.css", "tc")]
     public void ThePhonePane_IsTheWholeScreen_AndItsStreamIsNotCapped(string file, string prefix)
     {
         var css = File.ReadAllText(Path.Combine(FindRepoRoot(), file));

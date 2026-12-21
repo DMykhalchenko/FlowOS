@@ -19,24 +19,6 @@ using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 
 namespace FlowOS.Web.Conversations;
 
-// What the conversation screen draws for a message that is about a class (D24-C1). A card is what ONE reader may see of the class — never a
-// copy of the class, never what the sender could see.
-// `Place` is the hall (or the typed location) and `SpaceName` the studio, both for the line «зал · простір»; an online class has neither — the
-// screen says «онлайн» for it (owner, 2026-10-17: the card carries the set of a feed row, and no price).
-public sealed record ClassCard(
-    Guid ClassId, string Title, DateTimeOffset? StartUtc, DateTimeOffset? EndUtc, string? Place, bool IsCancelled,
-    bool IsOnline = false, string? SpaceName = null);
-
-// `Class` null is the unavailable-class label: one answer for a class that does not exist, that is a draft, that is by invitation to
-// somebody else, or that this reader has no right to — so the card cannot be used to find out which of those it was.
-public sealed record MessageCard(string Kind, ClassCard? Class, TeacherCard? Teacher = null);
-
-// The teacher a message is about (#12156 layer 5b, board ChatSeekResponse): the profile a teacher attaches when they answer a space's request. `Slug` is null when the profile has no public page.
-public sealed record TeacherCard(string DisplayName, string? Slug, IReadOnlyList<string> Disciplines, string? City);
-
-// What a sender names when they attach a class to a message.
-public sealed record ConversationContextRef(string Kind, Guid Id);
-
 // #7874 (INV-PRIV-003). The two rules that make a reference chosen by the SENDER safe to draw for the READER. Conversations stores the
 // reference and never resolves it (it does not know classes), so both rules live here, where Scheduling and Booking are joined.
 //
@@ -48,7 +30,7 @@ public sealed record ConversationContextRef(string Kind, Guid Id);
 // A draft is never shown or attachable: it is not a class anyone has been told about yet.
 public static class ClassCardAccess
 {
-    public const string ClassKind = "class";
+    public const string ClassKind = ConversationCardKinds.Class;
 
     public static async Task<ClassCard?> ResolveForReaderAsync(
         IServiceProvider sp, PlatformActorId reader, ConversationParty readingAs, Guid classId, CancellationToken cancellationToken)
@@ -155,7 +137,7 @@ public static class ClassCardAccess
 //  · SENDER — only one's own profile: the id must be the author's own, and the profile must itself be showable.
 public static class TeacherCardAccess
 {
-    public const string TeacherKind = "teacher";
+    public const string TeacherKind = ConversationCardKinds.Teacher;
 
     public static async Task<TeacherCard?> ResolveAsync(IServiceProvider sp, Guid teacherActorId, CancellationToken cancellationToken)
     {

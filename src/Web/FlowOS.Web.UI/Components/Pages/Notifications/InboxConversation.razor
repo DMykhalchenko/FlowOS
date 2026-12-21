@@ -91,7 +91,7 @@
                 {
                     @* Boards ChatSupportWelcome / DeskChatSupportWelcome (D52-X60): the founder's welcome is a letter, not an operator's reply — wider, and without the «Данило · » prefix, since it signs itself. *@
                     <div class="ic-msg @(m.FromMySide ? "ic-msg--mine" : "") @(IsWelcome(m) ? "ic-msg--welcome" : "")" id="@MessageDomId(m.Id)">
-                        @if (m.Card is { Kind: TeacherCardAccess.TeacherKind } teacherCard)
+                        @if (m.Card is { Kind: ConversationCardKinds.Teacher } teacherCard)
                         {
                             <TeacherQuote Card="teacherCard.Teacher" />
                         }
@@ -212,7 +212,7 @@
     private const string DraftScreen = "inbox-conversation";
     private string DraftObject => $"{ConversationId}|{NewWith}|{NewAs}|{NewWithSpace}|{NewSupport}";
 
-    private bool OffersTeacherCard => NewWithSpace is not null && NewCard == TeacherCardAccess.TeacherKind;
+    private bool OffersTeacherCard => NewWithSpace is not null && NewCard == ConversationCardKinds.Teacher;
     private string DraftKey => _actorId is { } actor ? Drafts.FieldKey(actor, DraftScreen, DraftObject) : string.Empty;
     private bool _sending;
     private bool _sendFailed;
@@ -397,7 +397,7 @@
             var result = NewSupport
                 ? await Conversations.SendToSupportAsync(actor, NewAs, _draft, CancellationToken.None)
                 : NewWithSpace is { } space
-                    ? await Conversations.StartWithSpaceAsync(actor, space, _draft, _attachedCard is null ? null : new ConversationContextRef(TeacherCardAccess.TeacherKind, actor), CancellationToken.None)
+                    ? await Conversations.StartWithSpaceAsync(actor, space, _draft, _attachedCard is null ? null : new ConversationContextRef(ConversationCardKinds.Teacher, actor), CancellationToken.None)
                     : await Conversations.StartAsync(actor, NewAs, NewWith!.Value, _draft, CancellationToken.None);
             switch (result.Kind)
             {

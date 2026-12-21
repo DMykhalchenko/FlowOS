@@ -10,7 +10,7 @@ namespace FlowOS.Tests.Architecture.Web;
 /// </summary>
 public sealed class MessagesPhoneGeometryGuardTests
 {
-    private static readonly string Pages = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Notifications");
+    private static readonly string Pages = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Pages", "Notifications");
 
     private static string Read(string file) => File.ReadAllText(Path.Combine(Pages, file));
 

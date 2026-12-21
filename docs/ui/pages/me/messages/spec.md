@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Route** | `/me/messages` — the list (with the open conversation beside it from 768 px) · `/me/messages/c/{conversationId}` — one conversation · `/me/messages/c/new?with={personId}&as={spaceId}` — a conversation that does not exist yet · `/me/messages/c/new?space={spaceId}` — the same, started by a teacher who writes to a space they collaborate with, as themselves. The routes `/me/notifications/c/{id}` and `/me/notifications/c/new` **redirect** to these (replace-navigation, query kept) so a link in a letter, a push or a messenger keeps working |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Notifications/MessagesPage.razor` (the conversation parts leave `NotificationsPage.razor`) |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Notifications/MessagesPage.razor` (the conversation parts leave `NotificationsPage.razor`) |
 | **Layout** | MainLayout, as before — not a `StudentMeLayout` page |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | Master-detail from 768 px (page-canon §8), a list on a phone |
