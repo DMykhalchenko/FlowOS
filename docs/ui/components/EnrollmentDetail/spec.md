@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `EnrollmentDetail` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/EnrollmentDetail.razor` (new — spec-first #5241) |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/EnrollmentDetail.razor` (new — spec-first #5241) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
 | **Family** | [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) · [`RentChargeDetail`](../RentChargeDetail/spec.md) · [`HostLeaseDetail`](../HostLeaseDetail/spec.md) · **EnrollmentDetail** |
 | **Vocabulary** | FeedItem (expanded) — **enrollment** kind, `EnrollmentFeedItem` |

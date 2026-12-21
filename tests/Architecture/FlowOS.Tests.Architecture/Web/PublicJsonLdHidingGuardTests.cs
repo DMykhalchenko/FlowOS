@@ -39,7 +39,7 @@ public sealed class PublicJsonLdHidingGuardTests
     // Callers of the Article: it names an author, so each is decided. The practitioner's page answers only for a profile the lookup returns (a person hidden everywhere is not returned); the space's page names the space, not a person.
     private static readonly Dictionary<string, string> ArticleCallers = new(StringComparer.Ordinal)
     {
-        ["src/Web/FlowOS.Web/Components/Pages/Public/PlatformContentPublicPage.razor"] = "a practitioner's page: the author is the profile the visibility-gated lookup returned; no profile, no page, no markup",
+        ["src/Web/FlowOS.Web.UI/Components/Pages/Public/PlatformContentPublicPage.razor"] = "a practitioner's page: the author is the profile the visibility-gated lookup returned; no profile, no page, no markup",
         ["src/Web/FlowOS.Web.UI/Components/Pages/Public/PublicContentPage.razor"] = "a space's page: the author is the space",
         ["src/Web/FlowOS.Web/Components/Pages/Public/GuidePage.razor"] = "a guide of the platform: the author is FlowOS itself (an Organization), no person; the classes it shows come from the catalogue, which hides what the hiding projection hides",
     };

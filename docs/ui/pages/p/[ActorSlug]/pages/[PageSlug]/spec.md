@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Route** | `/p/{ActorSlug}/pages/{PageSlug}` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/PlatformContentPublicPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Public/PlatformContentPublicPage.razor` |
 | **Layout** | EmbedLayout — the board draws no site header and no footer (#9313); the page carries its own `<main>` |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (block-editor render, not the practitioner-profile hero) |

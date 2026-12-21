@@ -5,7 +5,7 @@ Board: `canvas/SpaceShop.html`, `canvas/SpaceShopItem.html` — via `docs/ui/red
 | field | value |
 |---|---|
 | **Route** | `/s/{Slug}/shop` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/StudioShopPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Public/StudioShopPage.razor` |
 | **Layout** | LandingLayout |
 | **Auth** | anon (`[AllowAnonymous]`) |
 | **Archetype** | Tenant-Mobile (public discovery surface) — NOT the authenticated feed (`/me/feed`); no admin chrome, no `FlowDock`, no Radzen |

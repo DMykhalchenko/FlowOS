@@ -7,7 +7,7 @@
 | field | value |
 |---|---|
 | **Route** | `/account/tenant-unavailable` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Account/TenantUnavailablePage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Account/TenantUnavailablePage.razor` |
 | **Layout** | AccountLayout |
 | **Auth** | auth (reached via middleware redirect for a signed-in user whose tenant isn't usable) |
 | **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) Discrepancies |
@@ -52,5 +52,5 @@ No other required-states rows apply.
 
 ## Discrepancies / backlog
 
-- ~~Plain `<a class="tu-action">` links rather than `AuthDock`, unlike most of the rest of the auth funnel.~~ **RESOLVED** — the page is on `AuthDock` with two keys (`.adk` sign-out + `.adk-confirm` primary, which is the onboarding link for `setup-incomplete` and the support mailto otherwise), verified `src/Web/FlowOS.Web/Components/Pages/Account/TenantUnavailablePage.razor:37-56` (canon-rot sweep #2449).
+- ~~Plain `<a class="tu-action">` links rather than `AuthDock`, unlike most of the rest of the auth funnel.~~ **RESOLVED** — the page is on `AuthDock` with two keys (`.adk` sign-out + `.adk-confirm` primary, which is the onboarding link for `setup-incomplete` and the support mailto otherwise), verified `src/Web/FlowOS.Web.UI/Components/Pages/Account/TenantUnavailablePage.razor:37-56` (canon-rot sweep #2449).
 - The suspended branch's mailto action bypasses any in-app support/contact surface — acceptable per page-canon §8 "forbidden … offer a support/contact action", but note there is no tracked/authenticated support-request flow behind it, just a raw `mailto:`.

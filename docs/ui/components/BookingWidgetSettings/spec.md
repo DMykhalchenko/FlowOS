@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Type** | `BookingWidgetSettings` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/BookingWidgetSettings.razor` · client `Booking/BookingWidgetSettingsClient.cs` · aggregate `FlowOS.Modules.Booking.Domain.Entities.BookingWidgetSettings` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/Settings/BookingWidgetSettings.razor` · client `Booking/BookingWidgetSettingsClient.cs` · aggregate `FlowOS.Modules.Booking.Domain.Entities.BookingWidgetSettings` |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §5a, §5b (settings layout law) · [`../../component-canon.md`](../../component-canon.md) §0a (choice chips), §2 (fields) |
 | **Vocabulary** | Settings |
 | **Board** | `canvas/WidgetSettings.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

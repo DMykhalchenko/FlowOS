@@ -7,13 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.ContentHub;
 
-public interface IPublicPlatformContentClient
-{
-    Task<PublicContentPageDto?> GetPublishedPageAsync(PlatformActorId actorId, string pageSlug, CancellationToken ct);
-
-    Task<IReadOnlyList<PublicContentPageLink>> ListPublishedPagesAsync(PlatformActorId actorId, CancellationToken ct);
-}
-
 // Resolves its handler from a fresh DI child scope instead of constructor-injecting it, so
 // overlapping calls from a page and its children never share (and race on) the one
 // circuit-scoped DbContext — the hazard behind #2453. See ADR-0014.

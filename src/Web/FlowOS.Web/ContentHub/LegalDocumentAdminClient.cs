@@ -8,16 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.ContentHub;
 
-public interface ILegalDocumentAdminClient
-{
-    Task<IReadOnlyList<LegalDocumentVersionDto>> GetVersionsAsync(LegalDocumentKind kind, CancellationToken ct);
-    Task<LegalDocumentVersionDto?> GetVersionAsync(Guid id, CancellationToken ct);
-    Task<LegalDocumentVersionDto> DraftAsync(LegalDocumentKind kind, CancellationToken ct);
-    Task<LegalDocumentVersionDto> SetTranslationAsync(Guid id, string locale, string title, string bodyMarkdown, string? changeSummary, CancellationToken ct);
-    // `effectiveFrom` null publishes at once; a date at least 14 days ahead announces the version (DEC-304 item 3, #7558).
-    Task<LegalDocumentVersionDto> PublishAsync(Guid id, OperatorContext @operator, string reason, DateTimeOffset? effectiveFrom, CancellationToken ct);
-}
-
 // Each operation resolves its handler from a fresh DI child scope rather than constructor-injecting
 // them, so a read from the list page and a write from the editor never share (and race on) the one
 // circuit-scoped DbContext (#2453). See ADR-0014, StudioSettingsClient, PlatformContentAdminClient.
