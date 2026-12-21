@@ -190,6 +190,9 @@
         var page = pageNow();
         if (!page || e.defaultPrevented) return;
         if (e.key === 'Escape') {
+            // A dialog opened over the booking sheet (the sheet of ways to sign in) hears its own Escape; closing the sheet beneath it too
+            // took the page away from the focus that had to come back to the control that opened the dialog (#3444).
+            if (e.target && typeof e.target.closest === 'function' && e.target.closest('[role="dialog"]')) return;
             var scrim = page.querySelector(SCRIMS);
             if (scrim) { e.preventDefault(); scrim.click(); }
             return;
