@@ -23,7 +23,7 @@ public sealed class ClientPrivateNoteHostOnlyGuardTests
         "src/Modules/CRM/FlowOS.Modules.CRM.Application/Queries/ExportClientNotesQuery.cs",
         "src/Web/FlowOS.Web.Contracts/CRM/ClientCardModel.cs",
         "src/Web/FlowOS.Web/CRM/CrmAdminClient.cs",
-        "src/Web/FlowOS.Web/Components/Shared/CrmClientDetail.razor",
+        "src/Web/FlowOS.Web.UI/Components/Shared/CrmClientDetail.razor",
     ];
 
     [Fact]

@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `DebtDetail` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/DebtDetail.razor` (planned — #3478) |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/DebtDetail.razor` (planned — #3478) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
 | **Family** | [`EventDetail`](../EventDetail/spec.md) · [`SpaceDetail`](../SpaceDetail/spec.md) · [`PaymentDetail`](../PaymentDetail/spec.md) · **DebtDetail** |
 | **Vocabulary** | FeedItem (expanded) — **debt** kind |

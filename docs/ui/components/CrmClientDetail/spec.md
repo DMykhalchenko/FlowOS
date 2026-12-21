@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `CrmClientDetail` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/CrmClientDetail.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/CrmClientDetail.razor` |
 | **Status** | **folded** → see [`FlowFeedItem`](../FlowFeedItem/spec.md) |
 | **Board** | `canvas/StudentCard.html`, `canvas/DeskStudents.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 
