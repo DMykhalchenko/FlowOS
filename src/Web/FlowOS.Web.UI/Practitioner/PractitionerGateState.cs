@@ -5,7 +5,7 @@ namespace FlowOS.Web.Practitioner;
 
 // Scoped per Blazor circuit: caches whether the practitioner discipline gate is active.
 // Gate fires when Status == Draft AND no disciplines set.
-internal sealed class PractitionerGateState
+public sealed class PractitionerGateState
 {
     private bool? _gateActive;
 
