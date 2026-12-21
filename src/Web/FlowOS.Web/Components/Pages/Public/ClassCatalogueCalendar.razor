@@ -88,7 +88,10 @@
         <div class="cc-cal-empty">
             <div class="cc-cal-nothing" role="status">
                 <p>@EmptyLine</p>
-                <a class="cc-cal-reset" href="@Href(Filter.WithoutWhen(), View)">@Localizer["Catalogue.ResetFilters"]</a>
+                @if (Filter.HasWhen)
+                {
+                    <a class="cc-cal-reset" href="@Href(Filter.WithoutWhen(), View)">@Localizer["Catalogue.ResetFilters"]</a>
+                }
             </div>
             @if (Nearest(shown) is { Count: > 0 } nearest)
             {
@@ -226,6 +229,15 @@
         _shownFor = (View, Filter);
         _anchor = Filter.RangeFrom is { } from && from > Today ? from : Today;
         _selected = null;
+
+        // #13254: with no dates asked for, a week with no class left in it (a Sunday evening) leads to the nearest day that has one.
+        if (View == ClassCatalogueView.Week && !Filter.HasWhen)
+        {
+            var week = ClassCatalogueDates.Weeks(_anchor, _anchor);
+            var upcoming = Filter.Apply(Rows, Local, Today.ToDateTime(TimeOnly.MinValue)).Select(Date).Where(d => d >= Today).Order().ToList();
+            if (upcoming.Count > 0 && !upcoming.Any(d => d >= week[0] && d <= week[^1]))
+                _anchor = upcoming[0];
+        }
     }
 
     private CultureInfo Culture => CultureInfo.CurrentUICulture;
