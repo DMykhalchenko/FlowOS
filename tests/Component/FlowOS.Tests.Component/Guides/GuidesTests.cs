@@ -37,7 +37,7 @@ public sealed class GuidesTests : FlowOSTestContext
     [Fact]
     public void TheOwnersFirstGuide_Parses_AsPublished_WithItsTableItsBlockAndFourQuestions()
     {
-        var assembly = typeof(Guide).Assembly;
+        var assembly = typeof(EmbeddedGuideCatalogue).Assembly;
         using var stream = assembly.GetManifestResourceStream(EmbeddedGuideCatalogue.ResourcePrefix + "yoga-na-podoli.md")!;
         using var reader = new StreamReader(stream);
 
@@ -62,7 +62,7 @@ public sealed class GuidesTests : FlowOSTestContext
     [Fact]
     public void TheRentalGuide_IsPublished_WithThreeClipsFourQuestionsAndTheSpacesCard()
     {
-        var assembly = typeof(Guide).Assembly;
+        var assembly = typeof(EmbeddedGuideCatalogue).Assembly;
         using var stream = assembly.GetManifestResourceStream(EmbeddedGuideCatalogue.ResourcePrefix + "orenda-zalu-pohodynno-kyiv.md")!;
         using var reader = new StreamReader(stream);
 
@@ -79,7 +79,7 @@ public sealed class GuidesTests : FlowOSTestContext
     [Fact]
     public void TheTeachersGuide_IsPublished_WithFourClipsFourQuestionsAndTheTeachersCard()
     {
-        var assembly = typeof(Guide).Assembly;
+        var assembly = typeof(EmbeddedGuideCatalogue).Assembly;
         using var stream = assembly.GetManifestResourceStream(EmbeddedGuideCatalogue.ResourcePrefix + "zapys-na-hrupovi-zanyattya-dlya-vykladacha.md")!;
         using var reader = new StreamReader(stream);
 
@@ -95,7 +95,7 @@ public sealed class GuidesTests : FlowOSTestContext
     [Fact]
     public void TheStudioGuide_IsPublished_WithThreeClipsFourQuestionsAndTheSpacesCard()
     {
-        var assembly = typeof(Guide).Assembly;
+        var assembly = typeof(EmbeddedGuideCatalogue).Assembly;
         using var stream = assembly.GetManifestResourceStream(EmbeddedGuideCatalogue.ResourcePrefix + "abonementy-i-kasa-studiyi.md")!;
         using var reader = new StreamReader(stream);
 
@@ -111,7 +111,7 @@ public sealed class GuidesTests : FlowOSTestContext
     [Fact]
     public void TheStudentGuide_IsPublished_WithItsClipFourQuestionsAndTheLearnersCard()
     {
-        var assembly = typeof(Guide).Assembly;
+        var assembly = typeof(EmbeddedGuideCatalogue).Assembly;
         using var stream = assembly.GetManifestResourceStream(EmbeddedGuideCatalogue.ResourcePrefix + "yak-zapysatysya-na-zanyattya.md")!;
         using var reader = new StreamReader(stream);
 
@@ -127,7 +127,7 @@ public sealed class GuidesTests : FlowOSTestContext
     [Fact]
     public void ThePublishedGuide_IsServed_ByTheCatalogue()
     {
-        var catalogue = new EmbeddedGuideCatalogue(typeof(Guide).Assembly, KyivWithPodil);
+        var catalogue = new EmbeddedGuideCatalogue(typeof(EmbeddedGuideCatalogue).Assembly, KyivWithPodil);
 
         Assert.NotNull(catalogue.Find("yoga-na-podoli"));
         Assert.Contains(catalogue.All, g => g.Slug == "yoga-na-podoli");

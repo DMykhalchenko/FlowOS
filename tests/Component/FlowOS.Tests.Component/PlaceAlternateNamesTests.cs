@@ -97,7 +97,7 @@ public sealed class PlaceAlternateNamesTests
     [Fact]
     public void ThePublishedGuide_CarriesTheOtherNameOnce_AndNoRussianSentence()
     {
-        var catalogue = new EmbeddedGuideCatalogue(typeof(Guide).Assembly, RealCities());
+        var catalogue = new EmbeddedGuideCatalogue(typeof(EmbeddedGuideCatalogue).Assembly, RealCities());
 
         var guide = catalogue.Find("yoga-na-podoli")!;
 

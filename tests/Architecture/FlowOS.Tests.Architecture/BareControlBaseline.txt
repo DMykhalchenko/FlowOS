@@ -83,7 +83,7 @@ src/Web/FlowOS.Web.UI/Components/Pages/Practitioner/StudentMoreSheet.razor	3	0	0
 src/Web/FlowOS.Web/Components/Pages/Practitioner/TeacherDemandPage.razor	1	0	0
 src/Web/FlowOS.Web/Components/Pages/Practitioner/TeacherGiftReturnSheet.razor	1	0	0
 src/Web/FlowOS.Web/Components/Pages/Practitioner/TeacherPackagesPage.razor	1	0	0
-src/Web/FlowOS.Web/Components/Pages/Practitioner/TeacherSeekQrPanel.razor	2	0	0
+src/Web/FlowOS.Web.UI/Components/Pages/Practitioner/TeacherSeekQrPanel.razor	2	0	0
 src/Web/FlowOS.Web/Components/Pages/Practitioner/TeacherSellSheet.razor	2	0	0
 src/Web/FlowOS.Web/Components/Pages/Practitioner/TeacherStudentCardPage.razor	3	0	1
 src/Web/FlowOS.Web/Components/Pages/Practitioner/TeacherStudentsPage.razor	4	0	0
@@ -141,14 +141,14 @@ src/Web/FlowOS.Web/Components/Shared/ClientDetail.razor	2	1	0
 src/Web/FlowOS.Web/Components/Shared/ClientImportSheet.razor	10	3	0
 src/Web/FlowOS.Web/Components/Shared/ClientMergeSheet.razor	1	1	0
 src/Web/FlowOS.Web.UI/Components/Shared/ClientsStats.razor	1	0	0
-src/Web/FlowOS.Web/Components/Shared/ClientsTable.razor	4	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/ClientsTable.razor	4	0	0
 src/Web/FlowOS.Web/Components/Shared/CollaborationSheet.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/ContentBlockEditor.razor	0	11	0
 src/Web/FlowOS.Web.UI/Components/Shared/CookieConsent.razor	4	0	0
-src/Web/FlowOS.Web/Components/Shared/CrmClientDetail.razor	1	0	1
+src/Web/FlowOS.Web.UI/Components/Shared/CrmClientDetail.razor	1	0	1
 src/Web/FlowOS.Web.UI/Components/Shared/CrossFeedResultsSheet.razor	2	0	0
-src/Web/FlowOS.Web/Components/Shared/DebtDetail.razor	1	0	0
-src/Web/FlowOS.Web/Components/Shared/DemandGroupPanel.razor	1	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/DebtDetail.razor	1	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/DemandGroupPanel.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/DisciplineMultiSelect.razor	2	2	0
 src/Web/FlowOS.Web/Components/Shared/EnrolSheet.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/EnrollmentDetail.razor	1	0	0
@@ -163,7 +163,7 @@ src/Web/FlowOS.Web.UI/Components/Shared/FavoriteRow.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/FindSpaceSheet.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/Gallery.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/GalleryTileGrid.razor	3	0	0
-src/Web/FlowOS.Web/Components/Shared/GiftLinkPanel.razor	1	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/GiftLinkPanel.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/GuideVideo.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/HostLeaseDetail.razor	2	1	0
 src/Web/FlowOS.Web.UI/Components/Shared/InstallPrompt.razor	3	0	0
@@ -175,7 +175,7 @@ src/Web/FlowOS.Web.UI/Components/Shared/LearningPlanStudents.razor	3	0	0
 src/Web/FlowOS.Web/Components/Shared/LearningProgress.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/MembershipExtendPaySheet.razor	3	0	0
 src/Web/FlowOS.Web/Components/Shared/MembershipExtendSheet.razor	2	1	0
-src/Web/FlowOS.Web/Components/Shared/MembershipIssueSheet.razor	6	1	0
+src/Web/FlowOS.Web.UI/Components/Shared/MembershipIssueSheet.razor	6	1	0
 src/Web/FlowOS.Web/Components/Shared/MembershipsExpiring.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/MenuSearch.razor	4	1	0
 src/Web/FlowOS.Web/Components/Shared/MyPaymentsBody.razor	3	0	0
@@ -185,7 +185,7 @@ src/Web/FlowOS.Web/Components/Shared/OfferHallSheet.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/OgImagePicker.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/OlderDebtsFold.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/OptionPicker.razor	13	2	0
-src/Web/FlowOS.Web/Components/Shared/OverviewBody.razor	1	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/OverviewBody.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/OverviewFrame.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/PanelStepChrome.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/PasskeyPrompt.razor	2	0	0
