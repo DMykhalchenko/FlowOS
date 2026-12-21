@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowDateTimeField` (`InputBase<string?>` contract) |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowDateTimeField.razor` (+ `.razor.css`, ~209 lines) |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowDateTimeField.razor` (+ `.razor.css`, ~209 lines) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 (controls) · §4a (the form law) · [`../../page-canon.md`](../../page-canon.md) §5 (calendar cells) |
 | **Mockup** | none — the desktop popup reuses the §5 calendar cell vocabulary |
 | **Status** | spec-done (#2446); D47 slices 1–2 — native inputs removed, quick days, struck past, «пт, 16 жовтня» (#7659) |

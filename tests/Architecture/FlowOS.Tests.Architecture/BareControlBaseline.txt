@@ -195,7 +195,7 @@ src/Web/FlowOS.Web/Components/Shared/PaymentDetail.razor	3	0	0
 src/Web/FlowOS.Web/Components/Shared/PhoneCodeResend.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/PlaceSuggestField.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/PractitionerDetail.razor	3	0	0
-src/Web/FlowOS.Web/Components/Shared/ProposeSessionSheet.razor	7	1	0
+src/Web/FlowOS.Web.UI/Components/Shared/ProposeSessionSheet.razor	7	1	0
 src/Web/FlowOS.Web.UI/Components/Shared/PublicBackButton.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/PublicDeskFrame.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/PublicHero.razor	4	0	0
@@ -205,7 +205,7 @@ src/Web/FlowOS.Web.UI/Components/Shared/PushHowToSheet.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/QuickAddInstructorSheet.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/RecordPaymentSheet.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/RentChargeDetail.razor	0	1	0
-src/Web/FlowOS.Web/Components/Shared/RequestNoteField.razor	0	0	1
+src/Web/FlowOS.Web.UI/Components/Shared/RequestNoteField.razor	0	0	1
 src/Web/FlowOS.Web.UI/Components/Shared/ResetLink.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/RewardRuleSheet.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/SeekRequestSheet.razor	11	1	0
@@ -266,6 +266,6 @@ src/Web/FlowOS.Web/Components/Shared/TeacherGiftSaleDetail.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/TeacherSaleDetail.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/TemplatesPanel.razor	4	1	1
 src/Web/FlowOS.Web/Components/Shared/TrustReflectionSheet.razor	7	0	0
-src/Web/FlowOS.Web/Components/Shared/WhenChips.razor	2	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/WhenChips.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/WhoCameList.razor	3	0	0
 src/Web/FlowOS.Web/Components/Shared/WriteToBookedStep.razor	1	0	1
