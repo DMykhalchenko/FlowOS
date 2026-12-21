@@ -22,7 +22,7 @@ public static class CrmInfrastructureExtensions
                 "Connection string 'CRM' or fallback 'Platform' is required but not configured.");
 
         services.AddDbContext<CrmDbContext>(options =>
-            options.UseNpgsql(connectionString, npgsql =>
+            options.UseNpgsql(FlowOS.BuildingBlocks.Infrastructure.Persistence.FlowOsNpgsql.DataSource(connectionString), npgsql =>
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "crm")));
 
         services.AddScoped<IClientRepository, ClientRepository>();

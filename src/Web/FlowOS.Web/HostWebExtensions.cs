@@ -496,9 +496,9 @@ public static class HostWebExtensions
         services.AddScoped(typeof(IDbContextOptionsConfiguration<>), typeof(OutboxOptionsConfiguration<>));
 
         // The drain (#2550): reads the log and hands each event to whoever subscribes to it.
-        services.AddDbContext<OutboxDbContext>(options => options.UseNpgsql(
+        services.AddDbContext<OutboxDbContext>(options => options.UseNpgsql(FlowOS.BuildingBlocks.Infrastructure.Persistence.FlowOsNpgsql.DataSource(
             configuration.GetConnectionString("Platform")
-            ?? throw new InvalidOperationException("Connection string 'Platform' is required for the outbox drain.")));
+            ?? throw new InvalidOperationException("Connection string 'Platform' is required for the outbox drain."))));
 
         services.AddScoped<OutboxDrainer>();
 
