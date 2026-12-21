@@ -166,7 +166,7 @@ src/Web/FlowOS.Web/Components/Shared/GalleryTileGrid.razor	3	0	0
 src/Web/FlowOS.Web/Components/Shared/GiftLinkPanel.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/GuideVideo.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/HostLeaseDetail.razor	2	1	0
-src/Web/FlowOS.Web/Components/Shared/InstallPrompt.razor	3	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/InstallPrompt.razor	3	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/LauncherSheet.razor	4	0	0
 src/Web/FlowOS.Web/Components/Shared/LeaderAddStep.razor	1	1	0
 src/Web/FlowOS.Web/Components/Shared/LearningPathEditor.razor	5	1	0

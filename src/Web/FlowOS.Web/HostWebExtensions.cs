@@ -271,6 +271,7 @@ public static class HostWebExtensions
     public static IServiceCollection AddHostWebPart10(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<IStudentBookingClient, StudentBookingClient>();
+        services.AddScoped<IInstallPromptSignals, InstallPromptSignals>();
 
         return services;
     }
@@ -359,6 +360,7 @@ public static class HostWebExtensions
             FlowOS.Web.Pricing.PricingCatalogueOptionsValidator>();
 
         services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
+        services.AddScoped<IEventSoundQuietHours, EventSoundQuietHours>();
 
         services.AddScoped<IHiddenBannerClient, HiddenBannerClient>();
 

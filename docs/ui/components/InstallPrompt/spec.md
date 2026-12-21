@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Type** | `InstallPrompt` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/InstallPrompt.razor` (static markup) + `wwwroot/js/install-prompt.js` (state + `beforeinstallprompt` capture + iOS-Safari instructional variant) |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/InstallPrompt.razor` (static markup) + `wwwroot/js/install-prompt.js` (state + `beforeinstallprompt` capture + iOS-Safari instructional variant) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §13 — Install prompt (system surface) |
 | **Vocabulary** | *(system surface — not Feed / Form / Settings; same kind as `CookieConsent` §12)* |
 | **Board** | `canvas/InstallApp.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
