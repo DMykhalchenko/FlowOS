@@ -22,7 +22,7 @@ Trace ID: TRC-ARCH-NET11-DB-001
 | Д3 `Npgsql.DependencyInjection`, large objects | не найдено | пакета нет в `Directory.Packages.props`, `NpgsqlLargeObject*` не используется | Д-1: сборка |
 | Д4 PostgreSQL 16 по умолчанию | совпадает | `postgres:16-alpine` в `compose.yaml`, тестах и стендах demo, staging, prod | Д-2: тест на версию |
 | Д5 `40001` / `40P01` → `DbUpdateConcurrencyException` | найдено | 36 файлов упоминают это исключение, 29 `catch`; 80 строк с `TrySaveConcurrentlyAsync`; `IsolationLevel` и коды `40001` / `40P01` не используются | Д-5 |
-| Д6 `MigrationsNotFound` | не найдено | все 23 мигрируемых контекста имеют снимок модели; `OutboxDbContext` не мигрируется | Д-3: проверить старт на чистой БД |
+| Д6 `MigrationsNotFound` | не найдено | все 23 мигрируемых контекста имеют снимок модели; `OutboxDbContext` не мигрируется | проверено в Д-3 (#11859): на net11.0 чистая база мигрируется целиком, 24 контекста current, ошибок нет |
 | Д7 ID миграции в снимке | найдено | 23 снимка, 517 `*.Designer.cs` | Д-6 |
 | Д8 split-запрос | найдено | один: `ActOccurrenceRepository.cs` | Д-7 |
 | Д9 JSON owned-типов | найдено | два маппинга `ToJson` в `PlatformDbContext` (`steps`, `changes`), не семь: остальные вызовы `.ToJson()` — метод домена; 39 строк `ComplexProperty` / `ComplexCollection` | Д-7 |

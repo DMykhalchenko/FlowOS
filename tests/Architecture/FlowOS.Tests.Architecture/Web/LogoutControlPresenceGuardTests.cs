@@ -17,7 +17,7 @@ namespace FlowOS.Tests.Architecture.Web;
 public sealed class LogoutControlPresenceGuardTests
 {
     private static readonly string MainLayout = Path.Combine(
-        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Layout", "MainLayout.razor");
+        FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Layout", "MainLayout.razor");
 
     private static readonly string LauncherSheet = Path.Combine(
         FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "LauncherSheet.razor");

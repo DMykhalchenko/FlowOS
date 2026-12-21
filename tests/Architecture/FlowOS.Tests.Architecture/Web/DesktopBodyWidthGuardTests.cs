@@ -19,7 +19,7 @@ public sealed class DesktopBodyWidthGuardTests
     [Fact]
     public void WithTheRailOn_FromTheDesktop_EveryFreedShellLosesItsMaxWidth()
     {
-        var layout = Css("src", "Web", "FlowOS.Web", "Components", "Layout", "MainLayout.razor.css");
+        var layout = Css("src", "Web", "FlowOS.Web.UI", "Components", "Layout", "MainLayout.razor.css");
         var media = layout[layout.IndexOf("@media (min-width: 1024px)", StringComparison.Ordinal)..];
 
         Assert.Contains(".flow-shell--rail", media);   // the positive half: the block IS under the rail's class

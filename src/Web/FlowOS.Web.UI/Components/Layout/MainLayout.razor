@@ -3,20 +3,16 @@
 @implements IAsyncDisposable
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
-@inject FlowOS.Web.Profile.IPersonAvatarClient PersonAvatar
-@inject FlowOS.Web.Practitioner.IPractitionerClient PractitionerProfiles
-@inject FlowOS.Web.Student.IStudentClient StudentProfiles
-@inject IPersonalNotificationsClient NotificationsClient
+@inject FlowOS.Web.Shell.IShellAccountReader AccountReader
+@inject FlowOS.Web.Shell.IShellUnreadClient Unread
 @inject FlowOS.Web.Notifications.NotificationReadSignal ReadSignal
-@inject FlowOS.Web.Notifications.FirstRunNudgeService FirstRunNudge
+@inject FlowOS.Web.Shell.IFirstRunNudges FirstRunNudge
 @inject FlowOS.Web.Components.ShellGateState ShellGate
 @inject FlowOS.Web.Components.ShellDockState Dock
-@inject IConversationsClient Conversations
 @inject IClientPermissionCheck Permissions
-@inject FlowOS.Web.Telegram.IPlatformTelegramVerificationClient PhoneVerification
-@inject FlowOS.Web.Billing.ISubscriptionBillingClient BillingClient
+@inject FlowOS.Web.Shell.IShellHostSettings HostSettings
+@inject FlowOS.Web.Shell.IShellBillingSignals BillingSignals
 @inject IStringLocalizer<FlowOS.Web.Localization.PublicResource> PublicLocalizer
-@inject FlowOS.Web.Account.IAccountIdentityReader Identities
 @using System.Security.Claims
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
@@ -247,15 +243,12 @@
             _spaceIds = Guid.TryParse(user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value, out var space) ? [space] : [];
             // The sign-in name is the PHONE (the account key, DEC-116 (ruling 3 is DEC-117's)), whose first character is "+": the initial
             // comes from the profile's display name — practitioner first, then student, as the settings body asks.
-            var practitioner = await PractitionerProfiles.GetOwnProfileAsync(new PlatformActorId(actorId), CancellationToken.None);
-            var student = practitioner is null ? await StudentProfiles.GetOwnProfileAsync(new PlatformActorId(actorId), CancellationToken.None) : null;
-            _publicProfileHref = AccountSurface.PublicProfileHrefOf(practitioner);
-            var who = practitioner?.DisplayName ?? student?.DisplayName;
             // #12190 — with no name, the letter comes from a CONFIRMED address only (the e-mail claim may be an address never confirmed), read only then.
-            var confirmedEmail = who is null ? (await Identities.ReadAsync(new PlatformActorId(actorId), CancellationToken.None))?.ConfirmedEmail : null;
-            _avatarInitial = AccountSurface.InitialOf(who, confirmedEmail);
-            var face = await PersonAvatar.GetAsync(new PlatformActorId(actorId), CancellationToken.None);
-            _avatarSrc = face is null ? null : $"/media/{face}";
+            var account = await AccountReader.ReadAsync(new PlatformActorId(actorId), CancellationToken.None);
+            _publicProfileHref = account.PublicProfileHref;
+            var who = account.DisplayName;
+            _avatarInitial = AccountSurface.InitialOf(who, account.ConfirmedEmail);
+            _avatarSrc = account.AvatarRef is null ? null : $"/media/{account.AvatarRef}";
             _displayName = who?.Trim() ?? string.Empty;
             RebuildAccountSurface();
             await RefreshUnreadCountAsync();
@@ -293,21 +286,11 @@
     private async Task RefreshUnreadCountAsync()
     {
         if (_actorId is null) return;
-        try
-        {
-            var result = await NotificationsClient.GetMyUnreadCountAsync(_actorId.Value, CancellationToken.None);
-            if (result.Kind == NotificationsAdminResultKind.Success)
-                _unreadCount = result.Value;
-        }
-        catch { }
-
-        try
-        {
-            var conversations = await Conversations.UnreadAsync(_actorId.Value, _spaceIds, CancellationToken.None);
-            if (conversations.Kind == ConversationsResultKind.Success)
-                _conversationUnread = conversations.Value;
-        }
-        catch { }
+        var unread = await Unread.UnreadAsync(_actorId.Value, _spaceIds, CancellationToken.None);
+        if (unread.Notifications is { } bell)
+            _unreadCount = bell;
+        if (unread.Conversations is { } messages)
+            _conversationUnread = messages;
     }
 
     private async Task RefreshFromSignalAsync()
@@ -365,7 +348,7 @@
         if (_actorId is null) return;
         try
         {
-            await NotificationsClient.MarkMyNotificationsReadAsync(_actorId.Value, CancellationToken.None);
+            await Unread.MarkNotificationsReadAsync(_actorId.Value, CancellationToken.None);
             _unreadCount = 0;
             await InvokeAsync(StateHasChanged);
         }
@@ -394,7 +377,7 @@
         if (user.Identity?.IsAuthenticated != true)
             return;
 
-        if (!PhoneVerification.IsAvailable)
+        if (!HostSettings.PhoneVerificationAvailable)
             return;
 
         if (user.HasClaim(FlowClaimTypes.PhoneConfirmed, "true"))
@@ -508,14 +491,14 @@
         // repository/DbContext this component must not hold across awaits (#2453).
         var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
         _proUpgradeHref = isHost && tenant is not null && Guid.TryParse(tenant, out var tenantGuid)
-            && !(await BillingClient.GetForTenantAsync(new TenantId(tenantGuid), CancellationToken.None)).GrantsPro
-            ? RoleBasedFeedAssistProvider.Routes.PlanComparison
+            && !await BillingSignals.SpaceGrantsProAsync(new TenantId(tenantGuid), CancellationToken.None)
+            ? FlowOS.Web.Billing.PlanComparisonRoutes.Space
             : null;
         // #11996 (boards MeTeacherPro, DeskMenuTeacherPro) — a teacher with no space of her own buys Pro for herself, on her own plans page (#11976): the crown key of the
         // «Меню» personal block and the «Акаунт» row, both only while her own subscription grants nothing.
         _proKeyHref = isTeacher && !isHost && TryGetActorId(user, out var teacherActor)
-            && !(await BillingClient.GetForPractitionerAsync(new PlatformActorId(teacherActor), CancellationToken.None)).GrantsPro
-            ? FlowOS.Web.Components.Shared.Settings.PlanComparisonBody.PractitionerRoute
+            && !await BillingSignals.PractitionerGrantsProAsync(new PlatformActorId(teacherActor), CancellationToken.None)
+            ? FlowOS.Web.Billing.PlanComparisonRoutes.Practitioner
             : null;
         _proUpgradeHref ??= _proKeyHref;
         RebuildAccountSurface();

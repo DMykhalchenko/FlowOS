@@ -21,7 +21,7 @@ namespace FlowOS.Web.Notifications;
 // re-attempts the set; the database refuses the ones that already exist (DuplicateRequest, swallowed), and
 // the handler's fast-path existence check keeps the repeat cheap. A nudge belongs to the platform, not a
 // studio (a student has no home tenant), so it is filed under TenantId.Platform and addressed to the actor.
-public sealed class FirstRunNudgeService
+public sealed class FirstRunNudgeService : FlowOS.Web.Shell.IFirstRunNudges
 {
     // #3679 — the nudge is in-app only, and now says so with the channel's own name instead of borrowing
     // Messenger. It used to sit on Messenger for a reason that was true and is about to stop being true:
