@@ -21,7 +21,7 @@ public static class RelationshipsInfrastructureExtensions
                 "Connection string 'Platform' is required but not configured.");
 
         services.AddDbContext<RelationshipsDbContext>(options =>
-            options.UseNpgsql(connectionString, npgsql =>
+            options.UseNpgsql(FlowOS.BuildingBlocks.Infrastructure.Persistence.FlowOsNpgsql.DataSource(connectionString), npgsql =>
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         services.AddScoped<IStudentProfileRepository, EfStudentProfileRepository>();

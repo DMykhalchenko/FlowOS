@@ -9,7 +9,7 @@ public static class AnalyticsServiceCollectionExtensions
 {
     public static IServiceCollection AddAnalyticsProjection(this IServiceCollection services, string connectionString)
     {
-        services.AddDbContext<AnalyticsDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<AnalyticsDbContext>(options => options.UseNpgsql(FlowOS.BuildingBlocks.Infrastructure.Persistence.FlowOsNpgsql.DataSource(connectionString)));
         services.AddScoped<AnalyticsProjector>();
         // #5990 — the first reader of either rollup table.
         services.AddScoped<FlowOS.BuildingBlocks.Application.Analytics.IPlatformMetricsAnalyticsReader,
