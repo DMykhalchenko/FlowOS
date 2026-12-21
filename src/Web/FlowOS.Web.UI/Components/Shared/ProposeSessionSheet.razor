@@ -13,7 +13,6 @@
 @using FlowOS.Modules.Relationships.Domain.Aggregates
 @using FlowOS.Modules.Relationships.Domain.ValueObjects
 @using FlowOS.Web.Localization
-@using FlowOS.Web.Profile
 @using FlowOS.Web.Relationships
 @using FlowOS.Web.Scheduling
 @implements IDisposable
@@ -102,7 +101,7 @@
                                     <span class="pss-mark pss-mark--space" aria-hidden="true">@Initials(space.Name)</span>
                                     <span class="pss-row-text">
                                         <span class="pss-row-name">@space.Name</span>
-                                        <span class="pss-row-meta">@ProfileMetaFormatter.Plural(Localizer, "Propose.TeacherCount", space.Teachers.Count)</span>
+                                        <span class="pss-row-meta">@UkrainianPlurals.Plural(Localizer, "Propose.TeacherCount", space.Teachers.Count)</span>
                                     </span>
                                 </button>
                             }
