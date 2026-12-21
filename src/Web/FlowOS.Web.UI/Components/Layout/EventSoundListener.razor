@@ -7,7 +7,6 @@
 @using FlowOS.BuildingBlocks.Application.LiveSignals
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Notifications.Domain.Taxonomy
-@using FlowOS.Modules.Notifications.Domain.ValueObjects
 @using FlowOS.Web.LiveSignals
 @using FlowOS.Web.Notifications
 @using FlowOS.Web.Conversations
@@ -16,7 +15,7 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject IConversationsClient Conversations
-@inject INotificationsAdminClient Notifications
+@inject IEventSoundQuietHours QuietHours
 @inject TimeProvider Clock
 @inject ILogger<EventSoundListener> Logger
 
@@ -107,11 +106,7 @@
 
     private async Task<bool> IsQuietNowAsync()
     {
-        var result = await Notifications.GetQuietHoursAsync(_actor, "UTC", CancellationToken.None);
-        if (result.Kind != NotificationsAdminResultKind.Success || result.Value is not { IsEnabled: true } hours)
-            return false;
-
-        return QuietHoursWindow.Create(hours.Start, hours.End, hours.TimeZoneId).Contains(Clock.GetUtcNow());
+        return await QuietHours.IsQuietAsync(_actor, Clock.GetUtcNow(), CancellationToken.None);
     }
 
     public void Dispose()

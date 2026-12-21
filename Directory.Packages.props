@@ -6,6 +6,19 @@
     <!-- Pin transitive deps to the versions declared here, eliminating MSB3277 conflicts. -->
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
+  <!-- #11857 - the packages that ship with the runtime follow the target framework: `-p:FlowOsTfm=net11.0` (Directory.Build.props, #11150) restores
+       the 11.x line of the same families, and the default stays on the 10.0.16 / 10.0.4 servicing pins below. Directory.Build.props is imported before
+       this file, so the property is set here. -->
+  <PropertyGroup Condition="'$(FlowOsTfm)' != 'net11.0'">
+    <FlowOsRuntimePackages>10.0.16</FlowOsRuntimePackages>
+    <FlowOsNpgsql>10.0.4</FlowOsNpgsql>
+    <FlowOsRoslyn>5.0.0</FlowOsRoslyn>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(FlowOsTfm)' == 'net11.0'">
+    <FlowOsRuntimePackages>11.0.1</FlowOsRuntimePackages>
+    <FlowOsNpgsql>11.0.0</FlowOsNpgsql>
+    <FlowOsRoslyn>5.9.0</FlowOsRoslyn>
+  </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="AWSSDK.S3" Version="4.0.24.2" />
     <PackageVersion Include="Bogus" Version="35.6.5" />
@@ -14,39 +27,39 @@
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="HtmlSanitizer" Version="9.0.967" />
     <PackageVersion Include="Markdig" Version="1.3.2" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.Facebook" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.AspNetCore.DataProtection" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Identity.Stores" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.Facebook" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.Extensions.Identity.Stores" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="$(FlowOsRoslyn)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Microsoft.Playwright" Version="1.66.0" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Diagnostics" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Validation" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.Extensions.Options" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="$(FlowOsRuntimePackages)" />
     <!-- #3078 — a JS interpreter, so `dotnet test` can execute wwwroot/js/crop-geometry.js itself
          rather than a C# port that could drift from what ships. Test-only; MIT. -->
     <PackageVersion Include="Jint" Version="4.13.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
-    <PackageVersion Include="Npgsql" Version="10.0.4" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <PackageVersion Include="Npgsql" Version="$(FlowOsNpgsql)" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="$(FlowOsNpgsql)" />
     <PackageVersion Include="NSubstitute" Version="5.3.0" />
     <PackageVersion Include="OpenIddict.AspNetCore" Version="7.10.1" />
     <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
@@ -64,7 +77,7 @@
     <PackageVersion Include="Respawn" Version="7.0.0" />
     <!-- #5356 — CAdES/PKCS#7 SignedCms verification for FileKeyVerifier. Same version line as the
          System.Security.Cryptography.Xml pin below (both ship out-of-band from the runtime on .NET 10). -->
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Serilog" Version="4.3.0" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="Serilog.Sinks.InMemory" Version="2.0.0" />
@@ -77,9 +90,9 @@
          servicing release to clear NU1903 on 10.0.8 (GHSA-23rf-6693-g89p, GHSA-8q5v-6pqq-x66h,
          GHSA-cvvh-rhrc-wg4q, GHSA-g8r8-53c2-pm3f). Pin, not NuGetAuditSuppress, because a fixed version
          exists — suppression is reserved for advisories with no shipped fix (see Directory.Build.props #3057). -->
-    <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.16" />
+    <PackageVersion Include="System.Security.Cryptography.Xml" Version="$(FlowOsRuntimePackages)" />
     <!-- Transitive-only, reached through OpenIddict 7.10.x; 10.0.2 trips NU1903 (GHSA-jhxf-6qff-p2jg), 10.0.16 is the patched servicing release (#11159). -->
-    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Telegram.Bot" Version="22.6.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.14.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
