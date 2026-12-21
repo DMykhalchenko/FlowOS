@@ -192,8 +192,12 @@ internal sealed class DemoBookableStandScenario : ISeedScenario
         // after this method returns (new tenant or existing one alike) — see its own comment for why.
 
         var hostActorId = new PlatformActorId(host.Id);
-        await services.GetRequiredService<CreatePractitionerProfileHandler>()
+        var profile = await services.GetRequiredService<CreatePractitionerProfileHandler>()
             .HandleAsync(new CreatePractitionerProfileCommand(hostActorId, InstructorName), cancellationToken)
+            .ConfigureAwait(false);
+        // The classes below take their discipline from this list (#13243); DemoTeacherProfile adds it only after them.
+        await services.GetRequiredService<AddDisciplineHandler>()
+            .HandleAsync(new AddDisciplineCommand(new PractitionerProfileId(profile.Id), Discipline, "Yoga"), cancellationToken)
             .ConfigureAwait(false);
 
         var instructor = await services.GetRequiredService<CreateStudioInstructorHandler>()

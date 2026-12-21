@@ -55,7 +55,7 @@ internal sealed class DemoLearningPlansScenario : ISeedScenario
 
         var faker = new Faker("uk") { Random = new Randomizer(20261003) };
         await DemoPeople.CreatePractitionerAsync(
-            services, HostEmail, faker.Name.FullName(), ["Hatha"], tenantId, avatarFile: null, galleryFiles: [], cancellationToken)
+            services, HostEmail, faker.Name.FullName(), Classes.Select(c => c.Discipline).Distinct().ToList(), tenantId, avatarFile: null, galleryFiles: [], cancellationToken)
             .ConfigureAwait(false);
 
         await DemoPeople.EnsureStudioAddressAsync(services, TenantSlug, DemoPeople.KyivPodil, cancellationToken).ConfigureAwait(false);
