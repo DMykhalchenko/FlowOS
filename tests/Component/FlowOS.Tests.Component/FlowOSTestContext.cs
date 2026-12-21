@@ -468,6 +468,8 @@ public abstract class FlowOSTestContext : BunitContext
         // shared history for anyone, matching the rest of this file's convention — a test about the
         // region itself registers its own fake.
         Services.AddScoped<FlowOS.Web.Booking.IStudentBookingClient, NullStudentBookingClient>();
+        Services.AddScoped<FlowOS.Web.Booking.IInstallPromptSignals, NeverBookedInstallPromptSignals>();
+        Services.AddScoped<FlowOS.Web.Notifications.IEventSoundQuietHours, NeverQuietEventSoundQuietHours>();
         Services.AddScoped<FlowOS.Web.Offline.IOfflineSnapshotStore, NullOfflineSnapshotStore>();
         Services.AddScoped<FlowOS.Web.Relationships.ISessionInterestClient, NullSessionInterestClient>();
         // #6779 — PractitionerDetail injects this for its «Порадити» step. Default: the viewer follows no studio and has sent
@@ -926,6 +928,16 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task HideAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, FlowOS.Modules.Notifications.Domain.ValueObjects.HiddenBannerKind kind, Guid slotId, DateTimeOffset? alarmSinceUtc, CancellationToken cancellationToken) =>
             Task.CompletedTask;
+    }
+
+    private sealed class NeverBookedInstallPromptSignals : FlowOS.Web.Booking.IInstallPromptSignals
+    {
+        public Task<bool> HasBookedAsync(PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(false);
+    }
+
+    private sealed class NeverQuietEventSoundQuietHours : FlowOS.Web.Notifications.IEventSoundQuietHours
+    {
+        public Task<bool> IsQuietAsync(Guid actorId, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 
     private sealed class NullNotificationsAdminClient : FlowOS.Web.Notifications.INotificationsAdminClient

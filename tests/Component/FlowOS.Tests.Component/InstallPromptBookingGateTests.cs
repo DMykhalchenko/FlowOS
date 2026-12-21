@@ -16,18 +16,9 @@ namespace FlowOS.Tests.Component;
 // only on the second in-app navigation AND only when the person has a booking.
 public sealed class InstallPromptBookingGateTests : FlowOSTestContext
 {
-    private sealed class BookedClient(bool booked) : IStudentBookingClient
+    private sealed class BookedClient(bool booked) : IInstallPromptSignals
     {
         public int Asked { get; private set; }
-
-        public Task<IReadOnlyList<EnrichedBookingDto>> GetUpcomingBookingsAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<EnrichedBookingDto>>([]);
-
-        public Task<IReadOnlyList<EnrichedBookingDto>> GetBookingHistoryAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<EnrichedBookingDto>>([]);
-
-        public Task<IReadOnlyList<EnrichedBookingDto>> GetBookingHistoryWithTeacherAsync(PlatformActorId studentActorId, PlatformActorId teacherActorId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<EnrichedBookingDto>>([]);
 
         public Task<bool> HasBookedAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         {
@@ -38,7 +29,7 @@ public sealed class InstallPromptBookingGateTests : FlowOSTestContext
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAs(BookedClient client)
     {
-        Services.AddScoped<IStudentBookingClient>(_ => client);
+        Services.AddScoped<IInstallPromptSignals>(_ => client);
         var identity = new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test");
         var state = Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity)));
         return Render<CascadingValue<Task<AuthenticationState>>>(p => p.Add(c => c.Value, state).AddChildContent<InstallPrompt>());
