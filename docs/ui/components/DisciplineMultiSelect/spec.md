@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Type** | `DisciplineMultiSelect` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/DisciplineMultiSelect.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/DisciplineMultiSelect.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Discipline multiselect |
 | **Trace ID** | TRC-UI-DISCIPLINE-SELECTION-001 |
 | **Board** | `canvas/SelectPhone.html`, `canvas/SelectDesk.html`, `canvas/TeachDisc.html`, `canvas/TeachDiscDetail.html`, `canvas/DiscTaxonomy.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

@@ -2,7 +2,7 @@
 
 | field | value |
 |---|---|
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/OgImagePicker.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/OgImagePicker.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §4a (editing surface, no bespoke layout) |
 | **Board** | `canvas/SpacePage.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | new (#4846) |

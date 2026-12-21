@@ -7,7 +7,7 @@ Trace ID: N/A (#6652)
 | field | value |
 |---|---|
 | **Route** | `/practitioner/students/invite` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/InviteStudentPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Practitioner/InviteStudentPage.razor` |
 | **Layout** | PractitionerGateLayout (folder default) |
 | **Auth** | `AuthorizationPolicies.Practitioner` — actor-scoped, **no tenant guard** (a studio-less teacher must be able to use it) |
 | **Archetype** | Form (component-canon §4a — flat line-fields + bottom action dock) |

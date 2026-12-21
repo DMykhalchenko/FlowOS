@@ -19,7 +19,7 @@ namespace FlowOS.Tests.Architecture.Web;
 public sealed class DisciplineMultiSelectPanelWidthGuardTests
 {
     private static readonly string ComponentCss = Path.Combine(
-        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "DisciplineMultiSelect.razor.css");
+        FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "DisciplineMultiSelect.razor.css");
 
     // The fix has two halves in two files. The floor width belongs to the component; keeping the page
     // that hosts it from gaining a horizontal scroll at 390px belongs to the page, and a guard that

@@ -42,7 +42,7 @@ public sealed class AdminFilterControlsGuardTests
     public void StudioSettings_OAuthToggles_AreInteractive_NotFormPost()
     {
         var content = File.ReadAllText(Path.Combine(FindRepoRoot(),
-            "src/Web/FlowOS.Web/Components/Pages/Admin/Settings/StudioSettingsPage.razor"));
+            "src/Web/FlowOS.Web.UI/Components/Pages/Admin/Settings/StudioSettingsPage.razor"));
 
         Assert.DoesNotContain("sign-in-enabled", content);
         Assert.DoesNotContain("method=\"post\"", content);

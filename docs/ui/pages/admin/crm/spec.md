@@ -24,7 +24,7 @@ Board: `canvas/Students.html`, `canvas/StudentCard.html`, `canvas/StudentCardNoC
 | field | value |
 |---|---|
 | **Route** | `/admin/crm` — **a redirect, not a screen**. `/admin/crm/{ClientId}` redirects too, carrying `?client=` so the deep link still opens that client's card. The create form (`/admin/crm/new`) is unchanged (page-canon §6). |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Crm/ClientListPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=clients`) |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Admin/Crm/ClientListPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=clients`) |
 | **Layout** | — (nothing renders; the redirect fires on init) |
 | **Auth** | auth (gate) |
 | **Archetype** | none — the surface is a **feed cell**, not a page |

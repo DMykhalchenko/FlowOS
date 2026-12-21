@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/admin/crm/{ClientId:guid}` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Crm/ClientDetailPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Admin/Crm/ClientDetailPage.razor` |
 | **Layout** | `MainLayout` (base, no override) |
 | **Auth** | auth (`[Authorize]`) |
 | **Archetype** | deep-link fallback (no UI archetype — the page renders nothing) |

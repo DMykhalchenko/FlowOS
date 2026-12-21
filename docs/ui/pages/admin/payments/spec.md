@@ -10,7 +10,7 @@ Board: `canvas/Payments.html`, `canvas/PaymentsDark.html`, `canvas/SwipePayments
 | field | value |
 |---|---|
 | **Route** | `/admin/payments` — **a redirect, not a screen** |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Payments/PaymentListPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=payments`) |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Admin/Payments/PaymentListPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=payments`) |
 | **Layout** | — (nothing renders; the redirect fires on init) |
 | **Auth** | auth (gate) |
 | **Archetype** | none — the surface is a **feed cell**, not a page |

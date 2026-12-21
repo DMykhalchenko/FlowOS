@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/practitioner/payments` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/PaymentsPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Practitioner/PaymentsPage.razor` |
 | **Layout** | `PractitionerGateLayout` (folder default) |
 | **Auth** | auth (gate) — `AuthorizationPolicies.Practitioner` |
 | **Archetype** | Tenant-Mobile — list + bottom-sheet actions |

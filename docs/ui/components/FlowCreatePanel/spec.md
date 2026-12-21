@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowCreatePanel` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowCreatePanel.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowCreatePanel.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §4a — editing surface |
 | **Vocabulary** | *(form shell)* |
 | **Board** | `canvas/EventForm.html`, `canvas/DeskWizard.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

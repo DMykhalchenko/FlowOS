@@ -5,7 +5,7 @@ Board: `canvas/SignInCode.html`, `canvas/DeskSignIn.html` — via `docs/ui/redes
 | field | value |
 |---|---|
 | **Type** | `RedirectToSignIn` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/RedirectToSignIn.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/RedirectToSignIn.razor` |
 | **Status** | **folded** → see [`FlowLoadingScreen`](../FlowLoadingScreen/spec.md) |
 
 Behavioural redirect helper — non-visual utility, no blueprint.

@@ -7,7 +7,7 @@ Board: `canvas/Attend.html`, `canvas/AttendDark.html` — via `docs/ui/redesign/
 | field | value |
 |---|---|
 | **Route** | `/admin/attendance` — **a redirect, not a screen** |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Attendance/AttendancePage.razor` (a redirect: `OnInitialized` → `/calendar`) |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Admin/Attendance/AttendancePage.razor` (a redirect: `OnInitialized` → `/calendar`) |
 | **Layout** | — (nothing renders; the redirect fires on init) |
 | **Auth** | auth (gate) |
 | **Archetype** | none — **and deliberately not a feed cell** (see below) |
