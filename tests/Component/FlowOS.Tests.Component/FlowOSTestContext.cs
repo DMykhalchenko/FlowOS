@@ -627,6 +627,12 @@ public abstract class FlowOSTestContext : BunitContext
         // seeing a row it isn't about), same convention as every Null*/Always* default in this file; a
         // test about the row itself registers its own fake reporting GrantsPro false.
         Services.AddScoped<ISubscriptionBillingClient>(_ => new NullSubscriptionBillingClient());
+        // The shell's narrow seams, as the host registers them: the real adapters over the doubles above, so a test that fakes a client still steers the shell.
+        Services.AddScoped<FlowOS.Web.Shell.IShellAccountReader, FlowOS.Web.Shell.ShellAccountReader>();
+        Services.AddScoped<FlowOS.Web.Shell.IShellUnreadClient, FlowOS.Web.Shell.ShellUnreadClient>();
+        Services.AddScoped<FlowOS.Web.Shell.IShellBillingSignals, FlowOS.Web.Shell.ShellBillingSignals>();
+        Services.AddScoped<FlowOS.Web.Shell.IShellHostSettings, FlowOS.Web.Shell.ShellHostSettings>();
+        Services.AddScoped<FlowOS.Web.Shell.IFirstRunNudges>(sp => sp.GetRequiredService<FlowOS.Web.Notifications.FirstRunNudgeService>());
 
         // FeedPage injects INotificationsAdminClient for the «Сповіщення» send sheet (#2514); register a
         // no-op stub so any test rendering FeedPage doesn't need the full Notifications client chain.

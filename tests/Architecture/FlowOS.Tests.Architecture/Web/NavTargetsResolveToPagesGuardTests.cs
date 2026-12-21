@@ -14,7 +14,7 @@ public sealed class NavTargetsResolveToPagesGuardTests
         Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");
 
     private static readonly string MainLayout =
-        Path.Combine(WebRoot, "Components", "Layout", "MainLayout.razor");
+        Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Layout", "MainLayout.razor");
 
     // Matches internal href attributes: href="/some/path" — covers both the old NavItem record
     // syntax and the current <a href="..."> HTML syntax used in MainLayout after the nav refactor.

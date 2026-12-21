@@ -54,7 +54,7 @@ public sealed class NotificationsColumnGuardTests
     [Fact]
     public void WithTheRail_TheColumnStandsAtTheLeft_AtTheShellsTwentyFour()
     {
-        var layout = Read("Components", "Layout", "MainLayout.razor.css");
+        var layout = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Layout", "MainLayout.razor.css"));
 
         Assert.Matches(@"\.flow-shell--rail ::deep \.mn-shell:not\(\.mn-shell--convo\) \.mn-col\s*\{[^}]*--mn-side:\s*0px;[^}]*margin-inline:\s*0 auto;", layout);
         Assert.Matches(@"\.flow-list-page:is\([^)]*\.mn-shell:not\(\.mn-shell--convo\)\)\s*\{\s*margin-inline:\s*24px;", layout);

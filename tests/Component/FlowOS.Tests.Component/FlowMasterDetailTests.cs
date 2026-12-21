@@ -116,7 +116,7 @@ public sealed class FlowMasterDetailTests : FlowOSTestContext
     public void RailOn_DetailIsAFixedPanelSixteenPixelsFromTheWindowEdges()
     {
         var path = Path.Combine(FindRepoRoot(),
-            "src", "Web", "FlowOS.Web", "Components", "Layout", "MainLayout.razor.css");
+            "src", "Web", "FlowOS.Web.UI", "Components", "Layout", "MainLayout.razor.css");
         var css = File.ReadAllText(path);
 
         var panel = Regex.Match(css,
