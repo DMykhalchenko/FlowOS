@@ -49,13 +49,13 @@ public sealed class ClassCatalogueCalendarTests : FlowOSTestContext
     private static readonly ClassCatalogueRow Saturday = Row("Субота вдень", 4, 13);
     private static readonly ClassCatalogueRow Far = Row("Через сорок днів", 40, 9);
 
-    private IRenderedComponent<CataloguePage> Render(string query, string city = "kyiv", string? group = "yoga")
+    private IRenderedComponent<CataloguePage> Render(string query, string city = "kyiv", string? group = "yoga", ClassCatalogueRow[]? calendar = null)
     {
         var target = new ClassCatalogueTarget(city, group);
         ClassCatalogueRow[] near = [Tonight, Tomorrow, Saturday];
         _client = Substitute.For<IClassCatalogueClient>();
         _client.GetPageAsync(Arg.Any<ClassCatalogueTarget>(), Arg.Any<CancellationToken>()).Returns(new ClassCataloguePageContent(target, near, 1, 1, 30_000));
-        _client.GetCalendarAsync(Arg.Any<ClassCatalogueTarget>(), Arg.Any<CancellationToken>()).Returns(new ClassCataloguePageContent(target, [.. near, Far], 1, 1, 30_000));
+        _client.GetCalendarAsync(Arg.Any<ClassCatalogueTarget>(), Arg.Any<CancellationToken>()).Returns(new ClassCataloguePageContent(target, calendar ?? [.. near, Far], 1, 1, 30_000));
         _client.GetPlacedAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<ClassCataloguePlaced>>([]));
         var resolved = new ClassCatalogueResolution(target, ClassCataloguePageState.Indexable, 12, 4);
         var resolver = Substitute.For<IClassCatalogueResolver>();
@@ -211,6 +211,16 @@ public sealed class ClassCatalogueCalendarTests : FlowOSTestContext
         cut.FindAll(".cc-strip-day")[2].Click();
 
         Assert.Equal(["Завтра зранку", "Субота вдень"], Titles(cut, ".cc-week-list .cc-class"));
+    }
+
+    [Fact]
+    public void TheWeekWithNoClassLeft_AndNoFilter_LeadsToTheNearestDayWithOne_AndOffersNoReset()
+    {
+        var cut = Render("?view=week", calendar: [Far]);
+
+        Assert.Empty(cut.FindAll(".cc-cal-reset"));
+        Assert.Empty(cut.FindAll(".cc-cal-nothing"));
+        Assert.Equal(["Через сорок днів"], Titles(cut, ".cc-week-list .cc-class"));
     }
 
     [Fact]
