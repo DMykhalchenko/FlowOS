@@ -41,6 +41,7 @@ public sealed class ActiveFacetGateGuardTests
         // The two halves of the primitive itself: the wrapper over IAuthorizationService, and the resolver
         // that is the single legitimate reader of it.
         ["FlowOS.Web/Security/ClientPermissionCheck.cs"] = "the primitive being wrapped",
+        ["FlowOS.Web.Contracts/Security/IClientPermissionCheck.cs"] = "the declaration of the primitive being wrapped",
         ["FlowOS.Web/Components/ActiveFacetRoles.cs"] = "the resolver — the one place the question is answered",
 
         // The platform half of the same idiom (#3553). PlatformAdmin is authorization, not a facet —
@@ -70,7 +71,7 @@ public sealed class ActiveFacetGateGuardTests
         // Host must not run it again, whichever facet they happen to be wearing right now. IsActiveAsync
         // would wrongly re-admit a Teacher-active Host to the wizard on every visit — membership is the
         // right question here, not "is Host the active facet".
-        ["FlowOS.Web/Components/Pages/Onboarding/HostOnboardingPage.razor"] = "route gate: has this person already completed studio setup, regardless of active facet",
+        ["FlowOS.Web.UI/Components/Pages/Onboarding/HostOnboardingPage.razor"] = "route gate: has this person already completed studio setup, regardless of active facet",
     };
 
     [Fact]

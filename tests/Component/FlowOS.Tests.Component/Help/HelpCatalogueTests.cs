@@ -6,7 +6,7 @@ namespace FlowOS.Tests.Component.Help;
 
 public sealed class HelpCatalogueTests
 {
-    private static readonly EmbeddedHelpCatalogue Catalogue = new(typeof(FlowOS.Web.Help.HelpArticle).Assembly);
+    private static readonly EmbeddedHelpCatalogue Catalogue = new(typeof(FlowOS.Web.Help.EmbeddedHelpCatalogue).Assembly);
 
     [Fact]
     public void Embedded_EveryArticleFileParses()
@@ -43,7 +43,7 @@ public sealed class HelpCatalogueTests
     public void AnArticleOfAFlagThatIsOff_IsNowhereInTheCatalogue_AndReturnsWhenItIsTurnedOn()
     {
         var on = false;
-        var gated = new EmbeddedHelpCatalogue(typeof(FlowOS.Web.Help.HelpArticle).Assembly, name => name == "Release.Memberships.Gift" && on);
+        var gated = new EmbeddedHelpCatalogue(typeof(FlowOS.Web.Help.EmbeddedHelpCatalogue).Assembly, name => name == "Release.Memberships.Gift" && on);
 
         Assert.Null(gated.Find("gift-membership"));
         Assert.Null(gated.Find("sell-gift-membership"));

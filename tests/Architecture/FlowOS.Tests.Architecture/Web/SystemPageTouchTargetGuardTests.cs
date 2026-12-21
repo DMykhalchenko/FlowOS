@@ -9,6 +9,7 @@ public sealed class SystemPageTouchTargetGuardTests
 {
     private static readonly string RepoRoot = FindRepoRoot();
     private const string Pages = "src/Web/FlowOS.Web/Components/Pages";
+    private const string LibraryPages = "src/Web/FlowOS.Web.UI/Components/Pages";
 
     [Theory]
     // Unified auth (#1518, TRC-UI-AUTH-001): the old in-page text links were replaced by dock-plate
@@ -102,8 +103,11 @@ public sealed class SystemPageTouchTargetGuardTests
         Assert.Contains("font-size: var(--text-base)", bodyOnlyMatch.Groups["body"].Value);
     }
 
-    private static string Read(string relative) =>
-        File.ReadAllText(Path.Combine(RepoRoot, Pages, relative));
+    private static string Read(string relative)
+    {
+        var host = Path.Combine(RepoRoot, Pages, relative);
+        return File.ReadAllText(File.Exists(host) ? host : Path.Combine(RepoRoot, LibraryPages, relative));
+    }
 
     private static string ExtractRuleBlock(string css, string selector)
     {

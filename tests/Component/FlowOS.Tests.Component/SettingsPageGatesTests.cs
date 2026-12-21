@@ -41,7 +41,7 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
         // student-gate tests below run as the blank person the gate exists for.
         Services.AddScoped<IClientPermissionCheck>(_ => new HoldsNothing());
         Services.AddSingleton(Substitute.For<FlowOS.Web.Privacy.IPrivacyRequestClient>());
-        Services.AddSingleton<FlowOS.Web.Help.IHelpCatalogue>(new FlowOS.Web.Help.EmbeddedHelpCatalogue(typeof(FlowOS.Web.Help.HelpArticle).Assembly));
+        Services.AddSingleton<FlowOS.Web.Help.IHelpCatalogue>(new FlowOS.Web.Help.EmbeddedHelpCatalogue(typeof(FlowOS.Web.Help.EmbeddedHelpCatalogue).Assembly));
         // The bodies under test reach for browser APIs (theme, cookies); this suite is about the gates.
         JSInterop.Mode = JSRuntimeMode.Loose;
     }

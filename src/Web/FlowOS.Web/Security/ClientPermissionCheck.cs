@@ -10,11 +10,6 @@ namespace FlowOS.Web.Security;
 // #2647 — same root cause five times). This wraps IAuthorizationService — the SAME evaluator that
 // backs every [Authorize(Policy=...)] in Program.cs — so a nav/gate check can never diverge from the
 // policy it is standing in for: there is only one place AuthorizationPolicies.* is interpreted.
-public interface IClientPermissionCheck
-{
-    Task<bool> IsAuthorizedAsync(ClaimsPrincipal user, string policyName);
-}
-
 public sealed class ClientPermissionCheck : IClientPermissionCheck
 {
     private readonly IAuthorizationService _authorization;

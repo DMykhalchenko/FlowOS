@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Route** | `/error/403` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Errors/ForbiddenPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Errors/ForbiddenPage.razor` |
 | **Layout** | `ErrorLayout` (#8389) — wordmark left, language pair right, content left-aligned, actions pinned to the foot; no card, no theme toggle |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (auth surface) — see [`../../account/sign-in/spec.md`](../../account/sign-in/spec.md) Discrepancies |

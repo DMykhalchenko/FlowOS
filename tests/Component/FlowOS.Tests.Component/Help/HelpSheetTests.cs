@@ -17,7 +17,7 @@ public sealed class HelpSheetTests : FlowOSTestContext
     public HelpSheetTests()
     {
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("uk");
-        Services.AddSingleton<IHelpCatalogue>(new EmbeddedHelpCatalogue(typeof(HelpArticle).Assembly));
+        Services.AddSingleton<IHelpCatalogue>(new EmbeddedHelpCatalogue(typeof(EmbeddedHelpCatalogue).Assembly));
         Services.AddSingleton<IHelpShotCatalogue>(new NoShots());
         Services.AddSingleton(_state);
     }

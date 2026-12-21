@@ -5,6 +5,7 @@ using FlowOS.Modules.Integrations.Application.Commands;
 using FlowOS.Modules.Integrations.Application.Queries;
 using FlowOS.Modules.Integrations.Domain.Enums;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FlowOS.Web.Admin;
@@ -12,8 +13,6 @@ namespace FlowOS.Web.Admin;
 public static class TenantIntegrationAdminEndpoints
 {
     public const string PolicyName = "tenant.integrations.manage";
-    private const string TenantIdClaimType = "tenant_id";
-    private const string TenantIdAlternateClaimType = "tenantId";
 
     public static IServiceCollection AddTenantIntegrationAdminAuthorization(this IServiceCollection services)
     {
@@ -46,12 +45,7 @@ public static class TenantIntegrationAdminEndpoints
         => user.Identity?.IsAuthenticated == true && user.IsInRole(FlowOSRoles.Host);
 
     public static bool TryGetTenantId(ClaimsPrincipal user, out TenantId tenantId)
-    {
-        var rawTenantId = user.FindFirstValue(TenantIdClaimType)
-            ?? user.FindFirstValue(TenantIdAlternateClaimType);
-
-        return TenantId.TryParse(rawTenantId, out tenantId);
-    }
+        => TenantIdClaim.TryGet(user, out tenantId);
 
     // #1313 — the raw-HTML status page is superseded by the Blazor «Інтеграції» settings tab (view health +
     // revoke on the studio settings ring). This GET now redirects there so there is one integrations

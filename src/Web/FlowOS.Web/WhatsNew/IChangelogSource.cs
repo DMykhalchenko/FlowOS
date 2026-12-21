@@ -3,11 +3,6 @@ using System.Reflection;
 
 namespace FlowOS.Web.WhatsNew;
 
-public interface IChangelogSource
-{
-    ChangelogLoadResult Load();
-}
-
 // The changelog files are embedded in the web image (FlowOS.Web.csproj), so /me/whats-new shows exactly what
 // shipped in the running image and makes no GitHub call at runtime.
 public sealed class EmbeddedChangelogSource(Assembly assembly) : IChangelogSource

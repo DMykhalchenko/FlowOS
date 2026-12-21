@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/onboarding/host` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Onboarding/HostOnboardingPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Onboarding/HostOnboardingPage.razor` |
 | **Layout** | AccountLayout |
 | **Auth** | auth |
 | **Archetype** | Public-Marketing (auth surface) — see [`../../account/sign-in/spec.md`](../../account/sign-in/spec.md) Discrepancies |
