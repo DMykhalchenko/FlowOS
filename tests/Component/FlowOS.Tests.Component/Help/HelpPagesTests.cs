@@ -18,7 +18,7 @@ public sealed class HelpPagesTests : FlowOSTestContext
     public HelpPagesTests()
     {
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("uk");
-        Services.AddSingleton<IHelpCatalogue>(new EmbeddedHelpCatalogue(typeof(HelpArticle).Assembly));
+        Services.AddSingleton<IHelpCatalogue>(new EmbeddedHelpCatalogue(typeof(EmbeddedHelpCatalogue).Assembly));
         Services.AddSingleton<IHelpShotCatalogue>(_shots);
     }
 
@@ -250,7 +250,7 @@ public sealed class HelpPagesTests : FlowOSTestContext
     [Fact]
     public void Article_CompactIsTheSheetsVersion_TitleAndStepsOnly()
     {
-        var article = new EmbeddedHelpCatalogue(typeof(HelpArticle).Assembly).Find("create-series")!;
+        var article = new EmbeddedHelpCatalogue(typeof(EmbeddedHelpCatalogue).Assembly).Find("create-series")!;
 
         var cut = Render<HelpArticleView>(p => p.Add(x => x.Article, article).Add(x => x.Compact, true));
 

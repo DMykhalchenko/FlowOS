@@ -4,14 +4,6 @@ using Microsoft.Extensions.FileProviders;
 
 namespace FlowOS.Web.Help;
 
-public interface IHelpShotCatalogue
-{
-    /// <summary>The release window of the run that took the pictures, or null when there is no run yet.</summary>
-    string? Window { get; }
-
-    IReadOnlyList<HelpShot> For(string slug, int step);
-}
-
 // wwwroot/help/shots/manifest.json is written by the capture run and committed with its pictures. It is re-read when the file
 // changes, so a deployed run needs no restart. A missing or unreadable manifest is "no pictures yet": the article still reads.
 public sealed class WebRootHelpShotCatalogue(IFileProvider webRoot) : IHelpShotCatalogue

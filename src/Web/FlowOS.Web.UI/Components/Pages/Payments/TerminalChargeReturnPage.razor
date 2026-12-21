@@ -2,8 +2,8 @@
 @page "/payments/mono-terminal/return/{PaymentId:guid}"
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
-@using FlowOS.Web.Admin
 @using FlowOS.Web.Payments
+@using FlowOS.Web.Security
 @inject ITerminalReturnClient Returns
 @inject TimeProvider Time
 @inject IStringLocalizer<AdminResource> Localizer
@@ -89,7 +89,7 @@
 
         _actor = new PlatformActorId(actor);
         // A renter holds no claim of the studio the class is in; their own money is still read (#11731).
-        _studio = TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenant) ? tenant : null;
+        _studio = TenantIdClaim.TryGet(user, out var tenant) ? tenant : null;
         _deadline = Time.GetUtcNow() + PollTimeCap;
 
         _pollCts = new CancellationTokenSource();

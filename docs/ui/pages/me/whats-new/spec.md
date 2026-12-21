@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Route** | `/me/whats-new` (query `?for=practitioner\|studio\|client` pre-selects the filter) |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/WhatsNew/WhatsNewPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/WhatsNew/WhatsNewPage.razor` |
 | **Layout** | `MainLayout` — not a `StudentMeLayout` page: no `.me-tabs` strip, no facet chrome. Lives under `/me/` in the URL, as `/me/notifications` and `/me/feedback` do |
 | **Auth** | auth (base `[Authorize]`, no policy) — every role reads it |
 | **Archetype** | Personal list page — a dated, read-only list, same family as [`/me/notifications`](../notifications/spec.md) (the nearest precedent). Not a Feed cell, not a Form, not Settings |

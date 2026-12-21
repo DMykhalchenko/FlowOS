@@ -21,7 +21,7 @@ public sealed class ClassCatalogueLinkPlacementTests : FlowOSTestContext
     public ClassCatalogueLinkPlacementTests()
     {
         CultureInfo.CurrentUICulture = new CultureInfo("uk");
-        Services.AddSingleton<IHelpCatalogue>(new EmbeddedHelpCatalogue(typeof(HelpArticle).Assembly));
+        Services.AddSingleton<IHelpCatalogue>(new EmbeddedHelpCatalogue(typeof(EmbeddedHelpCatalogue).Assembly));
         Services.AddSingleton<IHelpShotCatalogue>(new NoShots());
     }
 

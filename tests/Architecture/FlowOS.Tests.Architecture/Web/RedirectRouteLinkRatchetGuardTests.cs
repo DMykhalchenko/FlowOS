@@ -45,7 +45,7 @@ public sealed class RedirectRouteLinkRatchetGuardTests
         "Middleware/TenantSuspensionMiddleware.cs",
         "SEO/SitemapPolicy.cs",
         "Feed/DockPageActionTargets.cs",
-        "Settings/SettingsRouteTable.cs",
+        "../FlowOS.Web.UI/Settings/SettingsRouteTable.cs",
     };
 
     private static readonly Regex LineComment = new(@"(?<![:""'])//.*$", RegexOptions.Compiled);

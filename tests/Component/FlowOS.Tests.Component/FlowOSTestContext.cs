@@ -707,7 +707,7 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
         Services.AddScoped<FlowOS.Web.Components.ShellActionsState>();
         // #9893 (D52-H3) — the shell draws the «?» key and the help sheet; the real catalogue (embedded articles) and no pictures.
-        Services.AddSingleton<FlowOS.Web.Help.IHelpCatalogue>(new FlowOS.Web.Help.EmbeddedHelpCatalogue(typeof(FlowOS.Web.Help.HelpArticle).Assembly));
+        Services.AddSingleton<FlowOS.Web.Help.IHelpCatalogue>(new FlowOS.Web.Help.EmbeddedHelpCatalogue(typeof(FlowOS.Web.Help.EmbeddedHelpCatalogue).Assembly));
         Services.AddSingleton<FlowOS.Web.Help.IHelpShotCatalogue>(new FlowOS.Web.Help.WebRootHelpShotCatalogue(new Microsoft.Extensions.FileProviders.NullFileProvider()));
         Services.AddScoped<FlowOS.Web.Help.HelpSheetState>();
         Services.AddScoped<FlowOS.Web.Relationships.ProposeSessionState>();

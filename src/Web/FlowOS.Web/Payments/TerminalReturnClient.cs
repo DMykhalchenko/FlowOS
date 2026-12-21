@@ -9,15 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Payments;
 
-// What the terminal's return page may say about one attempt. ReadAsPayee — the viewer is the practitioner the money is owed to, not a host of the studio.
-public sealed record TerminalReturnView(string Status, bool IsRefund, bool ReadAsPayee);
-
-public interface ITerminalReturnClient
-{
-    // Null — there is no such attempt, or it is not this person's money; the two are not told apart.
-    Task<TerminalReturnView?> ReadAsync(TenantId? signedInStudio, Guid paymentId, PlatformActorId actor, CancellationToken cancellationToken);
-}
-
 // #11731 (INV-PAY-040) — the return address carries the attempt's id alone. A renter holds no claim of the hall studio the order sits in, so their own money is found by
 // payee; the rest is found under the signed-in studio and told to its host.
 public sealed class TerminalReturnClient : ITerminalReturnClient

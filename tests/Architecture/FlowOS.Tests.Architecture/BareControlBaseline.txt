@@ -14,11 +14,11 @@ src/Web/FlowOS.Web/Components/Pages/Admin/Shop/CreateProductPage.razor	2	0	0
 src/Web/FlowOS.Web/Components/Pages/Admin/Shop/ProductListPage.razor	3	0	0
 src/Web/FlowOS.Web/Components/Pages/DeveloperPlatform/ConsentPage.razor	3	1	0
 src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor	11	0	0
-src/Web/FlowOS.Web/Components/Pages/Errors/ForbiddenPage.razor	1	0	0
-src/Web/FlowOS.Web/Components/Pages/Errors/ServerErrorPage.razor	1	0	0
+src/Web/FlowOS.Web.UI/Components/Pages/Errors/ForbiddenPage.razor	1	0	0
+src/Web/FlowOS.Web.UI/Components/Pages/Errors/ServerErrorPage.razor	1	0	0
 src/Web/FlowOS.Web/Components/Pages/Feedback/MeFeedbackPage.razor	1	2	1
-src/Web/FlowOS.Web/Components/Pages/Help/HelpArticleView.razor	2	0	0
-src/Web/FlowOS.Web/Components/Pages/Help/HelpFrame.razor	0	1	0
+src/Web/FlowOS.Web.UI/Components/Pages/Help/HelpArticleView.razor	2	0	0
+src/Web/FlowOS.Web.UI/Components/Pages/Help/HelpFrame.razor	0	1	0
 src/Web/FlowOS.Web/Components/Pages/Notifications/ChatSearchBar.razor	2	0	0
 src/Web/FlowOS.Web/Components/Pages/Notifications/ChatSearchField.razor	2	1	0
 src/Web/FlowOS.Web/Components/Pages/Notifications/InboxConversation.razor	5	0	1
@@ -126,7 +126,7 @@ src/Web/FlowOS.Web/Components/Pages/Settings/PosterPage.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Pages/Student/MyMembershipsPage.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Pages/Student/MyPlansPage.razor	1	0	0
 src/Web/FlowOS.Web/Components/Pages/Student/MyTeachersView.razor	7	0	0
-src/Web/FlowOS.Web/Components/Pages/WhatsNew/WhatsNewPage.razor	5	0	0
+src/Web/FlowOS.Web.UI/Components/Pages/WhatsNew/WhatsNewPage.razor	5	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/ActionRow.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/ActualAlarmBanner.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/ActualSoonBanner.razor	3	0	0

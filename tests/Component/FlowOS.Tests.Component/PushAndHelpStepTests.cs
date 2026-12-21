@@ -21,7 +21,7 @@ public sealed class PushAndHelpStepTests : FlowOSTestContext
     public PushAndHelpStepTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddSingleton<IHelpCatalogue>(new EmbeddedHelpCatalogue(typeof(HelpArticle).Assembly));
+        Services.AddSingleton<IHelpCatalogue>(new EmbeddedHelpCatalogue(typeof(EmbeddedHelpCatalogue).Assembly));
         Services.AddSingleton<IHelpShotCatalogue>(new NoShots());
         Services.AddSingleton(_help);
     }

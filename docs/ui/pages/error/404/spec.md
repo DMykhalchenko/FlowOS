@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Route** | `/error/404` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Errors/NotFoundPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Errors/NotFoundPage.razor` |
 | **Layout** | `ErrorLayout` (#8389) — wordmark left, language pair right, content left-aligned, actions pinned to the foot; no card, no theme toggle |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (auth surface) — shared shape with sign-in/errors, see [`../../account/sign-in/spec.md`](../../account/sign-in/spec.md) Discrepancies |

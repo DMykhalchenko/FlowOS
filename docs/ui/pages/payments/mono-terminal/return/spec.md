@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/payments/mono-terminal/return/{paymentId:guid}` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Payments/TerminalChargeReturnPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Payments/TerminalChargeReturnPage.razor` |
 | **Layout** | the ordinary authenticated shell (top-bar + 3-key nav-dock, page-canon §1) — this is a normal in-app page, not a standalone/public one |
 | **Auth** | auth (gate) — the operator's own session, the one that started the charge |
 | **Archetype** | none of the three (feed/form/settings) — a narrow, single-purpose status page, closest in spirit to a settled `PaymentDetail` read |
