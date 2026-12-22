@@ -65,6 +65,7 @@ PlatformDbContext.BillingPaymentMethod	unclassified - no token, no mechanism nam
 PlatformDbContext.ConversionLead	unclassified - no token, no mechanism named yet
 PlatformDbContext.DocumentSigningRequest	unclassified - no token, no mechanism named yet
 PlatformDbContext.KnownDevice	held by unique index uq_known_devices_actor_device (one row per person and device); the one mutation is Touch, where last_seen only moves forward and the label is the latest sign-in, so last write wins correctly - DEC-337 item 5 (#12717)
+PlatformDbContext.DeviceSession	held by the owner's own session: its changes are monotonic or idempotent (last_used moves forward, Revoke keeps the first reason) and the one race that matters, the rotation of a refresh token, is held by xmin on first_party_tokens - ADR-0032 (#11867)
 PlatformDbContext.PlaceCharacteristics	unclassified - no token, no mechanism named yet
 PlatformDbContext.PrivacyRequest	unclassified - no token, no mechanism named yet
 PlatformDbContext.ReleasePublication	unclassified - no token, no mechanism named yet

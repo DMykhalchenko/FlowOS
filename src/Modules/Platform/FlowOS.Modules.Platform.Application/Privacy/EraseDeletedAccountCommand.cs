@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Platform.Application.DeviceSessions;
 using FlowOS.Modules.Platform.Application.KnownDevices;
 using FlowOS.Modules.Platform.Application.Merges;
 
@@ -15,12 +16,15 @@ namespace FlowOS.Modules.Platform.Application.Privacy;
 /// </remarks>
 public sealed record EraseDeletedAccountCommand(PlatformActorId ActorId);
 
-public sealed class EraseDeletedAccountHandler(IAccountMergeStore store, IKnownDeviceRepository knownDevices, TimeProvider clock)
+public sealed class EraseDeletedAccountHandler(
+    IAccountMergeStore store, IKnownDeviceRepository knownDevices, IDeviceSessionRepository deviceSessions, TimeProvider clock)
 {
     public async Task HandleAsync(EraseDeletedAccountCommand command, CancellationToken cancellationToken)
     {
         // DEC-337 item 5: the devices go with the account — first and unconditionally, so a redelivery after a half-done erasure still finishes the job.
         await knownDevices.DeleteAllForActorAsync(command.ActorId, cancellationToken).ConfigureAwait(false);
+        // ADR-0032: the native shell's sessions and tokens go with the account the same way, so no token of a deleted account can work.
+        await deviceSessions.DeleteAllForActorAsync(command.ActorId, cancellationToken).ConfigureAwait(false);
 
         var account = await store.FindAsync(command.ActorId.Value, cancellationToken).ConfigureAwait(false);
         if (account is null || account.IsDeleted)

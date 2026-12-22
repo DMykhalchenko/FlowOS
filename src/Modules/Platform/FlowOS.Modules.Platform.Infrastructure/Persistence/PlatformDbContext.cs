@@ -634,6 +634,52 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.HasIndex(d => d.LastSeenAt).HasDatabaseName("ix_known_devices_last_seen_at");
         });
 
+        // ADR-0032 / #11867 — a person's native-shell session. Platform-owned: an actor, no tenant. The device id is never stored, only its hash.
+        builder.Entity<FlowOS.Modules.Platform.Domain.Identity.DeviceSession>(b =>
+        {
+            b.ToTable("device_sessions", "platform");
+            b.HasKey(d => d.Id);
+            b.Property(d => d.Id).HasColumnName("id");
+            b.Property(d => d.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(d => d.ClientId).HasColumnName("client_id").HasMaxLength(FlowOS.Modules.Platform.Domain.Identity.DeviceSession.MaxClientIdLength);
+            b.Property(d => d.DeviceHash).HasColumnName("device_hash").HasMaxLength(FlowOS.Modules.Platform.Domain.Identity.FirstPartySecret.HashLength);
+            b.Property(d => d.Label).HasColumnName("label").HasMaxLength(FlowOS.Modules.Platform.Domain.Identity.DeviceSession.MaxLabelLength);
+            b.Property(d => d.SecurityStamp).HasColumnName("security_stamp").HasMaxLength(128);
+            b.Property(d => d.GrantedAt).HasColumnName("granted_at");
+            b.Property(d => d.LastUsedAt).HasColumnName("last_used_at");
+            b.Property(d => d.RevokedAt).HasColumnName("revoked_at");
+            // A STRING: the enum's numbering is then not a storage contract.
+            b.Property(d => d.RevokeReason).HasColumnName("revoke_reason").HasConversion<string>().HasMaxLength(32);
+            // Required mapping hygiene, not an opt-out: the outbox interceptor reads the events off the instance.
+            b.Ignore(d => d.DomainEvents);
+            // «My devices» lists a person's live sessions; the erase of an account deletes by person.
+            b.HasIndex(d => new { d.ActorId, d.RevokedAt }).HasDatabaseName("ix_device_sessions_actor_revoked");
+        });
+
+        // ADR-0032 / #11867 — one row per issued token, found by the hash of the presented value. The xmin token makes the rotation of a refresh token
+        // atomic: of two requests that spend the same one, one save is refused and is then read as a reuse (ADR-0032 §3).
+        builder.Entity<FlowOS.Modules.Platform.Domain.Identity.FirstPartyToken>(b =>
+        {
+            b.ToTable("first_party_tokens", "platform");
+            b.HasKey(t => t.Id);
+            b.Property(t => t.Id).HasColumnName("id");
+            b.Property(t => t.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(t => t.SessionId).HasColumnName("session_id");
+            b.Property(t => t.Kind).HasColumnName("kind").HasConversion<string>().HasMaxLength(16);
+            b.Property(t => t.Hash).HasColumnName("hash").HasMaxLength(FlowOS.Modules.Platform.Domain.Identity.FirstPartySecret.HashLength);
+            b.Property(t => t.ExpiresAt).HasColumnName("expires_at");
+            b.Property(t => t.RotatedAt).HasColumnName("rotated_at");
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.HasOne<FlowOS.Modules.Platform.Domain.Identity.DeviceSession>().WithMany().HasForeignKey(t => t.SessionId).OnDelete(DeleteBehavior.Cascade);
+            b.HasIndex(t => t.Hash).IsUnique().HasDatabaseName("uq_first_party_tokens_hash");
+            b.HasIndex(t => t.SessionId).HasDatabaseName("ix_first_party_tokens_session");
+            b.HasIndex(t => t.ActorId).HasDatabaseName("ix_first_party_tokens_actor");
+        });
+
         builder.Entity<PlatformAdminLookupAudit>(b =>
         {
             b.ToTable("platform_admin_lookup_audits", "platform");
