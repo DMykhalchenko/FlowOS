@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.ClientHttp;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Scheduling;
+using FlowOS.Web.Seeding;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -16,6 +17,35 @@ public abstract class FirstPartyClientContractTests
     protected sealed record Clients(IStudentBookingClient Bookings, IEventDetailClient Events, IPublicScheduleClient Schedule, PlatformActorId Actor, IAsyncDisposable Host);
 
     protected abstract Task<Clients> CreateAsync();
+
+    // The bookable stand's student, on a host that also holds the stand's studio and its published classes.
+    protected abstract Task<Clients> CreateWithABookableClassAsync();
+
+    // A real booking, end to end through the three clients of the student slice: the studio's public calendar offers a class, the student books it, it is upcoming, and cancelling
+    // it takes it out of the upcoming list. The same on the server's clients and on the HTTP ones is what shows the shell sees the web's answers.
+    [Fact]
+    public async Task ABookedClass_IsUpcoming_AndLeavesTheListWhenItIsCancelled()
+    {
+        var c = await CreateWithABookableClassAsync();
+        await using var _ = c.Host;
+
+        var from = TimeProvider.System.GetUtcNow();
+        var (name, slots, _) = await c.Schedule.GetPublicCalendarAsync(DemoBookableStandSlug, from, from.AddDays(10), CancellationToken.None);
+        Assert.NotNull(name);
+        var slot = slots.First();
+
+        Assert.Empty(await c.Bookings.GetUpcomingBookingsAsync(c.Actor, CancellationToken.None));
+        Assert.Equal(RegisterOutcome.Booked, await c.Events.RegisterAsync(slot.Id, c.Actor, BookingPayTiming.PayAfter, CancellationToken.None));
+
+        var upcoming = await c.Bookings.GetUpcomingBookingsAsync(c.Actor, CancellationToken.None);
+        var booking = Assert.Single(upcoming);
+        Assert.Equal(slot.Id, booking.SlotId);
+
+        Assert.Equal(CancelOutcome.Cancelled, await c.Events.CancelAsync(slot.Id, booking.BookingId, "student_cancelled", CancellationToken.None));
+        Assert.Empty(await c.Bookings.GetUpcomingBookingsAsync(c.Actor, CancellationToken.None));
+    }
+
+    private const string DemoBookableStandSlug = "demo-stand";
 
     [Fact]
     public async Task APersonWithNoBookings_HasNoUpcomingAndNoHistory()
@@ -70,6 +100,17 @@ public abstract class FirstPartyClientContractTests
                 sp.GetRequiredService<IStudentBookingClient>(), sp.GetRequiredService<IEventDetailClient>(), sp.GetRequiredService<IPublicScheduleClient>(),
                 new PlatformActorId(shell.UserId), host);
         }
+
+        protected override async Task<Clients> CreateWithABookableClassAsync()
+        {
+            var host = await FirstPartyHost.StartWithBookableStandAsync();
+            var shell = await FirstPartyApiEndpointTests.SignInAsync(host, host.CreateClient(), DemoBookableStandScenario.StudentEmail);
+            var scope = host.Services.CreateScope();
+            var sp = scope.ServiceProvider;
+            return new Clients(
+                sp.GetRequiredService<IStudentBookingClient>(), sp.GetRequiredService<IEventDetailClient>(), sp.GetRequiredService<IPublicScheduleClient>(),
+                new PlatformActorId(shell.UserId), host);
+        }
     }
 
     public sealed class OverHttp : FirstPartyClientContractTests
@@ -78,6 +119,15 @@ public abstract class FirstPartyClientContractTests
         {
             var host = await FirstPartyHost.StartAsync();
             var shell = await FirstPartyApiEndpointTests.SignInAsync(host, host.CreateClient());
+            var store = new Store(new FirstPartyTokens(shell.Access, shell.Refresh, TimeProvider.System.GetUtcNow().AddMinutes(30)));
+            var http = FirstPartyHttpPipeline.Create(store, new FirstPartyHttpOptions { BaseAddress = host.Server.BaseAddress }, TimeProvider.System, host.Server.CreateHandler());
+            return new Clients(new HttpStudentBookingClient(http), new HttpEventDetailClient(http), new HttpPublicScheduleClient(http), new PlatformActorId(shell.UserId), host);
+        }
+
+        protected override async Task<Clients> CreateWithABookableClassAsync()
+        {
+            var host = await FirstPartyHost.StartWithBookableStandAsync();
+            var shell = await FirstPartyApiEndpointTests.SignInAsync(host, host.CreateClient(), DemoBookableStandScenario.StudentEmail);
             var store = new Store(new FirstPartyTokens(shell.Access, shell.Refresh, TimeProvider.System.GetUtcNow().AddMinutes(30)));
             var http = FirstPartyHttpPipeline.Create(store, new FirstPartyHttpOptions { BaseAddress = host.Server.BaseAddress }, TimeProvider.System, host.Server.CreateHandler());
             return new Clients(new HttpStudentBookingClient(http), new HttpEventDetailClient(http), new HttpPublicScheduleClient(http), new PlatformActorId(shell.UserId), host);

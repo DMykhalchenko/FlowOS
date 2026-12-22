@@ -241,16 +241,23 @@ public sealed class FirstPartyApiEndpointTests
 
     internal sealed record Shell(Guid UserId, string Access, string Refresh);
 
-    internal static async Task<Shell> SignInAsync(FirstPartyHost factory, HttpClient client)
+    internal static async Task<Shell> SignInAsync(FirstPartyHost factory, HttpClient client, string? existingEmail = null)
     {
         Guid userId;
         using (var scope = factory.Services.CreateScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
-            var email = $"shell-{Guid.NewGuid():N}@flowos.local";
-            var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
-            Assert.True((await users.CreateAsync(user)).Succeeded);
-            userId = user.Id;
+            if (existingEmail is not null)
+            {
+                userId = (await users.FindByEmailAsync(existingEmail))!.Id;
+            }
+            else
+            {
+                var email = $"shell-{Guid.NewGuid():N}@flowos.local";
+                var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
+                Assert.True((await users.CreateAsync(user)).Succeeded);
+                userId = user.Id;
+            }
         }
 
         var authorize = new HttpRequestMessage(HttpMethod.Get,
