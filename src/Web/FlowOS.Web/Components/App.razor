@@ -239,7 +239,7 @@
     // so this also keeps both out of the framed widget (K3).
     private bool ShowAnalytics =>
         !string.IsNullOrWhiteSpace(Configuration["Analytics:Gtm:ContainerId"])
-        && HttpContext is not null && FlowOS.Web.Analytics.AnalyticsRoutes.IsMarketing(HttpContext.Request.Path);
+        && HttpContext is not null && FlowOS.Web.Analytics.AnalyticsRoutes.IsMarketing(HttpContext.Request.Path.Value ?? string.Empty);
 
     private bool ShowConsentManager =>
         !string.IsNullOrWhiteSpace(Configuration["Analytics:Gtm:ContainerId"])
@@ -248,7 +248,7 @@
     private FlowOS.Web.Analytics.AnalyticsRouteKind RouteKind =>
         HttpContext is null
             ? FlowOS.Web.Analytics.AnalyticsRouteKind.None
-            : FlowOS.Web.Analytics.AnalyticsRoutes.KindOf(HttpContext.Request.Path);
+            : FlowOS.Web.Analytics.AnalyticsRoutes.KindOf(HttpContext.Request.Path.Value ?? string.Empty);
 
     private bool IsEmbed =>
         HttpContext?.Request.Path.StartsWithSegments(FlowOS.Web.Embed.EmbedCulture.PathPrefix, StringComparison.OrdinalIgnoreCase) == true;

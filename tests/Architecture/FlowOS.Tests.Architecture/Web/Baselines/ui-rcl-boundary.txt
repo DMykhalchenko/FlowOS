@@ -1,8 +1,3 @@
 # #11832 (net11 task 1.8) — what the UI library (FlowOS.Web.UI) and the contracts (FlowOS.Web.Contracts) still take from the host side of the line.
 # One line per finding: <file><TAB><token>. The list only SHRINKS: a finding that is not here fails the build, and a line whose finding is gone must be deleted
 # (UiLibraryBoundaryGuardTests). A line is not a licence — each is a debt named with the task that retires it.
-# FrameworkReference Microsoft.AspNetCore.App: the Razor SDK default; the native shell needs the library on Microsoft.AspNetCore.Components.Web alone (net11 3.4).
-src/Web/FlowOS.Web.UI/FlowOS.Web.UI.csproj	FrameworkReference Microsoft.AspNetCore.App
-# PathString of the analytics route classifier: a plain string overload retires both (net11 3.4).
-src/Web/FlowOS.Web.UI/Analytics/AnalyticsRoutes.cs	Microsoft.AspNetCore.Http
-src/Web/FlowOS.Web.UI/Components/Shared/AnalyticsBoundary.razor	Microsoft.AspNetCore.Http
