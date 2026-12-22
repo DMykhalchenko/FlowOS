@@ -1,6 +1,8 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The shell's router (net11 3.4). The pages of the product live in the UI library; the shell has only what a native host owns: the start page and the 404.
    «/» is the shell's own (Home.razor): the host keeps its landing, and the library does not declare it, so the two routers never meet on one template. *@
+@inject Microsoft.JSInterop.IJSRuntime JS
+@inject FlowOS.Web.Shell.ICultureSource Culture
 <CascadingAuthenticationState>
     <Router AppAssembly="typeof(MauiProgram).Assembly" AdditionalAssemblies="s_additionalAssemblies" NotFoundPage="typeof(Pages.NotFound)">
         <Found Context="routeData">
@@ -15,5 +17,12 @@
 </CascadingAuthenticationState>
 
 @code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        await using var module = await JS.InvokeAsync<Microsoft.JSInterop.IJSObjectReference>("import", "./js/shell-lang.js");
+        await module.InvokeVoidAsync("setLanguage", Culture.Language);
+    }
+
     private static readonly System.Reflection.Assembly[] s_additionalAssemblies = [typeof(FlowOS.Web.Components.Shared.FlowWordmark).Assembly];
 }

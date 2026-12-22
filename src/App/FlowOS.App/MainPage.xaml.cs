@@ -15,6 +15,7 @@ public partial class MainPage : ContentPage
     {
         InitializeComponent();
         ShellLinks.Arrived += OnLinkArrived;
+        ShellRoot.ReloadRequested += OnReloadRequested;
         blazorWebView.BlazorWebViewInitialized += (_, _) => OnLinkArrived();
         blazorWebView.UrlLoading += OnUrlLoading;
     }
@@ -35,6 +36,12 @@ public partial class MainPage : ContentPage
 
         e.UrlLoadingStrategy = UrlLoadingStrategy.OpenExternally;
     }
+
+    // The page is loaded afresh so the components are built in the language just chosen.
+    private async void OnReloadRequested() =>
+        await MainThread.InvokeOnMainThreadAsync(() =>
+            blazorWebView.TryDispatchAsync(services =>
+                services.GetRequiredService<NavigationManager>().Refresh(forceReload: true)));
 
     private async void OnLinkArrived()
     {

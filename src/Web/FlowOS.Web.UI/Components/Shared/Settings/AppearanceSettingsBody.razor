@@ -8,6 +8,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
 @inject NavigationManager Nav
+@inject IServiceProvider Services
 
 <div class="apr-rows">
     @if (Segmented)
@@ -29,7 +30,7 @@
             <div class="apr-seg" role="radiogroup" aria-label="@Localizer["AppearanceSettings.Language"]">
                 @foreach (var lang in Cultures)
                 {
-                    <button type="submit" class="apr-seg-item" role="radio" name="culture" value="@lang"
+                    <button type="submit" class="apr-seg-item" role="radio" name="culture" value="@lang" @onclick="PickLanguage(lang)" @onclick:preventDefault="_languageSwitch is not null"
                             aria-checked="@(lang == CurrentCulture ? "true" : "false")">@Localizer[$"AppearanceSettings.Language{lang}"]</button>
                 }
             </div>
@@ -56,6 +57,16 @@
     private static readonly string[] Cultures = ["uk", "en"];
 
     private string? _themeMode;
+
+    // The native shell registers one and the choice is made on the spot; the web registers none and the form posts (net11 Л3).
+    private FlowOS.Web.Shell.ILanguageSwitch? _languageSwitch;
+
+    protected override void OnInitialized() => _languageSwitch = Services.GetService(typeof(FlowOS.Web.Shell.ILanguageSwitch)) as FlowOS.Web.Shell.ILanguageSwitch;
+
+    private Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.MouseEventArgs> PickLanguage(string culture)
+        => _languageSwitch is { } target
+            ? Microsoft.AspNetCore.Components.EventCallback.Factory.Create<Microsoft.AspNetCore.Components.Web.MouseEventArgs>(this, () => target.SwitchAsync(culture))
+            : default;
 
     private static string CurrentCulture => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
 
