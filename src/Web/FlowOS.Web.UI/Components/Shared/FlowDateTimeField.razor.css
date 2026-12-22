@@ -162,6 +162,7 @@
 }
 
 .dtf-day {
+    position: relative;
     aspect-ratio: 1;
     display: flex;
     align-items: center;
@@ -194,6 +195,35 @@
 .dtf-day--today { color: var(--take-ink); font-weight: 700; }           /* today = take number (§5) */
 .dtf-day--sel { background: var(--paper-2); color: var(--sumi); }   /* selected lifted by tone (§5) */
 .dtf-day--sel.dtf-day--today { color: var(--take-ink); }
+
+/* D47-P2 (#12776, board DatePhone): a class in the chosen hall — a 5px dot under the number; the legend row names it and the struck-through past. */
+.dtf-dot {
+    position: absolute;
+    bottom: 5px;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    margin-left: -2.5px;
+    border-radius: 50%;
+    background: var(--take);
+}
+
+.dtf-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 16px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.dtf-dot--legend {
+    position: static;
+    display: inline-block;
+    margin: 0;
+    vertical-align: middle;
+}
 
 .dtf-foot {
     display: flex;
