@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-namespace FlowOS.Client.Http;
+namespace FlowOS.ClientHttp;
 
 // The refresh token was refused or is gone: the person must sign in again. The store has been cleared before this is thrown.
 public sealed class FirstPartySignedOutException : Exception

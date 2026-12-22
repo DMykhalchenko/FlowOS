@@ -4,7 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Web.Booking;
 using FlowOS.Web.FirstParty;
 
-namespace FlowOS.Client.Http;
+namespace FlowOS.ClientHttp;
 
 // IStudentBookingClient over /api/me/*. The API answers for the person of the token (ADR-0032), so the actor the interface takes is not sent: a student's own client is the
 // only one this shell has, and an actor that is not the token's would be a request the server cannot honour either.

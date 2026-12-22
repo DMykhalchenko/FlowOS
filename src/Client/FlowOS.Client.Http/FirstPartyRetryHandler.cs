@@ -2,7 +2,7 @@
 using System.Net;
 using Microsoft.Extensions.Options;
 
-namespace FlowOS.Client.Http;
+namespace FlowOS.ClientHttp;
 
 // Retries only what cannot change anything: a GET refused with 429 or answered 502/503/504. A POST or DELETE is never repeated here, because a second booking or cancellation is a different act.
 public sealed class FirstPartyRetryHandler(IOptions<FirstPartyHttpOptions> options, TimeProvider clock) : DelegatingHandler

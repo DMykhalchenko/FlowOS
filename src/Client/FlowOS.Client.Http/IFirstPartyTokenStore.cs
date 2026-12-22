@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-namespace FlowOS.Client.Http;
+namespace FlowOS.ClientHttp;
 
 // Where the host keeps the tokens: SecureStorage in the shell (net11 3.6). The handler is the only caller, so a host implements three methods and nothing else.
 public interface IFirstPartyTokenStore

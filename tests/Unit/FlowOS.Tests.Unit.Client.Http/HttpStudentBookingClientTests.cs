@@ -2,7 +2,7 @@
 using System.Net;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
-using FlowOS.Client.Http;
+using FlowOS.ClientHttp;
 using FlowOS.Web.Booking;
 using FlowOS.Web.FirstParty;
 using Xunit;

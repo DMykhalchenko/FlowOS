@@ -3,7 +3,7 @@ using System.Net;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
 
-namespace FlowOS.Client.Http;
+namespace FlowOS.ClientHttp;
 
 // The server's error words and the domain code each one stands for, so the UI that already reads `InvalidOperationException(code)` from the server implementation reads the same thing here.
 public static class FirstPartyErrors

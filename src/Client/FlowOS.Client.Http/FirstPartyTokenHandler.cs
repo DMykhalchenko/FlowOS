@@ -4,7 +4,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 
-namespace FlowOS.Client.Http;
+namespace FlowOS.ClientHttp;
 
 // Puts the access token on every request and, when the server says it is no longer good (401), trades the refresh token once for a new pair and repeats the request.
 // Refresh tokens rotate, so two requests refreshing at once would spend the same one twice and end the session (ADR-0032): one refresh at a time, and a request that finds

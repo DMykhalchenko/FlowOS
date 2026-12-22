@@ -169,9 +169,9 @@ public sealed class FirstPartyApiEndpointTests
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", "/api/me/studios/no-such-studio/classes", ann.Access)).StatusCode);
     }
 
-    private sealed record Shell(Guid UserId, string Access, string Refresh);
+    internal sealed record Shell(Guid UserId, string Access, string Refresh);
 
-    private static async Task<Shell> SignInAsync(FirstPartyHost factory, HttpClient client)
+    internal static async Task<Shell> SignInAsync(FirstPartyHost factory, HttpClient client)
     {
         Guid userId;
         using (var scope = factory.Services.CreateScope())
