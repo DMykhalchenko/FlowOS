@@ -22,6 +22,7 @@ public sealed class NotificationsDbContext : DbContext
     public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
     public DbSet<PlatformNotificationPreference> PlatformNotificationPreferences => Set<PlatformNotificationPreference>();
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+    public DbSet<DevicePushToken> DevicePushTokens => Set<DevicePushToken>();
     public DbSet<WalletPass> WalletPasses => Set<WalletPass>();
     public DbSet<PlatformQuietHours> QuietHours => Set<PlatformQuietHours>();
     public DbSet<PlatformDigestPreference> DigestPreferences => Set<PlatformDigestPreference>();
@@ -258,6 +259,29 @@ public sealed class NotificationsDbContext : DbContext
 
             b.HasIndex(nameof(PushSubscription.Endpoint)).IsUnique().HasDatabaseName("ix_push_subscriptions_endpoint");
             b.HasIndex(nameof(PushSubscription.ActorId)).HasDatabaseName("ix_push_subscriptions_actor");
+        });
+
+        // net11 3.7 (#11872) — the push token of a native-shell device, one per device session. IPlatformOwned: the person, no tenant. The session id is unique, so
+        // a token the system rotated is an upsert and never a second row.
+        builder.Entity<DevicePushToken>(b =>
+        {
+            b.ToTable("device_push_tokens", "notifications");
+            b.HasKey(t => t.Id);
+            b.Property(t => t.Id)
+             .HasConversion(id => id.Value, raw => new DevicePushTokenId(raw))
+             .HasColumnName("id");
+            b.Property(t => t.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(t => t.DeviceSessionId).HasColumnName("device_session_id");
+            b.Property(t => t.Provider).HasConversion<string>().HasColumnName("provider").HasMaxLength(16);
+            b.Property(t => t.Token).HasColumnName("token").HasMaxLength(DevicePushToken.TokenMaxLength);
+            b.Property(t => t.CreatedAtUtc).HasColumnName("created_at_utc");
+            b.Property(t => t.UpdatedAtUtc).HasColumnName("updated_at_utc");
+            b.Ignore(t => t.DomainEvents);
+
+            b.HasIndex(nameof(DevicePushToken.DeviceSessionId)).IsUnique().HasDatabaseName("ix_device_push_tokens_session");
+            b.HasIndex(nameof(DevicePushToken.ActorId)).HasDatabaseName("ix_device_push_tokens_actor");
         });
 
         // #10876 — the Wallet pass of a booking and the devices that follow it. Platform store, no tenant and no actor (IPlatformGlobal).
