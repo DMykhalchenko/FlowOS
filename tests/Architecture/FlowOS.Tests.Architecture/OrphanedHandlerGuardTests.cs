@@ -269,6 +269,8 @@ public sealed class OrphanedHandlerGuardTests
         // #7427 — the leader-replacement command layer, landed ahead of the surfaces that call it (DEC-255). The host's sheet «Заміна викладача» and the actions in
         // «Потребує дії» («Прийняти / Відмовитись», «Замінити») are #7432, which is blocked by this task; the student's free cancel is on #7432 too.
         // #11245 — the guard no longer counts the file that DEFINES a handler as its caller; six were hidden by it (#11313). Four were deleted (superseded: GetLiveCollaborationsByTenant; the bell count is the length of the open list; the mailing filter and the teacher's withdraw of an invitation had no surface, owner 11.12); two wait for #9266.
+        // #11872 (net11 3.7), layer 3: the sender of a native-shell push. Its caller is the notification channel that routes to a device, which waits on the owner's consent rule and the FCM/APNs credentials (В5/В6) — it leaves this list when wired.
+        ["SendDevicePushHandler"] = "#11872 — no channel routes a notification to a device yet: the consent rule and the FCM/APNs credentials are the owner's (В5/В6)",
     };
 
     [Fact]

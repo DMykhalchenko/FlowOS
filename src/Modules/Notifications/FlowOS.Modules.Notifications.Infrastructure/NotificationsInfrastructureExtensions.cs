@@ -42,6 +42,8 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<IDevicePushTokenRepository, DevicePushTokenRepository>();
         services.AddScoped<RegisterDevicePushTokenHandler>();
         services.AddScoped<RemoveDevicePushTokenHandler>();
+        services.AddScoped<SendDevicePushHandler>();
+        services.AddSingleton<FlowOS.Modules.Notifications.Application.IDevicePushGateway, NullDevicePushGateway>();
         services.AddScoped<IQuietHoursRepository, QuietHoursRepository>();
         services.AddScoped<IWalletPassRepository, WalletPassRepository>();
         services.AddScoped<IDigestPreferenceRepository, DigestPreferenceRepository>();

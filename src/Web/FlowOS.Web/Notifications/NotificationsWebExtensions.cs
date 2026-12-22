@@ -19,6 +19,7 @@ public static class NotificationsWebExtensions
         FlowOS.Modules.Notifications.Infrastructure.WebPush.WebPushChannelServiceCollectionExtensions.AddWebPushChannel(services);
 
         services.AddScoped<FlowOS.Web.Notifications.IWebPushPayloadResolver, FlowOS.Web.Notifications.WebPushPayloadResolver>();
+        services.AddSingleton<FlowOS.Modules.Notifications.Application.IDeviceSessionLiveness, FlowOS.Web.Notifications.DeviceSessionLiveness>();
 
         services.AddScoped<FlowOS.Web.Notifications.IEmailTemplateResolver, FlowOS.Web.Notifications.EmailTemplateResolver>();
 
