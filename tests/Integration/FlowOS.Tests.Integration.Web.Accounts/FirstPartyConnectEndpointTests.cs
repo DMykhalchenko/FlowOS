@@ -157,9 +157,11 @@ internal sealed class FirstPartyHost : WebApplicationFactory<Program>
     private readonly SharedPostgresContainer _postgres = new();
     private string _connectionString = string.Empty;
 
-    public static async Task<FirstPartyHost> StartAsync()
+    private (string Key, string Value)[] _settings = [];
+
+    public static async Task<FirstPartyHost> StartAsync(params (string Key, string Value)[] settings)
     {
-        var host = new FirstPartyHost();
+        var host = new FirstPartyHost { _settings = settings };
         await host._postgres.InitializeAsync();
         var database = "flowos_first_party_" + Guid.NewGuid().ToString("N");
         await host._postgres.EnsureDatabaseAsync(database);
@@ -167,6 +169,15 @@ internal sealed class FirstPartyHost : WebApplicationFactory<Program>
         await using var platform = new PlatformDbContext(
             new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(host._connectionString).Options);
         await platform.Database.MigrateAsync();
+        await using var crm = new FlowOS.Modules.CRM.Infrastructure.Persistence.CrmDbContext(
+            new DbContextOptionsBuilder<FlowOS.Modules.CRM.Infrastructure.Persistence.CrmDbContext>().UseNpgsql(host._connectionString).Options);
+        await crm.Database.MigrateAsync();
+        await using var scheduling = new FlowOS.Modules.Scheduling.Infrastructure.Persistence.SchedulingDbContext(
+            new DbContextOptionsBuilder<FlowOS.Modules.Scheduling.Infrastructure.Persistence.SchedulingDbContext>().UseNpgsql(host._connectionString).Options);
+        await scheduling.Database.MigrateAsync();
+        await using var booking = new FlowOS.Modules.Booking.Infrastructure.Persistence.BookingDbContext(
+            new DbContextOptionsBuilder<FlowOS.Modules.Booking.Infrastructure.Persistence.BookingDbContext>().UseNpgsql(host._connectionString).Options);
+        await booking.Database.MigrateAsync();
         return host;
     }
 
@@ -176,6 +187,8 @@ internal sealed class FirstPartyHost : WebApplicationFactory<Program>
         foreach (var name in new[] { "Attendance", "Booking", "CRM", "ContentHub", "Gamification", "Integrations", "LearningPaths",
             "Memberships", "Notifications", "Payments", "Scheduling", "Shop", "Telegram", "Platform" })
             builder.UseSetting("ConnectionStrings:" + name, _connectionString);
+        foreach (var (key, value) in _settings)
+            builder.UseSetting(key, value);
         builder.UseSetting("FirstPartyAuth:Clients:0:ClientId", "flowos-shell-android");
         builder.UseSetting("FirstPartyAuth:Clients:0:RedirectUris:0", "https://flowos.in.ua/app-link/callback");
         builder.ConfigureTestServices(services =>

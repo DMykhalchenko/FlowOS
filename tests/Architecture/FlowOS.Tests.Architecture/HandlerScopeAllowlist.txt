@@ -130,3 +130,4 @@ TellHallSeekHallAvailableHandler	id-addressed
 CheckProviderConnectionHandler	platform-scope
 DispatchDueWebhooksHandler	platform-scope
 ResolveApiCallerHandler	bearer-token
+ResolveFirstPartyCallerHandler	bearer-token

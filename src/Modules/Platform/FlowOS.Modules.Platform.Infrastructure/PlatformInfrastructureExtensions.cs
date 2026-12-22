@@ -317,6 +317,8 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.DeviceSessions.AuthorizeFirstPartyHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.DeviceSessions.IssueFirstPartyTokensHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.DeviceSessions.RevokeFirstPartyTokenHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.DeviceSessions.ResolveFirstPartyCallerHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.DeviceSessions.MyDevicesHandler>();
 
         // ADR-0022 (#5971) — the central operator audit trail, its list query and its 24-month sweep.
         services.AddScoped<IOperatorAuditRepository, FlowOS.Modules.Platform.Infrastructure.Audit.OperatorAuditRepository>();
