@@ -21,7 +21,7 @@ The stack should support:
 * mini shop
 * analytics
 * SaaS readiness
-* future PWA/native mobile expansion
+* future PWA/native mobile expansion (the Blazor Hybrid shell of the net11 milestone is approved, DEC-438; anything beyond it is not)
 
 ---
 
@@ -686,7 +686,7 @@ Do not introduce without explicit approval:
 * Docker-only deployment
 * Elasticsearch/OpenSearch
 * full marketplace architecture
-* native mobile app
+* native mobile app (the one exception is the Blazor Hybrid shell of the net11 milestone, DEC-438; another native codebase stays forbidden)
 * heavy enterprise framework
 
 ---
