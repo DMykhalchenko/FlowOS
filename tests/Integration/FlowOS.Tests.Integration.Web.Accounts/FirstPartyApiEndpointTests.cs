@@ -27,6 +27,7 @@ public sealed class FirstPartyApiEndpointTests
         { "GET", "/api/me/devices" },
         { "DELETE", "/api/me/devices/" + "6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "GET", "/api/me/bookings" },
+        { "GET", "/api/me/bookings/history" },
         { "POST", "/api/me/bookings" },
         { "DELETE", "/api/me/bookings/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "GET", "/api/me/studios/any-studio/classes" },
