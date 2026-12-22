@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Net.Http.Headers;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.Aggregates;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.DeviceSessions;
 using FlowOS.Web.Booking;
 using FlowOS.Web.DeveloperPlatform;
@@ -25,6 +28,8 @@ public static class FirstPartyApiEndpoints
         app.MapPost("/api/me/bookings", BookAsync).AllowAnonymous().DisableAntiforgery();
         app.MapDelete("/api/me/bookings/{id:guid}", CancelBookingAsync).AllowAnonymous();
         app.MapGet("/api/me/studios/{slug}/classes", ListStudioClassesAsync).AllowAnonymous();
+        app.MapPut("/api/me/push-token", RegisterPushTokenAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapDelete("/api/me/push-token", RemovePushTokenAsync).AllowAnonymous();
         return app;
     }
 
@@ -159,6 +164,65 @@ public static class FirstPartyApiEndpoints
             _ => Refused("cancel_failed", StatusCodes.Status400BadRequest),
         };
     }
+
+    // net11 3.7 (#11872): the shell's FCM or APNs token. The session is the CALLER'S own (the bearer token's), never a path or body value, so a device can only ever register
+    // or remove its own token. What a request can carry is checked here; the aggregate guards only against a caller's own mistake.
+    private static async Task<IResult> RegisterPushTokenAsync(
+        HttpContext http, ResolveFirstPartyCallerHandler callers, RegisterDevicePushTokenHandler register, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        PushTokenRequest? request;
+        try
+        {
+            request = await http.Request.ReadFromJsonAsync<PushTokenRequest>(http.RequestAborted);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            request = null;
+        }
+
+        if (request is null || !TryReadProvider(request.Provider, out var provider)
+            || string.IsNullOrWhiteSpace(request.Token) || request.Token.Length > DevicePushToken.TokenMaxLength)
+            return Refused("invalid_request", StatusCodes.Status400BadRequest);
+
+        await register.HandleAsync(new RegisterDevicePushTokenCommand(caller.ActorId, caller.SessionId, provider, request.Token), http.RequestAborted);
+        return Results.NoContent();
+    }
+
+    // Idempotent, like the revoke of RFC 7009: a device with no token answers the same as one that had it.
+    private static async Task<IResult> RemovePushTokenAsync(
+        HttpContext http, ResolveFirstPartyCallerHandler callers, RemoveDevicePushTokenHandler remove, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        await remove.HandleAsync(new RemoveDevicePushTokenCommand(caller.ActorId, caller.SessionId), http.RequestAborted);
+        return Results.NoContent();
+    }
+
+    private static bool TryReadProvider(string? value, out DevicePushTokenProvider provider)
+    {
+        switch (value)
+        {
+            case "fcm":
+                provider = DevicePushTokenProvider.Fcm;
+                return true;
+            case "apns":
+                provider = DevicePushTokenProvider.Apns;
+                return true;
+            default:
+                provider = default;
+                return false;
+        }
+    }
+
+    private sealed record PushTokenRequest(
+        [property: System.Text.Json.Serialization.JsonPropertyName("provider")] string? Provider,
+        [property: System.Text.Json.Serialization.JsonPropertyName("token")] string? Token);
 
     private sealed record BookRequest([property: System.Text.Json.Serialization.JsonPropertyName("slot_id")] Guid SlotId);
 

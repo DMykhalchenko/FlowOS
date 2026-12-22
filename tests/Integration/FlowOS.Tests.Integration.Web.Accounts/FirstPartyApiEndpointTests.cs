@@ -2,10 +2,13 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -31,6 +34,8 @@ public sealed class FirstPartyApiEndpointTests
         { "POST", "/api/me/bookings" },
         { "DELETE", "/api/me/bookings/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "GET", "/api/me/studios/any-studio/classes" },
+        { "PUT", "/api/me/push-token" },
+        { "DELETE", "/api/me/push-token" },
     };
 
     [Theory]
@@ -86,6 +91,71 @@ public sealed class FirstPartyApiEndpointTests
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "DELETE", "/api/me/devices/" + annDevice, ann.Access)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, "GET", "/api/me", ann.Access)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", "/api/me", bob.Access)).StatusCode);
+    }
+
+    [Fact]
+    public async Task APushToken_IsStoredForTheCallersOwnSession_AndRotatedInPlace()
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await PutPushTokenAsync(client, ann.Access, "fcm", "token-1")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await PutPushTokenAsync(client, ann.Access, "apns", "token-2")).StatusCode);
+
+        var rows = await TokensAsync(factory);
+        var row = Assert.Single(rows);
+        Assert.Equal(Guid.Parse(await DeviceIdAsync(client, ann.Access)), row.DeviceSessionId);
+        Assert.Equal(ann.UserId, row.ActorId.Value);
+        Assert.Equal(DevicePushTokenProvider.Apns, row.Provider);
+        Assert.Equal("token-2", row.Token);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"provider\":\"sms\",\"token\":\"t\"}")]
+    [InlineData("{\"provider\":\"fcm\",\"token\":\"\"}")]
+    [InlineData("{\"provider\":\"fcm\"}")]
+    [InlineData("not json")]
+    public async Task APushTokenRequestThatCannotBeRead_IsRefused_AndStoresNothing(string body)
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+
+        var response = await PutJsonAsync(client, "/api/me/push-token", ann.Access, body);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(await TokensAsync(factory));
+    }
+
+    [Fact]
+    public async Task AnOversizedPushToken_IsRefused_AndOneAtTheWidthIsKept()
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await PutPushTokenAsync(client, ann.Access, "fcm", new string('a', 1025))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await PutPushTokenAsync(client, ann.Access, "fcm", new string('a', 1024))).StatusCode);
+        Assert.Equal(1024, Assert.Single(await TokensAsync(factory)).Token.Length);
+    }
+
+    [Fact]
+    public async Task RemovingAPushToken_IsTheCallersOwn_AndIdempotent()
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+        var bob = await SignInAsync(factory, client);
+        await PutPushTokenAsync(client, ann.Access, "fcm", "ann-token");
+        await PutPushTokenAsync(client, bob.Access, "fcm", "bob-token");
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "DELETE", "/api/me/push-token", ann.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "DELETE", "/api/me/push-token", ann.Access)).StatusCode);
+
+        var left = Assert.Single(await TokensAsync(factory));
+        Assert.Equal("bob-token", left.Token);
     }
 
     [Fact]
@@ -217,6 +287,22 @@ public sealed class FirstPartyApiEndpointTests
         if (token is not null)
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client.SendAsync(request);
+    }
+
+    private static Task<HttpResponseMessage> PutPushTokenAsync(HttpClient client, string token, string provider, string value) =>
+        PutJsonAsync(client, "/api/me/push-token", token, JsonSerializer.Serialize(new { provider, token = value }));
+
+    private static Task<HttpResponseMessage> PutJsonAsync(HttpClient client, string path, string token, string body)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Put, path) { Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json") };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client.SendAsync(request);
+    }
+
+    private static async Task<List<FlowOS.Modules.Notifications.Domain.Aggregates.DevicePushToken>> TokensAsync(FirstPartyHost factory)
+    {
+        using var scope = factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<NotificationsDbContext>().DevicePushTokens.AsNoTracking().OrderBy(t => t.CreatedAtUtc).ToListAsync();
     }
 
     private static Task<HttpResponseMessage> PostJsonAsync(HttpClient client, string path, string token, string body)

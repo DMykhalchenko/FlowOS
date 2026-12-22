@@ -28,6 +28,7 @@ The shell (a MAUI Blazor Hybrid app, epic 3) does not run on the server, so it h
 10. **The surface of the first slice follows the scenario "signed in → sees the schedule → books → cancels" and no more.** Resource by resource (the client interface that implements each is named so row 3.2 can check it):
     - `POST /connect/token` (code and refresh grants), `POST /connect/revoke`, `GET /connect/authorize` (the page);
     - `GET /api/me` and `GET /api/me/devices`, `DELETE /api/me/devices/{id}`;
+    - `PUT` and `DELETE /api/me/push-token`: the push token of the caller's own device session (net11 3.7), never a session id from the request;
     - schedule read: the events of a space or practitioner in a window (the read behind `IBookingWidgetClient.GetAsync` and the event page, `IEventDetailClient`);
     - book and cancel as the signed-in person (`IEventDetailClient`: register, `CancelAsync`; `IVenuelessBookingClient.BookAsync`);
     - my bookings, upcoming and history (`IStudentBookingClient`).
