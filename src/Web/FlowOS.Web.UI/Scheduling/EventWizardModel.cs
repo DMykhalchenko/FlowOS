@@ -162,17 +162,14 @@ public sealed partial class EventWizardModel
     // The two modes where the teacher leads her own class and a studio's roster, hall and policies are not hers to set: the personal class and the request.
     public bool IsPersonal => IsSelf || IsRequest;
 
-    // #10828 layer 7f-3b (board EventWhoRequest) — the session request this class answers: «Створити заняття» on a request opens the wizard with it, as her own
-    // class. Publishing links the class to the request and, for an individual session, books the person who asked; step 4 names them in a fixed «Для кого» row.
+    // #10828 layer 7f-3b (boards EventWhoRequest, EventWhoRequestStudio) — the session request this class answers: «Створити заняття» on a request opens the wizard with it. Publishing links the class to the request and, for an individual session, books the person who asked; step 4 names them in a fixed «Для кого» row.
     public Guid? AnsweredRequestId { get; private set; }
     public PlatformActorId? RequestStudent { get; private set; }
     public string RequestStudentName { get; private set; } = string.Empty;
 
-    public void Answer(Guid requestId)
-    {
-        SetOrganiser(EventOrganiser.Self);
-        AnsweredRequestId = requestId;
-    }
+    // #13334 — the organiser is left as it is: a teacher with a studio answers in a hall of that studio (the default organiser), and the host makes a teacher with no studio
+    // personal (#11693). Forcing «Особисто» here sent the first of them to «Знайти зал» in a studio she has.
+    public void Answer(Guid requestId) => AnsweredRequestId = requestId;
 
     // The person who asked, once the page has checked that the request is this teacher's and names them; a request that does not is linked and books nobody.
     public void NameRequestStudent(PlatformActorId student, string name)

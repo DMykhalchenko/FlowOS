@@ -1478,11 +1478,14 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
     private readonly FlowOS.Web.Relationships.ISessionInterestClient _interest = Substitute.For<FlowOS.Web.Relationships.ISessionInterestClient>();
     private readonly IVenuelessBookingClient _booking = Substitute.For<IVenuelessBookingClient>();
+    private readonly FakeLeaderAddClient _leader = new();
 
     private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, EventWizardHost Host, Guid Actor, Guid Student, Guid Request) RenderFromRequest(
-        string format = "individual", bool requestNamesTheStudent = true, string? studentName = "Ірина Мороз")
+        string format = "individual", bool requestNamesTheStudent = true, string? studentName = "Ірина Мороз", bool withStudio = false, bool studioKnowsHerAsInstructor = false)
     {
         var actor = Guid.NewGuid();
+        if (studioKnowsHerAsInstructor)
+            _instructorClient.DefaultInstructorLinkedActorId = actor;
         var student = Guid.NewGuid();
         var request = Guid.NewGuid();
         _interest.FindStudentOfOwnRequestAsync(Arg.Any<PlatformActorId>(), Arg.Any<FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId>(), Arg.Any<CancellationToken>())
@@ -1499,6 +1502,13 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Services.AddSingleton(students);
         var url = $"/admin/schedule/new?date=2099-09-15&time=15:00&format={format}"
             + (format == "individual" ? $"&student={student}" : string.Empty) + $"&discipline=Hatha&interest={request}";
+        if (withStudio)
+        {
+            Services.AddSingleton<FlowOS.Web.Booking.ILeaderAddClient>(_leader);
+            var studio = RenderPageWithActor(actor, url: url);
+            return (studio, studio.FindComponent<EventWizardHost>().Instance, actor, student, request);
+        }
+
         var (cut, host, _) = RenderWizardWithNoStudio(url, actor);
         return (cut, host, actor, student, request);
     }
@@ -1535,6 +1545,92 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         await _interest.Received(1).LinkSessionAsync(new PlatformActorId(actor),
             Arg.Is<FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId>(r => r.Value == request), slot, Arg.Any<CancellationToken>());
         Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
+    }
+
+    // #13334 (board EventWhoRequestStudio) — a teacher WITH a studio answers in a hall of that studio, not as a personal class that must go and find one.
+    private static void ReadyToPublishInStudio(EventWizardModel model)
+    {
+        model.Title = "Індивідуальне заняття";
+        model.HallId = Guid.NewGuid();
+    }
+
+    [Fact]
+    public async Task FromARequest_ATeacherWithAStudio_KeepsTheStudiosOwnClass_BooksThroughTheStudiosDoor_AndLinksTheRequest()
+    {
+        var (cut, host, actor, student, request) = RenderFromRequest(withStudio: true);
+
+        var model = host.Resume!;
+        Assert.False(model.IsSelf);
+        Assert.Equal(EventOrganiser.OwnSpace, model.Organiser);
+        Assert.Equal(request, model.AnsweredRequestId);
+        cut.WaitForAssertion(() => Assert.Equal(new PlatformActorId(student), model.BookedOnPublish));
+
+        ReadyToPublishInStudio(model);
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+
+        Assert.True(_scheduleClient.CreateCalled);
+        Assert.False(_scheduleClient.VenuelessCalled);
+        Assert.True(_scheduleClient.LastByInvitation);
+        Assert.Equal((request, new PlatformActorId(student)), Assert.Single(_leader.AddedRequesters));
+        await _booking.DidNotReceiveWithAnyArgs().BookAsync(default, default, BookingAuthor.Host, default, default);
+        await _interest.Received(1).LinkSessionAsync(new PlatformActorId(actor),
+            Arg.Is<FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId>(r => r.Value == request), _scheduleClient.LastSlotId!.Value, Arg.Any<CancellationToken>());
+    }
+
+    // Board EventWhoRequestStudio: «Веде» is her when the studio knows her as an instructor, and the audience picker gives way to the fixed «Для кого».
+    [Fact]
+    public void FromARequest_ATeacherWithAStudio_LeadsItHerself_AndHasNoAudiencePicker()
+    {
+        var (cut, host, _, _, _) = RenderFromRequest(withStudio: true, studioKnowsHerAsInstructor: true);
+        var model = host.Resume!;
+        cut.WaitForAssertion(() => Assert.Equal(FakeStudioInstructorClient.DefaultInstructorId, model.InstructorId));
+
+        var who = Render<EventWizardWhoStep>(p => p.Add(c => c.Model, model));
+
+        Assert.Contains("Ірина Мороз", who.Find(".wzo-for").TextContent);
+        Assert.Empty(who.FindComponents<EventWizardAudienceRow>());
+    }
+
+    [Fact]
+    public void FromARequest_ATeacherWithAStudioWhoIsNoInstructor_LeavesTheLeaderToBeChosen()
+    {
+        var (cut, host, _, _, _) = RenderFromRequest(withStudio: true);
+        var model = host.Resume!;
+        cut.WaitForAssertion(() => Assert.NotNull(model.BookedOnPublish));
+
+        Assert.Null(model.InstructorId);
+    }
+
+    // A booking the studio's door refuses never removes the class: she stays with the reason, and nothing links the request to a class with nobody in it.
+    [Fact]
+    public async Task FromARequest_ATeacherWithAStudio_ARefusedBooking_KeepsTheWizard_AndLinksNothing()
+    {
+        var (cut, host, _, student, _) = RenderFromRequest(withStudio: true);
+        var model = host.Resume!;
+        cut.WaitForAssertion(() => Assert.NotNull(model.BookedOnPublish));
+        ReadyToPublishInStudio(model);
+        _leader.RequesterLine = new FlowOS.Web.Booking.LeaderAddLine(student, string.Empty, false, ErrorCode: "booking.class_is_full");
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+
+        Assert.Equal("/admin/schedule/new", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
+        await _interest.DidNotReceiveWithAnyArgs().LinkSessionAsync(default, default, default, default);
+    }
+
+    // A group request is answered by a class anyone may book, in the studio too: not by invitation, nobody added, the request linked.
+    [Fact]
+    public async Task FromARequest_ATeacherWithAStudio_AGroupSession_IsListed_AddsNobody_AndLinksTheRequest()
+    {
+        var (cut, host, _, _, request) = RenderFromRequest(format: "group", withStudio: true);
+        var model = host.Resume!;
+        ReadyToPublishInStudio(model);
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+
+        Assert.False(_scheduleClient.LastByInvitation);
+        Assert.Empty(_leader.AddedRequesters);
+        await _interest.Received(1).LinkSessionAsync(Arg.Any<PlatformActorId>(),
+            Arg.Is<FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId>(r => r.Value == request), _scheduleClient.LastSlotId!.Value, Arg.Any<CancellationToken>());
     }
 
     // A link is anyone's to write: a student the request does not name is never booked or shown; the class still answers the request.
