@@ -456,4 +456,93 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
             System.Globalization.CultureInfo.CurrentCulture = previous;
         }
     }
+
+    // D47-P2 (#12776): the dot is drawn from ONE read per month shown. The value sits in July 2026, so the first read is July; a month paged to and back is not asked again.
+    [Fact]
+    public async Task ADayWithAClassInTheHall_GetsADot_AndEachShownMonthIsReadOnce()
+    {
+        var asked = new List<DateOnly>();
+        Task<IReadOnlySet<DateOnly>> Loader(DateOnly month)
+        {
+            asked.Add(month);
+            IReadOnlySet<DateOnly> days = month.Month == 7
+                ? new HashSet<DateOnly> { new(2026, 7, 14), new(2026, 7, 21) }
+                : new HashSet<DateOnly> { new(2026, 8, 3) };
+            return Task.FromResult(days);
+        }
+
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, _value)
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value)
+            .Add(c => c.BusyDaysLoader, Loader));
+
+        await cut.Find(".dtf-trigger").ClickAsync(new());
+
+        Assert.Equal([new DateOnly(2026, 7, 1)], asked);
+        Assert.Equal(["14", "21"], DottedDays(cut));
+        Assert.Contains("dtf-legend", cut.Markup);
+
+        await cut.FindAll(".dtf-nav")[1].ClickAsync(new());
+        Assert.Equal([new DateOnly(2026, 7, 1), new DateOnly(2026, 8, 1)], asked);
+        Assert.Equal(["3"], DottedDays(cut));
+
+        await cut.FindAll(".dtf-nav")[0].ClickAsync(new());
+        Assert.Equal(2, asked.Count);
+        Assert.Equal(["14", "21"], DottedDays(cut));
+    }
+
+    // The mark is advice: a read that fails draws no dot and the field still picks a day.
+    [Fact]
+    public async Task AFailedRead_DrawsNoDot_AndTheDayCanStillBePicked()
+    {
+        string? captured = null;
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, _value)
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, v => captured = v))
+            .Add(c => c.ValueExpression, () => _value)
+            .Add(c => c.BusyDaysLoader, _ => throw new InvalidOperationException("the hall could not be read")));
+
+        await cut.Find(".dtf-trigger").ClickAsync(new());
+
+        Assert.Empty(cut.FindAll(".dtf-dot:not(.dtf-dot--legend)"));
+        await cut.FindAll(".dtf-day").First(d => d.TextContent.Trim() == "15" && !d.ClassList.Contains("dtf-day--other")).ClickAsync(new());
+        Assert.Equal("2026-07-15T14:30", captured);
+    }
+
+    // Without a loader nothing changes: no dot, no legend, no read — what every other caller of the field sees.
+    [Fact]
+    public async Task WithNoLoader_NoDotAndNoLegendIsDrawn()
+    {
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, _value)
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value));
+
+        await cut.Find(".dtf-trigger").ClickAsync(new());
+
+        Assert.Empty(cut.FindAll(".dtf-dot"));
+        Assert.Empty(cut.FindAll(".dtf-legend"));
+    }
+
+    // A day of another month shown in the grid's first or last row is not dotted: only the shown month was read.
+    [Fact]
+    public async Task OnlyDaysOfTheShownMonthAreDotted()
+    {
+        Task<IReadOnlySet<DateOnly>> Loader(DateOnly month) =>
+            Task.FromResult<IReadOnlySet<DateOnly>>(new HashSet<DateOnly> { new(2026, 6, 30), new(2026, 7, 14), new(2026, 8, 1) });
+
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, _value)
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value)
+            .Add(c => c.BusyDaysLoader, Loader));
+
+        await cut.Find(".dtf-trigger").ClickAsync(new());
+
+        Assert.Equal(["14"], DottedDays(cut));
+    }
+
+    private static string[] DottedDays(IRenderedComponent<FlowDateTimeField> cut) =>
+        [.. cut.FindAll(".dtf-day").Where(d => d.QuerySelector(".dtf-dot") is not null).Select(d => d.TextContent.Trim())];
 }
