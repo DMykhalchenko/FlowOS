@@ -139,7 +139,7 @@ src/Web/FlowOS.Web/Components/Shared/BecomeTeacherSheet.razor	9	2	0
 src/Web/FlowOS.Web.UI/Components/Shared/CheckMail.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/ClientDetail.razor	2	1	0
 src/Web/FlowOS.Web/Components/Shared/ClientImportSheet.razor	10	3	0
-src/Web/FlowOS.Web/Components/Shared/ClientMergeSheet.razor	1	1	0
+src/Web/FlowOS.Web.UI/Components/Shared/ClientMergeSheet.razor	1	1	0
 src/Web/FlowOS.Web.UI/Components/Shared/ClientsStats.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/ClientsTable.razor	4	0	0
 src/Web/FlowOS.Web/Components/Shared/CollaborationSheet.razor	1	0	0
@@ -188,7 +188,7 @@ src/Web/FlowOS.Web.UI/Components/Shared/OptionPicker.razor	13	2	0
 src/Web/FlowOS.Web.UI/Components/Shared/OverviewBody.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/OverviewFrame.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/PanelStepChrome.razor	1	0	0
-src/Web/FlowOS.Web/Components/Shared/PasskeyPrompt.razor	2	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/PasskeyPrompt.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/PayLinkSheet.razor	6	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/PayWaySheet.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/PaymentDetail.razor	3	0	0
@@ -228,7 +228,7 @@ src/Web/FlowOS.Web/Components/Shared/Settings/MessengerSettingsBody.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/MyTeacherShareSheet.razor	3	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/MyTeachersSettingsBody.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/NotificationsSettingsBody.razor	15	0	0
-src/Web/FlowOS.Web/Components/Shared/Settings/PaymentsCashAndRefundGroup.razor	3	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/Settings/PaymentsCashAndRefundGroup.razor	3	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/PaymentsSettingsBody.razor	6	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/PeopleSettingsBody.razor	3	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/PersonalInfoSettingsBody.razor	3	0	0
@@ -245,7 +245,7 @@ src/Web/FlowOS.Web/Components/Shared/Settings/SocialLinksSettings.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/SpaceAccentBlock.razor	1	1	0
 src/Web/FlowOS.Web/Components/Shared/Settings/SpaceAddressSheet.razor	4	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/SpaceDisciplinesBoard.razor	3	1	0
-src/Web/FlowOS.Web/Components/Shared/Settings/StoredPaymentMethodsBody.razor	3	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/Settings/StoredPaymentMethodsBody.razor	3	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/StudentDisciplinesBoard.razor	2	1	0
 src/Web/FlowOS.Web/Components/Shared/Settings/StudioSettingsBody.razor	12	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/SubscriptionSettingsBody.razor	6	0	0

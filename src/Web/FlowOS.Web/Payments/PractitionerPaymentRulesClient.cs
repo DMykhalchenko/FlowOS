@@ -7,13 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Payments;
 
-// #11745 — a teacher's own payment rules (board TeacherPayRules): the timing of her classes and whether she takes cash. Each is null while she has not set it; the space's governs the timing then.
-public interface IPractitionerPaymentRulesClient
-{
-    Task<PractitionerPaymentPolicyView> GetAsync(Guid actorId, CancellationToken cancellationToken);
-    Task SetAsync(Guid actorId, PaymentTimingPolicy? timing, bool? cashAccepted, CancellationToken cancellationToken);
-}
-
 public sealed class PractitionerPaymentRulesClient : IPractitionerPaymentRulesClient
 {
     private readonly IServiceScopeFactory _scopeFactory;

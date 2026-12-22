@@ -8,16 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Telegram;
 
-public interface ITelegramAdminClient
-{
-    Task<TelegramBotStatusDto> GetStatusAsync(TenantId tenantId, string webhookBaseUrl, CancellationToken cancellationToken);
-    Task<ConnectTelegramBotResult> ConnectAsync(TenantId tenantId, string botToken, string webhookBaseUrl, CancellationToken cancellationToken);
-    Task<DisconnectTelegramBotResult> DisconnectAsync(TenantId tenantId, CancellationToken cancellationToken);
-    Task<string> IssueGroupLinkCodeAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken);
-    Task<IReadOnlyList<TelegramAnnouncementChannelDto>> ListAnnouncementChannelsAsync(TenantId tenantId, CancellationToken cancellationToken);
-    Task RevokeAnnouncementChannelAsync(TenantId tenantId, TelegramAnnouncementChannelId channelId, PlatformActorId revokedByActorId, CancellationToken cancellationToken);
-}
-
 // Each operation resolves its handler from a fresh DI child scope instead of constructor-injecting
 // three of them, so an overlapping read from TelegramSettingsBody's own page never shares (and
 // races on) the one circuit-scoped DbContext (#2453). See ADR-0014, StudioSettingsClient.

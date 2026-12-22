@@ -26,7 +26,7 @@ src/Web/FlowOS.Web.UI/Components/Shared/FlowTextarea.razor.css	3
 src/Web/FlowOS.Web.UI/Components/Shared/FlowThemeSwitch.razor.css	1
 src/Web/FlowOS.Web.UI/Components/Shared/FlowUpload.razor.css	2
 src/Web/FlowOS.Web.UI/Components/Shared/InstallPrompt.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/PasskeyPrompt.razor.css	1
+src/Web/FlowOS.Web.UI/Components/Shared/PasskeyPrompt.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/PractitionerDetail.razor.css	1
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/ShopSettingsBody.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Settings/SubscriptionSettingsBody.razor.css	1

@@ -7,18 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Admin;
 
-public interface IIntegrationsAdminClient
-{
-    // Every allowed provider×capability with its connection state, last sync, last error, and whether it
-    // can be revoked (#1313). Cross-cutting read the raw-HTML /admin/integrations page also used, now
-    // rendered by the Blazor settings tab.
-    Task<IReadOnlyList<TenantIntegrationAdminItem>> GetStatusAsync(TenantId tenantId, CancellationToken cancellationToken);
-
-    // Disable (revoke) one provider capability. Returns false when the route names no configured, revocable
-    // integration — the same contract the endpoint's POST revoke had.
-    Task<bool> RevokeAsync(TenantId tenantId, string provider, string capability, CancellationToken cancellationToken);
-}
-
 // Each operation resolves its handler from a fresh DI child scope instead of constructor-injecting it, so
 // a settings body and its siblings never share (and race on) the one circuit-scoped DbContext — the #2453
 // hazard. See ADR-0014, the same shape as StudioSettingsClient.

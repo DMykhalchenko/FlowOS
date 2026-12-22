@@ -20,11 +20,6 @@ using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 
 namespace FlowOS.Web.CRM;
 
-public interface IClientCardFactsClient
-{
-    Task<ClientCardFacts> GetAsync(TenantId tenantId, ClientDto client, PlatformActorId? viewer, CancellationToken cancellationToken);
-}
-
 // SCOPE-ISOLATED (ADR-0014), like ClientVisitsClient: the card loads beside other reads on the circuit's DbContext. Sequential on purpose — the scope shares one.
 //
 // Each fact is its own module's read, joined here by the client (the Web layer's job, #1904); each fails SMALL — a read that throws leaves its row off the

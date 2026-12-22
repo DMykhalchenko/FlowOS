@@ -15,28 +15,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Scheduling;
 
-public interface IPractitionerScheduleClient
-{
-    Task<IReadOnlyList<PractitionerCalendarDayDto>> GetCalendarAsync(
-        PlatformActorId actorId,
-        IReadOnlyList<TenantId> tenantIds,
-        DateTimeOffset from,
-        DateTimeOffset to,
-        CancellationToken cancellationToken);
-
-    Task<IReadOnlyList<ScheduleSlotDto>> GetUnclaimedOpenSlotsAsync(
-        TenantId tenantId,
-        DateTimeOffset from,
-        DateTimeOffset to,
-        CancellationToken cancellationToken);
-
-    Task<ScheduleSlotDto> ClaimSlotAsync(
-        TenantId tenantId,
-        Guid slotId,
-        PlatformActorId practitionerActorId,
-        CancellationToken cancellationToken);
-}
-
 // Each operation resolves its handlers from a fresh DI child scope instead of constructor-injecting
 // them, so overlapping calls from a page and its children never share (and race on) the one
 // circuit-scoped DbContext — the hazard behind #2453/#3396. See ADR-0014, #3454.
