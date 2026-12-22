@@ -14,6 +14,8 @@ internal sealed class FakeLeaderAddClient(
     public (string? Name, string? Phone)? AddedByPhone { get; private set; }
     public IReadOnlyList<LeaderAddLine>? StudentLines { get; set; }
     public string? PhoneRefusal { get; set; }
+    public List<(Guid RequestId, PlatformActorId Student)> AddedRequesters { get; } = [];
+    public LeaderAddLine? RequesterLine { get; set; }
 
     public Task<string?> GetRefusalAsync(Guid slotId, PlatformActorId caller, CancellationToken cancellationToken)
     {
@@ -35,5 +37,11 @@ internal sealed class FakeLeaderAddClient(
     {
         AddedByPhone = (name, phone);
         return Task.FromResult(PhoneRefusal is { } code ? LeaderAddResult.Refused(code) : new LeaderAddResult(null, [new LeaderAddLine(null, name ?? string.Empty, true)]));
+    }
+
+    public Task<LeaderAddLine> AddRequesterAsync(Guid slotId, PlatformActorId caller, Guid requestId, PlatformActorId student, CancellationToken cancellationToken)
+    {
+        AddedRequesters.Add((requestId, student));
+        return Task.FromResult(RequesterLine ?? new LeaderAddLine(student.Value, string.Empty, true));
     }
 }

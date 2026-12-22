@@ -23,6 +23,7 @@
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Web.Leasing
 @using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.BuildingBlocks.Application.Errors
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject TimeProvider Clock
 @inject IScheduleAdminClient ScheduleClient
@@ -45,6 +46,7 @@
 @inject FlowOS.Web.Scheduling.PendingSlotId PendingSlotId
 @inject FlowOS.Web.Booking.IVenuelessBookingClient VenuelessBooking
 @inject FlowOS.Web.Relationships.ISessionInterestClient SessionInterest
+@inject FlowOS.Web.Booking.ILeaderAddClient LeaderAdd
 @inject FlowOS.Web.Student.IStudentClient StudentClient
 
 <PageTitle>@Localizer[IsEdit ? "EditSlot.PageTitle" : "CreateSlot.PageTitle"] — FlowOS</PageTitle>
@@ -437,7 +439,16 @@ else
         {
             if (wizard.BookedOnPublish is { } student && !_requestStudentBooked)
             {
-                await VenuelessBooking.BookAsync(slotId, student, BookingAuthor.Host, attribution: null, CancellationToken.None);
+                // #13334 — a class of the studio is booked through the studio's door (the person becomes a client of the studio); her own class, venue-less or in a rented hall, as before.
+                if (wizard.IsSelf)
+                    await VenuelessBooking.BookAsync(slotId, student, BookingAuthor.Host, attribution: null, CancellationToken.None);
+                else
+                {
+                    var line = await LeaderAdd.AddRequesterAsync(slotId, teacher, requestId, student, CancellationToken.None);
+                    if (!line.Added && !line.AlreadyBooked)
+                        throw new InvalidOperationException(line.ErrorCode ?? DomainErrorCodes.LeaderAdd.NotLeader);
+                }
+
                 _requestStudentBooked = true;
             }
         }
@@ -822,7 +833,7 @@ else
     // #7317 — «Створити заняття»: the wizard OPENS the class for booking. The host guarantees the model is complete (its
     // final pass runs every step's rule plus the single-part discipline), so this maps and calls the SAME CreateSlotAsync /
     // CreateSlotSeriesAsync the flat form uses, with openForBooking: true. A series goes through the series command (its
-    // type is forced to Series); a single class carries its EventType. byInvitation is false — the wizard pre-adds no
+    // type is forced to Series); a single class carries its EventType. byInvitation is false — except for an individual class answering a session request (#13334) — the wizard pre-adds no
     // participant, so the one-participant invitation path the flat form has (INV-SCH-007) does not apply. The error, if the
     // domain refuses (e.g. a start that fell into the past), shows in the wizard's own `_message` banner.
     private async Task SaveWizardPublishCoreAsync(EventWizardModel wizard)
@@ -985,7 +996,7 @@ else
                     createdId = (await ScheduleClient.CreateSlotAsync(
                         _tenantId!.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, discipline,
                         wizard.InstructorId, priceKopecks, description, coverImageUrl: null, CancellationToken.None,
-                        eventType: eventType, openForBooking: true, createdByActorId: actor, byInvitation: false,
+                        eventType: eventType, openForBooking: true, createdByActorId: actor, byInvitation: wizard.BookedOnPublish is not null,
                         format: format, meetingLink: meetingLink, minBookings: wizard.MinBookingsForSave, remindBelow: wizard.RemindBelowForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave, whatToBring: wizard.BringWhat, parts: wizard.PartsToSave)).Id;
                 }
             }
@@ -1349,13 +1360,27 @@ else
             await LoadClassDefaultsAsync(_tenantId.Value);
 
         if (!_requestStudentChecked && _demandModel is { AnsweredRequestId: not null } answering)
+        {
             await CheckRequestStudentAsync(answering);
+            await LeadItHerselfAsync(answering);
+        }
 
         if (!_disciplinesLoaded)
         {
             _disciplinesLoaded = true;
             LoadDisciplines();
         }
+    }
+
+    // #13334 (board EventWhoRequestStudio, «Веде») — a class of the studio that answers HER request is led by her, when the studio knows her as an instructor; otherwise the leader
+    // stays to be chosen, as for any studio class.
+    private async Task LeadItHerselfAsync(EventWizardModel model)
+    {
+        if (model.IsPersonal || model.InstructorId is not null || await GetActorIdAsync() is not { } teacher)
+            return;
+
+        if (_instructors.FirstOrDefault(i => i.LinkedActorId == teacher.Value) is { } own)
+            model.InstructorId = own.Id;
     }
 
     private bool _resumeLoaded;

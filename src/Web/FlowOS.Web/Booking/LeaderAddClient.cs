@@ -7,6 +7,8 @@ using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Attendance;
@@ -117,6 +119,30 @@ public sealed class LeaderAddClient : ILeaderAddClient
         }
 
         return new LeaderAddResult(null, lines);
+    }
+
+    public async Task<LeaderAddLine> AddRequesterAsync(
+        Guid slotId, PlatformActorId caller, Guid requestId, PlatformActorId student, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var check = await CheckAsync(sp, slotId, caller, cancellationToken).ConfigureAwait(false);
+        if (check.OwnRoute)
+            return new LeaderAddLine(student.Value, string.Empty, false, ErrorCode: DomainErrorCodes.LeaderAdd.NotLeader);
+        if (check.Refusal is { } refusal)
+            return new LeaderAddLine(student.Value, string.Empty, false, ErrorCode: refusal);
+
+        var request = await sp.GetRequiredService<ISessionInterestRequestRepository>()
+            .FindAsync(SessionInterestRequestId.From(requestId), cancellationToken).ConfigureAwait(false);
+        if (request is null || request.PractitionerId != caller || request.StudentId != student)
+            return new LeaderAddLine(student.Value, string.Empty, false, ErrorCode: DomainErrorCodes.LeaderAdd.StudentNotInList);
+
+        var tenant = check.Tenant!.Value;
+        if ((await BookedActorsAsync(sp, tenant, slotId, cancellationToken).ConfigureAwait(false)).Contains(student.Value))
+            return new LeaderAddLine(student.Value, string.Empty, false, AlreadyBooked: true, ErrorCode: DomainErrorCodes.Booking.DuplicateActiveBooking);
+
+        return await BookStudentAsync(sp, tenant, check.Capacity, slotId, student, string.Empty, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<LeaderAddResult> AddByPhoneAsync(Guid slotId, PlatformActorId caller, string? name, string? phone, CancellationToken cancellationToken)

@@ -10,6 +10,9 @@ using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -195,6 +198,61 @@ public sealed class LeaderAddClientTests
         Assert.True(result.Lines[1].Added);
     }
 
+    // #13334 — the person who asked for the session is the one the leader may add without having them in their own list: the request names them.
+    [Fact]
+    public async Task ThePersonWhoAskedForTheSession_IsBooked_ThroughTheStudiosDoor_WithoutBeingInTheLeadersList()
+    {
+        var h = new Harness();
+        var asker = PlatformActorId.New();
+        var request = h.AddRequest(student: asker, practitioner: h.Leader);
+
+        var line = await h.Client.AddRequesterAsync(h.SlotId, h.Leader, request.Value, asker, CancellationToken.None);
+
+        Assert.True(line.Added);
+        await h.Bookings.Received(1).CreateBookingAsync(h.Tenant, Arg.Any<Guid>(), h.SlotId, 10, Arg.Any<CancellationToken>());
+        await h.Clients.Received(1).AddAsync(Arg.Is<Client>(c => c.TenantId == h.Tenant), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ARequestOfAnotherTeacher_BooksNobody()
+    {
+        var h = new Harness();
+        var asker = PlatformActorId.New();
+        var request = h.AddRequest(student: asker, practitioner: PlatformActorId.New());
+
+        var line = await h.Client.AddRequesterAsync(h.SlotId, h.Leader, request.Value, asker, CancellationToken.None);
+
+        Assert.False(line.Added);
+        Assert.Equal(DomainErrorCodes.LeaderAdd.StudentNotInList, line.ErrorCode);
+        await h.AssertNothingBookedAsync();
+    }
+
+    [Fact]
+    public async Task APersonTheRequestDoesNotName_IsNotBooked_EvenWithTheLeadersOwnRequest()
+    {
+        var h = new Harness();
+        var request = h.AddRequest(student: PlatformActorId.New(), practitioner: h.Leader);
+
+        var line = await h.Client.AddRequesterAsync(h.SlotId, h.Leader, request.Value, h.Olena, CancellationToken.None);
+
+        Assert.False(line.Added);
+        Assert.Equal(DomainErrorCodes.LeaderAdd.StudentNotInList, line.ErrorCode);
+        await h.AssertNothingBookedAsync();
+    }
+
+    [Fact]
+    public async Task TheRequester_IsRefusedToANonLeader()
+    {
+        var h = new Harness();
+        var asker = PlatformActorId.New();
+        var request = h.AddRequest(student: asker, practitioner: PlatformActorId.New());
+
+        var line = await h.Client.AddRequesterAsync(h.SlotId, PlatformActorId.New(), request.Value, asker, CancellationToken.None);
+
+        Assert.Equal(DomainErrorCodes.LeaderAdd.NotLeader, line.ErrorCode);
+        await h.AssertNothingBookedAsync();
+    }
+
     [Fact]
     public async Task NothingChosen_IsARefusal_NotASilentSuccess()
     {
@@ -284,6 +342,16 @@ public sealed class LeaderAddClientTests
         public IClientRepository Clients { get; } = Substitute.For<IClientRepository>();
         public IPeopleClient People { get; } = Substitute.For<IPeopleClient>();
         public IOwnClassAddClient OwnDoor { get; } = Substitute.For<IOwnClassAddClient>();
+        public ISessionInterestRequestRepository Requests { get; } = Substitute.For<ISessionInterestRequestRepository>();
+
+        public SessionInterestRequestId AddRequest(PlatformActorId student, PlatformActorId practitioner)
+        {
+            var request = SessionInterestRequest.Request(
+                student, practitioner, new RequestedWindow(TimeProvider.System.GetUtcNow().AddDays(2)), new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)),
+                SessionInterestRequest.DefaultFormat, null, null, TimeProvider.System.GetUtcNow());
+            Requests.FindAsync(request.Id, Arg.Any<CancellationToken>()).Returns(request);
+            return request.Id;
+        }
         public LeaderAddClient Client { get; }
 
         public Harness(TimeSpan? startsIn = null, int booked = 0, bool alreadyBooked = false, bool ownedByPractitioner = false, int perPhone = 100)
@@ -342,6 +410,7 @@ public sealed class LeaderAddClientTests
                 .AddSingleton(linked)
                 .AddSingleton(People)
                 .AddSingleton(tenants)
+                .AddSingleton(Requests)
                 .BuildServiceProvider();
 
             var limiter = new ConductorPhoneAddRateLimiter(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
