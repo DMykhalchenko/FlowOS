@@ -24,6 +24,7 @@
     <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellCookieJar.cs" Link="Shell\ShellCookieJar.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellRequestContext.cs" Link="Shell\ShellRequestContext.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\DeepLinks\ShellDeepLink.cs" Link="Shell\ShellDeepLink.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellReleaseFlagGate.cs" Link="Shell\ShellReleaseFlagGate.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Web\FlowOS.Web.Contracts\FlowOS.Web.Contracts.csproj" />
