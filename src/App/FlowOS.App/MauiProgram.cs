@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Globalization;
+using FlowOS.App.Auth;
 using FlowOS.App.PlatformServices;
+using FlowOS.ClientHttp;
 using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.Web.Booking;
 using FlowOS.Web.PlatformServices;
+using FlowOS.Web.Scheduling;
 using FlowOS.Web.Shell;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace FlowOS.App;
 
@@ -35,6 +40,30 @@ public static class MauiProgram
         builder.Services.AddSingleton<ICultureSource, ShellCultureSource>();
         builder.Services.AddSingleton<ILanguageSwitch, ShellLanguageSwitch>();
         builder.Services.AddSingleton<IReleaseFlagGate, ShellReleaseFlagGate>();
+
+        // Sign-in and the pipeline of requests that carry the person's tokens (net11 3.6, ADR-0032). The base address and the client id are the defaults of FirstPartyHttpOptions.
+        builder.Services.AddSingleton(new FirstPartyHttpOptions());
+        builder.Services.AddSingleton<IShellSecretStore, SecureStorageSecretStore>();
+        builder.Services.AddSingleton<IFirstPartyTokenStore, ShellTokenStore>();
+        builder.Services.AddSingleton<IPendingSignInStore, ShellPendingSignInStore>();
+        builder.Services.AddSingleton<ISignInBrowser, SystemBrowserSignIn>();
+        builder.Services.AddSingleton<IShellIdentity>(sp => sp.GetRequiredService<ExternalAuthStateProvider>());
+        builder.Services.AddSingleton(sp => new FirstPartyDevice(
+            ShellDeviceId.GetOrCreate(sp.GetRequiredService<IShellKeyValueStore>()), $"{DeviceInfo.Current.Manufacturer} {DeviceInfo.Current.Model}".Trim()));
+        builder.Services.AddSingleton(sp => new AuthenticatedHttp(FirstPartyHttpPipeline.Create(
+            sp.GetRequiredService<IFirstPartyTokenStore>(), sp.GetRequiredService<FirstPartyHttpOptions>(), sp.GetRequiredService<TimeProvider>(), new HttpClientHandler())));
+        builder.Services.AddSingleton<IShellMe>(sp => new HttpShellMe(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton(sp =>
+        {
+            var options = sp.GetRequiredService<FirstPartyHttpOptions>();
+            return new FirstPartySignIn(
+                new HttpClient { BaseAddress = options.BaseAddress }, sp.GetRequiredService<IFirstPartyTokenStore>(), sp.GetRequiredService<IPendingSignInStore>(),
+                sp.GetRequiredService<ISignInBrowser>(), Options.Create(options), sp.GetRequiredService<TimeProvider>());
+        });
+        builder.Services.AddSingleton<ShellSession>();
+        builder.Services.AddSingleton<IStudentBookingClient>(sp => new HttpStudentBookingClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<IPublicScheduleClient>(sp => new HttpPublicScheduleClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<IEventDetailClient>(sp => new HttpEventDetailClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();

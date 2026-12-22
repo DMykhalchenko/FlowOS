@@ -25,9 +25,18 @@
     <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellRequestContext.cs" Link="Shell\ShellRequestContext.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\DeepLinks\ShellDeepLink.cs" Link="Shell\ShellDeepLink.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellCulture.cs" Link="Shell\ShellCulture.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\Auth\IShellSecretStore.cs" Link="Shell\IShellSecretStore.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\Auth\ShellTokenStore.cs" Link="Shell\ShellTokenStore.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\Auth\ShellPendingSignInStore.cs" Link="Shell\ShellPendingSignInStore.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\Auth\IShellIdentity.cs" Link="Shell\IShellIdentity.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\Auth\IShellMe.cs" Link="Shell\IShellMe.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\Auth\HttpShellMe.cs" Link="Shell\HttpShellMe.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\Auth\ShellSession.cs" Link="Shell\ShellSession.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\Auth\ShellDeviceId.cs" Link="Shell\ShellDeviceId.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellReleaseFlagGate.cs" Link="Shell\ShellReleaseFlagGate.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Web\FlowOS.Web.Contracts\FlowOS.Web.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\Client\FlowOS.Client.Http\FlowOS.Client.Http.csproj" />
   </ItemGroup>
 </Project>
