@@ -40,7 +40,7 @@
     display: block;
     font-size: 13px;
     color: var(--sumi-2);
-    word-break: break-word;
+    overflow-wrap: anywhere;
 }
 
 .msb-sheet-sub {

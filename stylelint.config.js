@@ -101,11 +101,6 @@ module.exports = {
     'no-duplicate-selectors': null,
     // `:not(a, b)` is the newer list form; the repo's chained `:not(a):not(b)` has the wider support.
     'selector-not-notation': null,
-    // stylelint-config-standard 40 (#12656) flags `clip` (the visually-hidden pattern) and `word-break: break-word`:
-    // deprecated, still rendered by every current browser. Replacing them is a visual change on 11 surfaces, so it is
-    // its own task (#12657), which turns both rules back on.
-    'property-no-deprecated': null,
-    'declaration-property-value-keyword-no-deprecated': null,
 
     // stylelint-config-standard 40 (#12656) found two REAL defects with it: FlowUpload's `font: 500 .75rem/1 inherit`
     // and `font: 600 .8125rem/1.2 inherit`. A CSS-wide keyword cannot stand as one part of a shorthand, so the browser
