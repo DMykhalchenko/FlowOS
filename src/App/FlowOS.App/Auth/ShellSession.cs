@@ -44,9 +44,24 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
         {
             LastError = "server";
         }
+        catch (FirstPartySignedOutException)
+        {
+            identity.SignOut();
+            LastError = "signed_out";
+        }
         catch (HttpRequestException)
         {
             LastError = "network";
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // HttpClient reports a timeout as a cancellation the caller did not ask for.
+            LastError = "network";
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // The link is handled from an async void: whatever nobody listed (a body that is not what ADR-0032 says) must not end the app.
+            LastError = "failed";
         }
 
         Changed?.Invoke();

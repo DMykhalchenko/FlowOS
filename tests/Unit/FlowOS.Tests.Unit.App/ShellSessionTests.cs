@@ -203,6 +203,65 @@ public sealed class ShellSessionTests
     }
 
     [Fact]
+    public async Task AnAnswer_WhoseIdentityRequestTimesOut_IsNamedNetwork_AndDoesNotThrow()
+    {
+        var rig = new Rig { Me = () => throw new TaskCanceledException("timeout") };
+        var session = rig.Build();
+        await session.BeginAsync(CancellationToken.None);
+
+        await session.TryHandleLinkAsync(Callback($"code=abc&state={rig.StateSent}"), CancellationToken.None);
+
+        Assert.Equal("network", session.LastError);
+        Assert.Null(rig.Identity.User);
+    }
+
+    [Fact]
+    public async Task AnAnswer_ThatIsRefusedRightAfterTheTrade_EndsSignedOut()
+    {
+        var rig = new Rig { Me = () => throw new FirstPartySignedOutException() };
+        var session = rig.Build();
+        await session.BeginAsync(CancellationToken.None);
+
+        await session.TryHandleLinkAsync(Callback($"code=abc&state={rig.StateSent}"), CancellationToken.None);
+
+        Assert.Equal("signed_out", session.LastError);
+        Assert.Null(rig.Identity.User);
+        Assert.Equal(1, rig.Identity.SignOuts);
+    }
+
+    [Theory]
+    [InlineData(typeof(System.Text.Json.JsonException))]
+    [InlineData(typeof(KeyNotFoundException))]
+    public async Task AnAnswer_WhoseIdentityBodyIsNotWhatTheContractSays_IsNamedFailed_AndDoesNotThrow(Type thrown)
+    {
+        var rig = new Rig { Me = () => throw (Exception)Activator.CreateInstance(thrown)! };
+        var session = rig.Build();
+        await session.BeginAsync(CancellationToken.None);
+
+        await session.TryHandleLinkAsync(Callback($"code=abc&state={rig.StateSent}"), CancellationToken.None);
+
+        Assert.Equal("failed", session.LastError);
+        Assert.Null(rig.Identity.User);
+    }
+
+    [Fact]
+    public async Task AnAnswer_CancelledByTheCaller_StillCancels()
+    {
+        var rig = new Rig();
+        var session = rig.Build();
+        await session.BeginAsync(CancellationToken.None);
+        using var cts = new CancellationTokenSource();
+        rig.Me = () =>
+        {
+            cts.Cancel();
+            throw new OperationCanceledException(cts.Token);
+        };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            session.TryHandleLinkAsync(Callback($"code=abc&state={rig.StateSent}"), cts.Token));
+    }
+
+    [Fact]
     public async Task AtLaunch_WithNoTokens_NothingIsAskedAndNobodyIsSignedIn()
     {
         var rig = new Rig { Me = () => throw new InvalidOperationException("must not be asked") };
