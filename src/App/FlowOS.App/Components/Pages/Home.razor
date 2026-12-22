@@ -1,0 +1,12 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/"
+@using System.Reflection
+@* What this page proves on a device: the app starts, the BlazorWebView renders a component, and the UI library is loaded into it. *@
+<h1>FlowOS</h1>
+<p data-testid="shell-ui-library">UI library: @_library.GetName().Name @_library.GetName().Version</p>
+<p data-testid="shell-routes">Routable pages from the library: @_routable</p>
+
+@code {
+    private static readonly Assembly _library = typeof(FlowOS.Web.Components.Shared.FlowWordmark).Assembly;
+    private readonly int _routable = _library.GetTypes().Count(t => t.GetCustomAttributes<Microsoft.AspNetCore.Components.RouteAttribute>().Any());
+}

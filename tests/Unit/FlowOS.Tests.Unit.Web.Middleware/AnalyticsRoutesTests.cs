@@ -28,7 +28,7 @@ public sealed class AnalyticsRoutesTests
     [InlineData("/guides")]
     [InlineData("/guides/how-to-choose-a-yoga-class")]
     public void MarketingAndLegalRoutes_MayCarryTheTagLayer(string path) =>
-        Assert.True(AnalyticsRoutes.IsMarketing(new PathString(path)));
+        Assert.True(AnalyticsRoutes.IsMarketing(path));
 
     [Theory]
     [InlineData("/me/feed")]
@@ -52,7 +52,7 @@ public sealed class AnalyticsRoutesTests
     [InlineData("/events/3f2c1b9e-0000-0000-0000-000000000000/book")]
     [InlineData("/invite/some-token")]
     public void AppStorefrontBookingAndEmbedRoutes_NeverCarryIt(string path) =>
-        Assert.False(AnalyticsRoutes.IsMarketing(new PathString(path)));
+        Assert.False(AnalyticsRoutes.IsMarketing(path));
 
     [Theory]
     [InlineData("/", AnalyticsRouteKind.Marketing)]
@@ -78,11 +78,11 @@ public sealed class AnalyticsRoutesTests
     [InlineData("/pages/syntez/pershyi-vizyt", AnalyticsRouteKind.None)]
     [InlineData("/pagesx/a", AnalyticsRouteKind.App)]
     public void KindOf_SeparatesMarketingFromTheAppFromTheUntagged(string path, AnalyticsRouteKind expected) =>
-        Assert.Equal(expected, AnalyticsRoutes.KindOf(new PathString(path)));
+        Assert.Equal(expected, AnalyticsRoutes.KindOf(path));
 
     [Theory]
     [InlineData("/pricing")]
     [InlineData("/practitioners")]
     public void ASegmentPrefixIsNotAStringPrefix(string path) =>
-        Assert.Equal(AnalyticsRouteKind.Marketing, AnalyticsRoutes.KindOf(new PathString(path)));
+        Assert.Equal(AnalyticsRouteKind.Marketing, AnalyticsRoutes.KindOf(path));
 }

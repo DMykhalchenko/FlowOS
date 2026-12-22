@@ -1,0 +1,15 @@
+<Project>
+  <!-- The native shell (net11 task 3.4, ADR-0033, DEC-438) is its own island. MSBuild takes the NEAREST Directory.Build.props, so the repo-wide one
+       (net10 by default, the strict analyzers, FlowOsRuntimePackages) is not imported here, and the nearest global.json pins SDK 11: the
+       workload `maui-android` exists only for it. The shell is not in FlowOS.sln; a build of the solution does not need the workload. -->
+  <PropertyGroup>
+    <ImportDirectoryPackagesProps>false</ImportDirectoryPackagesProps>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The one advisory the repo-wide Directory.Build.props suppresses, for the same reason: AngleSharp reaches the shell only through HtmlSanitizer in the UI library (#3057; the reasoning is there). -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-pgww-w46g-26qg" />
+  </ItemGroup>
+</Project>
