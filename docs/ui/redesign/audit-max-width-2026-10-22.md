@@ -87,7 +87,6 @@ Measured live at 1440 and 1920 px (rail on): the body box of the feed, the calen
 | Components/Pages/Public/StudioShopPage.razor.css | .shp-shell | 480px | keep | public page — LandingLayout / public layouts, not the app shell |
 | Components/Pages/Public/VenuelessBookingPage.razor.css | .vlb-card | 420px | keep | public page — LandingLayout / public layouts, not the app shell |
 | Components/Pages/Scheduling/EventWizardReviewStep.razor.css | .wzr-val | 70% | keep | forms and the wizard — DeskWizard |
-| Components/Pages/Scheduling/EventWizardWhenStep.razor.css | .wzw .wzw-date | 260px | keep | forms and the wizard — DeskWizard |
 | Components/Pages/Settings/SettingsPage.razor.css | .stg-loading | 560px | keep | DeskSettings is the board of settings and account; its holder (D34) sets the width |
 | Components/Pages/Settings/SettingsPage.razor.css | .stg-outcome | 560px | keep | DeskSettings is the board of settings and account; its holder (D34) sets the width |
 | Components/Pages/Student/FeedPage.razor.css | .me-shell | 720px | remove (≥1024, rail on) | feed cells incl. «Зали», «Оренда», «Учні», «Оплати»: DeskActual / DeskStudents / DeskCalMonth / DeskHalls / DeskMenu all start behind the rail and run to the right edge |

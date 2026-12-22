@@ -50,7 +50,7 @@
     }
     else if (_step == 2)
     {
-        <EventWizardWhenStep Model="_model" Today="Today" Errors="_whenErrors" OnChanged="WhenChanged" Busy="_busy" EveningFromMinutes="_eveningFromMinutes" />
+        <EventWizardWhenStep Model="_model" Today="Today" Errors="_whenErrors" OnChanged="WhenChanged" Busy="_busy" EveningFromMinutes="_eveningFromMinutes" BusyDaysLoader="BusyDaysOfMonthAsync" />
     }
     else if (_step == 3)
     {
@@ -445,6 +445,17 @@
             [.. _busyByDay[(hall, day)].Select(s => new TimeBusySpan(MinutesOf(s.StartLocal, day), MinutesOf(s.EndLocal, day), s.Title))]))];
 
         await RefreshEveningFromAsync(tenant, hall);
+    }
+
+    // D47-P2 (#12776): the dot in the date picker of «Інша дата» — the days of a month on which the chosen hall has a class, the class being edited left out. The same advice as the busy stretches: only for a class in a hall of this
+    // studio, and a failed read draws no dot (the picker keeps going without it). The picker asks once per month it shows, so nothing is cached here.
+    private async Task<IReadOnlySet<DateOnly>> BusyDaysOfMonthAsync(DateOnly month)
+    {
+        if (OwnerTenant is not { } tenant || _model.IsSelf || _model.IsOnline || _model.HallId is not { } hall)
+            return new HashSet<DateOnly>();
+
+        var days = await HallBusy.ForMonthAsync(tenant, hall, month, EditedSlotId, CancellationToken.None);
+        return days.Where(d => d.Value.Count > 0).Select(d => d.Key).ToHashSet();
     }
 
     // D52-X42: «Вечір» begins at the host's «Вечір з» (D18-EV), read once per hall; a studio without terms, or a failed read, leaves the picker's 17:00.
