@@ -707,6 +707,8 @@ public static class OutboxHandlersWebExtensions
 
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.NotificationsAccountErasureHandler>();
 
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.NotificationsDeviceSessionRevokedHandler>();
+
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.NotificationsClientErasureHandler>();
 
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.CollaborationInvitedSupersedeRecommendationsHandler>();
