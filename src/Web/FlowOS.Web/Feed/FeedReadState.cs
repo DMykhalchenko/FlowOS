@@ -9,21 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Feed;
 
-// #6257 — a feed cell's unread count and its two read actions, over the notifications' own read-state.
-public interface IFeedReadState
-{
-    Task<IReadOnlyDictionary<string, int?>> GetCountsAsync(
-        PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> cellIds, CancellationToken cancellationToken);
-
-    // «Прочитати все» on the active cell. True when anything was marked.
-    Task<bool> MarkCellReadAsync(
-        PlatformActorId actorId, TenantId? tenantId, string cellId, CancellationToken cancellationToken);
-
-    // Opening a row: its own notifications become read, whichever cell it was opened from. True when
-    // anything was marked.
-    Task<bool> MarkRowReadAsync(PlatformActorId actorId, Guid rowId, CancellationToken cancellationToken);
-}
-
 // Resolved PER OPERATION from a fresh scope (ADR-0014): the ring counts on every cell load while the bell
 // polls on its own timer on the same circuit, and one circuit-scoped DbContext under both is #2453.
 public sealed class FeedReadState : IFeedReadState

@@ -6,30 +6,6 @@ using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Booking;
 
-/// #3096 — answers "which membership, if any, does this client draw on today".
-///
-/// <para>Composed here for the same reason as <see cref="SlotStartLookup"/>: Booking must not reference
-/// Memberships, so the host wires them together (#1904). The SELECTION RULE is deliberately NOT here — it
-/// lives in <see cref="GetUsableMembershipQuery"/>, next to the aggregate that enforces it, so the next
-/// caller who needs a usable membership cannot re-derive it slightly differently. This class only knows
-/// which day it is.</para>
-///
-/// <para><b>Null is an ANSWER, not a failure.</b> It means the person is paying per class — which is a
-/// normal, supported thing, and exactly what <c>ValidateForBookingAsync</c> has always meant by a null
-/// membership id. A caller must not treat it as an error, and must not distinguish "holds none" from
-/// "holds one that is spent or lapsed": both mean the same thing at the point of booking.</para>
-///
-/// <para>This is the piece whose absence WAS the defect. `CreateBookingCommand` has carried a membership
-/// id since it was written; no caller ever passed one, so <c>Membership.IsValidOn</c> was unreachable in
-/// production and <c>RemainingVisits</c> never moved (#3093). Not because resolving it was hard — every
-/// call site already held the client id — but because an optional parameter opts itself out in silence.
-/// (The other historical carrier of this gap — the never-called attendance-marking command — was
-/// removed outright rather than fixed, #5767; the live visit-consumption path draws
-/// <c>Booking.MembershipId</c> at seal time via
-/// <see cref="FlowOS.Web.Adapters.SealedVisitConsumptionAdapter"/>.)</para>
-// What stays on the membership once one more class is drawn from it. `Remaining` means nothing when `IsUnlimited` (the aggregate keeps 0 for it).
-public sealed record MembershipVisitsLeft(bool IsUnlimited, int Remaining);
-
 public sealed class UsableMembershipLookup
 {
     private readonly GetUsableMembershipQueryHandler _usable;
