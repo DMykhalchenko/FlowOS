@@ -282,6 +282,52 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
                     b.ToTable("action_items", "notifications");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Notifications.Domain.Aggregates.DevicePushToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("DeviceSessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_session_id");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)")
+                        .HasColumnName("token");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId")
+                        .HasDatabaseName("ix_device_push_tokens_actor");
+
+                    b.HasIndex("DeviceSessionId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_device_push_tokens_session");
+
+                    b.ToTable("device_push_tokens", "notifications");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Notifications.Domain.Aggregates.NotificationPreference", b =>
                 {
                     b.Property<Guid>("Id")

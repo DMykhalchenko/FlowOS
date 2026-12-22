@@ -29,7 +29,7 @@ public sealed class ErasePersonNotificationsHandlerTests : IClassFixture<OutboxF
         .UseNpgsql(_db.ConnectionString).Options);
 
     private static ErasePersonNotificationsHandler HandlerOn(NotificationsDbContext db) =>
-        new(new NotificationErasureStore(db), new ActionItemRepository(db), new PushSubscriptionRepository(db),
+        new(new NotificationErasureStore(db), new ActionItemRepository(db), new PushSubscriptionRepository(db), new DevicePushTokenRepository(db),
             new NotificationPreferenceRepository(db), new PlatformNotificationPreferenceRepository(db),
             new QuietHoursRepository(db), new DigestPreferenceRepository(db), new HiddenBannerRepository(db));
 
@@ -118,6 +118,8 @@ public sealed class ErasePersonNotificationsHandlerTests : IClassFixture<OutboxF
             seed.ActionItems.Add(ActionItem.Create(tenantA, ActionItemRecipient.From(RecipientRef.ForActor(other.Value)), ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, Guid.NewGuid(), Now, Now));
             seed.PushSubscriptions.Add(PushSubscription.Register(erased, $"https://push.example.com/{Guid.NewGuid()}", "p", "a", null, Now));
             seed.PushSubscriptions.Add(PushSubscription.Register(other, $"https://push.example.com/{Guid.NewGuid()}", "p", "a", null, Now));
+            seed.DevicePushTokens.Add(DevicePushToken.Register(erased, Guid.NewGuid(), DevicePushTokenProvider.Fcm, "erased-device", Now));
+            seed.DevicePushTokens.Add(DevicePushToken.Register(other, Guid.NewGuid(), DevicePushTokenProvider.Apns, "other-device", Now));
             seed.NotificationPreferences.Add(NotificationPreference.Create(tenantA, $"actor:{erased}", "booking.confirmed", NotificationChannel.Email, true, false));
             seed.NotificationPreferences.Add(NotificationPreference.Create(tenantB, $"actor:{erased}", "booking.confirmed", NotificationChannel.Email, true, false));
             seed.PlatformNotificationPreferences.Add(PlatformNotificationPreference.Create(erased, "booking.confirmed", NotificationChannel.Email, true, false));
@@ -135,6 +137,8 @@ public sealed class ErasePersonNotificationsHandlerTests : IClassFixture<OutboxF
         Assert.True(await read.ActionItems.AnyAsync(a => a.RecipientRef == $"actor:{other}"));
         Assert.False(await read.PushSubscriptions.AnyAsync(s => s.ActorId == erased));
         Assert.True(await read.PushSubscriptions.AnyAsync(s => s.ActorId == other));
+        Assert.False(await read.DevicePushTokens.AnyAsync(t => t.ActorId == erased));
+        Assert.True(await read.DevicePushTokens.AnyAsync(t => t.ActorId == other));
         Assert.False(await read.NotificationPreferences.AnyAsync(p => p.RecipientId == $"actor:{erased}"));
         Assert.False(await read.PlatformNotificationPreferences.AnyAsync(p => p.ActorId == erased));
         Assert.Null(await read.QuietHours.FirstOrDefaultAsync(q => q.ActorId == erased));
