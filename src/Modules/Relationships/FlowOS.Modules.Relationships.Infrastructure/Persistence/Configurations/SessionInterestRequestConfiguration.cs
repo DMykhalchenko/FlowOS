@@ -41,6 +41,7 @@ internal sealed class SessionInterestRequestConfiguration : IEntityTypeConfigura
          .HasConversion<string>()
          .HasMaxLength(16)
          .HasDefaultValue(SessionInterestRequest.DefaultFormat)
+         .HasSentinel(default(SessionFormat)) // SessionFormat starts at 1, so 0 is never a stored value (#13305)
          .HasColumnName("format");
 
         b.Property(e => e.Note).HasMaxLength(SessionInterestRequest.MaxNoteLength).HasColumnName("note");
