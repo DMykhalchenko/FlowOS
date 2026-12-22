@@ -54,4 +54,8 @@ public interface ILeaderAddClient
     Task<LeaderAddResult> AddStudentsAsync(Guid slotId, PlatformActorId caller, IReadOnlyCollection<Guid> studentActorIds, CancellationToken cancellationToken);
 
     Task<LeaderAddResult> AddByPhoneAsync(Guid slotId, PlatformActorId caller, string? name, string? phone, CancellationToken cancellationToken);
+
+    // #13334 — the person who asked for a session, booked on the class that answers their request: the one person the leader may add without having them in the
+    // list of their own people, because the request names them. Refused unless the request is the caller's and names exactly this person.
+    Task<LeaderAddLine> AddRequesterAsync(Guid slotId, PlatformActorId caller, Guid requestId, PlatformActorId student, CancellationToken cancellationToken);
 }

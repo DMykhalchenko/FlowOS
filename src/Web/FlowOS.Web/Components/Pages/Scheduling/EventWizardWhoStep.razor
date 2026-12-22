@@ -47,7 +47,8 @@
         </div>
     }
 
-    @if (!Model.IsRequest)
+    @* The fixed «Для кого» above stands in for the audience picker: the class is for the person who asked (boards EventWhoRequest, EventWhoRequestStudio). *@
+    @if (!Model.IsRequest && Model.BookedOnPublish is null)
     {
         <EventWizardAudienceRow Model="Model" OnChanged="OnChanged" />
     }
