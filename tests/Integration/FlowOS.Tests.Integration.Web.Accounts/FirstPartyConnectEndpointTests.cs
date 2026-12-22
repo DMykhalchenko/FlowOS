@@ -157,6 +157,7 @@ internal sealed class FirstPartyHost : WebApplicationFactory<Program>
 {
     private readonly SharedPostgresContainer _postgres = new();
     private string _connectionString = string.Empty;
+    private bool _appliesMigrations;
 
     private (string Key, string Value)[] _settings = [];
 
@@ -187,7 +188,7 @@ internal sealed class FirstPartyHost : WebApplicationFactory<Program>
     }
 
     // A host with EVERY module's schema (the application's own startup applies them, as on a deployed stand) and the bookable stand seeded: a studio that is open for booking, a published class
-    // and a student who can book it. The switch is a process variable, so it is set only while the host is built and put back at once.
+    // and a student who can book it.
     public static async Task<FirstPartyHost> StartWithBookableStandAsync()
     {
         var host = new FirstPartyHost();
@@ -196,16 +197,8 @@ internal sealed class FirstPartyHost : WebApplicationFactory<Program>
         await host._postgres.EnsureDatabaseAsync(database);
         host._connectionString = host._postgres.GetConnectionString(database);
 
-        var previous = Environment.GetEnvironmentVariable("FLOWOS_APPLY_MIGRATIONS");
-        Environment.SetEnvironmentVariable("FLOWOS_APPLY_MIGRATIONS", "true");
-        try
-        {
-            _ = host.Services;
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable("FLOWOS_APPLY_MIGRATIONS", previous);
-        }
+        host._appliesMigrations = true;
+        _ = host.Services;
 
         await using var scope = host.Services.CreateAsyncScope();
         await new DemoBookableStandScenario().SeedAsync(scope.ServiceProvider, CancellationToken.None);
@@ -214,7 +207,9 @@ internal sealed class FirstPartyHost : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Test");
+        // The application applies every module's schema at start only in the «Container» environment (Program.cs). Not a process variable: other test classes of this
+        // assembly build hosts on an in-memory database at the same time, and a migration on those throws (main was red on it, #13330).
+        builder.UseEnvironment(_appliesMigrations ? "Container" : "Test");
         foreach (var name in new[] { "Attendance", "Booking", "CRM", "ContentHub", "Gamification", "Integrations", "LearningPaths",
             "Memberships", "Notifications", "Payments", "Scheduling", "Shop", "Telegram", "Platform" })
             builder.UseSetting("ConnectionStrings:" + name, _connectionString);
