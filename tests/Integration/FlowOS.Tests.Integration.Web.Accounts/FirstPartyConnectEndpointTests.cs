@@ -181,6 +181,32 @@ internal sealed class FirstPartyHost : WebApplicationFactory<Program>
         return host;
     }
 
+    // A host with EVERY module's schema (the application's own startup applies them, as on a deployed stand) and the bookable stand seeded: a studio that is open for booking, a published class
+    // and a student who can book it. The switch is a process variable, so it is set only while the host is built and put back at once.
+    public static async Task<FirstPartyHost> StartWithBookableStandAsync()
+    {
+        var host = new FirstPartyHost();
+        await host._postgres.InitializeAsync();
+        var database = "flowos_first_party_" + Guid.NewGuid().ToString("N");
+        await host._postgres.EnsureDatabaseAsync(database);
+        host._connectionString = host._postgres.GetConnectionString(database);
+
+        var previous = Environment.GetEnvironmentVariable("FLOWOS_APPLY_MIGRATIONS");
+        Environment.SetEnvironmentVariable("FLOWOS_APPLY_MIGRATIONS", "true");
+        try
+        {
+            _ = host.Services;
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("FLOWOS_APPLY_MIGRATIONS", previous);
+        }
+
+        await using var scope = host.Services.CreateAsyncScope();
+        await new DemoBookableStandScenario().SeedAsync(scope.ServiceProvider, CancellationToken.None);
+        return host;
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Test");
@@ -189,6 +215,8 @@ internal sealed class FirstPartyHost : WebApplicationFactory<Program>
             builder.UseSetting("ConnectionStrings:" + name, _connectionString);
         foreach (var (key, value) in _settings)
             builder.UseSetting(key, value);
+        // The seeded studio's payment credential is encrypted; without a writable key ring the data-protection default is a system path.
+        builder.UseSetting("DataProtection:KeyPath", Path.Combine(Path.GetTempPath(), "flowos-first-party-dp-keys", Guid.NewGuid().ToString("N")));
         builder.UseSetting("FirstPartyAuth:Clients:0:ClientId", "flowos-shell-android");
         builder.UseSetting("FirstPartyAuth:Clients:0:RedirectUris:0", "https://flowos.in.ua/app-link/callback");
         builder.ConfigureTestServices(services =>
