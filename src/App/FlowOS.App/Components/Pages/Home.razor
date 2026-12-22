@@ -1,12 +1,62 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/"
 @using System.Reflection
-@* What this page proves on a device: the app starts, the BlazorWebView renders a component, and the UI library is loaded into it. *@
+@using FlowOS.App.Auth
+@using FlowOS.Web.Components.Shared
+@using Microsoft.AspNetCore.Components.Authorization
+@implements IDisposable
+@inject AuthenticationStateProvider Authentication
+@inject ShellSession Session
+@* What this page proves on a device: the app starts, the BlazorWebView renders a component, the UI library is loaded into it, and the person can sign in and out (net11 3.6).
+   It is the shell's own start page and is replaced by the product's screens in 3.9; the strings here are the build's, not the product's. *@
 <h1>FlowOS</h1>
 <p data-testid="shell-ui-library">UI library: @_library.GetName().Name @_library.GetName().Version</p>
 <p data-testid="shell-routes">Routable pages from the library: @_routable</p>
+@if (_signedIn)
+{
+    <p data-testid="shell-signed-in">Signed in.</p>
+    <FlowButton Text="Sign out" Style="FlowButtonStyle.Secondary" Click="SignOutAsync" />
+}
+else
+{
+    <FlowButton Text="Sign in" Click="SignInAsync" />
+}
+@if (Session.LastError is { } error)
+{
+    <p role="alert" data-testid="shell-sign-in-error">Sign-in did not complete: @error</p>
+}
 
 @code {
     private static readonly Assembly _library = typeof(FlowOS.Web.Components.Shared.FlowWordmark).Assembly;
     private readonly int _routable = _library.GetTypes().Count(t => t.GetCustomAttributes<Microsoft.AspNetCore.Components.RouteAttribute>().Any());
+    private bool _signedIn;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Authentication.AuthenticationStateChanged += OnStateChanged;
+        Session.Changed += OnSessionChanged;
+        _signedIn = (await Authentication.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated == true;
+    }
+
+    private Task SignInAsync(MouseEventArgs _) => Session.BeginAsync(CancellationToken.None);
+
+    private async Task SignOutAsync(MouseEventArgs _) => await Session.SignOutAsync(CancellationToken.None);
+
+    private async void OnStateChanged(Task<AuthenticationState> state)
+    {
+        var signedIn = (await state).User.Identity?.IsAuthenticated == true;
+        await InvokeAsync(() =>
+        {
+            _signedIn = signedIn;
+            StateHasChanged();
+        });
+    }
+
+    private void OnSessionChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Authentication.AuthenticationStateChanged -= OnStateChanged;
+        Session.Changed -= OnSessionChanged;
+    }
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.App.Auth;
 using FlowOS.App.DeepLinks;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.WebView;
@@ -11,12 +12,14 @@ public partial class MainPage : ContentPage
     // The address MAUI's BlazorWebView serves the app from; not a real host.
     private const string AppOriginHost = "0.0.0.0";
 
+    private bool _restored;
+
     public MainPage()
     {
         InitializeComponent();
         ShellLinks.Arrived += OnLinkArrived;
         ShellRoot.ReloadRequested += OnReloadRequested;
-        blazorWebView.BlazorWebViewInitialized += (_, _) => OnLinkArrived();
+        blazorWebView.BlazorWebViewInitialized += (_, _) => OnViewInitialized();
         blazorWebView.UrlLoading += OnUrlLoading;
     }
 
@@ -45,13 +48,31 @@ public partial class MainPage : ContentPage
 
     private async void OnLinkArrived()
     {
-        if (ShellLinks.Take() is not { } relative)
+        if (ShellLinks.Take() is not { } link)
+            return;
+
+        // The sign-in's answer is a link of the product's host too: it goes to the session, not to the router.
+        if (await Services().GetRequiredService<ShellSession>().TryHandleLinkAsync(new Uri(link), CancellationToken.None))
             return;
 
         // The view may not be ready yet (a cold start): the link goes back and the initialised event takes it again.
-        if (!await MainThread.InvokeOnMainThreadAsync(() => NavigateAsync(relative)))
-            ShellLinks.Offer("https://" + ShellDeepLink.Host + relative);
+        if (ShellDeepLink.TryToRelative(link) is not { } relative || !await MainThread.InvokeOnMainThreadAsync(() => NavigateAsync(relative)))
+            ShellLinks.Offer(link);
     }
+
+    // A launch asks the server whether the person who signed in last time still is (net11 3.6); once, when the web view is first ready.
+    private async void OnViewInitialized()
+    {
+        if (!_restored)
+        {
+            _restored = true;
+            await Services().GetRequiredService<ShellSession>().RestoreAsync(CancellationToken.None);
+        }
+
+        OnLinkArrived();
+    }
+
+    private static IServiceProvider Services() => IPlatformApplication.Current!.Services;
 
     // A deep link or a native control opens a page of the product: the web view's own services are the only place the router lives, so the call goes through
     // TryDispatchAsync onto its dispatcher (Microsoft's Hybrid guidance). Returns false when the view is not ready; the caller keeps the link and tries again.
