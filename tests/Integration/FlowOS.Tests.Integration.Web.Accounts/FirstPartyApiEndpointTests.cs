@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Seeding;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Web;
+
+// #11867 / ADR-0032 §5-6 — the routes the shell calls as the signed-in person. For each one: no token, a token of the wrong kind and a stopped session are refused,
+// and the person is the token's, never the request's.
+[Trait("Category", "RequiresContainer")]
+public sealed class FirstPartyApiEndpointTests
+{
+    private const string Client = "flowos-shell-android";
+    private const string Redirect = "https://flowos.in.ua/app-link/callback";
+    private const string Verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+    private const string Challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+
+    public static TheoryData<string, string> Routes => new()
+    {
+        { "GET", "/api/me" },
+        { "GET", "/api/me/devices" },
+        { "DELETE", "/api/me/devices/" + "6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "GET", "/api/me/bookings" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Routes))]
+    public async Task EveryRoute_RefusesNoTokenAndTheWrongKindOfToken(string method, string path)
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var shell = await SignInAsync(factory, client);
+
+        var none = await SendAsync(client, method, path, token: null);
+        Assert.Equal(HttpStatusCode.Unauthorized, none.StatusCode);
+        Assert.Contains("invalid_token", none.Headers.WwwAuthenticate.ToString());
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, method, path, shell.Refresh)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, method, path, "fos_ft_not-a-real-token")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, method, path, "something-else")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Me_IsTheTokensPerson_AndTheListsOfTwoPeopleAreTheirOwn()
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+        var bob = await SignInAsync(factory, client);
+
+        using (var me = await Json(await SendAsync(client, "GET", "/api/me", ann.Access)))
+            Assert.Equal(ann.UserId, me.RootElement.GetProperty("actor_id").GetGuid());
+
+        using var annDevices = await Json(await SendAsync(client, "GET", "/api/me/devices", ann.Access));
+        var only = Assert.Single(annDevices.RootElement.EnumerateArray().ToList());
+        Assert.True(only.GetProperty("this_device").GetBoolean());
+        Assert.Equal("Pixel", only.GetProperty("label").GetString());
+
+        using var bobBookings = await Json(await SendAsync(client, "GET", "/api/me/bookings", bob.Access));
+        Assert.Equal(JsonValueKind.Array, bobBookings.RootElement.ValueKind);
+        Assert.Empty(bobBookings.RootElement.EnumerateArray());
+    }
+
+    [Fact]
+    public async Task EndingADevice_IsForTheOwnerOnly_AndTheTokenStopsAtOnce()
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+        var bob = await SignInAsync(factory, client);
+        var annDevice = (await DeviceIdAsync(client, ann.Access));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "DELETE", "/api/me/devices/" + annDevice, bob.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", "/api/me", ann.Access)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "DELETE", "/api/me/devices/" + annDevice, ann.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, "GET", "/api/me", ann.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", "/api/me", bob.Access)).StatusCode);
+    }
+
+    [Fact]
+    public async Task AChangedSecurityStamp_StopsTheNextRequest()
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", "/api/me", ann.Access)).StatusCode);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            var user = await users.FindByIdAsync(ann.UserId.ToString());
+            Assert.True((await users.UpdateSecurityStampAsync(user!)).Succeeded);
+        }
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, "GET", "/api/me", ann.Access)).StatusCode);
+    }
+
+    [Fact]
+    public async Task SigningOutInTheShell_StopsTheAccessToken()
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+
+        await client.PostAsync("/connect/revoke", new FormUrlEncodedContent(new Dictionary<string, string> { ["client_id"] = Client, ["token"] = ann.Refresh }));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, "GET", "/api/me", ann.Access)).StatusCode);
+    }
+
+    [Fact]
+    public async Task APerson_IsLimitedByTheirOwnBucket_NotByTheirNeighbours()
+    {
+        await using var factory = await FirstPartyHost.StartAsync(("FirstPartyAuth:RateLimit:Burst", "2"), ("FirstPartyAuth:RateLimit:RequestsPerMinute", "1"));
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+        var bob = await SignInAsync(factory, client);
+
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", "/api/me", ann.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", "/api/me", ann.Access)).StatusCode);
+        var limited = await SendAsync(client, "GET", "/api/me", ann.Access);
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.NotNull(limited.Headers.RetryAfter);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", "/api/me", bob.Access)).StatusCode);
+    }
+
+    private sealed record Shell(Guid UserId, string Access, string Refresh);
+
+    private static async Task<Shell> SignInAsync(FirstPartyHost factory, HttpClient client)
+    {
+        Guid userId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            var email = $"shell-{Guid.NewGuid():N}@flowos.local";
+            var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
+            Assert.True((await users.CreateAsync(user)).Succeeded);
+            userId = user.Id;
+        }
+
+        var authorize = new HttpRequestMessage(HttpMethod.Get,
+            $"/connect/authorize?response_type=code&client_id={Client}&redirect_uri={Uri.EscapeDataString(Redirect)}&code_challenge={Challenge}&code_challenge_method=S256");
+        authorize.Headers.Add(FirstPartyTestAuth.Header, userId.ToString());
+        var redirected = await new HttpClient(new NoRedirect(factory.Server.CreateHandler())) { BaseAddress = factory.Server.BaseAddress }.SendAsync(authorize);
+        Assert.Equal(HttpStatusCode.Redirect, redirected.StatusCode);
+        var code = System.Web.HttpUtility.ParseQueryString(redirected.Headers.Location!.Query)["code"]!;
+
+        var token = await client.PostAsync("/connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["client_id"] = Client,
+            ["code"] = code,
+            ["redirect_uri"] = Redirect,
+            ["code_verifier"] = Verifier,
+            ["device_id"] = Guid.NewGuid().ToString("N"),
+            ["device_label"] = "Pixel",
+        }));
+        Assert.Equal(HttpStatusCode.OK, token.StatusCode);
+        using var body = await Json(token);
+        return new Shell(userId, body.RootElement.GetProperty("access_token").GetString()!, body.RootElement.GetProperty("refresh_token").GetString()!);
+    }
+
+    private static async Task<string> DeviceIdAsync(HttpClient client, string access)
+    {
+        using var list = await Json(await SendAsync(client, "GET", "/api/me/devices", access));
+        return list.RootElement.EnumerateArray().Single().GetProperty("id").GetGuid().ToString();
+    }
+
+    private static Task<HttpResponseMessage> SendAsync(HttpClient client, string method, string path, string? token)
+    {
+        var request = new HttpRequestMessage(new HttpMethod(method), path);
+        if (token is not null)
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client.SendAsync(request);
+    }
+
+    private static async Task<JsonDocument> Json(HttpResponseMessage response) => JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+
+    private sealed class NoRedirect(HttpMessageHandler inner) : DelegatingHandler(inner);
+}
