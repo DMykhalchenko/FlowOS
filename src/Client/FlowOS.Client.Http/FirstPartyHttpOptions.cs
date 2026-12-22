@@ -9,6 +9,9 @@ public sealed class FirstPartyHttpOptions
 
     public string ClientId { get; set; } = "flowos-shell-android";
 
+    // The registered https app link the host redirects the code to (ADR-0032); matched exactly by the server, so it is the same string in the shell's intent filter and in FirstPartyAuth:Clients.
+    public Uri RedirectUri { get; set; } = new("https://flowos.in.ua/app-link/callback");
+
     // Retries of a request that cannot change anything (GET) on 429 and 502/503/504; the wait is the server's Retry-After, at most MaxRetryWait.
     public int MaxRetries { get; set; } = 2;
 
