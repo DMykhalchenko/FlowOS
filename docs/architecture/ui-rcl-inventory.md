@@ -521,6 +521,21 @@ Why these stay, by kind: (1) a client or row model whose interface is `internal`
 
 `UiLibraryBoundaryGuardTests` (`tests/Architecture/FlowOS.Tests.Architecture/Web/`) reads `FlowOS.Web.UI` and `FlowOS.Web.Contracts` and fails on a project reference to a module's `Infrastructure` or to `FlowOS.Web.csproj`, a package reference to Npgsql or EF Core, and a non-comment line in a `.cs` or `.razor` file that names `HttpContext`, `Microsoft.AspNetCore.Http`, `Npgsql`, `Microsoft.EntityFrameworkCore` or `.Infrastructure`. What is still there is named in `Baselines/ui-rcl-boundary.txt`, and the list only shrinks: a new finding fails, and so does a line whose finding is gone. Measured at 1.8: three lines, the library's `FrameworkReference Microsoft.AspNetCore.App` and two uses of `PathString`. **Retired in 3.4 (#11869): the baseline is empty.** The library no longer references the ASP.NET shared framework, which has no runtime pack on Android: it takes `Microsoft.AspNetCore.Components.Web`, `Components.Authorization`, `Extensions.Localization`, `Extensions.Caching.Memory`, `AspNetCore.WebUtilities` and `AspNetCore.DataProtection.Extensions` as packages, and `AnalyticsRoutes.KindOf` / `IsMarketing` take a plain string (the host passes `Request.Path.Value`). `HttpContext` itself is not used in the library; in the host's `Components/` only `App.razor` reads it, and it stays there as the host's document shell.
 
+## The shell's platform services (net11 3.5, #11870)
+
+`IClientStorage`, `ClientCookieOptions` and `IThemePreference` moved to `FlowOS.Web.Contracts` (namespace `FlowOS.Web.PlatformServices` unchanged; the web implementations stay in the host), beside `IRequestContext`. The shell (`src/App/FlowOS.App`) implements them over the device:
+
+| Seam | Web | Shell |
+|---|---|---|
+| `IRequestContext` | the HTTP request of the page | `ShellRequestContext`: `HasRequest` false, no headers, no query; `GetCookie` reads the cookie jar |
+| `IClientStorage` | sealed HttpOnly cookie | the same `ShellRequestContext`, writing `ShellCookieJar` over `Preferences` (MaxAge kept as an expiry; Path means nothing, the shell is one origin). `SecureStorage` has no synchronous API, so it cannot sit behind `TrySet`: a token goes there in 3.6 |
+| `IThemePreference` | the echoed theme cookie | `ShellThemePreference`: the system theme (`AppInfo.RequestedTheme`) |
+| share (`share.js`, web-only module) | `navigator.share`, clipboard | `wwwroot/js/share.js` of the shell, same exports (`ui-js-web-only-contract.txt`), calling `ShellShare` (system share sheet, clipboard as the fallback) |
+| external navigation | the browser | `MainPage.UrlLoading`: the app's own origin stays, the product's own host is routed inside the app, anything else opens in the system browser |
+| deep link | the URL | `ShellDeepLink`: an https link of the product's host only (ADR-0032, no custom scheme), an Android intent filter with `autoVerify`, delivered through `ShellLinks` and `MainPage.NavigateAsync` |
+
+There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` interface: 1.3 and 1.4 held share as a seam by file name, and the system browser is the web view's own strategy. The MAUI-free files of the shell (`ShellCookieJar`, `ShellRequestContext`, `ShellDeepLink`) are compiled into `tests/Unit/FlowOS.Tests.Unit.App`, because the app itself builds only with SDK 11 and the Android workload. **Not shown:** that the share sheet, the system browser and the app link work on a device; the app link also needs `/.well-known/assetlinks.json` on the host with the signing certificate's fingerprint, which waits for the signing decision (В5).
+
 ## Localization (net11 Л0, #11850)
 
 Snapshot of `main` at `43f619f4`, a text scan of `src/` and `pro/`. Built-in .NET 11 validation localization was not tried here.
