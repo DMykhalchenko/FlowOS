@@ -403,7 +403,7 @@
     },
     "/api/me/bookings": {
       "get": {
-        "summary": "The person's upcoming bookings across every studio.",
+        "summary": "The person's upcoming bookings across every studio (EnrichedBookingDto, camelCase).",
         "tags": [
           "first-party"
         ],
@@ -415,7 +415,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/EnrichedBooking"
                   }
                 }
               }
@@ -727,6 +727,54 @@
           }
         ]
       }
+    },
+    "/api/me/bookings/history": {
+      "get": {
+        "summary": "The person's past bookings across every studio (EnrichedBookingDto, camelCase).",
+        "tags": [
+          "first-party"
+        ],
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bookings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EnrichedBooking"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -812,6 +860,42 @@
             "type": "boolean"
           }
         }
+      },
+      "EnrichedBooking": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts EnrichedBookingDto as FirstPartyJson writes it.",
+        "properties": {
+          "bookingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantName": {
+            "type": "string"
+          },
+          "slotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slotTitle": {
+            "type": "string"
+          },
+          "startUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
       }
     }
   }

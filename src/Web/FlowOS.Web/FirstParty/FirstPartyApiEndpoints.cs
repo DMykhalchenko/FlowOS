@@ -21,6 +21,7 @@ public static class FirstPartyApiEndpoints
         app.MapGet("/api/me/devices", ListDevicesAsync).AllowAnonymous();
         app.MapDelete("/api/me/devices/{id:guid}", EndDeviceAsync).AllowAnonymous();
         app.MapGet("/api/me/bookings", ListBookingsAsync).AllowAnonymous();
+        app.MapGet("/api/me/bookings/history", ListBookingHistoryAsync).AllowAnonymous();
         app.MapPost("/api/me/bookings", BookAsync).AllowAnonymous().DisableAntiforgery();
         app.MapDelete("/api/me/bookings/{id:guid}", CancelBookingAsync).AllowAnonymous();
         app.MapGet("/api/me/studios/{slug}/classes", ListStudioClassesAsync).AllowAnonymous();
@@ -69,18 +70,17 @@ public static class FirstPartyApiEndpoints
             return refusal!;
 
         var upcoming = await bookings.GetUpcomingBookingsAsync(caller.ActorId, http.RequestAborted);
-        return Results.Json(upcoming.Select(b => new Dictionary<string, object?>
-        {
-            ["booking_id"] = b.BookingId,
-            ["slot_id"] = b.SlotId,
-            ["studio"] = b.TenantName,
-            ["title"] = b.SlotTitle,
-            ["start_utc"] = b.StartUtc,
-            ["end_utc"] = b.EndUtc,
-            ["status"] = b.Status,
-            ["instructor"] = b.InstructorDisplayName,
-            ["class_cancelled"] = b.SlotCancelled,
-        }));
+        return Results.Json(upcoming, FirstPartyJson.Options);
+    }
+
+    private static async Task<IResult> ListBookingHistoryAsync(
+        HttpContext http, ResolveFirstPartyCallerHandler callers, IStudentBookingClient bookings, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        return Results.Json(await bookings.GetBookingHistoryAsync(caller.ActorId, http.RequestAborted), FirstPartyJson.Options);
     }
 
     // The schedule of ONE studio by its slug, as the public page reads it: a window of at most 31 days, two weeks from now by default.
