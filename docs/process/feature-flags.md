@@ -157,6 +157,10 @@ architecture doc's provider convention) — so a reader and a cleanup sweep can 
 to be removed* from one that is permanent. The `ReleaseFlag` constructor enforces this `Release.<Area>.<Behaviour>`
 shape; the configuration key is the same name with `:` separators (`docs/architecture/feature-flags.md`).
 
+## In the native shell
+
+The shell (`src/App`) has no configuration to read a flag from, so `ShellReleaseFlagGate` answers **off for every flag** and the registered flags are not mirrored there: a library page that checks a flag shows its off state in the app. This is the same default-off rule, not an exception to it. A flag that must be on in the shell needs the server to tell it, which is a separate change; until then enabling a flag on staging or production changes the web and never the app. How the shell sits next to the weekly window: `project-management/release-windows.md` → *The native shell next to the window*.
+
 ## Both states are tested
 
 A flagged path has tests for **both** the on and the off state. Off is not "untested by default": the
