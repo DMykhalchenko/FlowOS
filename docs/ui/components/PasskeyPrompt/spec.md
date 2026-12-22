@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `PasskeyPrompt` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/PasskeyPrompt.razor` (interactive server component) + `src/Web/FlowOS.Web/Account/PasskeyPromptClient.cs` (`IPasskeyPromptClient` — gating query + dismiss verb) |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/PasskeyPrompt.razor` (interactive server component) + `src/Web/FlowOS.Web/Account/PasskeyPromptClient.cs` (`IPasskeyPromptClient` — gating query + dismiss verb) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §15 — Passkey offer (system surface) |
 | **Vocabulary** | *(system surface — not Feed / Form / Settings; same kind as `CookieConsent` §12 / `InstallPrompt` §13)* |
 | **Board** | `canvas/Security.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

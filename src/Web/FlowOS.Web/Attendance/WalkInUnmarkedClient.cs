@@ -21,24 +21,6 @@ using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
 
 namespace FlowOS.Web.Attendance;
 
-/// <summary>
-/// #7921 / DEC-362 — the two answers of «Walk-in без відмітки»: the host marks the person present, or cancels the booking. Composed in Web because the booking is Booking's, the mark
-/// is Attendance's, and the person's card is CRM's; each resolves its handlers from a fresh child scope (ADR-0014).
-/// </summary>
-public interface IWalkInUnmarkedClient
-{
-    Task<WalkInUnmarkedResult> MarkAsync(Guid tenantId, Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken);
-
-    Task<WalkInUnmarkedResult> CancelAsync(Guid tenantId, Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken);
-}
-
-public sealed record WalkInUnmarkedResult(bool IsSuccess, string? ErrorCode = null)
-{
-    public static readonly WalkInUnmarkedResult Done = new(true);
-
-    public static WalkInUnmarkedResult Failed(string code) => new(false, code);
-}
-
 public sealed class WalkInUnmarkedClient : IWalkInUnmarkedClient
 {
     public const string NotAllowed = "walk_in.not_allowed";

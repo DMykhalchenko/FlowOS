@@ -5,14 +5,6 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 
 namespace FlowOS.Web.Practitioner;
 
-public interface ITrustLedgerClient
-{
-    Task<TrustLedgerSummaryDto?> GetOwnLedgerAsync(PlatformActorId actorId, CancellationToken cancellationToken);
-    Task<TrustLedgerSummaryDto> OpenLedgerAsync(PlatformActorId actorId, CancellationToken cancellationToken);
-    Task<IReadOnlyList<TrustLedgerEntryDto>> GetOwnEntriesAsync(PlatformActorId actorId, CancellationToken cancellationToken);
-    Task<IReadOnlyList<RoleTrustBreakdown>> GetTrustByRoleAsync(PlatformActorId actorId, CancellationToken cancellationToken);
-}
-
 // SCOPE ISOLATION (ADR-0014, #2453). Every operation resolves its handlers from a FRESH DI child scope.
 //
 // Constructor-injected, they came from the CIRCUIT's scope — one DbContext shared by every component on

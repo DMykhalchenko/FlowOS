@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Application.Commands;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Web.Student;
+
+// DEC-391 — the «Показувати викладачам» switches beside the phone and the e-mail in «Безпека». HasProfile is false for a
+// person who has never been a student: there is nobody to show anything to, so the screen draws no switch.
+// D52-X7b: Phone and Email are what TEACHERS see; PhoneWithSpaces and EmailWithSpaces what SPACES see — two switches per channel, because one for both audiences showed «on» while teachers could not see the contact. SpacesSwitches says whether the spaces' switches are drawn at all (Release.Account.SpaceContactSharing).
+public sealed record ContactSharingDto(bool HasProfile, bool Phone, bool Email, bool PhoneWithSpaces = false, bool EmailWithSpaces = false, bool SpacesSwitches = false);
+
+public interface IContactSharingClient
+{
+    Task<ContactSharingDto> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
+    Task SetAsync(PlatformActorId actorId, TeacherContactDisclosureKind channel, ContactAudience audience, bool shared, CancellationToken cancellationToken);
+}

@@ -5,12 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Scheduling;
 
-// #8317 — «Із ваших занять» of the space's disciplines (board SpaceDisc): what the studio's own classes already carry.
-public interface ISpaceTaughtDisciplinesClient
-{
-    Task<IReadOnlyList<string>> GetAsync(TenantId tenantId, CancellationToken cancellationToken);
-}
-
 // Resolves the reader per operation from a fresh DI child scope (ADR-0014): the body shares a circuit-scoped DbContext with the rest of the settings page otherwise.
 public sealed class SpaceTaughtDisciplinesClient : ISpaceTaughtDisciplinesClient
 {

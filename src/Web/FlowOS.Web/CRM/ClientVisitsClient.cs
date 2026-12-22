@@ -10,14 +10,6 @@ using AttendanceClientId = FlowOS.Modules.Attendance.Domain.ValueObjects.ClientI
 
 namespace FlowOS.Web.CRM;
 
-public interface IClientVisitsClient
-{
-    // #8286 — per client of this studio: when they first and last came and how often, from the sealed classes they
-    // were Present at as a Student. A client who never came is ABSENT from the result (no zero is invented).
-    Task<IReadOnlyDictionary<Guid, ClientVisitSummary>> GetSummariesAsync(
-        TenantId tenantId, IReadOnlyCollection<ClientDto> clients, CancellationToken cancellationToken);
-}
-
 // SCOPE-ISOLATED (ADR-0014): one fresh DI child scope per call, like CrmAdminClient — the «Клієнти» cell loads
 // beside other cells on the circuit's DbContext, and two overlapping reads on one context crash.
 //
