@@ -100,14 +100,27 @@
                     {
                         var d = day;
                         var belowMin = MinDate is { } min && d < min;
+                        var busy = HasClass(d);
                         <button type="button"
                                 class="dtf-day @(d == _date ? "dtf-day--sel" : "") @(d == Today ? "dtf-day--today" : "") @(d < Today ? "dtf-day--past" : "") @(d.Month != _view.Month ? "dtf-day--other" : "")"
-                                aria-label="@d.ToString("d MMMM yyyy", Culture)"
+                                aria-label="@(busy ? $"{d.ToString("d MMMM yyyy", Culture)}, {Localizer["DateTimeField.HallBusyLegend"]}" : d.ToString("d MMMM yyyy", Culture))"
                                 aria-pressed="@(d == _date)"
                                 disabled="@belowMin"
-                                @onclick="() => PickDay(d)">@d.Day</button>
+                                @onclick="() => PickDay(d)">@d.Day@if (busy)
+                            {
+                                <span class="dtf-dot" aria-hidden="true"></span>
+                            }</button>
                     }
                 </div>
+
+                @* D47-P2 (#12776, board DatePhone): the legend of the marks, drawn only where a caller gave the hall's days. *@
+                @if (BusyDaysLoader is not null)
+                {
+                    <div class="dtf-legend">
+                        <span><span class="dtf-dot dtf-dot--legend" aria-hidden="true"></span> @Localizer["DateTimeField.HallBusyLegend"]</span>
+                        <span>@Localizer["DateTimeField.PastLegend"]</span>
+                    </div>
+                }
 
                 @* #5844 — DateOnlyMode suppresses this footer entirely: there is no time in this control
                    to set, so PickDay closes the popup itself (below) instead of waiting on a Done press
@@ -171,6 +184,10 @@
     /// TimeOnlyMode). A stored off-grid minute still displays and round-trips — same rule as
     /// FlowTimeField's own.</summary>
     [Parameter] public int MinuteStep { get; set; } = 1;
+
+    /// <summary>D47-P2 (#12776) — draws a dot on a day that has a class in the chosen hall. The caller gives the days of ONE month (the argument is that month's first day) and the field asks once for each
+    /// month it shows, never twice for the same month. The read is advice: a failed one draws no dots and does not stop the person picking a day. Without it no dot and no legend are drawn.</summary>
+    [Parameter] public Func<DateOnly, Task<IReadOnlySet<DateOnly>>>? BusyDaysLoader { get; set; }
 
     private string EffectiveQuickDaysLabel => Localizer["DateTimeField.QuickDays"];
     private string EffectiveTimeLabel => TimeLabel ?? Localizer["DateTimeField.Time"];
@@ -311,17 +328,55 @@
         if (_date is null) _ = PendingTimeChanged.InvokeAsync(_time);
     }
 
-    private void Toggle()
+    private async Task Toggle()
     {
         if (Disabled) return;
         _open = !_open;
-        if (_open) _view = _date ?? Today;
+        if (_open)
+        {
+            _view = _date ?? Today;
+            await LoadBusyDaysAsync();
+        }
     }
 
     private void Close() => _open = false;
 
-    private void PrevMonth() => _view = _view.AddMonths(-1);
-    private void NextMonth() => _view = _view.AddMonths(1);
+    private async Task PrevMonth()
+    {
+        _view = _view.AddMonths(-1);
+        await LoadBusyDaysAsync();
+    }
+
+    private async Task NextMonth()
+    {
+        _view = _view.AddMonths(1);
+        await LoadBusyDaysAsync();
+    }
+
+    // The days with a class in the shown month, by the month's first day. A month already answered is kept, so paging back and forth asks once.
+    private readonly Dictionary<DateOnly, IReadOnlySet<DateOnly>> _busyMonths = [];
+
+    private bool HasClass(DateOnly day) =>
+        day.Month == _view.Month && _busyMonths.TryGetValue(new DateOnly(day.Year, day.Month, 1), out var days) && days.Contains(day);
+
+    private async Task LoadBusyDaysAsync()
+    {
+        if (BusyDaysLoader is null)
+            return;
+
+        var month = new DateOnly(_view.Year, _view.Month, 1);
+        if (_busyMonths.ContainsKey(month))
+            return;
+
+        try
+        {
+            _busyMonths[month] = await BusyDaysLoader(month);
+        }
+        catch (Exception)
+        {
+            // Advice only (D47-P2): without the read the month shows no dots, and the next visit to it asks again.
+        }
+    }
 
     // #3351 — the calendar grid's own Min enforcement, day-granular.
     private DateOnly? MinDate =>
@@ -329,7 +384,7 @@
             ? min
             : null;
 
-    private void PickDay(DateOnly day)
+    private async Task PickDay(DateOnly day)
     {
         if (MinDate is { } min && day < min) return;
         _date = day;
@@ -338,7 +393,10 @@
         // #5844 — DateOnlyMode's footer is gone (nothing left in this control to set), so a day pick is
         // itself the "Done": leaving the popup open after it would strand the person on a calendar with
         // nothing left to press, the exact dead end the (suppressed) Done button existed to avoid.
-        if (DateOnlyMode) Close();
+        if (DateOnlyMode)
+            Close();
+        else
+            await LoadBusyDaysAsync();
     }
 
     // #3943 — FlowTimeField has no date to read, so the existing _date (already populated from the

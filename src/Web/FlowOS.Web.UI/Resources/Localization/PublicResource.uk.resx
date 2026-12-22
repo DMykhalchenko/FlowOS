@@ -3404,6 +3404,12 @@
   <data name="DateTimeField.NextMonth" xml:space="preserve">
     <value>Наступний місяць</value>
   </data>
+  <data name="DateTimeField.HallBusyLegend" xml:space="preserve">
+    <value>є заняття в цьому залі</value>
+  </data>
+  <data name="DateTimeField.PastLegend" xml:space="preserve">
+    <value>закреслене — минуле</value>
+  </data>
   <data name="DateTimeField.Today" xml:space="preserve">
     <value>Сьогодні</value>
   </data>
