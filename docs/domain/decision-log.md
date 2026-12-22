@@ -12752,3 +12752,19 @@ broken one (#4788).
   setting the owner changes; its context name is the job name, `check-signoff`.
 - Impacted Docs: `CONTRIBUTING.md`, `CONTRIBUTING.uk.md`, `DCO.md`, `DCO.uk.md`,
   `docs/product/licensing-and-monetization.md` §17, this entry.
+
+## DEC-438
+- Title: The native shell is a Blazor Hybrid app fed by an API of our own; production stays on net10
+- Status: Decided (owner, 2026-12-22, in the session chat; В1, В2, В3, В7 of the net11 plan). В4, В5, В6 are NOT decided here.
+- Priority: P2
+- Owner: Danylo
+- Related: #11865, #11824, #11867, ADR-0028, ADR-0032, ADR-0033, `docs/planning/milestone-net11-blazor-hybrid.md` §5
+- Context: the net11 milestone plans a native shell (MAUI + BlazorWebView) over the UI library. `AGENTS.md` and `stack.md` list «native mobile app» as not approved, and ADR-0028 excludes public native clients from v1. Without a recorded decision the next agent was entitled to refuse the work.
+- Decision:
+  1. **В1.** The shell takes its data from HTTP implementations of the `I*Client` interfaces in `FlowOS.Web.Contracts`, over an API of the first party, in slices by student scenario. A thin web view on the live site is not this product.
+  2. **В2.** The prohibition on a «native mobile app» is lifted for exactly one thing: the Blazor Hybrid shell of this milestone. Another native codebase stays forbidden. `AGENTS.md` → *Forbidden Without Explicit Approval* and `docs/architecture/stack.md` say so, and point here.
+  3. **В3.** Sign-in of the first party is ADR-0032 (a public client, authorization code with PKCE, rotating refresh tokens, the four picks the owner accepted on 2026-12-22: https app link only, no session cap, biometric gate off in v1, access 1 h and refresh 30 d, 120 requests a minute per person with a burst of 30).
+  4. **В7.** Production stays on net10 until the owner decides otherwise; the canary and the shell are net11.
+- Not decided: В4 (platforms; the recommendation is Android first), В5 (stores, accounts, the publisher entity) and В6 (where mobile builds run and what it costs) wait for the owner.
+- Consequences: tasks 3.2 to 3.3 and the shell project may proceed on net11. Nothing here approves a store release, an Apple account or build minutes.
+- Impacted Docs: `AGENTS.md`, `docs/architecture/stack.md`, `docs/planning/milestone-net11-blazor-hybrid.md` §5, this entry.
