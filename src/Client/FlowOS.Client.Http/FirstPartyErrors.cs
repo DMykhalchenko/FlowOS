@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Net;
+using System.Text.Json;
+using FlowOS.BuildingBlocks.Application.Errors;
+
+namespace FlowOS.Client.Http;
+
+// The server's error words and the domain code each one stands for, so the UI that already reads `InvalidOperationException(code)` from the server implementation reads the same thing here.
+public static class FirstPartyErrors
+{
+    private static readonly Dictionary<string, string> Codes = new(StringComparer.Ordinal)
+    {
+        ["booking_not_open"] = DomainErrorCodes.Tenant.BookingNotOpen,
+        ["class_started"] = DomainErrorCodes.Schedule.SlotAlreadyStarted,
+    };
+
+    public static async Task<Exception> ReadAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        var error = await ReadErrorWordAsync(response, cancellationToken).ConfigureAwait(false);
+        return Codes.TryGetValue(error, out var code)
+            ? new InvalidOperationException(code)
+            : new FirstPartyApiException(response.StatusCode == 0 ? HttpStatusCode.InternalServerError : response.StatusCode, error);
+    }
+
+    private static async Task<string> ReadErrorWordAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var document = await JsonDocument.ParseAsync(
+                await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false), cancellationToken: cancellationToken).ConfigureAwait(false);
+            return document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty("error", out var word) && word.ValueKind == JsonValueKind.String
+                ? word.GetString() ?? "unknown"
+                : "unknown";
+        }
+        catch (JsonException)
+        {
+            return "unknown";
+        }
+    }
+}
