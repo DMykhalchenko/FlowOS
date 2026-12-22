@@ -15,7 +15,7 @@
 # Only actions already used by another workflow here (the repository allows a listed set; a new `uses:` fails the whole
 # workflow at start). Yesterday's artifact is fetched with the runner's `gh`.
 #
-# Cost: one runner, no container suites (the canary reads compile and unit-level debt); the first `workflow_dispatch` run is
+# Cost: one runner, the same suites as `ci` including the container ones (#11150: a net11 build must reach the tests the net10 build does); the first `workflow_dispatch` run is
 # the measurement, the timeout is a ceiling on money, not a prediction.
 name: net11 canary
 

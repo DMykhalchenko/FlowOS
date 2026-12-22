@@ -14,7 +14,15 @@ public sealed class HealthProbeShortCircuitGuardTests : IDisposable
 
     public void Dispose() => _factory.Dispose();
 
-    // The metadata type is internal to the framework, so it is found by name.
+    // The metadata type is internal to the framework, so it is found by name. ASP.NET 10 attaches a ShortCircuitMetadata;
+    // ASP.NET 11 attaches a ShortCircuitAttribute (an IShortCircuitMetadata), and the nightly net11 canary caught the rename.
+    private static bool IsShortCircuitMetadata(object metadata)
+    {
+        var type = metadata.GetType();
+        return type.Name is "ShortCircuitMetadata" or "ShortCircuitAttribute"
+            || type.GetInterfaces().Any(i => i.Name == "IShortCircuitMetadata");
+    }
+
     private bool ShortCircuits(string route)
     {
         var endpoints = _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
@@ -22,7 +30,7 @@ public sealed class HealthProbeShortCircuitGuardTests : IDisposable
             .Where(e => e.RoutePattern.RawText == route)
             .ToList();
         Assert.NotEmpty(endpoints);
-        return endpoints.All(e => e.Metadata.Any(m => m.GetType().Name == "ShortCircuitMetadata"));
+        return endpoints.All(e => e.Metadata.Any(IsShortCircuitMetadata));
     }
 
     [Theory]
