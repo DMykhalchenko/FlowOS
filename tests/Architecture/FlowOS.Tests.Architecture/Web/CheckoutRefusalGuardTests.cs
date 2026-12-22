@@ -22,6 +22,10 @@ public sealed class CheckoutRefusalGuardTests
     private static readonly string Implementation =
         Path.Combine("src", "Web", "FlowOS.Web", "Scheduling", "EventDetailClient.cs");
 
+    // The interface declares the method in Contracts since net11 1.7; a declaration is not a call.
+    private static readonly string Declaration =
+        Path.Combine("src", "Web", "FlowOS.Web.Contracts", "Scheduling", "IEventDetailClient.cs");
+
     [Fact]
     public void EveryCallerOfTheCheckoutCall_CatchesItsRefusal()
     {
@@ -51,7 +55,7 @@ public sealed class CheckoutRefusalGuardTests
                      .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
                      .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)))
         {
-            if (Path.GetRelativePath(root, path).Replace('\\', '/') == Implementation.Replace('\\', '/'))
+            if (Path.GetRelativePath(root, path).Replace('\\', '/') is var rel && (rel == Implementation.Replace('\\', '/') || rel == Declaration.Replace('\\', '/')))
                 continue;
 
             var lines = File.ReadAllLines(path);
