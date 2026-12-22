@@ -4,6 +4,7 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Platform.Application.DeviceSessions;
 using FlowOS.Web.Booking;
 using FlowOS.Web.DeveloperPlatform;
+using FlowOS.Web.Scheduling;
 using FlowOS.Web.Security;
 
 namespace FlowOS.Web.FirstParty;
@@ -20,6 +21,9 @@ public static class FirstPartyApiEndpoints
         app.MapGet("/api/me/devices", ListDevicesAsync).AllowAnonymous();
         app.MapDelete("/api/me/devices/{id:guid}", EndDeviceAsync).AllowAnonymous();
         app.MapGet("/api/me/bookings", ListBookingsAsync).AllowAnonymous();
+        app.MapPost("/api/me/bookings", BookAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapDelete("/api/me/bookings/{id:guid}", CancelBookingAsync).AllowAnonymous();
+        app.MapGet("/api/me/studios/{slug}/classes", ListStudioClassesAsync).AllowAnonymous();
         return app;
     }
 
@@ -78,6 +82,101 @@ public static class FirstPartyApiEndpoints
             ["class_cancelled"] = b.SlotCancelled,
         }));
     }
+
+    // The schedule of ONE studio by its slug, as the public page reads it: a window of at most 31 days, two weeks from now by default.
+    private static async Task<IResult> ListStudioClassesAsync(
+        string slug, DateTimeOffset? from, DateTimeOffset? to, HttpContext http, ResolveFirstPartyCallerHandler callers,
+        IPublicScheduleClient schedule, PublicApiLimits ipLimits, FirstPartyLimits limits, TimeProvider clock)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        var start = from ?? clock.GetUtcNow();
+        var end = to ?? start.AddDays(14);
+        if (end <= start || end - start > TimeSpan.FromDays(31))
+            return Refused("invalid_request", StatusCodes.Status400BadRequest);
+
+        var (studio, slots, _) = await schedule.GetPublicCalendarAsync(slug, start, end, http.RequestAborted);
+        if (studio is null)
+            return Refused("not_found", StatusCodes.Status404NotFound);
+
+        return Results.Json(new Dictionary<string, object?>
+        {
+            ["studio"] = studio,
+            ["classes"] = slots.Select(c => new Dictionary<string, object?>
+            {
+                ["slot_id"] = c.Id,
+                ["title"] = c.Title,
+                ["start_utc"] = c.StartUtc,
+                ["end_utc"] = c.EndUtc,
+                ["capacity"] = c.Capacity,
+                ["booked"] = c.BookedCount,
+                ["status"] = c.Status.ToString(),
+                ["price_kopecks"] = c.PriceKopecks,
+                ["instructor"] = c.InstructorName,
+            }),
+        });
+    }
+
+    // The shell books through the web's own door (RegisterAsync), as the token's person. It never pays: a class with money owed is booked and held, and the
+    // answer says payment_due so the person finishes the payment on the web page. «PayNow» is therefore not offered.
+    private static async Task<IResult> BookAsync(
+        HttpContext http, ResolveFirstPartyCallerHandler callers, IEventDetailClient events, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        BookRequest? request;
+        try
+        {
+            request = await http.Request.ReadFromJsonAsync<BookRequest>(http.RequestAborted);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            request = null;
+        }
+
+        if (request is null || request.SlotId == Guid.Empty)
+            return Refused("invalid_request", StatusCodes.Status400BadRequest);
+
+        var outcome = await events.RegisterAsync(request.SlotId, caller.ActorId, BookingPayTiming.PayAfter, http.RequestAborted);
+        return outcome switch
+        {
+            RegisterOutcome.Booked => Results.Json(new Dictionary<string, object> { ["status"] = "booked", ["payment_due"] = false }, statusCode: StatusCodes.Status201Created),
+            RegisterOutcome.BookedPaymentDue => Results.Json(new Dictionary<string, object> { ["status"] = "booked", ["payment_due"] = true }, statusCode: StatusCodes.Status201Created),
+            RegisterOutcome.Waitlisted => Results.Json(new Dictionary<string, object> { ["status"] = "waitlisted" }, statusCode: StatusCodes.Status202Accepted),
+            RegisterOutcome.NotFound => Refused("not_found", StatusCodes.Status404NotFound),
+            RegisterOutcome.BookingNotOpen => Refused("booking_not_open", StatusCodes.Status409Conflict),
+            _ => Refused("booking_failed", StatusCodes.Status400BadRequest),
+        };
+    }
+
+    // The booking must be one of the token's person's own: it is looked up in THEIR upcoming bookings, which also gives its slot, so no slot id is taken from the caller.
+    private static async Task<IResult> CancelBookingAsync(
+        Guid id, HttpContext http, ResolveFirstPartyCallerHandler callers, IStudentBookingClient bookings, IEventDetailClient events,
+        PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        var own = (await bookings.GetUpcomingBookingsAsync(caller.ActorId, http.RequestAborted)).FirstOrDefault(b => b.BookingId == id);
+        if (own is null)
+            return Refused("not_found", StatusCodes.Status404NotFound);
+
+        var outcome = await events.CancelAsync(own.SlotId, own.BookingId, "student_cancelled", http.RequestAborted);
+        return outcome switch
+        {
+            CancelOutcome.Cancelled => Results.Json(new Dictionary<string, object> { ["status"] = "cancelled", ["refund_kept"] = false }),
+            CancelOutcome.CancelledWithoutRefund => Results.Json(new Dictionary<string, object> { ["status"] = "cancelled", ["refund_kept"] = true }),
+            CancelOutcome.ClassStarted => Refused("class_started", StatusCodes.Status409Conflict),
+            _ => Refused("cancel_failed", StatusCodes.Status400BadRequest),
+        };
+    }
+
+    private sealed record BookRequest([property: System.Text.Json.Serialization.JsonPropertyName("slot_id")] Guid SlotId);
 
     // An unknown token is throttled by address before the database is read again, a known one by its person.
     private static async Task<(FirstPartyCaller? Caller, IResult? Refusal)> AuthorizeAsync(

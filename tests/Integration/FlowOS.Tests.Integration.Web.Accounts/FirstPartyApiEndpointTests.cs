@@ -27,6 +27,9 @@ public sealed class FirstPartyApiEndpointTests
         { "GET", "/api/me/devices" },
         { "DELETE", "/api/me/devices/" + "6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "GET", "/api/me/bookings" },
+        { "POST", "/api/me/bookings" },
+        { "DELETE", "/api/me/bookings/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "GET", "/api/me/studios/any-studio/classes" },
     };
 
     [Theory]
@@ -130,6 +133,41 @@ public sealed class FirstPartyApiEndpointTests
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", "/api/me", bob.Access)).StatusCode);
     }
 
+    [Fact]
+    public async Task Booking_NeedsASlot_AndAnUnknownSlotIsNotFound()
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, "/api/me/bookings", ann.Access, "{}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, "/api/me/bookings", ann.Access, "not json")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await PostJsonAsync(client, "/api/me/bookings", ann.Access, $"{{\"slot_id\":\"{Guid.NewGuid()}\"}}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task CancellingABookingThatIsNotTheCallers_IsNotFound()
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "DELETE", "/api/me/bookings/" + Guid.NewGuid(), ann.Access)).StatusCode);
+    }
+
+    [Fact]
+    public async Task TheStudioSchedule_RefusesABadWindow_AndAnUnknownStudio()
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await SendAsync(client, "GET", "/api/me/studios/some-studio/classes?from=2026-12-01T00:00:00Z&to=2027-03-01T00:00:00Z", ann.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", "/api/me/studios/no-such-studio/classes", ann.Access)).StatusCode);
+    }
+
     private sealed record Shell(Guid UserId, string Access, string Refresh);
 
     private static async Task<Shell> SignInAsync(FirstPartyHost factory, HttpClient client)
@@ -177,6 +215,13 @@ public sealed class FirstPartyApiEndpointTests
         var request = new HttpRequestMessage(new HttpMethod(method), path);
         if (token is not null)
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client.SendAsync(request);
+    }
+
+    private static Task<HttpResponseMessage> PostJsonAsync(HttpClient client, string path, string token, string body)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json") };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client.SendAsync(request);
     }
 
