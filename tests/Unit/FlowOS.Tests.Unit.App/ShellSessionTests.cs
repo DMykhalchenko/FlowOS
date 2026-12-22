@@ -30,6 +30,8 @@ public sealed class ShellSessionTests
 
         public List<string> Posted { get; } = [];
 
+        public Action<string>? Observe { get; set; }
+
         public ShellTokenStore Tokens => new(Secrets);
 
         public ShellSession Build()
@@ -38,11 +40,14 @@ public sealed class ShellSessionTests
             var http = new HttpClient(new StubHandler(request =>
             {
                 Posted.Add(request.RequestUri!.AbsolutePath);
+                Observe?.Invoke(request.RequestUri!.AbsolutePath);
                 return Server(request);
             }));
             var signIn = new FirstPartySignIn(http, Tokens, new ShellPendingSignInStore(Pending), Browser, Options.Create(options), TimeProvider.System);
-            return new ShellSession(signIn, new FakeMe(this), Identity, Tokens, new FirstPartyDevice("device-1", "Pixel"));
+            return new ShellSession(signIn, new FakeMe(this), Identity, Tokens, new FirstPartyDevice("device-1", "Pixel"), Push);
         }
+
+        public RecordingPush Push { get; } = new();
 
         public DictionaryStore Pending { get; } = new();
 
@@ -66,6 +71,27 @@ public sealed class ShellSessionTests
         public Task OpenAsync(Uri address, CancellationToken cancellationToken)
         {
             Opened.Add(address);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class RecordingPush : IShellPush
+    {
+        public List<string> Calls { get; } = [];
+
+        public Action<string>? OnCall { get; set; }
+
+        public Task SignedInAsync(CancellationToken cancellationToken)
+        {
+            Calls.Add("signed-in");
+            OnCall?.Invoke("signed-in");
+            return Task.CompletedTask;
+        }
+
+        public Task SigningOutAsync(CancellationToken cancellationToken)
+        {
+            Calls.Add("signing-out");
+            OnCall?.Invoke("signing-out");
             return Task.CompletedTask;
         }
     }
@@ -344,5 +370,46 @@ public sealed class ShellSessionTests
 
         Assert.True(endedOnServer);
         Assert.Contains("/connect/revoke", rig.Posted);
+    }
+
+    [Fact]
+    public async Task TheAnswerOfTheSignIn_TellsThePushRegistrationThePersonIsIn()
+    {
+        var rig = new Rig();
+        var session = rig.Build();
+        await session.BeginAsync(CancellationToken.None);
+
+        await session.TryHandleLinkAsync(Callback($"code=abc&state={rig.StateSent}"), CancellationToken.None);
+
+        Assert.Equal(["signed-in"], rig.Push.Calls);
+    }
+
+    [Fact]
+    public async Task AtLaunch_ARestoredPerson_IsRegisteredForPush_AndARefusedOneIsNot()
+    {
+        var restored = new Rig();
+        await restored.Tokens.WriteAsync(new FirstPartyTokens("a", "r", DateTimeOffset.MaxValue), CancellationToken.None);
+        await restored.Build().RestoreAsync(CancellationToken.None);
+
+        var refused = new Rig { Me = () => throw new FirstPartySignedOutException() };
+        await refused.Tokens.WriteAsync(new FirstPartyTokens("a", "r", DateTimeOffset.MaxValue), CancellationToken.None);
+        await refused.Build().RestoreAsync(CancellationToken.None);
+
+        Assert.Equal(["signed-in"], restored.Push.Calls);
+        Assert.Empty(refused.Push.Calls);
+    }
+
+    [Fact]
+    public async Task SignOut_RemovesThePushTokenBeforeTheSessionIsEnded()
+    {
+        var rig = new Rig { Server = _ => new HttpResponseMessage(HttpStatusCode.OK) };
+        await rig.Tokens.WriteAsync(new FirstPartyTokens("a", "r", DateTimeOffset.MaxValue), CancellationToken.None);
+        var order = new List<string>();
+        rig.Push.OnCall = order.Add;
+        rig.Observe = order.Add;
+
+        await rig.Build().SignOutAsync(CancellationToken.None);
+
+        Assert.Equal(["signing-out", "/connect/revoke"], order);
     }
 }

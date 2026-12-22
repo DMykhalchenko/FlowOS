@@ -31,6 +31,11 @@
     <Compile Include="..\..\..\src\App\FlowOS.App\Auth\IShellIdentity.cs" Link="Shell\IShellIdentity.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\Auth\IShellMe.cs" Link="Shell\IShellMe.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\Auth\HttpShellMe.cs" Link="Shell\HttpShellMe.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\Auth\IShellPush.cs" Link="Shell\IShellPush.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\Auth\IShellPushTokens.cs" Link="Shell\IShellPushTokens.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\Auth\HttpShellPushTokens.cs" Link="Shell\HttpShellPushTokens.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\IShellPushTokenSource.cs" Link="Shell\IShellPushTokenSource.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellPushRegistration.cs" Link="Shell\ShellPushRegistration.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\Auth\ShellSession.cs" Link="Shell\ShellSession.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\Auth\ShellDeviceId.cs" Link="Shell\ShellDeviceId.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellReleaseFlagGate.cs" Link="Shell\ShellReleaseFlagGate.cs" />

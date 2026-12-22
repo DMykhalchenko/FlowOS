@@ -6,7 +6,7 @@ namespace FlowOS.App.Auth;
 
 // The shell's sign-in, from the button to the person the components see (net11 3.6, ADR-0032). Layer 1 (FirstPartySignIn) does the protocol; this is what the app does around it:
 // opens the browser, takes the link that comes back, asks the server who the tokens are, tells the components, and signs out.
-internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellIdentity identity, IFirstPartyTokenStore tokens, FirstPartyDevice device)
+internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellIdentity identity, IFirstPartyTokenStore tokens, FirstPartyDevice device, IShellPush push)
 {
     // The claim the library reads for the signed-in person (FlowClaimTypes.PlatformActorId, internal to the library).
     public const string ActorClaim = "platform_actor_id";
@@ -34,6 +34,7 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
         {
             await signIn.CompleteAsync(link, device, cancellationToken).ConfigureAwait(false);
             await LoadIdentityAsync(cancellationToken).ConfigureAwait(false);
+            await push.SignedInAsync(cancellationToken).ConfigureAwait(false);
             LastError = null;
         }
         catch (FirstPartySignInException e)
@@ -78,6 +79,7 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
         try
         {
             await LoadIdentityAsync(cancellationToken).ConfigureAwait(false);
+            await push.SignedInAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (FirstPartySignedOutException)
         {
@@ -103,6 +105,7 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
     // The device is signed out whether or not the server could be reached. False means the session lives on the server until it expires or the person ends it under «My devices».
     public async Task<bool> SignOutAsync(CancellationToken cancellationToken)
     {
+        await push.SigningOutAsync(cancellationToken).ConfigureAwait(false);
         var endedOnServer = await signIn.SignOutAsync(cancellationToken).ConfigureAwait(false);
         identity.SignOut();
         LastError = null;

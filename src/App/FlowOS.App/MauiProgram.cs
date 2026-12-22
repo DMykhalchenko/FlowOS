@@ -60,6 +60,12 @@ public static class MauiProgram
                 new HttpClient { BaseAddress = options.BaseAddress }, sp.GetRequiredService<IFirstPartyTokenStore>(), sp.GetRequiredService<IPendingSignInStore>(),
                 sp.GetRequiredService<ISignInBrowser>(), Options.Create(options), sp.GetRequiredService<TimeProvider>());
         });
+        // Push (net11 3.7, #11872): the session tells the registration who is signed in; the registration keeps the server's record of this device's token true.
+        builder.Services.AddSingleton<IShellPushTokens>(sp => new HttpShellPushTokens(sp.GetRequiredService<AuthenticatedHttp>().Client));
+#if ANDROID
+        builder.Services.AddSingleton<IShellPushTokenSource, FcmPushTokenSource>();
+#endif
+        builder.Services.AddSingleton<IShellPush, ShellPushRegistration>();
         builder.Services.AddSingleton<ShellSession>();
         builder.Services.AddSingleton<IStudentBookingClient>(sp => new HttpStudentBookingClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<IPublicScheduleClient>(sp => new HttpPublicScheduleClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
