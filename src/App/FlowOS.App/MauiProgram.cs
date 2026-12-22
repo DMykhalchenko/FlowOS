@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.App.PlatformServices;
+using FlowOS.Web.PlatformServices;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Logging;
 
@@ -17,6 +19,15 @@ public static class MauiProgram
         builder.Services.AddAuthorizationCore();
         builder.Services.AddSingleton<ExternalAuthStateProvider>();
         builder.Services.AddSingleton<AuthenticationStateProvider>(sp => sp.GetRequiredService<ExternalAuthStateProvider>());
+
+        // The platform seams of the UI library (net11 3.5): what the web gets from the request, the cookie and the document, the shell gets from the device.
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<IShellKeyValueStore, PreferencesKeyValueStore>();
+        builder.Services.AddSingleton<ShellCookieJar>();
+        builder.Services.AddSingleton<ShellRequestContext>();
+        builder.Services.AddSingleton<IRequestContext>(sp => sp.GetRequiredService<ShellRequestContext>());
+        builder.Services.AddSingleton<IClientStorage>(sp => sp.GetRequiredService<ShellRequestContext>());
+        builder.Services.AddSingleton<IThemePreference, ShellThemePreference>();
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
