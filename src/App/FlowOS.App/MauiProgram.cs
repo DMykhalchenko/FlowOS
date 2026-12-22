@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using FlowOS.App.PlatformServices;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Web.PlatformServices;
+using FlowOS.Web.Shell;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Logging;
 
@@ -29,6 +31,9 @@ public static class MauiProgram
         builder.Services.AddSingleton<IRequestContext>(sp => sp.GetRequiredService<ShellRequestContext>());
         builder.Services.AddSingleton<IClientStorage>(sp => sp.GetRequiredService<ShellRequestContext>());
         builder.Services.AddSingleton<IThemePreference, ShellThemePreference>();
+        builder.Services.AddSingleton<ShellCulture>();
+        builder.Services.AddSingleton<ICultureSource, ShellCultureSource>();
+        builder.Services.AddSingleton<ILanguageSwitch, ShellLanguageSwitch>();
         builder.Services.AddSingleton<IReleaseFlagGate, ShellReleaseFlagGate>();
 
 #if DEBUG
@@ -36,6 +41,8 @@ public static class MauiProgram
         builder.Logging.AddDebug();
 #endif
 
-        return builder.Build();
+        var app = builder.Build();
+        app.Services.GetRequiredService<ShellCulture>().Apply(CultureInfo.CurrentCulture);
+        return app;
     }
 }

@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using System.Globalization
 @inject NavigationManager Nav
+@inject IServiceProvider Services
 @inject IStringLocalizer<SharedResource> Localizer
 
 <form method="post" action="/culture/set" class="flow-lang-switch @(Separated ? "flow-lang-switch--sep" : "")" aria-label="@Localizer["Common.Language"]">
@@ -15,7 +16,7 @@
             {
                 <span class="flow-lang-sep" aria-hidden="true">·</span>
             }
-            <button type="submit" name="culture" value="@lang"
+            <button type="submit" name="culture" value="@lang" @onclick="Pick(lang)" @onclick:preventDefault="_switch is not null"
                     class="flow-lang-opt @(lang == Current ? "flow-lang-opt--on" : "")"
                     aria-current="@(lang == Current ? "true" : null)"
                     disabled="@(lang == Current)"
@@ -24,7 +25,7 @@
     }
     else
     {
-        <button type="submit" name="culture" value="@Next"
+        <button type="submit" name="culture" value="@Next" @onclick="Pick(Next)" @onclick:preventDefault="_switch is not null"
                 class="flow-lang-cycle"
                 aria-label="@($"{Localizer["Common.Language"]}: {NativeName(Current)}")"
                 title="@($"{NativeName(Current)} → {NativeName(Next)}")">
@@ -41,6 +42,16 @@
     [Parameter] public bool Separated { get; set; }
 
     private static readonly string[] Cultures = ["en", "uk"];
+
+    // The native shell registers one and the choice is made on the spot; the web registers none and the form posts (net11 Л3).
+    private FlowOS.Web.Shell.ILanguageSwitch? _switch;
+
+    protected override void OnInitialized() => _switch = Services.GetService(typeof(FlowOS.Web.Shell.ILanguageSwitch)) as FlowOS.Web.Shell.ILanguageSwitch;
+
+    private Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.MouseEventArgs> Pick(string culture)
+        => _switch is { } target
+            ? Microsoft.AspNetCore.Components.EventCallback.Factory.Create<Microsoft.AspNetCore.Components.Web.MouseEventArgs>(this, () => target.SwitchAsync(culture))
+            : default;
 
     // The order the separated variant is READ in: the boards write «UA · EN». The cycle badge keeps `Cultures` for what «next» means.
     private static readonly string[] SeparatedOrder = ["uk", "en"];

@@ -98,17 +98,6 @@ public sealed class ShellCookieJarTests
         Assert.True(jar.HasWithPrefix("a-"));
     }
 
-    private sealed class DictionaryStore : IShellKeyValueStore
-    {
-        private readonly Dictionary<string, string> _values = [];
-
-        public string? Get(string key) => _values.GetValueOrDefault(key);
-
-        public void Set(string key, string value) => _values[key] = value;
-
-        public void Remove(string key) => _values.Remove(key);
-    }
-
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = now;

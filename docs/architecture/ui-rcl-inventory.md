@@ -536,6 +536,14 @@ Why these stay, by kind: (1) a client or row model whose interface is `internal`
 
 There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` interface: 1.3 and 1.4 held share as a seam by file name, and the system browser is the web view's own strategy. The MAUI-free files of the shell (`ShellCookieJar`, `ShellRequestContext`, `ShellDeepLink`) are compiled into `tests/Unit/FlowOS.Tests.Unit.App`, because the app itself builds only with SDK 11 and the Android workload. **Not shown:** that the share sheet, the system browser and the app link work on a device; the app link also needs `/.well-known/assetlinks.json` on the host with the signing certificate's fingerprint, which waits for the signing decision (В5).
 
+## The language and the culture in the shell (net11 Л3, #11853)
+
+- **Language.** The shell's language is the person's saved choice, else Ukrainian (`ShellCulture`, kept in `Preferences`): the web ignores the device's language on purpose (#2909, English is a choice) and the app follows it. Only `en` and `uk` are kept: a value the resource sets cannot answer in is neither stored nor read.
+- **Switching.** `FlowLanguageSwitcher` and the language row of `AppearanceSettingsBody` are forms that post to `/culture/set` on the web; the shell has no such endpoint. A host that registers `ILanguageSwitch` (Contracts, `FlowOS.Web.Shell`) gets the choice on the spot: the button's click calls it and the form's post is cancelled (`@onclick:preventDefault`), the web registers nothing and its markup, form and post are as before (tests: `LanguageSwitchInPlaceTests`). The shell's switch keeps the choice, puts it in force and loads the root again (`ShellRoot` → `MainPage` → `NavigationManager.Refresh(forceReload: true)`), because the components read the language when they are built. `<html lang>` follows it (`wwwroot/js/shell-lang.js`).
+- **Dates and numbers.** `CurrentCulture` is the device's own, `CurrentUICulture` is the language: they differ in the shell, and in the web they are the same. The library formats with `CurrentUICulture` in the places it names one (`DeveloperPage`, `HelpArticleView`, `PremisesHoursPicker`), so a date there reads in the app's language, not the device's; the time zone is `StudioTime`'s in both and comes from neither culture.
+- **Images.** No image is chosen through a Razor resource: no `.resx` value names an image file, and `docs/ui` and `docs/architecture` name no localized image (checked 2026-12-22).
+- **Not shown:** that the reload keeps the person on the same page and that the choice survives a cold start on a device; the unit tests cover the choice and the culture, not the web view.
+
 ## Localization (net11 Л0, #11850)
 
 Snapshot of `main` at `43f619f4`, a text scan of `src/` and `pro/`. Built-in .NET 11 validation localization was not tried here.
