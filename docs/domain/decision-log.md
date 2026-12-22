@@ -12755,7 +12755,7 @@ broken one (#4788).
 
 ## DEC-438
 - Title: The native shell is a Blazor Hybrid app fed by an API of our own; production stays on net10
-- Status: Decided (owner, 2026-12-22, in the session chat; В1, В2, В3, В7 of the net11 plan). В4, В5, В6 are NOT decided here.
+- Status: Decided (owner, 2026-12-22, in the session chat; В1, В2, В3, В4, В7 of the net11 plan). В5 and В6 are deferred by the owner, not decided here.
 - Priority: P2
 - Owner: Danylo
 - Related: #11865, #11824, #11867, ADR-0028, ADR-0032, ADR-0033, `docs/planning/milestone-net11-blazor-hybrid.md` §5
@@ -12764,7 +12764,8 @@ broken one (#4788).
   1. **В1.** The shell takes its data from HTTP implementations of the `I*Client` interfaces in `FlowOS.Web.Contracts`, over an API of the first party, in slices by student scenario. A thin web view on the live site is not this product.
   2. **В2.** The prohibition on a «native mobile app» is lifted for exactly one thing: the Blazor Hybrid shell of this milestone. Another native codebase stays forbidden. `AGENTS.md` → *Forbidden Without Explicit Approval* and `docs/architecture/stack.md` say so, and point here.
   3. **В3.** Sign-in of the first party is ADR-0032 (a public client, authorization code with PKCE, rotating refresh tokens, the four picks the owner accepted on 2026-12-22: https app link only, no session cap, biometric gate off in v1, access 1 h and refresh 30 d, 120 requests a minute per person with a burst of 30).
-  4. **В7.** Production stays on net10 until the owner decides otherwise; the canary and the shell are net11.
-- Not decided: В4 (platforms; the recommendation is Android first), В5 (stores, accounts, the publisher entity) and В6 (where mobile builds run and what it costs) wait for the owner.
-- Consequences: tasks 3.2 to 3.3 and the shell project may proceed on net11. Nothing here approves a store release, an Apple account or build minutes.
+  4. **В4.** The first platform of the shell is Android; iOS (a macOS runner and an Apple developer account) comes after and is its own decision. Mac Catalyst and Windows are not planned.
+  5. **В7.** Production stays on net10 until the owner decides otherwise; the canary and the shell are net11.
+- Deferred by the owner (2026-12-22): В5 (stores, accounts, the publisher entity) and В6 (where mobile builds run and what it costs). Until they are decided, no store release, no build workflow with paid minutes and no Apple account.
+- Consequences: tasks 3.2 to 3.3 and the shell project (3.4, Android) may proceed on net11. The build and distribution tasks (3.10, 3.12) wait for В5 and В6.
 - Impacted Docs: `AGENTS.md`, `docs/architecture/stack.md`, `docs/planning/milestone-net11-blazor-hybrid.md` §5, this entry.
