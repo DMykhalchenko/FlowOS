@@ -174,6 +174,10 @@ src/Modules/Telegram/FlowOS.Modules.Telegram.Domain/Entities/TelegramIdentityBin
 src/Modules/Telegram/FlowOS.Modules.Telegram.Infrastructure/TelegramAnnouncementDeduplicationStore.cs	1
 src/Modules/Telegram/FlowOS.Modules.Telegram.Infrastructure/TelegramDeduplicationStore.cs	1
 src/Modules/Telegram/FlowOS.Modules.Telegram.Infrastructure/TelegramProcessedUpdateCleanupService.cs	1
+src/Web/FlowOS.Web.UI/Components/Layout/LandingLayout.razor	1
+src/Web/FlowOS.Web.UI/Components/Shared/FlowSlotPicker.razor	1
+src/Web/FlowOS.Web.UI/Feed/CrossFeedSearch.cs	1
+src/Web/FlowOS.Web.UI/Feed/FeedWindowPolicy.cs	1
 src/Web/FlowOS.Web/Admin/IntegrationsAdminClient.cs	2
 src/Web/FlowOS.Web/Admin/TenantIntegrationAdminEndpoints.cs	2
 src/Web/FlowOS.Web/Billing/SigningClient.cs	4
@@ -186,7 +190,6 @@ src/Web/FlowOS.Web/Booking/StudentWaitlistClient.cs	1
 src/Web/FlowOS.Web/Booking/VenuelessBookingClient.cs	1
 src/Web/FlowOS.Web/Booking/VenuelessBookingEndpoints.cs	1
 src/Web/FlowOS.Web/Booking/WaitlistPromotionExpiryWorker.cs	1
-src/Web/FlowOS.Web.UI/Components/Layout/LandingLayout.razor	1
 src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/EditMembershipPage.razor	1
 src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor	1
 src/Web/FlowOS.Web/Components/Pages/Platform/Conversion/ConversionLeadsPage.razor	1
@@ -206,16 +209,13 @@ src/Web/FlowOS.Web/Components/Shared/EventDetail.razor	24
 src/Web/FlowOS.Web/Components/Shared/FlowCalendar.razor	5
 src/Web/FlowOS.Web/Components/Shared/FlowCard.razor	1
 src/Web/FlowOS.Web/Components/Shared/FlowClassRow.razor	1
-src/Web/FlowOS.Web.UI/Components/Shared/FlowSlotPicker.razor	1
 src/Web/FlowOS.Web/Components/Shared/PaymentDetail.razor	2
 src/Web/FlowOS.Web/Components/Shared/PractitionerDetail.razor	1
 src/Web/FlowOS.Web/Components/Shared/RecordPaymentSheet.razor	2
 src/Web/FlowOS.Web/Components/Shared/Settings/NotificationsSettingsBody.razor	2
 src/Web/FlowOS.Web/Components/Shared/Settings/SubscriptionSettingsBody.razor	1
-src/Web/FlowOS.Web.UI/Feed/CrossFeedSearch.cs	1
 src/Web/FlowOS.Web/Feed/DefaultActiveFeedStore.cs	4
 src/Web/FlowOS.Web/Feed/FeedReadState.cs	1
-src/Web/FlowOS.Web.UI/Feed/FeedWindowPolicy.cs	1
 src/Web/FlowOS.Web/Feed/HostCommitmentFeedSource.cs	1
 src/Web/FlowOS.Web/Feed/RelativeDateFormatter.cs	1
 src/Web/FlowOS.Web/Feed/SlotsFeedSource.cs	1
@@ -225,7 +225,6 @@ src/Web/FlowOS.Web/Feed/TrustReflectionFeedSource.cs	1
 src/Web/FlowOS.Web/Integrations/IcalFeedEndpoints.cs	1
 src/Web/FlowOS.Web/Integrations/IntegrationsGoogleConnectEndpoints.cs	1
 src/Web/FlowOS.Web/Legal/LegalDocumentSeeder.cs	1
-src/Web/FlowOS.Web/Localization/CultureEndpoints.cs	1
 src/Web/FlowOS.Web/Maps/GoogleMapsEmbedKeyProbe.cs	2
 src/Web/FlowOS.Web/Memberships/MembershipPurchaseClient.cs	1
 src/Web/FlowOS.Web/Notifications/MessengerNotificationDispatchWorker.cs	5
