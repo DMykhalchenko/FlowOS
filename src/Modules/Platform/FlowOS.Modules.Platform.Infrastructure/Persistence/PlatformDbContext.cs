@@ -680,6 +680,29 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.HasIndex(t => t.ActorId).HasDatabaseName("ix_first_party_tokens_actor");
         });
 
+        // ADR-0032 / #11867 — the code the system browser carries back to the shell: one use, 60 seconds, the hash only. The xmin token makes
+        // «one use» true under a race: of two requests redeeming the same code, one save is refused.
+        builder.Entity<FlowOS.Modules.Platform.Domain.Identity.FirstPartyAuthorizationCode>(b =>
+        {
+            b.ToTable("first_party_authorization_codes", "platform");
+            b.HasKey(c => c.Id);
+            b.Property(c => c.Id).HasColumnName("id");
+            b.Property(c => c.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(c => c.ClientId).HasColumnName("client_id").HasMaxLength(FlowOS.Modules.Platform.Domain.Identity.DeviceSession.MaxClientIdLength);
+            b.Property(c => c.RedirectUri).HasColumnName("redirect_uri").HasMaxLength(512);
+            b.Property(c => c.CodeChallenge).HasColumnName("code_challenge").HasMaxLength(FlowOS.Modules.Platform.Domain.Identity.FirstPartyAuthorizationCode.ChallengeLength);
+            b.Property(c => c.SecurityStamp).HasColumnName("security_stamp").HasMaxLength(128);
+            b.Property(c => c.Hash).HasColumnName("hash").HasMaxLength(FlowOS.Modules.Platform.Domain.Identity.FirstPartySecret.HashLength);
+            b.Property(c => c.ExpiresAt).HasColumnName("expires_at");
+            b.Property(c => c.UsedAt).HasColumnName("used_at");
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.HasIndex(c => c.Hash).IsUnique().HasDatabaseName("uq_first_party_authorization_codes_hash");
+            b.HasIndex(c => c.ExpiresAt).HasDatabaseName("ix_first_party_authorization_codes_expires_at");
+            b.HasIndex(c => c.ActorId).HasDatabaseName("ix_first_party_authorization_codes_actor");
+        });
+
         builder.Entity<PlatformAdminLookupAudit>(b =>
         {
             b.ToTable("platform_admin_lookup_audits", "platform");

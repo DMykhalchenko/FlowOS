@@ -113,6 +113,33 @@ public sealed class DeviceSessionRepositoryTests(SharedPostgresContainer postgre
     }
 
     [Fact]
+    public async Task TheLoserOfARefreshRace_CanRevokeTheSessionThroughTheSameContext_AndNoNewTokenSurvives()
+    {
+        var actor = PlatformActorId.New();
+        var (session, first) = await GrantedAsync(actor);
+
+        await using var dbA = Db();
+        await using var dbB = Db();
+        var a = new DeviceSessionRepository(dbA);
+        var b = new DeviceSessionRepository(dbB);
+        var tokenA = await a.FindTokenByHashAsync(first.Refresh.Hash, CancellationToken.None);
+        var tokenB = await b.FindTokenByHashAsync(first.Refresh.Hash, CancellationToken.None);
+        var (_, pairA) = (await a.FindAsync(session.Id, CancellationToken.None))!.Refresh(tokenA!, "stamp-1", Now.AddMinutes(1));
+        var (_, pairB) = (await b.FindAsync(session.Id, CancellationToken.None))!.Refresh(tokenB!, "stamp-1", Now.AddMinutes(1));
+        await a.AddTokensAsync(pairA!, CancellationToken.None);
+        await b.AddTokensAsync(pairB!, CancellationToken.None);
+        Assert.True(await a.TrySaveChangesAsync(CancellationToken.None));
+        Assert.False(await b.TrySaveChangesAsync(CancellationToken.None));
+
+        await b.RevokeAfterLostRaceAsync(session.Id, DeviceSessionRevokeReason.RefreshReused, Now.AddMinutes(2), CancellationToken.None);
+
+        await using var read = Db();
+        var stored = await read.Set<DeviceSession>().SingleAsync(s => s.Id == session.Id);
+        Assert.Equal(DeviceSessionRevokeReason.RefreshReused, stored.RevokeReason);
+        Assert.Equal(0, await read.Set<FirstPartyToken>().CountAsync(t => t.SessionId == session.Id));
+    }
+
+    [Fact]
     public async Task TheListOfAPerson_HoldsTheirLiveSessionsOnly_NewestUseFirst()
     {
         var actor = PlatformActorId.New();

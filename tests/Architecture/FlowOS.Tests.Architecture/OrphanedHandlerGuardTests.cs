@@ -183,6 +183,11 @@ public sealed class OrphanedHandlerGuardTests
         // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4397) — the Studio shared Google Calendar sync Feature's
         // command layer (#4411), landed ahead of the Settings UI toggle that will call it — same shape as
         // the iCal feed tasks above.
+        // #11867 (ADR-0032): the first-party grant of the native shell, layer 3 of the stack. Their callers are the /connect/authorize, /connect/token and
+        // /connect/revoke endpoints, layer 4 of the same issue — they leave this list when wired.
+        ["AuthorizeFirstPartyHandler"] = "#11867 — /connect/authorize, layer 4 of the stack",
+        ["IssueFirstPartyTokensHandler"] = "#11867 — /connect/token, layer 4 of the stack",
+        ["RevokeFirstPartyTokenHandler"] = "#11867 — /connect/revoke, layer 4 of the stack",
         ["ActivateTenantCalendarSyncHandler"] = "#7978 — Settings UI calendar sync toggle, not yet built (the command layer is #4397, closed)",
         ["DeactivateTenantCalendarSyncHandler"] = "#7978 — Settings UI calendar sync toggle, not yet built (the command layer is #4397, closed)",
 
