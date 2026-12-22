@@ -59,20 +59,42 @@ public sealed class EventWizardWhenStepTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AnotherDate_OpensTheNativeDateInput_AndTakesItsValue()
+    public async Task AnotherDate_OpensThePicker_NotANativeInput_AndTakesTheDayPicked()
     {
         var cut = RenderStep();
-        Assert.Empty(cut.FindAll("input.wzw-date"));
+        Assert.Empty(cut.FindAll(".dtf-trigger"));
 
         cut.Find(".wzw-day--other").Click();
-        var input = cut.Find("input.wzw-date");
-        Assert.Equal("date", input.GetAttribute("type"));
-        Assert.Equal("2026-10-14", input.GetAttribute("min"));
-        input.Change("2026-11-03");
+        Assert.Empty(cut.FindAll("input[type=date]"));
+        await cut.Find(".dtf-trigger").ClickAsync(new());
+        await cut.FindAll(".dtf-nav")[1].ClickAsync(new());
+        await cut.FindAll(".dtf-day").First(d => d.TextContent.Trim() == "3" && !d.ClassList.Contains("dtf-day--other")).ClickAsync(new());
 
         Assert.Equal(new DateOnly(2026, 11, 3), _model.Date);
+        Assert.Equal(new TimeOnly(18, 0), _model.Start);
         Assert.Equal("true", cut.Find(".wzw-day--other").GetAttribute("aria-checked"));
         Assert.All(cut.FindAll(".wzw-day:not(.wzw-day--other)"), d => Assert.Equal("false", d.GetAttribute("aria-checked")));
+    }
+
+    [Fact]
+    public async Task AnotherDate_DotsTheDaysTheHostSaysTheHallIsBusy_AndAsksForTheShownMonth()
+    {
+        var asked = new List<DateOnly>();
+        var cut = Render<EventWizardWhenStep>(p => p
+            .Add(c => c.Model, _model)
+            .Add(c => c.Today, new DateOnly(2026, 10, 14))
+            .Add(c => c.OnChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => { }))
+            .Add(c => c.BusyDaysLoader, month =>
+            {
+                asked.Add(month);
+                return Task.FromResult<IReadOnlySet<DateOnly>>(new HashSet<DateOnly> { new(2026, 10, 21) });
+            }));
+
+        cut.Find(".wzw-day--other").Click();
+        await cut.Find(".dtf-trigger").ClickAsync(new());
+
+        Assert.Equal([new DateOnly(2026, 10, 1)], asked);
+        Assert.Equal(["21"], cut.FindAll(".dtf-day").Where(d => d.QuerySelector(".dtf-dot") is not null).Select(d => d.TextContent.Trim()).ToArray());
     }
 
     [Fact]

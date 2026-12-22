@@ -31,9 +31,15 @@
             </div>
             @if (_otherOpen || (OtherSelected && !NoSelection))
             {
-                @* A native date input: on a phone the OS picker is the right control (touch rule), and it works without a bespoke grid. *@
-                <input type="date" class="wzw-date" aria-label="@Shared["Wizard.When.OtherDate"]" min="@Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
-                       value="@Model.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" @onchange="OnOtherDateChanged" />
+                @* D47-P2 (#12776, board DatePhone): the washi calendar every other form uses — no native date input — with a dot on a day the hall already has a class. The time of the value is the class's own and is not touched. *@
+                <FlowDateTimeField Name="wzw-other-date"
+                                   Label="@Shared["Wizard.When.OtherDate"].Value"
+                                   DateOnlyMode="true"
+                                   Min="@Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                                   BusyDaysLoader="BusyDaysLoader"
+                                   Value="@OtherDateValue"
+                                   ValueChanged="OnOtherDateChanged"
+                                   ValueExpression="@(() => OtherDateValue)" />
             }
         </div>
     }
@@ -105,6 +111,9 @@
 
     [Parameter] public EventCallback OnChanged { get; set; }
 
+    // D47-P2 (#12776) — the days of one month (given as its first day) on which the class's hall already has a class, for the dot in «Інша дата». Only a host that knows the hall passes it; null draws no dot.
+    [Parameter] public Func<DateOnly, Task<IReadOnlySet<DateOnly>>>? BusyDaysLoader { get; set; }
+
     // D47-P3 (#10828 layer 3d-3) — what is taken in the class's hall on the chosen day or days, as minutes of the day. Only a host that knows the hall passes it; the time field strikes the taken chips
     // and tones those a class of the chosen length would run into. Null draws no mark: the save still refuses a busy hall (schedule.hall_busy).
     [Parameter] public IReadOnlyList<TimeBusyDay>? Busy { get; set; }
@@ -156,10 +165,13 @@
 
     private void ToggleOther() => _otherOpen = !_otherOpen;
 
-    private async Task OnOtherDateChanged(ChangeEventArgs e)
+    private string OtherDateValue => Model.Date.ToDateTime(Model.Start).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+
+    private async Task OnOtherDateChanged(string? value)
     {
-        if (DateOnly.TryParseExact(e.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+        if (DateTime.TryParseExact(value, "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var picked))
         {
+            var day = DateOnly.FromDateTime(picked);
             Model.MoveToDate(day);
             await ChangedAsync();
         }
