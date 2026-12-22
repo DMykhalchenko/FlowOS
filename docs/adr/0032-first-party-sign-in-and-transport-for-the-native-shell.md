@@ -50,6 +50,7 @@ The shell (a MAUI Blazor Hybrid app, epic 3) does not run on the server, so it h
 - The refresh token in secure storage is the asset a thief wants; the 30-day life, the rotation with family revocation and the per-device list are the answer, not the elimination.
 - Deep links need a file on `flowos.in.ua` for each platform (`assetlinks.json`, `apple-app-site-association`); that is a hosting change, not a code one.
 - Row 3.2 must be able to say, for each endpoint, which `I*Client` method it serves and which test proves another person's data is not readable.
+- Push on the device (row 3.7): the shell registers its FCM string at `PUT /api/me/push-token` after sign-in and at launch, replaces it when the system rotates it, and removes it before sign-out; the server removes it with the session in any case. The Firebase client configuration of the owner's project (`google-services.json`) is not in git: a build machine places it at `src/App/FlowOS.App/google-services.json` from the secret store, and a build without it runs with push off. Asking the person for the notification permission, and whether they are reached at all, is the consent rule of the product, not of the registration.
 
 ## Security-review note
 

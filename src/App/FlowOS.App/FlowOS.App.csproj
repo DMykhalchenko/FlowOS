@@ -33,6 +33,17 @@
         <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
+        <!-- Push (net11 3.7, #11872): the FCM registration string of the device. The Android binding of Firebase Cloud Messaging; Android is the first platform (DEC-438 В4). -->
+        <PackageReference Include="Xamarin.Firebase.Messaging" Version="126.0.2" />
+        <!-- Firebase pulls AndroidX Fragment 1.9.1, which carries the classes of its Ktx twin, while the twin stays on the 1.8.9 line: D8 then fails with «defined multiple times».
+             Workaround: pin the twin to the same version — remove when the Firebase binding resolves the two together (checked on 126.0.2). -->
+        <PackageReference Include="Xamarin.AndroidX.Fragment.Ktx" Version="1.9.1" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The Firebase client configuration of the owner's project. It is not in git (it names the project): a build machine puts the file here from the secret store, and
+             without it the shell builds and runs with push off (FcmPushTokenSource answers «no token»). -->
+        <GoogleServicesJson Include="google-services.json" Condition="Exists('google-services.json')" />
     </ItemGroup>
 
     <ItemGroup>
