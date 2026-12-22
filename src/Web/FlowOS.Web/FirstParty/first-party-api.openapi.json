@@ -775,6 +775,100 @@
           }
         }
       }
+    },
+    "/api/me/push-token": {
+      "put": {
+        "summary": "Register or rotate the push token of THIS device (the bearer token's own session). One token per session: a second call replaces it.",
+        "tags": [
+          "first-party"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushTokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Stored."
+          },
+          "400": {
+            "description": "provider is not fcm or apns, or token is blank or longer than 1024 characters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Remove the push token of THIS device. Idempotent: a device with no token answers the same.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed, or there was none."
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -896,6 +990,27 @@
           }
         },
         "additionalProperties": true
+      },
+      "PushTokenRequest": {
+        "type": "object",
+        "required": [
+          "provider",
+          "token"
+        ],
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "fcm",
+              "apns"
+            ]
+          },
+          "token": {
+            "type": "string",
+            "maxLength": 1024,
+            "description": "The registration string the operating system handed the shell. Treated as a secret: never logged."
+          }
+        }
       }
     }
   }

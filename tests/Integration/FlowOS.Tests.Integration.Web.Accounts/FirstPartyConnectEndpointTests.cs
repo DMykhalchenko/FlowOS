@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Net;
 using System.Text.Json;
+using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
@@ -178,6 +179,10 @@ internal sealed class FirstPartyHost : WebApplicationFactory<Program>
         await using var booking = new FlowOS.Modules.Booking.Infrastructure.Persistence.BookingDbContext(
             new DbContextOptionsBuilder<FlowOS.Modules.Booking.Infrastructure.Persistence.BookingDbContext>().UseNpgsql(host._connectionString).Options);
         await booking.Database.MigrateAsync();
+        await using var notifications = new NotificationsDbContext(
+            new DbContextOptionsBuilder<NotificationsDbContext>()
+                .UseNpgsql(host._connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "notifications")).Options);
+        await notifications.Database.MigrateAsync();
         return host;
     }
 

@@ -3401,6 +3401,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="DateTimeField.NextMonth" xml:space="preserve">
     <value>Next month</value>
   </data>
+  <data name="DateTimeField.HallBusyLegend" xml:space="preserve">
+    <value>has a class in this hall</value>
+  </data>
+  <data name="DateTimeField.PastLegend" xml:space="preserve">
+    <value>struck through - in the past</value>
+  </data>
   <data name="DateTimeField.Today" xml:space="preserve">
     <value>Today</value>
   </data>

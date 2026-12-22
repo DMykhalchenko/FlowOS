@@ -40,6 +40,8 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<IPlatformNotificationPreferenceRepository, PlatformNotificationPreferenceRepository>();
         services.AddScoped<IPushSubscriptionRepository, PushSubscriptionRepository>();
         services.AddScoped<IDevicePushTokenRepository, DevicePushTokenRepository>();
+        services.AddScoped<RegisterDevicePushTokenHandler>();
+        services.AddScoped<RemoveDevicePushTokenHandler>();
         services.AddScoped<IQuietHoursRepository, QuietHoursRepository>();
         services.AddScoped<IWalletPassRepository, WalletPassRepository>();
         services.AddScoped<IDigestPreferenceRepository, DigestPreferenceRepository>();
