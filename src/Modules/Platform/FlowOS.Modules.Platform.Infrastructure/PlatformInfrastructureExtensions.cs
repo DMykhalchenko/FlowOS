@@ -147,9 +147,10 @@ public static class PlatformInfrastructureExtensions
             })
             .AddServer(options =>
             {
-                options.SetTokenEndpointUris("/connect/token")
-                       .SetAuthorizationEndpointUris("/connect/authorize")
-                       .SetIntrospectionEndpointUris("/connect/introspect");
+                // /connect/* belongs to the first-party grant of the native shell (ADR-0032, #11867); this unused skeleton must not answer there.
+                options.SetTokenEndpointUris("/oidc/token")
+                       .SetAuthorizationEndpointUris("/oidc/authorize")
+                       .SetIntrospectionEndpointUris("/oidc/introspect");
 
                 // Authorization code + PKCE is the required flow for all public clients.
                 options.AllowAuthorizationCodeFlow()
