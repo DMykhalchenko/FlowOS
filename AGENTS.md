@@ -608,7 +608,7 @@ substitute). Minimum gate:
 
 ## Forbidden Without Explicit Approval
 
-Do not add: ABP · Kubernetes · microservices · database-per-tenant · full marketplace e-commerce · native mobile app · heavy enterprise framework · Docker-only deployment assumptions.
+Do not add: ABP · Kubernetes · microservices · database-per-tenant · full marketplace e-commerce · native mobile app (the one exception is the Blazor Hybrid shell of the net11 milestone, DEC-438; another native codebase stays forbidden) · heavy enterprise framework · Docker-only deployment assumptions.
 
 Do not do, on **production**: promote or redeploy an image · write to the database (or run any
 non-`SELECT` statement) · change secrets or compose configuration · restart or recreate a container ·
