@@ -1,7 +1,7 @@
 # ADR-0032: First-Party Sign-In and Transport for the Native Shell — a Public Client with Authorization Code + PKCE, Opaque Rotating Tokens Held by a Device Session Owned by the Person, Revoked by the Security Stamp That Already Ends a Web Session
 
 Trace ID: TRC-ADR-0032
-Status: Proposed (for owner ratification — it fixes a token protocol that cannot be changed once an app is in a store, and it lifts ADR-0028's "no public clients in v1" for FlowOS's own shell only)
+Status: Accepted — the four open questions were answered on 2026-12-22, when the owner told the pair in chat to take them to discussion and implement the recommendations as written (see *Answered*). It fixes a token protocol that cannot be changed once an app is in a store, and it lifts ADR-0028's "no public clients in v1" for FlowOS's own shell only
 Related: [`docs/planning/milestone-net11-blazor-hybrid.md`](../planning/milestone-net11-blazor-hybrid.md) §6 row 3.1 (#11866, epic #11824) and decision В3, [ADR-0028](0028-public-api-and-install-consent-protocol.md), [ADR-0033](0033-ui-host-boundary-razor-class-library-and-web-contracts.md), [ADR-0014](0014-web-client-scope-isolation-for-circuit-scoped-dbcontext.md), DEC-141 §6 (the security stamp ends sessions), DEC-011 (a person has no tenant)
 
 ## Context
@@ -61,9 +61,11 @@ The shell (a MAUI Blazor Hybrid app, epic 3) does not run on the server, so it h
 
 Revisit if a measured abuse of a stolen refresh token shows (then DPoP), if the store review requires a different sign-in surface, if a second `web` replica is introduced (the rate-limit counter must move to a shared store), or if the shell needs a scope narrower than "the person" (then a scope set like ADR-0028's, not a new token type).
 
-## Open questions for the owner
+## Answered (2026-12-22)
 
-1. **The `redirect_uri` form:** https app link (preferred, needs the two verification files on `flowos.in.ua`) or a custom URL scheme as well, for the first build.
-2. **An absolute session cap:** the refresh token rotates for ever as long as the app is used. Default proposed: no cap, because the stamp and the device list already end it; a cap of 90 days would force a sign-in every quarter.
-3. **A biometric or device-PIN gate** before the refresh token is read from secure storage: off in v1 (proposed), switchable later without a protocol change.
-4. **Lifetimes** of 1 hour and 30 days and the 120-per-minute default are taken from ADR-0028 as a starting point, to be measured, not promised.
+The owner's instruction in chat was to put the four questions to discussion with the partner and implement the recommendations. Taken as written:
+
+1. **`redirect_uri`:** an https app link only (`assetlinks.json` and `apple-app-site-association` on the web host); no custom URL scheme in the first build.
+2. **Session cap:** none. The security stamp and the device list already end a session.
+3. **Biometric or device-PIN gate** before the refresh token is read: off in v1, switchable later without a protocol change.
+4. **Lifetimes:** access 1 hour, refresh 30 days rotating, 120 requests a minute per person with burst 30 — the ADR-0028 values, to be measured, not promised.

@@ -223,6 +223,13 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Platform.Domain.Identity.KnownDevice"] =
             "a record of signing in, made for every account by the act itself and swept 90 days after last_seen — probing it would make every account read as HasData",
 
+        // ADR-0032 / #11867 — the native shell's session and its tokens: made for an account by the act of signing in from the app, ended by sign-out or by
+        // the security stamp, and to be erased with the account (the persistence layer wires it into EraseDeletedAccountHandler). Probing them would make every account that ever used the app read as HasData.
+        ["FlowOS.Modules.Platform.Domain.Identity.DeviceSession"] =
+            "a record of signing in from the native shell, made by the act itself and ended by sign-out or the security stamp — probing it would make every account read as HasData",
+        ["FlowOS.Modules.Platform.Domain.Identity.FirstPartyToken"] =
+            "a credential of that session, not data the person holds; it goes with its DeviceSession",
+
         // #12756 — CheckoutBuyerId marks an unpaid checkout's analytics visitor, cleared when paid and on account deletion. It is not data the
         // person has: excluded on purpose.
         ["FlowOS.Modules.Platform.Domain.Subscriptions.Subscription"] =
