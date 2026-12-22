@@ -88,6 +88,15 @@ window — the window decides only *which day* the path runs.
 The two load-bearing guarantees — **promote by digest, not tag** and **`pg_dump` first** — are not window
 conveniences that may be skipped to make a cut-off; they hold on every promotion, window or hotfix.
 
+## The native shell next to the window (net11 3.11, #11876)
+
+The window promotes **the server image, by digest**. The native shell (`src/App`, ADR-0032, the Android app of the net11 milestone) is **not in that image and not in the window**: it is outside `FlowOS.sln`, and no Dockerfile, compose file or workflow names `src/App` (checked 2026-12-22). What follows from that:
+
+- **A shell build never rides the window.** There is no digest to promote and no staging run that verifies it: staging verifies the *server* behaviour the shell calls. Until the stores and the build host are decided (В5, В6 of `docs/planning/milestone-net11-blazor-hybrid.md`) no shell build is released to anyone and no paid-minute workflow builds one; a build is a canary or a hand-made APK, never a release.
+- **The server is promoted weekly and an installed shell stays as it was for weeks** (a store review, a person who does not update). So the API the shell reads (`/api/me/*`, ADR-0032) changes **additively only**: a field or an endpoint the shell reads is removed or changed incompatibly only after the shell that read it is no longer installed, and that is read in the store console, which does not exist before В5. A change that cannot be additive is a new path beside the old one, promoted in one window and the old one removed in a later window.
+- **Unfinished shell behaviour is dark, like any other.** The shell has no configuration to read a release flag from, so its gate (`ShellReleaseFlagGate`) answers *off* for every flag: the library's pages that check a flag (landing, partners, developer) show their off state in the app. Server behaviour the shell calls that is not ready is gated on the server, by the flag, and answers 404 while off (`feature-flags.md`); the owner's word turns it on there, and the shell needs no release for that. A flag that must be *on* in the shell needs the server to say so, which is its own change (an endpoint of the first-party API) and is not assumed here.
+- **A hotfix reaches the shell through the server.** A server hotfix serves every installed shell at once; a shell fix waits for a store review, so a server-side mitigation is preferred for anything urgent, and a hotfix never depends on a flag (*The hotfix lane*).
+
 ## The hotfix lane
 
 A fix that cannot wait for Thursday ships **outside** the window, on its own.

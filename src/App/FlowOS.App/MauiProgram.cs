@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Globalization;
 using FlowOS.App.PlatformServices;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Web.PlatformServices;
 using FlowOS.Web.Shell;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -33,6 +34,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<ShellCulture>();
         builder.Services.AddSingleton<ICultureSource, ShellCultureSource>();
         builder.Services.AddSingleton<ILanguageSwitch, ShellLanguageSwitch>();
+        builder.Services.AddSingleton<IReleaseFlagGate, ShellReleaseFlagGate>();
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
