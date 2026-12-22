@@ -46,7 +46,8 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(m => m.PlanName).HasColumnName("plan_name").HasMaxLength(Membership.PlanNameMaxLength);
             b.Property(m => m.RemainingVisits).HasColumnName("remaining_visits");
             b.Property(m => m.IsUnlimited).HasColumnName("is_unlimited").HasDefaultValue(false);
-            b.Property(m => m.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default);
+            // The sentinel is stated, not changed: PlanScopes.Ensure refuses a scope that applies to nothing, so 0 is never a stored value (#13305).
+            b.Property(m => m.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default).HasSentinel(PlanScope.None);
             b.Ignore(m => m.CoversIndividualSessions);
             b.Property(m => m.Status).HasColumnName("status");
             b.Property(m => m.ValidFrom).HasColumnName("valid_from");
@@ -147,7 +148,7 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(p => p.IsUnlimited).HasColumnName("is_unlimited");
             b.Property(p => p.ValidityDays).HasColumnName("validity_days");
             b.Property(p => p.PriceKopecks).HasColumnName("price_kopecks");
-            b.Property(p => p.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default);
+            b.Property(p => p.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default).HasSentinel(PlanScope.None);
             b.Property(p => p.PauseDaysAllowed).HasColumnName("pause_days_allowed");
             b.Property(p => p.FirstVisitStartWithinDays).HasColumnName("first_visit_start_within_days");
             // D52-X39 (#11551) — null = the plan is not sold as a gift.
@@ -186,7 +187,7 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(p => p.IsUnlimited).HasColumnName("is_unlimited");
             b.Property(p => p.ValidityDays).HasColumnName("validity_days");
             b.Property(p => p.PriceKopecks).HasColumnName("price_kopecks");
-            b.Property(p => p.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default);
+            b.Property(p => p.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default).HasSentinel(PlanScope.None);
             b.Property(p => p.IsActive).HasColumnName("is_active");
             b.Property(p => p.GiftValidMonths).HasColumnName("gift_valid_months");
             b.Ignore(p => p.DomainEvents);
@@ -211,7 +212,7 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(m => m.PlanName).HasColumnName("plan_name").HasMaxLength(Membership.PlanNameMaxLength);
             b.Property(m => m.RemainingVisits).HasColumnName("remaining_visits");
             b.Property(m => m.IsUnlimited).HasColumnName("is_unlimited").HasDefaultValue(false);
-            b.Property(m => m.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default);
+            b.Property(m => m.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default).HasSentinel(PlanScope.None);
             b.Property(m => m.Status).HasColumnName("status");
             b.Property(m => m.ValidFrom).HasColumnName("valid_from");
             b.Property(m => m.ValidUntil).HasColumnName("valid_until");
@@ -298,7 +299,7 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(p => p.IsUnlimited).HasColumnName("is_unlimited");
             b.Property(p => p.ValidityDays).HasColumnName("validity_days");
             b.Property(p => p.PriceKopecks).HasColumnName("price_kopecks");
-            b.Property(p => p.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default);
+            b.Property(p => p.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default).HasSentinel(PlanScope.None);
             b.Property(p => p.PauseDaysAllowed).HasColumnName("pause_days_allowed");
             b.Property(p => p.FirstVisitStartWithinDays).HasColumnName("first_visit_start_within_days");
             // #10850 — the plan's terms text as the buyer saw it.
