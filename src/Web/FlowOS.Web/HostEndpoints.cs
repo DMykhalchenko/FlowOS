@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.FirstParty;
 using FlowOS.Web.Privacy;
 using FlowOS.Web.Media;
 using FlowOS.Web.GDPR;
@@ -50,6 +51,7 @@ public static class HostEndpoints
         app.MapMetaDeauthorizeEndpoints();
         app.MapConversionEndpoints();
         app.MapPublicApiEndpoints();
+        app.MapFirstPartyAuthEndpoints();
         app.MapConsentEndpoints();
         app.MapFeedbackEndpoints();
         app.MapInvitationEndpoints();
