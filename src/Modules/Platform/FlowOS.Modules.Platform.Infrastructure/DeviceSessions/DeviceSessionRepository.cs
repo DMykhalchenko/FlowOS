@@ -50,7 +50,29 @@ internal sealed class DeviceSessionRepository(PlatformDbContext db) : IDeviceSes
 
     public async Task<int> DeleteAllForActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
+        await db.Set<FirstPartyAuthorizationCode>().Where(c => c.ActorId == actorId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         await db.Set<FirstPartyToken>().Where(t => t.ActorId == actorId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         return await db.Set<DeviceSession>().Where(s => s.ActorId == actorId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    public Task<FirstPartyAuthorizationCode?> FindCodeByHashAsync(string hash, CancellationToken cancellationToken)
+        => db.Set<FirstPartyAuthorizationCode>().FirstOrDefaultAsync(c => c.Hash == hash, cancellationToken);
+
+    public async Task AddCodeAsync(FirstPartyAuthorizationCode code, CancellationToken cancellationToken)
+        => await db.Set<FirstPartyAuthorizationCode>().AddAsync(code, cancellationToken).ConfigureAwait(false);
+
+    public async Task RevokeAfterLostRaceAsync(Guid sessionId, DeviceSessionRevokeReason reason, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        db.ChangeTracker.Clear();
+        var session = await db.Set<DeviceSession>().FirstOrDefaultAsync(s => s.Id == sessionId, cancellationToken).ConfigureAwait(false);
+        if (session is null)
+            return;
+
+        session.Revoke(reason, now);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await DeleteTokensOfSessionAsync(sessionId, cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<int> DeleteCodesExpiredBeforeAsync(DateTimeOffset cutoff, CancellationToken cancellationToken)
+        => db.Set<FirstPartyAuthorizationCode>().Where(c => c.ExpiresAt < cutoff).ExecuteDeleteAsync(cancellationToken);
 }

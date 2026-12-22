@@ -32,4 +32,17 @@ public interface IDeviceSessionRepository
 
     /// <summary>Removes every token and every session of one person (the account was deleted); returns how many sessions.</summary>
     Task<int> DeleteAllForActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
+    Task<FirstPartyAuthorizationCode?> FindCodeByHashAsync(string hash, CancellationToken cancellationToken);
+
+    Task AddCodeAsync(FirstPartyAuthorizationCode code, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Ends a session whose changes could not be saved (the refresh race was lost): drops what the context tracked, reloads the session, revokes it
+    /// and removes its tokens. The reason is stored with the revocation.
+    /// </summary>
+    Task RevokeAfterLostRaceAsync(Guid sessionId, DeviceSessionRevokeReason reason, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Removes the codes that expired before <paramref name="cutoff"/>; returns how many.</summary>
+    Task<int> DeleteCodesExpiredBeforeAsync(DateTimeOffset cutoff, CancellationToken cancellationToken);
 }

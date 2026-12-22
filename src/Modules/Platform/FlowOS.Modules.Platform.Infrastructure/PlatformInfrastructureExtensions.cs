@@ -309,6 +309,13 @@ public static class PlatformInfrastructureExtensions
 
         // ADR-0032 (#11867) — the native shell's device sessions and their tokens.
         services.AddScoped<FlowOS.Modules.Platform.Application.DeviceSessions.IDeviceSessionRepository, FlowOS.Modules.Platform.Infrastructure.DeviceSessions.DeviceSessionRepository>();
+        services.AddOptions<FlowOS.Modules.Platform.Infrastructure.DeviceSessions.FirstPartyClientsOptions>()
+            .Bind(configuration.GetSection(FlowOS.Modules.Platform.Infrastructure.DeviceSessions.FirstPartyClientsOptions.SectionName));
+        services.AddSingleton<FlowOS.Modules.Platform.Application.DeviceSessions.IFirstPartyClientRegistry, FlowOS.Modules.Platform.Infrastructure.DeviceSessions.ConfiguredFirstPartyClientRegistry>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.DeviceSessions.IFirstPartyAccountReader, FlowOS.Modules.Platform.Infrastructure.DeviceSessions.FirstPartyAccountReader>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.DeviceSessions.AuthorizeFirstPartyHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.DeviceSessions.IssueFirstPartyTokensHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.DeviceSessions.RevokeFirstPartyTokenHandler>();
 
         // ADR-0022 (#5971) — the central operator audit trail, its list query and its 24-month sweep.
         services.AddScoped<IOperatorAuditRepository, FlowOS.Modules.Platform.Infrastructure.Audit.OperatorAuditRepository>();
