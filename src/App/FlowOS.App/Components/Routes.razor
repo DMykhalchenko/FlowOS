@@ -1,0 +1,19 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The shell's router (net11 3.4). The pages of the product live in the UI library; the shell has only what a native host owns: the start page and the 404.
+   «/» is the shell's own (Home.razor): the host keeps its landing, and the library does not declare it, so the two routers never meet on one template. *@
+<CascadingAuthenticationState>
+    <Router AppAssembly="typeof(MauiProgram).Assembly" AdditionalAssemblies="s_additionalAssemblies" NotFoundPage="typeof(Pages.NotFound)">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.ShellLayout)">
+                <NotAuthorized>
+                    <p>Sign-in is not wired in this build (net11 3.6).</p>
+                </NotAuthorized>
+            </AuthorizeRouteView>
+            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        </Found>
+    </Router>
+</CascadingAuthenticationState>
+
+@code {
+    private static readonly System.Reflection.Assembly[] s_additionalAssemblies = [typeof(FlowOS.Web.Components.Shared.FlowWordmark).Assembly];
+}

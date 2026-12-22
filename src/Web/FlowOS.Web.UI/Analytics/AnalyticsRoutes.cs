@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using Microsoft.AspNetCore.Http;
-
 namespace FlowOS.Web.Analytics;
 
 /// <summary>What a route is to the tag layer (DEC-331, #10029).</summary>
@@ -51,14 +49,14 @@ public static class AnalyticsRoutes
         "/feedback",
     };
 
-    public static AnalyticsRouteKind KindOf(PathString path)
+    public static AnalyticsRouteKind KindOf(string path)
     {
         if (IsMarketing(path))
             return AnalyticsRouteKind.Marketing;
 
         foreach (var prefix in UntaggedPrefixes)
         {
-            if (path.StartsWithSegments(prefix, StringComparison.OrdinalIgnoreCase))
+            if (StartsWithSegments(path, prefix))
                 return AnalyticsRouteKind.None;
         }
 
@@ -73,9 +71,9 @@ public static class AnalyticsRoutes
             _ => "none",
         };
 
-    public static bool IsMarketing(PathString path)
+    public static bool IsMarketing(string path)
     {
-        var value = path.Value;
+        var value = path;
         if (string.IsNullOrEmpty(value))
             return true;
 
@@ -84,10 +82,15 @@ public static class AnalyticsRoutes
 
         foreach (var family in MarketingFamilies)
         {
-            if (path.StartsWithSegments(family, StringComparison.OrdinalIgnoreCase))
+            if (StartsWithSegments(path, family))
                 return true;
         }
 
         return false;
     }
+
+    // The segment rule of ASP.NET's PathString.StartsWithSegments, kept here so the library needs no Microsoft.AspNetCore.App (net11 3.4): the prefix, then the end or a "/".
+    private static bool StartsWithSegments(string path, string prefix) =>
+        path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+        && (path.Length == prefix.Length || path[prefix.Length] == '/');
 }

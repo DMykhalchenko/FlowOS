@@ -27,10 +27,15 @@
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="HtmlSanitizer" Version="9.0.967" />
     <PackageVersion Include="Markdig" Version="1.3.2" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.Extensions.Localization" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.Facebook" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Microsoft.AspNetCore.DataProtection" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.Extensions" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Microsoft.Extensions.Identity.Stores" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="$(FlowOsRoslyn)" />

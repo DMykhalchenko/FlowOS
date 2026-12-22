@@ -60,7 +60,7 @@
 
     private static AnalyticsRouteKind KindOf(string uri) =>
         Uri.TryCreate(uri, UriKind.Absolute, out var parsed)
-            ? AnalyticsRoutes.KindOf(new Microsoft.AspNetCore.Http.PathString(parsed.AbsolutePath))
+            ? AnalyticsRoutes.KindOf(parsed.AbsolutePath)
             : AnalyticsRouteKind.None;
 
     public void Dispose() => Nav.LocationChanged -= OnLocationChanged;

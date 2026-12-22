@@ -35,7 +35,7 @@ internal static class SignupCompleteEvent
         var path = fragmentAt < 0 ? localUrl : localUrl[..fragmentAt];
         var fragment = fragmentAt < 0 ? string.Empty : localUrl[fragmentAt..];
         var queryAt = path.IndexOf('?', StringComparison.Ordinal);
-        if (AnalyticsRoutes.KindOf(new PathString(queryAt < 0 ? path : path[..queryAt])) == AnalyticsRouteKind.None)
+        if (AnalyticsRoutes.KindOf(queryAt < 0 ? path : path[..queryAt]) == AnalyticsRouteKind.None)
             return localUrl;
         var separator = path.Contains('?', StringComparison.Ordinal) ? '&' : '?';
         var parameter = intent is { } known ? $"&fos_ep_intent={RegistrationIntentCookie.ToQueryValue(known)}" : string.Empty;
