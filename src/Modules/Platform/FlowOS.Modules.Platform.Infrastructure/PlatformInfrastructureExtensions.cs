@@ -307,6 +307,9 @@ public static class PlatformInfrastructureExtensions
             "known-device-retention",
             FlowOS.Modules.Platform.Infrastructure.KnownDevices.KnownDeviceRetentionWorker.SweepInterval);
 
+        // ADR-0032 (#11867) — the native shell's device sessions and their tokens.
+        services.AddScoped<FlowOS.Modules.Platform.Application.DeviceSessions.IDeviceSessionRepository, FlowOS.Modules.Platform.Infrastructure.DeviceSessions.DeviceSessionRepository>();
+
         // ADR-0022 (#5971) — the central operator audit trail, its list query and its 24-month sweep.
         services.AddScoped<IOperatorAuditRepository, FlowOS.Modules.Platform.Infrastructure.Audit.OperatorAuditRepository>();
         services.AddScoped<OperatorAuditTrail>();
