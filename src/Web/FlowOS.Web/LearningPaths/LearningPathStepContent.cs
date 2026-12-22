@@ -8,19 +8,6 @@ using FlowOS.Web.ContentHub;
 
 namespace FlowOS.Web.LearningPaths;
 
-public sealed record StepContentOption(Guid Id, string Title);
-
-// DEC-146 (item 5 is DEC-154's) rule 3 (#6305) — which lessons a plan's step may point at is decided by the plan's OWNER: a
-// studio plan uses the studio's ContentPages, a teacher plan only that teacher's own PlatformContentPages.
-// Composed here because LearningPaths must not reference ContentHub; the editor's picker lists
-// GetPublishedAsync, and LearningPathClient.AddStepAsync asks IsInScopeAsync before it writes, so a page
-// the picker never offered (a stale tab, another owner's id) is refused rather than attached.
-public interface ILearningPathStepContent
-{
-    Task<IReadOnlyList<StepContentOption>> GetPublishedAsync(PlanOwner owner, CancellationToken cancellationToken);
-    Task<bool> IsInScopeAsync(PlanOwner owner, Guid contentPageId, CancellationToken cancellationToken);
-}
-
 public sealed class LearningPathStepContent : ILearningPathStepContent
 {
     private readonly IContentAdminClient _studioContent;

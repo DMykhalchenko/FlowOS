@@ -9,15 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Payments;
 
-public interface IPaymentAdminClient
-{
-    Task<PagedResult<PaymentDto>> GetPaymentsAsync(TenantId tenantId, PaymentStatus? status, int page, int pageSize, CancellationToken cancellationToken);
-    // #5180 — returns whichever ONLINE rail the payee actually has Connected, not a LiqPay-shaped result.
-    // Two callback URLs because the two rails name different routes with different shapes, and the caller
-    // already knows its own base URL (GenerateOnlineCheckoutCommand's own reasoning, #5047).
-    Task<OnlineCheckoutResult> GenerateCheckoutAsync(TenantId tenantId, Guid clientId, string orderId, long amountKopecks, string description, string liqPayCallbackUrl, string monobankWebHookUrl, string returnUrl, string? clientDisplayName, CancellationToken cancellationToken);
-}
-
 // Each operation resolves its handler from a fresh DI child scope instead of
 // constructor-injecting it, so overlapping calls from a page and its children never share
 // (and race on) the one circuit-scoped DbContext — the hazard behind #2453. See ADR-0014.

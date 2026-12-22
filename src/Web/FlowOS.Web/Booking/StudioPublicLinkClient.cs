@@ -5,11 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Booking;
 
-public interface IStudioPublicLinkClient
-{
-    Task<string?> GetSlugAsync(TenantId tenantId, CancellationToken cancellationToken);
-}
-
 // #7380 — the studio's public slug for the «Посилання для соцмереж» group. Resolved from a fresh DI child
 // scope per call (ADR-0014): the group renders inside IntegrationsSettingsBody, whose own load runs
 // concurrently on the same circuit.
