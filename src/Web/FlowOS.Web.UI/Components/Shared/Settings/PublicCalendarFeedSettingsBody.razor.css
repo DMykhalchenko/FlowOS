@@ -55,7 +55,7 @@
     min-width: 0;
     font-size: 15px;
     color: var(--sumi);
-    word-break: break-word;
+    overflow-wrap: anywhere;
     display: flex;
     align-items: center;
     gap: 8px;
