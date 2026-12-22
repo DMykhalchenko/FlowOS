@@ -227,6 +227,8 @@ public sealed class EmptinessProbeRegistryCoverageTests
         // the security stamp, and to be erased with the account (the persistence layer wires it into EraseDeletedAccountHandler). Probing them would make every account that ever used the app read as HasData.
         ["FlowOS.Modules.Platform.Domain.Identity.DeviceSession"] =
             "a record of signing in from the native shell, made by the act itself and ended by sign-out or the security stamp — probing it would make every account read as HasData",
+        ["FlowOS.Modules.Platform.Domain.Identity.FirstPartyAuthorizationCode"] =
+            "a 60-second code of a sign-in from the native shell, swept when it expires — not data the person holds",
         ["FlowOS.Modules.Platform.Domain.Identity.FirstPartyToken"] =
             "a credential of that session, not data the person holds; it goes with its DeviceSession",
 
