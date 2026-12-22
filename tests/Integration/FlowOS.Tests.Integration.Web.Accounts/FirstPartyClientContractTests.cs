@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.ClientHttp;
+using FlowOS.Web.Booking;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Web;
+
+// net11 3.3 (#11868) — one set of checks, two implementations of the same interfaces: the server's own (resolved from the host) and the HTTP one (talking to that same host with
+// a real first-party token, through the real handler pipeline). A check that passes for one and not the other is a place where the shell would behave differently from the web.
+[Trait("Category", "RequiresContainer")]
+public abstract class FirstPartyClientContractTests
+{
+    protected sealed record Clients(IStudentBookingClient Bookings, IEventDetailClient Events, IPublicScheduleClient Schedule, PlatformActorId Actor, IAsyncDisposable Host);
+
+    protected abstract Task<Clients> CreateAsync();
+
+    [Fact]
+    public async Task APersonWithNoBookings_HasNoUpcomingAndNoHistory()
+    {
+        var c = await CreateAsync();
+        await using var _ = c.Host;
+
+        Assert.Empty(await c.Bookings.GetUpcomingBookingsAsync(c.Actor, CancellationToken.None));
+        Assert.Empty(await c.Bookings.GetBookingHistoryAsync(c.Actor, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task BookingAClassThatDoesNotExist_IsNotFound()
+    {
+        var c = await CreateAsync();
+        await using var _ = c.Host;
+
+        Assert.Equal(RegisterOutcome.NotFound, await c.Events.RegisterAsync(Guid.NewGuid(), c.Actor, BookingPayTiming.PayAfter, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CancellingABookingThatDoesNotExist_Fails()
+    {
+        var c = await CreateAsync();
+        await using var _ = c.Host;
+
+        Assert.Equal(CancelOutcome.Failed, await c.Events.CancelAsync(Guid.NewGuid(), Guid.NewGuid(), "student_cancelled", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task TheCalendarOfAStudioThatDoesNotExist_IsEmptyWithNoTrialOffer()
+    {
+        var c = await CreateAsync();
+        await using var _ = c.Host;
+
+        var (name, slots, trial) = await c.Schedule.GetPublicCalendarAsync("no-such-studio", new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2027, 1, 8, 0, 0, 0, TimeSpan.Zero), CancellationToken.None);
+
+        Assert.Null(name);
+        Assert.Empty(slots);
+        Assert.False(trial.Enabled);
+    }
+
+    public sealed class OnTheServer : FirstPartyClientContractTests
+    {
+        protected override async Task<Clients> CreateAsync()
+        {
+            var host = await FirstPartyHost.StartAsync();
+            var shell = await FirstPartyApiEndpointTests.SignInAsync(host, host.CreateClient());
+            var scope = host.Services.CreateScope();
+            var sp = scope.ServiceProvider;
+            return new Clients(
+                sp.GetRequiredService<IStudentBookingClient>(), sp.GetRequiredService<IEventDetailClient>(), sp.GetRequiredService<IPublicScheduleClient>(),
+                new PlatformActorId(shell.UserId), host);
+        }
+    }
+
+    public sealed class OverHttp : FirstPartyClientContractTests
+    {
+        protected override async Task<Clients> CreateAsync()
+        {
+            var host = await FirstPartyHost.StartAsync();
+            var shell = await FirstPartyApiEndpointTests.SignInAsync(host, host.CreateClient());
+            var store = new Store(new FirstPartyTokens(shell.Access, shell.Refresh, TimeProvider.System.GetUtcNow().AddMinutes(30)));
+            var http = FirstPartyHttpPipeline.Create(store, new FirstPartyHttpOptions { BaseAddress = host.Server.BaseAddress }, TimeProvider.System, host.Server.CreateHandler());
+            return new Clients(new HttpStudentBookingClient(http), new HttpEventDetailClient(http), new HttpPublicScheduleClient(http), new PlatformActorId(shell.UserId), host);
+        }
+
+        private sealed class Store(FirstPartyTokens tokens) : IFirstPartyTokenStore
+        {
+            private FirstPartyTokens? _tokens = tokens;
+
+            public Task<FirstPartyTokens?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(_tokens);
+
+            public Task WriteAsync(FirstPartyTokens value, CancellationToken cancellationToken)
+            {
+                _tokens = value;
+                return Task.CompletedTask;
+            }
+
+            public Task ClearAsync(CancellationToken cancellationToken)
+            {
+                _tokens = null;
+                return Task.CompletedTask;
+            }
+        }
+    }
+}

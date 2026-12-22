@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-namespace FlowOS.Client.Http;
+namespace FlowOS.ClientHttp;
 
 public sealed class FirstPartyHttpOptions
 {

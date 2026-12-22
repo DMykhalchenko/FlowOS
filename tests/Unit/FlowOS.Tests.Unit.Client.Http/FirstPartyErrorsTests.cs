@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Net;
 using FlowOS.BuildingBlocks.Application.Errors;
-using FlowOS.Client.Http;
+using FlowOS.ClientHttp;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Client.Http;

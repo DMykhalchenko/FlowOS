@@ -21,15 +21,15 @@ internal sealed class TestClock(DateTimeOffset now) : TimeProvider
     }
 }
 
-internal sealed class MemoryTokenStore(FlowOS.Client.Http.FirstPartyTokens? initial) : FlowOS.Client.Http.IFirstPartyTokenStore
+internal sealed class MemoryTokenStore(FlowOS.ClientHttp.FirstPartyTokens? initial) : FlowOS.ClientHttp.IFirstPartyTokenStore
 {
-    public FlowOS.Client.Http.FirstPartyTokens? Current { get; private set; } = initial;
+    public FlowOS.ClientHttp.FirstPartyTokens? Current { get; private set; } = initial;
 
     public int Writes { get; private set; }
 
-    public Task<FlowOS.Client.Http.FirstPartyTokens?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(Current);
+    public Task<FlowOS.ClientHttp.FirstPartyTokens?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(Current);
 
-    public Task WriteAsync(FlowOS.Client.Http.FirstPartyTokens tokens, CancellationToken cancellationToken)
+    public Task WriteAsync(FlowOS.ClientHttp.FirstPartyTokens tokens, CancellationToken cancellationToken)
     {
         Current = tokens;
         Writes++;
@@ -66,6 +66,6 @@ internal sealed class ScriptedServer(params Func<HttpRequestMessage, HttpRespons
 
 internal static class Options
 {
-    public static IOptions<FlowOS.Client.Http.FirstPartyHttpOptions> Default() =>
-        Microsoft.Extensions.Options.Options.Create(new FlowOS.Client.Http.FirstPartyHttpOptions());
+    public static IOptions<FlowOS.ClientHttp.FirstPartyHttpOptions> Default() =>
+        Microsoft.Extensions.Options.Options.Create(new FlowOS.ClientHttp.FirstPartyHttpOptions());
 }

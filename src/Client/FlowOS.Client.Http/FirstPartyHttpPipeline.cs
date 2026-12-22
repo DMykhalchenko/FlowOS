@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using Microsoft.Extensions.Options;
 
-namespace FlowOS.Client.Http;
+namespace FlowOS.ClientHttp;
 
 // The one way the host builds its HttpClient: retries outside, the token inside, so a repeated GET carries whatever token the first attempt left in the store. The inner
 // handler is the platform's own (the shell passes its native one); this assembly never names it.

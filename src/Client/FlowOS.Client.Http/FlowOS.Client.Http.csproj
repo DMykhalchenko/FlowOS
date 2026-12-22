@@ -3,7 +3,7 @@
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <RootNamespace>FlowOS.Client.Http</RootNamespace>
+    <RootNamespace>FlowOS.ClientHttp</RootNamespace>
     <!-- net11 3.3 (#11868): the HTTP side of the I*Client interfaces of FlowOS.Web.Contracts, for a host that has no server in it (the shell, ADR-0032). It knows the contracts and the error codes; never the host, a module's Infrastructure, EF Core or Microsoft.AspNetCore.App. -->
   </PropertyGroup>
 

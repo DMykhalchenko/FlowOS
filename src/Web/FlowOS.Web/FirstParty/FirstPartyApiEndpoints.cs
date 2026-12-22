@@ -97,26 +97,10 @@ public static class FirstPartyApiEndpoints
         if (end <= start || end - start > TimeSpan.FromDays(31))
             return Refused("invalid_request", StatusCodes.Status400BadRequest);
 
-        var (studio, slots, _) = await schedule.GetPublicCalendarAsync(slug, start, end, http.RequestAborted);
-        if (studio is null)
-            return Refused("not_found", StatusCodes.Status404NotFound);
-
-        return Results.Json(new Dictionary<string, object?>
-        {
-            ["studio"] = studio,
-            ["classes"] = slots.Select(c => new Dictionary<string, object?>
-            {
-                ["slot_id"] = c.Id,
-                ["title"] = c.Title,
-                ["start_utc"] = c.StartUtc,
-                ["end_utc"] = c.EndUtc,
-                ["capacity"] = c.Capacity,
-                ["booked"] = c.BookedCount,
-                ["status"] = c.Status.ToString(),
-                ["price_kopecks"] = c.PriceKopecks,
-                ["instructor"] = c.InstructorName,
-            }),
-        });
+        var (studio, slots, trial) = await schedule.GetPublicCalendarAsync(slug, start, end, http.RequestAborted);
+        return studio is null
+            ? Refused("not_found", StatusCodes.Status404NotFound)
+            : Results.Json(new FirstPartyCalendar(studio, slots, trial), FirstPartyJson.Options);
     }
 
     // The shell books through the web's own door (RegisterAsync), as the token's person. It never pays: a class with money owed is booked and held, and the

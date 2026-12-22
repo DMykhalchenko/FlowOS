@@ -24,6 +24,7 @@
 </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Web\FlowOS.Web\FlowOS.Web.csproj" />
+    <ProjectReference Include="..\..\..\src\Client\FlowOS.Client.Http\FlowOS.Client.Http.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- #11155 — what the three web integration assemblies share is linked, not referenced: a collection

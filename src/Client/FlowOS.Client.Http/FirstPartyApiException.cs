@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Net;
 
-namespace FlowOS.Client.Http;
+namespace FlowOS.ClientHttp;
 
 // A refusal of the first-party API that has no domain code of its own: the status and the error word the server sent (ADR-0032 routes answer {"error": "..."}).
 public sealed class FirstPartyApiException : Exception
