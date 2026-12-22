@@ -11,6 +11,7 @@ public sealed class ErasePersonNotificationsHandler
     private readonly INotificationErasureStore _notifications;
     private readonly IActionItemRepository _actionItems;
     private readonly IPushSubscriptionRepository _pushSubscriptions;
+    private readonly IDevicePushTokenRepository _deviceTokens;
     private readonly INotificationPreferenceRepository _tenantScopedPreferences;
     private readonly IPlatformNotificationPreferenceRepository _platformPreferences;
     private readonly IQuietHoursRepository _quietHours;
@@ -21,6 +22,7 @@ public sealed class ErasePersonNotificationsHandler
         INotificationErasureStore notifications,
         IActionItemRepository actionItems,
         IPushSubscriptionRepository pushSubscriptions,
+        IDevicePushTokenRepository deviceTokens,
         INotificationPreferenceRepository tenantScopedPreferences,
         IPlatformNotificationPreferenceRepository platformPreferences,
         IQuietHoursRepository quietHours,
@@ -30,6 +32,7 @@ public sealed class ErasePersonNotificationsHandler
         _notifications = notifications;
         _actionItems = actionItems;
         _pushSubscriptions = pushSubscriptions;
+        _deviceTokens = deviceTokens;
         _tenantScopedPreferences = tenantScopedPreferences;
         _platformPreferences = platformPreferences;
         _quietHours = quietHours;
@@ -67,6 +70,10 @@ public sealed class ErasePersonNotificationsHandler
         var subscriptions = await _pushSubscriptions.GetByActorAsync(command.ActorId, cancellationToken).ConfigureAwait(false);
         foreach (var subscription in subscriptions)
             await _pushSubscriptions.RemoveAsync(subscription, cancellationToken).ConfigureAwait(false);
+
+        var deviceTokens = await _deviceTokens.GetByActorAsync(command.ActorId, cancellationToken).ConfigureAwait(false);
+        foreach (var token in deviceTokens)
+            await _deviceTokens.RemoveAsync(token, cancellationToken).ConfigureAwait(false);
 
         var tenantScoped = await _tenantScopedPreferences
             .GetByRecipientAcrossTenantsAsync(recipientRef, cancellationToken).ConfigureAwait(false);

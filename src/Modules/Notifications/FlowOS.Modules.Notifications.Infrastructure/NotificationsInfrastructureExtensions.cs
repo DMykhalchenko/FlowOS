@@ -39,6 +39,9 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<INotificationPreferenceRepository, NotificationPreferenceRepository>();
         services.AddScoped<IPlatformNotificationPreferenceRepository, PlatformNotificationPreferenceRepository>();
         services.AddScoped<IPushSubscriptionRepository, PushSubscriptionRepository>();
+        services.AddScoped<IDevicePushTokenRepository, DevicePushTokenRepository>();
+        services.AddScoped<RegisterDevicePushTokenHandler>();
+        services.AddScoped<RemoveDevicePushTokenHandler>();
         services.AddScoped<IQuietHoursRepository, QuietHoursRepository>();
         services.AddScoped<IWalletPassRepository, WalletPassRepository>();
         services.AddScoped<IDigestPreferenceRepository, DigestPreferenceRepository>();
@@ -92,6 +95,7 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<IEmptinessProbe, PlatformNotificationPreferenceEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PlatformQuietHoursEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PushSubscriptionEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, DevicePushTokenEmptinessProbe>();
 
         return services;
     }

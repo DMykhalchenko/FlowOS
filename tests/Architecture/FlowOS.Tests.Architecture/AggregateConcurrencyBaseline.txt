@@ -47,6 +47,7 @@ MessengerDbContext.MessengerIdentityBinding	unclassified - no token, no mechanis
 MessengerDbContext.MessengerPageConnection	unclassified - no token, no mechanism named yet
 MessengerDbContext.PractitionerInstagramConnection	held by unique indexes IX_practitioner_instagram_connections_actor (one row per person) and IX_practitioner_instagram_connections_ig_user_connected (one live connection per Instagram account); the rest is last-write of the person's own consent (#10243)
 NotificationsDbContext.ActionItem	held by a NULLS NOT DISTINCT unique key (ADR-0029 row 10)
+NotificationsDbContext.DevicePushToken	unique index on device_session_id: one row per session, and the only state is the token the system last handed over, so two racing registrations are last-write-wins by intent (net11 3.7, #11872)
 NotificationsDbContext.NotificationPreference	unclassified - no token, no mechanism named yet
 NotificationsDbContext.NotificationRequest	held by NULLS NOT DISTINCT unique keys (ADR-0029 row 10)
 NotificationsDbContext.PlatformDigestPreference	unclassified - no token, no mechanism named yet

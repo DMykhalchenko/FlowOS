@@ -22,6 +22,7 @@ public sealed class ErasePersonNotificationsHandlerTests
     private readonly INotificationErasureStore _notifications = Substitute.For<INotificationErasureStore>();
     private readonly IActionItemRepository _items = Substitute.For<IActionItemRepository>();
     private readonly IPushSubscriptionRepository _push = Substitute.For<IPushSubscriptionRepository>();
+    private readonly IDevicePushTokenRepository _deviceTokens = Substitute.For<IDevicePushTokenRepository>();
     private readonly INotificationPreferenceRepository _tenantPrefs = Substitute.For<INotificationPreferenceRepository>();
     private readonly IPlatformNotificationPreferenceRepository _platformPrefs = Substitute.For<IPlatformNotificationPreferenceRepository>();
     private readonly IQuietHoursRepository _quiet = Substitute.For<IQuietHoursRepository>();
@@ -34,10 +35,11 @@ public sealed class ErasePersonNotificationsHandlerTests
         _notifications.GetErasableByRecipientAsync(PersonRef, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<NotificationRequest>)[]);
         _items.GetByRecipientAcrossTenantsAsync(PersonRef, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<ActionItem>)[]);
         _push.GetByActorAsync(Person, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<PushSubscription>)[]);
+        _deviceTokens.GetByActorAsync(Person, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DevicePushToken>)[]);
         _tenantPrefs.GetByRecipientAcrossTenantsAsync(PersonRef, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<NotificationPreference>)[]);
         _platformPrefs.GetByActorAsync(Person, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<PlatformNotificationPreference>)[]);
         _hidden.GetByActorAsync(Person, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<PlatformHiddenBanner>)[]);
-        _handler = new ErasePersonNotificationsHandler(_notifications, _items, _push, _tenantPrefs, _platformPrefs, _quiet, _digest, _hidden);
+        _handler = new ErasePersonNotificationsHandler(_notifications, _items, _push, _deviceTokens, _tenantPrefs, _platformPrefs, _quiet, _digest, _hidden);
     }
 
     private Task RunAsync() => _handler.HandleAsync(new ErasePersonNotificationsCommand(Person), CancellationToken.None);
@@ -48,6 +50,17 @@ public sealed class ErasePersonNotificationsHandlerTests
             TenantId.New(), NotificationChannel.Email, "booking.host_notified", PersonRef, "c1", true, false);
         row.MarkSent("a1", "provider-1", Now);
         return row;
+    }
+
+    [Fact]
+    public async Task Handle_RemovesTheNativeShellDeviceTokensOfThePerson()
+    {
+        var token = DevicePushToken.Register(Person, Guid.NewGuid(), DevicePushTokenProvider.Fcm, "fcm-token", Now);
+        _deviceTokens.GetByActorAsync(Person, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DevicePushToken>)[token]);
+
+        await RunAsync();
+
+        await _deviceTokens.Received(1).RemoveAsync(token, Arg.Any<CancellationToken>());
     }
 
     [Fact]
