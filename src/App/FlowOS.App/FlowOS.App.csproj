@@ -38,6 +38,7 @@
     <ItemGroup>
         <!-- The UI library, built for the shell's own framework. FlowOsTfm is the repo's one switch for the target (Directory.Build.props at the root). -->
         <ProjectReference Include="..\..\Web\FlowOS.Web.UI\FlowOS.Web.UI.csproj" AdditionalProperties="FlowOsTfm=net11.0" />
+        <ProjectReference Include="..\..\Client\FlowOS.Client.Http\FlowOS.Client.Http.csproj" AdditionalProperties="FlowOsTfm=net11.0" />
     </ItemGroup>
 
 </Project>

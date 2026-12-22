@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Security.Claims;
+using FlowOS.ClientHttp;
+
+namespace FlowOS.App.Auth;
+
+// The shell's sign-in, from the button to the person the components see (net11 3.6, ADR-0032). Layer 1 (FirstPartySignIn) does the protocol; this is what the app does around it:
+// opens the browser, takes the link that comes back, asks the server who the tokens are, tells the components, and signs out.
+internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellIdentity identity, IFirstPartyTokenStore tokens, FirstPartyDevice device)
+{
+    // The claim the library reads for the signed-in person (FlowClaimTypes.PlatformActorId, internal to the library).
+    public const string ActorClaim = "platform_actor_id";
+
+    public const string AuthenticationType = "FlowOSFirstParty";
+
+    // The reason the last attempt did not sign the person in, or null: «refused», «state_mismatch», «no_code», «not_waiting», «network», «server».
+    public string? LastError { get; private set; }
+
+    public event Action? Changed;
+
+    public Task BeginAsync(CancellationToken cancellationToken)
+    {
+        LastError = null;
+        return signIn.BeginAsync(cancellationToken);
+    }
+
+    // True when the link was the sign-in's answer (handled here, even when it failed), false when it is a link to a page of the app.
+    public async Task<bool> TryHandleLinkAsync(Uri link, CancellationToken cancellationToken)
+    {
+        if (!signIn.IsCallback(link))
+            return false;
+
+        try
+        {
+            await signIn.CompleteAsync(link, device, cancellationToken).ConfigureAwait(false);
+            await LoadIdentityAsync(cancellationToken).ConfigureAwait(false);
+            LastError = null;
+        }
+        catch (FirstPartySignInException e)
+        {
+            LastError = e.Reason;
+        }
+        catch (FirstPartyApiException)
+        {
+            LastError = "server";
+        }
+        catch (HttpRequestException)
+        {
+            LastError = "network";
+        }
+
+        Changed?.Invoke();
+        return true;
+    }
+
+    // At launch: tokens in the store mean a person signed in before; the server says whether they still are. A refusal is «signed out», a network failure is neither: the
+    // tokens stay, and the next launch asks again.
+    public async Task RestoreAsync(CancellationToken cancellationToken)
+    {
+        if (await tokens.ReadAsync(cancellationToken).ConfigureAwait(false) is null)
+            return;
+
+        try
+        {
+            await LoadIdentityAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (FirstPartySignedOutException)
+        {
+            identity.SignOut();
+        }
+        catch (HttpRequestException)
+        {
+            LastError = "network";
+        }
+        catch (FirstPartyApiException)
+        {
+            LastError = "server";
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // A launch must not end on a restore that failed in a way nobody listed: the person is left signed out and can sign in again.
+            LastError = "failed";
+        }
+
+        Changed?.Invoke();
+    }
+
+    // The device is signed out whether or not the server could be reached. False means the session lives on the server until it expires or the person ends it under «My devices».
+    public async Task<bool> SignOutAsync(CancellationToken cancellationToken)
+    {
+        var endedOnServer = await signIn.SignOutAsync(cancellationToken).ConfigureAwait(false);
+        identity.SignOut();
+        LastError = null;
+        Changed?.Invoke();
+        return endedOnServer;
+    }
+
+    private async Task LoadIdentityAsync(CancellationToken cancellationToken)
+    {
+        var who = await me.ReadAsync(cancellationToken).ConfigureAwait(false);
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ActorClaim, who.ActorId.ToString()), new Claim(ClaimTypes.NameIdentifier, who.ActorId.ToString())],
+            AuthenticationType));
+        identity.SignIn(principal);
+    }
+}
