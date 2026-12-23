@@ -1040,6 +1040,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var line = cut.Find("[data-testid='menu-name-missing']");
         Assert.Equal("/settings?active=profile", line.GetAttribute("href"));
         Assert.Equal("Specify your name", cut.Find(".dp-name--missing").TextContent.Trim());
+        Assert.Equal("Specify your name: open the profile in settings", line.GetAttribute("aria-label"));
         Assert.Equal("maria@example.com", cut.Find(".dp-mail").TextContent.Trim());
     }
 
