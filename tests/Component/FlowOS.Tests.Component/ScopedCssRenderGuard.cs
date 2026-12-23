@@ -201,7 +201,7 @@ internal static class ScopedCssRenderGuard
         var configuration = typeof(ScopedCssRenderGuard).Assembly
             .GetCustomAttribute<AssemblyConfigurationAttribute>()?.Configuration ?? "Debug";
 
-        // #11150 — the moniker the suite was BUILT for (`.NETCoreApp,Version=v10.0` → `net10.0`), so a build with another TFM looks in that build's own obj directory.
+        // #11150 — the moniker the suite was BUILT for (`.NETCoreApp,Version=vN.0` → `netN.0`), so a build with another TFM looks in that build's own obj directory.
         var framework = typeof(ScopedCssRenderGuard).Assembly.GetCustomAttribute<System.Runtime.Versioning.TargetFrameworkAttribute>()!.FrameworkName;
         var moniker = "net" + framework[(framework.IndexOf("Version=v", StringComparison.Ordinal) + "Version=v".Length)..];
 

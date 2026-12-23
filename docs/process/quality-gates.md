@@ -428,7 +428,7 @@ Coverage workflow baseline:
   solution on net11.0 with the central pins moved to their 11.x line (`scripts/tooling/net11-pins.ps1`) and reports compile errors, warnings by code, failing
   tests by cause and the delta to the previous night (`scripts/tooling/net11-canary-report.ps1`; job summary and the `net11-canary` artifact). Not a required
   check: a red build or red tests are the report, and the run is red only when no report could be written. Production stays on net10 — the pins and the
-  `global.json` switch happen only in the runner's throw-away checkout, never on a tree you want to keep. No container suites.
+  `global.json` switch happen only in the runner's throw-away checkout, never on a tree you want to keep. It runs the filter `ci` runs with a container runtime — every suite, container ones included (#11150): a net11 build reaches the tests the net10 build does, and the per-project counts of one run can be set beside the other's.
 
 ### Coverage by module, 2026-12-11 (#12611)
 
