@@ -76,6 +76,8 @@ public static class TelegramTemplateKeys
     // DEC-338 (#7627) — the promoted-from-waitlist notice: take the seat, or find the way there; and what the bot answers to the first.
     public const string ButtonTakeSeat = "telegram.button.take_seat";
     public const string ButtonRoute = "telegram.button.route";
+    // #10533 — opens the personal page of the booking.
+    public const string ButtonMyBooking = "telegram.button.my_booking";
     public const string WaitlistSeatTaken = "telegram.waitlist.seat_taken";
     public const string WaitlistOfferGone = "telegram.waitlist.offer_gone";
     public const string BookingCancellationClosed = "telegram.booking.cancellation_closed";
