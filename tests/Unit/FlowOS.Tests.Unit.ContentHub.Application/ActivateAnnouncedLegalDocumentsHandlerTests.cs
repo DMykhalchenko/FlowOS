@@ -100,7 +100,7 @@ public sealed class ActivateAnnouncedLegalDocumentsHandlerTests
         var repository = new InMemoryLegalDocumentRepository(current, draft);
         var date = Far;
 
-        await new PublishLegalDocumentHandler(repository)
+        await new PublishLegalDocumentHandler(repository, new FixedTimeProvider(Now))
             .HandleAsync(new PublishLegalDocumentCommand(draft.Id, Operator, "a reason for the audit", date), CancellationToken.None);
 
         Assert.Equal(LegalDocumentStatus.Announced, draft.Status);
@@ -115,7 +115,7 @@ public sealed class ActivateAnnouncedLegalDocumentsHandlerTests
         var third = Version(3, "Ще змінено.");
         var repository = new InMemoryLegalDocumentRepository(current, waiting, third);
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => new PublishLegalDocumentHandler(repository)
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => new PublishLegalDocumentHandler(repository, new FixedTimeProvider(Now))
             .HandleAsync(new PublishLegalDocumentCommand(third.Id, Operator, "a reason for the audit", Far.AddDays(20)), CancellationToken.None));
 
         Assert.Equal("legal.announcement_pending", error.Message);
@@ -130,7 +130,7 @@ public sealed class ActivateAnnouncedLegalDocumentsHandlerTests
         var third = Version(3, "Ще змінено.");
         var repository = new InMemoryLegalDocumentRepository(current, waiting, third);
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => new PublishLegalDocumentHandler(repository)
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => new PublishLegalDocumentHandler(repository, new FixedTimeProvider(Now))
             .HandleAsync(new PublishLegalDocumentCommand(third.Id, Operator, "a reason for the audit"), CancellationToken.None));
 
         Assert.Equal("legal.announcement_pending", error.Message);
@@ -145,7 +145,7 @@ public sealed class ActivateAnnouncedLegalDocumentsHandlerTests
     {
         var repository = new InMemoryLegalDocumentRepository(InForce(), Announced(Now.AddDays(20)));
 
-        var dto = await new DraftLegalDocumentVersionHandler(repository)
+        var dto = await new DraftLegalDocumentVersionHandler(repository, new FixedTimeProvider(Now))
             .HandleAsync(new DraftLegalDocumentVersionCommand(LegalDocumentKind.PrivacyPolicy), CancellationToken.None);
 
         Assert.Equal(3, dto.Version);

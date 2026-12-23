@@ -12,7 +12,13 @@ public sealed class DraftLegalDocumentVersionHandler
 {
     private readonly ILegalDocumentRepository _repository;
 
-    public DraftLegalDocumentVersionHandler(ILegalDocumentRepository repository) => _repository = repository;
+    private readonly TimeProvider _clock;
+
+    public DraftLegalDocumentVersionHandler(ILegalDocumentRepository repository, TimeProvider clock)
+    {
+        _repository = repository;
+        _clock = clock;
+    }
 
     public async Task<LegalDocumentVersionDto> HandleAsync(
         DraftLegalDocumentVersionCommand command, CancellationToken ct)
@@ -30,7 +36,7 @@ public sealed class DraftLegalDocumentVersionHandler
         var current = announced ?? await _repository.FindPublishedAsync(command.Kind, ct).ConfigureAwait(false);
         var version = current is null ? DocumentVersion.Initial : current.Version.Next();
 
-        var document = LegalDocument.Draft(command.Kind, version, DateTimeOffset.UtcNow);
+        var document = LegalDocument.Draft(command.Kind, version, _clock.GetUtcNow());
 
         await _repository.AddAsync(document, ct).ConfigureAwait(false);
         await _repository.SaveChangesAsync(ct).ConfigureAwait(false);

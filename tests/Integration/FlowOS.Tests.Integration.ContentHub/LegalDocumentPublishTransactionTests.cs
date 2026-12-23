@@ -82,7 +82,7 @@ public sealed class LegalDocumentPublishTransactionTests(SharedPostgresContainer
             await repo.AddAsync(v2, CancellationToken.None);
             await repo.SaveChangesAsync(CancellationToken.None);
 
-            await new PublishLegalDocumentHandler(repo)
+            await new PublishLegalDocumentHandler(repo, TimeProvider.System)
                 .HandleAsync(new PublishLegalDocumentCommand(v2.Id, new OperatorContext(PlatformActorId.New()), "a reason for the audit"), CancellationToken.None);
         }
 
@@ -155,7 +155,7 @@ public sealed class LegalDocumentPublishTransactionTests(SharedPostgresContainer
             var v2 = Draft(2);
             await repo.AddAsync(v2, CancellationToken.None);
             await repo.SaveChangesAsync(CancellationToken.None);
-            await new PublishLegalDocumentHandler(repo)
+            await new PublishLegalDocumentHandler(repo, TimeProvider.System)
                 .HandleAsync(new PublishLegalDocumentCommand(v2.Id, new OperatorContext(PlatformActorId.New()), "a reason for the audit", date), CancellationToken.None);
         }
 

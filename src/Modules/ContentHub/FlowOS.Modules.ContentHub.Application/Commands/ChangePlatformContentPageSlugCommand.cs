@@ -10,7 +10,13 @@ public sealed record ChangePlatformContentPageSlugCommand(PlatformActorId ActorI
 public sealed class ChangePlatformContentPageSlugHandler
 {
     private readonly IPlatformContentPageRepository _repository;
-    public ChangePlatformContentPageSlugHandler(IPlatformContentPageRepository repository) => _repository = repository;
+    private readonly TimeProvider _clock;
+
+    public ChangePlatformContentPageSlugHandler(IPlatformContentPageRepository repository, TimeProvider clock)
+    {
+        _repository = repository;
+        _clock = clock;
+    }
 
     public async Task<ContentPageDto> HandleAsync(ChangePlatformContentPageSlugCommand command, CancellationToken ct)
     {
@@ -21,7 +27,7 @@ public sealed class ChangePlatformContentPageSlugHandler
         if (newSlug != page.Slug && await _repository.SlugExistsAsync(command.ActorId, newSlug, ct).ConfigureAwait(false))
             throw new InvalidOperationException("content.slug_taken");
 
-        page.ChangeSlug(newSlug, DateTimeOffset.UtcNow);
+        page.ChangeSlug(newSlug, _clock.GetUtcNow());
 
         await _repository.SaveChangesAsync(ct).ConfigureAwait(false);
         return ContentPageDto.From(page);
