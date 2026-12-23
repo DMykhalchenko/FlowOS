@@ -4007,6 +4007,9 @@ Email: {Email}
   <data name="Menu.OwnProfile" xml:space="preserve">
     <value>Мій профіль</value>
   </data>
+  <data name="Menu.NameMissing" xml:space="preserve">
+    <value>Вкажіть ім'я</value>
+  </data>
   <data name="Menu.CreateSpaceHint" xml:space="preserve">
     <value>студія, зал або кабінет</value>
   </data>

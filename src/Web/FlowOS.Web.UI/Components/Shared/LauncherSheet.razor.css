@@ -419,6 +419,14 @@
     display: block;
 }
 
+.dp-name--missing {
+    color: var(--rose-ink);
+}
+
+.dp-who--missing .dp-go {
+    opacity: 0.7;
+}
+
 .dp-go {
     display: flex;
     align-items: center;

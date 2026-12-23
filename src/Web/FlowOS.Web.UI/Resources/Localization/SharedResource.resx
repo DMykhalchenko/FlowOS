@@ -4034,6 +4034,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.OwnProfile" xml:space="preserve">
     <value>My profile</value>
   </data>
+  <data name="Menu.NameMissing" xml:space="preserve">
+    <value>Specify your name</value>
+  </data>
   <data name="Menu.CreateSpaceHint" xml:space="preserve">
     <value>a studio, a hall or a room</value>
   </data>
