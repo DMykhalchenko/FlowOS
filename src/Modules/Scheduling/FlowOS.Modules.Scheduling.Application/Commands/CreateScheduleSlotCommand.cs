@@ -291,6 +291,9 @@ public sealed class CreateScheduleSlotHandler
             parts: parts,
             slotId: command.SlotId is { } named ? new ScheduleSlotId(named) : null);
 
+        if (command.CopiedFrom is { } source)
+            slot.NoteCopiedFrom(source);
+
         slot.SetWhatToBring(command.WhatToBring);
         slot.ApplyLowAttendanceRule(command.MinBookings, command.RemindBelow);
         slot.SetAudiences(command.Audiences ?? []);

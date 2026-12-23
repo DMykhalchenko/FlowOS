@@ -273,6 +273,9 @@ public sealed class CreateSlotSeriesHandler
                 paymentTerms: command.PaymentTerms,
                 parts: parts);
 
+            if (command.CopiedFrom is { } source)
+                slot.NoteCopiedFrom(source);
+
             slot.SetWhatToBring(command.WhatToBring);
             slot.ApplyLowAttendanceRule(command.MinBookings, command.RemindBelow);
             slot.SetAudiences(command.Audiences ?? []);

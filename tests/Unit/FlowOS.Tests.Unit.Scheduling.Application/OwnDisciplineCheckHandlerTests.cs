@@ -195,4 +195,31 @@ public sealed class OwnDisciplineCheckHandlerTests
             new UpdateScheduleSlotCommand(Studio, slot.Id, "Стара", Start, End, 10, "pilates", HallId: hall.Id, InstructorId: newLeader.Id), CancellationToken.None);
         Assert.Equal("pilates", (await _repo.FindAsync(slot.Id, Studio, CancellationToken.None))!.Discipline);
     }
+
+    // #13378 — the draft of a copy remembers its source, so opening it asks no more than publishing the copy did.
+    [Fact]
+    public async Task TheDraftOfACopy_Opens_WithTheDisciplineItCarriedOver_AndADraftWithNoSourceDoesNot()
+    {
+        var (create, leader) = await HandlerAsync();
+        var hall = (await _halls.GetByTenantAsync(Studio, CancellationToken.None))[0];
+        var source = ScheduleSlot.Create(Studio, "Звук", new TimeRange(Start, End), 10, "meditation", hall.Id, leader.Id);
+        var plain = ScheduleSlot.Create(Studio, "Без джерела", new TimeRange(Start.AddDays(2), End.AddDays(2)), 10, "meditation", hall.Id, leader.Id);
+        await _repo.AddAsync(source, CancellationToken.None);
+        await _repo.AddAsync(plain, CancellationToken.None);
+
+        var copy = await create.HandleAsync(
+            new CreateScheduleSlotCommand(
+                Studio, "Копія", Start.AddDays(1), End.AddDays(1), 10, "meditation", HallId: hall.Id, InstructorId: leader.Id,
+                OpenForBooking: false, CopiedFrom: source.Id),
+            CancellationToken.None);
+
+        var open = new OpenSlotForBookingHandler(
+            _repo, _halls, new FakeDisciplineTaxonomyReader(), ownDisciplines: _reader, roster: _roster, flags: Flag(true));
+        await open.HandleAsync(new OpenSlotForBookingCommand(Studio, copy), CancellationToken.None);
+
+        Assert.Equal(ScheduleSlotStatus.Open, (await _repo.FindAsync(copy, Studio, CancellationToken.None))!.Status);
+        Assert.Equal(
+            "schedule.discipline_not_own",
+            await KeyOfAsync(() => open.HandleAsync(new OpenSlotForBookingCommand(Studio, plain.Id), CancellationToken.None)));
+    }
 }
