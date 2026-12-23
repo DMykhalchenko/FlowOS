@@ -393,6 +393,15 @@ else
 @code {
     [Parameter] public string Slug { get; set; } = "";
 
+    // #13364 — the two query keys a link may carry: `view=month|week` and `month=yyyy-MM`. They are read ONLY into the page's own
+    // view and anchor below; nothing else of the query (utm_*, anything unknown) is read, so it reaches no filter, no JSON-LD and no book link.
+    [SupplyParameterFromQuery(Name = "view")] public string? ViewQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "month")] public string? MonthQuery { get; set; }
+
+    // A month link opens no month before the current one and none further than this many months ahead.
+    private const int MonthLinkMaxMonthsAhead = 12;
+
     private string? StudioName { get; set; }
     private StudioNapProfile? _nap;
     // #5456 — the studio's own "Subscribe to calendar" URL, or null when the studio has not enabled its
@@ -466,7 +475,7 @@ else
     // ── #5454: filters (canon § Filters) ──
     //
     // Component-local state, never the URL query string: this matches the view switcher's own existing
-    // precedent (no SupplyParameterFromQuery anywhere on this page) and structurally removes the leak
+    // precedent (the page's only query keys are `view` and `month`, #13364, read into the view and anchor and nowhere else) and structurally removes the leak
     // the task's DoD forbids — a card's book link and the JSON-LD ServiceList are both built from _slots
     // (the unfiltered read) and never see FilteredSlots or the filter keys below.
     private enum FilterKind { Instructor, Discipline, Hall }
@@ -706,6 +715,7 @@ else
         _anchor = Today;
         _view = PublicCalendarView.Week;
         _viewIndex = 0;
+        ApplyViewQuery();
         _selectedDay = null;
         // #5454 — reset on a fresh Slug (a new studio's window has different teachers/disciplines/halls);
         // OnViewChanged/Prev·NextWeek/Month never call this, so paging and the switcher preserve the
@@ -734,6 +744,26 @@ else
         _loaded = true;
     }
 
+    // #13364 — `?view=month` opens the month, `?view=week` (and any other value) the week; `?month=2026-01` names the month, clamped to
+    // [this month, this month + MonthLinkMaxMonthsAhead]. A month with no `view` opens the month view; a month under `view=week` is ignored.
+    private void ApplyViewQuery()
+    {
+        var wantsMonth = string.Equals(ViewQuery, "month", StringComparison.OrdinalIgnoreCase)
+            || (string.IsNullOrEmpty(ViewQuery) && TryParseMonth(MonthQuery, out _));
+        if (!wantsMonth) return;
+
+        _view = PublicCalendarView.Month;
+        _viewIndex = 1;
+        if (!TryParseMonth(MonthQuery, out var month)) return;
+
+        var first = new DateOnly(Today.Year, Today.Month, 1);
+        var last = first.AddMonths(MonthLinkMaxMonthsAhead);
+        _anchor = month < first ? first : month > last ? last : month;
+    }
+
+    private static bool TryParseMonth(string? text, out DateOnly month) =>
+        DateOnly.TryParseExact(text + "-01", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out month);
+
     // Loads the slot window for the active view+anchor and returns the studio name (null ⇒ not found).
     // coverAgendaToo: the first load of a studio fetches the week AND the list's 30 days in one read, because both are in the DOM (the list
     // for the phone and the crawler, the week for the desktop) and the server does not know which one the visitor will see.
@@ -745,14 +775,29 @@ else
             PublicCalendarView.Month => (StudioDayStart(MonthGridStart), StudioDayStart(MonthGridStart.AddDays(42))),
             _ => (DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(AgendaWindowDays)),
         };
-        if (coverAgendaToo)
+        // The window of the list (and of today's week): the Monday of this week to the end of the next 30 days.
+        var thisWeekStart = Today.AddDays(-((int)Today.DayOfWeek + 6) % 7);
+        var agendaFrom = StudioDayStart(thisWeekStart);
+        var agendaTo = Clock.GetUtcNow().AddDays(AgendaWindowDays);
+        var thisWeekEnd = StudioDayStart(thisWeekStart.AddDays(7));
+        if (thisWeekEnd > agendaTo) agendaTo = thisWeekEnd;
+
+        // A month link can open a month that the list's window does not touch (#13364): then the page reads both windows.
+        var separateAgenda = coverAgendaToo && (from > agendaTo || to < agendaFrom);
+        if (coverAgendaToo && !separateAgenda)
         {
-            var agendaEnd = Clock.GetUtcNow().AddDays(AgendaWindowDays);
-            var weekEnd = StudioDayStart(WeekStart.AddDays(7));
-            from = StudioDayStart(WeekStart);
-            to = agendaEnd > weekEnd ? agendaEnd : weekEnd;
+            from = from < agendaFrom ? from : agendaFrom;
+            to = to > agendaTo ? to : agendaTo;
         }
+
         var (name, slots, trial) = await Schedule.GetPublicCalendarAsync(Slug, from, to, CancellationToken.None);
+        if (separateAgenda && name is not null)
+        {
+            var (_, agendaSlots, _) = await Schedule.GetPublicCalendarAsync(Slug, agendaFrom, agendaTo, CancellationToken.None);
+            var seen = slots.Select(x => x.Id).ToHashSet();
+            slots = [.. slots, .. agendaSlots.Where(x => !seen.Contains(x.Id))];
+        }
+
         _slots = slots;
         // The list, the JSON-LD and the page's meta speak of what is still to come; the week and the month grids keep the classes that
         // already started (their rows say «Запис закрито»). The window can begin earlier than now (the week's Monday), so cut it here.

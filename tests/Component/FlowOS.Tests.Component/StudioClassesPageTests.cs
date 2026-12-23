@@ -858,6 +858,106 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Equal("week", cut.Find(".cls-shell").GetAttribute("data-view"));
     }
 
+    // #13364 — a link may open the month: `?view=month` (and `?month=yyyy-MM`); anything else is the week.
+    private IRenderedComponent<StudioClassesPage> RenderWithQuery(string? view, string? month)
+    {
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient([SlotToday(OpenId, 10, 3, PublicClassStatus.Open)]));
+        NavigateWithQuery(view, month);
+        return Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
+    }
+
+    private void NavigateWithQuery(string? view, string? month)
+    {
+        var parts = new List<string> { "utm_source=ig" };
+        if (view is not null) parts.Add("view=" + Uri.EscapeDataString(view));
+        if (month is not null) parts.Add("month=" + Uri.EscapeDataString(month));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/s/demo-studio/classes?" + string.Join('&', parts));
+    }
+
+    private string MonthName(DateOnly month) => month.ToString("MMMM yyyy");
+
+    [Fact]
+    public void ViewQuery_Month_OpensTheMonthView_OnTheCurrentMonth()
+    {
+        var cut = RenderWithQuery("month", null);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-month-grid")));
+        Assert.Equal("month", cut.Find(".cls-shell").GetAttribute("data-view"));
+        Assert.Equal(MonthName(new DateOnly(StudioNow.Year, StudioNow.Month, 1)), cut.Find(".cls-period-label").TextContent.Trim());
+    }
+
+    [Theory]
+    [InlineData("week")]
+    [InlineData("nonsense")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void ViewQuery_WeekOrUnknown_OpensTheWeek(string? view)
+    {
+        var cut = RenderWithQuery(view, null);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-week-grid")));
+        Assert.Equal("week", cut.Find(".cls-shell").GetAttribute("data-view"));
+        Assert.Empty(cut.FindAll(".cls-month-grid"));
+    }
+
+    [Fact]
+    public void MonthQuery_NamesTheMonth_WithinTheWindow()
+    {
+        var target = new DateOnly(StudioNow.Year, StudioNow.Month, 1).AddMonths(3);
+        var cut = RenderWithQuery("month", target.ToString("yyyy-MM"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-period-label")));
+        Assert.Equal(MonthName(target), cut.Find(".cls-period-label").TextContent.Trim());
+    }
+
+    [Theory]
+    [InlineData("2001-01", 0)]
+    [InlineData("2999-12", 12)]
+    public void MonthQuery_PastOrFarFuture_IsClampedToTheWindow(string month, int monthsAhead)
+    {
+        var cut = RenderWithQuery("month", month);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-period-label")));
+        Assert.Equal(MonthName(new DateOnly(StudioNow.Year, StudioNow.Month, 1).AddMonths(monthsAhead)), cut.Find(".cls-period-label").TextContent.Trim());
+    }
+
+    [Fact]
+    public void MonthQuery_WithoutAView_OpensTheMonth()
+    {
+        var target = new DateOnly(StudioNow.Year, StudioNow.Month, 1).AddMonths(1);
+        var cut = RenderWithQuery(null, target.ToString("yyyy-MM"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-period-label")));
+        Assert.Equal("month", cut.Find(".cls-shell").GetAttribute("data-view"));
+        Assert.Equal(MonthName(target), cut.Find(".cls-period-label").TextContent.Trim());
+    }
+
+    [Fact]
+    public void MonthQuery_Malformed_IsTheWeek()
+    {
+        var cut = RenderWithQuery(null, "next-month");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-week-grid")));
+        Assert.Equal("week", cut.Find(".cls-shell").GetAttribute("data-view"));
+    }
+
+    [Fact]
+    public void MonthQuery_OfAFarMonth_StillLoadsTheListsOwnWindow()
+    {
+        var windows = new List<(DateTimeOffset From, DateTimeOffset To)>();
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient(
+            [SlotToday(OpenId, 10, 3, PublicClassStatus.Open)], onFetch: (from, to) => windows.Add((from, to))));
+
+        NavigateWithQuery("month", new DateOnly(StudioNow.Year, StudioNow.Month, 1).AddMonths(6).ToString("yyyy-MM"));
+        var cut = Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-period-label")));
+        Assert.True(windows.Count >= 2, "the far month and the list's 30 days are two reads");
+        var now = StudioClock.FromWallClock(StudioNow);
+        Assert.Contains(windows, w => w.From <= now && w.To >= now.AddDays(29));
+        Assert.NotEmpty(cut.FindAll(".cls-view--agenda .pcr"));
+    }
+
     [Fact]
     public void Switcher_OffersTwoSegments_WeekFirstAndActive_NoList()
     {
