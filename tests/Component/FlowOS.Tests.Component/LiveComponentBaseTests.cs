@@ -48,7 +48,7 @@ public sealed class LiveComponentBaseTests : BunitContext
     {
         var cut = Render<Counter>();
 
-        await Publish(LiveSignalKind.SlotChanged);
+        await Publish(LiveSignalKind.ConversationMessage);
 
         Assert.Equal("reads=1", cut.Find("p").TextContent);
     }

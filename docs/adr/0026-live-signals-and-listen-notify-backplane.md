@@ -23,8 +23,10 @@ Production runs **one** `web` container on purpose: a circuit is pinned to the p
 2. **A signal carries no data.** `ILiveSignals` is a singleton broker in Web with subscriptions by
    `ActorId` (and by `TenantId` for host screens). An outbox consumer publishes `{kind, refId}`; the
    component re-reads. Rights and GDPR are checked in one place — the query.
-3. **The initial kinds** are `ActionItemChanged`, `InboxChanged`, `SlotChanged`,
-   `ConversationMessage`; the set is finalised in the wave.
+3. **The initial kinds** are `ActionItemChanged`, `InboxChanged`, `ConversationMessage`; the set is finalised in the wave.
+   `SlotChanged` was listed here and dropped on 2026-12-23 (#8469): nothing published it and no screen listened;
+   a class sheet or feed row re-reads on `ActionItemChanged` and by its own refresh. The kind is not persisted
+   (it travels by name), so it can be added back in one line when a screen needs it.
 4. **Backplane: PostgreSQL LISTEN/NOTIFY.** With one instance the broker is in memory behind the same
    interface; with several, a signal is relayed through `NOTIFY`.
 5. **What the backplane does not do.** It makes the *signals* reach a subscriber in another process; it
