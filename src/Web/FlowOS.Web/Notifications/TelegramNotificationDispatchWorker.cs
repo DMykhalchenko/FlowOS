@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Presentation;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Web.Telegram;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -78,7 +81,7 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
 
                 var outcome = await ProcessOneAsync(
                     notification, bindings, clients, sender, markSent, markFailed, markUndeliverable, _logger, cancellationToken,
-                    platform: platform);
+                    platform: platform, personalLink: (n, ct) => PersonalLinkAsync(n, scope.ServiceProvider, ct));
                 if (outcome) sentCount++; else failedCount++;
             }
             catch (Exception ex)
@@ -110,7 +113,8 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
         ILogger logger,
         CancellationToken cancellationToken,
         TimeProvider? clock = null,
-        PlatformTelegramRoute? platform = null)
+        PlatformTelegramRoute? platform = null,
+        Func<NotificationRequest, CancellationToken, Task<string?>>? personalLink = null)
     {
         var now = (clock ?? TimeProvider.System).GetUtcNow();
         var attemptKey = $"{notification.Id}:{notification.RetryCount + 1}";
@@ -150,7 +154,7 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
             if (platformChat is { } personalChat)
             {
                 return await SendThroughPlatformAsync(
-                    notification, personalChat, actor.Value, platform!, markSent, markFailed, logger, attemptKey, willRetryOnPermanentFailure, now, cancellationToken)
+                    notification, personalChat, actor.Value, platform!, markSent, markFailed, logger, attemptKey, willRetryOnPermanentFailure, now, personalLink, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -166,12 +170,16 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
             return false;
         }
 
+        var buttons = ButtonsFor(notification);
+        if (await MintAsync(notification, personalLink, logger, cancellationToken).ConfigureAwait(false) is { } link)
+            buttons = [.. buttons ?? [], TelegramButton.Link(TelegramTemplateKeys.ButtonMyBooking, link)];
+
         TelegramSendResult result;
         try
         {
             result = await sender.SendAsync(
                 notification.TenantId, chatId, notification.TemplateKey, binding.LanguageCode, cancellationToken,
-                notification.Parameters, ButtonsFor(notification));
+                notification.Parameters, buttons);
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
@@ -229,6 +237,39 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
         return null;
     }
 
+    // #10533 (owner 23.12) — the personal link of a booking goes to a person with an account and a bound chat, and only there: it is minted at the moment of sending and never written
+    // into the notification row, so no copy of it is stored. A failure costs the link, never the confirmation.
+    private static async Task<string?> MintAsync(
+        NotificationRequest notification, Func<NotificationRequest, CancellationToken, Task<string?>>? personalLink, ILogger logger, CancellationToken cancellationToken)
+    {
+        if (personalLink is null || notification.TemplateKey != BookingConfirmedTemplateKey)
+            return null;
+
+        try
+        {
+            return await personalLink(notification, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Telegram notification {NotificationId}: no personal link, sent without it", notification.Id);
+            return null;
+        }
+    }
+
+    // Telegram refuses a button that is not an https address, and a refused button would lose the whole message.
+    private static async Task<string?> PersonalLinkAsync(NotificationRequest notification, IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var origin = PublicOrigin.Configured(services.GetRequiredService<IConfiguration>());
+        if (origin?.StartsWith("https://", StringComparison.OrdinalIgnoreCase) != true
+            || notification.TenantIdOrNull is not { } studio
+            || !Guid.TryParse(notification.CorrelationKey, out var bookingId))
+            return null;
+
+        var token = await services.GetRequiredService<IssueBookingPersonalLinkHandler>()
+            .HandleIfNoneAsync(new IssueBookingPersonalLinkCommand(studio, new BookingId(bookingId)), cancellationToken).ConfigureAwait(false);
+        return token is null ? null : $"{origin}/b/{token}";
+    }
+
     internal const string RouteUrlParameter = "RouteUrl";
 
     private const string BookingConfirmedTemplateKey = "booking.confirmed";
@@ -244,10 +285,14 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
         string attemptKey,
         bool willRetryOnPermanentFailure,
         DateTimeOffset now,
+        Func<NotificationRequest, CancellationToken, Task<string?>>? personalLink,
         CancellationToken cancellationToken)
     {
         // The platform binding carries no language of its own: the product's notification culture, as an e-mail is rendered.
         var text = platform.Templates.Resolve(notification.TemplateKey, NotificationCulture.Of().Name, notification.Parameters);
+        // The platform bot sends plain text, so the link goes under it.
+        if (text is not null && await MintAsync(notification, personalLink, logger, cancellationToken).ConfigureAwait(false) is { } link)
+            text = $"{text}\n{link}";
         var outcome = text is null
             ? PlatformTelegramSendOutcome.Failed
             : await platform.Bot.SendReportingAsync(chatId, text, cancellationToken).ConfigureAwait(false);
