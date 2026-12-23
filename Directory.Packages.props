@@ -101,6 +101,7 @@
     <PackageVersion Include="Telegram.Bot" Version="22.6.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.14.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.v3" Version="3.2.2" />
     <!-- #12624 — property tests over parsers of untrusted input; also what Scorecard's Fuzzing check recognises for C#. BSD-3-Clause. -->
     <PackageVersion Include="FsCheck.Xunit" Version="3.6.0" />
     <!-- #2989 — IAsyncLifetime for the shared ScenarioWorld fixture, without pulling a full test suite
