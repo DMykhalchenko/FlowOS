@@ -131,7 +131,8 @@ else if (_actorId != Guid.Empty)
                 @if (row.ShowPayoutEditor)
                 {
                     <div class="ps-payout-editor">
-                        <FlowLineField Label="@Shared["PaymentsSettings.PayoutMaskedLabel"].Value"
+                        <FlowLineField @ref="row.PayoutField" Error="@PayoutError(row)"
+                                       Label="@Shared["PaymentsSettings.PayoutMaskedLabel"].Value"
                                        Name="@($"payout-masked-{provider}")"
                                        Value="@row.PayoutMaskedInput"
                                        OnValueChange="@(e => row.PayoutMaskedInput = e.Value?.ToString() ?? string.Empty)" />
@@ -141,7 +142,7 @@ else if (_actorId != Guid.Empty)
                                        OnValueChange="@(e => row.PayoutRecipientInput = e.Value?.ToString() ?? string.Empty)" />
                         <div class="ps-actions">
                             <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.PayoutSaving"] : Shared["PaymentsSettings.PayoutSave"])"
-                                        Disabled="@(row.IsBusy || string.IsNullOrWhiteSpace(row.PayoutMaskedInput))"
+                                        Disabled="@row.IsBusy"
                                         Click="@(() => SavePayoutAsync(provider))" />
                         </div>
                     </div>
@@ -150,7 +151,9 @@ else if (_actorId != Guid.Empty)
                 @if (row.ShowRotateField)
                 {
                     <div class="ps-rotate-editor">
-                        <FlowLineField Label="@CredentialLabel(provider)"
+                        <FlowFieldSummary Items="@CredentialSummary(provider, row)" />
+                        <FlowLineField @ref="row.CredentialField" Error="@CredentialError(provider, row)"
+                                       Label="@CredentialLabel(provider)"
                                        Name="@($"rotate-{provider}")"
                                        Type="password"
                                        Value="@row.CredentialInput"
@@ -158,7 +161,8 @@ else if (_actorId != Guid.Empty)
                                        OnLiveInput="@(v => row.CredentialLive = v ?? string.Empty)" />
                         @if (SecondaryLabel(provider) is { } rotateSecondaryLabel)
                         {
-                            <FlowLineField Label="@rotateSecondaryLabel"
+                            <FlowLineField @ref="row.SecondaryField" Error="@SecondaryError(provider, row)"
+                                           Label="@rotateSecondaryLabel"
                                            Name="@($"rotate-{provider}-key")"
                                            Type="@SecondaryInputType(provider)"
                                            Value="@row.SecondaryInput"
@@ -167,7 +171,7 @@ else if (_actorId != Guid.Empty)
                         }
                         <div class="ps-actions">
                             <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.Rotating"] : Shared["PaymentsSettings.RotateConfirm"])"
-                                        Disabled="@(row.IsBusy || !CredentialComplete(provider, row))"
+                                        Disabled="@row.IsBusy"
                                         Click="@(() => RotateAsync(provider))" />
                         </div>
                     </div>
@@ -189,7 +193,9 @@ else if (_actorId != Guid.Empty)
             }
             else
             {
-                <FlowLineField Label="@CredentialLabel(provider)"
+                <FlowFieldSummary Items="@CredentialSummary(provider, row)" />
+                        <FlowLineField @ref="row.CredentialField" Error="@CredentialError(provider, row)"
+                                       Label="@CredentialLabel(provider)"
                                Name="@($"connect-{provider}")"
                                Type="password"
                                Value="@row.CredentialInput"
@@ -201,7 +207,8 @@ else if (_actorId != Guid.Empty)
                    own terminal/list at Connect, never typed. *@
                 @if (SecondaryLabel(provider) is { } connectSecondaryLabel)
                 {
-                    <FlowLineField Label="@connectSecondaryLabel"
+                    <FlowLineField @ref="row.SecondaryField" Error="@SecondaryError(provider, row)"
+                                   Label="@connectSecondaryLabel"
                                    Name="@($"connect-{provider}-key")"
                                    Type="@SecondaryInputType(provider)"
                                    Value="@row.SecondaryInput"
@@ -210,7 +217,7 @@ else if (_actorId != Guid.Empty)
                 }
                 <div class="ps-actions">
                     <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.Connecting"] : Shared["PaymentsSettings.Connect"])"
-                                Disabled="@(row.IsBusy || !CredentialComplete(provider, row))"
+                                Disabled="@row.IsBusy"
                                 Click="@(() => ConnectAsync(provider))" />
                 </div>
             }
@@ -294,7 +301,8 @@ else if (_actorId != Guid.Empty)
                 @if (row.ShowPayoutEditor)
                 {
                     <div class="ps-payout-editor">
-                        <FlowLineField Label="@Shared["PaymentsSettings.PayoutMaskedLabel"].Value"
+                        <FlowLineField @ref="row.PayoutField" Error="@PayoutError(row)"
+                                       Label="@Shared["PaymentsSettings.PayoutMaskedLabel"].Value"
                                        Name="@($"payout-masked-{provider}")"
                                        Value="@row.PayoutMaskedInput"
                                        OnValueChange="@(e => row.PayoutMaskedInput = e.Value?.ToString() ?? string.Empty)" />
@@ -304,7 +312,7 @@ else if (_actorId != Guid.Empty)
                                        OnValueChange="@(e => row.PayoutRecipientInput = e.Value?.ToString() ?? string.Empty)" />
                         <div class="ps-actions">
                             <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.PayoutSaving"] : Shared["PaymentsSettings.PayoutSave"])"
-                                        Disabled="@(row.IsBusy || string.IsNullOrWhiteSpace(row.PayoutMaskedInput))"
+                                        Disabled="@row.IsBusy"
                                         Click="@(() => SavePayoutAsync(provider))" />
                         </div>
                     </div>
@@ -313,7 +321,9 @@ else if (_actorId != Guid.Empty)
                 @if (row.ShowRotateField)
                 {
                     <div class="ps-rotate-editor">
-                        <FlowLineField Label="@CredentialLabel(provider)"
+                        <FlowFieldSummary Items="@CredentialSummary(provider, row)" />
+                        <FlowLineField @ref="row.CredentialField" Error="@CredentialError(provider, row)"
+                                       Label="@CredentialLabel(provider)"
                                        Name="@($"rotate-{provider}")"
                                        Type="password"
                                        Value="@row.CredentialInput"
@@ -321,7 +331,8 @@ else if (_actorId != Guid.Empty)
                                        OnLiveInput="@(v => row.CredentialLive = v ?? string.Empty)" />
                         @if (SecondaryLabel(provider) is { } rotateSecondaryLabel)
                         {
-                            <FlowLineField Label="@rotateSecondaryLabel"
+                            <FlowLineField @ref="row.SecondaryField" Error="@SecondaryError(provider, row)"
+                                           Label="@rotateSecondaryLabel"
                                            Name="@($"rotate-{provider}-key")"
                                            Type="@SecondaryInputType(provider)"
                                            Value="@row.SecondaryInput"
@@ -330,7 +341,7 @@ else if (_actorId != Guid.Empty)
                         }
                         <div class="ps-actions">
                             <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.Rotating"] : Shared["PaymentsSettings.RotateConfirm"])"
-                                        Disabled="@(row.IsBusy || !CredentialComplete(provider, row))"
+                                        Disabled="@row.IsBusy"
                                         Click="@(() => RotateAsync(provider))" />
                         </div>
                     </div>
@@ -352,7 +363,9 @@ else if (_actorId != Guid.Empty)
             }
             else
             {
-                <FlowLineField Label="@CredentialLabel(provider)"
+                <FlowFieldSummary Items="@CredentialSummary(provider, row)" />
+                        <FlowLineField @ref="row.CredentialField" Error="@CredentialError(provider, row)"
+                                       Label="@CredentialLabel(provider)"
                                Name="@($"connect-{provider}")"
                                Type="password"
                                Value="@row.CredentialInput"
@@ -362,7 +375,8 @@ else if (_actorId != Guid.Empty)
                    #3392 — LiqPay carries a two-part credential too: the private key above, the public key here. *@
                 @if (SecondaryLabel(provider) is { } connectSecondaryLabel)
                 {
-                    <FlowLineField Label="@connectSecondaryLabel"
+                    <FlowLineField @ref="row.SecondaryField" Error="@SecondaryError(provider, row)"
+                                   Label="@connectSecondaryLabel"
                                    Name="@($"connect-{provider}-key")"
                                    Type="@SecondaryInputType(provider)"
                                    Value="@row.SecondaryInput"
@@ -371,7 +385,7 @@ else if (_actorId != Guid.Empty)
                 }
                 <div class="ps-actions">
                     <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.Connecting"] : Shared["PaymentsSettings.Connect"])"
-                                Disabled="@(row.IsBusy || !CredentialComplete(provider, row))"
+                                Disabled="@row.IsBusy"
                                 Click="@(() => ConnectAsync(provider))" />
                 </div>
             }
@@ -535,7 +549,8 @@ else if (_actorId != Guid.Empty)
     private async Task ConnectAsync(PaymentProvider provider)
     {
         var row = _rows[provider];
-        if (row.IsBusy || !CredentialComplete(provider, row)) return;
+        if (row.IsBusy) return;
+        if (await RejectIncompleteAsync(provider, row)) return;
         row.IsBusy = true;
         row.Message = null;
         StateHasChanged();
@@ -578,7 +593,8 @@ else if (_actorId != Guid.Empty)
     private async Task RotateAsync(PaymentProvider provider)
     {
         var row = _rows[provider];
-        if (row.IsBusy || !CredentialComplete(provider, row)) return;
+        if (row.IsBusy) return;
+        if (await RejectIncompleteAsync(provider, row)) return;
         row.IsBusy = true;
         row.Message = null;
         StateHasChanged();
@@ -620,7 +636,16 @@ else if (_actorId != Guid.Empty)
     private async Task SavePayoutAsync(PaymentProvider provider)
     {
         var row = _rows[provider];
-        if (row.IsBusy || string.IsNullOrWhiteSpace(row.PayoutMaskedInput)) return;
+        if (row.IsBusy) return;
+        if (string.IsNullOrWhiteSpace(row.PayoutMaskedInput))
+        {
+            row.PayoutTried = true;
+            StateHasChanged();
+            if (row.PayoutField is { } payoutField)
+                await payoutField.FocusAsync();
+            return;
+        }
+
         row.IsBusy = true;
         row.Message = null;
         StateHasChanged();
@@ -687,6 +712,7 @@ else if (_actorId != Guid.Empty)
     {
         var row = _rows[provider];
         row.ShowRotateField = !row.ShowRotateField;
+        row.CredentialTried = false;
         row.CredentialInput = string.Empty;
         row.CredentialLive = null;
         // #5568 (review) — the secondary field (PrivatBank Terminal's signing key, LiqPay's public key)
@@ -701,6 +727,7 @@ else if (_actorId != Guid.Empty)
     {
         var row = _rows[provider];
         row.ShowPayoutEditor = !row.ShowPayoutEditor;
+        row.PayoutTried = false;
         row.PayoutMaskedInput = row.Connection?.PayoutMaskedAccountDisplay ?? string.Empty;
         row.PayoutRecipientInput = row.Connection?.PayoutRecipientDisplayName ?? string.Empty;
     }
@@ -780,8 +807,56 @@ else if (_actorId != Guid.Empty)
         Shared[FlowOS.Web.Errors.OperatorErrorKeys.KeyFor(FlowOS.Web.Errors.OperatorErrorKeys.PaymentsSettings, errorCode)
             ?? FlowOS.Web.Errors.OperatorErrorKeys.PaymentsGeneric];
 
+    // D45-V3 (#7652, board SettingsFieldMissing): the connect, rotate and payout keys are always active; pressed with a field empty they send nothing, put the focus on the first
+    // empty field and show the error under it, with a summary from two.
+    private string? PayoutError(RowState row) =>
+        row.PayoutTried && string.IsNullOrWhiteSpace(row.PayoutMaskedInput) ? Shared["PaymentsSettings.PayoutMissing"].Value : null;
+
+    private string? CredentialError(PaymentProvider provider, RowState row) =>
+        row.CredentialTried && string.IsNullOrWhiteSpace(ResolvedCredential(row)) ? CredentialMissing(CredentialLabel(provider)) : null;
+
+    private string? SecondaryError(PaymentProvider provider, RowState row) =>
+        row.CredentialTried && SecondaryRequired(provider) && string.IsNullOrWhiteSpace(ResolvedSecondary(row)) && SecondaryLabel(provider) is { } label
+            ? CredentialMissing(label)
+            : null;
+
+    private string CredentialMissing(string label) =>
+        string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["PaymentsSettings.CredentialMissing"].Value, FlowFieldSummary.Lead(label));
+
+    private IReadOnlyList<FlowFieldSummary.Item> CredentialSummary(PaymentProvider provider, RowState row)
+    {
+        List<FlowFieldSummary.Item> items = [];
+        if (CredentialError(provider, row) is not null)
+            items.Add(new FlowFieldSummary.Item(FlowFieldSummary.Lead(CredentialLabel(provider)), () => FocusAsync(row.CredentialField)));
+        if (SecondaryError(provider, row) is not null && SecondaryLabel(provider) is { } secondary)
+            items.Add(new FlowFieldSummary.Item(FlowFieldSummary.Lead(secondary), () => FocusAsync(row.SecondaryField)));
+        return items;
+    }
+
+    private static async Task FocusAsync(FlowLineField? field)
+    {
+        if (field is not null)
+            await field.FocusAsync();
+    }
+
+    private async Task<bool> RejectIncompleteAsync(PaymentProvider provider, RowState row)
+    {
+        if (CredentialComplete(provider, row))
+            return false;
+
+        row.CredentialTried = true;
+        StateHasChanged();
+        await FocusAsync(CredentialError(provider, row) is not null ? row.CredentialField : row.SecondaryField);
+        return true;
+    }
+
     private sealed class RowState
     {
+        public FlowLineField? CredentialField { get; set; }
+        public FlowLineField? SecondaryField { get; set; }
+        public FlowLineField? PayoutField { get; set; }
+        public bool CredentialTried { get; set; }
+        public bool PayoutTried { get; set; }
         public PaymentProviderConnectionDto? Connection { get; set; }
         public string CredentialInput { get; set; } = string.Empty;
         // #2870 — the second secret for PrivatBank Terminal (signing key); CredentialInput holds the clid.

@@ -211,7 +211,7 @@ public sealed class SpaceBookingSettingsBodyTests : FlowOSTestContext
     // #3643 (Feature B) — Discounted reveals a price field; Save stays disabled until it holds a positive number,
     // and the committed policy carries the price in kopecks.
     [Fact]
-    public async Task TrialToggle_Discounted_RevealsPriceField_AndPersistsThePriceInKopecks()
+    public async Task TrialToggle_Discounted_RevealsPriceField_KeyIsActive_EmptyShowsTheError_AndPersistsThePriceInKopecks()
     {
         Stored(4);
         var cut = RenderBody();
@@ -220,10 +220,13 @@ public sealed class SpaceBookingSettingsBodyTests : FlowOSTestContext
         PickChip(PickerField(cut, "Trial for newcomers"), "On (discounted price)");
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='trial-price']")));
-        Assert.True(TrialSaveButton(cut).HasAttribute("disabled"));
+        Assert.False(TrialSaveButton(cut).HasAttribute("disabled"));
+
+        await cut.InvokeAsync(() => TrialSaveButton(cut).Click());
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("input[name='trial-price']").GetAttribute("aria-invalid")));
+        await _payments.DidNotReceiveWithAnyArgs().SetTrialClassPolicyAsync(default, default, default, default, default);
 
         await cut.InvokeAsync(() => cut.Find("input[name='trial-price']").Change("150"));
-        cut.WaitForAssertion(() => Assert.False(TrialSaveButton(cut).HasAttribute("disabled")));
         await cut.InvokeAsync(() => TrialSaveButton(cut).Click());
 
         cut.WaitForAssertion(() => _payments.Received(1)

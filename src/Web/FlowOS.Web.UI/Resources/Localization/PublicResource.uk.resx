@@ -8088,6 +8088,15 @@
   <data name="TeachDisc.AddOwn" xml:space="preserve">
     <value>Додати свою</value>
   </data>
+  <data name="TeachDisc.OwnNameMissing" xml:space="preserve">
+    <value>Вкажіть назву дисципліни.</value>
+  </data>
+  <data name="TeachDisc.OwnDirectionMissing" xml:space="preserve">
+    <value>Оберіть напрям.</value>
+  </data>
+  <data name="TeachDisc.NoneChosen" xml:space="preserve">
+    <value>Оберіть хоча б одну дисципліну, щоб активуватися.</value>
+  </data>
   <data name="TeachDisc.OwnName" xml:space="preserve">
     <value>Назва</value>
   </data>

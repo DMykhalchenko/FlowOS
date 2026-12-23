@@ -8085,6 +8085,15 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="TeachDisc.AddOwn" xml:space="preserve">
     <value>Add your own</value>
   </data>
+  <data name="TeachDisc.OwnNameMissing" xml:space="preserve">
+    <value>Enter the name of the discipline.</value>
+  </data>
+  <data name="TeachDisc.OwnDirectionMissing" xml:space="preserve">
+    <value>Choose a direction.</value>
+  </data>
+  <data name="TeachDisc.NoneChosen" xml:space="preserve">
+    <value>Choose at least one discipline to activate.</value>
+  </data>
   <data name="TeachDisc.OwnName" xml:space="preserve">
     <value>Name</value>
   </data>

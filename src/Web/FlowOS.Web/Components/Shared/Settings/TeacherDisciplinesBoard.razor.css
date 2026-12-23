@@ -363,3 +363,19 @@
     display: flex;
     justify-content: flex-start;
 }
+
+/* D45-V2 (#7652, board SettingsFieldMissing): a field or the direction row after its key was pressed with nothing chosen. */
+.tdb-field[aria-invalid="true"] {
+    border: var(--field-error);
+    background: var(--field-error-bg);
+}
+
+.tdb-gate-error {
+    padding: 0 16px;
+}
+
+.tdb-gate-error:focus-visible,
+.tdb-years:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

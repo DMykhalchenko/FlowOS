@@ -51,6 +51,7 @@
    below: the row's own 16px inset, no box. */
 .ns-telegram-code {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     padding: 4px 16px 8px;
@@ -270,4 +271,14 @@ a.ns-menu-item { text-decoration: none; color: var(--take-ink); }
 .ns-mandatory {
     font-size: 12px;
     color: var(--sumi-2);
+}
+
+/* D45-V2 (#7652, board SettingsFieldMissing): the code field after «Підтвердити» was pressed empty — the error stands under it, on its own line. */
+.ns-row-code-input[aria-invalid="true"] {
+    border: var(--field-error);
+    background: var(--field-error-bg);
+}
+
+.ns-telegram-code ::deep .ffe {
+    flex: 1 0 100%;
 }

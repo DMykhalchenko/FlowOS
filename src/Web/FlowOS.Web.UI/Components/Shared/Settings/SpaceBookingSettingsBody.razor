@@ -81,7 +81,8 @@
                       @bind-Value="_trialValue" />
         @if (_trialValue == TrialDiscounted)
         {
-            <FlowLineField Label="@Shared["PaymentsSettings.TrialPriceUah"].Value"
+            <FlowLineField @ref="_trialPriceField" Error="@(_trialTried && !TrialPriceValid ? Shared["PaymentsSettings.TrialPriceInvalid"].Value : null)"
+                           Label="@Shared["PaymentsSettings.TrialPriceUah"].Value"
                            Name="trial-price"
                            Type="text"
                            inputmode="decimal"
@@ -90,7 +91,7 @@
         }
         <div class="sbk-actions">
             <FlowButton Text="@(_trialBusy ? Shared["PaymentsSettings.TrialSaving"] : Shared["PaymentsSettings.TrialSave"])"
-                        Disabled="@(_trialBusy || (_trialValue == TrialDiscounted && !TrialPriceValid))"
+                        Disabled="@_trialBusy"
                         Click="OnTrialChangedAsync" />
         </div>
     </section>
@@ -205,6 +206,8 @@
     private string _trialValue = TrialOff;
     private string _trialPriceText = string.Empty;
     private bool _trialBusy;
+    private bool _trialTried;
+    private FlowLineField? _trialPriceField;
     private string? _trialMessage;
     private string? _trialError;
 
@@ -433,7 +436,15 @@
     {
         if (Tenant is not { } tenant) return;
         if (_trialBusy) return;
-        if (_trialValue == TrialDiscounted && !TrialPriceValid) return;
+        if (_trialValue == TrialDiscounted && !TrialPriceValid)
+        {
+            // D45-V3 (#7652): the key is always active; a price that is not a number above zero shows its error and takes the focus.
+            _trialTried = true;
+            StateHasChanged();
+            if (_trialPriceField is { } priceField)
+                await priceField.FocusAsync();
+            return;
+        }
 
         _trialBusy = true;
         _trialMessage = null;

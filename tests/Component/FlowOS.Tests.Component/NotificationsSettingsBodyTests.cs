@@ -815,6 +815,24 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
             .FirstOrDefault(b => b.TextContent.Contains("Confirm", StringComparison.OrdinalIgnoreCase)));
     }
 
+    // D45-V3 (#7652): the key is active with no code; pressed, it shows the error under the field and adopts nothing.
+    [Fact]
+    public void TelegramEnterCode_WithNoCode_TheKeyIsActive_AndShowsTheErrorUnderTheField()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
+
+        cut.Find(".ns-menu-item[data-action=telegram-enter-code]").Click();
+        var key = cut.FindAll("button.ns-row-action")
+            .First(b => b.TextContent.Contains("Confirm", StringComparison.OrdinalIgnoreCase));
+        Assert.False(key.HasAttribute("disabled"));
+        key.Click();
+
+        Assert.NotNull(cut.Find("#telegram-adoption-code-err"));
+        Assert.Equal("true", cut.Find("input.ns-row-code-input").GetAttribute("aria-invalid"));
+        Assert.Contains(cut.FindAll("a.ns-menu-item"),
+            a => a.TextContent.Contains("Connect", StringComparison.OrdinalIgnoreCase));
+    }
+
     // A wrong code must not connect anything, and the row stays connectable so the person can try again.
     [Fact]
     public void TelegramEnterCode_WithAWrongCode_ShowsAMessageAndStaysDisconnected()

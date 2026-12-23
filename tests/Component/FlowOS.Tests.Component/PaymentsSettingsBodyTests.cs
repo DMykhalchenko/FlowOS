@@ -83,32 +83,48 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
     // other tests in this file it deliberately never calls `.Change(...)`, so a regression back to gating
     // on the committed value fails this test while every `.Change`-driven test above keeps passing.
     [Fact]
-    public void Connect_Monobank_EnablesFromLiveInputAlone_NoBlur()
+    public void Connect_Monobank_KeyIsAlwaysActive_EmptyShowsTheError_LiveInputAloneConnects()
     {
-        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]));
-
-        cut.WaitForAssertion(() => Assert.True(ConnectButton(cut, PaymentProvider.Monobank).HasAttribute("disabled")));
-
-        GroupOf(cut, PaymentProvider.Monobank).QuerySelector("input.lf-input")!.Input("secret-token");
+        var client = new FakePaymentProviderConnectionsClient([]);
+        var cut = RenderWith(client);
 
         cut.WaitForAssertion(() => Assert.False(ConnectButton(cut, PaymentProvider.Monobank).HasAttribute("disabled")));
+
+        ConnectButton(cut, PaymentProvider.Monobank).Click();
+        Assert.False(client.ConnectCalled);
+        cut.WaitForAssertion(() => Assert.NotNull(GroupOf(cut, PaymentProvider.Monobank).QuerySelector(".lf-msg")));
+        Assert.Equal("true", GroupOf(cut, PaymentProvider.Monobank).QuerySelector("input.lf-input")!.GetAttribute("aria-invalid"));
+
+        GroupOf(cut, PaymentProvider.Monobank).QuerySelector("input.lf-input")!.Input("secret-token");
+        ConnectButton(cut, PaymentProvider.Monobank).Click();
+
+        cut.WaitForAssertion(() => Assert.True(client.ConnectCalled));
     }
 
     // #5568 — the two-part credential (PrivatBank Terminal: clid + signing key) must stay disabled until
     // BOTH fields hold live content, not just the first one filled. Covers the SECONDARY-field half of the
     // gate that the Monobank test above (single field) cannot exercise.
     [Fact]
-    public void Connect_PrivatBankTerminal_EnablesOnlyAfterBothFieldsHaveLiveInput_NoBlur()
+    public void Connect_PrivatBankTerminal_NeedsBothFields_BothEmptyShowsASummary_OneMissingShowsOneError()
     {
-        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]));
+        var client = new FakePaymentProviderConnectionsClient([]);
+        var cut = RenderWith(client);
 
         cut.WaitForAssertion(() => Assert.Equal(2, GroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll("input.lf-input").Length));
 
+        ConnectButton(cut, PaymentProvider.PrivatBankTerminal).Click();
+        Assert.False(client.ConnectCalled);
+        cut.WaitForAssertion(() => Assert.Equal(2, GroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll(".lf-msg").Length));
+        Assert.NotNull(GroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelector("[data-testid=form-summary]"));
+
         GroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll("input.lf-input")[0].Input("4444555566"); // clid only
-        cut.WaitForAssertion(() => Assert.True(ConnectButton(cut, PaymentProvider.PrivatBankTerminal).HasAttribute("disabled")));
+        ConnectButton(cut, PaymentProvider.PrivatBankTerminal).Click();
+        Assert.False(client.ConnectCalled);
+        cut.WaitForAssertion(() => Assert.Single(GroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll(".lf-msg")));
 
         GroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll("input.lf-input")[1].Input("sk_live_abc123"); // + signing key
-        cut.WaitForAssertion(() => Assert.False(ConnectButton(cut, PaymentProvider.PrivatBankTerminal).HasAttribute("disabled")));
+        ConnectButton(cut, PaymentProvider.PrivatBankTerminal).Click();
+        cut.WaitForAssertion(() => Assert.True(client.ConnectCalled));
     }
 
     // #2870 — PrivatBank Terminal is the only provider with a two-part secret. Its group renders TWO
@@ -293,32 +309,38 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
     // #5568 — same defect, the ROTATE call site (single-secret provider): the confirm button must enable
     // from live per-keystroke input alone, with no `.Change(...)` ever fired.
     [Fact]
-    public void Rotate_Monobank_EnablesFromLiveInputAlone_NoBlur()
+    public void Rotate_Monobank_KeyIsAlwaysActive_EmptyShowsTheError_LiveInputAloneRotates()
     {
         var connection = new PaymentProviderConnectionDto(
             Guid.NewGuid(), "Monobank", "Connected", 1,
             null, null, Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null);
-        var cut = RenderWith(new FakePaymentProviderConnectionsClient([connection]));
+        var client = new FakePaymentProviderConnectionsClient([connection]);
+        var cut = RenderWith(client);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ps-rows .ps-row")));
         RotateToggleButton(cut, PaymentProvider.Monobank).Click();
 
-        cut.WaitForAssertion(() => Assert.True(RotateConfirmButton(cut, PaymentProvider.Monobank).HasAttribute("disabled")));
+        cut.WaitForAssertion(() => Assert.False(RotateConfirmButton(cut, PaymentProvider.Monobank).HasAttribute("disabled")));
+        RotateConfirmButton(cut, PaymentProvider.Monobank).Click();
+        Assert.False(client.RotateCalled);
+        cut.WaitForAssertion(() => Assert.NotNull(ConnectedGroupOf(cut, PaymentProvider.Monobank).QuerySelector(".ps-rotate-editor .lf-msg")));
 
         ConnectedGroupOf(cut, PaymentProvider.Monobank).QuerySelector(".ps-rotate-editor input.lf-input")!.Input("new-secret-token");
+        RotateConfirmButton(cut, PaymentProvider.Monobank).Click();
 
-        cut.WaitForAssertion(() => Assert.False(RotateConfirmButton(cut, PaymentProvider.Monobank).HasAttribute("disabled")));
+        cut.WaitForAssertion(() => Assert.True(client.RotateCalled));
     }
 
     // #5568 — the ROTATE call site's two-part credential (PrivatBank Terminal): both fields must hold live
     // content, mirroring the connect-side secondary-field test above but for the rotate button gate.
     [Fact]
-    public void Rotate_PrivatBankTerminal_EnablesOnlyAfterBothFieldsHaveLiveInput_NoBlur()
+    public void Rotate_PrivatBankTerminal_NeedsBothFields_TheMissingOneShowsItsError()
     {
         var connection = new PaymentProviderConnectionDto(
             Guid.NewGuid(), "PrivatBankTerminal", "Connected", 1,
             null, null, Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null);
-        var cut = RenderWith(new FakePaymentProviderConnectionsClient([connection]));
+        var client = new FakePaymentProviderConnectionsClient([connection]);
+        var cut = RenderWith(client);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ps-rows .ps-row")));
         RotateToggleButton(cut, PaymentProvider.PrivatBankTerminal).Click();
@@ -326,10 +348,13 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(2, ConnectedGroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll(".ps-rotate-editor input.lf-input").Length));
 
         ConnectedGroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll(".ps-rotate-editor input.lf-input")[0].Input("4444555566");
-        cut.WaitForAssertion(() => Assert.True(RotateConfirmButton(cut, PaymentProvider.PrivatBankTerminal).HasAttribute("disabled")));
+        RotateConfirmButton(cut, PaymentProvider.PrivatBankTerminal).Click();
+        Assert.False(client.RotateCalled);
+        cut.WaitForAssertion(() => Assert.Single(ConnectedGroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll(".ps-rotate-editor .lf-msg")));
 
         ConnectedGroupOf(cut, PaymentProvider.PrivatBankTerminal).QuerySelectorAll(".ps-rotate-editor input.lf-input")[1].Input("sk_live_abc123");
-        cut.WaitForAssertion(() => Assert.False(RotateConfirmButton(cut, PaymentProvider.PrivatBankTerminal).HasAttribute("disabled")));
+        RotateConfirmButton(cut, PaymentProvider.PrivatBankTerminal).Click();
+        cut.WaitForAssertion(() => Assert.True(client.RotateCalled));
     }
 
     [Fact]

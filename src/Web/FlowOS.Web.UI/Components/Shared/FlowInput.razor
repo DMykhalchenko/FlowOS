@@ -10,8 +10,11 @@
 
 @inherits InputBase<string?>
 
-<input type="@HtmlType"
+<input @ref="_input"
+       type="@HtmlType"
        id="@Name"
+       aria-invalid="@(Invalid ? "true" : null)"
+       aria-describedby="@DescribedBy"
        name="@Name"
        class="@ComputedCssClass"
        placeholder="@Placeholder"
@@ -23,6 +26,9 @@
 
 @code {
     [Parameter] public string? Name { get; set; }
+    /// <summary>D45-V2 (#7652): the field is marked invalid after its key was pressed with it empty; the caller draws the message with FlowFieldError and names it in <see cref="DescribedBy"/>.</summary>
+    [Parameter] public bool Invalid { get; set; }
+    [Parameter] public string? DescribedBy { get; set; }
     [Parameter] public string? Placeholder { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public bool ReadOnly { get; set; }
@@ -31,6 +37,10 @@
     [Parameter] public string? Class { get; set; }
     [Parameter] public string? Min { get; set; }
     [Parameter] public string Autocomplete { get; set; } = "off";
+
+    private ElementReference _input;
+
+    public ValueTask FocusAsync() => _input.FocusAsync();
 
     private bool IsPassword => Password || string.Equals(Type, "password", StringComparison.OrdinalIgnoreCase);
 

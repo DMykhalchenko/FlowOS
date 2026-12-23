@@ -17,6 +17,9 @@
 
 @{
     var messages = HasEditContext ? EditContext.GetValidationMessages(FieldIdentifier).ToList() : [];
+    // D45-V3 (#7652): a field outside an EditForm shows the error its caller sets after the key was pressed.
+    if (messages.Count == 0 && !string.IsNullOrWhiteSpace(Error))
+        messages.Add(Error);
     var invalid = messages.Count > 0;
 
     // D45-V2 (#7649): the error and the hint are tied to the input, so a screen reader reads «Name, edit, invalid:
@@ -101,6 +104,8 @@
     [Parameter] public bool LabelUp { get; set; }
 
     [Parameter] public string? Name { get; set; }
+    /// <summary>The error a caller shows under a field that is not inside an EditForm (D45-V2, #7652): icon and words, the field marked invalid. An EditForm field takes its message from the form.</summary>
+    [Parameter] public string? Error { get; set; }
     [Parameter] public string Type { get; set; } = "text";
     [Parameter] public string? Autocomplete { get; set; }
     [Parameter] public bool Required { get; set; }
