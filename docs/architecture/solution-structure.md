@@ -61,6 +61,7 @@ docs/
 - Module Application -> Module Domain + BuildingBlocks.
 - Module Infrastructure -> Module Application/Domain contracts + infrastructure libs.
 - Web -> module contracts/application endpoints (not module internals).
+  - **Recorded exception (#8602):** a Web class may name a module's `DbContext` when it is a backfill, seeder or purge that runs outside a request, a recipient resolver or per-operation client that resolves it from a child scope, or a feed source. The files that do are the allowlist in `WebModuleDbContextAllowlistGuardTests` (`tests/Architecture/`): a new file fails the build until its read is behind a module contract, and an entry whose file stops naming the type fails too, so the list only shrinks. Registration and health checks in the composition root are not counted.
 
 ## Forbidden Dependencies
 
