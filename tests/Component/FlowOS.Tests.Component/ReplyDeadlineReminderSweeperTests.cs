@@ -23,6 +23,7 @@ public sealed class ReplyDeadlineReminderSweeperTests
     private static readonly TenantId Tenant = TenantId.New();
 
     private readonly List<NotificationRequest> _requested = [];
+    private string? _storeFailsFor;
 
     [Fact]
     public async Task ADeadlineInsideTheLead_RemindsThePerson_OnceOnEachChannel_HoweverOftenTheSweepRuns()
@@ -74,6 +75,21 @@ public sealed class ReplyDeadlineReminderSweeperTests
         var item = Item(ActionItemType.ClassInvitation, RecipientRef.ForActor(person.Value), Now.AddHours(2));
 
         Assert.Equal(0, await Sweeper(flagOn: true, window, item).SweepAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AnAskThatFailsToBeReminded_DoesNotStopTheAsksAfterIt()
+    {
+        var unlucky = Guid.NewGuid();
+        var lucky = Guid.NewGuid();
+        var first = Item(ActionItemType.ClassInvitation, RecipientRef.ForActor(unlucky), Now.AddMinutes(20));
+        var second = Item(ActionItemType.ClassInvitation, RecipientRef.ForActor(lucky), Now.AddMinutes(40));
+        _storeFailsFor = $"actor:{unlucky}";
+
+        var requested = await Sweeper(flagOn: true, first, second).SweepAsync(CancellationToken.None);
+
+        Assert.Equal(2, requested);
+        Assert.All(_requested, r => Assert.Equal($"actor:{lucky}", r.RecipientRef));
     }
 
     [Fact]
@@ -163,6 +179,9 @@ public sealed class ReplyDeadlineReminderSweeperTests
         notifications.TryAddAsync(Arg.Any<NotificationRequest>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
+                if (call.ArgAt<NotificationRequest>(0).RecipientRef == _storeFailsFor)
+                    throw new TimeoutException("the store is gone");
+
                 _requested.Add(call.ArgAt<NotificationRequest>(0));
                 return Task.FromResult(true);
             });
