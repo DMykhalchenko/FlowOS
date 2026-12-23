@@ -1465,10 +1465,10 @@ TraceId: {TraceId}</value>
     <value>Оплату отримано</value>
   </data>
   <data name="Email.payment.payer_received.Body" xml:space="preserve">
-    <value>Вашу оплату отримано. Деталі — у FlowOS.</value>
+    <value>Вашу оплату отримано. Це не фіскальний чек. Деталі — у FlowOS.</value>
   </data>
   <data name="Email.payment.payer_received.Body.Templated" xml:space="preserve">
-    <value>Вашу оплату {Price} отримано. Деталі — у FlowOS.</value>
+    <value>Вашу оплату {Price} отримано. Це не фіскальний чек. Деталі — у FlowOS.</value>
   </data>
   <data name="Notifications.Type.PaymentPayerReceived" xml:space="preserve">
     <value>Вашу оплату отримано</value>
@@ -2053,6 +2053,12 @@ Email: {Email}
   </data>
   <data name="Email.Fact.ClassName" xml:space="preserve">
     <value>Заняття</value>
+  </data>
+  <data name="Email.Fact.Item" xml:space="preserve">
+    <value>За що</value>
+  </data>
+  <data name="Email.Fact.Number" xml:space="preserve">
+    <value>Номер</value>
   </data>
   <data name="Email.Fact.Price" xml:space="preserve">
     <value>Сума</value>
