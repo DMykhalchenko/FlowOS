@@ -38,7 +38,7 @@ public sealed class CircuitLiveSignalsTests
         using var _ = await live.SubscribeAsync(LiveSignalKind.InboxChanged, () => { heard++; return Task.CompletedTask; });
 
         await broker.PublishAsync(Actor(OlenaActor), new LiveSignal(LiveSignalKind.InboxChanged, Guid.NewGuid()), CancellationToken.None);
-        await broker.PublishAsync(Actor(OlenaActor), new LiveSignal(LiveSignalKind.SlotChanged, Guid.NewGuid()), CancellationToken.None);
+        await broker.PublishAsync(Actor(OlenaActor), new LiveSignal(LiveSignalKind.ConversationMessage, Guid.NewGuid()), CancellationToken.None);
 
         Assert.Equal(1, heard); // the kind it asked for, not the other
     }
@@ -76,10 +76,10 @@ public sealed class CircuitLiveSignalsTests
     {
         var (broker, live) = Circuit(OlenaActor, StudioId);
         var heard = 0;
-        using var _ = await live.SubscribeToOwnTenantAsync(LiveSignalKind.SlotChanged, () => { heard++; return Task.CompletedTask; });
+        using var _ = await live.SubscribeToOwnTenantAsync(LiveSignalKind.ConversationMessage, () => { heard++; return Task.CompletedTask; });
 
-        await broker.PublishAsync(LiveSignalScope.ForTenant(new TenantId(StudioId)), new LiveSignal(LiveSignalKind.SlotChanged, Guid.NewGuid()), CancellationToken.None);
-        await broker.PublishAsync(LiveSignalScope.ForTenant(new TenantId(Guid.NewGuid())), new LiveSignal(LiveSignalKind.SlotChanged, Guid.NewGuid()), CancellationToken.None);
+        await broker.PublishAsync(LiveSignalScope.ForTenant(new TenantId(StudioId)), new LiveSignal(LiveSignalKind.ConversationMessage, Guid.NewGuid()), CancellationToken.None);
+        await broker.PublishAsync(LiveSignalScope.ForTenant(new TenantId(Guid.NewGuid())), new LiveSignal(LiveSignalKind.ConversationMessage, Guid.NewGuid()), CancellationToken.None);
 
         Assert.Equal(1, heard);
     }
@@ -89,7 +89,7 @@ public sealed class CircuitLiveSignalsTests
     {
         var (broker, live) = Circuit(OlenaActor);
 
-        using var _ = await live.SubscribeToOwnTenantAsync(LiveSignalKind.SlotChanged, () => Task.CompletedTask);
+        using var _ = await live.SubscribeToOwnTenantAsync(LiveSignalKind.ConversationMessage, () => Task.CompletedTask);
 
         Assert.Equal(0, broker.SubscriptionCount);
     }
@@ -102,7 +102,7 @@ public sealed class CircuitLiveSignalsTests
         var (_, live) = Circuit(OlenaActor);
         int inbox = 0, slot = 0;
         using var a = await live.SubscribeAsync(LiveSignalKind.InboxChanged, () => { inbox++; return Task.CompletedTask; });
-        using var b = await live.SubscribeAsync(LiveSignalKind.SlotChanged, () => { slot++; return Task.CompletedTask; });
+        using var b = await live.SubscribeAsync(LiveSignalKind.ConversationMessage, () => { slot++; return Task.CompletedTask; });
 
         await live.NotifyReconnectedAsync();
 
@@ -116,7 +116,7 @@ public sealed class CircuitLiveSignalsTests
         var (_, live) = Circuit(OlenaActor);
         var healthy = 0;
         using var broken = await live.SubscribeAsync(LiveSignalKind.InboxChanged, () => throw new InvalidOperationException("the query failed"));
-        using var faulted = await live.SubscribeAsync(LiveSignalKind.SlotChanged, () => Task.FromException(new InvalidOperationException("async failure")));
+        using var faulted = await live.SubscribeAsync(LiveSignalKind.ConversationMessage, () => Task.FromException(new InvalidOperationException("async failure")));
         using var fine = await live.SubscribeAsync(LiveSignalKind.ActionItemChanged, () => { healthy++; return Task.CompletedTask; });
 
         await live.NotifyReconnectedAsync();
@@ -195,7 +195,7 @@ public sealed class CircuitLiveSignalsTests
     {
         var (broker, live) = Circuit(OlenaActor);
         using var a = await live.SubscribeAsync(LiveSignalKind.InboxChanged, () => Task.CompletedTask);
-        using var b = await live.SubscribeAsync(LiveSignalKind.SlotChanged, () => Task.CompletedTask);
+        using var b = await live.SubscribeAsync(LiveSignalKind.ConversationMessage, () => Task.CompletedTask);
         Assert.Equal(2, broker.SubscriptionCount);
 
         live.Dispose();

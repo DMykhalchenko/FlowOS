@@ -29,7 +29,7 @@ the end of each section.
 | On behalf of a space only the owner and the administrators write; the author is always stored and shown | ADR-0025 item 4, D24-I4, DEC-257 |
 | A person with no account has no conversation | ADR-0025 item 5, D24-K3 |
 | Live signals are data-free, in-process broker + PostgreSQL LISTEN/NOTIFY backplane; no UI hub; lost signals are not replayed; the backplane does not make several replicas possible | ADR-0026, D22-L1…L6, D24-K4 |
-| Initial signal kinds: `ActionItemChanged`, `InboxChanged`, `SlotChanged`, `ConversationMessage` | D22-Q3 |
+| Initial signal kinds: `ActionItemChanged`, `InboxChanged`, `ConversationMessage` (`SlotChanged` dropped, #8469) | D22-Q3 |
 | `ActionItem` is the source of everything that needs a decision; `NotificationRequest` informs | D22-R1, #7349 |
 | Measure the drain delay of `OutboxDrainWorker` before promising «live» | D24-K8, ADR-0026 consequences |
 | The basis follows the kinds of the two parties and the bases never compete; both sides may write while a basis exists, otherwise `conversations.no_basis`; a teacher who is also a host has two threads with one student | D24-A0-2, D24-Q12, D24-Q13 |
@@ -161,7 +161,7 @@ here** — A1 finds out whether an existing query serves or a new one is needed.
 ### 3.3 `ILiveSignals`
 
 ```csharp
-public enum LiveSignalKind { ActionItemChanged, InboxChanged, SlotChanged, ConversationMessage }
+public enum LiveSignalKind { ActionItemChanged, InboxChanged, ConversationMessage }
 public readonly record struct LiveSignal(LiveSignalKind Kind, Guid RefId);          // no data, by ADR-0026
 public enum LiveSignalScopeKind { Actor, Tenant }
 public readonly record struct LiveSignalScope(LiveSignalScopeKind Kind, Guid Id);   // Actor(PlatformActorId) | Tenant(TenantId)
@@ -365,7 +365,6 @@ A3's tests need this table; it follows D22-L2 («by `ActorId`, and by `TenantId`
 | `ActionItemChanged` | `Actor` of the recipient | the item's `RecipientRef`; a **client** ref is resolved to an account with `IPersonalDataSubjectResolver` `(tenant, clientId)` → actor — no account, no live signal (the row appears on reload); a **space** ref goes to the `Tenant` scope of that studio (#8467) |
 | `InboxChanged` | `Actor` of every recipient of the new event | same |
 | `ConversationMessage` | `Actor` of the recipient when it is a `Person`; `Tenant` of the space when it is a `Space` (every administrator's screen) — **and the sender's side**: the author's `Actor` (their other tab or device) and, for a message written for a space, that space's `Tenant` (the other administrators see who wrote it arrive). The signal carries the **conversation id**, nothing else (#7459) | the message's recipient party, `OnBehalfOf` and `Author` |
-| `SlotChanged` | `Tenant` of the slot (host screens) and `Actor` of each person holding a booking or an offered seat | the event's `TenantId` and the booking subjects |
 
 ### 6.3 The backplane
 
