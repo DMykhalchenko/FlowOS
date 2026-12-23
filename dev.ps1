@@ -2254,10 +2254,10 @@ switch ($Stage) {
         }
 
         if ($buildExit -eq 0) {
-            Invoke-Step -Name "net11 tests (no container suites: the canary reads compile and unit-level debt)" -Action {
+            Invoke-Step -Name "net11 tests (the filter of ci with a container runtime: every suite ci reaches, #11150)" -Action {
                 New-Item -ItemType Directory -Force -Path $canaryResults | Out-Null
                 $test = Invoke-DotNetCaptured -Arguments @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal", "--no-build",
-                    "--filter", "Category!=RequiresContainer&Category!=RequiresDocker&Category!=RequiresE2E&FullyQualifiedName!~FlowOS.Tests.Integration.",
+                    "--filter", "Category!=RequiresDocker&Category!=RequiresE2E",
                     "--logger:trx", "--results-directory", $canaryResults)
                 $script:testExit = $test.ExitCode
             }
