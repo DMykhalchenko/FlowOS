@@ -8,7 +8,7 @@
     padding: 14px 4px;
     font-family: var(--sans);
     font-size: 14px;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
 }
 
 .ppl-empty-state {
@@ -20,7 +20,7 @@
     margin: 0 0 4px;
     font-family: var(--sans);
     font-size: 13px;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
     line-height: 1.5;
 }
 
@@ -39,7 +39,7 @@
 
 .ppl-message--error {
     background: var(--rose-lo, rgba(184, 116, 112, .08));
-    color: var(--rose-ink, #b87470);
+    color: var(--rose-ink);
 }
 
 /* The ⋯ trigger: a 44px hit area (the row's trailing slot is the row's own height, so it does not grow it). */
@@ -51,7 +51,7 @@
     border: 0;
     border-radius: 50%;
     background: none;
-    color: var(--sumi-2, #574f43);
+    color: var(--sumi-2);
     cursor: pointer;
 }
 
@@ -60,18 +60,18 @@
 @media (hover: hover) {
     .ppl-more:hover {
         background: var(--state-hover);
-        color: var(--sumi, #2a2620);
+        color: var(--sumi);
     }
 }
 
 .ppl-more:active {
     background: var(--state-press);
-    color: var(--sumi, #2a2620);
+    color: var(--sumi);
 }
 
 .ppl-more:focus-visible {
     background: var(--state-press);
-    color: var(--sumi, #2a2620);
+    color: var(--sumi);
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-inset);
 }
@@ -90,7 +90,7 @@
     background: none;
     font-family: var(--sans);
     font-size: 14px;
-    color: var(--take-ink, #4a6432);
+    color: var(--take-ink);
     cursor: pointer;
 }
 
@@ -129,20 +129,20 @@
     border: 0;
     border-radius: 12px;
     background: none;
-    color: var(--sumi-2, #574f43);
+    color: var(--sumi-2);
     cursor: pointer;
 }
 
 @media (hover: hover) {
-    .ppl-filter-key:hover { color: var(--sumi, #2a2620); background: var(--state-hover); }
+    .ppl-filter-key:hover { color: var(--sumi); background: var(--state-hover); }
 }
 
 .ppl-filter-key[aria-expanded="true"],
-.ppl-filter-key:active { color: var(--sumi, #2a2620); }
+.ppl-filter-key:active { color: var(--sumi); }
 
 /* Lit while a state narrows the list: take ink AND a dot, so the state is carried by a shape as well as a colour. */
 .ppl-filter-key.is-narrowed,
-.ppl-filter-key.is-narrowed[aria-expanded="true"] { color: var(--take-ink, #4a6432); }
+.ppl-filter-key.is-narrowed[aria-expanded="true"] { color: var(--take-ink); }
 
 .ppl-filter-key.is-narrowed::after {
     content: "";
@@ -152,7 +152,7 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--take, #58733a);
+    background: var(--take);
 }
 
 .ppl-filter-key:focus-visible {
@@ -186,12 +186,12 @@
 .ppl-badge--muted {
     background: none;
     border: 1px solid var(--line, rgba(42, 38, 32, .10));
-    color: var(--sumi-2, #574f43);
+    color: var(--sumi-2);
 }
 
 .ppl-badge--warn {
     background: var(--rose-lo, rgba(184, 116, 112, .08));
-    color: var(--rose-ink, #b87470);
+    color: var(--rose-ink);
 }
 
 /* #7154 — a row's actions open in place under it, indented past the avatar disc (44px + the row's 14px gap). */
@@ -220,7 +220,7 @@
     margin: 0 0 6px;
     font-family: var(--sans);
     font-size: 16px;
-    color: var(--sumi, #2a2620);
+    color: var(--sumi);
 }
 
 .ppl-confirm-row {
@@ -237,12 +237,12 @@
     margin: 0;
     padding: 16px;
     font-size: 14px;
-    color: var(--sumi-2, #574f43);
+    color: var(--sumi-2);
 }
 
 .ppl-count-only b {
     font-size: 20px;
-    color: var(--sumi, #2a2620);
+    color: var(--sumi);
 }
 
 /* Teacher-card indicator (#7118) — mirrors NotificationsSettingsBody's `.ns-ch` (scoped CSS cannot be shared): a
@@ -253,7 +253,7 @@
     gap: 5px;
     font-family: var(--sans);
     font-size: var(--text-xs, 11px);
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
 }
 
 .ppl-ch::before {
@@ -264,13 +264,13 @@
     border: 1px solid currentColor;
 }
 
-.ppl-ch-active { color: var(--sumi, #2b2620); }
-.ppl-ch-active::before { background: var(--take, #3f7d5b); border-color: var(--take, #3f7d5b); }
+.ppl-ch-active { color: var(--sumi); }
+.ppl-ch-active::before { background: var(--take); border-color: var(--take); }
 
 /* Student lens caption over the teacher list (#7152). */
 .ppl-caption {
     margin: 12px 4px 4px;
     font-family: var(--sans);
     font-size: 13px;
-    color: var(--sumi-2, #5c5446);
+    color: var(--sumi-2);
 }

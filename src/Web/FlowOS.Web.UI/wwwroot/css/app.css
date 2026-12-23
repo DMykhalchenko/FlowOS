@@ -835,7 +835,7 @@ a {
     border-radius: 9px;
     border: 1px solid var(--line-1, rgba(42,38,32,.18));
     background: transparent;
-    color: var(--sumi-2, #574f43);
+    color: var(--sumi-2);
     font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
     font-size: var(--text-sm, 13px);
 }
@@ -855,8 +855,8 @@ a {
 @media (hover: hover) {
     .flow-theme-switch:hover {
         background: var(--take-lo, rgba(88,115,58,.13));
-        color: var(--take-ink, #4b6132);
-        border-color: var(--take, #58733a);
+        color: var(--take-ink);
+        border-color: var(--take);
     }
 }
 
@@ -1492,7 +1492,7 @@ a:active > * > .flow-price-key {
 .flow-status-badge-noshow,
 .flow-status-badge-no-show {
     background: rgba(180,35,24,.10);
-    color: var(--rose-ink, #b42318);
+    color: var(--rose-ink);
 }
 
 .flow-status-badge-requested {
@@ -1502,7 +1502,7 @@ a:active > * > .flow-price-key {
 
 .flow-status-badge-failed {
     background: rgba(180,35,24,.10);
-    color: var(--rose-ink, #b42318);
+    color: var(--rose-ink);
 }
 
 .flow-status-badge-sent {
@@ -1660,7 +1660,7 @@ html.flow-reconnecting::after {
 /* primary — text-glow, no fill (component-canon: no fills on primary controls, TRC-SHELL-001) */
 .flow-button-primary {
     background: transparent;
-    color: var(--take-ink, #4b6132);
+    color: var(--take-ink);
     text-shadow: 0 0 8px var(--take-glow, rgba(88,115,58,.30));
 }
 
@@ -1679,37 +1679,37 @@ html.flow-reconnecting::after {
 /* secondary — quiet hairline outline */
 .flow-button-secondary {
     background: transparent;
-    color: var(--sumi-2, #574f43);
+    color: var(--sumi-2);
     border-color: var(--line-1, rgba(42,38,32,.18));
 }
 
 @media (hover: hover) {
     .flow-button-secondary:hover:not(:disabled) {
         background: var(--take-lo, rgba(88,115,58,.13));
-        color: var(--take-ink, #4b6132);
-        border-color: var(--take, #58733a);
+        color: var(--take-ink);
+        border-color: var(--take);
     }
 }
 
 /* ghost — text-only, for back-links so they never outweigh the page title */
 .flow-button-ghost {
     background: transparent;
-    color: var(--sumi-2, #574f43);
+    color: var(--sumi-2);
     padding: 0 var(--space-2, 8px);
 }
 
 @media (hover: hover) {
     .flow-button-ghost:hover:not(:disabled) {
         background: var(--take-lo, rgba(88,115,58,.13));
-        color: var(--take-ink, #4b6132);
+        color: var(--take-ink);
     }
 }
 
 /* destructive — rose (D52-K1; owner 05.11, #9605: there is no copper in the product, a destructive action is rose) */
 .flow-button-destructive {
     background: transparent;
-    color: var(--rose-ink, #903d29);
-    border-color: var(--rose, #a8472f);
+    color: var(--rose-ink);
+    border-color: var(--rose);
 }
 
 @media (hover: hover) {
@@ -1729,7 +1729,7 @@ html.flow-reconnecting::after {
     border: none;
     border-bottom: 1px solid var(--line, rgba(42,38,32,.14));
     border-radius: 0;
-    color: var(--sumi, #2a2620);
+    color: var(--sumi);
     font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
     /* Flat line-field value: 16px (component-canon §4a value 15-16px; ≥16px avoids iOS focus-zoom, §11). */
     font-size: 16px;
@@ -1739,18 +1739,18 @@ html.flow-reconnecting::after {
 
 @media (hover: hover) {
     .flow-input:hover:not(:disabled):not(:focus) {
-        border-bottom-color: var(--sumi-3, #6f6450);
+        border-bottom-color: var(--sumi-3);
     }
 }
 
 .flow-input:focus {
-    border-bottom-color: var(--take, #58733a);
-    box-shadow: 0 1px 0 0 var(--take, #58733a);   /* doubles the hairline to a 2px take line — a quiet grow, no ring/box */
+    border-bottom-color: var(--take);
+    box-shadow: 0 1px 0 0 var(--take);   /* doubles the hairline to a 2px take line — a quiet grow, no ring/box */
     outline: none;
 }
 
 .flow-input::placeholder {
-    color: var(--sumi-3, #6a6153);
+    color: var(--sumi-3);
     opacity: 0.65;
     font-weight: 400;
 }
@@ -1762,11 +1762,11 @@ html.flow-reconnecting::after {
 
 /* error state — via FlowField wrapper class or InputBase .invalid (EditContext) */
 .flow-input.invalid {
-    border-bottom-color: var(--ouchre, #b87333);
+    border-bottom-color: var(--ouchre);
 }
 
 .flow-input.invalid:focus {
-    box-shadow: 0 1px 0 0 var(--ouchre, #b87333);
+    box-shadow: 0 1px 0 0 var(--ouchre);
 }
 
 /* datetime-local: make the field visually interactive (calendar icon cue + pointer cursor).
@@ -1801,7 +1801,7 @@ html.flow-reconnecting::after {
 .validation-message {
     display: block;
     font-size: var(--text-xs, 11px);
-    color: var(--ouchre-ink, #b87333);
+    color: var(--ouchre-ink);
     margin-top: 4px;
     font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
 }
@@ -1821,7 +1821,7 @@ html.flow-reconnecting::after {
 .flow-form-col label {
     display: grid;
     gap: var(--space-1, 4px);
-    color: var(--sumi-2, #574f43);
+    color: var(--sumi-2);
     font-size: var(--text-sm, 13px);
     font-weight: 600;
 }
@@ -1846,14 +1846,14 @@ html.flow-reconnecting::after {
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: var(--sumi-3, #6f6450);
+    color: var(--sumi-3);
 }
 
 .flow-field-help {
     display: block;
     margin-top: 6px;
     font-size: var(--text-xs, 12px);
-    color: var(--sumi-3, #6f6450);
+    color: var(--sumi-3);
 }
 
 /* Context-prefilled + highlighted field (calendar entry → Дата set): tonal lift, no border (§0). */
@@ -1933,7 +1933,7 @@ html.flow-reconnecting::after {
     display: flex;
     align-items: center;
     height: 40px; /* aligns the arrow with the inputs, not the labels */
-    color: var(--sumi-3, #6f6450);
+    color: var(--sumi-3);
 }
 
 @media (max-width: 560px) {
@@ -2050,19 +2050,19 @@ html.flow-reconnecting::after {
 
 @media (hover: hover) {
     .fep-result-btn:hover {
-        background: var(--paper-2, #f3ecdd);
+        background: var(--paper-2);
     }
 }
 
 .fep-result-name {
     font-size: var(--text-sm, 14px);
     font-weight: 700;
-    color: var(--sumi, #2a2620);
+    color: var(--sumi);
 }
 
 .fep-result-contact {
     font-size: 11px;
-    color: var(--sumi-3, #6a6153);
+    color: var(--sumi-3);
 }
 
 /* #6245 — FlowClientPicker's inline create-new-person trigger, rendered via FlowEntityPicker's
@@ -2110,7 +2110,7 @@ html.flow-reconnecting::after {
 
 .flow-line-item-name {
     font-size: var(--text-sm, 13px);
-    color: var(--sumi, #2a2620);
+    color: var(--sumi);
 }
 
 .flow-line-item-qty {
@@ -2152,7 +2152,7 @@ html.flow-reconnecting::after {
     min-height: 40px;
     padding: 4px 8px 4px 12px;
     border-radius: 9px;
-    background: var(--paper-deep, #dccdb2);
+    background: var(--paper-deep);
     border: 1px solid var(--line-1, rgba(42,38,32,.18));
     font-size: var(--text-sm, 13px);
 }
@@ -2218,8 +2218,8 @@ html.flow-reconnecting::after {
 /* One coherent header (brief §6): a sans eyebrow row on the same paper as the body, separated from
    the rows by a single hairline — not a heavy serif block with boxy per-cell fills. */
 .flow-data-grid thead th {
-    background: var(--paper-1, #eee5d3);
-    color: var(--sumi-3, #897e6c);
+    background: var(--paper-1);
+    color: var(--sumi-3);
     font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
     font-size: var(--text-xs, 11px);
     font-weight: 600;
@@ -2238,7 +2238,7 @@ html.flow-reconnecting::after {
 }
 
 .flow-data-grid tbody tr {
-    background: var(--paper-1, #eee5d3);
+    background: var(--paper-1);
     border-bottom: 1px solid var(--line, rgba(42,38,32,.10));
     transition: background 0.1s ease;
 }
@@ -2265,25 +2265,25 @@ html.flow-reconnecting::after {
 
 @media (hover: hover) {
     .flow-data-grid tbody tr:hover {
-        background: var(--paper-2, #f3ecdd);
+        background: var(--paper-2);
     }
 }
 
 .flow-data-grid tbody tr.rz-state-highlight,
 .flow-data-grid tbody tr[aria-selected="true"] {
     background: var(--take-lo, rgba(88,115,58,.13));
-    box-shadow: inset 3px 0 0 var(--take, #58733a);
+    box-shadow: inset 3px 0 0 var(--take);
 }
 
 /* ── CRM / entity status badges ── */
 .flow-status-badge-active {
     background: var(--take-lo, rgba(88,115,58,.13));
-    color: var(--take-ink, #4b6132);
+    color: var(--take-ink);
 }
 
 .flow-status-badge-inactive {
-    background: var(--paper-deep, #dccdb2);
-    color: var(--sumi-3, #897e6c);
+    background: var(--paper-deep);
+    color: var(--sumi-3);
 }
 
 /* ── App-shell: fixed-viewport master-detail layout ──────────────────────────
@@ -2451,7 +2451,7 @@ html.flow-reconnecting::after {
     font-family: var(--display);
     font-size: 23px;
     font-weight: 500;
-    color: var(--sumi, #2a2620);
+    color: var(--sumi);
     margin: 0;
     line-height: 1.2;
 }
@@ -2472,7 +2472,7 @@ html.flow-reconnecting::after {
 .flow-create-sub {
     margin: 4px 0 0;
     font-size: 12.5px;
-    color: var(--sumi-2, #574f43);
+    color: var(--sumi-2);
 }
 
 /* #5606 — TitleEditable's pencil affordance (FlowCreatePanel). Owner review 2026-09-14: this carried

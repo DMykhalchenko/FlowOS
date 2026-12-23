@@ -32,7 +32,7 @@
     margin: 12px 0;
     padding: 8px 12px;
     border-radius: var(--r-sm, 4px);
-    background: var(--paper-2, #f7f5f2);
+    background: var(--paper-2);
     color: var(--sumi-2);
     font-size: var(--text-sm, 13px);
 }
@@ -40,8 +40,8 @@
 .cf-slug-warn {
     margin: 8px 0 4px;
     padding: 10px 12px;
-    border-left: 2px solid var(--ouchre, #b26a3c);
-    background: var(--paper-2, #f7f5f2);
+    border-left: 2px solid var(--ouchre);
+    background: var(--paper-2);
 }
 
 .cf-slug-warn p {

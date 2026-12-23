@@ -31,7 +31,7 @@
 
 .pub-content-state-code {
     font: 700 3.5rem/1 var(--display);
-    color: var(--sumi-3, #6a6153);
+    color: var(--sumi-3);
     letter-spacing: .02em;
 }
 
@@ -42,7 +42,7 @@
 }
 
 .pub-content-state-body {
-    color: var(--sumi-2, #6b7280);
+    color: var(--sumi-2);
     margin: 0;
 }
 
@@ -61,7 +61,7 @@
 
 /* Loading skeleton — matches the final header + body layout, quiet shimmer. */
 .pub-skel {
-    background: var(--paper-2, #f0ede8);
+    background: var(--paper-2);
     border-radius: var(--r-sm, 4px);
     animation: pub-skel-pulse 1.4s ease-in-out infinite;
 }

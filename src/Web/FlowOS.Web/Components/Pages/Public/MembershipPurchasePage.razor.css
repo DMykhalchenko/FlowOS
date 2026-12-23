@@ -48,7 +48,7 @@
         font-family: var(--sans);
         font-size: 15px;
         font-weight: 600;
-        color: var(--take-ink, #4b6132);
+        color: var(--take-ink);
         text-decoration: none;
     }
 
@@ -67,17 +67,17 @@
         border: 1px solid var(--line-1, rgba(42,38,32,.1));
         border-radius: var(--r-lg, 14px);
         padding: 20px;
-        background: var(--paper-1, #f7f2e6);
+        background: var(--paper-1);
     }
 
-    .mp-plan-card.is-acquired { border-color: var(--take, #58733a); }
+    .mp-plan-card.is-acquired { border-color: var(--take); }
 
     .mp-plan-name {
         display: block;
         font-family: var(--display);
         font-size: var(--text-lg, 20px);
         font-weight: 600;
-        color: var(--sumi, #2a2620);
+        color: var(--sumi);
         margin-bottom: 6px;
     }
 
@@ -86,7 +86,7 @@
         font-family: var(--sans);
         font-size: 13px;
         line-height: 1.5;
-        color: var(--sumi-2, #574f43);
+        color: var(--sumi-2);
     }
 
     /* One notch above the terms beside it: the price is what decides whether the reader goes on. */
@@ -95,7 +95,7 @@
         font-family: var(--sans);
         font-size: 15px;
         font-weight: 600;
-        color: var(--sumi, #2a2620);
+        color: var(--sumi);
     }
 
     /* BuyPlan board: the pay key is the filled 56px pill (the board supersedes the §3 lit key for this
@@ -251,7 +251,7 @@
         font-family: var(--sans);
         font-size: 14px;
         line-height: 1.55;
-        color: var(--sumi-2, #574f43);
+        color: var(--sumi-2);
     }
 
     .mp-refusal {
@@ -259,7 +259,7 @@
         font-family: var(--sans);
         font-size: 14px;
         line-height: 1.55;
-        color: var(--sumi-2, #574f43);
+        color: var(--sumi-2);
     }
 
     .mp-error-box {
@@ -270,7 +270,7 @@
         border: 1px solid var(--rose-line, rgba(184,116,112,.3));
         font-family: var(--sans);
         font-size: var(--text-sm, 13px);
-        color: var(--sumi-2, #574f43);
+        color: var(--sumi-2);
     }
 
     .mp-error-box p { margin: 0; }
@@ -283,7 +283,7 @@
     .mp-acquired-mark {
         font-size: 32px;
         line-height: 1;
-        color: var(--take-ink, #495e30);
+        color: var(--take-ink);
     }
 
     /* --wave-ink for the same reason as the mark above: this one is a real 13px link, so the AA failure the
@@ -291,7 +291,7 @@
     .mp-onward {
         font-family: var(--sans);
         font-size: 13px;
-        color: var(--wave-ink, #425669);
+        color: var(--wave-ink);
         text-decoration: underline;
         text-underline-offset: 2px;
         display: inline-flex;
@@ -313,12 +313,12 @@
         border: 1px solid var(--line-1, rgba(42,38,32,.1));
         border-radius: var(--r-lg, 14px);
         padding: 20px;
-        background: var(--paper-1, #f7f2e6);
+        background: var(--paper-1);
     }
 
     .mp-sk-line {
         display: block;
-        background: var(--paper-2, #f3ecdd);
+        background: var(--paper-2);
         border-radius: 4px;
     }
 

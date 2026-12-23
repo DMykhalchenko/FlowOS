@@ -13,7 +13,7 @@
 .bw-scrim {
     position: absolute;
     inset: 0;
-    background: rgba(24, 23, 18, .46);
+    background: var(--scrim);
 }
 
 /* Phone: a bottom sheet. */

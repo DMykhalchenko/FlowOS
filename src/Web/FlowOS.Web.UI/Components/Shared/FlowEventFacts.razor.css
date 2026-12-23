@@ -20,7 +20,7 @@
     line-height: 18px;
     letter-spacing: .05em;
     text-transform: uppercase;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
 }
 
 .fef-when {
@@ -31,17 +31,17 @@
     column-gap: 6px;
     font-family: var(--sans);
     font-size: 14px;
-    color: var(--sumi, #2a2620);
+    color: var(--sumi);
     font-variant-numeric: tabular-nums;
 }
 
 .fef-when-time { font-weight: 600; }
-.fef-when-date { font-size: 12px; color: var(--sumi-3, #897e6c); }
+.fef-when-date { font-size: 12px; color: var(--sumi-3); }
 
 .fef-dur {
     font-family: var(--sans);
     font-size: 13px;
-    color: var(--sumi-2, #574f43);
+    color: var(--sumi-2);
     text-align: right;
 }
 
@@ -51,7 +51,7 @@
     font-family: var(--sans);
     font-size: 13px;
     font-weight: 600;
-    color: var(--sumi, #2a2620);
+    color: var(--sumi);
 }
 
 .fef-row--addr { align-items: flex-start; }
@@ -66,7 +66,7 @@
     font-family: var(--sans);
     font-size: 13px;
     line-height: 18px;
-    color: var(--take-ink, #4b6132);
+    color: var(--take-ink);
     text-align: right;
     text-decoration: none;
     overflow-wrap: anywhere;
@@ -90,9 +90,9 @@ a.fef-addr:focus-visible {
     font-size: 20px;
     line-height: 1.1;
     font-weight: 600;
-    color: var(--sumi, #2a2620);
+    color: var(--sumi);
     font-variant-numeric: tabular-nums;
     text-align: right;
 }
 
-.fef-price--free { color: var(--take-ink, #4b6132); }
+.fef-price--free { color: var(--take-ink); }

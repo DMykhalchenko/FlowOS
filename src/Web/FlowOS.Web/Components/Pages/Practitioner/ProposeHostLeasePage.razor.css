@@ -6,7 +6,7 @@
     font-family: var(--sans);
     font-size: 12px;
     line-height: 1.45;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
 }
 
 /* #6843 — the window field: label, the chosen span in words, then the range picker. Same label/value
@@ -20,7 +20,7 @@
     display: block;
     font-size: 12px;
     letter-spacing: .04em;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
     margin-bottom: 4px;
 }
 
@@ -31,7 +31,7 @@
     color: var(--sumi-3);
 }
 
-.phl-window-value--empty { color: var(--sumi-3, #897e6c); }
+.phl-window-value--empty { color: var(--sumi-3); }
 
 /* The summary card (board DeskRentRequest): the proposal as the practitioner will receive it. From 1024 px only — FlowCreatePanel draws the aside from there. */
 .phl-sum-eyebrow {

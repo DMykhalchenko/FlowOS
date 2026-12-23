@@ -14,7 +14,7 @@
     padding: 0 8px;
     border: none;
     background: transparent;
-    color: var(--sumi-2, #574f43);
+    color: var(--sumi-2);
     font-size: 14px;
     font-weight: 600;
     letter-spacing: .03em;
@@ -25,7 +25,7 @@
 
 @media (hover: hover) {
     .flow-lang-cycle:hover {
-        color: var(--take-ink, #4b6132);
+        color: var(--take-ink);
     }
 }
 

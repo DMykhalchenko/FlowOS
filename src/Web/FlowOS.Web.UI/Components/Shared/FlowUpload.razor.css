@@ -21,7 +21,7 @@
     padding: 0 20px;
     border-radius: 10px;
     background: transparent;
-    color: var(--take-ink, #4b6132);
+    color: var(--take-ink);
     text-shadow: 0 0 8px var(--take-glow, rgba(88,115,58, .30));
     font-family: var(--sans, system-ui, sans-serif);
     font-size: .9375rem;
@@ -102,7 +102,7 @@
 
 .fu-error {
     margin: 0;
-    color: var(--ouchre-ink, #b3542f);
+    color: var(--ouchre-ink);
     font-size: .8125rem;
     line-height: 1.4;
 }
@@ -115,7 +115,7 @@
     aspect-ratio: 4 / 3;
     overflow: hidden;
     border-radius: 8px;
-    background: var(--paper, #f5efe1);
+    background: var(--paper);
     margin-inline: auto; /* `fit` in app.js narrows a tall frame; centred, never pushed to one side */
     cursor: move;
     touch-action: none; /* the stage owns the gesture; without this the page pans instead of the photo */
@@ -140,7 +140,7 @@
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    box-shadow: 0 0 0 9999px var(--paper-2, #ece5d6);
+    box-shadow: 0 0 0 9999px var(--paper-2);
     pointer-events: none;
 }
 
@@ -166,7 +166,7 @@
 }
 
 .fu-zoom-cap {
-    color: var(--sumi-2, #6f6a5f);
+    color: var(--sumi-2);
     font: 500 .75rem/1 inherit;
 }
 

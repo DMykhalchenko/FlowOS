@@ -12,7 +12,7 @@
     margin-top: 4px;
     border: none;
     background: transparent;
-    color: var(--take-ink, #4b6132);
+    color: var(--take-ink);
     font-family: var(--sans, system-ui, sans-serif);
     font-size: .875rem;
     font-weight: 600;

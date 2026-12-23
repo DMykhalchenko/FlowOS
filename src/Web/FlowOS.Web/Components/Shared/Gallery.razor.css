@@ -80,7 +80,7 @@
     height: 20px;
     border-radius: 50%;
     border: 2px solid var(--line-1, rgba(42,38,32,.1));
-    border-top-color: var(--take, #58733a);
+    border-top-color: var(--take);
     animation: gallery-spin .8s linear infinite;
 }
 
@@ -155,8 +155,8 @@
     padding: 5px 9px;
     border: none;
     border-radius: 10px;
-    background: var(--paper-1, #eee5d3);
-    color: var(--sumi, #2a2620);
+    background: var(--paper-1);
+    color: var(--sumi);
     font-size: .6875rem;
     line-height: 1.2;
     white-space: nowrap;
@@ -194,9 +194,9 @@
     inset: -8px;
 }
 
-.gallery-default-chip--on { box-shadow: 0 0 0 1px var(--take, #58733a); }
+.gallery-default-chip--on { box-shadow: 0 0 0 1px var(--take); }
 @media (hover: hover) {
-    .gallery-default-chip:hover:not(:disabled) { background: var(--paper-2, #f3ecdd); }
+    .gallery-default-chip:hover:not(:disabled) { background: var(--paper-2); }
 }
 /* FlowOS#4238: flagged against the higher-specificity `.gallery-cell:focus-within .gallery-default-chip`
    above (opacity:1) — both set `opacity`, but the chip and its only cell-sibling (`.gallery-remove-btn`)
@@ -215,11 +215,11 @@
     outline-offset: var(--focus-ring-offset);
 }
 
-.gallery-default-mark { color: var(--take-ink, #4b6132); }
+.gallery-default-mark { color: var(--take-ink); }
 
 
 .gallery-max-notice {
     margin: 12px 0 0 12px;
     font-size: .875rem;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
 }
