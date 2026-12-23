@@ -195,6 +195,9 @@ public static class WorkersWebExtensions
         services.AddHeartbeatWorker<FlowOS.Web.Practitioner.PractitionerCalendarPullSyncWorker>(
             "practitioner-calendar-pull-sync", TimeSpan.FromMinutes(15));
 
+        services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.ReplyDeadlineReminderService>(
+            "notifications-reply-deadline-reminder", FlowOS.Web.Notifications.ActionItems.ReplyDeadlineReminderService.SweepInterval);
+
         services.AddHeartbeatWorker<FlowOS.Web.Billing.ProCardMissingReminderService>(
             "platform-pro-card-missing-reminder", FlowOS.Web.Billing.ProCardMissingReminderService.SweepInterval);
 

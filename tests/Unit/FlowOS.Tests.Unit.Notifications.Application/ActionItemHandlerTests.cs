@@ -531,6 +531,14 @@ public sealed class ActionItemHandlerTests
         public Task<IReadOnlyList<ActionItem>> GetForSpacesAsync(IReadOnlyCollection<ActionItemType> types, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ActionItem>>(_all.Where(a => types.Contains(a.Type) && a.RecipientRef.StartsWith(ActionItemRecipient.SpaceKind + ":", StringComparison.Ordinal)).ToList());
 
+        public Task<IReadOnlyList<ActionItem>> GetOpenWithDeadlineBetweenAsync(
+            IReadOnlyCollection<ActionItemType> types, DateTimeOffset from, DateTimeOffset to, int take, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ActionItem>>(_all
+                .Where(a => a.IsOpen && types.Contains(a.Type) && a.DeadlineUtc > from && a.DeadlineUtc <= to)
+                .OrderBy(a => a.DeadlineUtc)
+                .Take(take)
+                .ToList());
+
         public Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ActionItem>>(_all
                 .Where(a => a.IsOpen && a.DeadlineUtc is { } d && d <= now)

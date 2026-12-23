@@ -98,6 +98,15 @@ public sealed class ActionItemRepository : IActionItemRepository
             .ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<ActionItem>> GetOpenWithDeadlineBetweenAsync(
+        IReadOnlyCollection<ActionItemType> types, DateTimeOffset from, DateTimeOffset to, int take, CancellationToken cancellationToken)
+        => await _db.ActionItems
+            .Where(a => a.Status == ActionItemStatus.Open && types.Contains(a.Type) && a.DeadlineUtc > from && a.DeadlineUtc <= to)
+            .OrderBy(a => a.DeadlineUtc)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken)
         => await _db.ActionItems
             .Where(a => a.Status == ActionItemStatus.Open && a.DeadlineUtc != null && a.DeadlineUtc <= now)
