@@ -9947,7 +9947,7 @@ broken one (#4788).
 - Decision:
   1. **D22-L1.** No separate SignalR hub for the UI: a live update is a server event → the component re-reads → `StateHasChanged` through the circuit the tab already has.
   2. **D22-L2. A signal carries no data.** A singleton `ILiveSignals` in Web with subscriptions by `ActorId` (and by `TenantId` for host screens); an outbox consumer publishes `{kind, refId}`; the component re-reads through the ordinary query with every access check.
-  3. **D22-Q3. The initial kinds:** `ActionItemChanged`, `InboxChanged`, `SlotChanged`, `ConversationMessage`; the set is finalised in the wave.
+  3. **D22-Q3. The initial kinds:** `ActionItemChanged`, `InboxChanged`, `SlotChanged`, `ConversationMessage`; the set is finalised in the wave. *Amended 2026-12-23 (#8469): `SlotChanged` dropped — no publisher, no subscriber; add it back when a screen needs it.*
   4. **D22-L3 + D22-A2. The backplane is PostgreSQL LISTEN/NOTIFY;** one instance — in memory behind the same interface. **D24-K4:** the backplane does not make several replicas possible by itself — a circuit is pinned to its process; ADR-0026 says so.
   5. **D22-L4 + D22-Q4 + D24-K9.** After the circuit reconnects the component re-reads everything; lost signals are not replayed. **#7242 (the retention of a circuit) is a precondition and goes to P2.**
   6. **D22-L5. What updates live:** the counter and rows of «Потребує дії», the «Вхідні» badge, the status of a feed row (replacement, pause, alarm, «іде»), «Хто прийшов», «Ліміт». The rest — on opening the screen.
