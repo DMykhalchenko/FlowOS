@@ -13,6 +13,10 @@ Loaded with module code and the composition root. Same entry contract as `learne
 
 ## Entries
 
+### `dotnet ef` without the web startup project cannot create four contexts, and `-c '*'` lists none
+- **Cause / check:** `migrations list -c '*'` answers «No DbContext named '*'»; a module project alone answers «Unable to create» for contexts with no design-time factory (Gamification, measured on net10 and net11). Loop `dbcontext list` then `migrations list -c <name>` per project with `--startup-project src/Web/FlowOS.Web` (#11857).
+- 2026-12-23 · Brushka
+
 ### A payment row with an invented `ProviderOrderRef` suffix is recognised by no consumer
 - **Cause / check:** every consumer parses it with `LiqPayAttemptReference.SubjectRefOf`, which strips only `:retry:` and `:desk:`; build it with `DeskRef` (#12384). · 2026-12-08
 
