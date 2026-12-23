@@ -93,6 +93,9 @@ public static class NotificationTaxonomy
         // one key covers card, Monobank, in-person terminal and hand-recorded cash alike. Operational/Normal
         // like the three booking host keys above: useful, not a receipt of the host's own action, and a
         // studio that mutes being told a seat was taken should not keep being told it was paid for.
+        // #10568 / DEC-336 item 2, DEC-337 — the payer's own «Оплату отримано»: the confirmation of a payment, so Transactional (mandatory, cannot be switched off), unlike its Operational host sibling.
+        ["payment.payer_received"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+
         ["payment.host_received"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #3782 — an order was just over-settled (a double-collected credit). Operational/Normal, same as

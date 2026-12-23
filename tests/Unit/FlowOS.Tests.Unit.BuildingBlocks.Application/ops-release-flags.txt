@@ -5,6 +5,7 @@ Release.Booking.EmbedWidget
 Release.Attendance.StudioLessOccurrence
 Release.Leasing.FindHall
 Release.Notifications.ClassTermsChanged
+Release.Notifications.PayerPaymentReceived
 Release.Calendar.MyRequests
 Release.Calendar.QuietRequest
 Release.Booking.RouteByOwner
