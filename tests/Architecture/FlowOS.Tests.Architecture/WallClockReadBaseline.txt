@@ -335,7 +335,6 @@ tests/Component/FlowOS.Tests.Component/FlowCalendarTests.cs	5
 tests/Component/FlowOS.Tests.Component/FlowCardAccentLetterEntityLawTests.cs	6
 tests/Component/FlowOS.Tests.Component/FlowCardAvatarAndMetaTests.cs	3
 tests/Component/FlowOS.Tests.Component/FlowCardGuestInstructorTests.cs	4
-tests/Component/FlowOS.Tests.Component/FlowCardPastMarkSubjectLawTests.cs	1
 tests/Component/FlowOS.Tests.Component/FlowCardTests.cs	13
 tests/Component/FlowOS.Tests.Component/FlowDateTimeFieldTests.cs	3
 tests/Component/FlowOS.Tests.Component/FlowOSTestContext.cs	3

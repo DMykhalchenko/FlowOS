@@ -39,10 +39,8 @@ public static class FeedFilter
     // FeedDayMarkerRule's own Timeless set: everything defaults forward (the shape #6172 shipped with,
     // and the correct one for the timeline/Discover/Favorites/Membership cells), and only the roles whose
     // FeedTime is a creation/relationship stamp are named backward. Deliberately NOT keyed off
-    // IEventFeedItem.SubjectIsEventInTime — that flag is reserved for the «Відбулося» past-mark and is
-    // enforced structurally to Kind.Schedule rows only (FlowCardPastMarkSubjectLawTests); reusing it here
-    // would either force a non-Schedule row to declare a mark it must not carry, or leave the direction
-    // wrong for a Schedule row (PractitionerFeedItemDto) that declines the mark for an unrelated reason.
+    // the «Відбулося» past-mark, which ClassRowPolicy carries for timed classes only: a direction read from it
+    // would be wrong for a Schedule row (PractitionerFeedItemDto) that declines the mark for an unrelated reason.
     private static readonly HashSet<FeedRole> BackwardRoles =
     [
         FeedRole.Payments, FeedRole.Clients, FeedRole.Orders, FeedRole.Enrollments,

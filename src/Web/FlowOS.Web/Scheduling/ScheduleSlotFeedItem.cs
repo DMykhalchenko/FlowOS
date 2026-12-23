@@ -18,10 +18,6 @@ public sealed record ScheduleSlotFeedItem(ScheduleSlotDto Slot, string StatusLab
     DateTimeOffset IEventFeedItem.StartUtc => Slot.StartUtc;
     DateTimeOffset IEventFeedItem.EndUtc => Slot.EndUtc;
 
-    // #5597 / canon §6c — the subject is a CLASS: a real interval that starts and ends, so "has it
-    // happened yet" is a question this row has and the past-mark answers.
-    bool IEventFeedItem.SubjectIsEventInTime => true;
-
     // #5698 — same instructor identity/face shape as SlotFeedItem, sourced from the same
     // ScheduleSlotDto fields.
     string? IEventFeedItem.InstructorName => string.IsNullOrEmpty(Slot.InstructorDisplayName) ? null : Slot.InstructorDisplayName;
