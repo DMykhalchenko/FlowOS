@@ -813,6 +813,14 @@ public static class AccountEndpoints
                 // The account is real and the person is signed in; an invitation that expired between
                 // the click and the code must not undo that.
             }
+            catch (System.Data.Common.DbException ex)
+            {
+                // #13338 — the same holds when the store cannot answer: a database fault after the account was
+                // made must not turn the sign-in into a 500. The type that arrives here differs
+                // by runtime (measured: net10 reaches the catch above, net11 the raw NpgsqlException).
+                ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.Account.PhoneDoor")
+                    .LogWarning(ex, "The invitation could not be accepted after the phone door made the account");
+            }
         }
 
         // #2636 — fos_evt fires the signup_complete conversion event once on the landing page. Reached
