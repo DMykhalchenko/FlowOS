@@ -20,11 +20,13 @@ public sealed class GetInvitationByTokenQuery
 {
     private readonly IClientInvitationRepository _invitations;
     private readonly IClientRepository _clients;
+    private readonly TimeProvider _clock;
 
-    public GetInvitationByTokenQuery(IClientInvitationRepository invitations, IClientRepository clients)
+    public GetInvitationByTokenQuery(IClientInvitationRepository invitations, IClientRepository clients, TimeProvider clock)
     {
         _invitations = invitations;
         _clients = clients;
+        _clock = clock;
     }
 
     public async Task<InvitationPreview?> HandleAsync(string token, CancellationToken cancellationToken)
@@ -43,7 +45,7 @@ public sealed class GetInvitationByTokenQuery
         if (client is null || client.IsErased)
             return null;
 
-        var now = DateTimeOffset.UtcNow;
+        var now = _clock.GetUtcNow();
 
         // Say WHICH way it failed. "This link doesn't work" sends a person to ask the practitioner a question
         // the practitioner also cannot answer.

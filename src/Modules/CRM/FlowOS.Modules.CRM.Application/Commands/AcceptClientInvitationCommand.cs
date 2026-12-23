@@ -22,11 +22,13 @@ public sealed class AcceptClientInvitationHandler
 {
     private readonly IClientRepository _clients;
     private readonly IClientInvitationRepository _invitations;
+    private readonly TimeProvider _clock;
 
-    public AcceptClientInvitationHandler(IClientRepository clients, IClientInvitationRepository invitations)
+    public AcceptClientInvitationHandler(IClientRepository clients, IClientInvitationRepository invitations, TimeProvider clock)
     {
         _clients = clients;
         _invitations = invitations;
+        _clock = clock;
     }
 
     public async Task<AcceptedInvitation> HandleAsync(AcceptClientInvitationCommand command, CancellationToken cancellationToken)
@@ -44,7 +46,7 @@ public sealed class AcceptClientInvitationHandler
         // Order matters: the invitation's guards are the stricter ones (expired / already spent / revoked),
         // and a Client.Link that succeeded against an invitation that then threw would leave the person
         // joined to a studio that never invited them.
-        invitation.Accept(command.ActorId, DateTimeOffset.UtcNow);
+        invitation.Accept(command.ActorId, _clock.GetUtcNow());
         client.Link(command.ActorId, command.Phone);
 
         await _invitations.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

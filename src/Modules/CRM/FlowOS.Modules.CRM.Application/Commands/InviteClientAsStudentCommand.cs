@@ -18,11 +18,13 @@ public sealed class InviteClientAsStudentHandler
 {
     private readonly IClientRepository _clients;
     private readonly IClientInvitationRepository _invitations;
+    private readonly TimeProvider _clock;
 
-    public InviteClientAsStudentHandler(IClientRepository clients, IClientInvitationRepository invitations)
+    public InviteClientAsStudentHandler(IClientRepository clients, IClientInvitationRepository invitations, TimeProvider clock)
     {
         _clients = clients;
         _invitations = invitations;
+        _clock = clock;
     }
 
     public async Task<InvitationToken> HandleAsync(InviteClientAsStudentCommand command, CancellationToken cancellationToken)
@@ -32,7 +34,7 @@ public sealed class InviteClientAsStudentHandler
 
         client.EnsureCanBeInvitedAsStudent();
 
-        var now = DateTimeOffset.UtcNow;
+        var now = _clock.GetUtcNow();
 
         var existing = await _invitations
             .FindPendingForClientAsync(command.TenantId, command.ClientId, cancellationToken)
