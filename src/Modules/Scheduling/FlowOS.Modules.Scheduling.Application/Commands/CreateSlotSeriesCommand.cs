@@ -76,7 +76,9 @@ public sealed record CreateSlotSeriesCommand(
     // «Для кого» (#7671): the audiences the class is for. Null is none.
     IReadOnlyList<string>? Audiences = null,
     // #7669 — the class as parts, as CreateScheduleSlotCommand.Parts; every class of the series gets them. Null = no parts given.
-    IReadOnlyList<SlotPartInput>? Parts = null);
+    IReadOnlyList<SlotPartInput>? Parts = null,
+    // #13365 — the class the series is a copy of; see TeacherOwnDisciplineGuard.
+    ScheduleSlotId? CopiedFrom = null);
 
 public sealed class CreateSlotSeriesHandler
 {
@@ -220,7 +222,7 @@ public sealed class CreateSlotSeriesHandler
 
         // D49-D8 (#7669) — once for the whole series, before the loop writes anything: the discipline is one of the leader's own.
         await TeacherOwnDisciplineGuard.EnsureAsync(
-            _flags, _ownDisciplines, _roster, owner ?? SlotOwner.Studio(command.TenantId!.Value), command.TenantId, parts is { Count: > 0 } ? parts.Select(p => ((string?)p.Discipline, p.LeaderId)) : [(command.Discipline, command.InstructorId)], cancellationToken).ConfigureAwait(false);
+            _flags, _ownDisciplines, _roster, owner ?? SlotOwner.Studio(command.TenantId!.Value), command.TenantId, parts is { Count: > 0 } ? parts.Select(p => ((string?)p.Discipline, p.LeaderId)) : [(command.Discipline, command.InstructorId)], cancellationToken, _repository, command.CopiedFrom).ConfigureAwait(false);
 
         var groupId = Guid.NewGuid();
         var duration = command.EndUtc - command.StartUtc;
@@ -272,9 +274,6 @@ public sealed class CreateSlotSeriesHandler
                 meetingLink: command.MeetingLink,
                 paymentTerms: command.PaymentTerms,
                 parts: parts);
-
-            if (command.CopiedFrom is { } source)
-                slot.NoteCopiedFrom(source);
 
             slot.SetWhatToBring(command.WhatToBring);
             slot.ApplyLowAttendanceRule(command.MinBookings, command.RemindBelow);

@@ -15,7 +15,8 @@ namespace FlowOS.Modules.Scheduling.Application.Commands;
 
 // #7905 / DEC-362 B-6 — a studio opens a slot of its own by `TenantId`; a PRACTITIONER opens their own (a draft with no studio, or one placed in a leased
 // hall) by naming themselves in `RequestingActorId` with no `TenantId`. The owner path answers «no such slot» and «not yours» the same way.
-public sealed record OpenSlotForBookingCommand(TenantId? TenantId, ScheduleSlotId SlotId, PlatformActorId? RequestingActorId = null);
+// `CopiedFrom` (#13365): a draft made as a copy is opened with the class it was copied from; see TeacherOwnDisciplineGuard.
+public sealed record OpenSlotForBookingCommand(TenantId? TenantId, ScheduleSlotId SlotId, PlatformActorId? RequestingActorId = null, ScheduleSlotId? CopiedFrom = null);
 
 public sealed class OpenSlotForBookingHandler
 {
@@ -81,7 +82,7 @@ public sealed class OpenSlotForBookingHandler
         // (they live in that handler, not in the aggregate), so they run here, in the same order and with the same
         // keys. A slot created whole passed them at Create.
         if (slot.CreationPending)
-            await EnsureDraftMayOpenAsync(slot, venue, cancellationToken).ConfigureAwait(false);
+            await EnsureDraftMayOpenAsync(slot, venue, command.CopiedFrom, cancellationToken).ConfigureAwait(false);
 
         // #7306 — a slot born as a draft has not had its hall checked (capacity against the hall, the hall's name for
         // ScheduleCreated); the caller has it, so the aggregate gets it. A slot created whole passed that at Create.
@@ -145,7 +146,7 @@ public sealed class OpenSlotForBookingHandler
     // excluded so it never conflicts with itself. An online class has no hall: only a named instructor can still double-book, and with none there is
     // nothing to compare, exactly as at create. A draft with no time or no discipline is left to the aggregate, which refuses it with the keys Create uses.
     private async Task EnsureDraftMayOpenAsync(
-        Domain.Entities.ScheduleSlot slot, TenantId? tenantId, CancellationToken cancellationToken)
+        Domain.Entities.ScheduleSlot slot, TenantId? tenantId, ScheduleSlotId? copiedFrom, CancellationToken cancellationToken)
     {
         if (slot.Format.HasOnlinePart() && slot.TimeRange is { } onlineRange)
         {
@@ -171,7 +172,7 @@ public sealed class OpenSlotForBookingHandler
 
         // D49-D8 (#7669) — a draft is a NEW discipline: each part's, or the class's with none, is one of its leader's own.
         await TeacherOwnDisciplineGuard.EnsureAsync(
-            _flags, _ownDisciplines, _roster, slot.Owner, slot.TenantId, slot.EffectiveParts.Select(p => ((string?)p.Discipline, p.LeaderId)), cancellationToken, _repository, slot.CopiedFrom).ConfigureAwait(false);
+            _flags, _ownDisciplines, _roster, slot.Owner, slot.TenantId, slot.EffectiveParts.Select(p => ((string?)p.Discipline, p.LeaderId)), cancellationToken, _repository, copiedFrom ?? slot.CopiedFrom).ConfigureAwait(false);
 
         // Create resolves the studio's own space for an in-person class named without one (#2534) and compares against
         // THAT hall; a draft opened without a hall is given the same space first, so the capacity and overlap checks

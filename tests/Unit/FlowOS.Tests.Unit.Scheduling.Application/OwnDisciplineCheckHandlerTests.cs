@@ -133,6 +133,36 @@ public sealed class OwnDisciplineCheckHandlerTests
     }
 
     [Fact]
+    public async Task ACopy_IsNotAskedAboutWhatItCarriesOver_ButIsAskedAboutAChange()
+    {
+        var (handler, leader) = await HandlerAsync();
+        var hall = (await _halls.GetByTenantAsync(Studio, CancellationToken.None))[0];
+        var source = ScheduleSlot.Create(Studio, "Стара", new TimeRange(Start, End), 10, "Hatha", hall.Id, leader.Id);
+        await _repo.AddAsync(source, CancellationToken.None);
+        CreateScheduleSlotCommand Copy(string discipline, int day) =>
+            new(Studio, "Копія", Start.AddDays(day), End.AddDays(day), 10, discipline, InstructorId: leader.Id, CopiedFrom: source.Id);
+
+        await handler.HandleAsync(Copy("Hatha", 1), CancellationToken.None);
+        Assert.Equal("schedule.discipline_not_own", await KeyOfAsync(() => handler.HandleAsync(Copy("pilates", 2), CancellationToken.None)));
+        Assert.Equal(2, _repo.Count);
+    }
+
+    [Fact]
+    public async Task ACopyOfSomebodyElsesClass_SparesNothing()
+    {
+        var (handler, _) = await HandlerAsync();
+        var source = ScheduleSlot.Create(
+            null, "Чужа", new TimeRange(Start, End), 10, "pilates", hallId: null, location: "Парк", ownedBy: SlotOwner.Practitioner(PlatformActorId.New()));
+        await _repo.AddAsync(source, CancellationToken.None);
+
+        Assert.Equal(
+            "schedule.discipline_not_own",
+            await KeyOfAsync(() => handler.HandleAsync(
+                new CreateScheduleSlotCommand(null, "Копія", Start.AddDays(1), End.AddDays(1), 10, "pilates", CreatedByActorId: _teacher, Location: "Парк", CopiedFrom: source.Id),
+                CancellationToken.None)));
+    }
+
+    [Fact]
     public async Task ASeries_IsCheckedOnce_BeforeAnyOccurrenceIsWritten()
     {
         await _halls.AddAsync(Hall.Create(Studio, "Зал", 100), CancellationToken.None);
@@ -200,26 +230,26 @@ public sealed class OwnDisciplineCheckHandlerTests
     [Fact]
     public async Task TheDraftOfACopy_Opens_WithTheDisciplineItCarriedOver_AndADraftWithNoSourceDoesNot()
     {
-        var (create, leader) = await HandlerAsync();
+        var (_, leader) = await HandlerAsync();
         var hall = (await _halls.GetByTenantAsync(Studio, CancellationToken.None))[0];
         var source = ScheduleSlot.Create(Studio, "Звук", new TimeRange(Start, End), 10, "meditation", hall.Id, leader.Id);
-        var plain = ScheduleSlot.Create(Studio, "Без джерела", new TimeRange(Start.AddDays(2), End.AddDays(2)), 10, "meditation", hall.Id, leader.Id);
         await _repo.AddAsync(source, CancellationToken.None);
-        await _repo.AddAsync(plain, CancellationToken.None);
 
-        var copy = await create.HandleAsync(
-            new CreateScheduleSlotCommand(
-                Studio, "Копія", Start.AddDays(1), End.AddDays(1), 10, "meditation", HallId: hall.Id, InstructorId: leader.Id,
-                OpenForBooking: false, CopiedFrom: source.Id),
-            CancellationToken.None);
+        var drafts = new CreateScheduleSlotDraftHandler(_repo, _halls);
+        var copy = await drafts.HandleAsync(Draft(Start.AddDays(1), source.Id), CancellationToken.None);
+        var plain = await drafts.HandleAsync(Draft(Start.AddDays(2), from: null), CancellationToken.None);
+
+        CreateScheduleSlotDraftCommand Draft(DateTimeOffset start, ScheduleSlotId? from) => new(
+            Studio, "Копія", StartUtc: start, EndUtc: start.AddMinutes(90), Capacity: 10, Discipline: "meditation",
+            HallId: hall.Id, InstructorId: leader.Id, CopiedFrom: from);
 
         var open = new OpenSlotForBookingHandler(
             _repo, _halls, new FakeDisciplineTaxonomyReader(), ownDisciplines: _reader, roster: _roster, flags: Flag(true));
         await open.HandleAsync(new OpenSlotForBookingCommand(Studio, copy), CancellationToken.None);
 
-        Assert.Equal(ScheduleSlotStatus.Open, (await _repo.FindAsync(copy, Studio, CancellationToken.None))!.Status);
+        Assert.Equal(ScheduleSlotStatus.BookingOpen, (await _repo.FindAsync(copy, Studio, CancellationToken.None))!.Status);
         Assert.Equal(
             "schedule.discipline_not_own",
-            await KeyOfAsync(() => open.HandleAsync(new OpenSlotForBookingCommand(Studio, plain.Id), CancellationToken.None)));
+            await KeyOfAsync(() => open.HandleAsync(new OpenSlotForBookingCommand(Studio, plain), CancellationToken.None)));
     }
 }

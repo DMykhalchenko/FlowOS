@@ -46,7 +46,9 @@ public sealed record CreateScheduleSlotDraftCommand(
     // «Для кого» (#7671): the audiences the class is for. Null is none.
     IReadOnlyList<string>? Audiences = null,
     // #7669 — the class as parts, as CreateScheduleSlotCommand.Parts; null = no parts given. Practice and leader are checked here, as they are when the class is made whole.
-    IReadOnlyList<SlotPartInput>? Parts = null);
+    IReadOnlyList<SlotPartInput>? Parts = null,
+    // #13378 — the class this draft is a copy of; see ScheduleSlot.CopiedFrom.
+    ScheduleSlotId? CopiedFrom = null);
 
 public sealed class CreateScheduleSlotDraftHandler
 {
@@ -119,6 +121,8 @@ public sealed class CreateScheduleSlotDraftHandler
             paymentTerms: command.PaymentTerms,
             slotId: command.SlotId is { } named ? new ScheduleSlotId(named) : null,
             parts: parts);
+        if (command.CopiedFrom is { } source)
+            slot.NoteCopiedFrom(source);
         slot.SetWhatToBring(command.WhatToBring);
         slot.ApplyLowAttendanceRule(command.MinBookings, command.RemindBelow);
         slot.SetAudiences(command.Audiences ?? []);
