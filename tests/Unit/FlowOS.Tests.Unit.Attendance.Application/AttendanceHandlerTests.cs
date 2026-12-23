@@ -292,8 +292,9 @@ public sealed class GetOccurrencesBySubjectQueryHandlerTests
 public sealed class RecordPartNotFulfilledHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();
-    private static readonly DateTimeOffset PastStart = DateTimeOffset.UtcNow.AddHours(-1);
-    private static readonly DateTimeOffset FutureStart = DateTimeOffset.UtcNow.AddMinutes(5);
+    private static readonly FixedTimeProvider Clock = FixedTimeProvider.At20260115;
+    private static readonly DateTimeOffset PastStart = Clock.GetUtcNow().AddHours(-1);
+    private static readonly DateTimeOffset FutureStart = Clock.GetUtcNow().AddMinutes(5);
 
     private static TrustSubjectRef ASubject()
         => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
@@ -306,7 +307,7 @@ public sealed class RecordPartNotFulfilledHandlerTests
         await repo.AddAsync(occ, CancellationToken.None);
 
         var command = new RecordPartNotFulfilledCommand(Tenant, occ.Id, HostOf(occ), ActRole.Teacher, PastStart);
-        await new RecordPartNotFulfilledHandler(repo).HandleAsync(command, CancellationToken.None);
+        await new RecordPartNotFulfilledHandler(repo, Clock).HandleAsync(command, CancellationToken.None);
 
         Assert.Single(occ.Parts, p => p.Role == ActRole.Teacher && p.Fulfilment == PartFulfilment.NotFulfilled);
     }
@@ -320,7 +321,7 @@ public sealed class RecordPartNotFulfilledHandlerTests
 
         var command = new RecordPartNotFulfilledCommand(Tenant, occ.Id, HostOf(occ), ActRole.Teacher, FutureStart);
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new RecordPartNotFulfilledHandler(repo).HandleAsync(command, CancellationToken.None));
+            new RecordPartNotFulfilledHandler(repo, Clock).HandleAsync(command, CancellationToken.None));
 
         Assert.Equal("attendance.window_not_expired", ex.Message);
     }
@@ -1378,7 +1379,7 @@ public sealed class PostSealSelfAttestHandlerTests
         var occ = SealedWithTimedOutStudent(out var student);
         await repo.AddAsync(occ, CancellationToken.None);
 
-        await new SelfAttestAfterSealHandler(repo, Assembled)
+        await new SelfAttestAfterSealHandler(repo, Assembled, TimeProvider.System)
             .HandleAsync(new SelfAttestAfterSealCommand(Tenant, occ.Id, student), CancellationToken.None);
 
         Assert.Equal(PartFulfilment.Present, occ.Parts.Single(p => p.Subject == student).Fulfilment);
@@ -1392,7 +1393,7 @@ public sealed class PostSealSelfAttestHandlerTests
         await repo.AddAsync(occ, CancellationToken.None);
         var newcomer = ASubject();
 
-        await new JoinBySelfAttestHandler(repo, Assembled)
+        await new JoinBySelfAttestHandler(repo, Assembled, TimeProvider.System)
             .HandleAsync(new JoinBySelfAttestCommand(Tenant, occ.Id, newcomer), CancellationToken.None);
 
         Assert.Equal(PartFulfilment.Present, occ.Parts.Single(p => p.Subject == newcomer).Fulfilment);
@@ -1408,7 +1409,7 @@ public sealed class PostSealSelfAttestHandlerTests
         var host = occ.Parts.Single(p => p.Role == ActRole.Host).Subject!.Value;
         await repo.AddAsync(occ, CancellationToken.None);
 
-        var result = await new SelfAttestAfterSealHandler(repo, Assembled)
+        var result = await new SelfAttestAfterSealHandler(repo, Assembled, TimeProvider.System)
             .HandleAsync(new SelfAttestAfterSealCommand(Tenant, occ.Id, student), CancellationToken.None);
 
         var eligibility = Assert.Single(result.RaisedEligibilities);
@@ -1426,7 +1427,7 @@ public sealed class PostSealSelfAttestHandlerTests
         await repo.AddAsync(occ, CancellationToken.None);
         var newcomer = ASubject();
 
-        var result = await new JoinBySelfAttestHandler(repo, Assembled)
+        var result = await new JoinBySelfAttestHandler(repo, Assembled, TimeProvider.System)
             .HandleAsync(new JoinBySelfAttestCommand(Tenant, occ.Id, newcomer), CancellationToken.None);
 
         var eligibility = Assert.Single(result.RaisedEligibilities);
@@ -1498,7 +1499,7 @@ public sealed class CorroborateWalkInAfterSealHandlerTests
         // Dormant before the handler runs — the whole reason #4068 exists.
         Assert.Empty(occ.PendingReflectionEdgesFor(walkIn, occ.SealedAt!.Value));
 
-        var result = await new CorroborateWalkInAfterSealHandler(repo, Assembled)
+        var result = await new CorroborateWalkInAfterSealHandler(repo, Assembled, TimeProvider.System)
             .HandleAsync(new CorroborateWalkInAfterSealCommand(Tenant, occ.Id, walkIn), CancellationToken.None);
 
         var part = occ.Parts.Single(p => p.Subject == walkIn);

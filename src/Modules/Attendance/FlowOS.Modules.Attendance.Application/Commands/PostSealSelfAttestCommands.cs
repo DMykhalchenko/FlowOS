@@ -20,11 +20,13 @@ public sealed class SelfAttestAfterSealHandler
 {
     private readonly IActOccurrenceRepository _repository;
     private readonly IPresenceProof _presenceProof;
+    private readonly TimeProvider _clock;
 
-    public SelfAttestAfterSealHandler(IActOccurrenceRepository repository, IPresenceProof presenceProof)
+    public SelfAttestAfterSealHandler(IActOccurrenceRepository repository, IPresenceProof presenceProof, TimeProvider clock)
     {
         _repository = repository;
         _presenceProof = presenceProof;
+        _clock = clock;
     }
 
     public async Task<SelfAttestAfterSealResult> HandleAsync(SelfAttestAfterSealCommand command, CancellationToken cancellationToken)
@@ -32,7 +34,7 @@ public sealed class SelfAttestAfterSealHandler
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
-        occurrence.SelfAttestAfterSeal(command.Subject, _presenceProof, DateTimeOffset.UtcNow);
+        occurrence.SelfAttestAfterSeal(command.Subject, _presenceProof, _clock.GetUtcNow());
         var raisedEligibilities = occurrence.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
@@ -51,11 +53,13 @@ public sealed class JoinBySelfAttestHandler
 {
     private readonly IActOccurrenceRepository _repository;
     private readonly IPresenceProof _presenceProof;
+    private readonly TimeProvider _clock;
 
-    public JoinBySelfAttestHandler(IActOccurrenceRepository repository, IPresenceProof presenceProof)
+    public JoinBySelfAttestHandler(IActOccurrenceRepository repository, IPresenceProof presenceProof, TimeProvider clock)
     {
         _repository = repository;
         _presenceProof = presenceProof;
+        _clock = clock;
     }
 
     public async Task<JoinBySelfAttestResult> HandleAsync(JoinBySelfAttestCommand command, CancellationToken cancellationToken)
@@ -63,7 +67,7 @@ public sealed class JoinBySelfAttestHandler
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
-        occurrence.JoinBySelfAttest(command.Subject, _presenceProof, DateTimeOffset.UtcNow);
+        occurrence.JoinBySelfAttest(command.Subject, _presenceProof, _clock.GetUtcNow());
         var raisedEligibilities = occurrence.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
@@ -83,11 +87,13 @@ public sealed class CorroborateWalkInAfterSealHandler
 {
     private readonly IActOccurrenceRepository _repository;
     private readonly IPresenceProof _presenceProof;
+    private readonly TimeProvider _clock;
 
-    public CorroborateWalkInAfterSealHandler(IActOccurrenceRepository repository, IPresenceProof presenceProof)
+    public CorroborateWalkInAfterSealHandler(IActOccurrenceRepository repository, IPresenceProof presenceProof, TimeProvider clock)
     {
         _repository = repository;
         _presenceProof = presenceProof;
+        _clock = clock;
     }
 
     public async Task<CorroborateWalkInAfterSealResult> HandleAsync(CorroborateWalkInAfterSealCommand command, CancellationToken cancellationToken)
@@ -95,7 +101,7 @@ public sealed class CorroborateWalkInAfterSealHandler
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
-        occurrence.CorroborateWalkInAfterSeal(command.Subject, _presenceProof, DateTimeOffset.UtcNow);
+        occurrence.CorroborateWalkInAfterSeal(command.Subject, _presenceProof, _clock.GetUtcNow());
         var raisedEligibilities = occurrence.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

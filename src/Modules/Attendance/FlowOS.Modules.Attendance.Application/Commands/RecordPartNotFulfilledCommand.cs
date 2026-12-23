@@ -19,11 +19,17 @@ public sealed class RecordPartNotFulfilledHandler
 {
     private readonly IActOccurrenceRepository _repository;
 
-    public RecordPartNotFulfilledHandler(IActOccurrenceRepository repository) => _repository = repository;
+    private readonly TimeProvider _clock;
+
+    public RecordPartNotFulfilledHandler(IActOccurrenceRepository repository, TimeProvider clock)
+    {
+        _repository = repository;
+        _clock = clock;
+    }
 
     public async Task HandleAsync(RecordPartNotFulfilledCommand command, CancellationToken cancellationToken)
     {
-        if (!AttendanceWindowPolicy.Default.IsNoShowRecordingAllowed(command.ScheduledStartAt, DateTimeOffset.UtcNow))
+        if (!AttendanceWindowPolicy.Default.IsNoShowRecordingAllowed(command.ScheduledStartAt, _clock.GetUtcNow()))
             throw new InvalidOperationException("attendance.window_not_expired");
 
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
