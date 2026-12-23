@@ -20,7 +20,7 @@ namespace FlowOS.Web.Payments;
 public sealed record CreditFeedItem(HostCreditView Credit) : IEventFeedItem
 {
     Guid IFeedItem.Id => Credit.OrderId;
-    string IFeedItem.Title => AdminMoneyDisplay.Format(-Credit.OutstandingKopecks);
+    string IFeedItem.Title => AdminMoneyDisplay.FormatCompact(-Credit.OutstandingKopecks);
     bool IEventFeedItem.EssenceIsFigure => true;
     DateTimeOffset IFeedItem.FeedTime => Credit.CreatedAt;
     string? IFeedItem.AccentElement => null;

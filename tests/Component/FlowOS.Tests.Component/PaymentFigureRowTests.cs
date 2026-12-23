@@ -88,7 +88,7 @@ public sealed class PaymentFigureRowTests : FlowOSTestContext
 
         Assert.Equal("₴", cut.Find(".lr-ring").TextContent.Trim());
         Assert.Equal("Наталія Д.", cut.Find(".lr-name").TextContent.Trim());
-        Assert.Equal(AdminMoneyDisplay.Format(40_000), cut.Find(".lr-amount-inline").TextContent.Trim());
+        Assert.Equal("400 ₴", cut.Find(".lr-amount-inline").TextContent.Trim());
         // #12450, board ListRowLongName — on this line the name is the part that gives way; the sum stays whole.
         Assert.NotEmpty(cut.FindAll(".lr-name.lr-name--yields"));
         cut.Find(".lr-pill").Click();
@@ -136,9 +136,9 @@ public sealed class PaymentFigureRowTests : FlowOSTestContext
         { StudioName = "Сакура" });
         var feed = (IEventFeedItem)item;
 
-        Assert.Equal(AdminMoneyDisplay.Format(40_000), feed.Title);
+        Assert.Equal("400 ₴", feed.Title);
         Assert.Equal(FeedStatusTone.Warning, feed.StatusTone);
-        Assert.Contains(AdminMoneyDisplay.Format(90_000), feed.Location);
+        Assert.Contains("900 ₴", feed.Location);
         Assert.EndsWith("· Сакура", feed.Location);
     }
 
@@ -149,7 +149,7 @@ public sealed class PaymentFigureRowTests : FlowOSTestContext
             Guid.NewGuid(), "booking-1", Guid.NewGuid(), "Хатха-йога", 30_000, 50_000, -20_000, DateTimeOffset.UtcNow, "Daria Koval", null));
         var feed = (IEventFeedItem)item;
 
-        Assert.Equal(AdminMoneyDisplay.Format(20_000), feed.Title);
+        Assert.Equal("200 ₴", feed.Title);
         Assert.Equal(FeedStatusTone.Warning, feed.StatusTone);
         Assert.True(feed.EssenceIsFigure);
     }

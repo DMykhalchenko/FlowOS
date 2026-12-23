@@ -63,7 +63,7 @@
 
     <div class="cd-amount">
         @* #7486 layer 8d (boards MergeDoublePay / DeskMergeDoublePay): the same sheet for an order a client merge left paid twice — «350 ₴ двічі» and «один запис». *@
-        <span class="cd-amount-n">@(IsMerge ? AdminLocalizer["Payments.MergePay.Twice", AdminMoneyDisplay.Format(-Credit.Credit.OutstandingKopecks)].Value : AdminMoneyDisplay.Format(-Credit.Credit.OutstandingKopecks))</span>
+        <span class="cd-amount-n">@(IsMerge ? AdminLocalizer["Payments.MergePay.Twice", AdminMoneyDisplay.FormatCompact(-Credit.Credit.OutstandingKopecks)].Value : AdminMoneyDisplay.FormatCompact(-Credit.Credit.OutstandingKopecks))</span>
         @* #6726 — the state is ONE outlined badge, wait tone: an overpayment is money owed back and not yet recorded as returned. *@
         <span class="cd-badge cd-badge--wait" role="status">@(IsMerge ? AdminLocalizer["Payments.MergePay.OneRecord"].Value : AdminLocalizer["Payments.CreditWord"].Value)</span>
     </div>
@@ -85,7 +85,7 @@
                 var payment = mergePayments[i];
                 <div class="cd-fact">
                     <span class="cd-fact-tx">@MergePaymentLabel(payment, i + 1)</span>
-                    <span class="cd-fact-rt">@AdminMoneyDisplay.Format(payment.AmountKopecks)</span>
+                    <span class="cd-fact-rt">@AdminMoneyDisplay.FormatCompact(payment.AmountKopecks)</span>
                 </div>
             }
         }
@@ -93,11 +93,11 @@
         {
             <div class="cd-fact">
                 <span class="cd-fact-tx">@AdminLocalizer["Payments.CreditAccrued"]</span>
-                <span class="cd-fact-rt">@AdminMoneyDisplay.Format(Credit.Credit.AmountDueKopecks)</span>
+                <span class="cd-fact-rt">@AdminMoneyDisplay.FormatCompact(Credit.Credit.AmountDueKopecks)</span>
             </div>
             <div class="cd-fact">
                 <span class="cd-fact-tx">@AdminLocalizer["Payments.CreditReceived"]</span>
-                <span class="cd-fact-rt">@AdminMoneyDisplay.Format(Credit.Credit.SettledKopecks)</span>
+                <span class="cd-fact-rt">@AdminMoneyDisplay.FormatCompact(Credit.Credit.SettledKopecks)</span>
             </div>
         }
     </div>

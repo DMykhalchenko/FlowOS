@@ -24,7 +24,7 @@ public sealed record DebtFeedItem(HostDebtView Debt, string? Age = null) : IEven
     public bool IsPartiallySettled => Debt.SettledKopecks > 0;
 
     Guid IFeedItem.Id => Debt.OrderId;
-    string IFeedItem.Title => AdminMoneyDisplay.Format(Debt.OutstandingKopecks);
+    string IFeedItem.Title => AdminMoneyDisplay.FormatCompact(Debt.OutstandingKopecks);
     bool IEventFeedItem.EssenceIsFigure => true;
     DateTimeOffset IFeedItem.FeedTime => Debt.CreatedAt;
     string? IFeedItem.AccentElement => null;
@@ -51,7 +51,7 @@ public sealed record DebtFeedItem(HostDebtView Debt, string? Age = null) : IEven
             Debt.ClientDisplayName is { Length: > 0 } ? PaymentDescriptionFormatter.Localize(Debt.Description) : null,
             DebtStateFormatter.Localize(IsPartiallySettled),
             Debt.StudioName),
-        AdminMoneyDisplay.Format(Debt.OutstandingKopecks),
+        AdminMoneyDisplay.FormatCompact(Debt.OutstandingKopecks),
         Debt.Remindable ? FeedRowAction.Remind : null,
         Age);
 
@@ -61,7 +61,7 @@ public sealed record DebtFeedItem(HostDebtView Debt, string? Age = null) : IEven
 
     string? IEventFeedItem.Location => OwningStudioLabel.Detail(
         IsPartiallySettled
-            ? string.Format(CultureInfo.CurrentCulture, AdminText.Get("Debt.OfTotal"), AdminMoneyDisplay.Format(Debt.AmountDueKopecks))
+            ? string.Format(CultureInfo.CurrentCulture, AdminText.Get("Debt.OfTotal"), AdminMoneyDisplay.FormatCompact(Debt.AmountDueKopecks))
             : null,
         Debt.StudioName);
 

@@ -28,7 +28,7 @@
        is: the rest is given up for good, so the key is the step's destructive one. *@
     <div class="dd-shell">
         <FlowConfirmStep Question="@AdminLocalizer["Payments.DebtWriteOffTitle"].Value"
-                         ConfirmLabel="@AdminLocalizer["Payments.DebtWriteOffConfirm", AdminMoneyDisplay.Format(Debt.Debt.OutstandingKopecks)].Value"
+                         ConfirmLabel="@AdminLocalizer["Payments.DebtWriteOffConfirm", AdminMoneyDisplay.FormatCompact(Debt.Debt.OutstandingKopecks)].Value"
                          ConfirmIcon="hryvnia-off"
                          DoneAnnouncement="@AdminLocalizer["Payments.DebtWriteOffDone"].Value"
                          Notice="@_cancelNotice"
@@ -36,9 +36,9 @@
                          OnBack="LeaveConfirmation">
             <Facts>
                 <strong>@PayerName</strong>
-                <div>@AdminLocalizer["Payments.DebtWriteOffFacts", AdminMoneyDisplay.Format(Debt.Debt.OutstandingKopecks), AdminMoneyDisplay.Format(Debt.Debt.AmountDueKopecks)] · @PaymentDescriptionFormatter.Localize(Debt.Debt.Description)</div>
+                <div>@AdminLocalizer["Payments.DebtWriteOffFacts", AdminMoneyDisplay.FormatCompact(Debt.Debt.OutstandingKopecks), AdminMoneyDisplay.FormatCompact(Debt.Debt.AmountDueKopecks)] · @PaymentDescriptionFormatter.Localize(Debt.Debt.Description)</div>
             </Facts>
-            <Consequences>@AdminLocalizer["Payments.DebtWriteOffBody", AdminMoneyDisplay.Format(Debt.Debt.SettledKopecks)]</Consequences>
+            <Consequences>@AdminLocalizer["Payments.DebtWriteOffBody", AdminMoneyDisplay.FormatCompact(Debt.Debt.SettledKopecks)]</Consequences>
         </FlowConfirmStep>
     </div>
 }
@@ -56,7 +56,7 @@ else if (_confirmingCancel)
                          OnBack="LeaveConfirmation">
             <Facts>
                 <strong>@PayerName</strong>
-                <div>@AdminMoneyDisplay.Format(Debt.Debt.OutstandingKopecks) · @PaymentDescriptionFormatter.Localize(Debt.Debt.Description)</div>
+                <div>@AdminMoneyDisplay.FormatCompact(Debt.Debt.OutstandingKopecks) · @PaymentDescriptionFormatter.Localize(Debt.Debt.Description)</div>
             </Facts>
             <Consequences>@AdminLocalizer["Payments.DebtCancelBody"]</Consequences>
         </FlowConfirmStep>
@@ -76,7 +76,7 @@ else
     </header>
 
     <div class="dd-amount">
-        <span class="dd-amount-n">@AdminMoneyDisplay.Format(Debt.Debt.OutstandingKopecks)</span>
+        <span class="dd-amount-n">@AdminMoneyDisplay.FormatCompact(Debt.Debt.OutstandingKopecks)</span>
         <span class="dd-amount-w">@AdminLocalizer["Payments.DebtWord"]</span>
     </div>
 
@@ -102,8 +102,8 @@ else
             <div class="dd-fact">
                 <span class="dd-fact-tx">@AdminLocalizer["Payments.AlreadySettled"]</span>
                 <span class="dd-fact-rt">@AdminLocalizer["Payments.SettledOfTotal",
-                    AdminMoneyDisplay.Format(Debt.Debt.SettledKopecks),
-                    AdminMoneyDisplay.Format(Debt.Debt.AmountDueKopecks)]</span>
+                    AdminMoneyDisplay.FormatCompact(Debt.Debt.SettledKopecks),
+                    AdminMoneyDisplay.FormatCompact(Debt.Debt.AmountDueKopecks)]</span>
             </div>
         }
         <div class="dd-fact">
