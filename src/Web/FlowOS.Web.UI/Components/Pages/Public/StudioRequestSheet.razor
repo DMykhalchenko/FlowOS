@@ -47,13 +47,14 @@
             <OptionPicker TValue="Guid" Name="request-whom" Label="@Localizer["SessionRequest.Whom"]"
                           Options="_whomOptions" Clearable="false" @bind-Value="_whom" />
         }
+        <FlowFieldSummary Items="Summary" />
         <div class="srs-what">
-            <FlowLineField Name="request-what" Label="@Localizer["SessionRequest.What"]" MaxLength="80" @bind-Value="_what" />
+            <FlowLineField @ref="_whatField" Error="@(_tried && string.IsNullOrWhiteSpace(_what) ? Localizer["SessionRequest.WhatMissing"].Value : null)" Name="request-what" Label="@Localizer["SessionRequest.What"]" MaxLength="80" @bind-Value="_what" />
         </div>
         @if (Dateless)
         {
             <div class="srs-format-label">@Localizer["SessionRequest.When"]</div>
-            <WhenChips @bind-Days="_days" @bind-Parts="_parts" />
+            <WhenChips @ref="_whenChips" @bind-Days="_days" @bind-Parts="_parts" Error="@(_tried && WhenMissing ? Localizer["SessionRequest.WhenMissing"].Value : null)" />
         }
         else
         {
@@ -78,7 +79,7 @@
         {
             <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
         }
-        <button type="button" class="srs-send" disabled="@(_busy || !CanSend)" @onclick="SendAsync">@Localizer["SessionRequest.Send"]</button>
+        <button type="button" class="srs-send" disabled="@_busy" @onclick="SendAsync">@Localizer["SessionRequest.Send"]</button>
     }
 </StudioSheetFrame>
 
@@ -101,12 +102,31 @@
     private bool Dateless => ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeek);
     private SessionRequestFormat _format = SessionRequestFormat.Hall;
     private bool _busy;
+    private bool _tried;
+    private FlowLineField? _whatField;
+    private WhenChips? _whenChips;
     private bool _sent;
     private string? _error;
 
     private IReadOnlyList<SessionRequestRecipient> Recipients => SessionRequestComposer.Recipients(Home);
 
     private string WhomName => Recipients.FirstOrDefault(r => r.ActorId == _whom)?.Name ?? string.Empty;
+
+    private bool WhenMissing => Dateless && (_days == SeekDays.None || _parts == PartsOfDay.None);
+
+    private IReadOnlyList<FlowFieldSummary.Item> Summary => !_tried ? [] : [
+        .. string.IsNullOrWhiteSpace(_what) ? [new FlowFieldSummary.Item(FlowFieldSummary.Lead(Localizer["SessionRequest.What"].Value), FocusWhatAsync)] : Array.Empty<FlowFieldSummary.Item>(),
+        .. WhenMissing ? [new FlowFieldSummary.Item(FlowFieldSummary.Lead(Localizer["SessionRequest.When"].Value), FocusWhenAsync)] : Array.Empty<FlowFieldSummary.Item>()];
+
+    private async Task FocusWhatAsync()
+    {
+        if (_whatField is { } field) await field.FocusAsync();
+    }
+
+    private async Task FocusWhenAsync()
+    {
+        if (_whenChips is { } chips) await chips.FocusAsync();
+    }
 
     private bool CanSend => ViewerId is not null && Recipients.Any(r => r.ActorId == _whom) && !string.IsNullOrWhiteSpace(_what)
         && (!Dateless || (_days != SeekDays.None && _parts != PartsOfDay.None));
@@ -121,7 +141,14 @@
 
     private async Task SendAsync()
     {
-        if (_busy || !CanSend || ViewerId is not { } viewer) return;
+        if (_busy || ViewerId is not { } viewer || Recipients.All(r => r.ActorId != _whom)) return;
+        if (!CanSend)
+        {
+            _tried = true;
+            if (string.IsNullOrWhiteSpace(_what)) await FocusWhatAsync();
+            else await FocusWhenAsync();
+            return;
+        }
 
         _busy = true;
         _error = null;

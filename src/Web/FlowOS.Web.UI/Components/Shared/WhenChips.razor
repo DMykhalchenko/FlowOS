@@ -6,7 +6,7 @@
 
 @* D52-X63o (boards ProposeSheet / ProposeSheetAll / SpacePropose) — «Коли зручно» of a request: seven days 40×36 in one row, under them ранок · день · вечір as three equal chips;
    several of each. *@
-<div class="whc-days" role="group" aria-label="@Localizer["Seek.Days"]">
+<div class="whc-days" @ref="_first" tabindex="-1" role="group" aria-label="@Localizer["Seek.Days"]" aria-describedby="@(HasError ? ErrorId : null)">
     @foreach (var day in SeekFormState.Week)
     {
         <button type="button" class="whc-chip whc-day" aria-pressed="@(Days.HasFlag(day) ? "true" : "false")"
@@ -20,8 +20,20 @@
                 @onclick="() => PartsChanged.InvokeAsync(Parts ^ part)">@Localizer[$"Seek.Part.{part}"]</button>
     }
 </div>
+<FlowFieldError Id="@ErrorId" Text="@Error" />
 
 @code {
+    private ElementReference _first;
+
+    private bool HasError => !string.IsNullOrWhiteSpace(Error);
+
+    private string ErrorId => "whc-err";
+
+    /// <summary>The words under the chips when «Коли» is missing (D45-V2); nothing is shown while it is null.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    public ValueTask FocusAsync() => _first.FocusAsync();
+
     [Parameter] public SeekDays Days { get; set; }
     [Parameter] public EventCallback<SeekDays> DaysChanged { get; set; }
     [Parameter] public PartsOfDay Parts { get; set; }

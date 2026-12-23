@@ -663,7 +663,7 @@ else
                        #2950/#5451 — otherwise the studio's payment policy decides which of Карткою / На місці exist;
                        a way that is the only one is shown chosen, so Confirm is never a silent pick (#5567). *@
                     <div class="bk-sheet-label" id="bk-way-label">@Localizer["Booking.Way.Label"]</div>
-                    <div class="bk-pay-ways" role="radiogroup" aria-labelledby="bk-way-label">
+                    <div class="bk-pay-ways" @ref="_payWaysRef" tabindex="-1" role="radiogroup" aria-labelledby="bk-way-label" aria-describedby="@(_payTried && !CanConfirm ? "bk-way-err" : null)">
                         @if (_hasMembership)
                         {
                             <button type="button" role="radio" aria-checked="true" class="bk-pay-way is-selected">
@@ -765,6 +765,7 @@ else
                             </button>
                         }
                     </div>
+                    <FlowFieldError Id="bk-way-err" Text="@(_payTried && !CanConfirm ? Localizer["Booking.Way.Missing"].Value : null)" />
                 }
 
                 @if (_errorKey == SlotFullKey)
@@ -790,7 +791,7 @@ else
                                       Hint="@Localizer["Booking.Note.Hint", FlowOS.Modules.Booking.Domain.Entities.Booking.MaxStudentNoteLength].Value"
                                       Limit="FlowOS.Modules.Booking.Domain.Entities.Booking.MaxStudentNoteLength" @bind-Value="_studentNote" />
 
-                    <button class="@ConfirmClass" disabled="@(_isSubmitting || !CanConfirm)" @onclick="ConfirmAsync">
+                    <button class="@ConfirmClass" disabled="@_isSubmitting" @onclick="ConfirmAsync">
                         <AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" />
                         <span class="bk-confirm-text">@(_isSubmitting ? Localizer["Booking.Submitting"] : ConfirmLabel)</span>
                     </button>
@@ -2084,9 +2085,19 @@ else
         ? PublicPriceDisplay.Format(discounted)
         : Localizer["Booking.Way.FirstFreeAmount"].Value;
 
+    private bool _payTried;
+    private ElementReference _payWaysRef;
+
     private async Task ConfirmAsync()
     {
-        if (Slot is null || _isSubmitting || !CanConfirm || AuthenticationStateTask is null) return;
+        if (Slot is null || _isSubmitting || AuthenticationStateTask is null) return;
+
+        if (!CanConfirm)
+        {
+            _payTried = true;
+            await _payWaysRef.FocusAsync();
+            return;
+        }
 
         var auth = await AuthenticationStateTask;
         var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value

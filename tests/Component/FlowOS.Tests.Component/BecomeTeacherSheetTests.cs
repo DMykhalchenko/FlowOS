@@ -176,4 +176,20 @@ public sealed class BecomeTeacherSheetTests : FlowOSTestContext
         Assert.Equal("post", form.GetAttribute("method"));
         Assert.Equal("/account/activate-teacher", form.GetAttribute("action"));
     }
+
+    [Fact]
+    public void TheConfirmKeyIsActive_AndWithNothingChosenShowsWhatIsMissingUnderTheRows()
+    {
+        var cut = RenderSheet();
+
+        Assert.False(cut.Find("button.bt-confirm").HasAttribute("disabled"));
+        Assert.Empty(cut.FindAll(".ffe"));
+
+        cut.Find("button.bt-confirm").Click();
+
+        Assert.Single(cut.FindAll("#bt-disc-err"));
+        Assert.Single(cut.FindAll("#bt-city-err"));
+        Assert.Empty(cut.FindAll("#bt-slug-err"));
+        Assert.Single(cut.FindAll("[data-testid=form-summary]"));
+    }
 }

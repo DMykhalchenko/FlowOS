@@ -1,13 +1,13 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* FlowFieldSummary (D45-V3, #7652) — the summary of a form that is NOT an EditForm: a settings block or a sheet with two or more fields in error names them, each a link that
    focuses the field. The caller lists the fields in the order they stand on the page. Inside an EditForm FlowFormSummary does this; the markup and the board are the same. *@
-@using FlowOS.Web.Profile
+@using FlowOS.Web.Localization
 @inject IStringLocalizer<SharedResource> Shared
 
 @if (Items.Count >= 2)
 {
     <div class="ffs" role="alert" data-testid="form-summary">
-        <b class="ffs-lead">@ProfileMetaFormatter.Plural(Shared, "Form.Summary", Items.Count)</b>
+        <b class="ffs-lead">@UkrainianPlurals.Plural(Shared, "Form.Summary", Items.Count)</b>
         @for (var i = 0; i < Items.Count; i++)
         {
             var item = Items[i];

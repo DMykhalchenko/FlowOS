@@ -459,7 +459,12 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => cut.Find("input[name=premises-hours]").Input(typed));
 
-        Assert.True(cut.FindAll(".phs-btn").Last().HasAttribute("disabled"));
+        Assert.False(cut.FindAll(".phs-btn").Last().HasAttribute("disabled"));
+        Assert.Empty(cut.FindAll(".phs-sheet .lf-msg"));
+        await cut.InvokeAsync(() => cut.FindAll(".phs-btn").Last().Click());
+
+        Assert.Single(cut.FindAll(".phs-sheet .lf-msg"));
+        Assert.Single(cut.FindAll(".phs-sheet"));
     }
 
     [Fact]
@@ -676,7 +681,11 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => cut.Find("input[name=premises-nearby-metres]").Input(typed));
 
-        Assert.True(cut.FindAll(".pns-btn").Last().HasAttribute("disabled"));
+        Assert.False(cut.FindAll(".pns-btn").Last().HasAttribute("disabled"));
+        await cut.InvokeAsync(() => cut.FindAll(".pns-btn").Last().Click());
+
+        Assert.Single(cut.FindAll(".pns-sheet .lf-msg"));
+        Assert.Single(cut.FindAll(".pns-sheet"));
     }
 
     [Theory]
@@ -1128,11 +1137,16 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => cut.Find(".premises-cond-add").Click());
         await cut.InvokeAsync(() => cut.Find("input[name=premises-own-name]").Input("sauna"));
-        Assert.True(cut.Find(".pocs-btn").HasAttribute("disabled"));
+        Assert.False(cut.Find(".pocs-btn").HasAttribute("disabled"));
         Assert.Contains("already in the list", cut.Find(".pocs-note").TextContent);
+        await cut.InvokeAsync(() => cut.Find(".pocs-btn").Click());
+        Assert.Single(cut.FindAll(".pocs-sheet"));
+        Assert.Empty(cut.FindAll(".pocs-sheet .lf-msg"));
 
         await cut.InvokeAsync(() => cut.Find("input[name=premises-own-name]").Input("   "));
-        Assert.True(cut.Find(".pocs-btn").HasAttribute("disabled"));
+        await cut.InvokeAsync(() => cut.Find(".pocs-btn").Click());
+        Assert.Single(cut.FindAll(".pocs-sheet .lf-msg"));
+        Assert.Single(cut.FindAll(".pocs-sheet"));
         Assert.Equal("30", cut.Find("input[name=premises-own-name]").GetAttribute("maxlength"));
     }
 

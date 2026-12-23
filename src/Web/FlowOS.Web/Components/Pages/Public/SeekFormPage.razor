@@ -146,8 +146,9 @@ else if (_target is { } target)
                     </div>
                 }
 
+                <FlowFieldSummary Items="Summary(target)" />
                 <div class="skf-label">@Localizer["Seek.Format"]</div>
-                <div class="skf-chips" role="radiogroup" aria-label="@Localizer["Seek.Format"]">
+                <div class="skf-chips" @ref="_formatRef" tabindex="-1" role="radiogroup" aria-label="@Localizer["Seek.Format"]" aria-describedby="@(FormatMissing ? "skf-format-err" : null)">
                     @foreach (var format in SeekFormState.Formats)
                     {
                         var on = _state.Format == format;
@@ -155,11 +156,12 @@ else if (_target is { } target)
                                 @onclick="@(() => _state = _state with { Format = format })">@Tick(on)@FormatLabel(format)</button>
                     }
                 </div>
+                <FlowFieldError Id="skf-format-err" Text="@(FormatMissing ? Localizer["Seek.FormatMissing"].Value : null)" />
 
                 @if (target.Kind == SeekTargetKind.General && _state.Format != SessionFormat.Online)
                 {
                     <div class="skf-label">@Localizer["Seek.Where"]</div>
-                    <div class="skf-chips" role="group" aria-label="@Localizer["Seek.Where"]">
+                    <div class="skf-chips" @ref="_cityRef" tabindex="-1" role="group" aria-label="@Localizer["Seek.Where"]" aria-describedby="@(CityMissing(target) ? "skf-city-err" : null)">
                         @foreach (var city in CityChips)
                         {
                             var on = _state.City == city.Slug;
@@ -168,6 +170,7 @@ else if (_target is { } target)
                         }
                         <button type="button" class="skf-chip skf-chip--more" aria-haspopup="dialog" @onclick="OpenCities">@Localizer["Seek.OtherCity"]</button>
                     </div>
+                    <FlowFieldError Id="skf-city-err" Text="@(CityMissing(target) ? Localizer["Seek.CityMissing"].Value : null)" />
                     @if (PickedCity is { Districts.Count: > 0 } picked)
                     {
                         <div class="skf-chips" role="radiogroup" aria-label="@Localizer["Seek.District"]">
@@ -184,7 +187,7 @@ else if (_target is { } target)
                 }
 
                 <div class="skf-label">@Localizer["Seek.When"]</div>
-                <div class="skf-chips" role="group" aria-label="@Localizer["Seek.Days"]">
+                <div class="skf-chips" @ref="_whenRef" tabindex="-1" role="group" aria-label="@Localizer["Seek.Days"]" aria-describedby="@(WhenMissing ? "skf-when-err" : null)">
                     @foreach (var day in SeekFormState.Week)
                     {
                         var on = _state.Days.HasFlag(day);
@@ -200,6 +203,7 @@ else if (_target is { } target)
                                 @onclick="@(() => _state = _state.TogglePart(part))">@Tick(on)@PartLabel(part)</button>
                     }
                 </div>
+                <FlowFieldError Id="skf-when-err" Text="@(WhenMissing ? Localizer["Seek.WhenMissing"].Value : null)" />
 
                 <div class="skf-label">@Localizer["Seek.Level"] <span class="skf-optional">· @Localizer["Seek.Optional"]</span></div>
                 <div class="skf-chips" role="group" aria-label="@Localizer["Seek.Level"]">
@@ -229,7 +233,7 @@ else if (_target is { } target)
                 {
                     <p class="skf-error" role="alert">@error</p>
                 }
-                <button type="button" class="skf-key" disabled="@(_busy || !_state.IsCompleteFor(target.Kind))" @onclick="SubmitAsync">@Localizer["Seek.Send"]</button>
+                <button type="button" class="skf-key" disabled="@_busy" @onclick="SubmitAsync">@Localizer["Seek.Send"]</button>
                 @if (target.Kind != SeekTargetKind.General)
                 {
                     <a class="skf-link" href="@ScheduleHref(target)">@ScheduleLabel(target) ›</a>
@@ -382,10 +386,42 @@ else if (_target is { } target)
             : null;
     }
 
+    private bool _tried;
+    private ElementReference _formatRef;
+    private ElementReference _whenRef;
+    private ElementReference _cityRef;
+
+    private bool FormatMissing => _tried && _state.Format is null;
+
+    private bool WhenMissing => _tried && (_state.Days == SeekDays.None || _state.Parts == PartsOfDay.None);
+
+    private bool CityMissing(SeekFormTarget target) =>
+        _tried && target.Kind == SeekTargetKind.General && _state.Format != SessionFormat.Online && _state.City is null;
+
+    private IReadOnlyList<FlowFieldSummary.Item> Summary(SeekFormTarget target)
+    {
+        var items = new List<FlowFieldSummary.Item>();
+        if (FormatMissing)
+            items.Add(new(FlowFieldSummary.Lead(Localizer["Seek.Format"].Value), () => _formatRef.FocusAsync().AsTask()));
+        if (WhenMissing)
+            items.Add(new(FlowFieldSummary.Lead(Localizer["Seek.When"].Value), () => _whenRef.FocusAsync().AsTask()));
+        if (CityMissing(target))
+            items.Add(new(FlowFieldSummary.Lead(Localizer["Seek.Where"].Value), () => _cityRef.FocusAsync().AsTask()));
+        return items;
+    }
+
     private async Task SubmitAsync()
     {
-        if (_busy || _target is null || !_state.IsCompleteFor(_target.Kind))
+        if (_busy || _target is null)
             return;
+
+        if (!_state.IsCompleteFor(_target.Kind))
+        {
+            _tried = true;
+            var first = FormatMissing ? _formatRef : WhenMissing ? _whenRef : _cityRef;
+            await first.FocusAsync();
+            return;
+        }
 
         _errorKey = null;
         _busy = true;

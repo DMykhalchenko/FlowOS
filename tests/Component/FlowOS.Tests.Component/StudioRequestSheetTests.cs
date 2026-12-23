@@ -70,7 +70,11 @@ public sealed class StudioRequestSheetTests : FlowOSTestContext
 
         cut.Find("input[name='request-what']").Change("Інь-йога");
         cut.Find("textarea[name='request-note']").Input("болить коліно");
-        Assert.True(cut.Find(".srs-send").HasAttribute("disabled"));
+        Assert.False(cut.Find(".srs-send").HasAttribute("disabled"));
+        cut.Find(".srs-send").Click();
+        await _propose.DidNotReceiveWithAnyArgs().SendToTeacherAsync(default, default, default, default, default, default, default!, default);
+        Assert.Contains("whc-err", cut.Markup);
+        Assert.Equal("true", cut.Find(".whc-days").GetAttribute("aria-describedby") is null ? "false" : "true");
         cut.FindAll(".whc-day")[0].Click();
         cut.FindAll(".whc-part")[2].Click();
         cut.Find(".srs-send").Click();
@@ -82,16 +86,23 @@ public sealed class StudioRequestSheetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Send_IsDisabledUntilWhatIsFilled()
+    public void Send_WithNothingWritten_ShowsTheMissingWhatUnderTheField_AndSendsNothing()
     {
         var client = new FakeInterestClient();
         var cut = RenderSheet(client, Home(new StudioPublicTeacher(Guid.NewGuid(), "Марія Бондар", MariaActor, null, "maria")));
 
-        Assert.True(cut.Find(".srs-send").HasAttribute("disabled"));
+        Assert.False(cut.Find(".srs-send").HasAttribute("disabled"));
+        Assert.Empty(cut.FindAll(".lf-msg"));
+
+        cut.Find(".srs-send").Click();
+
+        Assert.Empty(client.Sent);
+        Assert.Single(cut.FindAll(".lf-msg"));
 
         cut.Find("input[name='request-what']").Change("Інь-йога");
+        cut.Find(".srs-send").Click();
 
-        Assert.False(cut.Find(".srs-send").HasAttribute("disabled"));
+        Assert.Single(client.Sent);
     }
 
     [Fact]

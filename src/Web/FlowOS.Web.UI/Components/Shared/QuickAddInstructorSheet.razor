@@ -16,7 +16,8 @@
     <div class="qa-sheet">
         <div class="qa-title">@Localizer["QuickAdd.InstructorTitle"]</div>
 
-        <FlowLineField Label="@Localizer["CreateInstructor.Name"]" Name="quick-instructor-name" @bind-Value="_name" />
+        <FlowLineField @ref="_nameField" Label="@Localizer["CreateInstructor.Name"]" Name="quick-instructor-name" @bind-Value="_name"
+                       Error="@(_tried && string.IsNullOrWhiteSpace(_name) ? Localizer["QuickAdd.NameMissing"].Value : null)" />
 
         <div class="qa-photo">
             @if (_preview is not null)
@@ -36,7 +37,7 @@
         }
 
         <FlowPlate Class="qa-dock">
-            <button type="button" class="qa-btn" disabled="@(_busy || string.IsNullOrWhiteSpace(_name))" @onclick="SaveAsync">
+            <button type="button" class="qa-btn" disabled="@_busy" @onclick="SaveAsync">
                 <FlowIcon Name="plus" Size="17" />
                 <span>@(_busy ? "…" : Localizer["QuickAdd.Add"])</span>
             </button>
@@ -55,6 +56,8 @@
     private string? _name;
     private string? _message;
     private bool _busy;
+    private bool _tried;
+    private FlowLineField? _nameField;
     private byte[]? _bytes;
     private string? _contentType;
     private string? _preview;
@@ -69,7 +72,14 @@
 
     private async Task SaveAsync()
     {
-        if (string.IsNullOrWhiteSpace(_name)) return;
+        if (_busy) return;
+        if (string.IsNullOrWhiteSpace(_name))
+        {
+            _tried = true;
+            if (_nameField is { } field)
+                await field.FocusAsync();
+            return;
+        }
 
         _busy = true;
         _message = null;

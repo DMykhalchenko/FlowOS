@@ -12,7 +12,8 @@
     <div class="pocs-sheet">
         <div class="pocs-title">@Shared["Wizard.Premises.AddOwn"].Value</div>
 
-        <FlowLineField Label="@Shared["Wizard.Premises.OwnName"].Value"
+        <FlowLineField @ref="_field" Error="@(_tried && Trimmed.Length == 0 ? Shared["Wizard.Premises.OwnNameMissing"].Value : null)"
+                       Label="@Shared["Wizard.Premises.OwnName"].Value"
                        Name="premises-own-name"
                        Value="@_name"
                        OnLiveInput="OnInput"
@@ -47,7 +48,7 @@
         }
 
         <div class="pocs-dock">
-            <button type="button" class="pocs-btn" disabled="@(!CanAdd)" @onclick="AddAsync">@Shared["Wizard.Premises.OwnAdd"].Value</button>
+            <button type="button" class="pocs-btn" @onclick="AddAsync">@Shared["Wizard.Premises.OwnAdd"].Value</button>
         </div>
     </div>
 </FlowSheet>
@@ -65,6 +66,8 @@
 
     private string _name = string.Empty;
     private string _group = string.Empty;
+    private bool _tried;
+    private FlowLineField? _field;
     private IReadOnlyList<PickerOption<string>> _options = [];
 
     // «Інше» is the empty group: an own condition with no group of the catalogue.
@@ -93,6 +96,16 @@
 
     private void OnInput(string? value) => _name = value ?? string.Empty;
 
-    private Task AddAsync() =>
-        CanAdd ? OnAdd.InvokeAsync(new PremisesOwnCondition(Trimmed, _group.Length == 0 ? null : _group)) : Task.CompletedTask;
+    private async Task AddAsync()
+    {
+        if (CanAdd)
+        {
+            await OnAdd.InvokeAsync(new PremisesOwnCondition(Trimmed, _group.Length == 0 ? null : _group));
+            return;
+        }
+
+        _tried = true;
+        if (_field is { } field)
+            await field.FocusAsync();
+    }
 }

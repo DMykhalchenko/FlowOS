@@ -41,6 +41,31 @@ public sealed class PlaceOrderPageTests : FlowOSTestContext
         Assert.Equal(DockKeyKind.Primary, dock.Current.Keys![^1].Kind);
     }
 
+    [Fact]
+    public async Task ThePlaceOrderKey_WithNoClientAndNoProduct_ShowsBothMissingAndPlacesNothing()
+    {
+        var shop = Substitute.For<IShopAdminClient>();
+        shop.IsProAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(true);
+        shop.GetProductsAsync(Arg.Any<TenantId>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(new PagedResult<ProductDto>([], 0, 1, 50));
+        Services.AddSingleton(shop);
+        var crm = Substitute.For<ICrmAdminClient>();
+        crm.SearchClientsAsync(Arg.Any<TenantId>(), Arg.Any<string?>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(new PagedResult<ClientDto>([], 0, 1, 10));
+        Services.AddSingleton(crm);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var cut = RenderPage(Guid.NewGuid());
+        cut.WaitForAssertion(() => Assert.True(dock.ContextActive));
+
+        Assert.True(dock.Current!.Keys![^1].Enabled);
+        await cut.InvokeAsync(() => dock.Current.OnSave.InvokeAsync());
+
+        Assert.Single(cut.FindAll("#po-client-err"));
+        Assert.Single(cut.FindAll("#po-items-err"));
+        Assert.Single(cut.FindAll("[data-testid=form-summary]"));
+        await shop.DidNotReceiveWithAnyArgs().PlaceOrderAsync(default, default, default!, default);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid tenantId)
     {
         var authState = Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(

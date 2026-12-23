@@ -11837,4 +11837,22 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Calendar.CellTwoDisciplines" xml:space="preserve">
     <value>classes: {0}, disciplines of the first: 2</value>
   </data>
+  <data name="SessionRequest.WhatMissing" xml:space="preserve">
+    <value>Enter what you are looking for.</value>
+  </data>
+  <data name="SessionRequest.WhenMissing" xml:space="preserve">
+    <value>Choose the days and the part of the day.</value>
+  </data>
+  <data name="Seek.FormatMissing" xml:space="preserve">
+    <value>Choose a format.</value>
+  </data>
+  <data name="Seek.WhenMissing" xml:space="preserve">
+    <value>Choose the days and the part of the day.</value>
+  </data>
+  <data name="Seek.CityMissing" xml:space="preserve">
+    <value>Choose a city, or the Online format.</value>
+  </data>
+  <data name="Booking.Way.Missing" xml:space="preserve">
+    <value>Choose how you will pay.</value>
+  </data>
 </root>

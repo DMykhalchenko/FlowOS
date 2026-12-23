@@ -11843,4 +11843,22 @@
   <data name="Calendar.CellTwoDisciplines" xml:space="preserve">
     <value>занять: {0}, дисциплін першого: 2</value>
   </data>
+  <data name="SessionRequest.WhatMissing" xml:space="preserve">
+    <value>Вкажіть, що саме ви шукаєте.</value>
+  </data>
+  <data name="SessionRequest.WhenMissing" xml:space="preserve">
+    <value>Оберіть дні й частину дня.</value>
+  </data>
+  <data name="Seek.FormatMissing" xml:space="preserve">
+    <value>Оберіть формат.</value>
+  </data>
+  <data name="Seek.WhenMissing" xml:space="preserve">
+    <value>Оберіть дні й частину дня.</value>
+  </data>
+  <data name="Seek.CityMissing" xml:space="preserve">
+    <value>Оберіть місто або формат «Онлайн».</value>
+  </data>
+  <data name="Booking.Way.Missing" xml:space="preserve">
+    <value>Оберіть спосіб оплати.</value>
+  </data>
 </root>
