@@ -52,5 +52,20 @@ public readonly record struct QuietHoursWindow
         return new DateTimeOffset(localEnd, zone.GetUtcOffset(localEnd)).ToUniversalTime();
     }
 
+    // The UTC instant at which the window that contains `instantUtc` began (#10483) — the mirror of EndsAtUtc, for a reminder that has to go out before the window
+    // starts. Caller ensures Contains(instantUtc) is true.
+    public DateTimeOffset StartsAtUtc(DateTimeOffset instantUtc)
+    {
+        var zone = Zone();
+        var local = TimeZoneInfo.ConvertTime(instantUtc, zone);
+        var localDate = DateOnly.FromDateTime(local.DateTime);
+        var localTime = TimeOnly.FromDateTime(local.DateTime);
+
+        // A same-day window began today; a midnight-crossing one began today when we are before midnight (local >= Start) and yesterday in its early-morning tail.
+        var startDate = Start <= End || localTime >= Start ? localDate : localDate.AddDays(-1);
+        var localStart = startDate.ToDateTime(Start);
+        return new DateTimeOffset(localStart, zone.GetUtcOffset(localStart)).ToUniversalTime();
+    }
+
     private TimeZoneInfo Zone() => TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId);
 }
