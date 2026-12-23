@@ -18,7 +18,7 @@
         padding: 20px 4px;
         font-family: var(--sans);
         font-size: 14px;
-        color: var(--sumi-3, #897e6c);
+        color: var(--sumi-3);
     }
 
     /* Skeleton rows reserve the AssistRow height so there is zero layout shift when the list arrives. */

@@ -22,7 +22,7 @@
     border: 2px solid transparent;
     padding: 0;
     cursor: pointer;
-    background: var(--paper-2, #f3ecdd);
+    background: var(--paper-2);
 }
 
 .ogp-thumb img {
@@ -33,7 +33,7 @@
 }
 
 .ogp-thumb--selected {
-    border-color: var(--take, #58733a);
+    border-color: var(--take);
 }
 
 .ogp-thumb:disabled {
@@ -52,12 +52,12 @@
 
 .ogp-uploading {
     font-size: .75rem;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
 }
 
 .ogp-error {
     flex-basis: 100%;
     margin: 4px 0 0;
     font-size: .75rem;
-    color: var(--rose-ink, #903d29);
+    color: var(--rose-ink);
 }

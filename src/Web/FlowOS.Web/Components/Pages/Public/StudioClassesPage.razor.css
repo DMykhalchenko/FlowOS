@@ -7,7 +7,7 @@
         padding: 48px 24px;
         font-family: var(--sans);
         font-size: 14px;
-        color: var(--sumi-3, #897e6c);
+        color: var(--sumi-3);
         text-align: center;
     }
 
@@ -100,7 +100,7 @@
         align-items: center;
         min-height: 44px;
         margin: -14px 0;
-        color: var(--take-ink, #4b6132);
+        color: var(--take-ink);
         text-decoration: underline;
         text-underline-offset: 3px;
     }
@@ -156,7 +156,7 @@
         margin: 0;
         font-family: var(--sans);
         font-size: 13px;
-        color: var(--sumi-2, #574f43);
+        color: var(--sumi-2);
     }
 
     /* #3745 — the launch-gate line, same --sumi-2 AA floor as .cls-empty-msg above (#3438). */
@@ -164,7 +164,7 @@
         margin: 0 0 12px;
         font-family: var(--sans);
         font-size: 13px;
-        color: var(--sumi-2, #574f43);
+        color: var(--sumi-2);
     }
 
     .cls-empty-action {
@@ -173,7 +173,7 @@
         font-weight: 600;
         /* --take-ink, not --take (#3493) — plain --take on --paper measures 3.60:1 in light, under
            AA; --take-ink is --take darkened for text/link use on a paper-family background. */
-        color: var(--take-ink, #4b6132);
+        color: var(--take-ink);
         text-decoration: none;
     }
 
@@ -200,7 +200,7 @@
         font-size: 13px;
         font-weight: 700;
         letter-spacing: .04em;
-        color: var(--sumi-2, #574f43);
+        color: var(--sumi-2);
     }
 
     /* #8390 — the moment rows (PublicClassRow) sit flush: each draws its own hairline, no gap between them. */
@@ -226,14 +226,14 @@
         border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
         font-size: 13px;
         font-weight: 600;
-        color: var(--take-ink, #4b6132);
+        color: var(--take-ink);
         white-space: nowrap;
     }
 
     /* #2846 — loading skeleton matching the agenda layout (zero layout shift). */
     .cls-skel {
         border-radius: 8px;
-        background: var(--paper-2, #f3ecdd);
+        background: var(--paper-2);
         animation: cls-pulse 1.4s ease-in-out infinite;
     }
 
@@ -351,7 +351,7 @@
 
     .cls-filter-val {
         font-size: 15px;
-        color: var(--sumi, #2a2620);
+        color: var(--sumi);
         font-weight: 600;
     }
 
@@ -415,7 +415,7 @@
     }
 
     @media (hover: hover) {
-        .cls-filter-row:hover { background: var(--paper-2, #f3ecdd); }
+        .cls-filter-row:hover { background: var(--paper-2); }
     }
 
     .cls-filter-row:focus-visible {
@@ -469,7 +469,7 @@
         height: 40px;
         border: 0;
         background: transparent;
-        color: var(--sumi, #2a2620);
+        color: var(--sumi);
         cursor: pointer;
     }
     .cls-page-btn::after { content: ""; position: absolute; inset: -2px; }
@@ -482,7 +482,7 @@
         font-family: var(--sans);
         font-size: 16px;
         font-weight: 700;
-        color: var(--sumi, #2a2620);
+        color: var(--sumi);
     }
 
     /* Desktop (≥ tablet): the lede and the address on one line, the toolbar, the switcher, and the view by data-view. */
@@ -554,7 +554,7 @@
             font-family: var(--sans);
             font-size: 11px;
             font-weight: 600;
-            color: var(--sumi-2, #574f43);
+            color: var(--sumi-2);
         }
 
         .cls-week-daynum--weekend .cls-week-dow { color: var(--fire-ink); }
@@ -563,12 +563,12 @@
             font-family: var(--sans);
             font-size: 17px;
             font-weight: 700;
-            color: var(--sumi, #2a2620);
+            color: var(--sumi);
         }
 
         .cls-week-daynum--today .cls-week-dom {
             /* --take-ink, not --take (#3493) — see .cls-empty-action above. */
-            color: var(--take-ink, #4b6132);
+            color: var(--take-ink);
         }
 
         .cls-week-slots {
@@ -579,7 +579,7 @@
 
         .cls-week-none {
             text-align: center;
-            color: var(--sumi-3, #6a6153);
+            color: var(--sumi-3);
             font-size: 14px;
         }
 
@@ -591,7 +591,7 @@
             padding: 7px 6px 8px;
             border-radius: 10px;
             border-left: 3px solid var(--take);
-            background: var(--paper-2, #f3ecdd);
+            background: var(--paper-2);
             color: var(--sumi);
             text-decoration: none;
         }
@@ -629,7 +629,7 @@
             font-family: var(--sans);
             font-size: 12px;
             font-weight: 600;
-            color: var(--sumi, #2a2620);
+            color: var(--sumi);
             line-height: 1.25;
             /* #5592 — a title with no break point (a long compound word, common in Ukrainian) has no
                wrap opportunity in a 1/7-width column and renders past the row edge; `anywhere` is the
@@ -661,7 +661,7 @@
             font-family: var(--sans);
             font-size: 11px;
             font-weight: 600;
-            color: var(--sumi-2, #574f43);
+            color: var(--sumi-2);
         }
 
         .cls-month-dow-cell:nth-child(n + 6) { color: var(--fire-ink); }
@@ -695,7 +695,7 @@
         .cls-month-cell--muted { opacity: .45; }
 
         @media (hover: hover) {
-            .cls-month-cell:not(:disabled):hover { background: var(--paper-2, #f3ecdd); }
+            .cls-month-cell:not(:disabled):hover { background: var(--paper-2); }
         }
 
         .cls-month-cell:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
@@ -711,13 +711,13 @@
             font-size: 14px;
             font-weight: 600;
             font-variant-numeric: tabular-nums;
-            color: var(--sumi, #2a2620);
+            color: var(--sumi);
         }
 
         .cls-month-num--today {
-            color: var(--ink-on-take, #181712);
+            color: var(--ink-on-take);
             /* --take-dark, not --take (#3493) — --ink-on-take on plain --take measures 3.70:1 in light. */
-            background: var(--take-dark, #4f6a33);
+            background: var(--take-dark);
         }
 
         .cls-month-cell--selected .cls-month-num {
@@ -740,13 +740,13 @@
             border-radius: 2px;
         }
 
-        .cls-month-line--open { background: var(--take, #58733a); }
-        .cls-month-line--urgent { background: var(--ouchre-ink, #b8923c); }
+        .cls-month-line--open { background: var(--take); }
+        .cls-month-line--urgent { background: var(--ouchre-ink); }
 
         /* Full/started/cancelled share the same muted tone the text states already use — --sumi-3, not --sumi-4 (#3438 AA fix). */
         .cls-month-line--full,
         .cls-month-line--closed,
-        .cls-month-line--cancelled { background: var(--sumi-3, #6a6153); }
+        .cls-month-line--cancelled { background: var(--sumi-3); }
 
         .cls-month-line--cancelled { opacity: .6; }
 

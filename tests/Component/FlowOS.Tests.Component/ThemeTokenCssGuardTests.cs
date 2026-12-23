@@ -19,7 +19,7 @@ public sealed class ThemeTokenCssGuardTests
         // #3590 — the TEXT twin, not the base tone. --rose is 4.33:1 in light and 3.23:1 in DARK against the
         // paper family, so an error message painted in it was under AA exactly when someone was stuck.
         // --rose stays the fill/line tone (--rose-lo, --rose-line, --rz-danger derive from it).
-        Assert.Contains("color: var(--rose-ink,", css);
+        Assert.Contains("color: var(--rose-ink)", css);
         Assert.DoesNotContain("color: var(--rose)", css);
         Assert.DoesNotContain("color: var(--rose,", css);
         Assert.DoesNotContain("color: #b42318;", css);
@@ -44,10 +44,10 @@ public sealed class ThemeTokenCssGuardTests
         // rgba wash. Both halves are asserted so a future edit cannot satisfy this by dropping the label
         // colour altogether.
         var noShowRule = ExtractRuleBlock(css, ".flow-status-badge-no-show");
-        Assert.Contains("var(--rose-ink,", noShowRule);
+        Assert.Contains("var(--rose-ink)", noShowRule);
 
         var failedRule = ExtractRuleBlock(css, ".flow-status-badge-failed");
-        Assert.Contains("var(--rose-ink,", failedRule);
+        Assert.Contains("var(--rose-ink)", failedRule);
 
         Assert.DoesNotContain("color: #b42318;", css);
     }

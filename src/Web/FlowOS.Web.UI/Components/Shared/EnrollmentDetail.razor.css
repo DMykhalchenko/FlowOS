@@ -100,8 +100,8 @@
 }
 
 .end-box--done {
-    background: var(--take-ink, #4b6132);
-    border-color: var(--take-ink, #4b6132);
+    background: var(--take-ink);
+    border-color: var(--take-ink);
     opacity: .55;
     cursor: default;
 }
@@ -113,7 +113,7 @@
 @media (hover: hover) {
     .end-box--pending:hover { border-color: var(--sumi-2); }
 }
-.end-box--pending:active { border-color: var(--take-ink, #4b6132); }
+.end-box--pending:active { border-color: var(--take-ink); }
 .end-box--pending:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .end-box--pending:disabled { cursor: default; color: var(--sumi-3); }
 

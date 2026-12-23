@@ -7,7 +7,7 @@
     text-align: center;
     font-family: var(--sans);
     font-size: var(--text-sm, 13px);
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
 }
 
 .tnd-list {
@@ -21,7 +21,7 @@
     font-size: var(--text-xs, 11px);
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
 }
 
 /* #2896 — the default quiet-hours window editor, mirroring the personal body's .ns-qh-* rhythm. */
@@ -40,5 +40,5 @@
     padding: 2px 0 8px;
     font-family: var(--sans);
     font-size: var(--text-xs, 11px);
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
 }

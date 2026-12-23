@@ -20,7 +20,7 @@
     font-family: var(--sans);
     font-size: 15px;
     line-height: 1.5;
-    color: var(--sumi, #3f3a33);
+    color: var(--sumi);
     text-align: center;
 }
 
@@ -28,7 +28,7 @@
     margin: 0;
     font-family: var(--sans);
     font-size: 13px;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
     text-align: center;
 }
 
@@ -55,7 +55,7 @@
     display: inline-block;
     padding: 6px 8px;
     font-size: 13px;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
     text-decoration: underline;
     text-underline-offset: 3px;
     /* 44px hit area on a 13px label (layout-ergonomics), grown into the margin rather than the text. */
@@ -86,7 +86,7 @@
     margin: -10px 0 0;
     font-family: var(--sans);
     font-size: 13px;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
     text-align: center;
 }
 
@@ -96,6 +96,6 @@
     font-size: 22px;
     font-weight: 600;
     letter-spacing: 0.1em;
-    color: var(--sumi, #3f3a33);
+    color: var(--sumi);
     font-variant-numeric: tabular-nums;
 }

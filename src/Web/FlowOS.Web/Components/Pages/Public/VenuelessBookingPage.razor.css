@@ -10,7 +10,7 @@
     .vlb-card {
         max-width: 420px;
         width: 100%;
-        background: var(--paper-1, #faf6ec);
+        background: var(--paper-1);
         border-radius: 20px;
         padding: 32px 28px;
         box-shadow: 3px 4px 24px rgba(0, 0, 0, .08);
@@ -65,13 +65,13 @@
     .vlb-person-cap {
         font-size: 12px;
         line-height: 16px;
-        color: var(--sumi-3, #897e6c);
+        color: var(--sumi-3);
     }
 
     .vlb-teacher {
         font-size: 15px;
         font-weight: 600;
-        color: var(--sumi, #2a2620);
+        color: var(--sumi);
     }
 
     .vlb-face-host {
@@ -81,15 +81,15 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: var(--paper-2, #f3ecdd);
-        border: 1.5px solid var(--sumi-4, #b3a68d);
-        color: var(--sumi-2, #4a4335);
+        background: var(--paper-2);
+        border: 1.5px solid var(--sumi-4);
+        color: var(--sumi-2);
     }
 
     .vlb-host-note {
         font-size: 14px;
         font-weight: 500;
-        color: var(--sumi-2, #4a4335);
+        color: var(--sumi-2);
     }
 
     /* Lit primary key — content-sized + centered (not full-width), tone + line, no solid fill
@@ -102,9 +102,9 @@
         min-height: 48px;
         padding: 13px 32px;
         border-radius: 100px;
-        border: 1.5px solid var(--take, #58733a);
+        border: 1.5px solid var(--take);
         background: transparent;
-        color: var(--take-ink, #4b6132);
+        color: var(--take-ink);
         font: 15px var(--sans);
         font-weight: 700;
         cursor: pointer;
@@ -127,7 +127,7 @@
     .vlb-panel {
         text-align: center;
         padding: 12px 0;
-        color: var(--sumi-3, #897e6c);
+        color: var(--sumi-3);
         font-size: 14px;
     }
 
@@ -139,8 +139,8 @@
         width: 48px;
         height: 48px;
         border-radius: 50%;
-        background: var(--take-lo, #e8f0dd);
-        color: var(--take-ink, #4b6132);
+        background: var(--take-lo);
+        color: var(--take-ink);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -149,14 +149,14 @@
 
     .vlb-sub {
         font-size: 13px;
-        color: var(--sumi-3, #897e6c);
+        color: var(--sumi-3);
         margin: 0;
     }
 
     .vlb-signin {
         display: inline-block;
         margin-top: 4px;
-        color: var(--take-ink, #4b6132);
+        color: var(--take-ink);
         text-decoration: none;
         font-weight: 600;
     }
@@ -164,7 +164,7 @@
     .vlb-skel {
         height: 220px;
         border-radius: 14px;
-        background: var(--paper-2, #f3ecdd);
+        background: var(--paper-2);
     }
 
 /* #7319 3c-1 — EventBook (D52-S12, D19-R2): the sheet of a class with no studio. The same shape as the booking sheet of a studio class

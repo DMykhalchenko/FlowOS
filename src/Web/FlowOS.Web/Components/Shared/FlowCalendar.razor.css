@@ -169,7 +169,7 @@
     z-index: 1;
 }
 
-.fcal-cell--other .fcal-cell-num { color: var(--sumi-3, #6a6153); }
+.fcal-cell--other .fcal-cell-num { color: var(--sumi-3); }
 .fcal-cell-num--today { color: var(--take-ink); font-weight: 700; }   /* today = take number (§5) */
 
 /* Active date lifted by TONE only — a raised tonal plane, never a border or shadow (§5). */

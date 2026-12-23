@@ -61,21 +61,21 @@
     font-family: var(--sans);
     font-size: 14px;
     line-height: 1.45;
-    color: var(--sumi-2, #574f43);
+    color: var(--sumi-2);
     text-align: center;
 }
 
 /* The class title carries the emphasis the mockup gives it: it is the one word the visitor came for. */
 .auth-context b {
     font-weight: 600;
-    color: var(--sumi, #33302b);
+    color: var(--sumi);
 }
 
 .auth-hint {
     margin: 0;
     font-family: var(--sans);
     font-size: 13px;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
     text-align: center;
 }
 
@@ -93,7 +93,7 @@
 }
 
 .auth-hint--action a {
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
     text-decoration: underline;
     text-underline-offset: 3px;
 }
@@ -131,7 +131,7 @@
     border-radius: 8px;
     background: rgba(180,35,24,.08);
     border: 1px solid rgba(180,35,24,.22);
-    color: var(--rose-ink, #b42318);
+    color: var(--rose-ink);
     font-size: 13px;
     line-height: 1.45;
 }

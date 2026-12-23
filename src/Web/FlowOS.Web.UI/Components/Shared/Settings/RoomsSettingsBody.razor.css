@@ -84,5 +84,5 @@
     font-family: var(--sans);
     font-size: var(--text-sm, 13px);
     line-height: 1.5;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
 }

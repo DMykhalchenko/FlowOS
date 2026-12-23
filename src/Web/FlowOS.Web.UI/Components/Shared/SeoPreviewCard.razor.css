@@ -38,7 +38,7 @@
 }
 
 .seopv-sep {
-    color: var(--sumi-4, #b3a68d);
+    color: var(--sumi-4);
 }
 
 .seopv-placeholder {
@@ -81,7 +81,7 @@
     aspect-ratio: 1.91 / 1;
     object-fit: cover;
     display: block;
-    background: var(--paper-deep, #dccdb2);
+    background: var(--paper-deep);
 }
 
 .seopv-og-body {

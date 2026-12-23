@@ -51,8 +51,8 @@ internal static class PublicNotFoundResponse
                   gap: 1rem;
                   padding: 2rem;
                   text-align: center;
-                  color: var(--sumi, #2a2620);
-                  background: var(--paper, #e8ddc8);
+                  color: var(--sumi);
+                  background: var(--paper);
                 }
                 .public-404 a { color: inherit; }
               </style>

@@ -10,7 +10,7 @@
 .flow-skeleton-line {
     height: 14px;
     border-radius: 4px;
-    background: var(--paper-deep, #dccdb2);
+    background: var(--paper-deep);
     animation: flow-shimmer 1400ms ease-in-out infinite;
 }
 

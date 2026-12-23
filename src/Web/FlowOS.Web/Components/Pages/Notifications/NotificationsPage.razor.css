@@ -50,7 +50,7 @@
     font-size: 24px;
     font-weight: 600;
     line-height: 1.1;
-    color: var(--sumi, #2a2620);
+    color: var(--sumi);
 }
 
 .mn-mark-all {
@@ -59,8 +59,8 @@
     align-items: center;
     padding: 8px 14px;
     background: none;
-    color: var(--take-ink, #4b6132);
-    border: 1.5px solid var(--take, #58733a);
+    color: var(--take-ink);
+    border: 1.5px solid var(--take);
     border-radius: 100px;
     font: 600 13px/1 var(--sans);
     cursor: pointer;
@@ -100,7 +100,7 @@
     margin: 0;
     font-family: var(--sans);
     font-size: 14px;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
 }
 
 .mn-list {
@@ -266,7 +266,7 @@ button.mn-row-open:active { background: var(--state-press); }
     gap: 8px;
     font-family: var(--sans);
     font-size: 12px;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
 }
 
 /* #3672 — a dead delivery must not read as ordinary meta text. Uses the same --rose-ink the rest of the
@@ -275,14 +275,14 @@ button.mn-row-open:active { background: var(--state-press); }
    «Not delivered via Telegram» in words, because a reader who cannot distinguish this hue — or is looking
    at a greyscale screenshot — must still get the fact. */
 .mn-delivery--failed {
-    color: var(--rose-ink, #b42318);
+    color: var(--rose-ink);
     font-weight: 600;
 }
 
 /* Retrying is not news to act on yet, so it stays in the meta ink and only loses its weight to the
    failed state above. */
 .mn-delivery--retrying {
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
     font-style: italic;
 }
 
@@ -294,7 +294,7 @@ button.mn-row-open:active { background: var(--state-press); }
     margin-top: 2px;
     font-family: var(--sans);
     font-size: 12px;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
 }
 
 /* A phone (#10101, #10114): the column already stands at the content area's 16, so it adds no side of its own, and nothing above the title (D52-K6: the gap is the content area's 12 px). Board Inbox draws the title at 24. */
