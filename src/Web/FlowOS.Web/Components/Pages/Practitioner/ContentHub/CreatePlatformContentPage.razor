@@ -119,7 +119,7 @@ else
     // #6501 — toggles the collapsed slug hint vs. the real field; see the field's own comment in the markup.
     private bool _slugEditing;
 
-    private readonly CreateModel _model = new();
+    private readonly CreatePlatformContentModel _model = new();
     private readonly List<ContentBlockEditorItem> _blocks =
     [
         new ContentBlockEditorItem { BlockType = "RichText", Order = 1 }
@@ -294,16 +294,5 @@ else
         var state = await AuthenticationStateTask;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
-    }
-
-    private sealed class CreateModel
-    {
-        [Required]
-        [MaxLength(300)]
-        public string? Title { get; set; }
-
-        [Required]
-        [MaxLength(200)]
-        public string? Slug { get; set; }
     }
 }
