@@ -21,6 +21,20 @@ public sealed class PartnersPageTests : FlowOSTestContext
         Assert.Equal(PartnersCopy.ClientQuote, cut.Find(".pt-quote").TextContent);
     }
 
+    // #13079 — the one-off 300 UAH for a space without Pro, and the cap shared with the teacher payout (boards Partners, PartnersPhone).
+    [Fact]
+    public void StatesTheSpaceWithoutProPayout_AndOneCapForBothPayouts()
+    {
+        var cut = Render<PartnersPage>();
+
+        var texts = cut.FindAll("p.pt-text").Select(p => p.TextContent).ToArray();
+        Assert.Contains(PartnersCopy.WithoutPro, texts);
+        Assert.Contains(PartnersCopy.WithoutProSpace, texts);
+        Assert.DoesNotContain("до 15", PartnersCopy.WithoutPro);
+        Assert.Contains("за викладачів і за простори разом до 15 на всіх партнерів", PartnersCopy.WithoutProSpace);
+        Assert.True(Array.IndexOf(texts, PartnersCopy.WithoutPro) < Array.IndexOf(texts, PartnersCopy.WithoutProSpace));
+    }
+
     [Fact]
     public void LinksTheRepositoryAndTheContactAddress()
     {
