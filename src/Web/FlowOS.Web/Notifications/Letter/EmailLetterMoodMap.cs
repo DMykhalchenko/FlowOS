@@ -185,7 +185,7 @@ internal static class EmailLetterMoodMap
     private static readonly Dictionary<string, EmailLetterFact[]> Facts = new(StringComparer.Ordinal)
     {
         ["payment.host_received"] = [new("Price", Kind: EmailLetterFactKind.Numeric), new("Name")],
-        ["payment.payer_received"] = [new("Price", Kind: EmailLetterFactKind.Numeric)],
+        ["payment.payer_received"] = [new("Item"), new("When"), new("Where"), new("Price", Kind: EmailLetterFactKind.Numeric), new("Number", Kind: EmailLetterFactKind.Numeric)],
 
         // Board SeekMatchEmail: up to three classes as rows of one table.
         [SeekMatchNotificationHandler.TemplateKey] =
@@ -197,7 +197,7 @@ internal static class EmailLetterMoodMap
 
         // D42-E1 / K-E1 (DEC-337) — the table of details a participant's letter opens with: what, when, where. Each of these keys' `.Body.Templated` states
         // the same facts in a sentence, which is what a fact block re-presents in a form you can scan. The sum is the `Price` row the shell already draws
-        // (Numeric); the payer's own «Оплату отримано» key does not exist yet (D50-S1 produces it), so no key lists a payment-number row.
+        // (Numeric); the payer's «Оплату отримано» (#10568) is the one key with a payment-number row.
         ["booking.confirmed"] = [new("ClassName"), new("When"), new("Where")],
         [BookingConfirmedNotificationHandler.StudioLessTemplateKey] = [new("ClassName"), new("When"), new("Where"), new("Price", Kind: EmailLetterFactKind.Numeric)],
         [NewSignInNotificationHandler.TemplateKey] = [new("Device"), new("When"), new("Way")],

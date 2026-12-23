@@ -2,6 +2,9 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using System.Globalization;
+using System.Resources;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
@@ -9,7 +12,10 @@ using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Notifications;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -60,14 +66,19 @@ public sealed class PaymentPayerNotificationHandlerTests
             Substitute.For<ITenantNotificationDefaultsRepository>(),
             TimeProvider.System);
 
+        var bookings = Substitute.For<IBookingRepository>();
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        var where = new ClassWhereLine(Substitute.For<FlowOS.Modules.Scheduling.Application.Queries.IHallRepository>(), Substitute.For<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>(), Substitute.For<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>());
+        var studioTime = new StudioTime(new ConfigurationBuilder().Build());
+
         IReleaseFlagGate flags = flagOn ? new OnlyReleaseFlagGate(ReleaseFlags.NotificationsPayerPaymentReceived) : new OffReleaseFlagGate();
 
         PaymentPayerNotificationHandler handler = route switch
         {
-            Route.Card => new PaymentCompletedPayerNotificationHandler(payments, orders, request, flags, NullLogger<PaymentCompletedPayerNotificationHandler>.Instance),
-            Route.Monobank => new MonobankPaymentCompletedPayerNotificationHandler(payments, orders, request, flags, NullLogger<MonobankPaymentCompletedPayerNotificationHandler>.Instance),
-            Route.Pos => new PosChargeCompletedPayerNotificationHandler(payments, orders, request, flags, NullLogger<PosChargeCompletedPayerNotificationHandler>.Instance),
-            _ => new PaymentAcceptedPayerNotificationHandler(payments, orders, request, flags, NullLogger<PaymentAcceptedPayerNotificationHandler>.Instance),
+            Route.Card => new PaymentCompletedPayerNotificationHandler(payments, orders, request, bookings, slots, where, studioTime, flags, NullLogger<PaymentCompletedPayerNotificationHandler>.Instance),
+            Route.Monobank => new MonobankPaymentCompletedPayerNotificationHandler(payments, orders, request, bookings, slots, where, studioTime, flags, NullLogger<MonobankPaymentCompletedPayerNotificationHandler>.Instance),
+            Route.Pos => new PosChargeCompletedPayerNotificationHandler(payments, orders, request, bookings, slots, where, studioTime, flags, NullLogger<PosChargeCompletedPayerNotificationHandler>.Instance),
+            _ => new PaymentAcceptedPayerNotificationHandler(payments, orders, request, bookings, slots, where, studioTime, flags, NullLogger<PaymentAcceptedPayerNotificationHandler>.Instance),
         };
 
         return new Built(handler, attempted);
@@ -181,5 +192,35 @@ public sealed class PaymentPayerNotificationHandlerTests
         var kind = FlowOS.Modules.Notifications.Domain.Taxonomy.NotificationTaxonomy.Classify("payment.payer_received");
 
         Assert.False(kind.IsOptOutable);
+    }
+
+    // DEC-337: the letter says in so many words that it is not a fiscal receipt, in uk and in en, on both of its bodies.
+    [Theory]
+    [InlineData("uk", "Це не фіскальний чек")]
+    [InlineData("en", "This is not a fiscal receipt")]
+    public void TheLetterBodies_SayItIsNotAFiscalReceipt(string culture, string sentence)
+    {
+        var resources = new ResourceManager("FlowOS.Web.Resources.Localization.SharedResource", typeof(FlowOS.Web.Localization.SharedResource).Assembly);
+        var info = CultureInfo.GetCultureInfo(culture);
+
+        Assert.Contains(sentence, resources.GetString("Email.payment.payer_received.Body", info));
+        Assert.Contains(sentence, resources.GetString("Email.payment.payer_received.Body.Templated", info));
+    }
+
+    [Fact]
+    public async Task HandleAsync_NamesTheOrderTheMomentAndTheNumberInTheDetails()
+    {
+        var tenantId = TenantId.New();
+        var order = AnOrder(tenantId);
+        var payment = APayment(tenantId, order, PaymentClientId.ForCrmClient(Guid.NewGuid()), SettlementKind.Charge, true);
+        var built = Build(Route.Card, payment, order);
+
+        await built.Handler.HandleAsync(AMessage(Route.Card, tenantId, payment.Id.Value), CancellationToken.None);
+
+        var parameters = Assert.Single(built.Attempted).Parameters;
+        Assert.Equal("Yoga class", parameters["Item"]);
+        Assert.Equal(order.Id.Value.ToString("N")[..8].ToUpperInvariant(), parameters["Number"]);
+        Assert.False(string.IsNullOrWhiteSpace(parameters["When"]));
+        Assert.False(parameters.ContainsKey("Where"));
     }
 }

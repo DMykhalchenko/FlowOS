@@ -1473,10 +1473,10 @@ TraceId: {TraceId}</value>
     <value>Payment received</value>
   </data>
   <data name="Email.payment.payer_received.Body" xml:space="preserve">
-    <value>Your payment has been received. Details are in FlowOS.</value>
+    <value>Your payment has been received. This is not a fiscal receipt. Details are in FlowOS.</value>
   </data>
   <data name="Email.payment.payer_received.Body.Templated" xml:space="preserve">
-    <value>Your payment of {Price} has been received. Details are in FlowOS.</value>
+    <value>Your payment of {Price} has been received. This is not a fiscal receipt. Details are in FlowOS.</value>
   </data>
   <data name="Notifications.Type.PaymentPayerReceived" xml:space="preserve">
     <value>Your payment has been received</value>
@@ -2080,6 +2080,12 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Email.Fact.ClassName" xml:space="preserve">
     <value>Class</value>
+  </data>
+  <data name="Email.Fact.Item" xml:space="preserve">
+    <value>What for</value>
+  </data>
+  <data name="Email.Fact.Number" xml:space="preserve">
+    <value>Number</value>
   </data>
   <data name="Email.Fact.Price" xml:space="preserve">
     <value>Amount</value>
