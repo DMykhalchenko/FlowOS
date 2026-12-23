@@ -316,6 +316,12 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Взяти місце",
             ["uk-UA"] = "Взяти місце",
         },
+        [TelegramTemplateKeys.ButtonMyBooking] = new()
+        {
+            ["en"] = "My booking",
+            ["uk"] = "Мій запис",
+            ["uk-UA"] = "Мій запис",
+        },
         [TelegramTemplateKeys.ButtonRoute] = new()
         {
             ["en"] = "Route",

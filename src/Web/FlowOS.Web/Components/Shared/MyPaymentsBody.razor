@@ -321,6 +321,12 @@
         if (MethodLong(row) is { } method)
             yield return (Localizer["MyPayments.Sheet.Method"].Value, method);
 
+        if (row is { Status: PersonPaymentStatus.Paid, Purchase: { } bought })
+        {
+            var what = bought.IsUnlimited ? bought.PlanName : ProfileMetaFormatter.Plural(Public, "StudioHome.PlanVisits", bought.VisitCount);
+            yield return (Localizer["MyPayments.Sheet.For"].Value, Localizer["MyPayments.Sheet.ForBought", what, bought.ValidUntil.ToString("d MMM", Culture)].Value);
+        }
+
         if (row.Status is PersonPaymentStatus.Refunded or PersonPaymentStatus.BeingRefunded && RefundWay(row) is { } way)
             yield return (Localizer["MyPayments.Sheet.Refund"].Value, way);
 

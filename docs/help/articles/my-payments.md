@@ -5,7 +5,7 @@ role: learning
 section: Оплата
 route: /me/payments
 minutes: 1
-updated: 2026-11-21
+updated: 2026-12-23
 state: student-payments
 related: [pay-by-link, book-a-class]
 steps:
@@ -18,7 +18,7 @@ steps:
     selector: ".mp-row"
     at: /me/payments
   - title: Торкніться рядка, щоб побачити деталі
-    text: "Відкриється картка оплати: спосіб, а для повернення — коли й чому. Біля неї можна написати простору чи викладачу."
+    text: "Відкриється картка оплати: спосіб; для абонемента — скільки занять і до якої дати; для повернення — коли й чому. Біля неї можна написати простору чи викладачу."
     selector: ".mp-sheet"
     at: /me/payments
     do: "click .mp-row"
