@@ -386,7 +386,10 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         Assert.Contains("partner agreement", cut.Find(".sb-form").TextContent);
         Assert.Empty(_client.Removed);
 
-        Assert.True(cut.Find("button.sb-key-danger").HasAttribute("disabled"));
+        Assert.False(cut.Find("button.sb-key-danger").HasAttribute("disabled"));
+        cut.Find("button.sb-key-danger").Click(); // D45-V3: no reason — nothing is removed, the error stands under the field
+        Assert.Empty(_client.Removed);
+        Assert.Single(cut.FindAll(".ffe"));
         cut.Find(".sb-form input.sb-fld-in").Input("  Comp ended by agreement  ");
         cut.Find("button.sb-key-danger").Click();
 
@@ -634,9 +637,13 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         // The take fill, unlike «Remove»'s confirm — this key IS "the move you came for".
         Assert.DoesNotContain("sb-key-danger", cut.Markup);
         // DEC-306: the key waits for a reason, and the trimmed text reaches the client.
-        Assert.True(cut.Find("button.sb-key-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find("button.sb-key-primary").HasAttribute("disabled"));
+        cut.Find("button.sb-key-primary").Click();
+        Assert.Empty(_client.Confirmed);
+        Assert.Single(cut.FindAll(".ffe"));
         cut.Find(".sb-form input.sb-fld-in").Input("too short");
-        Assert.True(cut.Find("button.sb-key-primary").HasAttribute("disabled"));
+        cut.Find("button.sb-key-primary").Click();
+        Assert.Empty(_client.Confirmed);
         cut.Find(".sb-form input.sb-fld-in").Input("  Paid per the bank statement  ");
         cut.Find("button.sb-key-primary").Click();
 
@@ -788,7 +795,10 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         cut.Find("[data-testid=grant-pro-search]").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=grant-pro-match]")));
         cut.Find("[data-testid=grant-pro-match]").Click();
-        Assert.True(cut.Find("[data-testid=grant-pro-submit]").HasAttribute("disabled"));          // a subject is chosen, the reason is still missing
+        Assert.False(cut.Find("[data-testid=grant-pro-submit]").HasAttribute("disabled"));         // a subject is chosen, the reason is still missing:
+        cut.Find("[data-testid=grant-pro-submit]").Click();                                        // the key answers with the error under the field
+        Assert.Empty(_client.ProGranted);
+        Assert.Single(cut.FindAll(".ffe"));
         cut.Find("[data-testid=grant-pro-reason]").Input("Partner demonstration agreed on 12.11");
         cut.Find("[data-testid=grant-pro-periods]").Input("6");
         cut.Find("[data-testid=grant-pro-submit]").Click();

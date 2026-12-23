@@ -200,7 +200,11 @@ public sealed class IntegrationsOperabilityPageTests : FlowOSTestContext
         Assert.Contains("enabled in 3", cut.Markup);
         var act = cut.Find("button.ig-act-flag");
         Assert.Equal("Mark verified", act.TextContent.Trim());
-        Assert.True(act.HasAttribute("disabled")); // no reason yet
+        Assert.False(act.HasAttribute("disabled"));
+        act.Click(); // D45-V3: no reason yet — nothing is sent, the error stands under the field
+        Assert.Empty(_providers.Marked);
+        Assert.Single(cut.FindAll(".ffe"));
+        Assert.Equal("true", cut.Find("#ig-reason-in").GetAttribute("aria-invalid"));
 
         cut.Find("#ig-reason-in").Input("Meta approved the app review, #4520");
         cut.Find("button.ig-act-flag").Click();

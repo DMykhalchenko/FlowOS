@@ -181,16 +181,21 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-row-item")));
 
         Assert.Equal(["Contacted"], cut.FindAll(".cl-step-btn").Select(b => b.QuerySelector(".cl-step-name")!.TextContent));
-        // DEC-306: no key that changes the lead or shows its contact is active without the reason.
-        Assert.True(cut.Find(".cl-key-primary").HasAttribute("disabled"));
-        Assert.True(cut.FindAll(".cl-key")[1].HasAttribute("disabled"));
-        Assert.True(cut.Find(".cl-step-btn").HasAttribute("disabled"));
-
-        GiveReason(cut);
-
+        // DEC-306 / D45-V3: the keys are active; pressed without the reason, the error stands under the reason field and nothing is sent.
         Assert.False(cut.Find(".cl-key-primary").HasAttribute("disabled"));
         Assert.False(cut.FindAll(".cl-key")[1].HasAttribute("disabled"));
         Assert.False(cut.Find(".cl-step-btn").HasAttribute("disabled"));
+        Assert.Empty(cut.FindAll(".ffe"));
+
+        cut.Find(".cl-step-btn").Click();
+
+        Assert.Single(cut.FindAll(".ffe"));
+        Assert.Equal("true", cut.Find(".cl-reason-in").GetAttribute("aria-invalid"));
+        Assert.Empty(_client.Advanced);
+
+        GiveReason(cut);
+
+        Assert.Empty(cut.FindAll(".ffe"));
     }
 
     [Fact]
@@ -344,7 +349,7 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-row-item")));
 
-        Assert.True(cut.Find(".cl-key-primary").HasAttribute("disabled"));
+        Assert.True(cut.Find(".cl-key-primary").HasAttribute("disabled")); // no contact to reveal: a rule, not the reason
     }
 
     [Fact]

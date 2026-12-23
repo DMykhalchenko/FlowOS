@@ -173,9 +173,11 @@ else
                the key stays inactive without it. *@
             <label class="le-fld">
                 <span class="le-fld-label">@Localizer["Legal.ReasonLabel"]</span>
-                <input class="le-reason-in" type="text" maxlength="500" value="@_reason" disabled="@_isMutating"
+                <input class="le-reason-in" type="text" maxlength="500" value="@_reason" disabled="@_isMutating" @ref="_reasonRef"
                        placeholder="@Localizer["Legal.ReasonPlaceholder"]"
+                       aria-invalid="@(_reasonTried && string.IsNullOrWhiteSpace(_reason) ? "true" : "false")" aria-describedby="le-reason-err"
                        @oninput="@(e => _reason = e.Value?.ToString())" />
+                <FlowFieldError Id="le-reason-err" Text="@(_reasonTried && string.IsNullOrWhiteSpace(_reason) ? Localizer["Platform.Reason.Missing"].Value : null)" />
                 <span class="le-fld-hint">@Localizer["Legal.ReasonHint"]</span>
             </label>
         }
@@ -184,7 +186,7 @@ else
             <button type="button" class="le-key" @onclick="GoBack">@Shared["Common.Back"]</button>
             @if (!readOnly)
             {
-                <button type="button" class="le-key le-key-prim" disabled="@(_isMutating || string.IsNullOrWhiteSpace(_reason) || MissingLocales().Count > 0)" @onclick="PublishAsync">
+                <button type="button" class="le-key le-key-prim" disabled="@(_isMutating || MissingLocales().Count > 0)" @onclick="PublishAsync">
                     @Shared["Common.Publish"]
                 </button>
             }
@@ -319,6 +321,9 @@ else
 
     // DEC-306: why the operator publishes; spent by the publish.
     private string? _reason;
+    // D45-V3 (#7652): the key is always active for the reason (the missing locales stay a rule that keeps it inactive).
+    private ElementReference _reasonRef;
+    private bool _reasonTried;
     private DateOnly? _effectiveDate;
 
     // FlowDateTimeField speaks "yyyy-MM-ddTHH:mm"; in DateOnlyMode only the date half is read back.
@@ -348,7 +353,14 @@ else
 
     private async Task PublishAsync()
     {
-        if (_isMutating || string.IsNullOrWhiteSpace(_reason) || MissingLocales().Count > 0) return;
+        if (_isMutating || MissingLocales().Count > 0) return;
+
+        if (string.IsNullOrWhiteSpace(_reason))
+        {
+            _reasonTried = true;
+            await _reasonRef.FocusAsync();
+            return;
+        }
         _isMutating = true;
         _message = null;
 
@@ -359,6 +371,7 @@ else
             var state = await AuthenticationStateTask!;
             _version = await LegalClient.PublishAsync(Id, OperatorContextFactory.From(state.User), _reason!, EffectiveFrom(), CancellationToken.None);
             _reason = null;
+            _reasonTried = false;
             _effectiveDate = null;
             Rebind();
             _message = Localizer[_version.Status == LegalDocumentStatus.Announced ? "Legal.AnnouncedNotice" : "Legal.PublishedNotice"];

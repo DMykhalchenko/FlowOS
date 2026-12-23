@@ -20,10 +20,11 @@
 
     <label class="ots-fld">
         <span class="ots-fld-label">@Localizer["PractDir.Hide.Reason"]</span>
-        <input class="ots-fld-in" type="text" maxlength="512" autocomplete="off" disabled="@Busy"
+        <input class="ots-fld-in" type="text" maxlength="512" autocomplete="off" disabled="@Busy" @ref="_reasonInput"
                value="@_reason" @oninput="@(e => _reason = e.Value?.ToString() ?? string.Empty)"
-               aria-describedby="ots-reason-hint" />
+               aria-invalid="@(ReasonInvalid ? "true" : "false")" aria-describedby="ots-reason-err ots-reason-hint" />
     </label>
+    <FlowFieldError Id="ots-reason-err" Text="@(ReasonInvalid ? ReasonErrorText : null)" />
     <p id="ots-reason-hint" class="ots-hint">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["PractDir.Hide.ReasonMin"].Value, PractitionerDiscipline.MinTakedownReasonLength)</p>
 
     @if (!string.IsNullOrWhiteSpace(Error))
@@ -32,7 +33,7 @@
     }
 
     <div class="ots-keys">
-        <button type="button" class="ots-key ots-primary" disabled="@(!CanConfirm)" @onclick="ConfirmAsync">@Localizer["PractDir.Own.Confirm"]</button>
+        <button type="button" class="ots-key ots-primary" disabled="@Busy" @onclick="ConfirmAsync">@Localizer["PractDir.Own.Confirm"]</button>
     </div>
 </FlowSheet>
 
@@ -46,9 +47,33 @@
 
     private string _reason = string.Empty;
 
-    private bool CanConfirm => !Busy && _reason.Trim().Length >= PractitionerDiscipline.MinTakedownReasonLength;
 
-    private Task ConfirmAsync() => CanConfirm ? OnConfirm.InvokeAsync(_reason.Trim()) : Task.CompletedTask;
+    private ElementReference _reasonInput;
+    private bool _tried;
+
+    // D45-V3: the key is always active; pressed with a reason that is missing or short it shows the error under the field and puts the focus there.
+    private bool ReasonInvalid => _tried && !ReasonGiven;
+
+    private bool ReasonGiven => _reason.Trim().Length >= PractitionerDiscipline.MinTakedownReasonLength;
+
+    private string ReasonErrorText => _reason.Trim().Length == 0
+        ? Localizer["Platform.Reason.Missing"].Value
+        : string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["PractDir.Hide.ReasonMin"].Value, PractitionerDiscipline.MinTakedownReasonLength);
+
+    private async Task ConfirmAsync()
+    {
+        if (Busy)
+            return;
+
+        if (!ReasonGiven)
+        {
+            _tried = true;
+            await _reasonInput.FocusAsync();
+            return;
+        }
+
+        await OnConfirm.InvokeAsync(_reason.Trim());
+    }
 
     private Task CancelAsync() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
 }

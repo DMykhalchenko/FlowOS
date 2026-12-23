@@ -145,7 +145,9 @@
                 }
                 <label class="sb-fld">
                     <span class="sb-fld-label">@Localizer["SubscriptionDetail.Sheet.ReasonLabel"]</span>
-                    <input class="sb-fld-in" data-testid="grant-pro-reason" @bind="_grantProReason" @bind:event="oninput" disabled="@_isMutating" autocomplete="off" />
+                    <input class="sb-fld-in" data-testid="grant-pro-reason" @ref="_grantProReasonRef" @bind="_grantProReason" @bind:event="oninput" disabled="@_isMutating" autocomplete="off"
+                           aria-invalid="@(_grantProTried && !ReasonGiven(_grantProReason) ? "true" : "false")" aria-describedby="grant-pro-reason-err" />
+                    <FlowFieldError Id="grant-pro-reason-err" Text="@(_grantProTried && !ReasonGiven(_grantProReason) ? Localizer["Platform.Reason.Missing"].Value : null)" />
                     <span class="sb-fld-hint">@Localizer["SubscriptionDetail.Sheet.ReasonHint"]</span>
                 </label>
                 <label class="sb-fld">
@@ -158,7 +160,7 @@
                     <button type="button" class="sb-key" disabled="@_isMutating" @onclick="CancelGrantPro">
                         @Shared["Common.Cancel"]
                     </button>
-                    <button type="button" class="sb-key sb-key-primary" data-testid="grant-pro-submit" disabled="@(_isMutating || !GrantProReady)" @onclick="GrantProAsync">
+                    <button type="button" class="sb-key sb-key-primary" data-testid="grant-pro-submit" disabled="@(_isMutating || !GrantProChosenAndInRange)" @onclick="GrantProAsync">
                         @Localizer["SubscriptionDetail.Sheet.Primary.GrantPro"]
                     </button>
                 </div>
@@ -471,9 +473,11 @@
                 <p class="sb-note">@Localizer["SubscriptionLedger.RemoveConsequence"]</p>
                 <label class="sb-fld">
                     <span class="sb-fld-label">@Localizer["SubscriptionLedger.ReasonLabel"]</span>
-                    <input class="sb-fld-in" @bind="_removeReason" @bind:event="oninput"
+                    <input class="sb-fld-in" @ref="_removeReasonRef" @bind="_removeReason" @bind:event="oninput"
+                           aria-invalid="@(_removeTried && !ReasonGiven(_removeReason) ? "true" : "false")" aria-describedby="sb-remove-err"
                            disabled="@_isMutating" maxlength="500" />
                 </label>
+                <FlowFieldError Id="sb-remove-err" Text="@(_removeTried && !ReasonGiven(_removeReason) ? Localizer["Platform.Reason.Missing"].Value : null)" />
                 <span class="sb-fld-help">@Localizer["SubscriptionDetail.Sheet.ReasonHint"]</span>
                 <div class="sb-dock">
                     <button type="button" class="sb-key" disabled="@_isMutating" @onclick="CancelRemove">
@@ -481,7 +485,7 @@
                     </button>
                     @* Danger ink, not the take fill: the take fill means «this is the move you came for»,
                        and on a confirm it is the escape that is (component-canon §4a, #3590). *@
-                    <button type="button" class="sb-key sb-key-danger" disabled="@(_isMutating || !ReasonGiven(_removeReason))"
+                    <button type="button" class="sb-key sb-key-danger" disabled="@_isMutating"
                             @onclick="@(() => RemoveAsync(row))">
                         @Localizer["SubscriptionLedger.RemoveSubmit"]
                     </button>
@@ -504,9 +508,11 @@
                 <p class="sb-note"><b>@ConfirmInvoiceText(row)</b></p>
                 <label class="sb-fld">
                     <span class="sb-fld-label">@Localizer["SubscriptionLedger.ReasonLabel"]</span>
-                    <input class="sb-fld-in" @bind="_confirmReason" @bind:event="oninput"
+                    <input class="sb-fld-in" @ref="_confirmReasonRef" @bind="_confirmReason" @bind:event="oninput"
+                           aria-invalid="@(_confirmTried && !ReasonGiven(_confirmReason) ? "true" : "false")" aria-describedby="sb-confirm-err"
                            disabled="@_isMutating" maxlength="500" />
                 </label>
+                <FlowFieldError Id="sb-confirm-err" Text="@(_confirmTried && !ReasonGiven(_confirmReason) ? Localizer["Platform.Reason.Missing"].Value : null)" />
                 <span class="sb-fld-help">@Localizer["SubscriptionDetail.Sheet.ReasonHint"]</span>
                 <div class="sb-dock">
                     <button type="button" class="sb-key" disabled="@_isMutating" @onclick="CancelConfirm">
@@ -514,7 +520,7 @@
                     </button>
                     @* The take fill: this key IS "the move you came for" — the mirror image of «Зняти»'s
                        confirm, which uses the escape ink instead. *@
-                    <button type="button" class="sb-key sb-key-primary" disabled="@(_isMutating || !ReasonGiven(_confirmReason))"
+                    <button type="button" class="sb-key sb-key-primary" disabled="@_isMutating"
                             @onclick="@(() => ConfirmInvoiceAsync(row))">
                         @Localizer["SubscriptionLedger.ConfirmInvoiceSubmit"]
                     </button>
@@ -644,6 +650,7 @@
         _removingKey = KeyOf(row);
         _removeMessage = null;
         _removeReason = string.Empty;
+        _removeTried = false;
     }
 
     private void CancelRemove()
@@ -651,6 +658,7 @@
         _removingKey = null;
         _removeMessage = null;
         _removeReason = string.Empty;
+        _removeTried = false;
     }
 
     private void BeginConfirm(SubscriptionLedgerRow row)
@@ -661,6 +669,7 @@
         _confirmingKey = KeyOf(row);
         _confirmMessage = null;
         _confirmReason = string.Empty;
+        _confirmTried = false;
     }
 
     private void CancelConfirm()
@@ -668,6 +677,7 @@
         _confirmingKey = null;
         _confirmMessage = null;
         _confirmReason = string.Empty;
+        _confirmTried = false;
     }
 
     // DEC-306: the same floor as every other operator action on a subscription; the handler checks it as well.
@@ -675,7 +685,14 @@
 
     private async Task ConfirmInvoiceAsync(SubscriptionLedgerRow row)
     {
-        if (_isMutating || !ReasonGiven(_confirmReason) || row.PendingInvoiceId is not { } invoiceId) return;
+        if (_isMutating || row.PendingInvoiceId is not { } invoiceId) return;
+
+        if (!ReasonGiven(_confirmReason))
+        {
+            _confirmTried = true;
+            await _confirmReasonRef.FocusAsync();
+            return;
+        }
 
         _isMutating = true;
         _confirmMessage = null;
@@ -733,7 +750,15 @@
 
     private sealed record GrantProSubject(Guid Id, string Name);
 
-    private bool GrantProReady => _grantProChosen is not null && _grantProReason.Trim().Length >= SubscriptionOperatorActionRules.MinReasonLength && _grantProPeriods is null or (>= 1 and <= 60);
+    private bool GrantProChosenAndInRange => _grantProChosen is not null && _grantProPeriods is null or (>= 1 and <= 60);
+
+    // D45-V3 (#7652): the reason keys are always active; pressed with a reason missing or short, the error shows under the field and the focus goes there.
+    private ElementReference _grantProReasonRef;
+    private ElementReference _removeReasonRef;
+    private ElementReference _confirmReasonRef;
+    private bool _grantProTried;
+    private bool _removeTried;
+    private bool _confirmTried;
 
     private void BeginGrantPro()
     {
@@ -746,6 +771,7 @@
         _grantProKind = SubscriptionSubjectKind.Studio;
         _grantProTerm = string.Empty;
         _grantProReason = string.Empty;
+        _grantProTried = false;
         _grantProPeriods = null;
         _grantProMatches = [];
         _grantProChosen = null;
@@ -806,7 +832,14 @@
 
     private async Task GrantProAsync()
     {
-        if (_isMutating || !_canGrantPro || _grantProChosen is not { } subject || !GrantProReady) return;
+        if (_isMutating || !_canGrantPro || _grantProChosen is not { } subject || !GrantProChosenAndInRange) return;
+
+        if (!ReasonGiven(_grantProReason))
+        {
+            _grantProTried = true;
+            await _grantProReasonRef.FocusAsync();
+            return;
+        }
 
         _isMutating = true;
         _grantProMessage = null;
@@ -891,7 +924,14 @@
 
     private async Task RemoveAsync(SubscriptionLedgerRow row)
     {
-        if (_isMutating || !ReasonGiven(_removeReason)) return;
+        if (_isMutating) return;
+
+        if (!ReasonGiven(_removeReason))
+        {
+            _removeTried = true;
+            await _removeReasonRef.FocusAsync();
+            return;
+        }
 
         _isMutating = true;
         _removeMessage = null;

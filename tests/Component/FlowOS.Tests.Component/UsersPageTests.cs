@@ -207,7 +207,8 @@ public sealed class UsersPageTests : FlowOSTestContext
         cut.FindAll("button").Single(b => b.TextContent.Trim() == "Release keys").Click();
 
         // Destructive primary: disabled until a long-enough reason is typed, never the Enter default.
-        cut.WaitForAssertion(() => Assert.True(cut.Find(".reds-primary").HasAttribute("disabled")));
+        cut.WaitForAssertion(() => Assert.False(cut.Find(".reds-primary").HasAttribute("disabled"))); // D45-V3 (#7652): active; pressed without a reason it only shows the error
+        cut.Find(".reds-primary").Click();
         cut.Find(".reds-fld-in").Input("  empty phone-keyed duplicate, flowos-ops#1984  ");
         cut.WaitForAssertion(() => Assert.False(cut.Find(".reds-primary").HasAttribute("disabled")));
         cut.Find(".reds-primary").Click();
@@ -255,7 +256,8 @@ public sealed class UsersPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tbrs")));
         // The primary is disabled until the reason is long enough — never a client call on an empty reason.
-        Assert.True(cut.Find(".tbrs-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find(".tbrs-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find(".tbrs-primary").Click();
 
         cut.Find(".tbrs-fld-in").Input("  duplicate binding, DEC-136 repair  ");
         cut.WaitForAssertion(() => Assert.False(cut.Find(".tbrs-primary").HasAttribute("disabled")));
@@ -435,7 +437,8 @@ public sealed class UsersPageTests : FlowOSTestContext
 
         cut.Find(".acs input.acs-fld-in").Input("too short");
 
-        Assert.True(cut.Find(".acs button.acs-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find(".acs button.acs-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find(".acs button.acs-primary").Click();
     }
 
     // The preview is the message, not a description of it: a violation quotes the operator's words, a

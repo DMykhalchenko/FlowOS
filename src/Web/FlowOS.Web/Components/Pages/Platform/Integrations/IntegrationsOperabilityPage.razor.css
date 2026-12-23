@@ -475,3 +475,6 @@
         display: none;
     }
 }
+
+/* D45-V2 (#7652): a field that was asked for and not given — 2 px terracotta line over a light wash. */
+.ig-reason-in[aria-invalid="true"] { border: var(--field-error); background: var(--field-error-bg); }

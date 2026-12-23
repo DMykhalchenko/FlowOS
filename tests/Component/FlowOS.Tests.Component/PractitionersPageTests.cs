@@ -105,11 +105,14 @@ public sealed class PractitionersPageTests : FlowOSTestContext
 
         cut.Find("button.pd-act").Click();
 
-        Assert.True(cut.Find("button.chs-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find("button.chs-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find("button.chs-primary").Click();
         cut.Find("input.chs-fld-in").Input("short");
-        Assert.True(cut.Find("button.chs-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find("button.chs-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find("button.chs-primary").Click();
         cut.Find("input.chs-fld-in").Input("wrongly public profile");
-        Assert.True(cut.Find("button.chs-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find("button.chs-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find("button.chs-primary").Click();
         cut.FindAll("input.chs-fld-in")[1].Input("The photo is not yours. Add your own.");
         Assert.False(cut.Find("button.chs-primary").HasAttribute("disabled"));
 
@@ -288,9 +291,11 @@ public sealed class PractitionersPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("button.pd-own-key").Count));
 
         cut.FindAll("button.pd-own-key")[0].Click();
-        Assert.True(cut.Find("button.ots-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find("button.ots-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find("button.ots-primary").Click();
         cut.Find("input.ots-fld-in").Input("коротко");
-        Assert.True(cut.Find("button.ots-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find("button.ots-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find("button.ots-primary").Click();
         cut.Find("input.ots-fld-in").Input("Назва — реклама з телефоном");
         Assert.False(cut.Find("button.ots-primary").HasAttribute("disabled"));
         cut.Find("button.ots-primary").Click();

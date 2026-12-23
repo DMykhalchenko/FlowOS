@@ -80,9 +80,11 @@ public sealed class StuckOutboxPageTests : FlowOSTestContext
         cut.Find(".ox-row").Click();
         cut.WaitForAssertion(() => Assert.Contains("ox-sheet-primary", cut.Markup));
 
-        Assert.True(cut.Find("button.ox-sheet-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find("button.ox-sheet-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find("button.ox-sheet-primary").Click();
         cut.Find("#ox-reason").Input("   ");
-        Assert.True(cut.Find("button.ox-sheet-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find("button.ox-sheet-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find("button.ox-sheet-primary").Click();
         cut.Find("#ox-reason").Input("  Number fixed by the owner  ");
         Assert.False(cut.Find("button.ox-sheet-primary").HasAttribute("disabled"));
         cut.Find("button.ox-sheet-primary").Click();

@@ -299,7 +299,8 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
         cut.FindAll(".sas-in")[0].Input("7");
         cut.FindAll(".sas-in")[1].Input("short");
 
-        Assert.True(cut.Find(".sas-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find(".sas-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find(".sas-primary").Click();
     }
 
     // ── DEC-320 (#7583, board PlatformSubs «Відстрочка до 7 днів») — one grace per case of non-payment.
@@ -367,7 +368,8 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
         cut.FindAll(".sas-in")[0].Input("8");
         cut.FindAll(".sas-in")[1].Input("The bank confirmed the transfer is on its way");
         Assert.Contains("from 1 to 7", cut.Markup, StringComparison.Ordinal);
-        Assert.True(cut.Find(".sas-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find(".sas-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find(".sas-primary").Click();
 
         cut.FindAll(".sas-in")[0].Input("5");
         cut.Find(".sas-primary").Click();
@@ -495,7 +497,8 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("sas-title", cut.Markup));
         // DEC-306: the sheet asks for a reason like the other five, and its key waits for one.
         Assert.NotEmpty(cut.FindAll("#sas-reason"));
-        Assert.True(cut.Find(".sas-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find(".sas-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find(".sas-primary").Click();
         cut.Find("#sas-reason").Input("  Paid per the bank statement  ");
         cut.Find(".sas-primary").Click();
 
@@ -590,7 +593,8 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
 
         cut.Find("[data-testid=suspend-pro]").Click();
         cut.WaitForAssertion(() => Assert.Contains("sas-in", cut.Markup));
-        Assert.True(cut.Find(".sas-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find(".sas-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find(".sas-primary").Click();
         cut.Find("#sas-reason").Input("The partnership ended — back to the paid plan");
         cut.Find(".sas-primary").Click();
 
@@ -624,7 +628,8 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
         cut.Find("[data-testid=lift-pro-suspension]").Click();
         cut.WaitForAssertion(() => Assert.Contains("sas-in", cut.Markup));
         Assert.Contains("Active", cut.Markup);
-        Assert.True(cut.Find(".sas-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find(".sas-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find(".sas-primary").Click();
         cut.Find("#sas-reason").Input("Suspended by mistake");
         cut.Find(".sas-primary").Click();
 

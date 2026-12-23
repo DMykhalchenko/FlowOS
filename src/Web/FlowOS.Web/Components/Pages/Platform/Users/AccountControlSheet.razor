@@ -43,10 +43,11 @@
 
     <label class="acs-fld">
         <span class="acs-fld-label">@ReasonLabel</span>
-        <input class="acs-fld-in" type="text" maxlength="512" autocomplete="off" disabled="@Busy"
+        <input class="acs-fld-in" type="text" maxlength="512" autocomplete="off" disabled="@Busy" @ref="_reasonInput"
                value="@_reason" @oninput="@(e => _reason = e.Value?.ToString() ?? string.Empty)"
-               aria-describedby="acs-reason-hint" />
+               aria-invalid="@(ReasonInvalid ? "true" : "false")" aria-describedby="acs-reason-err acs-reason-hint" />
     </label>
+    <FlowFieldError Id="acs-reason-err" Text="@(ReasonInvalid ? ReasonErrorText : null)" />
     <p id="acs-reason-hint" class="acs-hint">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Users.Ctl.ReasonMin"].Value, MinReasonLength)</p>
 
     @if (Preview is { } preview)
@@ -69,7 +70,7 @@
 
     <div class="acs-keys">
         @* Never autofocus, never a submit: the primary is destructive and an Enter in the reason field must not fire it. *@
-        <button type="button" class="acs-key acs-primary" disabled="@(!CanConfirm)" @onclick="ConfirmAsync">@Localizer[$"Users.Ctl.Confirm.{Action}"]</button>
+        <button type="button" class="acs-key acs-primary" disabled="@(Busy || NeedsKind)" @onclick="ConfirmAsync">@Localizer[$"Users.Ctl.Confirm.{Action}"]</button>
     </div>
 </FlowSheet>
 
@@ -97,10 +98,20 @@
         new(nameof(AccountLockKind.Compromise), Localizer["Users.Ctl.WhyCompromise"].Value)
     ];
 
-    private bool CanConfirm =>
-        !Busy
-        && _reason.Trim().Length >= MinReasonLength
-        && (Action != AccountControlAction.Lock || _kind is not null);
+    // D45-V3 (#7652): the key is always active for the reason — pressed with none, the error shows under the field and the focus goes there.
+    // Choosing why a lock is placed is a choice the key cannot ask for, so it stays inactive until one is made.
+    private ElementReference _reasonInput;
+    private bool _tried;
+
+    private bool NeedsKind => Action == AccountControlAction.Lock && _kind is null;
+
+    private bool ReasonGiven => _reason.Trim().Length >= MinReasonLength;
+
+    private bool ReasonInvalid => _tried && !ReasonGiven;
+
+    private string ReasonErrorText => _reason.Trim().Length == 0
+        ? Localizer["Platform.Reason.Missing"].Value
+        : string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Users.Ctl.ReasonMin"].Value, MinReasonLength);
 
     private string ReasonLabel => Action == AccountControlAction.Lock && _kind is { } k
         ? Localizer[k == AccountLockKind.Violation ? "Users.Ctl.ReasonVisible" : "Users.Ctl.ReasonHidden"].Value
@@ -127,9 +138,20 @@
                 : Localizer["Users.Ctl.ChannelNone"].Value
         : null;
 
-    private Task ConfirmAsync() => CanConfirm
-        ? OnConfirm.InvokeAsync(new AccountControlRequest(Action, _kind, _reason.Trim()))
-        : Task.CompletedTask;
+    private async Task ConfirmAsync()
+    {
+        if (Busy || NeedsKind)
+            return;
+
+        if (!ReasonGiven)
+        {
+            _tried = true;
+            await _reasonInput.FocusAsync();
+            return;
+        }
+
+        await OnConfirm.InvokeAsync(new AccountControlRequest(Action, _kind, _reason.Trim()));
+    }
 
     private Task CancelAsync() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
 

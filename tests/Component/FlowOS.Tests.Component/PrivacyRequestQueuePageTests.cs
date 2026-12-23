@@ -507,8 +507,11 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
         var cut = RenderQueue();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.pq-key-danger")));
         Assert.Empty(cut.FindAll("button.pq-step-do"));
-        // Even with every step done the execution waits for the reason (DEC-306).
-        Assert.True(cut.Find("button.pq-key-danger").HasAttribute("disabled"));
+        // Even with every step done the execution needs the reason (DEC-306): the key is active, and pressed without one it shows the error and asks for nothing.
+        Assert.False(cut.Find("button.pq-key-danger").HasAttribute("disabled"));
+        cut.Find("button.pq-key-danger").Click();
+        Assert.Empty(_client.Advanced);
+        Assert.Single(cut.FindAll(".ffe"));
         cut.Find(".pq-reason-in").Input("the reason for the audit");
         Assert.False(cut.Find("button.pq-key-danger").HasAttribute("disabled"));
 

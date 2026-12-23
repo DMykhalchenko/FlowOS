@@ -187,7 +187,7 @@
                                 <li class="cl-step @(st.Done ? "cl-step-done" : null) @(st.Act is null ? "cl-step-static" : null)">
                                     @if (st.Act is not null)
                                     {
-                                        <button type="button" class="cl-step-btn" disabled="@(_busy || NoReason(lead.Id))" @onclick="@(() => RunAsync(lead.Id, st.Act!))">
+                                        <button type="button" class="cl-step-btn" disabled="@_busy" @onclick="@(() => RunAsync(lead.Id, st.Act!))">
                                             <span class="cl-step-mark" aria-hidden="true"></span>
                                             <span class="cl-step-text">
                                                 <span class="cl-step-name">@st.Name</span>
@@ -222,10 +222,12 @@
                            reason — the keys stay inactive without it. *@
                         <div class="cl-reason">
                             <label class="cl-reason-label" for="cl-reason-@lead.Id">@Localizer["ConversionLeadQueue.ReasonLabel"]</label>
-                            <input id="cl-reason-@lead.Id" type="text" class="cl-reason-in" maxlength="500"
+                            <input id="cl-reason-@lead.Id" type="text" class="cl-reason-in" maxlength="500" @ref="_reasonRefs[lead.Id]"
                                    placeholder="@Localizer["ConversionLeadQueue.ReasonPlaceholder"]"
                                    value="@ReasonOf(lead.Id)"
+                                   aria-invalid="@(ReasonInvalid(lead.Id) ? "true" : "false")" aria-describedby="cl-reason-err-@lead.Id"
                                    @oninput="@(e => SetReason(lead.Id, e.Value?.ToString()))" />
+                            <FlowFieldError Id="@("cl-reason-err-" + lead.Id)" Text="@(ReasonInvalid(lead.Id) ? Localizer["Platform.Reason.Missing"].Value : null)" />
                             <small class="cl-reason-hint">@Localizer["ConversionLeadQueue.ReasonHint"]</small>
                         </div>
 
@@ -237,10 +239,10 @@
                         }
                             </ChildContent>
                             <Actions>
-                            <button type="button" class="cl-key cl-key-primary" disabled="@(!CanReveal(lead) || _busy || NoReason(lead.Id))" @onclick="@(() => RevealAsync(lead.Id))">
+                            <button type="button" class="cl-key cl-key-primary" disabled="@(!CanReveal(lead) || _busy)" @onclick="@(() => RevealAsync(lead.Id))">
                                 @Localizer["ConversionLeadQueue.RevealContact"]
                             </button>
-                            <button type="button" class="cl-key" disabled="@(!open || _busy || NoReason(lead.Id))" @onclick="@(() => RunAsync(lead.Id, DismissAction))">
+                            <button type="button" class="cl-key" disabled="@(!open || _busy)" @onclick="@(() => RunAsync(lead.Id, DismissAction))">
                                 @Localizer["ConversionLeadQueue.NotNow"]
                             </button>
                         </Actions>
@@ -403,6 +405,24 @@
 
     private bool NoReason(Guid id) => string.IsNullOrWhiteSpace(ReasonOf(id));
 
+    // D45-V3 (#7652): the keys are always active; pressed with no reason, the error shows under the field and the focus goes there.
+    private readonly Dictionary<Guid, ElementReference> _reasonRefs = [];
+    private Guid? _triedId;
+
+    private bool ReasonInvalid(Guid id) => _triedId == id && NoReason(id);
+
+    private async Task<bool> ReasonGivenAsync(Guid id)
+    {
+        if (!NoReason(id))
+            return true;
+
+        _triedId = id;
+        if (_reasonRefs.TryGetValue(id, out var field))
+            await field.FocusAsync();
+
+        return false;
+    }
+
     private void SetReason(Guid id, string? value)
     {
         _reasonId = id;
@@ -411,7 +431,7 @@
 
     private async Task RunAsync(Guid id, Func<Guid, Task<ConversionLeadResult>> action)
     {
-        if (_busy || NoReason(id)) return;
+        if (_busy || !await ReasonGivenAsync(id)) return;
         _busy = true;
         _message = null;
 
@@ -421,6 +441,7 @@
             if (result.Success)
             {
                 _reason = null;
+                _triedId = null;
                 await LoadAsync();
                 // The lead goes where its new state is, and the panel stays on it: the operator is mid-way through its steps.
                 FollowToItsChip(id);
@@ -456,7 +477,7 @@
 
     private async Task RevealAsync(Guid id)
     {
-        if (_busy || NoReason(id)) return;
+        if (_busy || !await ReasonGivenAsync(id)) return;
         _busy = true;
         _message = null;
 

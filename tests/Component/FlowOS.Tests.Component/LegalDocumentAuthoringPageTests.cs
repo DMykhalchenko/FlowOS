@@ -412,14 +412,17 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
 
     // DEC-306 (#7560, board PlatformLegal): publishing waits for the reason, and the reason travels with it.
     [Fact]
-    public void Editor_PublishKey_IsInactiveWithoutAReason_AndTheReasonTravelsWithThePublish()
+    public void Editor_PublishKey_IsActiveWithoutAReason_ShowsTheError_AndTheReasonTravelsWithThePublish()
     {
         var draft = DraftWithBothLocales(1);
         _client.Versions[LegalDocumentKind.PrivacyPolicy] = [draft];
         var cut = RenderEditor(draft.Id);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.le-key-prim")));
 
-        Assert.True(cut.Find("button.le-key-prim").HasAttribute("disabled"));
+        Assert.False(cut.Find("button.le-key-prim").HasAttribute("disabled"));
+        cut.Find("button.le-key-prim").Click();
+        Assert.Empty(_client.PublishReasons);
+        Assert.Single(cut.FindAll(".ffe"));
 
         cut.Find(".le-reason-in").Input("  Updated the receipt retention  ");
         Assert.False(cut.Find("button.le-key-prim").HasAttribute("disabled"));

@@ -125,7 +125,7 @@ public sealed class SupportInboxPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheKeys_AreInactiveWithoutAReason_AndAReplyCarriesTheReasonTheTextAndTheSignedInOperator()
+    public void TheKeys_AreActiveWithoutAReason_ShowTheErrorUnderTheField_AndAReplyCarriesTheReasonTheTextAndTheSignedInOperator()
     {
         var row = Row("Ірина С.", SupportThreadState.New);
         Seed(row, Line("Питання", false, "Ірина С."));
@@ -133,7 +133,13 @@ public sealed class SupportInboxPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".plc .si-act")));
 
         cut.Find(".si-reply-text").Input("Оновлення — у четвер");
-        Assert.All(cut.FindAll(".plc .si-act").Where(b => b.TextContent.Trim() is "Reply" or "Close"), b => Assert.True(b.HasAttribute("disabled")));
+        Assert.All(cut.FindAll(".plc .si-act").Where(b => b.TextContent.Trim() is "Reply" or "Close"), b => Assert.False(b.HasAttribute("disabled")));
+
+        // D45-V3: pressed without the reason, the key sends nothing and the error stands under the reason field.
+        cut.FindAll(".plc .si-act").First(b => b.TextContent.Trim() == "Close").Click();
+        Assert.Empty(_client.Acts);
+        Assert.Single(cut.FindAll(".ffe"));
+        Assert.Equal("true", cut.Find(".si-reason-in").GetAttribute("aria-invalid"));
 
         cut.Find(".si-reason-in").Input(Reason);
         var reply = cut.FindAll(".plc .si-act").First(b => b.TextContent.Trim() == "Reply");
@@ -226,7 +232,10 @@ public sealed class SupportInboxPageTests : FlowOSTestContext
         Assert.DoesNotContain("+abc", cut.Markup);
         Assert.Contains("allowed by the tick", cut.Markup, StringComparison.OrdinalIgnoreCase);
         var key = cut.FindAll(".plc .si-act").First(b => b.TextContent.Trim() == "Pass on to the space");
-        Assert.True(key.HasAttribute("disabled"));
+        Assert.False(key.HasAttribute("disabled"));
+        key.Click();
+        Assert.Empty(_client.Acts);
+        Assert.Single(cut.FindAll(".ffe"));
 
         cut.Find(".si-reason-in").Input(Reason);
         cut.FindAll(".plc .si-act").First(b => b.TextContent.Trim() == "Pass on to the space").Click();

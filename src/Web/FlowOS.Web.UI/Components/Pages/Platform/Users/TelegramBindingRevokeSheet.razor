@@ -15,10 +15,11 @@
 
     <label class="tbrs-fld">
         <span class="tbrs-fld-label">@Localizer["Users.Ctl.Reason"]</span>
-        <input class="tbrs-fld-in" type="text" maxlength="512" autocomplete="off" disabled="@Busy"
+        <input class="tbrs-fld-in" type="text" maxlength="512" autocomplete="off" disabled="@Busy" @ref="_reasonInput"
                value="@_reason" @oninput="@(e => _reason = e.Value?.ToString() ?? string.Empty)"
-               aria-describedby="tbrs-reason-hint" />
+               aria-invalid="@(ReasonInvalid ? "true" : "false")" aria-describedby="tbrs-reason-err tbrs-reason-hint" />
     </label>
+    <FlowFieldError Id="tbrs-reason-err" Text="@(ReasonInvalid ? ReasonErrorText : null)" />
     <p id="tbrs-reason-hint" class="tbrs-hint">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Users.Ctl.ReasonMin"].Value, MinReasonLength)</p>
 
     @if (!string.IsNullOrWhiteSpace(Error))
@@ -28,7 +29,7 @@
 
     <div class="tbrs-keys">
         @* Never autofocus, never a submit: the primary is destructive and an Enter in the reason field must not fire it. *@
-        <button type="button" class="tbrs-key tbrs-primary" disabled="@(!CanConfirm)" @onclick="ConfirmAsync">@Localizer["Users.Repair.Confirm.RevokeTelegram"]</button>
+        <button type="button" class="tbrs-key tbrs-primary" disabled="@Busy" @onclick="ConfirmAsync">@Localizer["Users.Repair.Confirm.RevokeTelegram"]</button>
     </div>
 </FlowSheet>
 
@@ -44,9 +45,33 @@
 
     private string _reason = string.Empty;
 
-    private bool CanConfirm => !Busy && _reason.Trim().Length >= MinReasonLength;
 
-    private Task ConfirmAsync() => CanConfirm ? OnConfirm.InvokeAsync(_reason.Trim()) : Task.CompletedTask;
+    private ElementReference _reasonInput;
+    private bool _tried;
+
+    // D45-V3: the key is always active; pressed with a reason that is missing or short it shows the error under the field and puts the focus there.
+    private bool ReasonInvalid => _tried && !ReasonGiven;
+
+    private bool ReasonGiven => _reason.Trim().Length >= MinReasonLength;
+
+    private string ReasonErrorText => _reason.Trim().Length == 0
+        ? Localizer["Platform.Reason.Missing"].Value
+        : string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Users.Ctl.ReasonMin"].Value, MinReasonLength);
+
+    private async Task ConfirmAsync()
+    {
+        if (Busy)
+            return;
+
+        if (!ReasonGiven)
+        {
+            _tried = true;
+            await _reasonInput.FocusAsync();
+            return;
+        }
+
+        await OnConfirm.InvokeAsync(_reason.Trim());
+    }
 
     private Task CancelAsync() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
 

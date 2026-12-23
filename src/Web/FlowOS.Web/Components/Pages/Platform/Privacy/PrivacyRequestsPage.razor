@@ -189,10 +189,12 @@
                                     @* DEC-306 (board PlatformPrivacy): every step goes to the audit with this reason — the keys stay inactive without it. *@
                                     <div class="pq-reason">
                                         <label class="pq-fld-label" for="pq-reason-@row.Id">@Localizer["PrivacyQueue.ReasonLabel"]</label>
-                                        <input id="pq-reason-@row.Id" type="text" class="pq-reason-in" maxlength="500"
+                                        <input id="pq-reason-@row.Id" type="text" class="pq-reason-in" maxlength="500" @ref="_reasonRefs[row.Id]"
                                                placeholder="@Localizer["PrivacyQueue.ReasonPlaceholder"]"
                                                value="@StepReason(row.Id)"
+                                               aria-invalid="@(StepReasonInvalid(row.Id) ? "true" : "false")" aria-describedby="pq-reason-err-@row.Id"
                                                @oninput="@(e => SetStepReason(row.Id, e.Value?.ToString()))" />
+                                        <FlowFieldError Id="@("pq-reason-err-" + row.Id)" Text="@(StepReasonInvalid(row.Id) ? Localizer["Platform.Reason.Missing"].Value : null)" />
                                         <small class="pq-reason-hint">@Localizer["PrivacyQueue.ReasonHint"]</small>
                                     </div>
                                     <h3 class="pq-steps-title">@Localizer["PrivacyQueue.StepsTitle"]</h3>
@@ -223,7 +225,7 @@
                                                                        @bind="_total" disabled="@_isMutating" />
                                                             </span>
                                                         }
-                                                        <button type="button" class="pq-step-do" disabled="@(_isMutating || NoStepReason(row.Id))"
+                                                        <button type="button" class="pq-step-do" disabled="@_isMutating"
                                                                 @onclick="@(() => AdvanceAsync(row, kind))">@Localizer["PrivacyQueue.StepDo"]</button>
                                                     }
                                                 </span>
@@ -268,8 +270,10 @@
                                         }
                                         <label class="pq-fld">
                                             <span class="pq-fld-label">@Localizer["PrivacyQueue.NoteLabel"]</span>
-                                            <input class="pq-fld-in" @bind="_note" @bind:event="oninput"
+                                            <input class="pq-fld-in" @ref="_noteRef" @bind="_note" @bind:event="oninput"
+                                                   aria-invalid="@(_noteTried && string.IsNullOrWhiteSpace(_note) ? "true" : "false")" aria-describedby="pq-note-err"
                                                    disabled="@_isMutating" maxlength="1000" />
+                                            <FlowFieldError Id="pq-note-err" Text="@(_noteTried && string.IsNullOrWhiteSpace(_note) ? Localizer["Platform.Reason.Missing"].Value : null)" />
                                         </label>
                                     </div>
                                 }
@@ -277,7 +281,7 @@
                             <Actions>
                                 @if (open && IsDeletion(row) && _resolvingId != row.Id)
                                 {
-                                    <button type="button" class="pq-key pq-key-primary pq-key-danger" disabled="@(_isMutating || !StepsAllDone(row) || NoStepReason(row.Id))"
+                                    <button type="button" class="pq-key pq-key-primary pq-key-danger" disabled="@(_isMutating || !StepsAllDone(row))"
                                             @onclick="@(() => AdvanceAsync(row, PrivacyRequestStepKind.Executed))">
                                         @(StepsAllDone(row) ? Localizer["PrivacyQueue.Execute"] : Localizer["PrivacyQueue.ExecuteAfterSteps"])
                                     </button>
@@ -291,7 +295,7 @@
                                 else if (open)
                                 {
                                     <div class="pq-dock">
-                                        <button type="button" class="pq-key pq-key-reject" disabled="@(_isMutating || string.IsNullOrWhiteSpace(_note))"
+                                        <button type="button" class="pq-key pq-key-reject" disabled="@_isMutating"
                                                 @onclick="@(() => ResolveAsync(row.Id, completed: false))">
                                             @Localizer["PrivacyQueue.Reject"]
                                         </button>
@@ -300,7 +304,7 @@
                                         </button>
                                         @if (!IsDeletion(row))
                                         {
-                                            <button type="button" class="pq-key pq-key-primary" disabled="@(_isMutating || string.IsNullOrWhiteSpace(_note))"
+                                            <button type="button" class="pq-key pq-key-primary" disabled="@_isMutating"
                                                     @onclick="@(() => ResolveAsync(row.Id, completed: true))">
                                                 @Localizer["PrivacyQueue.Complete"]
                                             </button>
@@ -464,6 +468,7 @@
     private void BeginResolve(Guid id)
     {
         _resolvingId = id;
+        _noteTried = false;
         _note = string.Empty;
         _artifactReference = string.Empty;
         _message = null;
@@ -472,6 +477,7 @@
     private void CancelResolve()
     {
         _resolvingId = null;
+        _noteTried = false;
         _note = string.Empty;
         _artifactReference = string.Empty;
     }
@@ -479,6 +485,14 @@
     private async Task ResolveAsync(Guid id, bool completed)
     {
         if (_isMutating) return;
+
+        if (string.IsNullOrWhiteSpace(_note))
+        {
+            _noteTried = true;
+            await _noteRef.FocusAsync();
+            return;
+        }
+
         _isMutating = true;
         _message = null;
 
@@ -526,6 +540,26 @@
 
     private bool NoStepReason(Guid id) => string.IsNullOrWhiteSpace(StepReason(id));
 
+    // D45-V3 (#7652): the keys are always active; pressed with no reason (or no resolution note), the error shows under the field and the focus goes there.
+    private readonly Dictionary<Guid, ElementReference> _reasonRefs = [];
+    private ElementReference _noteRef;
+    private Guid? _stepTriedId;
+    private bool _noteTried;
+
+    private bool StepReasonInvalid(Guid id) => _stepTriedId == id && NoStepReason(id);
+
+    private async Task<bool> StepReasonGivenAsync(Guid id)
+    {
+        if (!NoStepReason(id))
+            return true;
+
+        _stepTriedId = id;
+        if (_reasonRefs.TryGetValue(id, out var field))
+            await field.FocusAsync();
+
+        return false;
+    }
+
     private void SetStepReason(Guid id, string? value)
     {
         _stepReasonId = id;
@@ -559,7 +593,7 @@
 
     private async Task AdvanceAsync(PrivacyRequestQueueItem row, PrivacyRequestStepKind kind)
     {
-        if (_isMutating || NoStepReason(row.Id)) return;
+        if (_isMutating || !await StepReasonGivenAsync(row.Id)) return;
         _isMutating = true;
         _message = null;
 
@@ -576,6 +610,7 @@
                 _notified = 0;
                 _total = 0;
                 _stepReason = null;
+                _stepTriedId = null;
                 await LoadAsync();
             }
             else

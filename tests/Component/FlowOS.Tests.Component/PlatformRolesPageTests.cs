@@ -107,7 +107,10 @@ public sealed class PlatformRolesPageTests : FlowOSTestContext
         cut.Find("li.rl-hd button").Click();
 
         var confirm = cut.Find("button.rl-key-primary");
-        Assert.True(confirm.HasAttribute("disabled"));
+        Assert.False(confirm.HasAttribute("disabled"));
+        confirm.Click(); // D45-V3: no reason — nothing changes, the error stands under the field
+        Assert.Single(cut.FindAll(".ffe"));
+        Assert.Equal("true", cut.Find("textarea.rl-sheet-reason").GetAttribute("aria-invalid"));
         cut.Find("textarea.rl-sheet-reason").Input("left the team");
         Assert.False(cut.Find("button.rl-key-primary").HasAttribute("disabled"));
 

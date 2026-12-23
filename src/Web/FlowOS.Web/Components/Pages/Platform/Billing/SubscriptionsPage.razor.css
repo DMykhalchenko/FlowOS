@@ -542,3 +542,6 @@ select.sb-fld-in {
         max-width: 720px;
     }
 }
+
+/* D45-V2 (#7652): a field that was asked for and not given — 2 px terracotta line over a light wash. */
+.sb-fld-in[aria-invalid="true"] { border: var(--field-error); background: var(--field-error-bg); }
