@@ -34,7 +34,7 @@ function Invoke-Check {
     return @{ Out = $out; Code = $LASTEXITCODE }
 }
 
-function Set-IndexRows {
+function Write-IndexRow {
     param([string[]]$Rows)
     Set-Content (Join-Path $repo 'docs/ui/redesign/board-index.md') (@('| Route | Phone | Spec |', '|---|---|---|') + $Rows)
 }
@@ -51,7 +51,7 @@ try {
     $galleryBoard = '| `Gallery` | [`GalleryEdit`](canvas/GalleryEdit.html) | [spec](../components/Gallery/spec.md) |'
     $plainNo = '| `Plain` | **нет доски** | [spec](../components/Plain/spec.md) |'
     $plainBoard = '| `Plain` | [`PlainBoard`](canvas/PlainBoard.html) | [spec](../components/Plain/spec.md) |'
-    Set-IndexRows @($galleryNo, $plainNo)
+    Write-IndexRow @($galleryNo, $plainNo)
     Invoke-TestGit add -A
     Invoke-TestGit commit -q -m base
 
@@ -59,7 +59,7 @@ try {
     Assert-True ($control.Code -eq 0 -and $control.Out.Trim() -eq '') 'the control: nothing staged reports nothing and exits 0'
 
     # The Gallery case: the row becomes a board, the mockup still says «No board».
-    Set-IndexRows @($galleryBoard, $plainNo)
+    Write-IndexRow @($galleryBoard, $plainNo)
     Invoke-TestGit add -A
     $case = Invoke-Check @('-Staged')
     Assert-True ($case.Out -match 'docs/ui/components/Gallery/mockup\.html') 'a row flipped to a board names the mockup that still says «No board»'
@@ -76,21 +76,21 @@ try {
     Invoke-TestGit commit -q -m flipped
 
     # A row edit that does not move the marker.
-    Set-IndexRows @(($galleryBoard -replace 'spec\]', 'the spec]'), $plainNo)
+    Write-IndexRow @(($galleryBoard -replace 'spec\]', 'the spec]'), $plainNo)
     Invoke-TestGit add -A
     $edit = Invoke-Check @('-Staged', '-Strict')
     Assert-True ($edit.Code -eq 0 -and $edit.Out.Trim() -eq '') 'a row edit that keeps its board is not a finding'
     Invoke-TestGit commit -q -m edit
 
     # The opposite flip: a board row goes back to «нет доски», the mockup still cites the board.
-    Set-IndexRows @($galleryNo, $plainNo)
+    Write-IndexRow @($galleryNo, $plainNo)
     Invoke-TestGit add -A
     $back = Invoke-Check @('-Staged', '-Strict')
     Assert-True ($back.Code -eq 2 -and $back.Out -match 'docs/ui/components/Gallery/mockup\.html' -and $back.Out -match 'No board') 'a board row back to «нет доски» names the mockup that still cites the board'
     Invoke-TestGit commit -q -m back
 
     # A component with no mockup: said, not a finding.
-    Set-IndexRows @($galleryNo, $plainBoard)
+    Write-IndexRow @($galleryNo, $plainBoard)
     Invoke-TestGit add -A
     $none = Invoke-Check @('-Staged', '-Strict')
     Assert-True ($none.Code -eq 0 -and $none.Out -match 'no mockup') 'a flipped row with no mockup says so and is not a finding'

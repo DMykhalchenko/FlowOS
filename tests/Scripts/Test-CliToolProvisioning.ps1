@@ -114,7 +114,6 @@ $locationRunner = {
     return @()
 }
 $callerLocation = (Get-Location).Path
-$opsDir = (Resolve-Path $repoRoot).Path  # any existing directory other than the caller's own works as the stand-in
 $elsewhere = [System.IO.Path]::GetTempPath().TrimEnd([System.IO.Path]::DirectorySeparatorChar)
 
 Assert-Equal $elsewhere (Get-FlowOSCliToolWorkingDirectory -OpsPath $elsewhere) "a flowos-ops checkout is the working directory when there is one"
@@ -129,7 +128,9 @@ $null = Invoke-FlowOSGlobalTool -Arguments @("tool", "list", "--global") -UserCl
 Assert-Equal (Resolve-Path $repoRoot).Path $script:observedLocation "without a working directory the command runs where the caller is (unchanged)"
 
 $throwingRunner = { param($ToolArguments) throw "boom" }
-try { $null = Invoke-FlowOSGlobalTool -Arguments @("tool", "list", "--global") -UserCliHome $userHome -Runner $throwingRunner -WorkingDirectory $elsewhere } catch { }
+$thrown = $false
+try { $null = Invoke-FlowOSGlobalTool -Arguments @("tool", "list", "--global") -UserCliHome $userHome -Runner $throwingRunner -WorkingDirectory $elsewhere } catch { $thrown = $true }
+Assert-Equal $true $thrown "the command really threw, so the restore below is checked on the throwing path"
 Assert-Equal (Resolve-Path $repoRoot).Path (Get-Location).Path "the caller's directory is restored when the command throws"
 Set-Location -LiteralPath $callerLocation
 
