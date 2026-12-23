@@ -92,7 +92,9 @@ public sealed record CreateScheduleSlotCommand(
     // DEC-406 (#10259) — the id the class is born with, when its Google event was made first under the same id.
     Guid? SlotId = null,
     // «Для кого» (#7671): the audiences the class is for. Null is none.
-    IReadOnlyList<string>? Audiences = null);
+    IReadOnlyList<string>? Audiences = null,
+    // #13365 — the class this one is a copy of; see TeacherOwnDisciplineGuard.
+    ScheduleSlotId? CopiedFrom = null);
 
 // One part of a class as the caller states it; the place in the list is its order.
 public sealed record SlotPartInput(string Discipline, StudioInstructorId? LeaderId, int Minutes);
@@ -258,7 +260,7 @@ public sealed class CreateScheduleSlotHandler
         await TeacherOwnDisciplineGuard.EnsureAsync(
             _flags, _ownDisciplines, _roster, owner ?? SlotOwner.Studio(command.TenantId!.Value), command.TenantId,
             parts is { Count: > 0 } ? parts.Select(p => ((string?)p.Discipline, p.LeaderId)) : [(command.Discipline, command.InstructorId)],
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken, _repository, command.CopiedFrom).ConfigureAwait(false);
 
         // DEC-229 item 3 (owner 2026-10-28) — a leader is committed for the window of THEIR part, not for the whole class: someone who leads only the
         // last half hour is free before it. The hall was checked for the whole class above, so the window check names the person alone.

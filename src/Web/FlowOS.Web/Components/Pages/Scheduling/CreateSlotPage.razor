@@ -924,14 +924,14 @@ else
                     createdId = (await ScheduleClient.CreateVenuelessSeriesAsync(
                         teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, RecurrenceFrequency.Weekly, null, null,
                         discipline, online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description,
-                        CancellationToken.None, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), explicitStartsUtc: picked, minBookings: wizard.MinBookingsForSave, remindBelow: wizard.RemindBelowForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave, whatToBring: wizard.BringWhat, parts: wizard.PartsToSave)).FirstOrDefault()?.Id;
+                        CancellationToken.None, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), explicitStartsUtc: picked, minBookings: wizard.MinBookingsForSave, remindBelow: wizard.RemindBelowForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave, whatToBring: wizard.BringWhat, parts: wizard.PartsToSave, copiedFromSlotId: CloneSourceId)).FirstOrDefault()?.Id;
                 }
                 else
                 {
                     createdId = (await ScheduleClient.CreateSlotSeriesAsync(
                         _tenantId!.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, RecurrenceFrequency.Weekly, null, null,
                         hallId, discipline, wizard.InstructorId, priceKopecks, description, coverImageUrl: null,
-                        CancellationToken.None, openForBooking: true, createdByActorId: actor, format: format, meetingLink: meetingLink, explicitStartsUtc: picked, minBookings: wizard.MinBookingsForSave, remindBelow: wizard.RemindBelowForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave, whatToBring: wizard.BringWhat, parts: wizard.PartsToSave)).FirstOrDefault()?.Id;
+                        CancellationToken.None, openForBooking: true, createdByActorId: actor, format: format, meetingLink: meetingLink, explicitStartsUtc: picked, minBookings: wizard.MinBookingsForSave, remindBelow: wizard.RemindBelowForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave, whatToBring: wizard.BringWhat, parts: wizard.PartsToSave, copiedFromSlotId: CloneSourceId)).FirstOrDefault()?.Id;
                 }
             }
             else
@@ -963,7 +963,7 @@ else
                                 null, wizard.Title.Trim(), teacher, startUtc, endUtc, wizard.Seats, discipline, hallId: null, instructorId: null,
                                 priceKopecks, description, format, meetingLink, CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, remindBelow: wizard.RemindBelowForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave, whatToBring: wizard.BringWhat, parts: wizard.PartsToSave);
                             await ScheduleClient.PlaceDraftInLeasedHallAsync(teacher, draftId.Value, new TenantId(rentedStudio), rentedHall, CancellationToken.None);
-                            await ScheduleClient.OpenOwnSlotAsync(teacher, draftId.Value, CancellationToken.None);
+                            await ScheduleClient.OpenOwnSlotAsync(teacher, draftId.Value, CancellationToken.None, copiedFromSlotId: CloneSourceId);
                             createdId = draftId;
                         }
                         catch
@@ -988,7 +988,7 @@ else
                         createdId = (await ScheduleClient.CreateVenuelessSlotAsync(
                             teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, discipline,
                             online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description, CancellationToken.None,
-                            eventType: eventType, byInvitation: wizard.BookedOnPublish is not null, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, remindBelow: wizard.RemindBelowForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave, whatToBring: wizard.BringWhat, parts: wizard.PartsToSave)).Id;
+                            eventType: eventType, byInvitation: wizard.BookedOnPublish is not null, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, remindBelow: wizard.RemindBelowForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave, whatToBring: wizard.BringWhat, parts: wizard.PartsToSave, copiedFromSlotId: CloneSourceId)).Id;
                     }
                 }
                 else
@@ -997,7 +997,7 @@ else
                         _tenantId!.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, discipline,
                         wizard.InstructorId, priceKopecks, description, coverImageUrl: null, CancellationToken.None,
                         eventType: eventType, openForBooking: true, createdByActorId: actor, byInvitation: wizard.BookedOnPublish is not null,
-                        format: format, meetingLink: meetingLink, minBookings: wizard.MinBookingsForSave, remindBelow: wizard.RemindBelowForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave, whatToBring: wizard.BringWhat, parts: wizard.PartsToSave)).Id;
+                        format: format, meetingLink: meetingLink, minBookings: wizard.MinBookingsForSave, remindBelow: wizard.RemindBelowForSave, confidential: wizard.ConfidentialForCreate, audiences: wizard.AudiencesForSave, whatToBring: wizard.BringWhat, parts: wizard.PartsToSave, copiedFromSlotId: CloneSourceId)).Id;
                 }
             }
 
