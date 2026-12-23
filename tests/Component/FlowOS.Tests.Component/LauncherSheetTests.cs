@@ -1029,4 +1029,37 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.DoesNotContain("dp--me", cut.Find(".dp").ClassList);
         Assert.DoesNotContain("ls-sheet--me", cut.Find("section.ls-sheet").ClassList);
     }
+
+    // #12980, boards MeStudentNoName / DeskMenuStudentNoName: a person with no name is asked for it where the name would be.
+    [Fact]
+    public void Plate_APersonWithNoName_IsAskedForIt_WithALineToTheNameField()
+    {
+        var cut = Render(PersonIn(null, PersonSurface("Марія") with { DisplayName = "" }, "maria@example.com", personRequested: true));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='menu-name-missing']")));
+        var line = cut.Find("[data-testid='menu-name-missing']");
+        Assert.Equal("/settings?active=profile", line.GetAttribute("href"));
+        Assert.Equal("Specify your name", cut.Find(".dp-name--missing").TextContent.Trim());
+        Assert.Equal("maria@example.com", cut.Find(".dp-mail").TextContent.Trim());
+    }
+
+    [Theory]
+    [InlineData("Олена Коваль")]
+    [InlineData("Марія")]
+    public void Plate_APersonWithAName_NeverSeesTheWarning(string name)
+    {
+        var cut = Render(PersonIn(null, PersonSurface(name), personRequested: true));
+
+        cut.WaitForAssertion(() => Assert.Equal(name, cut.Find(".dp-name").TextContent.Trim()));
+        Assert.Empty(cut.FindAll("[data-testid='menu-name-missing']"));
+        Assert.Empty(cut.FindAll(".dp-name--missing"));
+    }
+
+    [Fact]
+    public void Plate_ABlankName_CountsAsNoName()
+    {
+        var cut = Render(PersonIn(null, PersonSurface("Марія") with { DisplayName = "   " }, personRequested: true));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='menu-name-missing']")));
+    }
 }

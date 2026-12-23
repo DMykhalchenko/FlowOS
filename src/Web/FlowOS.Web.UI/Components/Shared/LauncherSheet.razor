@@ -4,6 +4,7 @@
 @using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Components
 @using FlowOS.Web.Feed
+@using FlowOS.Web.Profile
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Settings
 @using Microsoft.AspNetCore.WebUtilities
@@ -209,7 +210,16 @@ else
                                 }
                             </nav>
                             <div class="dp-id">
-                                @if (me.OwnProfileHref is { } ownProfile)
+                                @if (string.IsNullOrWhiteSpace(me.Name))
+                                {
+                                    @* Boards MeStudentNoName, MeStudentNoNameDark, DeskMenuStudentNoName (#12980): a person with no name set is asked for it where the name would be; the line leads to the name field and is gone once a name is saved. *@
+                                    <a class="dp-who dp-who--missing" href="@NameFieldHref" data-testid="menu-name-missing" @onclick="NavigateAsync">
+                                        <span class="dp-eyebrow">@me.Eyebrow</span>
+                                        <span class="dp-name dp-name--missing">@Shared["Menu.NameMissing"]</span>
+                                        <span class="dp-go" aria-hidden="true"><FlowIcon Name="chevron-right" Size="20" Decorative="true" /></span>
+                                    </a>
+                                }
+                                else if (me.OwnProfileHref is { } ownProfile)
                                 {
                                     @* Board MeOwner* (#9580, owner 2026-11-05): the plate itself is the way into the own profile; the «›» is the affordance. A person with no teacher profile gets no link — no dead door. *@
                                     <a class="dp-who" href="@ownProfile" aria-label="@(Shared["Menu.OwnProfile"].Value + ": " + me.Name)" @onclick="NavigateAsync">
@@ -296,6 +306,8 @@ else
     private sealed record MenuSpace(string Name, string? LogoRef, MenuAll All, int PaymentsWaiting = 0, bool ViewerIsAdministrator = false);
 
     // The right part of the panel: the person as the practitioner page draws them (photo or an initial, role · city, name, the public link — or the e-mail for one with no public page).
+    private static readonly string NameFieldHref = StudentProfileChecklist.FixHref(StudentProfileItem.FullName);
+
     private sealed record MenuPerson(string Name, string Initial, string? PhotoSrc, string Eyebrow, string? PublicHref, string? Email, string? OwnProfileHref = null);
 
     private sealed record MenuModel(MenuSpace? Space, MenuAll Learning, bool HoldsFavorites, MenuAll? Teaching, bool Teaches = false, MenuPerson? Person = null, MenuFacts? FactsRead = null, bool CanFindHall = false,
