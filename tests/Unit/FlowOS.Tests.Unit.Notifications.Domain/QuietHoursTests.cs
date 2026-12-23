@@ -63,6 +63,43 @@ public sealed class QuietHoursTests
     }
 
     [Fact]
+    public void StartsAtUtc_MidnightCrossingWindow_ReturnsTodaysStart_FromTheEveningSide()
+    {
+        var window = QuietHoursWindow.Create(new TimeOnly(22, 0), new TimeOnly(7, 0), "UTC");
+
+        Assert.Equal(
+            new DateTimeOffset(2026, 1, 1, 22, 0, 0, TimeSpan.Zero), window.StartsAtUtc(new DateTimeOffset(2026, 1, 1, 23, 0, 0, TimeSpan.Zero)));
+    }
+
+    [Fact]
+    public void StartsAtUtc_MidnightCrossingWindow_ReturnsYesterdaysStart_FromTheMorningSide()
+    {
+        var window = QuietHoursWindow.Create(new TimeOnly(22, 0), new TimeOnly(7, 0), "UTC");
+
+        Assert.Equal(
+            new DateTimeOffset(2026, 1, 1, 22, 0, 0, TimeSpan.Zero), window.StartsAtUtc(new DateTimeOffset(2026, 1, 2, 3, 0, 0, TimeSpan.Zero)));
+    }
+
+    [Fact]
+    public void StartsAtUtc_SameDayWindow_ReturnsTodaysStart()
+    {
+        var window = QuietHoursWindow.Create(new TimeOnly(13, 0), new TimeOnly(15, 0), "UTC");
+
+        Assert.Equal(
+            new DateTimeOffset(2026, 1, 1, 13, 0, 0, TimeSpan.Zero), window.StartsAtUtc(new DateTimeOffset(2026, 1, 1, 14, 0, 0, TimeSpan.Zero)));
+    }
+
+    [Fact]
+    public void StartsAtUtc_HonoursTheTimezone()
+    {
+        // 22:00 Kyiv in January is 20:00 UTC.
+        var window = QuietHoursWindow.Create(new TimeOnly(22, 0), new TimeOnly(7, 0), "Europe/Kyiv");
+
+        Assert.Equal(
+            new DateTimeOffset(2026, 1, 1, 20, 0, 0, TimeSpan.Zero), window.StartsAtUtc(new DateTimeOffset(2026, 1, 2, 1, 0, 0, TimeSpan.Zero)));
+    }
+
+    [Fact]
     public void Contains_HonoursTheTimezone_NotTheUtcClock()
     {
         // 22:00–07:00 in Kyiv (UTC+2 in January). 21:00 UTC == 23:00 Kyiv → inside; 06:00 UTC == 08:00 Kyiv → outside.

@@ -2,6 +2,7 @@
 using System.Globalization;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Taxonomy;
@@ -18,11 +19,12 @@ namespace FlowOS.Web.Notifications.ActionItems;
 /// </summary>
 public sealed class ReplyDeadlineReminderSweeper
 {
-    internal const int BatchSize = 200;
+    internal const int BatchSize = 2000;
 
     private static readonly NotificationChannel[] Channels = [NotificationChannel.Email, NotificationChannel.InApp];
 
     private readonly IActionItemRepository _items;
+    private readonly QuietHoursWindowResolver _windows;
     private readonly RequestNotificationHandler _requestNotification;
     private readonly IReleaseFlagGate _flags;
     private readonly TimeProvider _clock;
@@ -30,12 +32,14 @@ public sealed class ReplyDeadlineReminderSweeper
 
     public ReplyDeadlineReminderSweeper(
         IActionItemRepository items,
+        QuietHoursWindowResolver windows,
         RequestNotificationHandler requestNotification,
         IReleaseFlagGate flags,
         TimeProvider clock,
         ILogger<ReplyDeadlineReminderSweeper> logger)
     {
         _items = items;
+        _windows = windows;
         _requestNotification = requestNotification;
         _flags = flags;
         _clock = clock;
@@ -50,8 +54,10 @@ public sealed class ReplyDeadlineReminderSweeper
 
         var now = _clock.GetUtcNow();
         var due = await _items
-            .GetOpenWithDeadlineBetweenAsync(ReplyDeadlineReminder.Types, now, now + ReplyDeadlineReminder.Lead, BatchSize, cancellationToken)
+            .GetOpenWithDeadlineBetweenAsync(ReplyDeadlineReminder.Types, now, now + ReplyDeadlineReminder.Horizon, BatchSize, cancellationToken)
             .ConfigureAwait(false);
+        if (due.Count == BatchSize)
+            _logger.LogWarning("ReplyDeadlineReminder: the batch of {BatchSize} open asks is full, so later deadlines wait for a later sweep.", BatchSize);
 
         var zone = TimeZoneInfo.FindSystemTimeZoneById(Tenant.DefaultTimeZoneId);
         var requested = 0;
@@ -59,6 +65,11 @@ public sealed class ReplyDeadlineReminderSweeper
         {
             // A person only: a space's ask is answered by whoever administers it, and a reminder to a space has no one to read it.
             if (!(RecipientRef.TryParse(item.RecipientRef, out var recipient) && recipient.IsActor) || item.DeadlineUtc is not { } deadline)
+                continue;
+
+            // DEC-267: the person's own window decides WHEN — a lead before the deadline, or before the quiet hours that hold it.
+            var (window, _) = await _windows.ResolveAsync(new PlatformActorId(recipient.Id), item.TenantId, cancellationToken).ConfigureAwait(false);
+            if (!ReplyDeadlineReminder.IsDue(now, deadline, window))
                 continue;
 
             var parameters = new Dictionary<string, string>

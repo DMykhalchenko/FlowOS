@@ -279,21 +279,8 @@ public sealed class RequestNotificationHandler
         // reachable at any hour has no way to express that today; giving it one is a distinct, larger change
         // (a tri-state on TenantNotificationDefaults) out of scope for this fix. Critical already returned
         // above, so an urgent notification consults none of this.
-        var quietHours = await _quietHours.FindAsync(actorId, cancellationToken).ConfigureAwait(false);
-        QuietHoursWindow? window;
-        var passThrough = QuietHoursPassThrough.None;
-        if (quietHours is not null)
-        {
-            window = quietHours.ActiveWindow;
-            passThrough = quietHours.PassThrough;
-        }
-        else
-        {
-            var tenantDefaults = command.TenantId is { } quietTenant
-                ? await _tenantDefaults.FindAsync(quietTenant, cancellationToken).ConfigureAwait(false)
-                : null;
-            window = tenantDefaults?.DefaultQuietHoursWindow ?? PlatformQuietHoursDefault.Window;
-        }
+        var (window, passThrough) = await new QuietHoursWindowResolver(_quietHours, _tenantDefaults)
+            .ResolveAsync(actorId, command.TenantId, cancellationToken).ConfigureAwait(false);
         return (QuietHoursPolicy.DeferUntil(window, classification.Priority, nowUtc, passThrough, command.TemplateKey), false);
     }
 }
