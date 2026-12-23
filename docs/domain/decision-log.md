@@ -12769,3 +12769,16 @@ broken one (#4788).
 - Deferred by the owner (2026-12-22): В5 (stores, accounts, the publisher entity) and В6 (where mobile builds run and what it costs). Until they are decided, no store release, no build workflow with paid minutes and no Apple account.
 - Consequences: tasks 3.2 to 3.3 and the shell project (3.4, Android) may proceed on net11. The build and distribution tasks (3.10, 3.12) wait for В5 and В6.
 - Impacted Docs: `AGENTS.md`, `docs/architecture/stack.md`, `docs/planning/milestone-net11-blazor-hybrid.md` §5, this entry.
+
+## DEC-439
+- Title: «В обране» is the term everywhere, the calendar role and the event follower included (#10471)
+- Status: **RATIFIED BY THE OWNER 2026-12-23** (in the session chat), pending the approving review of the board PR.
+- Priority: P3
+- Owner: Danylo
+- Related: #10471, #7411, DEC-242, DEC-377
+- Context: DEC-242 (2026-10-12) set one term, «В обране». DEC-377 (2026-10-22) and its boards still say «Стежу» / «стежити», so two ratified sources disagreed and the resources kept the old word in an allow list.
+- Decision:
+  1. The term of DEC-242 wins. The wording of DEC-377 is amended: what it calls «Стежу» is «Обрані» (the filter) and «в обраному» (a class, a legend).
+  2. The boards are redrawn first; the resources, tests and specs follow, and the entries of `FavoritesVocabularyGuardTests.Allowed` that name #10471 are removed.
+  3. The host's own counts and lists (D19-C8) are not changed by this ruling.
+- Impacted Docs: boards under `docs/ui/redesign/canvas/`, this entry.
