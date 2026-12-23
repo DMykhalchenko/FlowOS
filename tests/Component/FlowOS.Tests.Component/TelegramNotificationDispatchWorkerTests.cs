@@ -544,17 +544,65 @@ public sealed class TelegramNotificationDispatchWorkerTests
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
 
+    // #10533 — the confirmation of a person with a bound chat carries their personal link; it is minted at sending and is not in the row.
+    [Theory]
+    [InlineData("booking.confirmed", true)]
+    [InlineData("attendance.present", false)]
+    public async Task OnlyTheBookingConfirmation_CarriesThePersonalLink(string template, bool carries)
+    {
+        var client = MakeClient();
+        var notification = NotificationRequest.Create(Tenant, NotificationChannel.Telegram, template, $"client:{client.Id.Value}", Guid.NewGuid().ToString(), true, false);
+        var notifications = new FakeNotificationRepository();
+        await notifications.TryAddAsync(notification, CancellationToken.None);
+        var binding = TelegramIdentityBinding.CreatePending(Tenant, telegramUserId: 111, telegramChatId: 999, displayName: null, languageCode: "uk");
+        binding.Activate(client.LinkedActorId!.Value);
+        var sender = new FakeSender(new TelegramSendResult(true, "ok"));
+
+        await TelegramNotificationDispatchWorker.ProcessOneAsync(
+            notification, new FakeBindingRepository(binding), new FakeClientRepository(client), sender,
+            new MarkNotificationSentHandler(notifications), new MarkNotificationFailedHandler(notifications), new MarkNotificationUndeliverableHandler(notifications),
+            NullLogger.Instance, CancellationToken.None, personalLink: (_, _) => Task.FromResult<string?>("https://flowos.test/b/tok"));
+
+        Assert.Equal(carries, sender.LastButtons?.Any(b => b.Url == "https://flowos.test/b/tok") ?? false);
+        Assert.DoesNotContain(notification.Parameters.Values, v => v.Contains("/b/", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ThePlatformBotsText_EndsWithTheLink_AndALinkThatFailsStillSendsTheMessage()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        foreach (var fails in new[] { false, true })
+        {
+            var notification = NotificationRequest.Create(Tenant, NotificationChannel.Telegram, "booking.confirmed", $"actor:{actor.Value}", Guid.NewGuid().ToString(), true, false);
+            var notifications = new FakeNotificationRepository();
+            await notifications.TryAddAsync(notification, CancellationToken.None);
+            var bot = new FakeBot(configured: true);
+
+            await TelegramNotificationDispatchWorker.ProcessOneAsync(
+                notification, new FakeBindingRepository(), new FakeClientRepository(), new FakeSender(new TelegramSendResult(true, "studio")),
+                new MarkNotificationSentHandler(notifications), new MarkNotificationFailedHandler(notifications), new MarkNotificationUndeliverableHandler(notifications),
+                NullLogger.Instance, CancellationToken.None, platform: Platform(bot, APlatformBinding(actor)),
+                personalLink: (_, _) => fails ? throw new InvalidOperationException("booking.not_found") : Task.FromResult<string?>("https://flowos.test/b/tok"));
+
+            var text = Assert.Single(bot.Sent).Text;
+            Assert.Equal(!fails, text.EndsWith("\nhttps://flowos.test/b/tok", StringComparison.Ordinal));
+        }
+    }
+
     private sealed class FakeSender(TelegramSendResult result) : INotificationSender
     {
         public IReadOnlyDictionary<string, string>? LastParameters { get; private set; }
 
         public bool Called { get; private set; }
 
+        public IReadOnlyList<TelegramButton>? LastButtons { get; private set; }
+
         public Task<TelegramSendResult> SendAsync(
             TenantId tenantId, long chatId, string templateKey, string? userLocale, CancellationToken ct,
             IReadOnlyDictionary<string, string>? parameters = null, IReadOnlyList<TelegramButton>? buttons = null)
         {
             LastParameters = parameters;
+            LastButtons = buttons;
             Called = true;
             return Task.FromResult(result);
         }

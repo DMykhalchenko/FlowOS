@@ -10483,6 +10483,7 @@ broken one (#4788).
   2. **The link is private data:** `noindex`, revocable, **cancellation through it is single-use**, it shows the minimum (the name, no phone).
   3. **D33-B2. After a cancellation:** the refund (the amount, the card, the bank's term), the place offered to the first in the queue (D14), the instructor and the space see the cancellation; an offer to create an account is a secondary link.
   4. **D33-B3 + K-B3. The link lives until the end of the class + 30 days**; after that — «Посилання застаріло» (DEC-292). A cancellation after the free window follows the rule of the class and shows the amount withheld before the confirmation. **The term of the link does not change the retention of the booking and of the receipt** (`data-retention.md`).
+- Supplement (owner, 2026-12-23, #10533): the link also goes by Telegram, only to a person who has an account with a bound chat — a button under the booking confirmation, minted when the message is sent, never over a link already issued. A guest gets none, and no copy of the link is stored.
 - Impacted Docs: a new public spec of the booking link (to be written with the Task); `data-retention.md` unchanged.
 - Next Action: Task «Booking + Payments + Notifications + Web: the personal link — token, receipt, one-time cancellation» (P2; large, split in the Task).
 

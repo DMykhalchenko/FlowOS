@@ -58,6 +58,22 @@ public sealed class BookingPersonalLinkHandlerTests
         Assert.Null(view);
     }
 
+    // #10533 — the link for a message never retires one the person already holds.
+    [Fact]
+    public async Task HandleIfNone_GivesALinkOnce_AndNothingAfter()
+    {
+        var (repo, booking) = await ABookingAsync();
+        var issue = new IssueBookingPersonalLinkHandler(repo);
+        var command = new IssueBookingPersonalLinkCommand(booking.TenantId, booking.Id);
+
+        var first = await issue.HandleIfNoneAsync(command, CancellationToken.None);
+        var second = await issue.HandleIfNoneAsync(command, CancellationToken.None);
+
+        Assert.NotNull(first);
+        Assert.Null(second);
+        Assert.Equal(BookingPersonalLink.Hash(first), booking.PersonalLinkHash);
+    }
+
     [Fact]
     public async Task ASecondIssue_RetiresTheFirstToken()
     {
