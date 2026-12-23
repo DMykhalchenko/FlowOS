@@ -171,6 +171,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [SubscriptionNotificationTemplateKeys.Suspended] = "Notifications.Type.SubscriptionSuspended",
             [SubscriptionNotificationTemplateKeys.TrialExpired] = "Notifications.Type.SubscriptionTrialExpired",
             [SubscriptionNotificationTemplateKeys.CardMissing] = "Notifications.Type.SubscriptionCardMissing",
+            [ReplyDeadlineReminder.TemplateKey] = "Notifications.Type.ReplyDeadlineReminder",
             [SubscriptionNotificationTemplateKeys.EndedWithoutCard] = "Notifications.Type.SubscriptionEndedWithoutCard",
             [SubscriptionNotificationTemplateKeys.DiscountExpired] = "Notifications.Type.SubscriptionDiscountExpired",
 

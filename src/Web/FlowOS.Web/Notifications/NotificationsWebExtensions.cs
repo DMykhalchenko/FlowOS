@@ -32,6 +32,7 @@ public static class NotificationsWebExtensions
 
         // #7376 / DEC-232 — opens «Відкрити» for the host and the instructor of an online class 15 minutes before its start.
         services.AddScoped<FlowOS.Web.Notifications.ActionItems.JoinOnlineHostItemSweeper>();
+        services.AddScoped<FlowOS.Web.Notifications.ActionItems.ReplyDeadlineReminderSweeper>();
 
         // #5624 — reminds the teacher (2h) then teacher+host (24h) of a class that ended but was never closed,
         // then goes quiet and hands off to OccurrenceTimeoutService. BookingHostRecipientResolver/

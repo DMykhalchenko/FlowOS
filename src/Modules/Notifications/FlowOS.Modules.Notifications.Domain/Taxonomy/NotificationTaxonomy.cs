@@ -323,6 +323,8 @@ public static class NotificationTaxonomy
         [SubscriptionNotificationTemplateKeys.Suspended] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.TrialExpired] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.CardMissing] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        // #10483 / DEC-267 — a reminder of an ask that waits for the person's answer. Operational: a person who mutes reminders may mute this one.
+        [ReplyDeadlineReminder.TemplateKey] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.EndedWithoutCard] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.DiscountExpired] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         // The operator's lifecycle actions on a subscription (#5985, DEC-140): each notifies the owner (item 10), and each changes what they pay or whether Pro runs,

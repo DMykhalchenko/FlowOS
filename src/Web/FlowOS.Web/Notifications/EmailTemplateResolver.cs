@@ -118,6 +118,7 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // DunningStopped/DunningRestarted are not here, same reason as Suspended/TrialExpired/DiscountExpired
         // above: no `.Body.Templated` exists for them, so no entry belongs here either.
         [SubscriptionNotificationTemplateKeys.CardMissing] = ["EndsAt"],
+        [ReplyDeadlineReminder.TemplateKey] = ["Until"],
         [SubscriptionNotificationTemplateKeys.TrialExtended] = ["Days", "NewTrialEndsAt"],
         [SubscriptionNotificationTemplateKeys.GraceGranted] = ["Days", "GraceUntil"],
         [SubscriptionNotificationTemplateKeys.CancellationScheduled] = ["EffectiveAt"],

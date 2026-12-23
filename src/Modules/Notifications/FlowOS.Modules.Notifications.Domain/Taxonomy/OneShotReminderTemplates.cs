@@ -26,6 +26,8 @@ public static class OneShotReminderTemplates
         "booking.terms_changed",
         // #12093 — ProCardMissingReminderSweeper: hourly over the same three days, one reminder per subscription and end date.
         "platform.subscription.card_missing",
+        // #10483 — ReplyDeadlineReminderSweeper: one reminder per action item, whatever the number of sweeps that see its deadline inside the lead.
+        ReplyDeadlineReminder.TemplateKey,
     };
 
     public static bool Contains(string templateKey) => Keys.Contains(templateKey);
