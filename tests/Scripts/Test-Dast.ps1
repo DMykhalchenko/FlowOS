@@ -22,7 +22,7 @@ function Assert-True {
     else { Write-Host "PASS: $Label" -ForegroundColor Green }
 }
 
-function New-Reports {
+function Write-ReportSet {
     param([string]$Zap = '{"site":[{"alerts":[]}]}', [string]$Nuclei = '', [string]$Testssl = '[]', [switch]$NoZap)
     $d = Join-Path ([IO.Path]::GetTempPath()) ("dast-test-" + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $d | Out-Null
@@ -42,59 +42,59 @@ function Zap([int]$risk, [int]$confidence) {
     "{`"site`":[{`"alerts`":[{`"name`":`"Thing`",`"riskcode`":`"$risk`",`"confidence`":`"$confidence`",`"instances`":[{}]}]}]}"
 }
 
-$r = Invoke-Dast (New-Reports)
+$r = Invoke-Dast (Write-ReportSet)
 Assert-True ($r.Code -eq 0) "control: empty reports are exit 0 (got $($r.Code))"
 
-$r = Invoke-Dast (New-Reports -Zap (Zap 3 3))
+$r = Invoke-Dast (Write-ReportSet -Zap (Zap 3 3))
 Assert-True ($r.Code -eq 1 -and $r.Out -match 'BLOCKING') "ZAP High at High confidence blocks (got $($r.Code))"
 
-$r = Invoke-Dast (New-Reports -Zap (Zap 3 4))
+$r = Invoke-Dast (Write-ReportSet -Zap (Zap 3 4))
 Assert-True ($r.Code -eq 1) "ZAP High at Confirmed confidence blocks (got $($r.Code))"
 
-$r = Invoke-Dast (New-Reports -Zap (Zap 3 2))
+$r = Invoke-Dast (Write-ReportSet -Zap (Zap 3 2))
 Assert-True ($r.Code -eq 0 -and $r.Out -match 'not confirmed') "ZAP High at Medium confidence is visible and does not block (got $($r.Code))"
 
-$r = Invoke-Dast (New-Reports -Zap (Zap 2 3))
+$r = Invoke-Dast (Write-ReportSet -Zap (Zap 2 3))
 Assert-True ($r.Code -eq 0) "ZAP Medium at High confidence does not block (got $($r.Code))"
 
 $nuc = '{"info":{"name":"Exposed env file","severity":"high"},"matched-at":"http://x/.env"}'
-$r = Invoke-Dast (New-Reports -Nuclei $nuc)
+$r = Invoke-Dast (Write-ReportSet -Nuclei $nuc)
 Assert-True ($r.Code -eq 1 -and $r.Out -match 'Exposed env file') "Nuclei high blocks and is named (got $($r.Code))"
 
 $nucMed = '{"info":{"name":"Missing header","severity":"medium"},"matched-at":"http://x/"}'
-$r = Invoke-Dast (New-Reports -Nuclei $nucMed)
+$r = Invoke-Dast (Write-ReportSet -Nuclei $nucMed)
 Assert-True ($r.Code -eq 0) "Nuclei medium does not block (got $($r.Code))"
 
-$r = Invoke-Dast (New-Reports -Testssl '[{"id":"SWEET32","severity":"HIGH","finding":"vulnerable"}]')
+$r = Invoke-Dast (Write-ReportSet -Testssl '[{"id":"SWEET32","severity":"HIGH","finding":"vulnerable"}]')
 Assert-True ($r.Code -eq 1) "testssl HIGH blocks (got $($r.Code))"
 
 # #11439 — the ZAP-only mode of a runner's self-contained stack: Nuclei and testssl are not run, so their reports are not required.
-function New-ZapOnlyReports {
+function Write-ZapOnlyReportSet {
     param([string]$Zap = '{"site":[{"alerts":[]}]}', [switch]$NoZap)
-    $d = New-Reports -Zap $Zap -NoZap:$NoZap
+    $d = Write-ReportSet -Zap $Zap -NoZap:$NoZap
     Remove-Item (Join-Path $d 'nuclei.jsonl'), (Join-Path $d 'testssl.json')
     return $d
 }
 
-$r = Invoke-Dast (New-ZapOnlyReports) -Url 'http://localhost:8080' -Scanners zap
+$r = Invoke-Dast (Write-ZapOnlyReportSet) -Url 'http://localhost:8080' -Scanners zap
 Assert-True ($r.Code -eq 0) "zap-only: a clean ZAP report alone is exit 0 (got $($r.Code))"
 
-$r = Invoke-Dast (New-ZapOnlyReports) -Url 'http://localhost:8080'
+$r = Invoke-Dast (Write-ZapOnlyReportSet) -Url 'http://localhost:8080'
 Assert-True ($r.Code -eq 4 -and $r.Out -match 'nuclei') "control: the same directory without -Scanners zap is NO REPORT from nuclei, exit 4 (got $($r.Code))"
 
-$r = Invoke-Dast (New-ZapOnlyReports -NoZap) -Url 'http://localhost:8080' -Scanners zap
+$r = Invoke-Dast (Write-ZapOnlyReportSet -NoZap) -Url 'http://localhost:8080' -Scanners zap
 Assert-True ($r.Code -eq 4 -and $r.Out -match 'zap') "zap-only: no ZAP report is exit 4, never clean (got $($r.Code))"
 
-$r = Invoke-Dast (New-ZapOnlyReports -Zap (Zap 3 3)) -Url 'http://localhost:8080' -Scanners zap
+$r = Invoke-Dast (Write-ZapOnlyReportSet -Zap (Zap 3 3)) -Url 'http://localhost:8080' -Scanners zap
 Assert-True ($r.Code -eq 1 -and $r.Out -match 'BLOCKING') "zap-only: a confirmed High still blocks (got $($r.Code))"
 
-$r = Invoke-Dast (New-Reports -Testssl '[{"id":"cert","severity":"OK","finding":"fine"},{"id":"HSTS","severity":"MEDIUM","finding":"short"}]')
+$r = Invoke-Dast (Write-ReportSet -Testssl '[{"id":"cert","severity":"OK","finding":"fine"},{"id":"HSTS","severity":"MEDIUM","finding":"short"}]')
 Assert-True ($r.Code -eq 0) "testssl OK and MEDIUM do not block (got $($r.Code))"
 
-$r = Invoke-Dast (New-Reports -NoZap)
+$r = Invoke-Dast (Write-ReportSet -NoZap)
 Assert-True ($r.Code -eq 4 -and $r.Out -match 'NO REPORT') "a scanner with no report is exit 4, not clean (got $($r.Code))"
 
-$r = Invoke-Dast (New-Reports -Zap 'not json')
+$r = Invoke-Dast (Write-ReportSet -Zap 'not json')
 Assert-True ($r.Code -eq 4) "an unreadable report is exit 4, not clean (got $($r.Code))"
 
 foreach ($mode in 'passive', 'active') {

@@ -27,17 +27,17 @@ function Assert-True {
     }
 }
 
-function New-Artifact {
+function Get-TestArtifact {
     param([int]$Id, [string]$Name, [int]$DaysAgo, [long]$Bytes = 1MB, [bool]$Expired = $false)
     [pscustomobject]@{ id = $Id; name = $Name; created_at = ([datetime]"2026-11-30T09:00:00Z").AddDays(-$DaysAgo).ToString("o"); size_in_bytes = $Bytes; expired = $Expired }
 }
 
 $artifacts = @(
-    (New-Artifact 1 "e2e-results" 5 500MB), (New-Artifact 2 "e2e-results" 4 500MB), (New-Artifact 3 "e2e-results" 3 500MB),
-    (New-Artifact 4 "e2e-results" 2 500MB), (New-Artifact 5 "e2e-results" 1 100MB), (New-Artifact 6 "e2e-results" 0 100MB),
-    (New-Artifact 7 "ci-summary" 9), (New-Artifact 8 "ci-summary" 8), (New-Artifact 9 "ci-summary" 7), (New-Artifact 10 "ci-summary" 6),
-    (New-Artifact 11 "coverage-report" 3), (New-Artifact 12 "coverage-report" 2),
-    (New-Artifact 13 "e2e-results" 20 500MB -Expired $true)
+    (Get-TestArtifact 1 "e2e-results" 5 500MB), (Get-TestArtifact 2 "e2e-results" 4 500MB), (Get-TestArtifact 3 "e2e-results" 3 500MB),
+    (Get-TestArtifact 4 "e2e-results" 2 500MB), (Get-TestArtifact 5 "e2e-results" 1 100MB), (Get-TestArtifact 6 "e2e-results" 0 100MB),
+    (Get-TestArtifact 7 "ci-summary" 9), (Get-TestArtifact 8 "ci-summary" 8), (Get-TestArtifact 9 "ci-summary" 7), (Get-TestArtifact 10 "ci-summary" 6),
+    (Get-TestArtifact 11 "coverage-report" 3), (Get-TestArtifact 12 "coverage-report" 2),
+    (Get-TestArtifact 13 "e2e-results" 20 500MB -Expired $true)
 )
 
 $plan = @(Get-ArtifactDeletionPlan -Artifacts $artifacts -KeepByName @{ "e2e-results" = 3; "coverage-report" = 3 })

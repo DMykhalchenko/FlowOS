@@ -26,13 +26,13 @@ function Assert-True {
     }
 }
 
-function Set-Json {
+function Write-JsonFile {
     param([string]$Path, $Value)
     New-Item -ItemType Directory -Force -Path (Split-Path $Path) | Out-Null
     $Value | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $Path
 }
 
-function New-Listing {
+function Get-TestListing {
     param([hashtable]$Projects)
     @{ projects = @(foreach ($path in $Projects.Keys) { @{ path = $path; frameworks = @(@{ topLevelPackages = @($Projects[$path]) }) } }) }
 }
@@ -58,17 +58,17 @@ try {
     }
 
     $all = @("Allowed", "Either", "Both", "Accepted" | ForEach-Object { @{ id = $_; resolvedVersion = "1.0.0" } })
-    Set-Json (Join-Path $inputs "packages.json") (New-Listing @{ "/repo/src/A/A.csproj" = $all; "/repo/pro/B/B.csproj" = @(@{ id = "Allowed"; resolvedVersion = "1.0.0" }) })
-    Set-Json (Join-Path $inputs "vulnerable.json") (New-Listing @{ "/repo/src/A/A.csproj" = @(@{ id = "Both"; resolvedVersion = "1.0.0"; vulnerabilities = @(@{ severity = "High"; advisoryurl = "https://x/GHSA-new" }, @{ severity = "Low"; advisoryurl = "https://x/GHSA-old" }) }) })
-    Set-Json (Join-Path $inputs "deprecated.json") (New-Listing @{ "/repo/src/A/A.csproj" = @(@{ id = "Either"; resolvedVersion = "1.0.0"; deprecationReasons = @("Legacy") }) })
-    Set-Json (Join-Path $inputs "outdated.json") (New-Listing @{ "/repo/src/A/A.csproj" = @(@{ id = "Allowed"; resolvedVersion = "1.0.0"; latestVersion = "2.0.0" }) })
-    Set-Json (Join-Path $temp "config/security/dependency-exceptions.json") @{
+    Write-JsonFile (Join-Path $inputs "packages.json") (Get-TestListing @{ "/repo/src/A/A.csproj" = $all; "/repo/pro/B/B.csproj" = @(@{ id = "Allowed"; resolvedVersion = "1.0.0" }) })
+    Write-JsonFile (Join-Path $inputs "vulnerable.json") (Get-TestListing @{ "/repo/src/A/A.csproj" = @(@{ id = "Both"; resolvedVersion = "1.0.0"; vulnerabilities = @(@{ severity = "High"; advisoryurl = "https://x/GHSA-new" }, @{ severity = "Low"; advisoryurl = "https://x/GHSA-old" }) }) })
+    Write-JsonFile (Join-Path $inputs "deprecated.json") (Get-TestListing @{ "/repo/src/A/A.csproj" = @(@{ id = "Either"; resolvedVersion = "1.0.0"; deprecationReasons = @("Legacy") }) })
+    Write-JsonFile (Join-Path $inputs "outdated.json") (Get-TestListing @{ "/repo/src/A/A.csproj" = @(@{ id = "Allowed"; resolvedVersion = "1.0.0"; latestVersion = "2.0.0" }) })
+    Write-JsonFile (Join-Path $temp "config/security/dependency-exceptions.json") @{
         licences = @{ "nuget:Accepted" = "test only" }; advisories = @{ "https://x/GHSA-old" = "seen" }; deprecated = @{}; semgrep = @{ "r.known:src/A.cs" = "seen" }
     }
 
     $result = { param($rule, $suppressed) $r = @{ ruleId = $rule; locations = @(@{ physicalLocation = @{ artifactLocation = @{ uri = "src/A.cs" }; region = @{ startLine = 3 } } }) }; if ($suppressed) { $r.suppressions = @(@{ kind = "inSource" }) }; $r }
     $sarif = Join-Path $temp "semgrep.sarif"
-    Set-Json $sarif @{ runs = @(@{ results = @((& $result "r.known" $false), (& $result "r.new" $false), (& $result "r.ignored" $true)) }) }
+    Write-JsonFile $sarif @{ runs = @(@{ results = @((& $result "r.known" $false), (& $result "r.new" $false), (& $result "r.ignored" $true)) }) }
 
     $output = (& pwsh -NoProfile -File $script -RepoRoot $temp -InputDir $inputs -PackagesDir $packages -OutDir $out -Sarif $sarif) -join "`n"
     Assert-True ($LASTEXITCODE -eq 0) "findings do not fail the run"
