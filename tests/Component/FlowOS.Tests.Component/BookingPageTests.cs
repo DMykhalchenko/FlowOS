@@ -2089,10 +2089,17 @@ public sealed class BookingPageTests : FlowOSTestContext
         var cut = RenderReady(trialPolicy: null);
 
         Assert.Empty(cut.FindAll(".bk-pay-way.is-selected"));
-        Assert.True(cut.Find(".bk-confirm-btn").HasAttribute("disabled"));
+        Assert.False(cut.Find(".bk-confirm-btn").HasAttribute("disabled"));
+        Assert.Empty(cut.FindAll("#bk-way-err"));
+
+        cut.Find(".bk-confirm-btn").Click();
+
+        Assert.Single(cut.FindAll("#bk-way-err"));
+        Assert.Empty(cut.FindAll(".bk-pay-way.is-selected"));
 
         cut.Find(".bk-pay-way:not(.bk-pay-way--muted)").Click();
 
+        Assert.Empty(cut.FindAll("#bk-way-err"));
         Assert.Single(cut.FindAll(".bk-pay-way.is-selected"));
         Assert.False(cut.Find(".bk-confirm-btn").HasAttribute("disabled"));
         Assert.Contains("Book & pay", cut.Find(".bk-confirm-btn").TextContent, StringComparison.Ordinal);

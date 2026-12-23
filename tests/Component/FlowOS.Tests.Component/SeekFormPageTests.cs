@@ -67,14 +67,22 @@ public sealed class SeekFormPageTests : FlowOSTestContext
         Assert.Equal("Простір Дихання", cut.Find(".skf-who-name").TextContent);
         Assert.Contains("Простір Дихання will see your request and your name.", cut.Find(".skf-consent").TextContent);
         Assert.Single(Chips(cut, "Інь-йога"));
-        Assert.True(cut.Find(".skf-key").HasAttribute("disabled"));
+        Assert.False(cut.Find(".skf-key").HasAttribute("disabled"));
+        Assert.Empty(cut.FindAll(".ffe"));
+
+        cut.Find(".skf-key").Click();
+        Assert.Empty(_client.Sent);
+        Assert.Single(cut.FindAll("#skf-format-err"));
+        Assert.Single(cut.FindAll("#skf-when-err"));
+        Assert.Single(cut.FindAll("[data-testid=form-summary]"));
 
         Tap(cut, "Group");
         Tap(cut, "Tue");
-        Assert.True(cut.Find(".skf-key").HasAttribute("disabled"));
+        Assert.Empty(cut.FindAll("#skf-format-err"));
+        Assert.Single(cut.FindAll("#skf-when-err"));
 
         Tap(cut, "evening");
-        Assert.False(cut.Find(".skf-key").HasAttribute("disabled"));
+        Assert.Empty(cut.FindAll(".ffe"));
     }
 
     [Fact]
@@ -335,10 +343,13 @@ public sealed class SeekFormPageTests : FlowOSTestContext
         Tap(cut, "Group");
         Tap(cut, "Tue");
         Tap(cut, "evening");
-        Assert.True(cut.Find(".skf-key").HasAttribute("disabled"));
+        Assert.False(cut.Find(".skf-key").HasAttribute("disabled"));
+        cut.Find(".skf-key").Click();
+        Assert.Empty(_client.Sent);
+        Assert.Single(cut.FindAll("#skf-city-err"));
 
         Tap(cut, "Київ");
-        Assert.False(cut.Find(".skf-key").HasAttribute("disabled"));
+        Assert.Empty(cut.FindAll("#skf-city-err"));
         cut.Find(".skf-key").Click();
 
         var (_, target, state) = Assert.Single(_client.Sent);
@@ -385,7 +396,9 @@ public sealed class SeekFormPageTests : FlowOSTestContext
 
         Assert.NotEmpty(cut.FindAll(".skf-chip"));
         Assert.Equal("false", Chips(cut, "Київ").Single().GetAttribute("aria-pressed"));
-        Assert.True(cut.Find(".skf-key").HasAttribute("disabled"));
+        cut.Find(".skf-key").Click();
+        Assert.Empty(_client.Sent);
+        Assert.Single(cut.FindAll("#skf-city-err"));
     }
 
     [Fact]

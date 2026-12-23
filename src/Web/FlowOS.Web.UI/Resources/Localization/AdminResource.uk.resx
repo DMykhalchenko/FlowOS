@@ -12866,4 +12866,16 @@
   <data name="Venues.Rent.PriceNeeded" xml:space="preserve">
     <value>Вкажіть ціну години, щоб зберегти.</value>
   </data>
+  <data name="QuickAdd.NameMissing" xml:space="preserve">
+    <value>Вкажіть імʼя викладача.</value>
+  </data>
+  <data name="PlaceOrder.ClientMissing" xml:space="preserve">
+    <value>Оберіть клієнта.</value>
+  </data>
+  <data name="PlaceOrder.ItemsMissing" xml:space="preserve">
+    <value>Додайте хоча б один товар.</value>
+  </data>
+  <data name="PlaceOrder.QuantityInvalid" xml:space="preserve">
+    <value>Вкажіть кількість — ціле число більше нуля.</value>
+  </data>
 </root>

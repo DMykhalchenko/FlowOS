@@ -9,7 +9,8 @@
     <div class="phs-sheet">
         <div class="phs-title">@Title</div>
 
-        <FlowLineField Label="@Shared["Wizard.Premises.HoursLabel"].Value"
+        <FlowLineField @ref="_field" Error="@(_tried && !Valid ? Shared["Wizard.Premises.HoursMissing"].Value : null)"
+                       Label="@Shared["Wizard.Premises.HoursLabel"].Value"
                        Name="premises-hours"
                        Type="number"
                        Value="@_text"
@@ -23,7 +24,7 @@
             {
                 <button type="button" class="phs-btn phs-btn--quiet" @onclick="OnRemove">@Shared["Wizard.Premises.Remove"].Value</button>
             }
-            <button type="button" class="phs-btn" disabled="@(!Valid)" @onclick="DoneAsync">@Shared["Wizard.Premises.Done"].Value</button>
+            <button type="button" class="phs-btn" @onclick="DoneAsync">@Shared["Wizard.Premises.Done"].Value</button>
         </div>
     </div>
 </FlowSheet>
@@ -40,6 +41,8 @@
     [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
 
     private string _text = string.Empty;
+    private bool _tried;
+    private FlowLineField? _field;
 
     protected override void OnInitialized() => _text = Hours?.ToString() ?? string.Empty;
 
@@ -47,5 +50,16 @@
 
     private void OnInput(string? value) => _text = value ?? string.Empty;
 
-    private Task DoneAsync() => Valid ? OnDone.InvokeAsync(int.Parse(_text)) : Task.CompletedTask;
+    private async Task DoneAsync()
+    {
+        if (Valid)
+        {
+            await OnDone.InvokeAsync(int.Parse(_text));
+            return;
+        }
+
+        _tried = true;
+        if (_field is { } field)
+            await field.FocusAsync();
+    }
 }

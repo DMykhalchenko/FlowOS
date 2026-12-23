@@ -11,7 +11,8 @@
     <div class="pns-sheet">
         <div class="pns-title">@Title</div>
 
-        <FlowLineField Label="@Shared["Wizard.Premises.Nearby.DistanceLabel"].Value"
+        <FlowLineField @ref="_field" Error="@(_tried && !Valid ? Shared["Wizard.Premises.Nearby.DistanceMissing"].Value : null)"
+                       Label="@Shared["Wizard.Premises.Nearby.DistanceLabel"].Value"
                        Name="premises-nearby-metres"
                        Type="number"
                        Value="@_text"
@@ -25,7 +26,7 @@
             {
                 <button type="button" class="pns-btn pns-btn--quiet" @onclick="OnRemove">@Shared["Wizard.Premises.Remove"].Value</button>
             }
-            <button type="button" class="pns-btn" disabled="@(!Valid)" @onclick="DoneAsync">@Shared["Wizard.Premises.Done"].Value</button>
+            <button type="button" class="pns-btn" @onclick="DoneAsync">@Shared["Wizard.Premises.Done"].Value</button>
         </div>
     </div>
 </FlowSheet>
@@ -39,6 +40,8 @@
     [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
 
     private string _text = string.Empty;
+    private bool _tried;
+    private FlowLineField? _field;
 
     protected override void OnInitialized() => _text = Value?.Metres.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
 
@@ -47,7 +50,16 @@
 
     private void OnInput(string? value) => _text = value ?? string.Empty;
 
-    private Task DoneAsync() => Valid
-        ? OnDone.InvokeAsync(new PremisesNearbyValue(int.Parse(_text, NumberStyles.None, CultureInfo.InvariantCulture)))
-        : Task.CompletedTask;
+    private async Task DoneAsync()
+    {
+        if (Valid)
+        {
+            await OnDone.InvokeAsync(new PremisesNearbyValue(int.Parse(_text, NumberStyles.None, CultureInfo.InvariantCulture)));
+            return;
+        }
+
+        _tried = true;
+        if (_field is { } field)
+            await field.FocusAsync();
+    }
 }

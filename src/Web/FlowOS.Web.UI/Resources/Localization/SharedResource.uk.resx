@@ -6773,4 +6773,25 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Wizard.Parts.AddFailed" xml:space="preserve">
     <value>Не вдалося додати дисципліну до профілю.</value>
   </data>
+  <data name="Wizard.Premises.HoursMissing" xml:space="preserve">
+    <value>Вкажіть число годин від 1 до 24.</value>
+  </data>
+  <data name="Wizard.Premises.Nearby.DistanceMissing" xml:space="preserve">
+    <value>Вкажіть відстань від 1 до 20 000 метрів.</value>
+  </data>
+  <data name="Wizard.Premises.OwnNameMissing" xml:space="preserve">
+    <value>Вкажіть назву, до 30 символів.</value>
+  </data>
+  <data name="Activate.Sheet.DisciplinesMissing" xml:space="preserve">
+    <value>Оберіть хоча б одну дисципліну.</value>
+  </data>
+  <data name="Activate.Sheet.CityMissing" xml:space="preserve">
+    <value>Вкажіть місто.</value>
+  </data>
+  <data name="Activate.Sheet.SlugMissing" xml:space="preserve">
+    <value>Вкажіть адресу сторінки.</value>
+  </data>
+  <data name="Activate.Sheet.SlugPending" xml:space="preserve">
+    <value>Адресу ще перевіряємо. Спробуйте за мить.</value>
+  </data>
 </root>

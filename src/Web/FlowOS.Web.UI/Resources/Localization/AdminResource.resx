@@ -12866,4 +12866,16 @@
   <data name="Venues.Rent.PriceNeeded" xml:space="preserve">
     <value>Enter the hour price to save.</value>
   </data>
+  <data name="QuickAdd.NameMissing" xml:space="preserve">
+    <value>Enter the instructor's name.</value>
+  </data>
+  <data name="PlaceOrder.ClientMissing" xml:space="preserve">
+    <value>Choose a client.</value>
+  </data>
+  <data name="PlaceOrder.ItemsMissing" xml:space="preserve">
+    <value>Add at least one product.</value>
+  </data>
+  <data name="PlaceOrder.QuantityInvalid" xml:space="preserve">
+    <value>Enter a whole number above zero as the quantity.</value>
+  </data>
 </root>

@@ -29,6 +29,8 @@
 
     <h2 id="bt-title" class="bt-title">@Localizer["Activate.Sheet.Title"]</h2>
 
+    <FlowFieldSummary Items="Summary" />
+
     @if (_open == Row.Disciplines)
     {
         <div class="bt-open">
@@ -45,7 +47,7 @@
     }
     else
     {
-        <button type="button" class="bt-row" @onclick="() => Open(Row.Disciplines)" disabled="@_busy">
+        <button type="button" class="bt-row" @ref="_discRow" @onclick="() => Open(Row.Disciplines)" disabled="@_busy">
             <span class="bt-row-body">
                 <span class="bt-label">@Localizer["Activate.Sheet.Disciplines"]</span>
                 <span class="bt-value">@DisciplinesSummary</span>
@@ -55,6 +57,7 @@
                 <FlowIcon Name="chevron-right" Size="16" />
             }
         </button>
+        <FlowFieldError Id="bt-disc-err" Text="@DisciplinesError" />
     }
 
     @if (_open == Row.Slug)
@@ -82,7 +85,7 @@
     }
     else
     {
-        <button type="button" class="bt-row" @onclick="() => Open(Row.Slug)" disabled="@_busy">
+        <button type="button" class="bt-row" @ref="_slugRow" @onclick="() => Open(Row.Slug)" disabled="@_busy">
             <span class="bt-row-body">
                 <span class="bt-label">@Localizer["Activate.Sheet.Slug"]</span>
                 <span class="bt-value">flowos.in.ua/p/@_slug</span>
@@ -96,6 +99,7 @@
                 <FlowIcon Name="chevron-right" Size="16" />
             }
         </button>
+        <FlowFieldError Id="bt-slug-err" Text="@SlugError" />
     }
 
     @if (_open == Row.City)
@@ -118,7 +122,7 @@
     }
     else
     {
-        <button type="button" class="bt-row" @onclick="() => Open(Row.City)" disabled="@_busy">
+        <button type="button" class="bt-row" @ref="_cityRow" @onclick="() => Open(Row.City)" disabled="@_busy">
             <span class="bt-row-body">
                 <span class="bt-label">@Localizer["Activate.Sheet.Where"]</span>
                 <span class="bt-value">@(string.IsNullOrWhiteSpace(_city) ? "—" : _city)</span>
@@ -128,6 +132,7 @@
                 <FlowIcon Name="chevron-right" Size="16" />
             }
         </button>
+        <FlowFieldError Id="bt-city-err" Text="@CityError" />
     }
 
     @if (_error is not null)
@@ -135,7 +140,7 @@
         <p class="bt-msg bt-msg--err" role="alert">@_error</p>
     }
 
-    <button type="submit" class="bt-confirm" disabled="@(!CanSubmit)">
+    <button type="submit" class="bt-confirm" disabled="@_busy" @onclick="TrySubmitAsync" @onclick:preventDefault="@(!CanSubmit)">
         <FlowIcon Name="check" Size="20" />
         <span>@Localizer["Activate.Sheet.Confirm"]</span>
     </button>
@@ -385,7 +390,7 @@
         var context = new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty,
-            Keys: [new DockKey(Localizer["Activate.Sheet.Confirm"].Value, "check", EventCallback.Factory.Create(this, SubmitFromDockAsync), DockKeyKind.Primary, Enabled: CanSubmit)]);
+            Keys: [new DockKey(Localizer["Activate.Sheet.Confirm"].Value, "check", EventCallback.Factory.Create(this, SubmitFromDockAsync), DockKeyKind.Primary, Enabled: !_busy)]);
 
         if (_dockToken == 0)
             _dockToken = Dock.EnterOver(context);
@@ -393,10 +398,55 @@
             Dock.Replace(_dockToken, context);
     }
 
+    private bool _tried;
+    private ElementReference _discRow;
+    private ElementReference _slugRow;
+    private ElementReference _cityRow;
+
+    private string? DisciplinesError => _tried && _disciplines.Count == 0 ? Localizer["Activate.Sheet.DisciplinesMissing"].Value : null;
+
+    private string? CityError => _tried && string.IsNullOrWhiteSpace(_city) ? Localizer["Activate.Sheet.CityMissing"].Value : null;
+
+    private string? SlugError => !_tried || _check?.Verdict == TeacherSlugVerdict.Free
+        ? null
+        : SlugRefused ? SlugMessage
+        : Localizer[string.IsNullOrWhiteSpace(_slug) ? "Activate.Sheet.SlugMissing" : "Activate.Sheet.SlugPending"].Value;
+
+    private IReadOnlyList<FlowFieldSummary.Item> Summary
+    {
+        get
+        {
+            var items = new List<FlowFieldSummary.Item>();
+            if (DisciplinesError is not null)
+                items.Add(new(FlowFieldSummary.Lead(Localizer["Activate.Sheet.Disciplines"].Value), () => Open(Row.Disciplines)));
+            if (SlugError is not null)
+                items.Add(new(FlowFieldSummary.Lead(Localizer["Activate.Sheet.Slug"].Value), () => Open(Row.Slug)));
+            if (CityError is not null)
+                items.Add(new(FlowFieldSummary.Lead(Localizer["Activate.Sheet.City"].Value), () => Open(Row.City)));
+            return items;
+        }
+    }
+
+    private async Task TrySubmitAsync()
+    {
+        if (CanSubmit)
+            return;
+
+        _tried = true;
+        RefreshDock();
+        await Task.Yield();
+        var first = _disciplines.Count == 0 ? _discRow : _check?.Verdict != TeacherSlugVerdict.Free ? _slugRow : _cityRow;
+        if (first.Context is not null)
+            await first.FocusAsync();
+    }
+
     private async Task SubmitFromDockAsync()
     {
         if (!CanSubmit)
+        {
+            await TrySubmitAsync();
             return;
+        }
 
         // The form is submitted natively (a full-page POST): a Blazor @onsubmit would swallow it, so nothing here listens for it.
         _busy = true;

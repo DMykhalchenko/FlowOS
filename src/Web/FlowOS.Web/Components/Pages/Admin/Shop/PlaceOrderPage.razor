@@ -27,7 +27,7 @@
                  ParentHref="/me/feed?group=orders"
                  OnSave="SubmitAsync"
                  SaveLabel="@(_isLoading ? Localizer["PlaceOrder.Placing"] : Localizer["PlaceOrder.PlaceOrder"])"
-                 CanSave="@(CanSubmit && !_isLoading)">
+                 CanSave="@(!_isLoading)">
 
     @if (_forbidden)
     {
@@ -41,10 +41,14 @@
         @* Fields on tone inside FlowCreatePanel — no inner .flow-panel plate (#2041 / §0, #2197). *@
         <section aria-label="@Localizer["PlaceOrder.FormAria"]">
             <FlowForm>
+                <FlowFieldSummary Items="Summary" />
+                <div @ref="_clientRef" tabindex="-1">
                 <FlowClientPicker TenantId="@_tenantId!.Value"
                                   Selected="@_selectedClient"
                                   SelectedChanged="@(c => _selectedClient = c)"
                                   Label="@Localizer["PlaceOrder.Client"]" />
+                </div>
+                <FlowFieldError Id="po-client-err" Text="@(_tried && _selectedClient is null ? Localizer["PlaceOrder.ClientMissing"].Value : null)" />
 
                 @if (_lineItems.Count > 0)
                 {
@@ -79,9 +83,12 @@
                     </div>
                 }
 
-                <FlowProductPicker TenantId="@_tenantId.Value"
-                                   OnAdd="@AddProduct"
-                                   Label="@Localizer["PlaceOrder.AddProduct"]" />
+                <div @ref="_itemsRef" tabindex="-1">
+                    <FlowProductPicker TenantId="@_tenantId.Value"
+                                       OnAdd="@AddProduct"
+                                       Label="@Localizer["PlaceOrder.AddProduct"]" />
+                </div>
+                <FlowFieldError Id="po-items-err" Text="@ItemsError" />
 
                 @if (!string.IsNullOrWhiteSpace(_message))
                 {
@@ -116,10 +123,32 @@
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
 
-    private bool CanSubmit =>
-        _selectedClient is not null &&
-        _lineItems.Count > 0 &&
-        _lineItems.All(l => int.TryParse(l.QuantityText, out var q) && q > 0);
+    private bool _tried;
+    private ElementReference _clientRef;
+    private ElementReference _itemsRef;
+
+    private bool QuantitiesValid => _lineItems.All(l => int.TryParse(l.QuantityText, out var q) && q > 0);
+
+    private bool CanSubmit => _selectedClient is not null && _lineItems.Count > 0 && QuantitiesValid;
+
+    private string? ItemsError => !_tried
+        ? null
+        : _lineItems.Count == 0 ? Localizer["PlaceOrder.ItemsMissing"].Value
+        : !QuantitiesValid ? Localizer["PlaceOrder.QuantityInvalid"].Value
+        : null;
+
+    private IReadOnlyList<FlowFieldSummary.Item> Summary
+    {
+        get
+        {
+            var items = new List<FlowFieldSummary.Item>();
+            if (_tried && _selectedClient is null)
+                items.Add(new(FlowFieldSummary.Lead(Localizer["PlaceOrder.Client"].Value), () => _clientRef.FocusAsync().AsTask()));
+            if (ItemsError is not null)
+                items.Add(new(FlowFieldSummary.Lead(Localizer["PlaceOrder.LineItems"].Value), () => _itemsRef.FocusAsync().AsTask()));
+            return items;
+        }
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -151,7 +180,16 @@
 
     private async Task SubmitAsync()
     {
-        if (_tenantId is null || _selectedClient is null) return;
+        if (_tenantId is null || _isLoading) return;
+
+        if (!CanSubmit)
+        {
+            _tried = true;
+            await (_selectedClient is null ? _clientRef : _itemsRef).FocusAsync();
+            return;
+        }
+
+        var client = _selectedClient!;
 
         var items = _lineItems
             .Select(l => new OrderItemRequest(l.Product.Id, int.Parse(l.QuantityText)))
@@ -162,7 +200,7 @@
 
         try
         {
-            var order = await ShopClient.PlaceOrderAsync(_tenantId.Value, _selectedClient.Id, items, CancellationToken.None);
+            var order = await ShopClient.PlaceOrderAsync(_tenantId.Value, client.Id, items, CancellationToken.None);
             Navigation.NavigateTo(CreatedItem.WithCreated($"/me/feed?group={FeedGroupPolicy.OrdersId}", order.Id));
         }
         catch (InvalidOperationException ex)
@@ -172,7 +210,7 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Placing order failed for tenant {TenantId}, client {ClientId}", _tenantId, _selectedClient.Id);
+            Logger.LogError(ex, "Placing order failed for tenant {TenantId}, client {ClientId}", _tenantId, client.Id);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }

@@ -6800,4 +6800,25 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Wizard.Parts.AddFailed" xml:space="preserve">
     <value>Could not add the discipline to the profile.</value>
   </data>
+  <data name="Wizard.Premises.HoursMissing" xml:space="preserve">
+    <value>Enter the number of hours, from 1 to 24.</value>
+  </data>
+  <data name="Wizard.Premises.Nearby.DistanceMissing" xml:space="preserve">
+    <value>Enter a distance from 1 to 20,000 metres.</value>
+  </data>
+  <data name="Wizard.Premises.OwnNameMissing" xml:space="preserve">
+    <value>Enter a name, up to 30 characters.</value>
+  </data>
+  <data name="Activate.Sheet.DisciplinesMissing" xml:space="preserve">
+    <value>Choose at least one discipline.</value>
+  </data>
+  <data name="Activate.Sheet.CityMissing" xml:space="preserve">
+    <value>Enter your city.</value>
+  </data>
+  <data name="Activate.Sheet.SlugMissing" xml:space="preserve">
+    <value>Enter the address of your page.</value>
+  </data>
+  <data name="Activate.Sheet.SlugPending" xml:space="preserve">
+    <value>The address is still being checked. Try again in a moment.</value>
+  </data>
 </root>
