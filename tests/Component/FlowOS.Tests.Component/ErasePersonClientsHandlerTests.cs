@@ -49,7 +49,7 @@ public sealed class ErasePersonClientsHandlerTests
             clients, resolver,
             new EraseStoredPaymentTokensHandler(methods),
             new ErasePaymentRecordsForClientHandler(orders, payments, new FixedClock()),
-            new EraseClientDataHandler(clients));
+            new EraseClientDataHandler(clients, new FixedClock()));
         return (handler, clients, orders, payments);
     }
 

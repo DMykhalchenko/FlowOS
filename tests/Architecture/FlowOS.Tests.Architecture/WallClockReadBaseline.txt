@@ -6,10 +6,6 @@ src/Modules/Attendance/FlowOS.Modules.Attendance.Application/Commands/RecordPart
 src/Modules/Attendance/FlowOS.Modules.Attendance.Domain/Entities/ActOccurrence.cs	13
 src/Modules/Attendance/FlowOS.Modules.Attendance.Domain/Entities/AttendanceRecord.cs	2
 src/Modules/Attendance/FlowOS.Modules.Attendance.Infrastructure/OccurrenceTimeoutService.cs	1
-src/Modules/CRM/FlowOS.Modules.CRM.Application/Commands/AcceptClientInvitationCommand.cs	1
-src/Modules/CRM/FlowOS.Modules.CRM.Application/Commands/EraseClientDataCommand.cs	1
-src/Modules/CRM/FlowOS.Modules.CRM.Application/Commands/InviteClientAsStudentCommand.cs	1
-src/Modules/CRM/FlowOS.Modules.CRM.Application/Queries/GetInvitationByTokenQuery.cs	1
 src/Modules/CRM/FlowOS.Modules.CRM.Domain/Aggregates/Client.cs	13
 src/Modules/Compliance/FlowOS.Modules.Compliance.Domain/Aggregates/ContactDisclosure.cs	1
 src/Modules/Compliance/FlowOS.Modules.Compliance.Domain/Aggregates/PlatformContactDisclosure.cs	1

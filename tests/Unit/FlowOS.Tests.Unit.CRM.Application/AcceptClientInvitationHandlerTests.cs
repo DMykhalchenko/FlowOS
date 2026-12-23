@@ -40,7 +40,7 @@ public sealed class AcceptClientInvitationHandlerTests
         var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
         await clients.AddAsync(client, CancellationToken.None);
 
-        var token = await new InviteClientAsStudentHandler(clients, invitations)
+        var token = await new InviteClientAsStudentHandler(clients, invitations, FixedTimeProvider.At20260115)
             .HandleAsync(new InviteClientAsStudentCommand(Tenant, client.Id), CancellationToken.None);
 
         return (clients, invitations, client, token.Value);
@@ -53,7 +53,7 @@ public sealed class AcceptClientInvitationHandlerTests
         client.Block();
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new AcceptClientInvitationHandler(clients, invitations)
+            new AcceptClientInvitationHandler(clients, invitations, FixedTimeProvider.At20260115)
                 .HandleAsync(new AcceptClientInvitationCommand(token, PlatformActorId.New()), CancellationToken.None));
 
         Assert.Equal("crm.client_blocked", ex.Message);
@@ -66,7 +66,7 @@ public sealed class AcceptClientInvitationHandlerTests
         var (clients, invitations, client, token) = await InvitedClientAsync();
         var actor = PlatformActorId.New();
 
-        await new AcceptClientInvitationHandler(clients, invitations)
+        await new AcceptClientInvitationHandler(clients, invitations, FixedTimeProvider.At20260115)
             .HandleAsync(new AcceptClientInvitationCommand(token, actor), CancellationToken.None);
 
         Assert.Equal(actor, client.LinkedActorId);
@@ -81,7 +81,7 @@ public sealed class AcceptClientInvitationHandlerTests
         await clients.AddAsync(client, CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new InviteClientAsStudentHandler(clients, new FakeInvitationRepository())
+            new InviteClientAsStudentHandler(clients, new FakeInvitationRepository(), FixedTimeProvider.At20260115)
                 .HandleAsync(new InviteClientAsStudentCommand(Tenant, client.Id), CancellationToken.None));
 
         Assert.Equal("crm.client_blocked", ex.Message);

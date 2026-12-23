@@ -316,7 +316,7 @@ public sealed class CrmHandlerTests
         var created = await new CreateClientHandler(repo).HandleAsync(
             new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null, GdprConsentGiven: true), CancellationToken.None);
 
-        await new EraseClientDataHandler(repo).HandleAsync(
+        await new EraseClientDataHandler(repo, FixedTimeProvider.At20260115).HandleAsync(
             new EraseClientDataCommand(Tenant, new ClientId(created.Id)), CancellationToken.None);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
