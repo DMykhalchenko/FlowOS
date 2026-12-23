@@ -506,7 +506,7 @@ Trace ID: N/A (исследовательский отчёт, не канон) �
 
 | Компонент | Файл | Где | Поля (eyebrow · заголовок · деталь · время · …) | Действие по тапу | Состояния |
 |---|---|---|---|---|---|
-| `FlowCard` | `Shared/FlowCard.razor` (424) | `FeedPage` (26 тегов), `FlowCalendar` (неделя) | студия (eyebrow) · **имя преподавателя** (essence) · практика/локация · время справа · вместимость (6 точек) · цена · аватар+аура; `Depth`, `HideEyebrow`, `ShowSource`, `Stream` | `OnOpen` → detail-шторка (`FlowMasterDetail`) | focus «зараз», depth 1-4, прошедшее («Відбулося»), `Completed` — *частично, см. `FlowCardPastMarkSubjectLawTests`* |
+| `FlowCard` | `Shared/FlowCard.razor` (424) | `FeedPage` (26 тегов), `FlowCalendar` (неделя) | студия (eyebrow) · **имя преподавателя** (essence) · практика/локация · время справа · вместимость (6 точек) · цена · аватар+аура; `Depth`, `HideEyebrow`, `ShowSource`, `Stream` | `OnOpen` → detail-шторка (`FlowMasterDetail`) | focus «зараз», depth 1-4, прошедшее («Відбулося»), `Completed` — *мітку несе `ClassRowPolicy` (#12630)* |
 | `AssistRow` | `Shared/AssistRow.razor` (142) | 20 файлов | иконка/`ImageSrc` · `Context` · `Title` · `Detail` (≤40) · `Trailing` | `Href` / `OnClick` / `Static` | `Static`, `Menu`, `Submit` |
 | `ProfileEventRow` | `Shared/ProfileEventRow.razor` (108) | `PractitionerProfilePage`, `StudentDetail` | контекст · заголовок · деталь `d MMM · HH:mm · N/M присутні` · `Trailing` | `Href` → `/me/event/{id}` | `Completed` «✓ Відвідано» |
 | `CalendarDayRow` | `Shared/CalendarDayRow.razor` (115) | `FlowCalendar` day-panel | eyebrow · деталь · время · тип · источник | `OnOpen` | — |

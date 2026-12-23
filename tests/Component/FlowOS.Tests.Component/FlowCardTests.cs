@@ -190,9 +190,8 @@ public sealed class FlowCardTests : FlowOSTestContext
 
     // #5597 — a payment/debt/credit/rent-charge row's EndUtc is always in the past by construction (it is
     // a financial record's own completion/creation instant, not a class occurrence), and its status word
-    // already lives in the eyebrow (StudioName). Such a row leaves SubjectIsEventInTime at its false
-    // DEFAULT, so it never carries a mark meant for "did this happen" — a question it never asks. Note
-    // the direction: this item overrides nothing, and that is what withholds the mark.
+    // already lives in the eyebrow (StudioName). FlowCard draws no past mark at all since #10828 layer 7c
+    // (a timed class is drawn by FlowClassRow, whose ClassRowPolicy carries the mark), so this row has none.
     [Fact]
     public void FlowCard_PastPaymentLikeItem_DeclaringNoEventSubject_ShowsNoPastMark_EvenThoughItIsPast()
     {
@@ -445,12 +444,11 @@ public sealed class FlowCardTests : FlowOSTestContext
 
     // #5597 — Kind=Payment, EndUtc always in the past (mirrors PaymentFeedItem/DebtFeedItem/CreditFeedItem/
     // RentChargeFeedItem's own shape: a financial record's completion/creation instant, never a class
-    // occurrence's own end time), SubjectIsEventInTime overridable so both the false default and the opt-in
-    // can be pinned against one item shape.
-    private static TestPaymentLikeItem MakePaymentLikeItem(DateTimeOffset endUtc, bool subjectIsEventInTime = false) =>
-        new(Guid.NewGuid(), "Оплачено", endUtc, subjectIsEventInTime);
+    // occurrence's own end time).
+    private static TestPaymentLikeItem MakePaymentLikeItem(DateTimeOffset endUtc) =>
+        new(Guid.NewGuid(), "Оплачено", endUtc);
 
-    private sealed record TestPaymentLikeItem(Guid Id, string StudioNameValue, DateTimeOffset EndUtcValue, bool SubjectIsEventInTimeValue)
+    private sealed record TestPaymentLikeItem(Guid Id, string StudioNameValue, DateTimeOffset EndUtcValue)
         : IEventFeedItem
     {
         string IFeedItem.Title => "Йога-фло";
@@ -466,7 +464,6 @@ public sealed class FlowCardTests : FlowOSTestContext
         int IEventFeedItem.CapacityTotal => 0;
         int? IEventFeedItem.CapacityBooked => null;
         Guid? IEventFeedItem.BookingId => null;
-        bool IEventFeedItem.SubjectIsEventInTime => SubjectIsEventInTimeValue;
     }
 
     // #6598 — stands in for a service entry (client/order/product/page): no discipline of its own.

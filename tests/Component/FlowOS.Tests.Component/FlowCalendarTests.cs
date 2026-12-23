@@ -2852,7 +2852,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         string StudioName, string? DisciplineElement,
         int CapacityTotal, int? CapacityBooked,
         Guid? BookingId, FeedItemKind Kind,
-        string? InstructorNameValue = null, string? LocationValue = null, bool InTime = false,
+        string? InstructorNameValue = null, string? LocationValue = null,
         bool IndividualFlag = false,
         CalendarEventSource SourceValue = CalendarEventSource.Own,
         int? ClosedCount = null,
@@ -2866,7 +2866,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         bool IEventFeedItem.IsIndividual => IndividualFlag;
         CalendarEventSource IEventFeedItem.CalendarSource => SourceValue;
         int? IEventFeedItem.RunAttendedCount => ClosedCount;
-        bool IEventFeedItem.SubjectIsEventInTime => InTime;
         DateTimeOffset IFeedItem.FeedTime => StartUtc;
         string? IFeedItem.AccentElement => DisciplineElement;
         string? IEventFeedItem.InstructorName => InstructorNameValue;
