@@ -11,7 +11,7 @@ overlays: [stand-help-capture]
 related: [find-hall, connect-telegram]
 steps:
   - title: Відкрийте «Приміщення»
-    text: "Меню → «Викладання» → «Майданчики» (або «Налаштування» → «Зали й оренда»). Тут усі зали вашого простору."
+    text: "Меню → «Викладання» → «Майданчики». Тут усі зали вашого простору."
     selector: "button.ven-add, .dka-key--create, .fha-cell--create"
     route: /practitioner/venues
     do: "?click .dk-key--actions"
