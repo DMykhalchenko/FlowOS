@@ -39,11 +39,11 @@ public interface IActionItemRepository
     // Every item of these types that is addressed to a space, of every tenant, open or closed, visible yet or not. Tracked: the caller decides which of them to remove.
     Task<IReadOnlyList<ActionItem>> GetForSpacesAsync(IReadOnlyCollection<ActionItemType> types, CancellationToken cancellationToken);
 
-    // Open items whose deadline has passed, oldest deadline first. Tracked.
     // Open items of these types whose deadline falls in (from, to], oldest deadline first (#10483).
     Task<IReadOnlyList<ActionItem>> GetOpenWithDeadlineBetweenAsync(
         IReadOnlyCollection<ActionItemType> types, DateTimeOffset from, DateTimeOffset to, int take, CancellationToken cancellationToken);
 
+    // Open items whose deadline has passed, oldest deadline first. Tracked.
     Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken);
 
     // Every item addressed to this recipient, in every tenant and in none, whatever its status. Tracked: the account merge moves or
