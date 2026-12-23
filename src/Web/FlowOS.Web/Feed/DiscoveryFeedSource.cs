@@ -213,9 +213,6 @@ public sealed record DiscoverySlotFeedItemDto(
     string? IFeedItem.AccentElement => AccentElementSlug;
     string? IFeedItem.InstructorElement => InstructorElement;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
-    // #5597 / canon §6c — the subject is a CLASS: a real interval that starts and ends, so "has it
-    // happened yet" is a question this row has and the past-mark answers.
-    bool IEventFeedItem.SubjectIsEventInTime => true;
     string? IEventFeedItem.InstructorName => InstructorDisplayName;
     CalendarEventRole? IEventFeedItem.CalendarRole => Role;
     // Raw avatar ref (like NewStudentFeedItem); FlowCard builds the /media/{ref} URL.
