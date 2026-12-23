@@ -31,15 +31,8 @@ public sealed class FavoritesVocabularyGuardTests
 
         // The host's own count of who added the space or the teacher (D19-C8): the host sees it, the public never does.
         ["MyStudents."] = "the host's view of who has them in favourites (D19-C8)",
-        ["People."] = "the admin People page: the host's own list of followers and the block action (D19-C8)",
-        ["PractitionerPublic.Followers."] = "the host's count; whether it may appear on a public page is #10471",
-
-        // The calendar's role «Стежу» is on the approved boards RoleFilter, RoleFilterFollow, CalendarMonthFollow, DeskCalMonthFollow (DEC-377, 2026-10-22, after DEC-242).
-        ["Calendar.RoleFollowing"] = "board RoleFilter: the role «Стежу» (DEC-377) — #10471",
-
-        // Approved boards that still carry the old word and are to be redrawn: EventFollower («ви стежите», «Не стежити за …»); Favorites lost its old word in D52-X55b (#11982).
-        ["EventFollower."] = "board EventFollower, ratified 2026-10-22 with «стежити» — #10471",
-        ["Home.StudentBlock4Text"] = "board LandingStudent, owner 2026-11-14: «Стежте за викладачами» — #10471",
+        ["People."] = "the admin People page: the host's own list of followers and the block action (D19-C8); its boards still say «Підписники» — #10471",
+        ["PractitionerPublic.Followers."] = "the host's count; DEC-311 puts it on /p, D19-F1 forbids a public counter — the owner's call, #10471",
     };
 
     private static bool IsAllowed(string key) => Allowed.Keys.Any(a => a.EndsWith('.') ? key.StartsWith(a, StringComparison.Ordinal) : key == a);

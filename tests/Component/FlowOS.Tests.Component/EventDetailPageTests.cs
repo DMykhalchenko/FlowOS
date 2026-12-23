@@ -4952,8 +4952,8 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
             .AddChildContent<FlowOS.Web.Components.Shared.EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true).Add(p => p.OnClose, EventCallback.Factory.Create(this, () => closed++))));
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".efv-unfollow")));
-        // The link names the KIND of follow, never the person (a name is not declined by code; «Веде» above says who).
-        Assert.Contains("teacher", cut.Find(".efv-unfollow").TextContent);
+        // Board EventFollower (#10471): «Прибрати з обраного», never the person (a name is not declined by code; «Веде» above says who).
+        Assert.Contains("favorites", cut.Find(".efv-unfollow").TextContent);
         Assert.DoesNotContain("Олена", cut.Find(".efv-unfollow").TextContent);
 
         cut.Find(".efv-unfollow").Click();
@@ -4978,7 +4978,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsStudent(id);
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".efv-unfollow")));
-        Assert.Contains("space", cut.Find(".efv-unfollow").TextContent);
+        Assert.Contains("favorites", cut.Find(".efv-unfollow").TextContent);
         Assert.DoesNotContain("Йога-лофт", cut.Find(".efv-unfollow").TextContent);
 
         cut.Find(".efv-unfollow").Click();

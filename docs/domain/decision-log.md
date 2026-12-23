@@ -12780,5 +12780,5 @@ broken one (#4788).
 - Decision:
   1. The term of DEC-242 wins. The wording of DEC-377 is amended: what it calls «Стежу» is «Обрані» (the filter) and «в обраному» (a class, a legend).
   2. The boards are redrawn first; the resources, tests and specs follow, and the entries of `FavoritesVocabularyGuardTests.Allowed` that name #10471 are removed.
-  3. The host's own counts and lists (D19-C8) are not changed by this ruling.
+  3. The host's own lists and counts (D19-C8) carry the same term once their boards are redrawn; who sees them does not change. The public follower number of DEC-311 against D19-F1 is a separate open question (#10471).
 - Impacted Docs: boards under `docs/ui/redesign/canvas/`, this entry.

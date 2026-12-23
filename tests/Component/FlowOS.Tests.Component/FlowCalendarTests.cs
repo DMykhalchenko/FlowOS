@@ -2538,7 +2538,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-ev").Count == 2);
     }
 
-    // #7226, 22m — a followed row carries the dashed chip «стежу» at the top of its right column (above the time), for a followed teacher and a followed space alike; an own row
+    // #7226, 22m — a followed row carries the dashed chip «в обраному» at the top of its right column (above the time), for a followed teacher and a followed space alike; an own row
     // carries none. The own row's time is the control: the side column rendered, the chip is absent from it.
     [Fact]
     public async Task Sources_DayPanelRows_NameTheirSourceInAChip_OwnRowsCarryNone()
@@ -2554,7 +2554,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal(3, rows.Count);
         var chips = rows.Select(r => r.QuerySelector(".csm")).OfType<AngleSharp.Dom.IElement>().ToList();
         Assert.Equal(2, chips.Count);
-        Assert.All(chips, c => Assert.Contains("following", c.TextContent));
+        Assert.All(chips, c => Assert.Contains("favorites", c.TextContent));
         // #11449 — the three rows share one start, so their order is the id's, not the order the source listed them in: the own row is found, not assumed first.
         var own = Assert.Single(rows, s => s.QuerySelectorAll(".csm").Length == 0);
         Assert.Empty(own.QuerySelectorAll(".cr-sc"));
@@ -2575,7 +2575,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
                 Sourced("studio", CalendarEventSource.FollowedStudio)])));
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-item").Count == 3);
 
-        Assert.Equal(["following", "following"], cut.FindAll(".fcal-week-item .csm").Select(c => c.TextContent).ToList());
+        Assert.Equal(["favorites", "favorites"], cut.FindAll(".fcal-week-item .csm").Select(c => c.TextContent).ToList());
 
         // The own row is the control: its row is drawn and carries no chip.
         var rows = cut.FindAll(".fcal-week-item .cr");
