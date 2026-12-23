@@ -10,14 +10,20 @@ public sealed record PublishContentPageCommand(TenantId TenantId, ContentPageId 
 public sealed class PublishContentPageHandler
 {
     private readonly IContentPageRepository _repository;
-    public PublishContentPageHandler(IContentPageRepository repository) => _repository = repository;
+    private readonly TimeProvider _clock;
+
+    public PublishContentPageHandler(IContentPageRepository repository, TimeProvider clock)
+    {
+        _repository = repository;
+        _clock = clock;
+    }
 
     public async Task<ContentPageDto> HandleAsync(PublishContentPageCommand command, CancellationToken cancellationToken)
     {
         var page = await _repository.FindAsync(command.TenantId, command.PageId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("content.page_not_found");
 
-        page.Publish(DateTimeOffset.UtcNow);
+        page.Publish(_clock.GetUtcNow());
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return ContentPageDto.From(page);
     }

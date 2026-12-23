@@ -22,7 +22,7 @@ public class ContentPageHandlersTests
     public async Task Create_PersistsDraftPage()
     {
         var repo = new FakeContentPageRepository();
-        var handler = new CreateContentPageHandler(repo);
+        var handler = new CreateContentPageHandler(repo, FixedTimeProvider.At20260115);
 
         var dto = await handler.HandleAsync(
             new CreateContentPageCommand(Tenant, "about-page", "About", OneBlock()),
@@ -37,7 +37,7 @@ public class ContentPageHandlersTests
     public async Task Create_InvalidSlug_ThrowsSlugInvalid()
     {
         var repo = new FakeContentPageRepository();
-        var handler = new CreateContentPageHandler(repo);
+        var handler = new CreateContentPageHandler(repo, FixedTimeProvider.At20260115);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
@@ -52,7 +52,7 @@ public class ContentPageHandlersTests
     {
         var repo = new FakeContentPageRepository();
         repo.Seed(Page("about"));
-        var handler = new CreateContentPageHandler(repo);
+        var handler = new CreateContentPageHandler(repo, FixedTimeProvider.At20260115);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
@@ -67,7 +67,7 @@ public class ContentPageHandlersTests
     {
         var repo = new FakeContentPageRepository();
         repo.Seed(Page("about", OtherTenant));
-        var handler = new CreateContentPageHandler(repo);
+        var handler = new CreateContentPageHandler(repo, FixedTimeProvider.At20260115);
 
         var dto = await handler.HandleAsync(
             new CreateContentPageCommand(Tenant, "about", "About", OneBlock()),
@@ -116,7 +116,7 @@ public class ContentPageHandlersTests
         var repo = new FakeContentPageRepository();
         var page = Page("about");
         repo.Seed(page);
-        var handler = new PublishContentPageHandler(repo);
+        var handler = new PublishContentPageHandler(repo, FixedTimeProvider.At20260115);
 
         var dto = await handler.HandleAsync(new PublishContentPageCommand(Tenant, page.Id), CancellationToken.None);
 
