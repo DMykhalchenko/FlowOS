@@ -24,7 +24,10 @@
 <FlowCreatePanel Title="@Localizer["PlaceOrder.Title"]"
                  Subtitle="@Localizer["PlaceOrder.Subtitle"]"
                  ParentLabel="@Shared["Nav.Shop"]"
-                 ParentHref="/me/feed?group=orders">
+                 ParentHref="/me/feed?group=orders"
+                 OnSave="SubmitAsync"
+                 SaveLabel="@(_isLoading ? Localizer["PlaceOrder.Placing"] : Localizer["PlaceOrder.PlaceOrder"])"
+                 CanSave="@(CanSubmit && !_isLoading)">
 
     @if (_forbidden)
     {
@@ -84,13 +87,6 @@
                 {
                     <p class="@MessageClass" role="status">@_message</p>
                 }
-
-                <div class="flow-form-actions">
-                    <FlowButton Text="@(_isLoading ? Localizer["PlaceOrder.Placing"] : Localizer["PlaceOrder.PlaceOrder"])"
-                                Icon="shopping_cart"
-                                Disabled="@(!CanSubmit || _isLoading)"
-                                Click="@SubmitAsync" />
-                </div>
             </FlowForm>
         </section>
     }
@@ -153,7 +149,7 @@
         _lineItems.Add(new LineItemModel { Product = product });
     }
 
-    private async Task SubmitAsync(MouseEventArgs _)
+    private async Task SubmitAsync()
     {
         if (_tenantId is null || _selectedClient is null) return;
 

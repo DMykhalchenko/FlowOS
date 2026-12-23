@@ -59,7 +59,7 @@ src/Web/FlowOS.Web.UI/Components/Pages/Platform/Users/TelegramBindingRevokeSheet
 src/Web/FlowOS.Web/Components/Pages/Platform/Users/UsersPage.razor	10	1	0
 src/Web/FlowOS.Web/Components/Pages/Practitioner/BookHallSheet.razor	1	0	0
 src/Web/FlowOS.Web/Components/Pages/Practitioner/CollaborationsPage.razor	1	0	0
-src/Web/FlowOS.Web/Components/Pages/Practitioner/ContentHub/CreatePlatformContentPage.razor	4	0	0
+src/Web/FlowOS.Web/Components/Pages/Practitioner/ContentHub/CreatePlatformContentPage.razor	3	0	0
 src/Web/FlowOS.Web/Components/Pages/Practitioner/ContentHub/EditPlatformContentPage.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Pages/Practitioner/EditProfilePage.razor	2	0	0
 src/Web/FlowOS.Web/Components/Pages/Practitioner/EnrolPlanSheet.razor	2	0	0
