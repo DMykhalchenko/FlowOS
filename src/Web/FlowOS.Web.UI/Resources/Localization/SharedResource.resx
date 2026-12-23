@@ -1469,6 +1469,18 @@ TraceId: {TraceId}</value>
   <data name="Email.attendance.host_registered_participant.Body.Templated" xml:space="preserve">
     <value>{Name} was added to {ClassName}. See the details in FlowOS.</value>
   </data>
+  <data name="Email.payment.payer_received.Subject" xml:space="preserve">
+    <value>Payment received</value>
+  </data>
+  <data name="Email.payment.payer_received.Body" xml:space="preserve">
+    <value>Your payment has been received. Details are in FlowOS.</value>
+  </data>
+  <data name="Email.payment.payer_received.Body.Templated" xml:space="preserve">
+    <value>Your payment of {Price} has been received. Details are in FlowOS.</value>
+  </data>
+  <data name="Notifications.Type.PaymentPayerReceived" xml:space="preserve">
+    <value>Your payment has been received</value>
+  </data>
   <data name="Email.payment.host_received.Subject" xml:space="preserve">
     <value>A payment for your class arrived</value>
   </data>

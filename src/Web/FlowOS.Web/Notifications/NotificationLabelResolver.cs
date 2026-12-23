@@ -77,6 +77,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // that dispatches it for the same reason every entry here is.
             [AttendanceHostRegisteredParticipantNotificationHandler.TemplateKey] = "Notifications.Type.AttendanceHostRegisteredParticipant",
             ["payment.host_received"] = "Notifications.Type.PaymentHostReceived",
+            [PaymentPayerNotificationHandler.TemplateKey] = "Notifications.Type.PaymentPayerReceived",
             ["payment.host_over_settled"] = "Notifications.Type.PaymentHostOverSettled",
             // #5886 — the refund-owed twin of the two entries above.
             ["payment.host_refund_owed"] = "Notifications.Type.PaymentHostRefundOwed",

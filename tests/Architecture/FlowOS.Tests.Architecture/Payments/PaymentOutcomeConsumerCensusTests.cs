@@ -477,7 +477,8 @@ public sealed class PaymentOutcomeConsumerCensusTests
         // A host-facing notification does not fulfil the subject — it tells a human about the outcome,
         // which is a different concern from "does the booking/membership/order reach a consistent state".
         // Returning a subject no cell ever checks for means these never count toward coverage.
-        if (handler.Contains("HostNotification", StringComparison.Ordinal))
+        // #10568 — the payer's «Оплату отримано» tells the person who paid, the same kind of notification.
+        if (handler.Contains("HostNotification", StringComparison.Ordinal) || handler.Contains("PayerNotification", StringComparison.Ordinal))
             return "Notification";
 
         // #3782 — OverSettledOrderOn*Handler: same shape as the HostNotification family above (tells a

@@ -86,6 +86,14 @@ public static class ReleaseFlags
         purpose: "Tell the booked when a class's time, place or price changes (#8129): in-app + mandatory e-mail. On at staging (mail to the sink); dark in "
             + "production until the owner has read the letter on staging and says so.");
 
+    /// <summary>The payer's letter «Оплату отримано» (D50-S1, DEC-337, #10568): once for every settled payment, with the sum and the sentence that it is not a fiscal receipt. It reaches real payers and is a
+    /// MANDATORY e-mail, so it merges dark; the owner reads the rendered letter on staging (mail goes to the sink there) and says so.</summary>
+    public static readonly ReleaseFlag NotificationsPayerPaymentReceived = new(
+        name: "Release.Notifications.PayerPaymentReceived",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The payer's «Оплату отримано» letter (#10568, DEC-337). On at staging (mail to the sink); dark in production until the owner has read the letter on staging and says so.");
+
     /// <summary>DEC-415 (#10646, owner 17.11): the platform operator's «Видати Pro» and «Призупинити Pro» on the subscriptions pages — one reasoned, audited action each, Admin only. It adds keys that change what a
     /// subject can do, so it merges dark; the owner flips it after staging shows a real grant (Pro to demo-collab) and the booking through the widget.</summary>
     public static readonly ReleaseFlag PlatformOperatorPro = new(
@@ -454,5 +462,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "Landing «Знайти заняття» to the class catalogue, the request line under the hero and the direction pages (#13166). Dark until the clicks are walked on staging.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, PlatformOperatorPro, CalendarMyRequests, CalendarQuietRequest, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, LandingClassDoors, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, SchedulingOwnDisciplineCheck, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, MembershipsPlanTerms, MembershipsTeacherGift, MembershipsTeacherSales, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, RelationshipsTeachersPage, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity, PaymentsProviderReceipt, DeveloperPlatformAppConsent, DeveloperPlatformStudioApps, DeveloperPlatformConsole];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, NotificationsPayerPaymentReceived, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, PlatformOperatorPro, CalendarMyRequests, CalendarQuietRequest, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, LandingClassDoors, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, SchedulingOwnDisciplineCheck, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, MembershipsPlanTerms, MembershipsTeacherGift, MembershipsTeacherSales, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, RelationshipsTeachersPage, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity, PaymentsProviderReceipt, DeveloperPlatformAppConsent, DeveloperPlatformStudioApps, DeveloperPlatformConsole];
 }

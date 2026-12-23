@@ -422,6 +422,12 @@ public static class OutboxHandlersWebExtensions
 
         services.AddScoped<IOutboxEventHandler, PosChargeCompletedHostNotificationHandler>();
 
+        // #10568 — the payer's side of the same four settlement events (flag-gated).
+        services.AddScoped<IOutboxEventHandler, PaymentCompletedPayerNotificationHandler>();
+        services.AddScoped<IOutboxEventHandler, PaymentAcceptedPayerNotificationHandler>();
+        services.AddScoped<IOutboxEventHandler, MonobankPaymentCompletedPayerNotificationHandler>();
+        services.AddScoped<IOutboxEventHandler, PosChargeCompletedPayerNotificationHandler>();
+
         services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPaymentCompletedHandler>();
 
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.PaidGuestBookingLinkSmsOnPaymentCompletedHandler>();
