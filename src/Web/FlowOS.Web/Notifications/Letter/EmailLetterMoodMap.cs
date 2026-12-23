@@ -40,6 +40,7 @@ internal static class EmailLetterMoodMap
         // #12717 — a fact already true (someone signed in), told as it stands; the letter names where to look, it carries no button.
         [NewSignInNotificationHandler.TemplateKey] = EmailLetterMood.Settled,
         ["payment.host_received"] = EmailLetterMood.Settled,
+        ["payment.payer_received"] = EmailLetterMood.Settled,
         [PrivacyNotificationTemplateKeys.ExportCompleted] = EmailLetterMood.Settled,
         [PrivacyNotificationTemplateKeys.DeletionCompleted] = EmailLetterMood.Settled,
 
@@ -184,6 +185,7 @@ internal static class EmailLetterMoodMap
     private static readonly Dictionary<string, EmailLetterFact[]> Facts = new(StringComparer.Ordinal)
     {
         ["payment.host_received"] = [new("Price", Kind: EmailLetterFactKind.Numeric), new("Name")],
+        ["payment.payer_received"] = [new("Price", Kind: EmailLetterFactKind.Numeric)],
 
         // Board SeekMatchEmail: up to three classes as rows of one table.
         [SeekMatchNotificationHandler.TemplateKey] =

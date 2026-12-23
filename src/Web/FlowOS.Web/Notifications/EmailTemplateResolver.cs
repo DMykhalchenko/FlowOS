@@ -51,6 +51,7 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // #6126 — the roster analogue of the two booking-host keys above.
         ["attendance.host_registered_participant"] = ["Name", "ClassName"],
         ["payment.host_received"] = ["Name", "Price"],
+        ["payment.payer_received"] = ["Price"],
         ["payment.host_over_settled"] = ["Name", "Price"],
         // #5886 — the refund-owed twin of the two entries above.
         ["payment.host_refund_owed"] = ["Name", "Price"],
