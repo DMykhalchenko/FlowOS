@@ -47,12 +47,12 @@ public sealed class CreatePlatformContentPageTests : FlowOSTestContext
     public void PreviewCard_FollowsTheTitleAndBlocks()
     {
         var cut = RenderPage();
-        Assert.Contains("No blocks yet", cut.Find(".ch-preview").TextContent);
+        Assert.Contains("No blocks yet", cut.Find(".flow-create-summary").TextContent);
 
         cut.Find("input[name=page-title]").Change("My first lesson");
         cut.Find("textarea").Change("A short description for students.");
 
-        var card = cut.Find(".ch-preview").TextContent;
+        var card = cut.Find(".flow-create-summary").TextContent;
         Assert.Contains("My first lesson", card);
         Assert.Contains("A short description for students.", card);
         Assert.DoesNotContain("No blocks yet", card);

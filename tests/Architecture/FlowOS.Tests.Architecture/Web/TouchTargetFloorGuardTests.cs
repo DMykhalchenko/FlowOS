@@ -38,7 +38,6 @@ public sealed partial class TouchTargetFloorGuardTests
         { Pages + "Practitioner/VenuesPage.razor.css", ".ven-norent-rules" },
         { Pages + "Practitioner/FindSpacePage.razor.css", ".fsp-pill" },
         { "src/Web/FlowOS.Web.UI/Components/Pages/Practitioner/EditProfilePage.razor.css", ".pge-hero-arrow" },
-        { Pages + "Practitioner/ContentHub/CreatePlatformContentPage.razor.css", ".ch-back" },
         { Pages + "Practitioner/ContentHub/EditPlatformContentPage.razor.css", ".ch-back" },
         { Pages + "Practitioner/ContentHub/EditPlatformContentPage.razor.css", ".ch-seo > summary" },
         { Pages + "Public/ClassCataloguePage.razor.css", ".cc-chip" },

@@ -12,8 +12,6 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<CreatePlatformContentPage> Logger
-@inject ShellDockState Dock
-@implements IDisposable
 
 <PageTitle>@Localizer["CreateContent.PageTitle"] — FlowOS</PageTitle>
 
@@ -26,16 +24,20 @@
 }
 else
 {
-    <div class="ch-editor-shell">
-
-        @* ── Top bar: back + eyebrow ─────────────────────────────────── *@
-        <div class="ch-ptitle">
-            <button class="ch-back" @onclick="GoBack" aria-label="@Shared["Common.Back"]">
-                <FlowIcon Name="chevron-left" Size="18" />
-            </button>
-            <span class="ch-eyebrow">@Shared["Nav.ContentHub"]</span>
-        </div>
-
+    <FlowCreatePanel Eyebrow="@Shared["Nav.ContentHub"]"
+                 Title="@Localizer["CreateContent.Title"]"
+                 ParentLabel="@Shared["Nav.ContentHub"]"
+                 ParentHref="/practitioner/content"
+                 OnSave="SubmitAsync"
+                 SaveLabel="@(_saving ? Localizer["CreateContent.Creating"] : Localizer["CreateContent.CreatePage"])"
+                 CancelLabel="@Localizer["PlatformContentEditor.Close"]"
+                 CanSave="@(!_saving)">
+    <Summary>
+        @* D52-M2 (#9665, layer 5): from 1024 px the reduced preview of the page stands at the right of the column; below it there is no card. *@
+        <ContentPagePreview Title="@_model.Title" Slug="@_model.Slug" Blocks="@_blocks" />
+    </Summary>
+    <ChildContent>
+    <div class="ch-body">
         @* ── Title + Slug fields ──────────────────────────────────────── *@
         <EditForm EditContext="@_editContext" OnValidSubmit="@CreateAsync" class="ch-meta-form" id="ch-meta">
             <DataAnnotationsValidator />
@@ -97,19 +99,12 @@ else
         {
             <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
         }
-
-        @* D52-M2 (#9665, layer 5): from 1024 px the reduced preview of the page stands at the right of the column; below it there is no card. *@
-        <aside class="ch-preview" aria-label="@Shared["Wizard.Preview"]">
-            <ContentPagePreview Title="@_model.Title" Slug="@_model.Slug" Blocks="@_blocks" />
-        </aside>
-
-        @* #9340 — from 768 px the editor's keys are a bar at the foot of its shell, not a dock at the bottom of the screen. *@
-        <FlowPanelActions />
     </div>
+    </ChildContent>
+</FlowCreatePanel>
 }
 
 @code {
-    private int _dockToken;
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -126,7 +121,6 @@ else
     ];
     private bool _slugManuallyEdited;
     private EditContext? _editContext;
-    private bool? _dockSaving;
     private Guid? _createdPageId;
 
     // #6501 — was a bare `[^a-z0-9]+` strip, which reduces an all-Cyrillic Назва to an empty string
@@ -158,43 +152,6 @@ else
 
     private void GoBack() => Navigation.NavigateTo("/practitioner/content");
 
-    // #5122 — same as the edit page: the shell dock carries these keys, instead of this page drawing a
-    // second dock over the three nav keys the shell was still rendering underneath it.
-    protected override void OnAfterRender(bool firstRender) => RefreshDock();
-
-    private void RefreshDock()
-    {
-        // No actor, no form: the page renders the "access unavailable" panel, and a live «Створити» key
-        // over it is an action that visibly does nothing (CreateAsync returns on the same check). The
-        // markup this replaced could not have this problem — its dock lived inside the `else` branch.
-        if (_actorId is null)
-        {
-            Dock.Exit(_dockToken);
-            _dockSaving = null;
-            return;
-        }
-
-        if (_dockSaving == _saving && Dock.ContextActive)
-            return;
-
-        _dockSaving = _saving;
-
-        var label = _saving
-            ? Localizer["CreateContent.Creating"].Value
-            : Localizer["CreateContent.CreatePage"].Value;
-
-        var keys = new List<DockKey>
-        {
-            new(Localizer["PlatformContentEditor.Close"].Value, "close", EventCallback.Factory.Create(this, GoBack)),
-            new(label, "add", EventCallback.Factory.Create(this, SubmitAsync), DockKeyKind.Primary, Enabled: !_saving),
-        };
-
-        _dockToken = Dock.Enter(new DockContext(
-            OnSave: EventCallback.Factory.Create(this, SubmitAsync), SaveLabel: label,
-            OnClose: GoBack, CloseLabel: Localizer["PlatformContentEditor.Close"].Value,
-            Keys: keys));
-    }
-
     // Same two gaps as the edit page's SaveOrPublishAsync — see the note there. Here the rendering one
     // is worse: CreateAsync's failure path only sets _error, so without StateHasChanged a taken slug
     // produces no message, no relabel and no navigation, which is indistinguishable from a dead key.
@@ -212,7 +169,6 @@ else
         }
 
         _saving = true;
-        RefreshDock();
 
         try
         {
@@ -221,23 +177,7 @@ else
         finally
         {
             _saving = false;
-
-            // CreateAsync navigates away on success. Touching the dock or the render tree afterwards
-            // would re-Enter THIS page's dock over the destination's — the leak #2822 is about — so the
-            // post-work refresh only runs when we are still the surface on screen.
-            if (!_disposed)
-            {
-                RefreshDock();
-            }
         }
-    }
-
-    private bool _disposed;
-
-    public void Dispose()
-    {
-        _disposed = true;
-        Dock.Exit(_dockToken);
     }
 
     protected override async Task OnInitializedAsync()
