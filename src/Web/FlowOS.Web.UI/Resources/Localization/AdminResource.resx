@@ -10910,6 +10910,9 @@
   <data name="MyPayments.Reason.HostSettled" xml:space="preserve">
     <value>the space returned the money</value>
   </data>
+  <data name="MyPayments.Sheet.ForBought" xml:space="preserve">
+    <value>{0} · until {1}</value>
+  </data>
   <data name="MyPayments.UseFor" xml:space="preserve">
     <value>1 class from your membership</value>
   </data>

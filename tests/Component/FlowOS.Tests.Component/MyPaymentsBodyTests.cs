@@ -377,6 +377,24 @@ public sealed class MyPaymentsBodyTests : FlowOSTestContext
         });
     }
 
+    // #13380 — board MyPaymentDetail: a paid membership purchase says what it bought and until when.
+    [Fact]
+    public void AMembershipPurchaseSheet_SaysWhatWasBoughtAndUntilWhen()
+    {
+        var paid = new StudentPaymentRowDto(StudentPaymentRowKind.Payment, Guid.NewGuid(), new(2026, 11, 12, 16, 4, 0, TimeSpan.Zero), "Абонемент · 8 занять", Space, "Простір Дихання", false, null,
+            "Monobank", null, 240_000, PersonPaymentStatus.Paid, null, null, Guid.NewGuid(), null, Purchase: new StudentPaymentPurchase("8 занять", 8, false, new DateOnly(2026, 12, 12)));
+        _client.First = PageOf(null, paid);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/payments?payment=" + paid.Id);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var sheet = cut.Find("[data-sheet='payment']").TextContent;
+            Assert.Contains("8 classes · until 12 Dec", sheet);
+        });
+    }
+
     private static string Text(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) => cut.Markup.Length == 0 ? string.Empty : System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(cut.Markup, "<[^>]+>", " "));
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody()

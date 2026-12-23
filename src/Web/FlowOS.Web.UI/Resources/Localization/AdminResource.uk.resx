@@ -10910,6 +10910,9 @@
   <data name="MyPayments.Reason.HostSettled" xml:space="preserve">
     <value>простір повернув кошти</value>
   </data>
+  <data name="MyPayments.Sheet.ForBought" xml:space="preserve">
+    <value>{0} · до {1}</value>
+  </data>
   <data name="MyPayments.UseFor" xml:space="preserve">
     <value>1 заняття з вашого абонемента</value>
   </data>
