@@ -213,7 +213,7 @@ else
                                 @if (string.IsNullOrWhiteSpace(me.Name))
                                 {
                                     @* Boards MeStudentNoName, MeStudentNoNameDark, DeskMenuStudentNoName (#12980): a person with no name set is asked for it where the name would be; the line leads to the name field and is gone once a name is saved. *@
-                                    <a class="dp-who dp-who--missing" href="@NameFieldHref" data-testid="menu-name-missing" @onclick="NavigateAsync">
+                                    <a class="dp-who dp-who--missing" href="@NameFieldHref" aria-label="@Shared["Menu.NameMissingLabel"]" data-testid="menu-name-missing" @onclick="NavigateAsync">
                                         <span class="dp-eyebrow">@me.Eyebrow</span>
                                         <span class="dp-name dp-name--missing">@Shared["Menu.NameMissing"]</span>
                                         <span class="dp-go" aria-hidden="true"><FlowIcon Name="chevron-right" Size="20" Decorative="true" /></span>
