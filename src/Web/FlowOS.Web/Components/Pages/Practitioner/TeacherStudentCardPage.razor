@@ -165,12 +165,12 @@
                     <span class="tc-line-count" data-testid="my-student-card-enrol-count"> · @FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Shared, "MyStudentCard.PublishedPlans", _publishedPlans)</span>
                 }
             </span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
         </button>
 
         <a class="tc-line tc-line--act" href="@($"/practitioner/learning-paths/new?student={row.ActorId.Value}")" data-testid="my-student-card-personal-plan">
             <span class="tc-line-v tc-line-v--act">@Shared["MyStudentCard.PersonalPlan"]</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
         </a>
 
         @* Board MyStudentCard (DEC-417, #12666): «Абонемент» — the teacher's own abonement the next visit is drawn from, and the visits left on it. *@
@@ -187,7 +187,7 @@
         {
             <button type="button" class="tc-line tc-line--act" @onclick="OpenSell" data-testid="my-student-card-sell">
                 <span class="tc-line-v tc-line-v--act">@Shared["MyStudentCard.Sell"]</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
             </button>
         }
 
