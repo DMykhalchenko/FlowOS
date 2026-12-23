@@ -174,14 +174,14 @@ public sealed class DebtDetailTests : FlowOSTestContext
         await cut.InvokeAsync(() => open.OnClick.InvokeAsync());
 
         Assert.Contains(AdminText.Get("Payments.DebtWriteOffTitle"), cut.Find(".fcs-question").TextContent, StringComparison.Ordinal);
-        Assert.Contains($"{AdminMoneyDisplay.Format(50000)} more of {AdminMoneyDisplay.Format(90000)}", cut.Find(".fcs-facts").TextContent, StringComparison.Ordinal);
-        Assert.Contains(AdminMoneyDisplay.Format(40000), cut.Find(".fcs-consequences").TextContent, StringComparison.Ordinal);
+        Assert.Contains("500 ₴ more of 900 ₴", cut.Find(".fcs-facts").TextContent, StringComparison.Ordinal);
+        Assert.Contains("400 ₴", cut.Find(".fcs-consequences").TextContent, StringComparison.Ordinal);
         Assert.Null(paymentClient.WrittenOffOrder);
         Assert.False(recorded);
 
         var confirm = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "hryvnia-off");
         Assert.Equal(DockKeyKind.Danger, confirm.Kind);
-        Assert.Contains(AdminMoneyDisplay.Format(50000), confirm.Label, StringComparison.Ordinal);
+        Assert.Contains("500 ₴", confirm.Label, StringComparison.Ordinal);
         await cut.InvokeAsync(() => confirm.OnClick.InvokeAsync());
 
         Assert.Equal(item.Debt.OrderId, paymentClient.WrittenOffOrder);
