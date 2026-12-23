@@ -43,7 +43,11 @@ public sealed record StudentPaymentRowDto(
     Guid? OrderId,
     Guid? MembershipId,
     string? CardLastDigits = null,
-    StudentPaymentGift? Gift = null);
+    StudentPaymentGift? Gift = null,
+    StudentPaymentPurchase? Purchase = null);
+
+// #13380 (board MyPaymentDetail) — the payment bought a membership of the person's own: what it gave and until when.
+public sealed record StudentPaymentPurchase(string PlanName, int VisitCount, bool IsUnlimited, DateOnly ValidUntil);
 
 // D52-X39c (#11551, board MyPaymentsGift) — the payment bought a gift membership. OpenHref is «Подарунок готовий» with its link, only while the gift is paid and not activated;
 // without it the row is an ordinary payment named as the gift.
