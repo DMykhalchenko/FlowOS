@@ -1,8 +1,5 @@
 # Direct DateTime/DateTimeOffset .UtcNow/.Now/.Today reads per file — a ratchet, see WallClockReadGuardTests (#8541).
 # path<TAB>count. Only ever lowered; regenerate with FLOWOS_UPDATE_CLOCK_BASELINE=1.
-src/Modules/Attendance/FlowOS.Modules.Attendance.Application/Commands/IssueTrustSignalCommand.cs	1
-src/Modules/Attendance/FlowOS.Modules.Attendance.Application/Commands/PostSealSelfAttestCommands.cs	3
-src/Modules/Attendance/FlowOS.Modules.Attendance.Application/Commands/RecordPartNotFulfilledCommand.cs	1
 src/Modules/Attendance/FlowOS.Modules.Attendance.Domain/Entities/ActOccurrence.cs	13
 src/Modules/Attendance/FlowOS.Modules.Attendance.Domain/Entities/AttendanceRecord.cs	2
 src/Modules/Attendance/FlowOS.Modules.Attendance.Infrastructure/OccurrenceTimeoutService.cs	1
@@ -671,7 +668,7 @@ tests/Integration/FlowOS.Tests.Integration.Web/TrustReflectionLedgerWiringTests.
 tests/Integration/FlowOS.Tests.Integration.Web/VenuelessBookingEndpointTests.cs	2
 tests/UI/FlowOS.UI.E2E.Tests/Infrastructure/E2ESeedFixture.cs	1
 tests/UI/FlowOS.UI.E2E.Tests/Infrastructure/TraceHelper.cs	1
-tests/Unit/FlowOS.Tests.Unit.Attendance.Application/AttendanceHandlerTests.cs	53
+tests/Unit/FlowOS.Tests.Unit.Attendance.Application/AttendanceHandlerTests.cs	51
 tests/Unit/FlowOS.Tests.Unit.Attendance.Application/MarkAllPresentHandlerTests.cs	2
 tests/Unit/FlowOS.Tests.Unit.Attendance.Application/ReassignAttendanceParticipantSubjectsOnMergeHandlerTests.cs	4
 tests/Unit/FlowOS.Tests.Unit.Attendance.Domain/ActOccurrenceConductorTests.cs	10
