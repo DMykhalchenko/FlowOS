@@ -2742,7 +2742,7 @@
     <value>відвідую</value>
   </data>
   <data name="Calendar.RoleFollowing" xml:space="preserve">
-    <value>стежу</value>
+    <value>в обраному</value>
   </data>
   <data name="Calendar.WeekMoved" xml:space="preserve">
     <value>перенос</value>
@@ -6226,7 +6226,7 @@
     <value>Імен і кількості записаних не показуємо — лише чи є місця.</value>
   </data>
     <data name="EventFollower.Following" xml:space="preserve">
-    <value>ви стежите</value>
+    <value>в обраному</value>
   </data>
   <data name="EventFollower.Today" xml:space="preserve">
     <value>сьогодні</value>
@@ -6244,10 +6244,10 @@
     <value>через {0} днів</value>
   </data>
   <data name="EventFollower.UnfollowTeacher" xml:space="preserve">
-    <value>Не стежити за викладачем</value>
+    <value>Прибрати з обраного</value>
   </data>
   <data name="EventFollower.UnfollowSpace" xml:space="preserve">
-    <value>Не стежити за простором</value>
+    <value>Прибрати з обраного</value>
   </data>
   <data name="EventFollower.Route" xml:space="preserve">
     <value>Маршрут</value>
@@ -7255,7 +7255,7 @@
     <value>Ваші викладачі</value>
   </data>
   <data name="Home.StudentBlock4Text" xml:space="preserve">
-    <value>Стежте за викладачами, і їхні заняття в усіх просторах та онлайн з'являться у вашому календарі. Після заняття можна відповісти на «Як пройшло?», а викладач може дати план навчання. На сторінці викладача видно, скільки занять він уже провів.</value>
+    <value>Додавайте викладачів в обране, і їхні заняття в усіх просторах та онлайн з'являться у вашому календарі. Після заняття можна відповісти на «Як пройшло?», а викладач може дати план навчання. На сторінці викладача видно, скільки занять він уже провів.</value>
   </data>
   <data name="Home.StudentBlock5Title" xml:space="preserve">
     <value>Приватність</value>

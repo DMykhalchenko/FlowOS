@@ -2739,7 +2739,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>attending</value>
   </data>
   <data name="Calendar.RoleFollowing" xml:space="preserve">
-    <value>following</value>
+    <value>favorites</value>
   </data>
   <data name="Calendar.WeekMoved" xml:space="preserve">
     <value>moved</value>
@@ -6223,7 +6223,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>We do not show who or how many are booked — only whether there is room.</value>
   </data>
     <data name="EventFollower.Following" xml:space="preserve">
-    <value>you follow</value>
+    <value>in favorites</value>
   </data>
   <data name="EventFollower.Today" xml:space="preserve">
     <value>today</value>
@@ -6241,10 +6241,10 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>in {0} days</value>
   </data>
   <data name="EventFollower.UnfollowTeacher" xml:space="preserve">
-    <value>Stop following the teacher</value>
+    <value>Remove from favorites</value>
   </data>
   <data name="EventFollower.UnfollowSpace" xml:space="preserve">
-    <value>Stop following the space</value>
+    <value>Remove from favorites</value>
   </data>
   <data name="EventFollower.Route" xml:space="preserve">
     <value>Route</value>
@@ -7252,7 +7252,7 @@ If you did not add this address, you can ignore this letter.</value>
     <value>Your teachers</value>
   </data>
   <data name="Home.StudentBlock4Text" xml:space="preserve">
-    <value>Follow teachers, and their classes in all spaces and online appear in your calendar. After a class you can answer «How did it go?», and the teacher can give a learning plan. The teacher's page shows how many classes they have already held.</value>
+    <value>Add teachers to favorites, and their classes in all spaces and online appear in your calendar. After a class you can answer «How did it go?», and the teacher can give a learning plan. The teacher's page shows how many classes they have already held.</value>
   </data>
   <data name="Home.StudentBlock5Title" xml:space="preserve">
     <value>Privacy</value>

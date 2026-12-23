@@ -52,9 +52,9 @@ public sealed class EventFollowerViewLocalizationTests : FlowOSTestContext
         Assert.Contains("Ціна", texts);
         Assert.Contains("Є місця", texts);
         Assert.Contains("Профіль ›", texts);
-        Assert.Contains("Не стежити за викладачем", texts);
+        Assert.Contains("Прибрати з обраного", texts);
         Assert.Contains("Імен і кількості записаних не показуємо — лише чи є місця.", texts);
-        Assert.Contains(texts, t => t.StartsWith("Йога-лофт · ви стежите · через ") && t.EndsWith(" дні") || t.EndsWith(" дні") || t.EndsWith(" день") || t.EndsWith(" днів"));
+        Assert.Contains(texts, t => t.StartsWith("Йога-лофт · в обраному · через ") && t.EndsWith(" дні") || t.EndsWith(" дні") || t.EndsWith(" день") || t.EndsWith(" днів"));
 
         // The control for the line above: no visible label carries a Latin word (a fallback to the English resource would).
         Assert.DoesNotContain(texts, t => Regex.IsMatch(t, "[A-Za-z]{3,}") && !t.Contains("Йога-лофт"));
@@ -63,7 +63,7 @@ public sealed class EventFollowerViewLocalizationTests : FlowOSTestContext
     [Fact]
     public void TheUnfollowLink_NamesTheKindOfFollow_AndAFullClassSaysThereAreNoPlaces()
     {
-        Assert.Contains("Не стежити за простором", Texts(teacher: false, hasSpots: true));
+        Assert.Contains("Прибрати з обраного", Texts(teacher: false, hasSpots: true));
         Assert.Contains("Місць немає", Texts(teacher: true, hasSpots: false));
     }
 }
