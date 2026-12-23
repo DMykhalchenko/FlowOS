@@ -19,7 +19,13 @@ public sealed class PublishLegalDocumentHandler
 {
     private readonly ILegalDocumentRepository _repository;
 
-    public PublishLegalDocumentHandler(ILegalDocumentRepository repository) => _repository = repository;
+    private readonly TimeProvider _clock;
+
+    public PublishLegalDocumentHandler(ILegalDocumentRepository repository, TimeProvider clock)
+    {
+        _repository = repository;
+        _clock = clock;
+    }
 
     /// <summary>
     /// Supersedes the current version and publishes the new one — ordered, and in one transaction.
@@ -51,7 +57,7 @@ public sealed class PublishLegalDocumentHandler
         var document = await _repository.FindByIdAsync(command.Id, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException("legal.not_found");
 
-        var now = DateTimeOffset.UtcNow;
+        var now = _clock.GetUtcNow();
         var effectiveFrom = command.EffectiveFrom ?? now;
         var announcing = effectiveFrom > now;
         var current = await _repository.FindPublishedAsync(document.Kind, ct).ConfigureAwait(false);

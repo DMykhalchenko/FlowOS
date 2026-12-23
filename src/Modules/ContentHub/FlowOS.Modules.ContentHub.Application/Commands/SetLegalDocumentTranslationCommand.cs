@@ -16,7 +16,13 @@ public sealed class SetLegalDocumentTranslationHandler
 {
     private readonly ILegalDocumentRepository _repository;
 
-    public SetLegalDocumentTranslationHandler(ILegalDocumentRepository repository) => _repository = repository;
+    private readonly TimeProvider _clock;
+
+    public SetLegalDocumentTranslationHandler(ILegalDocumentRepository repository, TimeProvider clock)
+    {
+        _repository = repository;
+        _clock = clock;
+    }
 
     public async Task<LegalDocumentVersionDto> HandleAsync(
         SetLegalDocumentTranslationCommand command, CancellationToken ct)
@@ -30,7 +36,7 @@ public sealed class SetLegalDocumentTranslationHandler
             LocaleCode.Create(command.Locale),
             command.Title,
             new LegalBody(command.BodyMarkdown),
-            DateTimeOffset.UtcNow,
+            _clock.GetUtcNow(),
             command.ChangeSummary);
 
         await _repository.SaveChangesAsync(ct).ConfigureAwait(false);

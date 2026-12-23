@@ -9,13 +9,6 @@ src/Modules/Attendance/FlowOS.Modules.Attendance.Infrastructure/OccurrenceTimeou
 src/Modules/CRM/FlowOS.Modules.CRM.Domain/Aggregates/Client.cs	13
 src/Modules/Compliance/FlowOS.Modules.Compliance.Domain/Aggregates/ContactDisclosure.cs	1
 src/Modules/Compliance/FlowOS.Modules.Compliance.Domain/Aggregates/PlatformContactDisclosure.cs	1
-src/Modules/ContentHub/FlowOS.Modules.ContentHub.Application/Commands/ArchivePlatformContentPageCommand.cs	1
-src/Modules/ContentHub/FlowOS.Modules.ContentHub.Application/Commands/ChangePlatformContentPageSlugCommand.cs	1
-src/Modules/ContentHub/FlowOS.Modules.ContentHub.Application/Commands/CreatePlatformContentPageCommand.cs	1
-src/Modules/ContentHub/FlowOS.Modules.ContentHub.Application/Commands/DraftLegalDocumentVersionCommand.cs	1
-src/Modules/ContentHub/FlowOS.Modules.ContentHub.Application/Commands/PublishLegalDocumentCommand.cs	1
-src/Modules/ContentHub/FlowOS.Modules.ContentHub.Application/Commands/PublishPlatformContentPageCommand.cs	1
-src/Modules/ContentHub/FlowOS.Modules.ContentHub.Application/Commands/SetLegalDocumentTranslationCommand.cs	1
 src/Modules/ContentHub/FlowOS.Modules.ContentHub.Application/Commands/UnpublishPlatformContentPageCommand.cs	1
 src/Modules/ContentHub/FlowOS.Modules.ContentHub.Application/Commands/UpdateContentPageCommand.cs	1
 src/Modules/ContentHub/FlowOS.Modules.ContentHub.Application/Commands/UpdatePlatformContentPageCommand.cs	1
@@ -718,7 +711,7 @@ tests/Unit/FlowOS.Tests.Unit.CRM.Domain/ClientTests.cs	13
 tests/Unit/FlowOS.Tests.Unit.Compliance.Domain/ContactDisclosureTests.cs	2
 tests/Unit/FlowOS.Tests.Unit.Compliance.Domain/PlatformContactDisclosureTests.cs	2
 tests/Unit/FlowOS.Tests.Unit.ContentHub.Application/ContentPageHandlersTests.cs	3
-tests/Unit/FlowOS.Tests.Unit.ContentHub.Application/LegalDocumentAuthoringHandlersTests.cs	2
+tests/Unit/FlowOS.Tests.Unit.ContentHub.Application/LegalDocumentAuthoringHandlersTests.cs	1
 tests/Unit/FlowOS.Tests.Unit.ContentHub.Application/LegalDocumentErrorCodeTests.cs	10
 tests/Unit/FlowOS.Tests.Unit.Gamification.Domain/GamificationSubjectTests.cs	1
 tests/Unit/FlowOS.Tests.Unit.Gamification.Domain/GamificationTests.cs	1

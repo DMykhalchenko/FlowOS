@@ -39,7 +39,7 @@ public class LegalDocumentAuthoringHandlersTests
     {
         var repository = new InMemoryLegalDocumentRepository();
 
-        var result = await new DraftLegalDocumentVersionHandler(repository)
+        var result = await new DraftLegalDocumentVersionHandler(repository, new FixedTimeProvider(Now))
             .HandleAsync(new DraftLegalDocumentVersionCommand(LegalDocumentKind.PrivacyPolicy), CancellationToken.None);
 
         Assert.Equal(1, result.Version);
@@ -51,7 +51,7 @@ public class LegalDocumentAuthoringHandlersTests
     {
         var repository = new InMemoryLegalDocumentRepository(Published(version: 3));
 
-        var result = await new DraftLegalDocumentVersionHandler(repository)
+        var result = await new DraftLegalDocumentVersionHandler(repository, new FixedTimeProvider(Now))
             .HandleAsync(new DraftLegalDocumentVersionCommand(LegalDocumentKind.PrivacyPolicy), CancellationToken.None);
 
         Assert.Equal(4, result.Version);
@@ -65,7 +65,7 @@ public class LegalDocumentAuthoringHandlersTests
     {
         var repository = new InMemoryLegalDocumentRepository(
             LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now));
-        var handler = new DraftLegalDocumentVersionHandler(repository);
+        var handler = new DraftLegalDocumentVersionHandler(repository, new FixedTimeProvider(Now));
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(new DraftLegalDocumentVersionCommand(LegalDocumentKind.PrivacyPolicy), CancellationToken.None));
@@ -82,7 +82,7 @@ public class LegalDocumentAuthoringHandlersTests
         var repository = new InMemoryLegalDocumentRepository(
             LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now));
 
-        var result = await new DraftLegalDocumentVersionHandler(repository)
+        var result = await new DraftLegalDocumentVersionHandler(repository, new FixedTimeProvider(Now))
             .HandleAsync(new DraftLegalDocumentVersionCommand(LegalDocumentKind.TermsOfService), CancellationToken.None);
 
         Assert.Equal(LegalDocumentKind.TermsOfService, result.Kind);
@@ -97,7 +97,7 @@ public class LegalDocumentAuthoringHandlersTests
         var draft = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now);
         var repository = new InMemoryLegalDocumentRepository(draft);
 
-        var result = await new SetLegalDocumentTranslationHandler(repository).HandleAsync(
+        var result = await new SetLegalDocumentTranslationHandler(repository, new FixedTimeProvider(Now)).HandleAsync(
             new SetLegalDocumentTranslationCommand(draft.Id, "uk", "Політика приватності", "Текст"),
             CancellationToken.None);
 
@@ -112,7 +112,7 @@ public class LegalDocumentAuthoringHandlersTests
     {
         var published = Published();
         var repository = new InMemoryLegalDocumentRepository(published);
-        var handler = new SetLegalDocumentTranslationHandler(repository);
+        var handler = new SetLegalDocumentTranslationHandler(repository, new FixedTimeProvider(Now));
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
             new SetLegalDocumentTranslationCommand(published.Id, "en", "Privacy Policy", "Rewritten"),
@@ -127,7 +127,7 @@ public class LegalDocumentAuthoringHandlersTests
     public async Task SetTranslation_OnAnUnknownId_Reports_NotFound()
     {
         var repository = new InMemoryLegalDocumentRepository();
-        var handler = new SetLegalDocumentTranslationHandler(repository);
+        var handler = new SetLegalDocumentTranslationHandler(repository, new FixedTimeProvider(Now));
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
             new SetLegalDocumentTranslationCommand(LegalDocumentId.New(), "uk", "T", "B"), CancellationToken.None));
@@ -150,7 +150,7 @@ public class LegalDocumentAuthoringHandlersTests
         var next = Translated(LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(2), Now), changeSummary: "Уточнено строки зберігання даних.");
         var repository = new InMemoryLegalDocumentRepository(current, next);
 
-        var result = await new PublishLegalDocumentHandler(repository)
+        var result = await new PublishLegalDocumentHandler(repository, new FixedTimeProvider(Now))
             .HandleAsync(new PublishLegalDocumentCommand(next.Id, Operator, "a reason for the audit"), CancellationToken.None);
 
         Assert.Equal(LegalDocumentStatus.Published, result.Status);
@@ -179,7 +179,7 @@ public class LegalDocumentAuthoringHandlersTests
         var next = Translated(LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(2), Now));
         var repository = new InMemoryLegalDocumentRepository(current, next);
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => new PublishLegalDocumentHandler(repository)
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => new PublishLegalDocumentHandler(repository, new FixedTimeProvider(Now))
             .HandleAsync(new PublishLegalDocumentCommand(next.Id, Operator, "a reason for the audit"), CancellationToken.None));
 
         Assert.Equal("legal.change_summary_required", error.Message);
@@ -192,7 +192,7 @@ public class LegalDocumentAuthoringHandlersTests
         var draft = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(2), Now);
         var repository = new InMemoryLegalDocumentRepository(draft);
 
-        var result = await new SetLegalDocumentTranslationHandler(repository).HandleAsync(
+        var result = await new SetLegalDocumentTranslationHandler(repository, new FixedTimeProvider(Now)).HandleAsync(
             new SetLegalDocumentTranslationCommand(draft.Id, "uk", "Політика", "Текст", "  Нові строки.  "), CancellationToken.None);
 
         Assert.Equal("Нові строки.", Assert.Single(result.Translations).ChangeSummary);
@@ -208,7 +208,7 @@ public class LegalDocumentAuthoringHandlersTests
         var draft = Translated(LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now));
         var repository = new InMemoryLegalDocumentRepository(draft);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new PublishLegalDocumentHandler(repository)
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new PublishLegalDocumentHandler(repository, new FixedTimeProvider(Now))
             .HandleAsync(new PublishLegalDocumentCommand(draft.Id, Operator, reason!), CancellationToken.None));
 
         Assert.Equal("legal.reason_required", ex.Message);
@@ -222,7 +222,7 @@ public class LegalDocumentAuthoringHandlersTests
         var draft = Translated(LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now));
         var repository = new InMemoryLegalDocumentRepository(draft);
 
-        await new PublishLegalDocumentHandler(repository)
+        await new PublishLegalDocumentHandler(repository, new FixedTimeProvider(Now))
             .HandleAsync(new PublishLegalDocumentCommand(draft.Id, Operator, "  Updated the receipt retention  "), CancellationToken.None);
 
         Assert.Equal("Updated the receipt retention", Assert.Single(draft.DomainEvents.OfType<LegalDocumentPublished>()).Reason);
@@ -234,7 +234,7 @@ public class LegalDocumentAuthoringHandlersTests
         var first = Translated(LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now));
         var repository = new InMemoryLegalDocumentRepository(first);
 
-        var result = await new PublishLegalDocumentHandler(repository)
+        var result = await new PublishLegalDocumentHandler(repository, new FixedTimeProvider(Now))
             .HandleAsync(new PublishLegalDocumentCommand(first.Id, Operator, "a reason for the audit"), CancellationToken.None);
 
         Assert.Equal(LegalDocumentStatus.Published, result.Status);
@@ -251,7 +251,7 @@ public class LegalDocumentAuthoringHandlersTests
         var privacy = Translated(LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now));
         var repository = new InMemoryLegalDocumentRepository(terms, privacy);
 
-        await new PublishLegalDocumentHandler(repository)
+        await new PublishLegalDocumentHandler(repository, new FixedTimeProvider(Now))
             .HandleAsync(new PublishLegalDocumentCommand(privacy.Id, Operator, "a reason for the audit"), CancellationToken.None);
 
         Assert.Equal(LegalDocumentStatus.Published, terms.Status);
@@ -263,7 +263,7 @@ public class LegalDocumentAuthoringHandlersTests
         var current = Published(version: 1);
         var empty = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(2), Now);
         var repository = new InMemoryLegalDocumentRepository(current, empty);
-        var handler = new PublishLegalDocumentHandler(repository);
+        var handler = new PublishLegalDocumentHandler(repository, new FixedTimeProvider(Now));
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(new PublishLegalDocumentCommand(empty.Id, Operator, "a reason for the audit"), CancellationToken.None));
@@ -281,7 +281,7 @@ public class LegalDocumentAuthoringHandlersTests
     {
         var current = Published(version: 1);
         var repository = new InMemoryLegalDocumentRepository(current);
-        var handler = new PublishLegalDocumentHandler(repository);
+        var handler = new PublishLegalDocumentHandler(repository, new FixedTimeProvider(Now));
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(new PublishLegalDocumentCommand(current.Id, Operator, "a reason for the audit"), CancellationToken.None));
@@ -295,7 +295,7 @@ public class LegalDocumentAuthoringHandlersTests
     {
         var draft = Translated(LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now));
         var repository = new InMemoryLegalDocumentRepository(draft);
-        var handler = new PublishLegalDocumentHandler(repository);
+        var handler = new PublishLegalDocumentHandler(repository, new FixedTimeProvider(Now));
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
             new PublishLegalDocumentCommand(draft.Id, Operator, "a reason for the audit", DateTimeOffset.UtcNow.AddDays(30)), CancellationToken.None));
@@ -308,9 +308,9 @@ public class LegalDocumentAuthoringHandlersTests
     {
         var draft = Translated(LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now));
         var repository = new InMemoryLegalDocumentRepository(draft);
-        var backdated = DateTimeOffset.UtcNow.AddDays(-10);
+        var backdated = Now.AddDays(-10);
 
-        var result = await new PublishLegalDocumentHandler(repository)
+        var result = await new PublishLegalDocumentHandler(repository, new FixedTimeProvider(Now))
             .HandleAsync(new PublishLegalDocumentCommand(draft.Id, Operator, "a reason for the audit", backdated), CancellationToken.None);
 
         Assert.Equal(backdated, result.EffectiveFrom);
