@@ -456,7 +456,9 @@
         margin-top: 14px;
     }
 
+    /* Below 1024px the first-class chip stands under the header (the lede block), as on the board SpaceClassesMonth; in the period only from 1024px. */
     .cls-period-nav .cls-trial-line {
+        display: none;
         margin: 0 0 0 auto;
     }
 
@@ -483,6 +485,123 @@
         font-size: 16px;
         font-weight: 700;
         color: var(--sumi);
+    }
+
+    /* ── Month (DeskSpaceClassesMonth): a flat day grid — the number at the top left, one 4px bar per class in the capacity
+       tone, «ще N» after the third; the chosen day's number is an ink disc (#5592, same grid law FlowCalendar's admin month) ── */
+    .cls-month-dow {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 4px;
+        margin-top: 14px;
+    }
+
+    /* --sumi-2, not --sumi-3 (#3438) — same AA fix as .cls-day-label above. */
+    .cls-month-dow-cell {
+        padding: 0 8px;
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--sumi-2);
+    }
+
+    .cls-month-dow-cell:nth-child(n + 6) { color: var(--fire-ink); }
+
+    .cls-month-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 4px;
+        margin-top: 4px;
+    }
+
+    .cls-month-cell {
+        position: relative;
+        height: 70px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 3px;
+        padding: 4px 8px;
+        box-sizing: border-box;
+        border-radius: 12px;
+        border: 0;
+        background: transparent;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .cls-month-cell:disabled { cursor: default; }
+
+    .cls-month-cell--muted { opacity: .45; }
+
+    @media (hover: hover) {
+        .cls-month-cell:not(:disabled):hover { background: var(--paper-2); }
+    }
+
+    .cls-month-cell:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+    .cls-month-num {
+        width: 28px;
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-family: var(--sans);
+        font-size: 14px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--sumi);
+    }
+
+    .cls-month-num--today {
+        color: var(--ink-on-take);
+        /* --take-dark, not --take (#3493) — --ink-on-take on plain --take measures 3.70:1 in light. */
+        background: var(--take-dark);
+    }
+
+    .cls-month-cell--selected .cls-month-num {
+        background: var(--sumi);
+        color: var(--paper);
+    }
+
+    /* #5592 — one line per event (up to MonthMaxLines), stacked, aria-hidden (the button's own aria-label already carries the
+       count via StudioClasses.MonthDayCount), coloured by the same capacity-state precedence the week slot's bar shows. */
+    .cls-month-lines {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 3px;
+        width: 100%;
+    }
+
+    .cls-month-line {
+        height: 4px;
+        border-radius: 2px;
+    }
+
+    .cls-month-line--open { background: var(--take); }
+    .cls-month-line--urgent { background: var(--ouchre-ink); }
+
+    /* Full/started/cancelled share the same muted tone the text states already use — --sumi-3, not --sumi-4 (#3438 AA fix). */
+    .cls-month-line--full,
+    .cls-month-line--closed,
+    .cls-month-line--cancelled { background: var(--sumi-3); }
+
+    .cls-month-line--cancelled { opacity: .6; }
+
+    .cls-month-more {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 500;
+        color: var(--sumi-2);
+    }
+
+    .cls-month-panel {
+        display: flex;
+        flex-direction: column;
+        margin-top: 22px;
     }
 
     /* Desktop (≥ tablet): the lede and the address on one line, the toolbar, the switcher, and the view by data-view. */
@@ -645,127 +764,41 @@
         }
 
         .cls-week-row--full .cls-week-seats { color: var(--fire-ink); }
+    }
 
-        /* ── Month (DeskSpaceClassesMonth): a flat day grid — the number at the top left, one 4px bar per class in the capacity
-           tone, «ще N» after the third; the chosen day's number is an ink disc (#5592, same grid law FlowCalendar's admin month) ── */
-        .cls-month-dow {
-            display: grid;
-            grid-template-columns: repeat(7, minmax(0, 1fr));
-            gap: 4px;
-            margin-top: 14px;
-        }
+    /* The phone's switch «Список · Місяць» (board SpaceClassesMonth, #13364) and the month on a phone. Below 1024px the page is the list, or the month grid
+       when data-view says month; from 1024px the switch above takes over and these tabs hide. */
+    .cls-tabs { margin-top: 16px; }
 
-        /* --sumi-2, not --sumi-3 (#3438) — same AA fix as .cls-day-label above. */
-        .cls-month-dow-cell {
-            padding: 0 8px;
-            font-family: var(--sans);
-            font-size: 11px;
-            font-weight: 600;
-            color: var(--sumi-2);
-        }
+    .cls-shell[data-view="month"] .cls-view--agenda { display: none; }
+    .cls-shell[data-view="month"] .cls-view--month { display: block; }
 
-        .cls-month-dow-cell:nth-child(n + 6) { color: var(--fire-ink); }
+    @media (max-width: 767.98px) {
+        .cls-month-dow,
+        .cls-month-grid { gap: 2px; }
 
-        .cls-month-grid {
-            display: grid;
-            grid-template-columns: repeat(7, minmax(0, 1fr));
-            gap: 4px;
-            margin-top: 4px;
-        }
+        .cls-month-dow-cell { padding: 0 4px; }
 
         .cls-month-cell {
-            position: relative;
-            height: 70px;
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 3px;
-            padding: 4px 8px;
-            box-sizing: border-box;
-            border-radius: 12px;
-            border: 0;
-            background: transparent;
-            font: inherit;
-            text-align: left;
-            cursor: pointer;
+            height: 54px;
+            align-items: stretch;
+            padding: 2px 4px;
         }
-
-        .cls-month-cell:disabled { cursor: default; }
-
-        .cls-month-cell--muted { opacity: .45; }
-
-        @media (hover: hover) {
-            .cls-month-cell:not(:disabled):hover { background: var(--paper-2); }
-        }
-
-        .cls-month-cell:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
         .cls-month-num {
-            width: 28px;
-            height: 28px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            font-family: var(--sans);
-            font-size: 14px;
-            font-weight: 600;
-            font-variant-numeric: tabular-nums;
-            color: var(--sumi);
+            align-self: center;
+            width: 24px;
+            height: 24px;
+            font-size: 13px;
         }
 
-        .cls-month-num--today {
-            color: var(--ink-on-take);
-            /* --take-dark, not --take (#3493) — --ink-on-take on plain --take measures 3.70:1 in light. */
-            background: var(--take-dark);
-        }
-
-        .cls-month-cell--selected .cls-month-num {
-            background: var(--sumi);
-            color: var(--paper);
-        }
-
-        /* #5592 — one line per event (up to MonthMaxLines), stacked, aria-hidden (the button's own aria-label already carries the
-           count via StudioClasses.MonthDayCount), coloured by the same capacity-state precedence the week slot's bar shows. */
-        .cls-month-lines {
-            display: flex;
-            flex-direction: column;
-            align-items: stretch;
-            gap: 3px;
-            width: 100%;
-        }
-
-        .cls-month-line {
-            height: 4px;
-            border-radius: 2px;
-        }
-
-        .cls-month-line--open { background: var(--take); }
-        .cls-month-line--urgent { background: var(--ouchre-ink); }
-
-        /* Full/started/cancelled share the same muted tone the text states already use — --sumi-3, not --sumi-4 (#3438 AA fix). */
-        .cls-month-line--full,
-        .cls-month-line--closed,
-        .cls-month-line--cancelled { background: var(--sumi-3); }
-
-        .cls-month-line--cancelled { opacity: .6; }
-
-        .cls-month-more {
-            font-family: var(--sans);
-            font-size: 10px;
-            font-weight: 500;
-            color: var(--sumi-2);
-        }
-
-        .cls-month-panel {
-            display: flex;
-            flex-direction: column;
-            margin-top: 22px;
-        }
+        .cls-month-line { height: 3px; }
     }
 
     /* Last in the file on purpose: it must beat the ≥768px rules above it (.cls-trial-line is display: flex there). */
     @media (min-width: 1024px) {
+        .cls-tabs { display: none; }
+        .cls-period-nav .cls-trial-line { display: inline-flex; }
         .cls-switcher { display: flex; margin-left: auto; }
         .cls-view--agenda { display: none; }
         .cls-view--week,

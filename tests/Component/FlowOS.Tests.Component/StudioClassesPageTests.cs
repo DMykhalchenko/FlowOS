@@ -958,6 +958,46 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".cls-view--agenda .pcr"));
     }
 
+    // #13364, board SpaceClassesMonth — the phone's «Список · Місяць»: two tabs, the list selected by default; «Місяць» opens the month grid,
+    // «Список» gives the list back and reads its 30 days again.
+    [Fact]
+    public void PhoneTabs_AreListAndMonth_ListSelected()
+    {
+        var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-tabs .seg-item").Count));
+        var tabs = cut.FindAll(".cls-tabs .seg-item");
+        Assert.Equal("true", tabs[0].GetAttribute("aria-checked"));
+        Assert.Equal("false", tabs[1].GetAttribute("aria-checked"));
+        Assert.NotEmpty(cut.FindAll(".cls-view--agenda"));
+    }
+
+    [Fact]
+    public void PhoneTabs_Month_OpensTheMonth_AndList_GivesTheListBack()
+    {
+        var windows = new List<(DateTimeOffset From, DateTimeOffset To)>();
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient(
+            [SlotToday(OpenId, 10, 3, PublicClassStatus.Open)], onFetch: (from, to) => windows.Add((from, to))));
+        var cut = Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-tabs .seg-item").Count));
+
+        cut.FindAll(".cls-tabs .seg-item")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("month", cut.Find(".cls-shell").GetAttribute("data-view")));
+        Assert.Equal("true", cut.FindAll(".cls-tabs .seg-item")[1].GetAttribute("aria-checked"));
+        Assert.Equal(MonthName(new DateOnly(StudioNow.Year, StudioNow.Month, 1)), cut.Find(".cls-period-label").TextContent.Trim());
+
+        var readsBefore = windows.Count;
+        cut.FindAll(".cls-tabs .seg-item")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("week", cut.Find(".cls-shell").GetAttribute("data-view")));
+        Assert.Equal("true", cut.FindAll(".cls-tabs .seg-item")[0].GetAttribute("aria-checked"));
+        var now = StudioClock.FromWallClock(StudioNow);
+        Assert.True(windows.Count > readsBefore);
+        Assert.Contains(windows.Skip(readsBefore), w => w.To >= now.AddDays(29));
+        Assert.NotEmpty(cut.FindAll(".cls-view--agenda .pcr"));
+    }
+
     [Fact]
     public void Switcher_OffersTwoSegments_WeekFirstAndActive_NoList()
     {

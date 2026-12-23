@@ -199,6 +199,12 @@ else
             </div>
         </div>
 
+        @* The phone's switch «Список · Місяць» (board SpaceClassesMonth, #13364): below 1024px; the page there is the list, or the month grid when this says so.
+           From 1024px it is hidden and the switch above takes over. *@
+        <div class="cls-tabs">
+            <FlowSegmented Tabs="true" Items="_phoneViewLabels" ActiveIndex="@(_view == PublicCalendarView.Month ? 1 : 0)" ActiveIndexChanged="OnPhoneViewChanged" AriaLabel="@Localizer["StudioClasses.ViewSwitch"]" />
+        </div>
+
         @* The list is always in the DOM — it is the phone's page (below 1024px, where there is no switch), and the HTML a crawler reads
            whatever the visible view is. From 1024px CSS hides it and the active grid (week by default, or month) shows instead: the
            server does not know the viewport, so the choice is made by CSS, not by a device check (D52-C14a, #10107). *@
@@ -427,6 +433,7 @@ else
     private DateOnly _anchor;
     private DateOnly? _selectedDay;
     private string[] _viewLabels = [];
+    private string[] _phoneViewLabels = [];
 
     // #2846 — the agenda discovery window: the next 30 days. Week/month load their own visible period.
     private const int AgendaWindowDays = 30;
@@ -677,6 +684,7 @@ else
             Localizer["StudioClasses.ViewWeek"],
             Localizer["StudioClasses.ViewMonth"],
         ];
+        _phoneViewLabels = [Localizer["StudioClasses.ViewList"], Localizer["StudioClasses.ViewMonth"]];
         _mapsApiKey = Configuration["GoogleMaps:BrowserApiKey"];
     }
 
@@ -823,6 +831,19 @@ else
         _anchor = Today;
         _selectedDay = null;
         await LoadWindowAsync();
+    }
+
+    // The phone's «Список · Місяць». The list needs the 30 days from today, so going back to it reads that window again; the month reads its own.
+    private async Task OnPhoneViewChanged(int index)
+    {
+        var month = index == 1;
+        if (month == (_view == PublicCalendarView.Month)) return;
+
+        _view = month ? PublicCalendarView.Month : PublicCalendarView.Week;
+        _viewIndex = month ? 1 : 0;
+        _anchor = Today;
+        _selectedDay = null;
+        await LoadWindowAsync(coverAgendaToo: !month);
     }
 
     private async Task PrevWeek() { _anchor = WeekStart.AddDays(-7); await LoadWindowAsync(); }
