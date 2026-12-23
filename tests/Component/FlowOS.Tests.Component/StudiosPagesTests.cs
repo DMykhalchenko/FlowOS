@@ -412,11 +412,13 @@ public sealed class StudiosPagesTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         var cut = OpenWriteSheet(id);
-        Assert.True(cut.Find(".sw-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find(".sw-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find(".sw-primary").Click();
 
         cut.Find("#sw-reason").Input("коротко");
         cut.Find("#sw-text").Input("Привіт");
-        Assert.True(cut.Find(".sw-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find(".sw-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find(".sw-primary").Click();
 
         cut.Find("#sw-reason").Input("  Оплата тарифу не пройшла двічі  ");
         cut.Find("#sw-text").Input("  Добрий день!  ");
@@ -615,10 +617,12 @@ public sealed class StudiosPagesTests : FlowOSTestContext
         var cut = OpenDetail(TenantStatus.Active);
         cut.Find("button.sd-act").Click();
 
-        Assert.True(cut.Find("button.ss-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find("button.ss-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find("button.ss-primary").Click();
 
         cut.Find("#ss-reason").Input("too short");
-        Assert.True(cut.Find("button.ss-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find("button.ss-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find("button.ss-primary").Click();
         Assert.Contains("at least 10 characters", cut.Markup, StringComparison.Ordinal);
 
         cut.Find("#ss-reason").Input("Repeated charge complaint");
@@ -652,9 +656,11 @@ public sealed class StudiosPagesTests : FlowOSTestContext
         cut.FindAll("button.sd-act").First(b => b.TextContent.Trim() == "Reactivate").Click();
 
         Assert.NotEmpty(cut.FindAll("#ss-reason"));
-        Assert.True(cut.Find("button.ss-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find("button.ss-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find("button.ss-primary").Click();
         cut.Find("#ss-reason").Input("too short");
-        Assert.True(cut.Find("button.ss-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find("button.ss-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find("button.ss-primary").Click();
         cut.Find("#ss-reason").Input("  Paid by transfer, checked  ");
         cut.Find("button.ss-primary").Click();
 
@@ -670,10 +676,12 @@ public sealed class StudiosPagesTests : FlowOSTestContext
         cut.FindAll("button.sd-act").First(b => b.TextContent.Trim() == "Deactivate").Click();
         cut.Find("#ss-reason").Input("Owner closed the studio, confirmed by email");
 
-        Assert.True(cut.Find("button.ss-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find("button.ss-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find("button.ss-primary").Click();
 
         cut.Find("#ss-name").Input("wrong name");
-        Assert.True(cut.Find("button.ss-primary").HasAttribute("disabled"));
+        Assert.False(cut.Find("button.ss-primary").HasAttribute("disabled")); // D45-V3 (#7652): the key is active; without a good reason it only shows the error
+        cut.Find("button.ss-primary").Click();
 
         cut.Find("#ss-name").Input("  дзеркало ");
         Assert.False(cut.Find("button.ss-primary").HasAttribute("disabled"));

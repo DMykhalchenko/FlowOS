@@ -33,20 +33,24 @@
     </div>
     @if (ReasonInvalid)
     {
-        <p class="sw-err">@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Sheet.ReasonTooShort"].Value, Tenant.MinReasonLength)</p>
+        <p class="sw-err">@ReasonErrorText</p>
     }
     <p id="sw-reason-hint" class="sw-hint">@Localizer["Studios.Write.ReasonHint"]</p>
 
     <label class="sw-lbl" for="sw-text">@Localizer["Studios.Write.Message"]</label>
-    <div class="sw-fld">
-        <textarea id="sw-text" @bind="_text" @bind:event="oninput" disabled="@Busy" rows="5" maxlength="@MaxMessageLength"
+    <div class="sw-fld @(TextInvalid ? "sw-bad" : string.Empty)">
+        <textarea id="sw-text" @ref="_textInput" aria-invalid="@(TextInvalid ? "true" : "false")" @bind="_text" @bind:event="oninput" disabled="@Busy" rows="5" maxlength="@MaxMessageLength"
                   class="sw-in sw-area"></textarea>
     </div>
+    @if (TextInvalid)
+    {
+        <p class="sw-err">@Localizer["Studios.Write.MessageMissing"]</p>
+    }
     <p class="sw-hint">@Localizer["Studios.Write.Note"]</p>
 
     <div class="sw-keys">
         <button type="button" class="sw-key" disabled="@Busy" @onclick="DismissAsync">@Localizer["Studios.Write.Cancel"]</button>
-        <button type="button" class="sw-key sw-primary" disabled="@(!CanSend)" @onclick="ConfirmAsync">
+        <button type="button" class="sw-key sw-primary" disabled="@Busy" @onclick="ConfirmAsync">
             @(Busy ? Localizer["Studios.Sheet.Working"] : Localizer["Studios.Write.Send"])
         </button>
     </div>
@@ -57,6 +61,8 @@
     private const int MaxMessageLength = 2000;
 
     private ElementReference _reasonInput;
+    private ElementReference _textInput;
+    private bool _tried;
     private string _reason = string.Empty;
     private string _text = string.Empty;
 
@@ -82,7 +88,14 @@
     public EventCallback OnCancel { get; set; }
 
     // Shown only once the operator has typed something: an empty field on opening is not yet a mistake.
-    private bool ReasonInvalid => _reason.Length > 0 && !ReasonValid;
+    private bool ReasonInvalid => (_reason.Length > 0 || _tried) && !ReasonValid;
+
+    private bool TextInvalid => _tried && _text.Trim().Length == 0;
+
+    // D45-V3: an empty reason says it is missing; a typed one that is too short says how long it must be.
+    private string ReasonErrorText => _reason.Trim().Length == 0
+        ? Localizer["Platform.Reason.Missing"].Value
+        : string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Sheet.ReasonTooShort"].Value, Tenant.MinReasonLength);
 
     private bool ReasonValid => _reason.Trim().Length >= Tenant.MinReasonLength;
 
@@ -92,8 +105,17 @@
 
     private async Task ConfirmAsync()
     {
-        if (CanSend)
-            await OnConfirm.InvokeAsync((_reason.Trim(), _text.Trim()));
+        if (Busy)
+            return;
+
+        if (!CanSend)
+        {
+            _tried = true;
+            await (ReasonInvalid ? _reasonInput : _textInput).FocusAsync();
+            return;
+        }
+
+        await OnConfirm.InvokeAsync((_reason.Trim(), _text.Trim()));
     }
 
     // Never while a write is in flight: a dismissed sheet over a message that then goes reads as «not now».

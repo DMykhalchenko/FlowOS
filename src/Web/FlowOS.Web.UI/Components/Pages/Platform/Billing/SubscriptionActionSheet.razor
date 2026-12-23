@@ -51,7 +51,7 @@
         </div>
         @if (ReasonInvalid)
         {
-            <p class="sas-err">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Sheet.ReasonTooShort"].Value, SubscriptionOperatorActionRules.MinReasonLength)</p>
+            <p class="sas-err">@ReasonErrorText</p>
         }
         <p id="sas-reason-hint" class="sas-hint">@Localizer["SubscriptionDetail.Sheet.ReasonHint"]</p>
     }
@@ -60,7 +60,7 @@
 
     <div class="sas-keys">
         <button type="button" class="sas-key sas-primary @(Danger ? string.Empty : "sas-take")"
-                disabled="@(!CanConfirm)" @onclick="ConfirmAsync">
+                disabled="@Busy" @onclick="ConfirmAsync">
             @(Busy ? Localizer["SubscriptionDetail.Sheet.Working"] : PrimaryLabel)
         </button>
     </div>
@@ -68,6 +68,7 @@
 
 @code {
     private ElementReference _reasonInput;
+    private bool _tried;
     private ElementReference _daysInput;
     private string _reason = string.Empty;
     private int? _days;
@@ -130,11 +131,16 @@
 
     // Shown only once the operator has typed something: an empty field on opening is not yet a mistake
     // (StudioStatusSheet's own rule, reused).
-    private bool ReasonInvalid => ShowReasonField && _reason.Length > 0 && !ReasonValid;
+    private bool ReasonInvalid => ShowReasonField && (_reason.Length > 0 || _tried) && !ReasonValid;
+
+    // D45-V3: an empty reason says it is missing; a typed one that is too short says how long it must be.
+    private string ReasonErrorText => _reason.Trim().Length == 0
+        ? Localizer["Platform.Reason.Missing"].Value
+        : string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Sheet.ReasonTooShort"].Value, SubscriptionOperatorActionRules.MinReasonLength);
 
     private bool ReasonValid => !ShowReasonField || _reason.Trim().Length >= SubscriptionOperatorActionRules.MinReasonLength;
 
-    private bool DaysInvalid => ShowDaysField && _days is { } d && (d < 1 || d > MaxDays);
+    private bool DaysInvalid => ShowDaysField && (_days is { } d ? d < 1 || d > MaxDays : _tried);
 
     private bool DaysValid => !ShowDaysField || _days is { } d && d >= 1 && d <= MaxDays;
 
@@ -156,8 +162,18 @@
 
     private async Task ConfirmAsync()
     {
-        if (!CanConfirm)
+        if (Busy)
             return;
+
+        if (!CanConfirm)
+        {
+            _tried = true;
+            if (DaysInvalid)
+                await _daysInput.FocusAsync();
+            else if (ReasonInvalid)
+                await _reasonInput.FocusAsync();
+            return;
+        }
 
         await OnConfirm.InvokeAsync((ShowReasonField ? _reason.Trim() : string.Empty, ShowDaysField ? _days : ShowPeriodsField ? _periods : null));
     }

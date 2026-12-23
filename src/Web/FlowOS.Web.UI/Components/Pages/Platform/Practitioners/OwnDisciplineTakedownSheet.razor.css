@@ -44,3 +44,6 @@
 .ots-facts { margin: 0 0 12px; }
 .ots-facts dt { font-size: 13px; color: var(--sumi-2); margin-top: 8px; }
 .ots-facts dd { margin: 2px 0 0; font-size: 14px; }
+
+/* D45-V2 (#7652): the field of a reason that was asked for and not given — 2 px terracotta line over a light wash. */
+.ots-fld-in[aria-invalid="true"] { border: var(--field-error); background: var(--field-error-bg); }

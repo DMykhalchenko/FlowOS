@@ -1,0 +1,14 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D45-V2 / D45-V3 (#7652, board PlatformReasonMissing): the error line under a field that is not a FlowLineField — a hand-built sheet field of an operator surface. An icon AND words
+   (never the colour alone, D41-R1), `role="alert"`, and an id the field points at with `aria-describedby`. Nothing renders while there is no text. *@
+
+@if (!string.IsNullOrWhiteSpace(Text))
+{
+    <p id="@Id" class="ffe" role="alert"><span class="ffe-icon" aria-hidden="true"><FlowIcon Name="error" Size="14" /></span><span>@Text</span></p>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+
+    [Parameter] public string? Text { get; set; }
+}

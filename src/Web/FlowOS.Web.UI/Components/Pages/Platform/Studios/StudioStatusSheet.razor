@@ -33,7 +33,7 @@
         </div>
         @if (ReasonInvalid)
         {
-            <p class="ss-err">@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Sheet.ReasonTooShort"].Value, Tenant.MinReasonLength)</p>
+            <p class="ss-err">@ReasonErrorText</p>
         }
         <p id="ss-reason-hint" class="ss-hint">@Localizer["Studios.Sheet.ReasonHint"]</p>
     }
@@ -41,15 +41,19 @@
     @if (Action == StudioStatusAction.Deactivate)
     {
         <label class="ss-lbl" for="ss-name">@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Sheet.TypeName"].Value, StudioName)</label>
-        <div class="ss-fld">
-            <input id="ss-name" @bind="_typedName" @bind:event="oninput" disabled="@Busy" autocomplete="off"
-                   class="ss-in" />
+        <div class="ss-fld @(NameInvalid ? "ss-bad" : string.Empty)">
+            <input id="ss-name" @ref="_nameInput" @bind="_typedName" @bind:event="oninput" disabled="@Busy" autocomplete="off"
+                   aria-invalid="@(NameInvalid ? "true" : "false")" class="ss-in" />
         </div>
+        @if (NameInvalid)
+        {
+            <p class="ss-err">@Localizer["Studios.Sheet.NameMismatch"]</p>
+        }
     }
 
     <div class="ss-keys">
         <button type="button" class="ss-key ss-primary @(Action == StudioStatusAction.Activate ? "ss-take" : string.Empty)"
-                disabled="@(!CanConfirm)" @onclick="ConfirmAsync">
+                disabled="@Busy" @onclick="ConfirmAsync">
             @(Busy ? Localizer["Studios.Sheet.Working"] : Localizer["Studios.Sheet.Primary." + Action])
         </button>
     </div>
@@ -57,6 +61,8 @@
 
 @code {
     private ElementReference _reasonInput;
+    private ElementReference _nameInput;
+    private bool _tried;
     private string _reason = string.Empty;
     private string _typedName = string.Empty;
 
@@ -83,7 +89,14 @@
     private bool NeedsReason => true;
 
     // Shown only once the operator has typed something: an empty field on opening is not yet a mistake.
-    private bool ReasonInvalid => _reason.Length > 0 && !ReasonValid;
+    private bool ReasonInvalid => (_reason.Length > 0 || _tried) && !ReasonValid;
+
+    private bool NameInvalid => _tried && Action == StudioStatusAction.Deactivate && !NameConfirmed;
+
+    // D45-V3: an empty reason says it is missing; a typed one that is too short says how long it must be.
+    private string ReasonErrorText => _reason.Trim().Length == 0
+        ? Localizer["Platform.Reason.Missing"].Value
+        : string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Sheet.ReasonTooShort"].Value, Tenant.MinReasonLength);
 
     private bool ReasonValid => _reason.Trim().Length >= Tenant.MinReasonLength;
 
@@ -103,8 +116,16 @@
 
     private async Task ConfirmAsync()
     {
-        if (!CanConfirm)
+        if (Busy)
             return;
+
+        if (!CanConfirm)
+        {
+            _tried = true;
+            await (ReasonInvalid ? _reasonInput : _nameInput).FocusAsync();
+            return;
+        }
+
 
         await OnConfirm.InvokeAsync(NeedsReason ? _reason.Trim() : null);
     }

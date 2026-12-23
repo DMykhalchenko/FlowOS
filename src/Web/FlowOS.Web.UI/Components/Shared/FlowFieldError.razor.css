@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.ffe {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 6px 0 0;
+    font-size: var(--text-sm, 13px);
+    line-height: 1.4;
+    color: var(--rose-ink);
+}
+
+.ffe-icon {
+    flex: none;
+    display: inline-flex;
+    padding-top: 1px;
+}

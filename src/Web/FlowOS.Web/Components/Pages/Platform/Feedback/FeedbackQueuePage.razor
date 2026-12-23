@@ -163,7 +163,12 @@
                                             <label class="fb-reply-label" for="fb-reply-@row.Id">@Localizer["FeedbackQueue.ReplyLabel"]</label>
                                             <textarea id="fb-reply-@row.Id" class="fb-reply-text" rows="4" maxlength="2000"
                                                       placeholder="@string.Format(CultureInfo.CurrentCulture, Localizer["FeedbackQueue.ReplyPlaceholder"], ChannelName(row))"
-                                                      @bind="_replyDraft" @bind:event="oninput"></textarea>
+                                                      @ref="_replyRef" aria-invalid="@(_replyTried && string.IsNullOrWhiteSpace(_replyDraft) ? "true" : "false")"
+                                      @bind="_replyDraft" @bind:event="oninput"></textarea>
+                                            @if (_replyTried && string.IsNullOrWhiteSpace(_replyDraft))
+                                            {
+                                                <FlowFieldError Id="fb-reply-err" Text="@Localizer["FeedbackQueue.ReplyMissing"].Value" />
+                                            }
                                             @if (row.Replied)
                                             {
                                                 <p class="fb-reply-done" role="status">@Localizer["FeedbackQueue.ReplyDone"]</p>
@@ -174,10 +179,12 @@
                                        this reason — the keys stay inactive without it. *@
                                     <div class="fb-reason">
                                         <label class="fb-reply-label" for="fb-reason-@row.Id">@Localizer["FeedbackQueue.ReasonLabel"]</label>
-                                        <input id="fb-reason-@row.Id" type="text" class="fb-reason-in" maxlength="500"
+                                        <input id="fb-reason-@row.Id" type="text" class="fb-reason-in" maxlength="500" @ref="_reasonRefs[row.Id]"
                                                placeholder="@Localizer["FeedbackQueue.ReasonPlaceholder"]"
                                                value="@ReasonOf(row.Id)"
+                                               aria-invalid="@(ReasonInvalid(row.Id) ? "true" : "false")" aria-describedby="fb-reason-err-@row.Id"
                                                @oninput="@(e => SetReason(row.Id, e.Value?.ToString()))" />
+                                        <FlowFieldError Id="@("fb-reason-err-" + row.Id)" Text="@(ReasonInvalid(row.Id) ? Localizer["Platform.Reason.Missing"].Value : null)" />
                                         <small class="fb-reason-hint">@Localizer["FeedbackQueue.ReasonHint"]</small>
                                     </div>
                                     @if (_editingId == row.Id)
@@ -187,7 +194,7 @@
                                                    aria-label="@Localizer["FeedbackQueue.IssueField"]"
                                                    placeholder="@Localizer["FeedbackQueue.IssuePlaceholder"]"
                                                    @bind="_draft" @bind:event="oninput" />
-                                            <button type="button" class="fb-act fb-act-primary" disabled="@(IsMutating(row.Id) || NoReason(row.Id))"
+                                            <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
                                                     @onclick="@(() => SaveLinkAsync(row.Id))">
                                                 @Localizer["FeedbackQueue.IssueSave"]
                                             </button>
@@ -212,32 +219,32 @@
                                 <Actions>
                                     @if (row.ReplyChannel != FeedbackReplyChannel.None)
                                     {
-                                        <button type="button" class="fb-act fb-act-primary" disabled="@(IsMutating(row.Id) || NoReason(row.Id) || string.IsNullOrWhiteSpace(_replyDraft))"
+                                        <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
                                                 @onclick="@(() => ReplyAsync(row.Id))">
                                             @Localizer["FeedbackQueue.ReplySend"]
                                         </button>
                                     }
                                     @if (row.HandOverAllowed && !row.HandedOver)
                                     {
-                                        <button type="button" class="fb-act" disabled="@(IsMutating(row.Id) || NoReason(row.Id))"
+                                        <button type="button" class="fb-act" disabled="@IsMutating(row.Id)"
                                                 @onclick="@(() => HandOverAsync(row.Id))">
                                             @Localizer["FeedbackQueue.HandOverKey"]
                                         </button>
                                     }
                                     @if (row.Status == FeedbackSubmissionStatus.New)
                                     {
-                                        <button type="button" class="fb-act fb-act-primary" disabled="@(IsMutating(row.Id) || NoReason(row.Id))"
+                                        <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
                                                 @onclick="@(() => StartAsync(row.Id))">
                                             @Localizer["FeedbackQueue.Start"]
                                         </button>
-                                        <button type="button" class="fb-act" disabled="@(IsMutating(row.Id) || NoReason(row.Id))"
+                                        <button type="button" class="fb-act" disabled="@IsMutating(row.Id)"
                                                 @onclick="@(() => ResolveAsync(row.Id))">
                                             @Localizer["FeedbackQueue.Resolve"]
                                         </button>
                                     }
                                     else
                                     {
-                                        <button type="button" class="fb-act fb-act-primary" disabled="@(IsMutating(row.Id) || NoReason(row.Id))"
+                                        <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
                                                 @onclick="@(() => ResolveAsync(row.Id))">
                                             @Localizer["FeedbackQueue.Resolve"]
                                         </button>
@@ -332,6 +339,26 @@
 
     private bool NoReason(Guid id) => string.IsNullOrWhiteSpace(ReasonOf(id));
 
+    // D45-V3 (#7652): the action keys are always active; pressed with no reason, the error shows under the field and the focus goes there.
+    private readonly Dictionary<Guid, ElementReference> _reasonRefs = [];
+    private ElementReference _replyRef;
+    private Guid? _triedId;
+    private bool _replyTried;
+
+    private bool ReasonInvalid(Guid id) => _triedId == id && NoReason(id);
+
+    private async Task<bool> ReasonGivenAsync(Guid id)
+    {
+        if (!NoReason(id))
+            return true;
+
+        _triedId = id;
+        if (_reasonRefs.TryGetValue(id, out var field))
+            await field.FocusAsync();
+
+        return false;
+    }
+
     private void SetReason(Guid id, string? value)
     {
         _reasonId = id;
@@ -345,7 +372,7 @@
 
     private async Task ActAsync(Guid id, Func<Task<FeedbackResult>> act)
     {
-        if (_mutatingId is not null || NoReason(id)) return;
+        if (_mutatingId is not null || !await ReasonGivenAsync(id)) return;
         _mutatingId = id;
         _message = null;
 
@@ -355,6 +382,8 @@
             if (result.Success)
             {
                 _reason = null;
+                _triedId = null;
+                _replyTried = false;
                 // The row changing or leaving IS the feedback, and it is where the operator is already
                 // looking — so no toast (same rule as the lead and privacy queues).
                 await LoadAsync();
@@ -380,6 +409,16 @@
     private async Task ReplyAsync(Guid id)
     {
         var text = _replyDraft;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            if (!await ReasonGivenAsync(id))
+                return;
+
+            _replyTried = true;
+            await _replyRef.FocusAsync();
+            return;
+        }
+
         await ActAsync(id, () => FeedbackAdmin.ReplyAsync(id, text, _operatorContext, ReasonOf(id)!, CancellationToken.None));
         if (string.IsNullOrWhiteSpace(_message))
             _replyDraft = null;

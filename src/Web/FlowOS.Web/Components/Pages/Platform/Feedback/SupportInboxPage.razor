@@ -179,17 +179,21 @@
                                 <div class="si-reply">
                                     <label class="si-reply-label" for="si-reply-text">@Localizer["SupportInbox.ReplyLabel"]</label>
                                     <textarea id="si-reply-text" class="si-reply-text" rows="4" maxlength="2000"
-                                              placeholder="@Localizer["SupportInbox.ReplyPlaceholder"]"
+                                              placeholder="@Localizer["SupportInbox.ReplyPlaceholder"]" @ref="_replyRef"
+                                              aria-invalid="@(_replyTried && string.IsNullOrWhiteSpace(_replyDraft) ? "true" : "false")" aria-describedby="si-reply-err"
                                               @bind="_replyDraft" @bind:event="oninput"></textarea>
+                                    <FlowFieldError Id="si-reply-err" Text="@(_replyTried && string.IsNullOrWhiteSpace(_replyDraft) ? Localizer["FeedbackQueue.ReplyMissing"].Value : null)" />
                                     <small class="si-reason-hint">@string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.ReplyFrom"], OperatorLine)</small>
                                 </div>
 
                                 @* DEC-425 item 4 / D52-X41: every act here goes to the Audit with this reason, and the keys stay inactive without it. *@
                                 <div class="si-reason">
                                     <label class="si-reply-label" for="si-reason-in">@Localizer["SupportInbox.ReasonLabel"]</label>
-                                    <input id="si-reason-in" type="text" class="si-reason-in" maxlength="500"
+                                    <input id="si-reason-in" type="text" class="si-reason-in" maxlength="500" @ref="_reasonRef"
                                            placeholder="@Localizer["SupportInbox.ReasonPlaceholder"]"
+                                           aria-invalid="@(_reasonTried && NoReason ? "true" : "false")" aria-describedby="si-reason-err"
                                            @bind="_reason" @bind:event="oninput" />
+                                    <FlowFieldError Id="si-reason-err" Text="@(_reasonTried && NoReason ? Localizer["Platform.Reason.Missing"].Value : null)" />
                                     <small class="si-reason-hint">@Localizer["SupportInbox.ReasonHint"]</small>
                                 </div>
                                 <p class="si-note">@Localizer["SupportInbox.Note"]</p>
@@ -201,7 +205,7 @@
                                                aria-label="@Localizer["SupportInbox.TaskField"]"
                                                placeholder="@Localizer["SupportInbox.TaskPlaceholder"]"
                                                @bind="_taskDraft" @bind:event="oninput" />
-                                        <button type="button" class="si-act si-act-primary" disabled="@(_busy || NoReason)" @onclick="SaveTaskAsync">
+                                        <button type="button" class="si-act si-act-primary" disabled="@_busy" @onclick="SaveTaskAsync">
                                             @Localizer["SupportInbox.TaskSave"]
                                         </button>
                                         <button type="button" class="si-act" disabled="@_busy" @onclick="CancelTask">
@@ -211,12 +215,12 @@
                                 }
                             </ChildContent>
                             <Actions>
-                                <button type="button" class="si-act si-act-primary" disabled="@(_busy || NoReason || string.IsNullOrWhiteSpace(_replyDraft))" @onclick="ReplyAsync">
+                                <button type="button" class="si-act si-act-primary" disabled="@_busy" @onclick="ReplyAsync">
                                     @Localizer["SupportInbox.Reply"]
                                 </button>
                                 @if (thread.Feedback is { HasSpace: true, HandOverAllowed: true, HandedOver: false })
                                 {
-                                    <button type="button" class="si-act" disabled="@(_busy || NoReason)" @onclick="HandOverAsync">
+                                    <button type="button" class="si-act" disabled="@_busy" @onclick="HandOverAsync">
                                         @Localizer["SupportInbox.HandOverKey"]
                                     </button>
                                 }
@@ -228,7 +232,7 @@
                                 }
                                 @if (thread.State != SupportThreadState.Closed)
                                 {
-                                    <button type="button" class="si-act" disabled="@(_busy || NoReason)" @onclick="CloseAsync">
+                                    <button type="button" class="si-act" disabled="@_busy" @onclick="CloseAsync">
                                         @Localizer["SupportInbox.Close"]
                                     </button>
                                 }
@@ -347,9 +351,39 @@
 
     private bool NoReason => string.IsNullOrWhiteSpace(_reason);
 
-    private Task ReplyAsync() => ActAsync(
-        id => Inbox.ReplyAsync(id, _replyDraft, _operatorContext, _reason!, CancellationToken.None),
-        clearReply: true);
+    // D45-V3 (#7652): the keys are always active; pressed with no reason (or an empty reply), the error shows under the field and the focus goes there.
+    private ElementReference _reasonRef;
+    private ElementReference _replyRef;
+    private bool _reasonTried;
+    private bool _replyTried;
+
+    private async Task<bool> ReasonGivenAsync()
+    {
+        if (!NoReason)
+            return true;
+
+        _reasonTried = true;
+        await _reasonRef.FocusAsync();
+        return false;
+    }
+
+    private async Task ReplyAsync()
+    {
+        if (_busy)
+            return;
+
+        if (string.IsNullOrWhiteSpace(_replyDraft))
+        {
+            _replyTried = true;
+            await (NoReason ? _reasonRef : _replyRef).FocusAsync();
+            _reasonTried = NoReason;
+            return;
+        }
+
+        await ActAsync(
+            id => Inbox.ReplyAsync(id, _replyDraft, _operatorContext, _reason!, CancellationToken.None),
+            clearReply: true);
+    }
 
     private Task CloseAsync() => ActAsync(id => Inbox.CloseAsync(id, _operatorContext, _reason!, CancellationToken.None), clearReply: false);
 
@@ -379,7 +413,7 @@
 
     private async Task ActAsync(Func<Guid, Task<FeedbackResult>> act, bool clearReply)
     {
-        if (_busy || NoReason || _selectedId is not { } id)
+        if (_busy || _selectedId is not { } id || !await ReasonGivenAsync())
             return;
 
         _busy = true;
@@ -390,6 +424,8 @@
             if (result.Success)
             {
                 _reason = null;
+                _reasonTried = false;
+                _replyTried = false;
                 if (clearReply)
                     _replyDraft = null;
                 // The thread moving or leaving the chip IS the feedback, and it is where the operator is already looking — no toast.

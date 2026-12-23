@@ -6716,6 +6716,18 @@
   <data name="Studios.Sheet.ReasonHint" xml:space="preserve">
     <value>Recorded in the audit log and shown in the studio's history.</value>
   </data>
+  <data name="Platform.Reason.Missing" xml:space="preserve">
+    <value>Reason is missing: write why you are doing this. It goes to the Audit.</value>
+  </data>
+  <data name="Studios.Sheet.NameMismatch" xml:space="preserve">
+    <value>The name does not match.</value>
+  </data>
+  <data name="Studios.Write.MessageMissing" xml:space="preserve">
+    <value>The message is empty: write what the space should read.</value>
+  </data>
+  <data name="FeedbackQueue.ReplyMissing" xml:space="preserve">
+    <value>The reply is empty: write what the sender should read.</value>
+  </data>
   <data name="Studios.Sheet.ReasonTooShort" xml:space="preserve">
     <value>The reason needs at least {0} characters.</value>
   </data>

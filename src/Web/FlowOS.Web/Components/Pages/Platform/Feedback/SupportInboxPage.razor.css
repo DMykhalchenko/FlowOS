@@ -585,3 +585,7 @@
     line-height: 1.45;
     color: var(--sumi-2);
 }
+
+/* D45-V2 (#7652): a field that was asked for and not given — 2 px terracotta line over a light wash. */
+.si-reason-in[aria-invalid="true"],
+.si-reply-text[aria-invalid="true"] { border: var(--field-error); background: var(--field-error-bg); }

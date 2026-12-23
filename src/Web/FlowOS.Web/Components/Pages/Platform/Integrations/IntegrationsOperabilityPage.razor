@@ -263,9 +263,11 @@
                 {
                     <div class="ig-reason">
                         <label class="ig-reason-label" for="ig-reason-in">@Localizer["PlatformProviders.ReasonLabel"]</label>
-                        <input id="ig-reason-in" type="text" class="ig-reason-in" maxlength="@SignInProviderVerification.MaxReasonLength"
+                        <input id="ig-reason-in" type="text" class="ig-reason-in" maxlength="@SignInProviderVerification.MaxReasonLength" @ref="_reasonRef"
                                placeholder="@Localizer["PlatformProviders.ReasonPlaceholder"]"
+                               aria-invalid="@(_reasonTried && !ReasonLongEnough ? "true" : "false")" aria-describedby="ig-reason-err"
                                value="@_reason" @oninput="@(e => _reason = e.Value?.ToString() ?? string.Empty)" />
+                        <FlowFieldError Id="ig-reason-err" Text="@(_reasonTried && !ReasonLongEnough ? Localizer["Platform.Reason.Missing"].Value : null)" />
                     </div>
                     @if (_actionError is not null)
                     {
@@ -283,13 +285,17 @@
                 }
                 @if (row.SignIn is { } signIn && _mayVerify)
                 {
-                    <button type="button" class="ig-act ig-act-flag" disabled="@(_acting || !ReasonLongEnough)"
+                    <button type="button" class="ig-act ig-act-flag" disabled="@_acting"
                             @onclick="@(() => ToggleVerifiedAsync(row.Provider, signIn.Verified))">
                         @Localizer[signIn.Verified ? "PlatformProviders.Withdraw" : "PlatformProviders.MarkVerified"]
                     </button>
                 }
             </Actions>
         </PlatformCard>;
+
+    // D45-V3 (#7652): the key is always active; pressed with a reason that is missing or short, the error shows under the field and the focus goes there.
+    private ElementReference _reasonRef;
+    private bool _reasonTried;
 
     private bool ReasonLongEnough => _reason.Trim().Length >= SignInProviderVerification.MinReasonLength;
 
@@ -298,6 +304,7 @@
         if (_picked != provider)
         {
             _reason = string.Empty;
+            _reasonTried = false;
             _actionError = null;
             _checked = null;
         }
@@ -309,8 +316,15 @@
 
     private async Task ToggleVerifiedAsync(PlatformProvider provider, bool verified)
     {
-        if (PlatformProvidersClient.SignInKindOf(provider) is not { } kind || !ReasonLongEnough)
+        if (PlatformProvidersClient.SignInKindOf(provider) is not { } kind)
             return;
+
+        if (!ReasonLongEnough)
+        {
+            _reasonTried = true;
+            await _reasonRef.FocusAsync();
+            return;
+        }
 
         _acting = true;
         _actionError = null;
@@ -322,6 +336,7 @@
             if (result.Succeeded)
             {
                 _reason = string.Empty;
+                _reasonTried = false;
                 _providers = await Providers.GetProvidersAsync(_operator, CancellationToken.None);
             }
             else

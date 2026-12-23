@@ -138,10 +138,12 @@
                                         <div class="nf-fact nf-reason">
                                             <dt><label for="nf-reason-in">@Localizer["PlatformNotifications.FactReason"]</label></dt>
                                             <dd>
-                                                <input id="nf-reason-in" type="text" class="nf-reason-in" autocomplete="off"
-                                                       maxlength="@OperatorAuditEntry.MaxReasonLength" aria-describedby="nf-reason-hint"
+                                                <input id="nf-reason-in" type="text" class="nf-reason-in" autocomplete="off" @ref="_reasonRef"
+                                                       maxlength="@OperatorAuditEntry.MaxReasonLength" aria-describedby="nf-reason-err nf-reason-hint"
+                                                       aria-invalid="@(_reasonTried && NoReason ? "true" : "false")"
                                                        disabled="@(_busy || p.WillRetry)" value="@_reason"
                                                        @oninput="@(e => _reason = e.Value?.ToString())" />
+                                                <FlowFieldError Id="nf-reason-err" Text="@(_reasonTried && NoReason ? Localizer["Platform.Reason.Missing"].Value : null)" />
                                                 <small id="nf-reason-hint">@Localizer["PlatformNotifications.ReasonHint"]</small>
                                             </dd>
                                         </div>
@@ -165,10 +167,10 @@
                                 @if (_canAct)
                                 {
                                     <div class="nf-dock">
-                                        <button type="button" class="nf-key nf-key-primary" disabled="@(_busy || p.WillRetry || NoReason || !CanRetry(p))" @onclick="@(() => ActAsync(p, retry: true))">
+                                        <button type="button" class="nf-key nf-key-primary" disabled="@(_busy || p.WillRetry || !CanRetry(p))" @onclick="@(() => ActAsync(p, retry: true))">
                                             @Localizer["PlatformNotifications.RetryNow"]
                                         </button>
-                                        <button type="button" class="nf-key" disabled="@(_busy || p.WillRetry || NoReason)" @onclick="@(() => ActAsync(p, retry: false))">
+                                        <button type="button" class="nf-key" disabled="@(_busy || p.WillRetry)" @onclick="@(() => ActAsync(p, retry: false))">
                                             @Localizer["PlatformNotifications.Discard"]
                                         </button>
                                     </div>
@@ -203,6 +205,10 @@
     private bool _busy;
     private string? _error;
     private string? _notice;
+
+    // D45-V3 (#7652): the keys are always active; pressed with no reason, the error shows under the field and the focus goes there.
+    private ElementReference _reasonRef;
+    private bool _reasonTried;
 
     private bool NoReason => string.IsNullOrWhiteSpace(_reason);
 
@@ -260,8 +266,15 @@
 
     private async Task ActAsync(UndeliveredRowView row, bool retry)
     {
-        if (_busy || NoReason || _operator is null || _user is null)
+        if (_busy || _operator is null || _user is null)
             return;
+
+        if (NoReason)
+        {
+            _reasonTried = true;
+            await _reasonRef.FocusAsync();
+            return;
+        }
 
         _busy = true;
         _error = null;
@@ -276,6 +289,7 @@
             {
                 _notice = Localizer[retry ? "PlatformNotifications.RetriedNotice" : "PlatformNotifications.DiscardedNotice"];
                 _reason = null;
+                _reasonTried = false;
                 _picked = null;
                 await ReloadRowsAsync();
             }

@@ -18,10 +18,11 @@
 
     <label class="chs-fld">
         <span class="chs-fld-label">@Localizer["PractDir.Hide.Reason"]</span>
-        <input class="chs-fld-in" type="text" maxlength="512" autocomplete="off" disabled="@Busy"
+        <input class="chs-fld-in" type="text" maxlength="512" autocomplete="off" disabled="@Busy" @ref="_reasonInput"
                value="@_reason" @oninput="@(e => _reason = e.Value?.ToString() ?? string.Empty)"
-               aria-describedby="chs-reason-hint" />
+               aria-invalid="@(ReasonInvalid ? "true" : "false")" aria-describedby="chs-reason-err chs-reason-hint" />
     </label>
+    <FlowFieldError Id="chs-reason-err" Text="@(ReasonInvalid ? ReasonErrorText : null)" />
     <p id="chs-reason-hint" class="chs-hint">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["PractDir.Hide.ReasonMin"].Value, MinReasonLength)</p>
 
     @if (Hide)
@@ -29,10 +30,11 @@
         @* DEC-317 — a second, separate field: the sentence the teacher reads in the settings of their page. The one above is for the audit. *@
         <label class="chs-fld">
             <span class="chs-fld-label">@Localizer["PractDir.Hide.DisplayReason"]</span>
-            <input class="chs-fld-in" type="text" maxlength="@MaxDisplayReasonLength" autocomplete="off" disabled="@Busy"
+            <input class="chs-fld-in" type="text" maxlength="@MaxDisplayReasonLength" autocomplete="off" disabled="@Busy" @ref="_displayInput"
                    value="@_displayReason" @oninput="@(e => _displayReason = e.Value?.ToString() ?? string.Empty)"
-                   aria-describedby="chs-display-hint" />
+                   aria-invalid="@(DisplayReasonInvalid ? "true" : "false")" aria-describedby="chs-display-err chs-display-hint" />
         </label>
+        <FlowFieldError Id="chs-display-err" Text="@(DisplayReasonInvalid ? Localizer["Platform.Reason.Missing"].Value : null)" />
         <p id="chs-display-hint" class="chs-hint">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["PractDir.Hide.DisplayReasonHint"].Value, MinDisplayReasonLength, MaxDisplayReasonLength)</p>
     }
 
@@ -43,7 +45,7 @@
 
     <div class="chs-keys">
         @* Never autofocus, never a submit: an Enter in the reason field must not fire it. *@
-        <button type="button" class="chs-key chs-primary" disabled="@(!CanConfirm)" @onclick="ConfirmAsync">@Localizer[Hide ? "PractDir.Hide.Confirm" : "PractDir.Restore.Confirm"]</button>
+        <button type="button" class="chs-key chs-primary" disabled="@Busy" @onclick="ConfirmAsync">@Localizer[Hide ? "PractDir.Hide.Confirm" : "PractDir.Restore.Confirm"]</button>
     </div>
 </FlowSheet>
 
@@ -64,10 +66,38 @@
     private string _reason = string.Empty;
     private string _displayReason = string.Empty;
 
-    private bool CanConfirm => !Busy && _reason.Trim().Length >= MinReasonLength
-        && (!Hide || _displayReason.Trim().Length >= MinDisplayReasonLength);
+    private ElementReference _reasonInput;
+    private ElementReference _displayInput;
+    private bool _tried;
 
-    private Task ConfirmAsync() => CanConfirm ? OnConfirm.InvokeAsync((_reason.Trim(), Hide ? _displayReason.Trim() : string.Empty)) : Task.CompletedTask;
+    private bool ReasonGiven => _reason.Trim().Length >= MinReasonLength;
+
+    private bool DisplayReasonGiven => !Hide || _displayReason.Trim().Length >= MinDisplayReasonLength;
+
+    private bool ReasonInvalid => _tried && !ReasonGiven;
+
+    private bool DisplayReasonInvalid => _tried && !DisplayReasonGiven;
+
+    // D45-V3: an empty reason says it is missing; a typed one that is too short says how long it must be.
+    private string ReasonErrorText => _reason.Trim().Length == 0
+        ? Localizer["Platform.Reason.Missing"].Value
+        : string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["PractDir.Hide.ReasonMin"].Value, MinReasonLength);
+
+    // The key is always active; pressed with a reason missing it shows the error under the field and puts the focus on the first one.
+    private async Task ConfirmAsync()
+    {
+        if (Busy)
+            return;
+
+        if (!ReasonGiven || !DisplayReasonGiven)
+        {
+            _tried = true;
+            await (ReasonGiven ? _displayInput : _reasonInput).FocusAsync();
+            return;
+        }
+
+        await OnConfirm.InvokeAsync((_reason.Trim(), Hide ? _displayReason.Trim() : string.Empty));
+    }
 
     private Task CancelAsync() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
 

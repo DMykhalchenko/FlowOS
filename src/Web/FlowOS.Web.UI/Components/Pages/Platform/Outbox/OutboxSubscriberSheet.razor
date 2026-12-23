@@ -40,15 +40,17 @@
     @if (CanRequeue)
     {
         <label class="ox-sheet-lbl" for="ox-reason">@Localizer["Outbox.Sheet.Reason"]</label>
-        <input id="ox-reason" class="ox-sheet-in" @bind="_reason" @bind:event="oninput" disabled="@Busy"
-               autocomplete="off" maxlength="@OperatorAuditEntry.MaxReasonLength" aria-describedby="ox-reason-hint" />
+        <input id="ox-reason" @ref="_reasonInput" class="ox-sheet-in" @bind="_reason" @bind:event="oninput" disabled="@Busy"
+               autocomplete="off" maxlength="@OperatorAuditEntry.MaxReasonLength" aria-invalid="@(_tried && !ReasonGiven ? "true" : "false")"
+               aria-describedby="ox-reason-err ox-reason-hint" />
+        <FlowFieldError Id="ox-reason-err" Text="@(_tried && !ReasonGiven ? Localizer["Platform.Reason.Missing"].Value : null)" />
         <p id="ox-reason-hint" class="ox-sheet-hint">@Localizer["Outbox.Sheet.ReasonHint"]</p>
     }
 
     <div class="ox-sheet-keys">
         @if (CanRequeue)
         {
-            <button type="button" class="ox-sheet-key ox-sheet-primary" disabled="@(Busy || !ReasonGiven)" @onclick="RequeueAsync">
+            <button type="button" class="ox-sheet-key ox-sheet-primary" disabled="@Busy" @onclick="RequeueAsync">
                 @(Busy ? Localizer["Outbox.Sheet.Working"] : Localizer["Outbox.Sheet.Requeue"])
             </button>
         }
@@ -76,10 +78,26 @@
 
     private string _reason = string.Empty;
 
-    // DEC-306: the key is inactive until there is a reason; the handler refuses a blank one as well.
+    private ElementReference _reasonInput;
+    private bool _tried;
+
+    // DEC-306 / D45-V3: the reason is required; the key is always active and, pressed without one, shows the error under the field and puts the focus there.
     private bool ReasonGiven => !string.IsNullOrWhiteSpace(_reason);
 
-    private Task RequeueAsync() => ReasonGiven ? OnRequeue.InvokeAsync(_reason.Trim()) : Task.CompletedTask;
+    private async Task RequeueAsync()
+    {
+        if (Busy)
+            return;
+
+        if (!ReasonGiven)
+        {
+            _tried = true;
+            await _reasonInput.FocusAsync();
+            return;
+        }
+
+        await OnRequeue.InvokeAsync(_reason.Trim());
+    }
 
 
     private async Task DismissAsync()

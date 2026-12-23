@@ -158,13 +158,15 @@
                 <h2 id="rl-sheet-title">@string.Format(Localizer[sheet.Grant ? "Roles.SheetGrantTitle" : "Roles.SheetRevokeTitle"], RoleText(sheet.Role))</h2>
                 <p><b>@sheet.Who</b>. @(sheet.Grant ? Localizer["Roles.Effect." + sheet.Role] + " " + Localizer["Roles.GrantTakesEffect"] : Localizer["Roles.SheetRevokeBody"])</p>
                 <label class="rl-sheet-label" for="rl-reason">@Localizer["Roles.ReasonLabel"]</label>
-                <textarea id="rl-reason" class="rl-sheet-reason" maxlength="500" @bind="_reason" @bind:event="oninput" disabled="@_busy"></textarea>
+                <textarea id="rl-reason" class="rl-sheet-reason" maxlength="500" @ref="_reasonRef" @bind="_reason" @bind:event="oninput" disabled="@_busy"
+                          aria-invalid="@(_reasonTried && string.IsNullOrWhiteSpace(_reason) ? "true" : "false")" aria-describedby="rl-reason-err"></textarea>
+                <FlowFieldError Id="rl-reason-err" Text="@(_reasonTried && string.IsNullOrWhiteSpace(_reason) ? Localizer["Platform.Reason.Missing"].Value : null)" />
                 @if (_sheetError is not null)
                 {
                     <p class="flow-inline-message flow-inline-message-error rl-msg" role="alert">@ErrorText(_sheetError)</p>
                 }
                 <div class="rl-sheet-keys">
-                    <button type="button" class="rl-key rl-key-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="ConfirmAsync">@Localizer["Roles.Confirm"]</button>
+                    <button type="button" class="rl-key rl-key-primary" disabled="@_busy" @onclick="ConfirmAsync">@Localizer["Roles.Confirm"]</button>
                 </div>
             </div>
             </FlowSheet>
@@ -193,6 +195,9 @@
     private readonly Dictionary<Guid, string> _picked = [];
     private SheetState? _sheet;
     private string _reason = string.Empty;
+    // D45-V3 (#7652): the key is always active; pressed with no reason, the error shows under the field and the focus goes there.
+    private ElementReference _reasonRef;
+    private bool _reasonTried;
     private string? _sheetError;
 
     protected override async Task OnInitializedAsync()
@@ -262,6 +267,7 @@
     {
         _sheet = new SheetState(true, account.AccountId, RoleFor(account.AccountId), account.Email ?? account.PhoneMasked ?? account.AccountId.ToString("N")[..8]);
         _reason = string.Empty;
+        _reasonTried = false;
         _sheetError = null;
     }
 
@@ -269,6 +275,7 @@
     {
         _sheet = new SheetState(false, holder.AccountId, holder.Role, holder.Display);
         _reason = string.Empty;
+        _reasonTried = false;
         _sheetError = null;
     }
 
@@ -286,8 +293,15 @@
 
     private async Task ConfirmAsync()
     {
-        if (_sheet is not { } sheet || _busy || string.IsNullOrWhiteSpace(_reason))
+        if (_sheet is not { } sheet || _busy)
             return;
+
+        if (string.IsNullOrWhiteSpace(_reason))
+        {
+            _reasonTried = true;
+            await _reasonRef.FocusAsync();
+            return;
+        }
 
         _busy = true;
         _sheetError = null;

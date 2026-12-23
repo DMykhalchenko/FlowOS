@@ -40,3 +40,5 @@
     .chs-key:hover:not(:disabled) { border-color: var(--sumi-3); }
 }
 
+/* D45-V2 (#7652): the field of a reason that was asked for and not given. */
+.chs-fld-in[aria-invalid="true"] { border: var(--field-error); background: var(--field-error-bg); }

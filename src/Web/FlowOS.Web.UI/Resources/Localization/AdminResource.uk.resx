@@ -6716,6 +6716,18 @@
   <data name="Studios.Sheet.ReasonHint" xml:space="preserve">
     <value>Запишеться в журнал і буде видна в історії простору.</value>
   </data>
+  <data name="Platform.Reason.Missing" xml:space="preserve">
+    <value>Не вистачає причини: напишіть, чому ви це робите. Вона піде в Аудит.</value>
+  </data>
+  <data name="Studios.Sheet.NameMismatch" xml:space="preserve">
+    <value>Назва не збігається.</value>
+  </data>
+  <data name="Studios.Write.MessageMissing" xml:space="preserve">
+    <value>Повідомлення порожнє: напишіть, що має прочитати простір.</value>
+  </data>
+  <data name="FeedbackQueue.ReplyMissing" xml:space="preserve">
+    <value>Відповідь порожня: напишіть, що має прочитати автор.</value>
+  </data>
   <data name="Studios.Sheet.ReasonTooShort" xml:space="preserve">
     <value>Причина має бути щонайменше {0} символів.</value>
   </data>

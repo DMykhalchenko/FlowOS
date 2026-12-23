@@ -102,7 +102,7 @@ public sealed class NotificationsOperabilityPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void WithoutAReason_TheKeysStayInactive_AndWithOneTheRetrySendsItForThatRow()
+    public void WithoutAReason_TheKeyShowsTheError_AndWithOneTheRetrySendsItForThatRow()
     {
         var row = Row();
         _delivery.Rows = OperabilitySection<IReadOnlyList<UndeliveredRowView>>.Ok([row]);
@@ -111,7 +111,10 @@ public sealed class NotificationsOperabilityPageTests : FlowOSTestContext
 
         var keys = cut.FindAll(".nf-key");
         Assert.Equal(2, keys.Count);
-        Assert.All(keys, k => Assert.True(k.HasAttribute("disabled")));
+        Assert.All(keys, k => Assert.False(k.HasAttribute("disabled")));
+        cut.Find(".nf-key-primary").Click();
+        Assert.Null(_delivery.LastAction);
+        Assert.Single(cut.FindAll(".ffe"));
 
         cut.Find(".nf-reason-in").Input("Номер виправлено власником");
         cut.Find(".nf-key-primary").Click();

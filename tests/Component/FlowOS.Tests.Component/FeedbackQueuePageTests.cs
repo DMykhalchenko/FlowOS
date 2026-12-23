@@ -164,7 +164,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Reply_SendsTheTypedText_AndTheKeyWaitsForText()
+    public void Reply_SendsTheTypedText_AndAnEmptyReplyShowsTheError()
     {
         var item = Item("answer me", FeedbackSubmissionStatus.New, channel: FeedbackReplyChannel.Email);
         _client.Items.Add(item);
@@ -172,7 +172,12 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
 
         var key = cut.FindAll(".plc .fb-act").First(b => b.TextContent.Trim() == "Reply");
-        Assert.True(key.HasAttribute("disabled"));
+        Assert.False(key.HasAttribute("disabled"));
+
+        // D45-V3: pressed with the reply empty (and the reason empty) the key sends nothing and the reason field shows its error.
+        key.Click();
+        Assert.Empty(_client.Replied);
+        Assert.NotEmpty(cut.FindAll(".ffe"));
 
         cut.Find(".fb-reply-text").Input("Fixed in the next release");
         GiveReason(cut);
@@ -459,7 +464,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void WithoutAReason_EveryKeyThatChangesTheMessage_IsInactive_AndTheReasonTravelsWithTheAction()
+    public void WithoutAReason_EveryKeyThatChangesTheMessage_IsActive_ShowsTheError_AndTheReasonTravelsWithTheAction()
     {
         var item = Item("fresh", FeedbackSubmissionStatus.New, hasSpace: true, handOverAllowed: true, channel: FeedbackReplyChannel.Email);
         _client.Items.Add(item);
@@ -469,12 +474,16 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
 
         string[] keys = ["Reply", "Hand over to the space", "Take on", "Resolved"];
         foreach (var key in keys)
-            Assert.True(cut.FindAll(".plc .fb-act").First(b => b.TextContent.Trim() == key).HasAttribute("disabled"), key);
-
-        GiveReason(cut);
-
-        foreach (var key in keys)
+        {
             Assert.False(cut.FindAll(".plc .fb-act").First(b => b.TextContent.Trim() == key).HasAttribute("disabled"), key);
+            cut.FindAll(".plc .fb-act").First(b => b.TextContent.Trim() == key).Click();
+            Assert.Single(cut.FindAll(".ffe"));
+            Assert.Equal("true", cut.Find(".fb-reason-in").GetAttribute("aria-invalid"));
+        }
+
+        Assert.Empty(_client.Reasons);
+        GiveReason(cut);
+        Assert.Empty(cut.FindAll(".ffe"));
         cut.FindAll(".plc .fb-act").First(b => b.TextContent.Trim() == "Take on").Click();
         cut.WaitForAssertion(() => Assert.Equal(["the reason for the audit"], _client.Reasons));
     }
