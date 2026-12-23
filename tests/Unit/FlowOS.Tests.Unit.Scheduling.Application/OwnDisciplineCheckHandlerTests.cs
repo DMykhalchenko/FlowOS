@@ -133,6 +133,36 @@ public sealed class OwnDisciplineCheckHandlerTests
     }
 
     [Fact]
+    public async Task ACopy_IsNotAskedAboutWhatItCarriesOver_ButIsAskedAboutAChange()
+    {
+        var (handler, leader) = await HandlerAsync();
+        var hall = (await _halls.GetByTenantAsync(Studio, CancellationToken.None))[0];
+        var source = ScheduleSlot.Create(Studio, "Стара", new TimeRange(Start, End), 10, "Hatha", hall.Id, leader.Id);
+        await _repo.AddAsync(source, CancellationToken.None);
+        CreateScheduleSlotCommand Copy(string discipline, int day) =>
+            new(Studio, "Копія", Start.AddDays(day), End.AddDays(day), 10, discipline, InstructorId: leader.Id, CopiedFrom: source.Id);
+
+        await handler.HandleAsync(Copy("Hatha", 1), CancellationToken.None);
+        Assert.Equal("schedule.discipline_not_own", await KeyOfAsync(() => handler.HandleAsync(Copy("pilates", 2), CancellationToken.None)));
+        Assert.Equal(2, _repo.Count);
+    }
+
+    [Fact]
+    public async Task ACopyOfSomebodyElsesClass_SparesNothing()
+    {
+        var (handler, _) = await HandlerAsync();
+        var source = ScheduleSlot.Create(
+            null, "Чужа", new TimeRange(Start, End), 10, "pilates", hallId: null, location: "Парк", ownedBy: SlotOwner.Practitioner(PlatformActorId.New()));
+        await _repo.AddAsync(source, CancellationToken.None);
+
+        Assert.Equal(
+            "schedule.discipline_not_own",
+            await KeyOfAsync(() => handler.HandleAsync(
+                new CreateScheduleSlotCommand(null, "Копія", Start.AddDays(1), End.AddDays(1), 10, "pilates", CreatedByActorId: _teacher, Location: "Парк", CopiedFrom: source.Id),
+                CancellationToken.None)));
+    }
+
+    [Fact]
     public async Task ASeries_IsCheckedOnce_BeforeAnyOccurrenceIsWritten()
     {
         await _halls.AddAsync(Hall.Create(Studio, "Зал", 100), CancellationToken.None);
