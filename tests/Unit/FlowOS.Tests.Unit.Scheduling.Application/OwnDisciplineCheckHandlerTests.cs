@@ -225,4 +225,31 @@ public sealed class OwnDisciplineCheckHandlerTests
             new UpdateScheduleSlotCommand(Studio, slot.Id, "Стара", Start, End, 10, "pilates", HallId: hall.Id, InstructorId: newLeader.Id), CancellationToken.None);
         Assert.Equal("pilates", (await _repo.FindAsync(slot.Id, Studio, CancellationToken.None))!.Discipline);
     }
+
+    // #13378 — the draft of a copy remembers its source, so opening it asks no more than publishing the copy did.
+    [Fact]
+    public async Task TheDraftOfACopy_Opens_WithTheDisciplineItCarriedOver_AndADraftWithNoSourceDoesNot()
+    {
+        var (_, leader) = await HandlerAsync();
+        var hall = (await _halls.GetByTenantAsync(Studio, CancellationToken.None))[0];
+        var source = ScheduleSlot.Create(Studio, "Звук", new TimeRange(Start, End), 10, "meditation", hall.Id, leader.Id);
+        await _repo.AddAsync(source, CancellationToken.None);
+
+        var drafts = new CreateScheduleSlotDraftHandler(_repo, _halls);
+        var copy = await drafts.HandleAsync(Draft(Start.AddDays(1), source.Id), CancellationToken.None);
+        var plain = await drafts.HandleAsync(Draft(Start.AddDays(2), from: null), CancellationToken.None);
+
+        CreateScheduleSlotDraftCommand Draft(DateTimeOffset start, ScheduleSlotId? from) => new(
+            Studio, "Копія", StartUtc: start, EndUtc: start.AddMinutes(90), Capacity: 10, Discipline: "meditation",
+            HallId: hall.Id, InstructorId: leader.Id, CopiedFrom: from);
+
+        var open = new OpenSlotForBookingHandler(
+            _repo, _halls, new FakeDisciplineTaxonomyReader(), ownDisciplines: _reader, roster: _roster, flags: Flag(true));
+        await open.HandleAsync(new OpenSlotForBookingCommand(Studio, copy), CancellationToken.None);
+
+        Assert.Equal(ScheduleSlotStatus.BookingOpen, (await _repo.FindAsync(copy, Studio, CancellationToken.None))!.Status);
+        Assert.Equal(
+            "schedule.discipline_not_own",
+            await KeyOfAsync(() => open.HandleAsync(new OpenSlotForBookingCommand(Studio, plain), CancellationToken.None)));
+    }
 }

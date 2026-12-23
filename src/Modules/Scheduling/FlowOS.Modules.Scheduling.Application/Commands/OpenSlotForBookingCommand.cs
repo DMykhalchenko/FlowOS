@@ -172,7 +172,7 @@ public sealed class OpenSlotForBookingHandler
 
         // D49-D8 (#7669) — a draft is a NEW discipline: each part's, or the class's with none, is one of its leader's own.
         await TeacherOwnDisciplineGuard.EnsureAsync(
-            _flags, _ownDisciplines, _roster, slot.Owner, slot.TenantId, slot.EffectiveParts.Select(p => ((string?)p.Discipline, p.LeaderId)), cancellationToken, _repository, copiedFrom).ConfigureAwait(false);
+            _flags, _ownDisciplines, _roster, slot.Owner, slot.TenantId, slot.EffectiveParts.Select(p => ((string?)p.Discipline, p.LeaderId)), cancellationToken, _repository, copiedFrom ?? slot.CopiedFrom).ConfigureAwait(false);
 
         // Create resolves the studio's own space for an in-person class named without one (#2534) and compares against
         // THAT hall; a draft opened without a hall is given the same space first, so the capacity and overlap checks
