@@ -183,7 +183,7 @@ else
     private PendingAction? _pendingAction;
 
     private readonly List<ContentBlockEditorItem> _blocks = [];
-    private readonly EditModel _model = new();
+    private readonly EditPlatformContentModel _model = new();
     private EditContext? _editContext;
 
     // The dock is re-entered only when one of the three values its keys are derived from actually
@@ -571,19 +571,4 @@ else
     }
 
     private enum PendingAction { Unpublish, Archive }
-
-    private sealed class EditModel
-    {
-        [Required]
-        [MaxLength(300)]
-        public string? Title { get; set; }
-
-        [Required]
-        [MaxLength(200)]
-        public string? Slug { get; set; }
-
-        public string? MetaTitle { get; set; }
-        public string? MetaDescription { get; set; }
-        public string? OgImageUrl { get; set; }
-    }
 }

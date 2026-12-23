@@ -408,21 +408,4 @@
         var state = await AuthenticationStateTask;
         return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
     }
-
-    private sealed class CreateProductModel
-    {
-        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.NameRequired))]
-        [MaxLength(200)]
-        public string? Name { get; set; }
-
-        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.CategoryRequired))]
-        [MaxLength(100)]
-        public string? Category { get; set; }
-
-        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.PriceRequired))]
-        public string? PriceText { get; set; }
-
-        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.StockRequired))]
-        public string? StockText { get; set; }
-    }
 }

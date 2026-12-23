@@ -177,11 +177,4 @@
         var state = await AuthenticationStateTask;
         return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
     }
-
-    private sealed class CreateInstructorModel
-    {
-        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.DisplayNameRequired))]
-        [MaxLength(120, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.DisplayNameMaxLength))]
-        public string? DisplayName { get; set; }
-    }
 }
