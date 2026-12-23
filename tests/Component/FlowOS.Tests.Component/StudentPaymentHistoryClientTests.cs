@@ -43,6 +43,7 @@ public sealed class StudentPaymentHistoryClientTests
     private readonly FakeTimeProvider _clock = new(Now);
     private readonly IMembershipPurchaseRepository _purchases = Substitute.For<IMembershipPurchaseRepository>();
     private readonly IMembershipGiftRepository _gifts = Substitute.For<IMembershipGiftRepository>();
+    private readonly IMembershipRepository _memberships = Substitute.For<IMembershipRepository>();
 
     private IStudentPaymentHistoryClient Sut()
     {
@@ -60,6 +61,8 @@ public sealed class StudentPaymentHistoryClientTests
         services.AddSingleton(_purchases);
         services.AddSingleton(_gifts);
         services.AddScoped<GetBuyerGiftsQueryHandler>();
+        services.AddSingleton(_memberships);
+        services.AddScoped<GetPurchasedMembershipsQueryHandler>();
         services.AddScoped<GetPractitionersByActorIdsHandler>();
         var provider = services.BuildServiceProvider();
         return new StudentPaymentHistoryClient(provider.GetRequiredService<IServiceScopeFactory>());
@@ -152,6 +155,45 @@ public sealed class StudentPaymentHistoryClientTests
         gift.Activate(PlatformActorId.New(), MembershipId.New(), Now);
         var after = (await Sut().GetAsync(Person, null, CancellationToken.None)).Months.SelectMany(m => m.Rows).Single(r => r.Id == forGift.Id.Value);
         Assert.Null(after.Gift!.OpenHref);
+    }
+
+    // #13380 — a paid purchase of the person's own says what it bought; one that gave another client the membership answers nothing.
+    [Fact]
+    public async Task APurchasePayment_CarriesTheMembershipBought_OnlyForThePersonsOwnClient()
+    {
+        Names();
+        var own = Client.CreateLinked(SpaceA, Person, "a@example.com", "Олена");
+        _clients.GetByLinkedActorAcrossTenantsAsync(Person, Arg.Any<CancellationToken>()).Returns([own]);
+        _bookings.GetBookingHistoryAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+        var plan = MembershipPlan.Create(SpaceA, "8 занять", 8, false, 60, 160_000);
+        var (mine, membership) = Bought(plan, new MembershipClientId(own.Id.Value));
+        var (theirs, _) = Bought(plan, MembershipClientId.New());
+        _purchases.GetByIdsAsync(SpaceA, Arg.Any<IReadOnlyCollection<MembershipPurchaseId>>(), Arg.Any<CancellationToken>()).Returns([mine, theirs]);
+        _memberships.GetByClientsAsync(SpaceA, Arg.Is<IReadOnlyCollection<MembershipClientId>>(ids => ids.Count == 1 && ids.Contains(new MembershipClientId(own.Id.Value))), Arg.Any<CancellationToken>()).Returns([membership]);
+        var client = PaymentClientId.ForPlatformActor(Person);
+        var forMine = PurchasePayment(client, mine);
+        var forTheirs = PurchasePayment(client, theirs);
+        Settlements(new PersonSettlement(forMine, ConnectionOwnerKind.Studio, SpaceA.Value), new PersonSettlement(forTheirs, ConnectionOwnerKind.Studio, SpaceA.Value));
+
+        var rows = (await Sut().GetAsync(Person, null, CancellationToken.None)).Months.SelectMany(m => m.Rows).ToList();
+
+        Assert.Equal(new StudentPaymentPurchase("8 занять", 8, false, membership.ValidUntilDate), rows.Single(r => r.Id == forMine.Id.Value).Purchase);
+        Assert.Null(rows.Single(r => r.Id == forTheirs.Id.Value).Purchase);
+    }
+
+    private static (MembershipPurchase, Membership) Bought(MembershipPlan plan, MembershipClientId clientId)
+    {
+        var purchase = MembershipPurchase.Request(plan, clientId, Now.AddDays(-1));
+        var membership = purchase.CreateMembership(clientId, DateOnly.FromDateTime(Now.UtcDateTime), Now);
+        purchase.Complete(membership.Id, Now);
+        return (purchase, membership);
+    }
+
+    private static Payment PurchasePayment(PaymentClientId client, MembershipPurchase purchase)
+    {
+        var payment = Payment.Create(SpaceA, OrderId.New(), client, MembershipPurchaseOrderId.For(purchase.Id.Value), 160_000, "Абонемент", provider: PaymentProvider.Monobank);
+        payment.MarkCompleted("callback", Now.AddDays(-1));
+        return payment;
     }
 
     [Fact]

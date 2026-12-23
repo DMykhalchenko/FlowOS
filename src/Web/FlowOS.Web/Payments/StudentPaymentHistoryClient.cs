@@ -39,6 +39,7 @@ public sealed class StudentPaymentHistoryClient : IStudentPaymentHistoryClient
 
         var rows = new List<StudentPaymentRowDto>(payments.Count);
         var gifts = await GiftsAsync(sp, person, payments, cancellationToken).ConfigureAwait(false);
+        var bought = await PurchasedAsync(sp, clients.Select(c => new MembershipClientId(c.Id.Value)).ToList(), payments, cancellationToken).ConfigureAwait(false);
         var studioNames = new Dictionary<Guid, string>();
         var teacherNames = await TeacherNamesAsync(sp, payments, cancellationToken).ConfigureAwait(false);
         foreach (var p in payments)
@@ -50,7 +51,8 @@ public sealed class StudentPaymentHistoryClient : IStudentPaymentHistoryClient
             rows.Add(new StudentPaymentRowDto(
                 StudentPaymentRowKind.Payment, p.PaymentId, p.AtUtc, p.Description, p.TenantId, payeeName, isTeacher,
                 isTeacher ? p.PayeeId : null, p.Provider?.ToString(), p.AcceptedMethod, p.AmountKopecks, p.Status, p.RefundedAtUtc, p.RefundReason, p.OrderId, MembershipId: null, p.CardLastDigits,
-                await GiftRowAsync(sp, gifts, p, cancellationToken).ConfigureAwait(false)));
+                await GiftRowAsync(sp, gifts, p, cancellationToken).ConfigureAwait(false),
+                PurchaseRow(bought, p)));
         }
 
         // A class that was drawn from a membership: the booking says which membership covered it, and the visit is taken when the class is over, so only a class that has ended counts.
@@ -83,6 +85,29 @@ public sealed class StudentPaymentHistoryClient : IStudentPaymentHistoryClient
             .HandleAsync(new GetBuyerGiftsQuery(person, purchaseIds), cancellationToken).ConfigureAwait(false);
         return gifts.ToDictionary(g => g.PurchaseId);
     }
+
+    // #13380 — asked space by space, and only for the spaces where one of these payments bought a membership.
+    private static async Task<Dictionary<Guid, PurchasedMembershipDto>> PurchasedAsync(IServiceProvider sp, IReadOnlyList<MembershipClientId> clientIds, IReadOnlyList<PersonPaymentDto> payments, CancellationToken cancellationToken)
+    {
+        var bySpace = payments
+            .Select(p => (p.TenantId, Purchase: MembershipPurchaseOrderId.TryParsePurchaseId(p.OrderRef, out var id) ? id : (Guid?)null))
+            .Where(p => p.Purchase is not null)
+            .GroupBy(p => p.TenantId);
+        var bought = new Dictionary<Guid, PurchasedMembershipDto>();
+        foreach (var space in bySpace)
+        {
+            var query = new GetPurchasedMembershipsQuery(new TenantId(space.Key), clientIds, space.Select(p => new MembershipPurchaseId(p.Purchase!.Value)).Distinct().ToList());
+            foreach (var row in await sp.GetRequiredService<GetPurchasedMembershipsQueryHandler>().HandleAsync(query, cancellationToken).ConfigureAwait(false))
+                bought[row.PurchaseId] = row;
+        }
+
+        return bought;
+    }
+
+    private static StudentPaymentPurchase? PurchaseRow(Dictionary<Guid, PurchasedMembershipDto> bought, PersonPaymentDto payment) =>
+        MembershipPurchaseOrderId.TryParsePurchaseId(payment.OrderRef, out var id) && bought.TryGetValue(id, out var row)
+            ? new StudentPaymentPurchase(row.PlanName, row.VisitCount, row.IsUnlimited, row.ValidUntil)
+            : null;
 
     private static async Task<StudentPaymentGift?> GiftRowAsync(IServiceProvider sp, Dictionary<Guid, BuyerGiftSummary> gifts, PersonPaymentDto payment, CancellationToken cancellationToken)
     {
