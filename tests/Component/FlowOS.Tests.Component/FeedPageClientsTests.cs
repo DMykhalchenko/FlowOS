@@ -704,7 +704,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         // The render tree alone can't tell the two cases apart — _selectedClient always wins the if/else
         // chain regardless of whatever _recordOpen is left holding underneath. The defect was the DANGLING
         // flag itself (a stale sheet ready to resurrect the moment something nulls _selectedClient without
-        // going through the full ClearSelection(), e.g. BookingCancelled/SlotChanged's own single-field
+        // going through the full ClearSelection(), e.g. BookingCancelled's own single-field
         // resets), so assert the field directly rather than a symptom the branch order already hides.
         var recordOpen = typeof(FeedPage).GetField("_recordOpen", BindingFlags.NonPublic | BindingFlags.Instance)!;
         Assert.False((bool)recordOpen.GetValue(cut.FindComponent<FeedPage>().Instance)!);

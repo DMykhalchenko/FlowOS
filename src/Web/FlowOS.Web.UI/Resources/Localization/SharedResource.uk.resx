@@ -4010,6 +4010,9 @@ Email: {Email}
   <data name="Menu.NameMissing" xml:space="preserve">
     <value>Вкажіть ім'я</value>
   </data>
+  <data name="Menu.NameMissingLabel" xml:space="preserve">
+    <value>Вкажіть ім'я: відкрити профіль у налаштуваннях</value>
+  </data>
   <data name="Menu.CreateSpaceHint" xml:space="preserve">
     <value>студія, зал або кабінет</value>
   </data>

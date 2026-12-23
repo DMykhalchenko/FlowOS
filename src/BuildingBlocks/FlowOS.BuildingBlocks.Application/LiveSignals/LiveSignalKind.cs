@@ -11,9 +11,6 @@ public enum LiveSignalKind
     // Something new reached a person's inbox — the «Вхідні» badge and its list.
     InboxChanged,
 
-    // A class changed in a way a screen showing it should re-read (replaced leader, pause, cancellation).
-    SlotChanged,
-
     // A message arrived in a conversation.
     ConversationMessage,
 
