@@ -619,10 +619,10 @@
         }
         else if (_contact is { PhoneHidden: true })
         {
-            @* D52-X65 item 5 (board EventStudentActionsPhoneHidden) — the number is withheld: the row stays, inert, and says so; no reason, no name, no gender. *@
+            @* D52-X65 item 5 (board EventStudentActionsPhoneHidden) — the number is withheld: the row stays, inert, and says why (#12944: the client did not agree); no name, no gender. *@
             <div class="eov-act eov-act--off" aria-disabled="true" data-testid="eov-act-call-hidden">
                 <span class="eov-act-ic" aria-hidden="true"><FlowIcon Name="phone" Size="18" Decorative="true" /></span>
-                <span class="eov-act-tx"><span class="eov-act-t">@Localizer["EventOwner.RowActions.Call"]</span><span class="eov-act-s">@Localizer["Roster.PhoneHidden"]</span></span>
+                <span class="eov-act-tx"><span class="eov-act-t">@Localizer["EventOwner.RowActions.Call"]</span><span class="eov-act-s">@Localizer["EventOwner.RowActions.CallHidden"]</span></span>
             </div>
         }
         else if (!_contactRead)

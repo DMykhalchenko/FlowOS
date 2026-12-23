@@ -6346,6 +6346,10 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventOwner.RowActions.Call" xml:space="preserve">
     <value>Call</value>
   </data>
+  <data name="EventOwner.RowActions.CallHidden" xml:space="preserve">
+    <value>contact hidden: the client did not agree</value>
+    <comment>D52-X65 item 5, amended by #12944 — under «Call», when the client did not open the phone to this viewer; no name, no gender.</comment>
+  </data>
   <data name="EventOwner.RowActions.Pay" xml:space="preserve">
     <value>Mark paid on the spot</value>
   </data>
