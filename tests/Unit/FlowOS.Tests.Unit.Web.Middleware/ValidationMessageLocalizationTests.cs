@@ -33,11 +33,11 @@ public sealed class ValidationMessageLocalizationTests
 
     // #9037 — a name past 120 characters used to surface the framework's English "The field DisplayName must be a string or array type…" on the hall and instructor forms.
     [Theory]
-    [InlineData(typeof(CreateStudioInstructorPage), "CreateInstructorModel", "DisplayName", "en", "Name must be 120 characters or fewer.")]
-    [InlineData(typeof(CreateStudioInstructorPage), "CreateInstructorModel", "DisplayName", "uk", "Ім’я має містити не більше ніж 120 символів.")]
-    public void NameForms_TooLongName_ReadsInTheUiLanguage_NotTheFrameworkEnglish(Type page, string model, string property, string culture, string expected)
+    [InlineData(typeof(CreateInstructorModel), "DisplayName", "en", "Name must be 120 characters or fewer.")]
+    [InlineData(typeof(CreateInstructorModel), "DisplayName", "uk", "Ім’я має містити не більше ніж 120 символів.")]
+    public void NameForms_TooLongName_ReadsInTheUiLanguage_NotTheFrameworkEnglish(Type model, string property, string culture, string expected)
     {
-        var member = page.GetNestedType(model, BindingFlags.NonPublic)!.GetProperty(property)!;
+        var member = model.GetProperty(property)!;
         var attribute = member.GetCustomAttribute<MaxLengthAttribute>()!;
 
         WithCulture(culture, () =>
@@ -53,8 +53,7 @@ public sealed class ValidationMessageLocalizationTests
     [InlineData("uk", "Вкажіть ім’я.")]
     public void InstructorForm_EmptyName_AsksForAName_NotATitle(string culture, string expected)
     {
-        var attribute = typeof(CreateStudioInstructorPage).GetNestedType("CreateInstructorModel", BindingFlags.NonPublic)!
-            .GetProperty("DisplayName")!.GetCustomAttribute<RequiredAttribute>()!;
+        var attribute = typeof(CreateInstructorModel).GetProperty("DisplayName")!.GetCustomAttribute<RequiredAttribute>()!;
 
         WithCulture(culture, () => Assert.Equal(expected, attribute.FormatErrorMessage("DisplayName")));
     }
