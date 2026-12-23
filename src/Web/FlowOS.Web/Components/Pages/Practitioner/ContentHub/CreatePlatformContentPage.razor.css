@@ -14,62 +14,15 @@
     color: var(--sumi-3);
 }
 
-.ch-editor-shell {
-    max-width: 600px;
-    margin: 0 auto;
-    padding: 0 0 140px;
-    display: flex;
-    flex-direction: column;
-}
-
-.ch-ptitle {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 16px;
-    border-bottom: 1px solid var(--line);
-}
-
-.ch-back {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: var(--sumi-3);
-    border-radius: 6px;
-    flex-shrink: 0;
-}
-.ch-back::after { content: ""; position: absolute; inset: -8px; }
-
-@media (hover: hover) {
-    .ch-back:hover { background: var(--paper-2); }
-}
-.ch-back:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-
-.ch-eyebrow {
-    font: 500 12px/1 var(--sans);
-    color: var(--sumi-3);
-    letter-spacing: .01em;
-    flex: 1;
-}
-
-/* #3002 — `::deep` IS REQUIRED. `.ch-meta-form` is handed to a CHILD component (EditForm), so the element
-   carries the CHILD's scope, not this one's: a plain `.ch-meta-form` compiles to `.ch-meta-form[b-thisComponent]`
-   and matches NOTHING. Reached from `.ch-editor-shell`, which this component does own. Found by the render
-   guard (#3002) — no static check can see this, and the rule looked correct for months. */
-.ch-editor-shell ::deep .ch-meta-form {
-    padding: 16px 16px 0;
+.ch-body ::deep .ch-meta-form {
+    padding: 16px 0 0;
     display: flex;
     flex-direction: column;
     gap: 4px;
 }
 
 .ch-drum {
-    padding: 16px 16px 8px;
+    padding: 16px 0 8px;
 }
 
 /* #6501 — collapsed slug hint, replacing the always-visible FlowLineField by default. Same shape as
@@ -92,73 +45,4 @@
     min-height: 44px;
     display: inline-flex;
     align-items: center;
-}
-
-/* D52-L5 / page-canon §2 (owner 2026-11-05, #9605): a form without a summary card is the column from the rail, 760 px, not a 600 px block in the middle of the page. */
-.ch-preview {
-    display: none;
-}
-
-/* D52-M2 (#9665, layer 5): from 1024 px the shell is the column 760 plus the live card at its right (360–420 px, from the title down); the foot stays the column's last row. */
-@media (min-width: 1024px) {
-    .ch-editor-shell {
-        max-width: none;
-        margin: 0;
-        display: grid;
-        grid-template-columns: minmax(0, 760px) minmax(360px, 420px);
-        column-gap: 32px;
-        align-items: start;
-        padding-right: 24px;
-        box-sizing: border-box;
-    }
-
-    .ch-editor-shell > :not(.ch-preview) {
-        grid-column: 1;
-    }
-
-    .ch-editor-shell > .ch-preview {
-        display: block;
-        grid-column: 2;
-        grid-row: 1 / span 5;
-        margin-top: 14px;
-        padding: 24px 28px;
-        box-sizing: border-box;
-        background: var(--plate);
-        border: 1px solid var(--line);
-        border-radius: 28px;
-    }
-}
-
-/* D52-K1 (#9682): from 1024 px the foot of the editor puts the CIRCLES of its first and last key on the edges of the form column — «Закрити» at the left, the main key at the right, a secondary key between — not on equal cells across the shell (the same rule `.flow-create-view > .fpa` holds for a create form, app.css, #9636/#9676; this shell is not a `FlowCreatePanel`, so it states it for itself). The edges are those of the fields, which the meta form insets by 16 px. */
-@media (min-width: 1024px) {
-    .ch-editor-shell ::deep .fpa {
-        margin: 0;
-        padding-left: 16px;
-        padding-right: 16px;
-    }
-
-    .ch-editor-shell ::deep .fpa .ar--foot {
-        justify-content: space-between;
-    }
-
-    .ch-editor-shell ::deep .fpa .ar--foot .ar-key {
-        flex: 0 0 auto;
-        min-width: 96px;
-    }
-
-    .ch-editor-shell ::deep .fpa .ar--foot .ar-key:first-of-type:not(:last-of-type) {
-        align-items: flex-start;
-    }
-
-    .ch-editor-shell ::deep .fpa .ar--foot .ar-key:last-of-type:not(:first-of-type) {
-        align-items: flex-end;
-    }
-
-    .ch-editor-shell ::deep .fpa .ar--foot .ar-key:first-of-type:not(:last-of-type) .ar-label {
-        text-align: left;
-    }
-
-    .ch-editor-shell ::deep .fpa .ar--foot .ar-key:last-of-type:not(:first-of-type) .ar-label {
-        text-align: right;
-    }
 }
