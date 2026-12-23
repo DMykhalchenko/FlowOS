@@ -102,7 +102,7 @@ public sealed class EventOwnerRowActionsTests : FlowOSTestContext
         Assert.Equal([IrynaActor], _written);
     }
 
-    // D52-X65 item 5 (board EventStudentActionsPhoneHidden) — a withheld number keeps the row, inert, with «номер приховано» and nothing to dial.
+    // D52-X65 item 5 (board EventStudentActionsPhoneHidden) — a withheld number keeps the row, inert, with the reason (#12944, «контакт приховано: клієнт не дав згоди») and nothing to dial.
     [Fact]
     public void AWithheldNumber_IsAnInertRowThatSaysSo_WithNothingToDial()
     {
@@ -112,7 +112,7 @@ public sealed class EventOwnerRowActionsTests : FlowOSTestContext
 
         var hidden = cut.Find("[data-testid=eov-act-call-hidden]");
         Assert.Equal("true", hidden.GetAttribute("aria-disabled"));
-        Assert.Contains("number hidden", hidden.TextContent);
+        Assert.Contains("contact hidden: the client did not agree", hidden.TextContent);
         Assert.Empty(cut.FindAll("a[href^='tel:']"));
     }
 

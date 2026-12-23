@@ -6349,6 +6349,10 @@
   <data name="EventOwner.RowActions.Call" xml:space="preserve">
     <value>Подзвонити</value>
   </data>
+  <data name="EventOwner.RowActions.CallHidden" xml:space="preserve">
+    <value>контакт приховано: клієнт не дав згоди</value>
+    <comment>D52-X65 item 5, amended by #12944 — under «Call», when the client did not open the phone to this viewer; no name, no gender.</comment>
+  </data>
   <data name="EventOwner.RowActions.Pay" xml:space="preserve">
     <value>Відмітити оплату на місці</value>
   </data>
