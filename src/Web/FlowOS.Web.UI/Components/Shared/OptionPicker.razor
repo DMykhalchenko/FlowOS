@@ -495,6 +495,19 @@
     private readonly string _listId = $"op-ls-{Guid.NewGuid():N}";
     private ElementReference _anchorRef;
     private ElementReference _triggerRef;
+
+    /// <summary>Focuses the picker's key (D45-V3, #7652: the first field in error takes the focus). A picker drawn as a row of choices has no key and keeps the focus where it is.</summary>
+    public async ValueTask FocusAsync()
+    {
+        try
+        {
+            await _triggerRef.FocusAsync();
+        }
+        catch (InvalidOperationException)
+        {
+            // Inline mode: no trigger element was drawn.
+        }
+    }
     private ElementReference _popRef;
     private ElementReference _searchRef;
     private IJSObjectReference? _popModule;

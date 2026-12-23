@@ -167,8 +167,11 @@ else
 
         @if (GateActive)
         {
+            <div class="tdb-gate-error" tabindex="-1" @ref="_gateErrorRef">
+                <FlowFieldError Id="tdb-gate-err" Text="@(_gateTried && Mine.Count == 0 ? Localizer["TeachDisc.NoneChosen"].Value : null)" />
+            </div>
             <div class="tdb-save-row">
-                <FlowButton Style="FlowButtonStyle.Primary" Disabled="@(Mine.Count == 0 || _busy)"
+                <FlowButton Style="FlowButtonStyle.Primary" Disabled="@_busy"
                             Text="@Localizer["Disciplines.SaveAndActivate"]" Click="SubmitGateAsync" />
             </div>
         }
@@ -223,13 +226,15 @@ else
             <div class="tdb-sheet-head">
                 <button type="button" class="tdb-sheet-remove tdb-sheet-remove--quiet" @onclick="CloseAddOwn">@Localizer["TeachDisc.Cancel"]</button>
                 <b class="tdb-sheet-title">@Localizer["TeachDisc.AddOwn"]</b>
-                <button type="button" class="tdb-sheet-done" disabled="@(string.IsNullOrWhiteSpace(_ownName) || _ownDirection is null || _busy)" @onclick="AddOwnAsync">@Localizer["TeachDisc.Add"]</button>
+                <button type="button" class="tdb-sheet-done" disabled="@_busy" @onclick="AddOwnAsync">@Localizer["TeachDisc.Add"]</button>
             </div>
+            <FlowFieldSummary Items="@OwnSummary()" />
             <div class="tdb-sheet-label">@Localizer["TeachDisc.OwnName"]</div>
-            <input type="text" class="tdb-field" maxlength="@PractitionerDiscipline.MaxOwnNameLength" value="@_ownName"
+            <input type="text" @ref="_ownNameRef" class="tdb-field" aria-invalid="@(OwnNameInvalid ? "true" : "false")" aria-describedby="@(OwnNameInvalid ? "tdb-own-name-err" : null)" maxlength="@PractitionerDiscipline.MaxOwnNameLength" value="@_ownName"
                    @oninput="e => _ownName = e.Value?.ToString() ?? string.Empty" aria-label="@Localizer["TeachDisc.OwnName"]" />
+            <FlowFieldError Id="tdb-own-name-err" Text="@(OwnNameInvalid ? Localizer["TeachDisc.OwnNameMissing"].Value : null)" />
             <div class="tdb-sheet-label">@Localizer["TeachDisc.OwnDirection"]</div>
-            <div class="tdb-years">
+            <div class="tdb-years" tabindex="-1" role="group" @ref="_ownDirectionRef" aria-label="@Localizer["TeachDisc.OwnDirection"]" aria-invalid="@(OwnDirectionInvalid ? "true" : "false")" aria-describedby="@(OwnDirectionInvalid ? "tdb-own-dir-err" : null)">
                 @foreach (var direction in _directions)
                 {
                     <button type="button" role="checkbox" aria-checked="@(_ownDirection == direction.Key ? "true" : "false")"
@@ -238,6 +243,7 @@ else
                     </button>
                 }
             </div>
+            <FlowFieldError Id="tdb-own-dir-err" Text="@(OwnDirectionInvalid ? Localizer["TeachDisc.OwnDirectionMissing"].Value : null)" />
             @if (_sheetError is not null)
             {
                 <p class="flow-inline-message flow-inline-message-error" role="alert">@_sheetError</p>
@@ -275,6 +281,25 @@ else
     private string _dCredential = string.Empty;
 
     private bool _addOwn;
+    // D45-V3 (#7652, board SettingsFieldMissing): the keys of the own-discipline sheet and the gate are always active; an empty field shows its error and the first one takes the focus.
+    private bool _ownTried;
+    private bool _gateTried;
+    private ElementReference _ownNameRef;
+    private ElementReference _ownDirectionRef;
+    private ElementReference _gateErrorRef;
+    private bool OwnNameInvalid => _ownTried && string.IsNullOrWhiteSpace(_ownName);
+    private bool OwnDirectionInvalid => _ownTried && _ownDirection is null;
+
+    private IReadOnlyList<FlowFieldSummary.Item> OwnSummary()
+    {
+        List<FlowFieldSummary.Item> items = [];
+        if (OwnNameInvalid)
+            items.Add(new FlowFieldSummary.Item(FlowFieldSummary.Lead(Localizer["TeachDisc.OwnName"].Value), () => _ownNameRef.FocusAsync().AsTask()));
+        if (OwnDirectionInvalid)
+            items.Add(new FlowFieldSummary.Item(FlowFieldSummary.Lead(Localizer["TeachDisc.OwnDirection"].Value), () => _ownDirectionRef.FocusAsync().AsTask()));
+        return items;
+    }
+
     private string _ownName = string.Empty;
     private string? _ownDirection;
 
@@ -488,6 +513,7 @@ else
         _addOwn = true;
         _ownName = string.Empty;
         _ownDirection = null;
+        _ownTried = false;
         _sheetError = null;
     }
 
@@ -495,7 +521,15 @@ else
 
     private async Task AddOwnAsync()
     {
-        if (_ownDirection is null || _busy) return;
+        if (_busy) return;
+        if (string.IsNullOrWhiteSpace(_ownName) || _ownDirection is null)
+        {
+            _ownTried = true;
+            StateHasChanged();
+            await (OwnNameInvalid ? _ownNameRef : _ownDirectionRef).FocusAsync();
+            return;
+        }
+
         _busy = true;
         _sheetError = null;
         try
@@ -514,7 +548,15 @@ else
     // The hard-gate key: the disciplines are already saved one by one, so it only activates the profile and opens what the gate was holding.
     private async Task SubmitGateAsync()
     {
-        if (_busy || Mine.Count == 0) return;
+        if (_busy) return;
+        if (Mine.Count == 0)
+        {
+            _gateTried = true;
+            StateHasChanged();
+            await _gateErrorRef.FocusAsync();
+            return;
+        }
+
         await RunAsync(async () =>
         {
             await PractitionerClient.ActivateProfileAsync(new PractitionerProfileId(_profile!.Id), CancellationToken.None);

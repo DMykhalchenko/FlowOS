@@ -230,13 +230,35 @@ public sealed class TeacherDisciplinesBoardTests : FlowOSTestContext
         var cut = RenderBoard();
 
         cut.FindAll(".tdb-chip--more").Last().Click();
-        Assert.True(cut.Find(".tdb-sheet-done").HasAttribute("disabled"));
+        Assert.False(cut.Find(".tdb-sheet-done").HasAttribute("disabled"));
+        cut.Find(".tdb-sheet-done").Click();
+        _detail.DidNotReceiveWithAnyArgs().AddOwnDisciplineAsync(default, default!, default!, default);
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", cut.Find("input.tdb-field").GetAttribute("aria-invalid"));
+            Assert.NotNull(cut.Find("#tdb-own-dir-err"));
+            Assert.NotNull(cut.Find("[data-testid=form-summary]"));
+        });
+
         cut.Find("input.tdb-field").Input("Acroyoga");
         cut.FindAll(".tdb-years .tdb-chip")[0].Click();
         cut.Find(".tdb-sheet-done").Click();
 
         _detail.Received(1).AddOwnDisciplineAsync(Actor, "Acroyoga", "movement-body", Arg.Any<CancellationToken>());
         cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".tdb-chip--own"), c => c.TextContent.Contains("Acroyoga")));
+    }
+
+    [Fact]
+    public void UnderTheHardGate_NothingChosen_TheKeyStaysActive_AndShowsTheError()
+    {
+        _profile = Profile([]);
+        var cut = RenderBoard(gate: true);
+        var key = cut.Find(".tdb-save-row button");
+        Assert.False(key.HasAttribute("disabled"));
+
+        key.Click();
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("#tdb-gate-err")));
     }
 
     [Fact]

@@ -244,18 +244,24 @@ else
                     @if (row.EnteringTelegramCode)
                     {
                         <div class="ns-telegram-code">
-                            <FlowInput Name="telegram-adoption-code"
+                            <FlowInput @ref="row.CodeInput" Name="telegram-adoption-code"
                                        Class="ns-row-code-input"
+                                       Invalid="@row.CodeInvalid"
+                                       DescribedBy="@(row.CodeInvalid ? "telegram-adoption-code-err" : null)"
                                        Placeholder="@Shared["Notifications.Telegram.CodePlaceholder"].Value"
                                        Disabled="@row.Busy"
                                        Value="@row.TelegramCode"
                                        ValueExpression="@(() => row.TelegramCode)"
                                        ValueChanged="@(v => row.TelegramCode = v ?? string.Empty)" />
                             <button class="ns-row-action"
-                                    disabled="@(row.Busy || string.IsNullOrWhiteSpace(row.TelegramCode))"
+                                    disabled="@row.Busy"
                                     @onclick="() => AdoptTelegramAsync(row)">
                                 @Shared["Notifications.Telegram.Confirm"]
                             </button>
+                            @if (row.CodeInvalid)
+                            {
+                                <FlowFieldError Id="telegram-adoption-code-err" Text="@Shared["Notifications.Telegram.CodeMissing"].Value" />
+                            }
                         </div>
                     }
                 }
@@ -573,6 +579,16 @@ else
     private async Task AdoptTelegramAsync(ChannelRow row)
     {
         if (row.Busy) return;
+
+        // D45-V3 (#7652): the key is always active; with no code it shows the error under the field and puts the focus there.
+        if (string.IsNullOrWhiteSpace(row.TelegramCode))
+        {
+            row.CodeTried = true;
+            if (row.CodeInput is { } input)
+                await input.FocusAsync();
+            return;
+        }
+
         row.Busy = true;
         _message = null;
         try
@@ -587,6 +603,7 @@ else
             }
 
             row.EnteringTelegramCode = false;
+            row.CodeTried = false;
             row.TelegramCode = string.Empty;
             row.Telegram = await TelegramClient.GetAsync(row.TenantId, _actorId, CancellationToken.None);
         }
@@ -725,6 +742,9 @@ else
         public bool TelegramDisconnecting { get; set; }
         public bool EnteringTelegramCode { get; set; }
         public string TelegramCode { get; set; } = string.Empty;
+        public FlowInput? CodeInput { get; set; }
+        public bool CodeTried { get; set; }
+        public bool CodeInvalid => CodeTried && string.IsNullOrWhiteSpace(TelegramCode);
         public bool Busy { get; set; }
     }
 

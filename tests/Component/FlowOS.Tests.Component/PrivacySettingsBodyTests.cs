@@ -47,15 +47,19 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task Correction_SheetKeepsTheKeyDeadUntilSomethingIsWritten()
+    public async Task Correction_SheetKeyIsAlwaysActive_NothingWrittenShowsTheError_AndFilesNothing()
     {
-        var cut = RenderWith(new FakePrivacyRequestClient([]));
+        var client = new FakePrivacyRequestClient([]);
+        var cut = RenderWith(client);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=privacy-correction-row]")));
         await cut.InvokeAsync(() => cut.Find("[data-testid=privacy-correction-row]").Click());
 
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=privacy-correction-send]").GetAttribute("disabled")));
+        cut.WaitForAssertion(() => Assert.Null(cut.Find("[data-testid=privacy-correction-send]").GetAttribute("disabled")));
         cut.Find("#prc-text").Input("   ");
-        Assert.NotNull(cut.Find("[data-testid=privacy-correction-send]").GetAttribute("disabled"));
+        await cut.InvokeAsync(() => cut.Find("[data-testid=privacy-correction-send]").Click());
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("#prc-text-err")));
+        Assert.Equal("true", cut.Find("#prc-text").GetAttribute("aria-invalid"));
         Assert.Equal("/settings?active=profile", cut.Find(".prc-own").GetAttribute("href"));
     }
 

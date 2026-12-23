@@ -24,15 +24,17 @@
                 <span aria-hidden="true">›</span>
             </a>
             <label class="prc-field" for="prc-text">@Shared["PrivacySettings.CorrectionFieldLabel"]</label>
-            <textarea id="prc-text" class="prc-text" rows="4" maxlength="@PrivacyRequestClient.MaxCorrectionLength" required
+            <textarea id="prc-text" @ref="_textRef" class="prc-text" rows="4"
+                      aria-invalid="@(TextInvalid ? "true" : "false")" aria-describedby="@(TextInvalid ? "prc-text-err" : null)" maxlength="@PrivacyRequestClient.MaxCorrectionLength" required
                       placeholder="@Shared["PrivacySettings.CorrectionPlaceholder"]" disabled="@_busy"
                       @bind="_text" @bind:event="oninput"></textarea>
             <span class="prc-count">@_text.Trim().Length / @PrivacyRequestClient.MaxCorrectionLength</span>
+            <FlowFieldError Id="prc-text-err" Text="@(TextInvalid ? Shared["PrivacySettings.CorrectionMissing"].Value : null)" />
             @if (_error is not null)
             {
                 <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
             }
-            <button type="button" class="prc-key" data-testid="privacy-correction-send" disabled="@(!CanSend)" @onclick="SendAsync">@Shared["PrivacySettings.CorrectionSend"]</button>
+            <button type="button" class="prc-key" data-testid="privacy-correction-send" disabled="@_busy" @onclick="SendAsync">@Shared["PrivacySettings.CorrectionSend"]</button>
         }
     </div>
 </FlowSheet>
@@ -52,11 +54,22 @@
     private string? _error;
     private Guid? _conversationId;
 
-    private bool CanSend => !_busy && _text.Trim().Length is > 0 and <= PrivacyRequestClient.MaxCorrectionLength;
+    private ElementReference _textRef;
+    private bool _tried;
+
+    // D45-V3 (#7652): the key is always active; with nothing written it shows the error under the field and puts the focus there. The field's maxlength keeps the upper bound.
+    private bool TextInvalid => _tried && _text.Trim().Length == 0;
 
     private async Task SendAsync()
     {
-        if (!CanSend) return;
+        if (_busy) return;
+        if (_text.Trim().Length == 0)
+        {
+            _tried = true;
+            await _textRef.FocusAsync();
+            return;
+        }
+
         _busy = true;
         _error = null;
         try

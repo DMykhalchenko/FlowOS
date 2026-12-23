@@ -202,17 +202,21 @@ else
             <section class="sub-grp" aria-label="@Shared["Subscription.Signer.Section"]">
                 <div class="sub-grp-head"><span class="lbl">@Shared["Subscription.Signer.Section"]</span><span class="rule" aria-hidden="true"></span></div>
 
-                <FlowLineField Label="@Shared["Subscription.Signer.FullNameLabel"]"
+                <FlowFieldSummary Items="@SignerSummary()" />
+
+                <FlowLineField @ref="_signerNameField" Error="@SignerNameError"
+                               Label="@Shared["Subscription.Signer.FullNameLabel"]"
                                Name="signer-full-name"
                                MaxLength="200"
                                @bind-Value="_signerFullName" />
 
-                <OptionPicker TValue="SignerRole?"
+                <OptionPicker @ref="_signerRolePicker" TValue="SignerRole?"
                               Label="@Shared["Subscription.Signer.RoleLabel"]"
                               Options="SignerRoleOptions"
                               Value="_signerRole"
                               ValueChanged="v => _signerRole = v"
                               Required="true" />
+                <FlowFieldError Id="signer-role-err" Text="@SignerRoleError" />
 
                 <FlowLineField Label="@Shared["Subscription.Signer.TaxIdLabel"]"
                                Name="signer-tax-id"
@@ -220,7 +224,7 @@ else
                                @bind-Value="_signerTaxId" />
 
                 <button type="button" class="sub-signer-key"
-                        disabled="@(_savingSigner || string.IsNullOrWhiteSpace(_signerFullName) || _signerRole is null)"
+                        disabled="@_savingSigner"
                         @onclick="SaveSignerIdentityAsync">
                     @(_savingSigner ? Shared["Common.Loading"] : Shared["Subscription.Signer.Save"])
                 </button>
@@ -347,6 +351,23 @@ else
     private SignerRole? _signerRole;
     private string? _signerTaxId;
     private bool _savingSigner;
+    private bool _signerTried;
+    private FlowLineField? _signerNameField;
+    private OptionPicker<SignerRole?>? _signerRolePicker;
+
+    // D45-V3 (#7652, board SettingsFieldMissing): the key is always active; the empty fields show their error and the first takes the focus, a summary names them from two.
+    private string? SignerNameError => _signerTried && string.IsNullOrWhiteSpace(_signerFullName) ? Shared["Subscription.Signer.FullNameMissing"].Value : null;
+    private string? SignerRoleError => _signerTried && _signerRole is null ? Shared["Subscription.Signer.RoleMissing"].Value : null;
+
+    private IReadOnlyList<FlowFieldSummary.Item> SignerSummary()
+    {
+        List<FlowFieldSummary.Item> items = [];
+        if (SignerNameError is not null)
+            items.Add(new FlowFieldSummary.Item(FlowFieldSummary.Lead(Shared["Subscription.Signer.FullNameLabel"].Value), async () => { if (_signerNameField is { } f) await f.FocusAsync(); }));
+        if (SignerRoleError is not null)
+            items.Add(new FlowFieldSummary.Item(FlowFieldSummary.Lead(Shared["Subscription.Signer.RoleLabel"].Value), async () => { if (_signerRolePicker is { } p) await p.FocusAsync(); }));
+        return items;
+    }
     private bool _signerSaved;
     private bool _signerSaveFailed;
 
@@ -616,8 +637,19 @@ else
     // submit/retry above — nothing here flips local state on an assumption.
     private async Task SaveSignerIdentityAsync()
     {
-        if (string.IsNullOrWhiteSpace(_signerFullName) || _signerRole is not { } role)
+        if (_savingSigner)
             return;
+
+        if (string.IsNullOrWhiteSpace(_signerFullName) || _signerRole is not { } role)
+        {
+            _signerTried = true;
+            StateHasChanged();
+            if (SignerNameError is not null && _signerNameField is { } nameField)
+                await nameField.FocusAsync();
+            else if (_signerRolePicker is { } rolePicker)
+                await rolePicker.FocusAsync();
+            return;
+        }
 
         _savingSigner = true;
         _signerSaved = false;

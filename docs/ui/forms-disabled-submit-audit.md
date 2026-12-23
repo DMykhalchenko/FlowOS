@@ -21,7 +21,7 @@ The audit of every `disabled="@…"` and `Disabled="@…"` in `src/Web/**/*.razo
 |---|---|---|---|
 | 1/4 | this table | — | this PR |
 | 2/4 | `Pages/Platform/**` — the operator sheets and pages that ask for a reason | 35 | done — board `PlatformReasonMissing`; the key is active, the error `Platform.Reason.Missing` stands under the reason field (`FlowFieldError`) and the focus goes to it. Keys that also wait on a rule stay inactive for that rule: the lock kind (`AccountControlSheet`), the missing locales (`LegalDocumentEditorPage`), a subject not yet chosen or periods out of range (`SubscriptionsPage` grant Pro), all steps done (`PrivacyRequestsPage` execute) |
-| 3/4 | `Shared/Settings/**` and the teacher disciplines board | 12 | to do |
+| 3/4 | `Shared/Settings/**` and the teacher disciplines board | 12 | done (#7652, board `SettingsFieldMissing`) |
 | 4/4 | public, wizard and practitioner forms | 11 | to do — `Closes #7652` |
 
 ## Change — the keys to make always active

@@ -1,0 +1,28 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* FlowFieldSummary (D45-V3, #7652) — the summary of a form that is NOT an EditForm: a settings block or a sheet with two or more fields in error names them, each a link that
+   focuses the field. The caller lists the fields in the order they stand on the page. Inside an EditForm FlowFormSummary does this; the markup and the board are the same. *@
+@using FlowOS.Web.Profile
+@inject IStringLocalizer<SharedResource> Shared
+
+@if (Items.Count >= 2)
+{
+    <div class="ffs" role="alert" data-testid="form-summary">
+        <b class="ffs-lead">@ProfileMetaFormatter.Plural(Shared, "Form.Summary", Items.Count)</b>
+        @for (var i = 0; i < Items.Count; i++)
+        {
+            var item = Items[i];
+            <text>@(i > 0 ? ", " : " ")</text>
+            <a class="ffs-link" href="#" @onclick="item.Focus" @onclick:preventDefault>@item.Label</a>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Item> Items { get; set; } = [];
+
+    public sealed record Item(string Label, Func<Task> Focus);
+
+    /// <summary>A label as the summary names it: «Повне ім'я» → «повне ім'я» (board ValidationPhone); a name that is not plain lower-case words (X-Token, CLID) stays as it is.</summary>
+    public static string Lead(string label) =>
+        label.Length > 1 && char.IsUpper(label[0]) && char.IsLower(label[1]) ? char.ToLowerInvariant(label[0]) + label[1..] : label;
+}

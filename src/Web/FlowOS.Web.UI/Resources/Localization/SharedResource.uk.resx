@@ -3683,6 +3683,27 @@ Email: {Email}
   <data name="Actual.Actions.Verb.Open" xml:space="preserve">
     <value>Відкрити</value>
   </data>
+  <data name="Notifications.Telegram.CodeMissing" xml:space="preserve">
+    <value>Введіть код від бота.</value>
+  </data>
+  <data name="PaymentsSettings.PayoutMissing" xml:space="preserve">
+    <value>Вкажіть рахунок, на який надсилати виплати.</value>
+  </data>
+  <data name="PaymentsSettings.CredentialMissing" xml:space="preserve">
+    <value>Вкажіть {0}.</value>
+  </data>
+  <data name="PaymentsSettings.TrialPriceInvalid" xml:space="preserve">
+    <value>Ціна від 1 ₴. Безкоштовне — окремий тип «Пробне».</value>
+  </data>
+  <data name="PrivacySettings.CorrectionMissing" xml:space="preserve">
+    <value>Напишіть, що неправильно і як має бути.</value>
+  </data>
+  <data name="Subscription.Signer.FullNameMissing" xml:space="preserve">
+    <value>Вкажіть повне імʼя.</value>
+  </data>
+  <data name="Subscription.Signer.RoleMissing" xml:space="preserve">
+    <value>Оберіть роль підписанта.</value>
+  </data>
   <data name="Form.Summary.One" xml:space="preserve">
     <value>Перевірте {0} поле:</value>
   </data>

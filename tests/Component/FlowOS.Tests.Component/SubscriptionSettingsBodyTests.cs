@@ -745,7 +745,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Active_NoSignerIdentity_ShowsBlankForm_SaveDisabled()
+    public void Active_NoSignerIdentity_ShowsBlankForm_SaveIsActive_AndPressedEmptyNamesBothFields()
     {
         _client.View = ActiveView();
 
@@ -754,8 +754,16 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Contains("Who signs", cut.Markup);
-            var save = cut.Find(".sub-signer-key");
-            Assert.True(save.HasAttribute("disabled"));
+            Assert.False(cut.Find(".sub-signer-key").HasAttribute("disabled"));
+        });
+
+        cut.Find(".sub-signer-key").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", cut.Find("input[name='signer-full-name']").GetAttribute("aria-invalid"));
+            Assert.NotNull(cut.Find("#signer-role-err"));
+            Assert.NotNull(cut.Find("[data-testid=form-summary]"));
         });
     }
 
