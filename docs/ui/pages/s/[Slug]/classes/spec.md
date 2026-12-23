@@ -484,6 +484,10 @@ on prod 2026-09-09: no calendar subscription of any kind on the public schedule.
 
 So S3 builds bespoke public `week`/`month` grids that reuse the **S2 agenda card + its capacity-state derivation** (one shared `CapacityState` helper so agenda row, week row and month tap-day panel show the states identically) and copy only the §5 month-grid CSS law. The 2-way view switcher is a page-owned `FlowSegmented` (`Тиждень · Місяць`) — **not** `FlowCalendar`'s internal 2-way toggle. Responsive collapse to agenda below 1024px is CSS-only (never `if(IsMobile)`): the agenda AND the active grid are both in the DOM and a media query shows one — the server does not know the viewport, and the agenda stays in the HTML for a crawler (#9977) whatever is visible; the switcher is hidden below 1024px. The first load of a studio fetches the week and the agenda's 30 days in one read; the list and the JSON-LD speak only of classes that have not started. Select/tap deep-links to `/s/{Slug}/book/{SlotId}`; cancelled cells are inert.
 
+## A link that opens the month (#13364)
+
+`/s/{Slug}/classes?view=month` opens the month view and `?view=week` the week; any other value is the week. `&month=2026-01` names the month: it is read as `yyyy-MM`, a month before the current one opens the current one, a month further than twelve months ahead opens the twelfth, a malformed one is ignored. A month with no `view` opens the month view. The two keys are read into the page's view and anchor only: no other query key (`utm_*`, anything unknown) reaches the filters, the JSON-LD or a card's book link, and the canonical address stays `/s/{Slug}/classes`. A month that the list's 30 days do not touch is read in a second window, so the list is never empty because of the link. The phone's month grid (board `SpaceClassesMonth`) is a later layer of the same issue.
+
 ## Filters (#5454)
 
 A studio's schedule is filed by teacher, discipline and hall from the day it has more than one of
