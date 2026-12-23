@@ -95,8 +95,7 @@ public sealed class ReplyDeadlineReminderSweeper
                 }
                 catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
                 {
-                    _logger.LogWarning(
-                        "Domain refused the reply-deadline reminder on channel {Channel} for action item {ActionItemId}: {Code}.", channel, item.Id, ex.Message);
+                    _logger.LogWarning("Domain refused the reply-deadline reminder for action item {ActionItemId}: {Code}.", item.Id, ex.Message);
                 }
             }
         }
