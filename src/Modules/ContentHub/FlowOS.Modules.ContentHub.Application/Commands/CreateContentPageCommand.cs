@@ -15,7 +15,13 @@ public sealed record CreateContentPageCommand(
 public sealed class CreateContentPageHandler
 {
     private readonly IContentPageRepository _repository;
-    public CreateContentPageHandler(IContentPageRepository repository) => _repository = repository;
+    private readonly TimeProvider _clock;
+
+    public CreateContentPageHandler(IContentPageRepository repository, TimeProvider clock)
+    {
+        _repository = repository;
+        _clock = clock;
+    }
 
     public async Task<ContentPageDto> HandleAsync(CreateContentPageCommand command, CancellationToken cancellationToken)
     {
@@ -24,7 +30,7 @@ public sealed class CreateContentPageHandler
             throw new InvalidOperationException("content.slug_taken");
 
         var blocks = command.Blocks.Select(r => r.ToBlock()).ToList();
-        var page = ContentPage.Create(command.TenantId, slug, command.Title, blocks, DateTimeOffset.UtcNow);
+        var page = ContentPage.Create(command.TenantId, slug, command.Title, blocks, _clock.GetUtcNow());
 
         await _repository.AddAsync(page, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

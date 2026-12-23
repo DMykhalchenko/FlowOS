@@ -10,7 +10,13 @@ public sealed record ChangeContentPageSlugCommand(TenantId TenantId, ContentPage
 public sealed class ChangeContentPageSlugHandler
 {
     private readonly IContentPageRepository _repository;
-    public ChangeContentPageSlugHandler(IContentPageRepository repository) => _repository = repository;
+    private readonly TimeProvider _clock;
+
+    public ChangeContentPageSlugHandler(IContentPageRepository repository, TimeProvider clock)
+    {
+        _repository = repository;
+        _clock = clock;
+    }
 
     public async Task<ContentPageDto> HandleAsync(ChangeContentPageSlugCommand command, CancellationToken cancellationToken)
     {
@@ -22,7 +28,7 @@ public sealed class ChangeContentPageSlugHandler
             && await _repository.SlugExistsAsync(command.TenantId, newSlug, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException("content.slug_taken");
 
-        page.ChangeSlug(newSlug, DateTimeOffset.UtcNow);
+        page.ChangeSlug(newSlug, _clock.GetUtcNow());
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return ContentPageDto.From(page);
     }
