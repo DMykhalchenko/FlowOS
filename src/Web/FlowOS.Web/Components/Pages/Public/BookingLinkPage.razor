@@ -69,16 +69,25 @@ else
                 <span class="bkl-sub">@until</span>
             }
         </div>
-        <div class="bkl-row">
-            <span class="bkl-main">@PlaceLine</span>
-            @if (AddressLine is { } address)
+        <div class="bkl-row bkl-row--act">
+            <span class="bkl-text">
+                <span class="bkl-main">@PlaceLine</span>
+                @if (AddressLine is { } address)
+                {
+                    <span class="bkl-sub">@address</span>
+                }
+            </span>
+            @if (RouteHref is { } route)
             {
-                <span class="bkl-sub">@address</span>
+                <a class="bkl-route" href="@route" target="_blank" rel="noopener noreferrer">@Localizer["EventStudent.Route"]</a>
             }
         </div>
         @if (!string.IsNullOrWhiteSpace(_slot.InstructorDisplayName))
         {
-            <div class="bkl-row"><span class="bkl-main">@_slot.InstructorDisplayName</span></div>
+            <div class="bkl-row">
+                <span class="bkl-main">@_slot.InstructorDisplayName</span>
+                <span class="bkl-sub bkl-role">@Localizer["EventStudent.Leads"]</span>
+            </div>
         }
         @if (_pay is { Mark: BookingPaymentMark.Paid })
         {
@@ -238,4 +247,9 @@ else
     private string PlaceLine => string.IsNullOrWhiteSpace(_slot!.HallName) ? _slot.StudioName : $"{_slot.StudioName} · {_slot.HallName}";
 
     private string? AddressLine => string.IsNullOrWhiteSpace(_slot!.StreetAddress) ? null : _slot.StreetAddress;
+
+    // Board BookingLink: «Маршрут» beside the place. An online class has nowhere to go; the city is added to the destination, not to the line.
+    private string? RouteHref => _slot!.Format == "Online" || AddressLine is not { } street
+        ? null
+        : StudioDirections.BuildAddressUrl(string.IsNullOrWhiteSpace(_slot.AddressLocality) ? street : $"{street.Trim()}, {_slot.AddressLocality.Trim()}");
 }

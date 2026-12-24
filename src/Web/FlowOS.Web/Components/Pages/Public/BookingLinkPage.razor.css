@@ -51,6 +51,21 @@
 
 .bkl-act:focus-visible { outline: 2px solid var(--sumi); outline-offset: 2px; }
 
+/* The route reads as the board's quiet link; the pay key keeps its own class. */
+.bkl-route {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--take-ink);
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.bkl-route:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
 .bkl-main { font-family: var(--sans); font-size: 15px; }
 
 .bkl-sub,
