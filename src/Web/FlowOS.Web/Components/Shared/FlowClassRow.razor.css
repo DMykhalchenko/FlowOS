@@ -46,6 +46,8 @@
 
 .cr-t {
     min-width: 52px;
+    /* A role dot (board CalendarWeekMixed) stands on the time's line, never above it. */
+    white-space: nowrap;
     font: 600 17px var(--sans);
 }
 
