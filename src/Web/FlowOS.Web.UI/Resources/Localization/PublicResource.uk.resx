@@ -5880,6 +5880,9 @@
   <data name="Filter.Category.Source" xml:space="preserve">
     <value>Джерело</value>
   </data>
+  <data name="Filter.Category.Role" xml:space="preserve">
+    <value>Роль</value>
+  </data>
   <data name="Filter.SourceHelp" xml:space="preserve">
     <value>Можна обрати кілька. «Обрані» — публічні заняття тих, хто у вас в обраному.</value>
   </data>

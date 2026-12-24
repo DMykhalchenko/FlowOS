@@ -1021,18 +1021,19 @@
             };
             // «Джерело» (D13-N5 as amended 03.11, boards RoleFilter / RoleFilterFollow, #9446): Мої події · Обрані викладачі · Обрані простори, several at once, ALL on at rest. Drawn whenever the
             // host can load the followed classes — without that there is one source and nothing to narrow to.
+            // #10655 (owner 24.12): from 768 px the desk boards call it «Роль»; the phone boards keep «Джерело».
             if (LoadFollowed is not null)
-                categories.Add(new("source", Localizer["Filter.Category.Source"].Value, "clients", FilterCategoryKind.Multi,
+                categories.Add(new("source", Localizer[_narrow ? "Filter.Category.Source" : "Filter.Category.Role"].Value, "clients", FilterCategoryKind.Multi,
                     SourceOptions, [.. _sources], Help: Localizer["Filter.SourceHelp"].Value, AllOnByDefault: true));
+            // «Статус» (DeskCalStatus, owner 2026-10-21): Майбутні · Завершені · Скасовані, several at once, the default «Майбутні» (nothing picked) — always drawn, it is a
+            // property of every event, not of the window.
+            categories.Add(new("status", Localizer["Filter.Category.Status"].Value, "clock", FilterCategoryKind.Multi, StatusOptions,
+                [.. _statuses], StatusUpcoming));
             // «Формат» (DeskCalWeek / DeskCalMonth): the wizard's three words, drawn when the window carries two or more of them — one format has nothing to narrow to.
             var formatOptions = FormatOptions;
             if (formatOptions.Count >= 2)
                 categories.Add(new("format", Shared["Wizard.Where.Format"].Value, "online", FilterCategoryKind.Multi,
                     formatOptions, [.. formatOptions.Where(o => _formats.Contains(o.Key)).Select(o => o.Key)]));
-            // «Статус» (DeskCalStatus, owner 2026-10-21): Майбутні · Завершені · Скасовані, several at once, the default «Майбутні» (nothing picked) — always drawn, it is a
-            // property of every event, not of the window.
-            categories.Add(new("status", Localizer["Filter.Category.Status"].Value, "clock", FilterCategoryKind.Multi, StatusOptions,
-                [.. _statuses], StatusUpcoming));
             var options = DisciplineOptions;
             if (options.Count >= 2)
                 categories.Add(new("discipline", Localizer["Filter.Category.Discipline"].Value, "discipline-tag", FilterCategoryKind.Multi,

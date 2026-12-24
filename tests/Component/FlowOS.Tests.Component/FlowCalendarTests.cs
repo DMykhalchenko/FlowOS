@@ -2566,6 +2566,24 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         return cut;
     }
 
+    // #10655: the desk boards name the source filter «Роль», the phone boards «Джерело»; «Статус» stands right after it.
+    [Theory]
+    [InlineData(false, "Role")]
+    [InlineData(true, "Source")]
+    public async Task SourceFilter_IsNamedByWidth_AndStatusFollowsIt(bool narrow, string key)
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([]))
+            .Add(c => c.LoadFollowed, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill[data-category='source']").Count > 0);
+        await cut.InvokeAsync(() => cut.Instance.PhoneWidth(narrow));
+
+        Assert.Contains(key, cut.Find(".ff-pill[data-category='source']").TextContent);
+        var ids = cut.FindAll(".ff-pill[data-category]").Select(e => e.GetAttribute("data-category")).ToList();
+        Assert.Equal(ids.IndexOf("source") + 1, ids.IndexOf("status"));
+    }
+
     [Fact]
     public async Task StatusFilter_OnThePhoneWithTheFlagOn_IsApplied()
     {
