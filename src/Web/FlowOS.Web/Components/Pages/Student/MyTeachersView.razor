@@ -476,7 +476,7 @@
 
     private string PlainNextSub(PlainSubject plain, CatalogClass next)
     {
-        var place = next.IsOnline ? Localizer["Teachers.Online"].Value : plain.IsSpace ? null : next.StudioName;
+        var place = next.IsOnline ? Localizer["Teachers.Online"].Value : plain.IsSpace ? next.HallName : next.StudioName;
         var room = Localizer[next.FreePlaces > 0 ? "Teachers.Card.HasPlaces" : "Teachers.Card.NoPlaces"].Value;
         return string.IsNullOrWhiteSpace(place) ? room : $"{place} · {room}";
     }
@@ -498,7 +498,7 @@
         _plainSchedule = null;
         try
         {
-            var request = new CatalogScheduleRequest(plain.IsSpace ? [] : [plain.Id], plain.IsSpace ? [plain.Id] : [], Clock.GetUtcNow());
+            var request = new CatalogScheduleRequest(plain.IsSpace ? [] : [plain.Id], plain.IsSpace ? [plain.Id] : [], Clock.GetUtcNow(), WithHallNames: plain.IsSpace);
             var schedule = await Schedule.GetCatalogScheduleAsync(request, CancellationToken.None);
             if (_plainScheduleOf == plain.Id)
                 _plainSchedule = (plain.IsSpace ? schedule.ByTenant : schedule.ByActor).GetValueOrDefault(plain.Id) ?? CatalogSubjectSchedule.Empty;
