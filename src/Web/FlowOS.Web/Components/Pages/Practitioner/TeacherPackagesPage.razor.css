@@ -157,6 +157,11 @@
         display: none;
     }
 
+    /* Board DeskTeacherPackages: the table heads itself; the «Види абонементів» line is the phone's. */
+    .tpk-section--kinds {
+        display: none;
+    }
+
     .tpk-new-desk {
         display: inline-flex;
         align-items: center;
