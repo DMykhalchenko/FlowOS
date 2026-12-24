@@ -792,6 +792,9 @@ public sealed class PlatformDbContext : IdentityDbContext<
              .HasConversion(id => id == null ? (Guid?)null : id.Value.Value, raw => raw == null ? (PlatformActorId?)null : new PlatformActorId(raw.Value));
             b.Property(m => m.CreatedAtUtc).HasColumnName("created_at_utc");
             b.Property(m => m.JoinedAtUtc).HasColumnName("joined_at_utc");
+            b.Property(m => m.OwnershipOfferedBy).HasColumnName("ownership_offered_by")
+             .HasConversion(id => id == null ? (Guid?)null : id.Value.Value, raw => raw == null ? (PlatformActorId?)null : new PlatformActorId(raw.Value));
+            b.Property(m => m.OwnershipOfferedAtUtc).HasColumnName("ownership_offered_at_utc");
             b.Ignore(m => m.GrantsAccess);
             b.Ignore(m => m.DomainEvents);
             // ADR-0029 — Invited → Active is a transition; two concurrent accepts or an accept racing a removal must not both win.
@@ -800,6 +803,8 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // One row per person per space; the one-owner rule's floor is a partial unique index, the application checks first.
             b.HasIndex(m => new { m.TenantId, m.ActorId }).IsUnique().HasDatabaseName("uq_space_members_tenant_actor");
             b.HasIndex(m => m.TenantId).IsUnique().HasFilter("role = 'Owner'").HasDatabaseName("uq_space_members_one_owner");
+            b.HasIndex(m => m.TenantId, "uq_space_members_one_ownership_offer").IsUnique().HasFilter("ownership_offered_at_utc IS NOT NULL")
+             .HasDatabaseName("uq_space_members_one_ownership_offer");
             b.HasIndex(m => m.ActorId).HasDatabaseName("ix_space_members_actor");
         });
 

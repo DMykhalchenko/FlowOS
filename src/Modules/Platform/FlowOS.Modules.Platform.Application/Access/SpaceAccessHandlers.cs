@@ -59,6 +59,7 @@ public sealed class RemoveSpaceAdministratorHandler(ISpaceAccessStore store, ISp
 
         member.EnsureRemovable();
         member.Withdraw(clock.GetUtcNow());
+        member.WithdrawOwnershipOffer(clock.GetUtcNow());
 
         if (member.GrantsAccess)
             await store.RevokeStaffAccessAsync(command.Member, command.Space, cancellationToken).ConfigureAwait(false);

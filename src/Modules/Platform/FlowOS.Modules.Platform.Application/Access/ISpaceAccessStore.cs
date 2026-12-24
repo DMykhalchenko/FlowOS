@@ -32,4 +32,7 @@ public interface ISpaceAccessStore
     Task RevokeStaffAccessAsync(PlatformActorId actor, TenantId space, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    /// <summary>Runs saves that must all commit or none; the delegate may be run again after a transient failure.</summary>
+    Task InTransactionAsync(Func<Task> saves, CancellationToken cancellationToken);
 }

@@ -18,6 +18,11 @@ public static class SpaceAccessErrors
 
     public const string NotFound = "space_member.not_found";
 
+    /// <summary>A space is offered to one person at a time (#13414).</summary>
+    public const string OwnershipAlreadyOffered = "space_member.ownership_already_offered";
+
+    public const string OwnershipNotOffered = "space_member.ownership_not_offered";
+
     public const string NotInvited = "space_member.not_invited";
 
     /// <summary>The person asking for the list is neither the owner nor an administrator of the space.</summary>

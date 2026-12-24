@@ -187,6 +187,53 @@ public sealed class SpaceAccessHandlersTests(SharedPostgresContainer postgres) :
         Assert.Equal(SpaceAccessErrors.NotInvited, accept.Message);
     }
 
+    // #13414 — the database holds one owner per space, so this is where the order of the two rows is proven.
+    [Theory]
+    [InlineData(true, "+380671140030", "+380671140031")]
+    [InlineData(false, "+380671140032", "+380671140033")]
+    public async Task TheSpaceChangesHands_WhenTheAdministratorAccepts_AndTheFormerOwnerStaysAnAdministrator(bool ownerHasARow, string ownerPhone, string adminPhone)
+    {
+        TenantId space;
+        PlatformActorId owner;
+        if (ownerHasARow)
+        {
+            (space, owner) = await SeedSpaceWithOwnerAsync(ownerPhone);
+        }
+        else
+        {
+            space = TenantId.New();
+            (owner, _) = await SeedAsync(space, ownerPhone, FlowOSRoles.Host);
+        }
+
+        var (admin, adminEmail) = await SeedAsync(null, adminPhone, FlowOSRoles.Teacher);
+        await InviteAndAcceptAsync(space, owner, admin, adminEmail);
+
+        await using (var db = Db())
+        {
+            var store = new SpaceAccessStore(db);
+            await new OfferSpaceOwnershipHandler(store, new SpaceAuthority(db), TimeProvider.System)
+                .HandleAsync(new OfferSpaceOwnershipCommand(space, owner, admin), default);
+        }
+
+        await using (var db = Db())
+            await new AcceptSpaceOwnershipHandler(new SpaceAccessStore(db), new SpaceAuthority(db), TimeProvider.System)
+                .HandleAsync(new AcceptSpaceOwnershipCommand(space, admin), default);
+
+        await using var check = Db();
+        var authority = new SpaceAuthority(check);
+        Assert.True(await authority.IsOwnerAsync(admin, space, default));
+        Assert.False(await authority.IsOwnerAsync(owner, space, default));
+        Assert.True(await authority.IsOwnerOrAdminAsync(owner, space, default));
+    }
+
+    private async Task InviteAndAcceptAsync(TenantId space, PlatformActorId owner, PlatformActorId admin, string adminEmail)
+    {
+        await using (var db = Db())
+            await Handlers(db).Invite.HandleAsync(new InviteSpaceAdministratorCommand(space, owner, adminEmail), default);
+        await using (var db = Db())
+            await Handlers(db).Accept.HandleAsync(new AcceptSpaceInvitationCommand(space, admin), default);
+    }
+
     private static ListSpaceAccessHandler ListHandler(PlatformDbContext db)
     {
         var authority = new SpaceAuthority(db);

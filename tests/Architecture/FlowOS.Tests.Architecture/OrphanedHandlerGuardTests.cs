@@ -87,6 +87,11 @@ public sealed class OrphanedHandlerGuardTests
     // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
+        // #13414: the domain half of handing a space over; the sheets of layer 2 take these off the list.
+        ["OfferSpaceOwnershipHandler"] = "#13414 layer 1: the handover of a space; its callers are the sheets of layer 2 of the same issue.",
+        ["WithdrawSpaceOwnershipOfferHandler"] = "#13414 layer 1: the handover of a space; its callers are the sheets of layer 2 of the same issue.",
+        ["AcceptSpaceOwnershipHandler"] = "#13414 layer 1: the handover of a space; its callers are the sheets of layer 2 of the same issue.",
+        ["DeclineSpaceOwnershipHandler"] = "#13414 layer 1: the handover of a space; its callers are the sheets of layer 2 of the same issue.",
         // #9266 (DEC-417): a teacher's own packages, layer 3 of the stack. The commands are the application half of «створити план /
         // продати / списати візит»; their callers are the package form and the redemption path on a studio-less class (the
         // StudioLessOccurrence flag, #7393), which are the later layers of this same issue — they leave this list when wired.
