@@ -12,6 +12,9 @@ Board: `canvas/ContentPage.html` — via `docs/ui/redesign/board-index.md`; the 
 | **Canon** | [`../../settings/spec.md`](../../settings/spec.md) → Простір → Сторінки студії · page-canon §6 |
 | **Status** | **retired as a screen** — folded into the «Сторінки» feed cell by #2510/#2473, then moved into the settings tree by #6954 (epic #6941). |
 
+> **The list as built (#13441, boards `ContentPages` / `DeskContentPages`, which win over the drum described below):** the key «Нова сторінка» first; rows with the title, the public address of a published page or
+> «ще не опублікована», the status and the day; a note under the list about the «Сторінки» tile; a 760px column from 1024px. The space's eyebrow of the board is #13443.
+
 ## What this route is
 
 **Nothing renders here.** `/admin/content` redirects to **Простір → Сторінки студії** (`/settings?active=space-pages`, `ContentPagesSettingsBody`), so existing links and bookmarks land on the catalogue that replaced it. (It redirected to the «Сторінки» feed cell between #2510 and #6954; that cell is gone — the catalogue is a settings category now.)
