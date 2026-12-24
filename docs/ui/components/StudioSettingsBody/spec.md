@@ -235,3 +235,18 @@ The address row is the sheet of layer 2d (D52-P8); phone, Google Business and th
 **Layer 2d (#7444, D52-P8).** The inline address field is replaced by the row **«Адреса»** and `SpaceAddressSheet` (board `SpaceEditAddress`); the suggestion menu, the map pin and the provider warning moved into the sheet unchanged in behaviour. The domain gained `Tenant.ChangeAddress` — the address as one value with its «Уточнення» — and the web client `ChangeAddressAsync`; the earlier stand-alone note setter is gone. Display of the clarification on the public lines and in the reminders is layers 3–4.
 
 **Layer 3 (#7444, D52-P8).** «Уточнення» is shown where the space's address is shown, after the address via « · » (`FlowOS.Web.Geo.SpaceAddress`; blank adds nothing): the «Адреса» row of «Про простір» (`/s/{slug}`), the second line of the «Умови» sheet («Поділ · 2 поверх», board `SpaceCond`), the booked «Де» line and the follower's place line of the event for the student (`EventStudent`, `BookedSheet`), «Мої записи», the hall search and the alarm card's address. Not in a route or map query, nor in structured data (JSON-LD): a floor is for a person walking in, not for a geocoder. `/b/{token}` (board `BookingLink`) shows the street only and is unchanged.
+
+## «Що є в приміщенні» (#12637, board `SpaceConditions`)
+
+A row between «Галерея» and «Адреса», drawn for a Host holder only (owner and administrators): the marked names and «N позначено».
+It opens `/settings?active=space-profile&open=conditions` — `SpaceConditionsSettingsBody`, inside the same settings surface,
+back «‹ Профіль і сторінка».
+
+- Groups follow the amenity catalogue; «Світло й безпека» is first («видно першим») with «Черга відключень» under it, shown only
+  when the power-schedule flag is on and the locality has queues.
+- A tap saves the whole set at once; one save at a time. A failed save keeps the previous state and says so.
+- Hours, queue, metro, own condition and «Під назвою на сторінці» reuse the sheets of the add-premises wizard and its commands.
+- An own condition is removed by tapping its chip.
+- The shelter is shown only when already declared, as a fixed chip, and is carried through every save unchanged: the sheet that
+  edits it is not on a board yet.
+- Not a Host holder: no editor (the forbidden state).

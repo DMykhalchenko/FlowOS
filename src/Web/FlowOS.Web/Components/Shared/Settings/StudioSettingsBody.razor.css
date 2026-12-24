@@ -621,3 +621,6 @@
     font-weight: 600;
     color: var(--take-ink);
 }
+
+/* #12637: the conditions row is a link; it reads like the button rows. */
+a.ssb-prof-row { color: inherit; text-decoration: none; }

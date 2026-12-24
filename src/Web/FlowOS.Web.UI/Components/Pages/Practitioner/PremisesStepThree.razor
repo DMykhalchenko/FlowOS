@@ -175,28 +175,8 @@
         ? null
         : string.Join(" · ", UnderName.Select(k => _underNameOptions.FirstOrDefault(o => o.Key == k)?.Label).Where(l => l is not null));
 
-    // The rows the host marked on this and the next step, the system ones only — the line never names an own condition (the domain refuses a key the space does not have).
-    private IReadOnlyList<PremisesUnderNameSheet.UnderNameOption> BuildUnderNameOptions()
-    {
-        var options = new List<PremisesUnderNameSheet.UnderNameOption>();
-        var groups = Catalogue.GetGroups(CatalogueKind.Amenity);
-        foreach (var entry in Catalogue.GetAll(CatalogueKind.Amenity).Where(e => Chosen.ContainsKey(e.Key) || (e.Key == ShelterKey && ShelterMinutes is not null)))
-        {
-            var group = groups.FirstOrDefault(g => string.Equals(g.Key, entry.Group, StringComparison.OrdinalIgnoreCase));
-            var label = entry.Key == ShelterKey
-                ? (ShelterMinutes is > 0 ? $"{NameOf(entry)} · {Shared["Wizard.Premises.UnderName.Minutes", ShelterMinutes].Value}" : NameOf(entry))
-                : LabelOf(entry);
-            options.Add(new PremisesUnderNameSheet.UnderNameOption(entry.Key, label, group is null ? string.Empty : NameOf(group.NameUk, group.NameEn)));
-        }
-
-        foreach (var (kind, _) in Nearby)
-        {
-            options.Add(new PremisesUnderNameSheet.UnderNameOption(
-                PlaceCharacteristics.NearbyKeyPrefix + kind, $"{NearbyName(kind)} · {NearbyText(kind)}", Shared["Wizard.Premises.Nearby"].Value));
-        }
-
-        return options;
-    }
+    private IReadOnlyList<PremisesUnderNameSheet.UnderNameOption> BuildUnderNameOptions() => PremisesUnderNameOptions.Build(
+        Catalogue, Shared, Chosen, ShelterMinutes, Nearby.ToDictionary(n => n.Key, n => (int?)n.Value.Metres));
 
     private Task UnderNameDoneAsync(IReadOnlyList<string> keys) => OnUnderName.InvokeAsync(keys);
 

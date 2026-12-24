@@ -12902,4 +12902,25 @@
   <data name="PlaceOrder.QuantityInvalid" xml:space="preserve">
     <value>Вкажіть кількість — ціле число більше нуля.</value>
   </data>
+  <data name="Conditions.Title" xml:space="preserve">
+    <value>Що є в приміщенні</value>
+  </data>
+  <data name="Conditions.Lede" xml:space="preserve">
+    <value>Позначте все, що є: кожна зміна зберігається одразу. Учні бачать це на сторінці й можуть шукати за цим.</value>
+  </data>
+  <data name="Conditions.SeenFirst" xml:space="preserve">
+    <value>видно першим</value>
+  </data>
+  <data name="Conditions.Own" xml:space="preserve">
+    <value>Своє</value>
+  </data>
+  <data name="Conditions.OwnNote" xml:space="preserve">
+    <value>лише на вашій сторінці</value>
+  </data>
+  <data name="Conditions.Marked" xml:space="preserve">
+    <value>{0} позначено</value>
+  </data>
+  <data name="Conditions.LoadError" xml:space="preserve">
+    <value>Не вдалося прочитати умови. Оновіть сторінку.</value>
+  </data>
 </root>
