@@ -1,0 +1,1 @@
+Added the Google Business Profile: when an owner or administrator of a space connects it, the platform reads the name, address and phone from the profile and adds a booking link to it. The tokens are deleted on disconnect.
