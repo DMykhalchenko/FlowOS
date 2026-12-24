@@ -5878,7 +5878,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Source</value>
   </data>
   <data name="Filter.SourceHelp" xml:space="preserve">
-    <value>You can pick several. “Favorites” means the public classes of those you added to favorites.</value>
+    <value>You can pick several. “Favorites” means the public classes of those in your favorites.</value>
   </data>
   <data name="Calendar.SourceMine" xml:space="preserve">
     <value>My events</value>
