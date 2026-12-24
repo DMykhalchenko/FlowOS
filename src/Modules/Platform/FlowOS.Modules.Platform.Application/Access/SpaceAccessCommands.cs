@@ -12,3 +12,12 @@ public sealed record AcceptSpaceInvitationCommand(TenantId Space, PlatformActorI
 
 /// <summary>The owner takes an administrator's access away, or withdraws an invitation that was not accepted.</summary>
 public sealed record RemoveSpaceAdministratorCommand(TenantId Space, PlatformActorId Remover, PlatformActorId Member);
+
+/// <summary>#13414 — the owner offers the space to one of its administrators; nothing changes until they accept.</summary>
+public sealed record OfferSpaceOwnershipCommand(TenantId Space, PlatformActorId Owner, PlatformActorId Candidate);
+
+public sealed record WithdrawSpaceOwnershipOfferCommand(TenantId Space, PlatformActorId Owner);
+
+public sealed record AcceptSpaceOwnershipCommand(TenantId Space, PlatformActorId Candidate);
+
+public sealed record DeclineSpaceOwnershipCommand(TenantId Space, PlatformActorId Candidate);

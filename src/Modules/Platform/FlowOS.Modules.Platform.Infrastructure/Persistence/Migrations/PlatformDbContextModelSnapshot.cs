@@ -217,6 +217,14 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("joined_at_utc");
 
+                    b.Property<DateTimeOffset?>("OwnershipOfferedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ownership_offered_at_utc");
+
+                    b.Property<Guid?>("OwnershipOfferedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ownership_offered_by");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -252,6 +260,11 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "ActorId")
                         .IsUnique()
                         .HasDatabaseName("uq_space_members_tenant_actor");
+
+                    b.HasIndex(new[] { "TenantId" }, "uq_space_members_one_ownership_offer")
+                        .IsUnique()
+                        .HasDatabaseName("uq_space_members_one_ownership_offer")
+                        .HasFilter("ownership_offered_at_utc IS NOT NULL");
 
                     b.ToTable("space_members", "platform");
                 });
