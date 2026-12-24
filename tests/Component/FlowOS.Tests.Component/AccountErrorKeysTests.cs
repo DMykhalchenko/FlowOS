@@ -26,7 +26,7 @@ public sealed class AccountErrorKeysTests : FlowOSTestContext
     {
         ["CompletePhoneSignup"] = 13,
         ["SignIn"] = 55,
-        ["SecurityOk"] = 5,
+        ["SecurityOk"] = 6,
         ["SecuritySuccess"] = 4,
         ["SecurityError"] = 35,
         ["SecurityInfo"] = 5,
@@ -103,6 +103,7 @@ public sealed class AccountErrorKeysTests : FlowOSTestContext
         { "SignIn", "relationships.invitation_rate_limited", "Auth.Invite.RateLimited" },
         { "SignIn", "crm.client_already_linked_to_different_actor", "Auth.Invite.LinkedElsewhere" },
         { "SecurityOk", "password", "SecuritySettings.Status.PasswordChanged" },
+        { "SecurityOk", "signed_out_others", "SecuritySettings.Status.SignedOutOthers" },
         { "SecurityOk", "phone_number_changed", "SecuritySettings.Status.PhoneNumberChanged" },
         { "SecurityOk", "email", "SecuritySettings.Status.EmailChanged" },
         { "SecurityOk", "email_added", "SecuritySettings.Status.EmailAdded" },

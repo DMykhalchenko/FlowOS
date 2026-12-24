@@ -132,6 +132,7 @@ internal static class AccountErrorKeys
     internal static readonly IReadOnlyDictionary<string, string> SecurityOk = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["password"] = "SecuritySettings.Status.PasswordChanged",
+        ["signed_out_others"] = "SecuritySettings.Status.SignedOutOthers",
         // #5408/DEC-126 — ok=phone_number_changed. The old ok=phone_number code (HandleUpdatePhoneNumber)
         // was deleted along with the endpoint that produced it; no live path answers with it any more.
         ["phone_number_changed"] = "SecuritySettings.Status.PhoneNumberChanged",

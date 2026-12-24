@@ -37,8 +37,6 @@ internal static class EmailLetterMoodMap
         // 2 · ЗВЕРШЕНО — a finished thing. No CTA, whatever the resolver says.
         ["booking.confirmed"] = EmailLetterMood.Settled,
         [BookingConfirmedNotificationHandler.StudioLessTemplateKey] = EmailLetterMood.Settled,
-        // #12717 — a fact already true (someone signed in), told as it stands; the letter names where to look, it carries no button.
-        [NewSignInNotificationHandler.TemplateKey] = EmailLetterMood.Settled,
         ["payment.host_received"] = EmailLetterMood.Settled,
         ["payment.payer_received"] = EmailLetterMood.Settled,
         [PrivacyNotificationTemplateKeys.ExportCompleted] = EmailLetterMood.Settled,
@@ -46,6 +44,8 @@ internal static class EmailLetterMoodMap
 
         // 3 · РУХ — something moved in work you host.
         ["booking.host_notified"] = EmailLetterMood.Movement,
+        // #7626 (D42-E5) — something moved in the reader's own account, and «Це не я» is the point of the letter for whoever it was not.
+        [NewSignInNotificationHandler.TemplateKey] = EmailLetterMood.Movement,
         ["booking.host_cancelled"] = EmailLetterMood.Movement,
         ["booking.host_seat_released"] = EmailLetterMood.Movement,
         ["class.cancelled_min_bookings"] = EmailLetterMood.Movement,

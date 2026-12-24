@@ -11855,4 +11855,16 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Booking.Way.Missing" xml:space="preserve">
     <value>Choose how you will pay.</value>
   </data>
+  <data name="SecuritySettings.OtherDevices.Title" xml:space="preserve">
+    <value>Other devices</value>
+  </data>
+  <data name="SecuritySettings.OtherDevices.Hint" xml:space="preserve">
+    <value>Lost your phone, or signed in on someone else’s computer? Sign out everywhere except this device.</value>
+  </data>
+  <data name="SecuritySettings.OtherDevices.Action" xml:space="preserve">
+    <value>Sign out on all other devices</value>
+  </data>
+  <data name="SecuritySettings.Status.SignedOutOthers" xml:space="preserve">
+    <value>Signed out on your other devices.</value>
+  </data>
 </root>

@@ -55,7 +55,8 @@
 
 /* ── #8354 — board SecurityFull. «Способи входу» is ONE list; a row is a state and one plain-text action in the
    take colour (the board draws no bordered button on a row), 44px high at least. ── */
-.sec-methods .sec-h {
+.sec-methods .sec-h,
+.sec-others .sec-h {
     margin: 0 0 4px;
     padding-bottom: 4px;
     border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
@@ -158,4 +159,9 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.sec-others .sec-act {
+    padding: 0;
+    font-size: 15px;
 }

@@ -6669,7 +6669,7 @@ Open FlowOS to book it or to say it does not suit you.</value>
     <value>Your account was signed in to from a new device. Details are in FlowOS.</value>
   </data>
   <data name="Email.account.new_sign_in.Body.Templated" xml:space="preserve">
-    <value>Your account was signed in to from {Device} on {When} ({Way}). If this was not you, open Security in your FlowOS settings. This letter was sent to {DeliveredTo}.</value>
+    <value>Your account was signed in to from {Device} on {When} ({Way}). If this was not you, open Security in your FlowOS settings. If it was you, there is nothing to do. This letter was sent to {DeliveredTo}.</value>
   </data>
   <data name="Notifications.SignIn.UnknownDevice" xml:space="preserve">
     <value>an unknown device</value>
@@ -6832,5 +6832,8 @@ Open FlowOS to book it or to say it does not suit you.</value>
   </data>
   <data name="Activate.Sheet.SlugPending" xml:space="preserve">
     <value>The address is still being checked. Try again in a moment.</value>
+  </data>
+  <data name="Email.account.new_sign_in.Cta" xml:space="preserve">
+    <value>This wasn't me</value>
   </data>
 </root>
