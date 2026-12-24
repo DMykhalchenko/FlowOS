@@ -18,6 +18,8 @@ public sealed record OrderFeedItem(TenantOrderView Order, string Summary, string
     // it: the domain refuses to cancel it, and the panel shows that refusal on its own error rather than hiding the order.
     public bool IsOpen => Order.Status is nameof(Modules.Shop.Domain.Aggregates.OrderStatus.Confirmed) or nameof(Modules.Shop.Domain.Aggregates.OrderStatus.Pending);
 
+    public bool IsIssued => Order.Status == nameof(Modules.Shop.Domain.Aggregates.OrderStatus.Issued);
+
     Guid IFeedItem.Id => Order.OrderId;
     string IFeedItem.Title => Summary;
     DateTimeOffset IFeedItem.FeedTime => Order.PlacedAt;

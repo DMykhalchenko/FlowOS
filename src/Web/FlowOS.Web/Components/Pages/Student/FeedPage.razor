@@ -815,14 +815,9 @@
             }
             else if (_active?.Role == FeedRole.Orders)
             {
-                @* «Замовлення» (#2520, epic #2473) — the folded /admin/shop/orders screen, and the first
-                   folded cell whose next-move is DESTRUCTIVE. «Скасувати» therefore lives on OrderDetail's
-                   dock as a DANGER key (never on the row — a destructive action one careless tap from a
-                   scroll gesture is a defect, not a convenience), and only while the order can still be
-                   cancelled. PENDING orders sit above «зараз» (what the operator has yet to settle);
-                   confirmed and cancelled are history below. *@
+                @* «Замовлення» (#2520, #7357, boards FeedOrders / DeskFeedOrders): «Нові», «Видані», «Скасовані», each with the count of the rows shown, newest first; an empty group has no head. «Скасувати» lives on the order's own panel, never on the row. *@
                 <div class="fd-ct">
-                    @{ var rows = Visible.OfType<OrderFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                    @{ var rows = Visible.OfType<OrderFeedItem>().ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
                     {
                         @* #6239 — PlacedAt is a past creation timestamp, not a future occurrence; a
@@ -841,19 +836,18 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupOrders"]" @ref="_drum">
-                            @for (var i = 0; i < rows.Count; i++)
+                            @foreach (var (titleKey, orders) in OrderGroups(rows))
                             {
-                                var item = (OrderFeedItem)rows[i];
-                                @if (DayLabel(rows, i) is { } day)
+                                <div class="fd-group" role="separator" aria-label="@Localizer[titleKey]" data-testid="order-group">
+                                    <span class="fd-group-title">@Localizer[titleKey]</span>
+                                    <span class="fd-group-count">@orders.Count</span>
+                                </div>
+                                @foreach (var item in orders)
                                 {
-                                    var (dayWord, dayDate) = DayParts(rows, i);
-                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
-                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                    <div class="fd-item @(item.Order.OrderId == CreatedId ? "fd-item--created" : null)" role="listitem">
+                                        <FlowCard Item="@item" OnOpen="@(() => OpenOrder(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                                     </div>
                                 }
-                                <div class="fd-item @(item.Order.OrderId == CreatedId ? "fd-item--created" : null)" role="listitem" data-fd-now="@(item.Order.OrderId == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenOrder(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
-                                </div>
                             }
                         </div>
                     }
@@ -3598,10 +3592,8 @@
                         ? [.. items]
                     : _active.Role == FeedRole.TrustHistory
                         ? [.. items.OrderByDescending(i => i.FeedTime)]
-                    // Orders (#2520): «Оплати»'s law again — a PENDING order is what the operator has yet to
-                    // settle, so it sits above «зараз»; confirmed and cancelled are history below.
                     : _active.Role == FeedRole.Orders
-                        ? [.. items.OrderByDescending(i => i is OrderFeedItem { IsPending: true }).ThenByDescending(i => i.FeedTime)]
+                        ? [.. items.OrderByDescending(i => i.FeedTime)]
                     // Memberships (#2529): the row's time IS its expiry, so the ordinary «зараз» law does the
                     // work — DESCENDING lays still-valid (expiry ahead) above and expired below, exactly as
                     // Актуальне does with commitments. Falling into the default ascending sort put the
@@ -3680,8 +3672,8 @@
                 // «зараз» axis, so there is nothing to centre on — and the initial-scroll call that a non-null id
                 // schedules needs a drum element this cell does not always render (its empty state has none).
                 FeedRole.StudentInterest => null,
-                // The boundary row: the first order already settled (confirmed or cancelled).
-                FeedRole.Orders => _items.FirstOrDefault(i => i is not OrderFeedItem { IsPending: true })?.Id,
+                // «Замовлення» (#7357) reads by state, not by a clock: its groups are the order.
+                FeedRole.Orders => null,
                 // The boundary row: the first membership whose validity has already run out.
                 FeedRole.Memberships => _items.FirstOrDefault(i => i.FeedTime <= now)?.Id,
                 FeedRole.Slots => _items.FirstOrDefault(i => i.FeedTime <= now)?.Id,
@@ -4156,6 +4148,17 @@
     // row (one per studio hotelled at) — PaymentDetail/DebtDetail/CreditDetail have nothing to plug a
     // per-row tenant into. Supplying no OnOpen is FlowCard's own read-only provision (the
     // row renders role="article", not role="button").
+    private static IEnumerable<(string TitleKey, IReadOnlyList<OrderFeedItem> Orders)> OrderGroups(IReadOnlyList<OrderFeedItem> rows)
+    {
+        (string TitleKey, IReadOnlyList<OrderFeedItem> Orders)[] groups =
+        [
+            ("Feed.Orders.New", [.. rows.Where(o => o.IsOpen)]),
+            ("Feed.Orders.Issued", [.. rows.Where(o => o.IsIssued)]),
+            ("Feed.Orders.Cancelled", [.. rows.Where(o => !o.IsOpen && !o.IsIssued)]),
+        ];
+        return groups.Where(g => g.Orders.Count > 0);
+    }
+
     private bool _olderDebtsOpen;
 
     private void ToggleOlderDebts() => _olderDebtsOpen = !_olderDebtsOpen;
