@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* CalendarDayRow — the light interactive sibling of FlowFeedItem (fc-card), component-canon §6, #6495.
    Shares the element-tint tokens + hairline row law with ProfileEventRow; deliberately no depth ladder,
-   no «зараз» focus — the Month day-panel lists one bounded day, not a scroll-driven belt. */
+   no «зараз» focus — the month's picked-day list is one bounded day, not a scroll-driven belt. */
 
 .cdr {
     display: flex;

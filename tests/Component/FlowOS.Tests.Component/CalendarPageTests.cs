@@ -181,12 +181,8 @@ public sealed class CalendarPageTests : FlowOSTestContext
             => Task.FromResult<FlowOS.Web.Relationships.SeekFormSent?>(null);
     }
 
-    // #3302 — the drill-in is date → day-panel → EventDetail, so re-opening the day-panel steps BACK to
-    // the middle rung: the detail below it belongs to the day that is no longer selected. Left open, the
-    // page holds an invalid state with two symptoms — the detail freezes on the previous day's class
-    // («зависла»), and on wide the calendar's grid+panel columns are squeezed into FlowMasterDetail's
-    // 340px master, so the month grid overflows behind the panel. The other direction (opening a class
-    // closes the panel) was already enforced in FlowCalendar.SelectItem.
+    // #3302 — the drill-in is date → EventDetail, so selecting another day steps BACK: the detail below belongs to the day that is no longer
+    // selected. Left open, it freezes on the previous day's class («зависла»).
     [Fact]
     public async Task Calendar_SelectingAnotherDay_ClosesTheDetailOfThePreviousDay()
     {
@@ -210,11 +206,11 @@ public sealed class CalendarPageTests : FlowOSTestContext
             .AddChildContent<CalendarPage>());
 
         // The default today-focus already lists today's class; open its EventDetail from that row.
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count > 0);
-        await cut.Find(".fcal-panel .cdr-cr button").ClickAsync(new());
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-byday .cdr-cr").Count > 0);
+        await cut.Find(".fcal-byday .cdr-cr button").ClickAsync(new());
 
         await cut.WaitForStateAsync(() => cut.FindAll(".ev-shell").Count > 0);
-        Assert.Empty(cut.FindAll(".fcal-panel"));
+        Assert.Empty(cut.FindAll(".fcal-cell--selected"));
 
         var otherCell = cut.FindAll(".fcal-cell")
             .First(c => c.GetAttribute("aria-label") == otherDay.ToString("d MMMM"));
@@ -222,8 +218,8 @@ public sealed class CalendarPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            // The day-panel is the open drill-in step…
-            Assert.Single(cut.FindAll(".fcal-panel"));
+            // The new day is the selected one…
+            Assert.Single(cut.FindAll(".fcal-cell--selected"));
             // …and nothing deeper is open beside it.
             Assert.Empty(cut.FindAll(".ev-shell"));
             Assert.Empty(cut.FindAll(".fmd-detail-open"));
@@ -253,8 +249,8 @@ public sealed class CalendarPageTests : FlowOSTestContext
             .Add(p => p.Value, authState)
             .AddChildContent<CalendarPage>());
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr").Count > 0);
-        await cut.Find(".fcal-panel .cdr").ClickAsync(new());
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-byday .cdr").Count > 0);
+        await cut.Find(".fcal-byday .cdr").ClickAsync(new());
 
         var nav = Services.GetRequiredService<NavigationManager>();
         cut.WaitForAssertion(() =>
@@ -290,8 +286,8 @@ public sealed class CalendarPageTests : FlowOSTestContext
             .Add(p => p.Value, authState)
             .AddChildContent<CalendarPage>());
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count > 0);
-        await cut.Find(".fcal-panel .cdr-cr button").ClickAsync(new());
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-byday .cdr-cr").Count > 0);
+        await cut.Find(".fcal-byday .cdr-cr button").ClickAsync(new());
 
         var dock = Services.GetRequiredService<ShellDockState>();
         await cut.WaitForStateAsync(() => cut.FindAll(".ev-shell").Count > 0);
@@ -310,7 +306,7 @@ public sealed class CalendarPageTests : FlowOSTestContext
 
     // #3302, the second reachable path — and the reason the reset does not hang off the day CLICK alone.
     // Opening a class from the Week barrel leaves the detail open; switching back to Місяць re-opens the
-    // default today-focus panel with no click involved, landing in the same invalid state.
+    // default today-focus with no click involved, landing in the same invalid state.
     [Fact]
     public async Task Calendar_ReturningToMonth_ClosesTheDetailOpenedFromTheWeekBarrel()
     {
@@ -336,12 +332,12 @@ public sealed class CalendarPageTests : FlowOSTestContext
         await cut.Find(".fcal-week .cr").ClickAsync(new());
         await cut.WaitForStateAsync(() => cut.FindAll(".ev-shell").Count > 0);
 
-        // Back to Місяць — the today-focus panel re-opens on its own.
+        // Back to Місяць — the today-focus is selected again on its own.
         await cut.FindAll(".seg-item").Last().ClickAsync(new());
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Single(cut.FindAll(".fcal-panel"));
+            Assert.Single(cut.FindAll(".fcal-cell--selected"));
             Assert.Empty(cut.FindAll(".ev-shell"));
         });
     }
