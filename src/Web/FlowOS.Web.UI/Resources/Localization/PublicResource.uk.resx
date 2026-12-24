@@ -5881,7 +5881,7 @@
     <value>Джерело</value>
   </data>
   <data name="Filter.SourceHelp" xml:space="preserve">
-    <value>Можна обрати кілька. «Обрані» — публічні заняття тих, кого ви додали в обране.</value>
+    <value>Можна обрати кілька. «Обрані» — публічні заняття тих, хто у вас в обраному.</value>
   </data>
   <data name="Calendar.SourceMine" xml:space="preserve">
     <value>Мої події</value>
