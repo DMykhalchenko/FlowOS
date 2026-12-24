@@ -726,6 +726,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(days, cut.FindAll(".fcal-cell-bars").Count));
         Assert.Empty(cut.FindAll(".fcal-cell--other .fcal-cell-bars"));
         Assert.Single(cut.FindAll(".fcal-filter-row.fcal-filter-row--state"));
+        // A label on an element with no role is not announced.
+        Assert.Equal("group", cut.Find(".fcal-grid").GetAttribute("role"));
 
         release.SetResult([]);
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell-bars").Count == 0);
