@@ -48,14 +48,13 @@ public sealed class SpaceConditionsSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheEditor_ShowsWhatIsMarked_AndTheShelterAsAFixedPill()
+    public void TheEditor_ShowsWhatIsMarked_TheShelterAmongThem()
     {
         var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal(["power.generator", "comfort.shower"], Marked(cut));
-            Assert.Contains("✓", cut.Find(".scs-pill--fixed").TextContent);
+            Assert.Equal(["power.generator", "safety.shelter", "comfort.shower"], Marked(cut));
             Assert.Contains("Кіт Барсик", cut.Find(".scs-pill--own").TextContent);
         });
     }
@@ -73,7 +72,7 @@ public sealed class SpaceConditionsSettingsBodyTests : FlowOSTestContext
             var (amenities, own) = Assert.Single(_saved);
             Assert.Equal([_generator, _shelter], amenities);
             Assert.Equal([_cat], own);
-            Assert.Equal(["power.generator"], Marked(cut));
+            Assert.Equal(["power.generator", "safety.shelter"], Marked(cut));
         });
     }
 
@@ -89,7 +88,7 @@ public sealed class SpaceConditionsSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.NotEmpty(cut.Find(".scs-msg[role='alert']").TextContent);
-            Assert.Equal(["power.generator", "comfort.shower"], Marked(cut));
+            Assert.Equal(["power.generator", "safety.shelter", "comfort.shower"], Marked(cut));
         });
     }
 
@@ -100,6 +99,45 @@ public sealed class SpaceConditionsSettingsBodyTests : FlowOSTestContext
         cut.WaitForElement(".scs-pill--own").Click();
 
         cut.WaitForAssertion(() => Assert.Empty(Assert.Single(_saved).Own));
+    }
+
+    [Fact]
+    public void TheShelterPill_OpensTheSheet_AndDoneStoresWhatWasTyped()
+    {
+        var cut = RenderBody();
+        cut.WaitForElement(".scs-pill--shelter").Click();
+
+        cut.Find("input[name='premises-shelter-minutes']").Change("5");
+        cut.Find(".shs-done").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(
+            _shelter with { ShelterMinutes = 5 }, Assert.Single(_saved).Amenities.Single(a => a.Key == "safety.shelter")));
+    }
+
+    [Fact]
+    public void AnEmptiedShelter_IsTakenAway()
+    {
+        var cut = RenderBody();
+        cut.WaitForElement(".scs-pill--shelter").Click();
+
+        cut.Find("input[name='premises-shelter-where']").Change("");
+        Assert.NotEmpty(cut.Find(".shs-hint").TextContent);
+        cut.Find(".shs-done").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal([_generator, _shower], Assert.Single(_saved).Amenities));
+    }
+
+    [Theory]
+    [InlineData("premises-shelter-minutes", "31")]
+    [InlineData("premises-shelter-transfer", "0")]
+    public void ANumberTheDomainRefuses_KeepsDoneClosed(string field, string value)
+    {
+        var cut = RenderBody();
+        cut.WaitForElement(".scs-pill--shelter").Click();
+
+        cut.Find($"input[name='{field}']").Change(value);
+
+        Assert.True(cut.Find(".shs-done").HasAttribute("disabled"));
     }
 
     [Fact]
@@ -126,7 +164,7 @@ public sealed class SpaceConditionsSettingsBodyTests : FlowOSTestContext
 
     private static string[] Keys() => [.. _catalogue.GetGroups(CatalogueKind.Amenity)
         .SelectMany(g => _catalogue.GetAll(CatalogueKind.Amenity).Where(e => e.Group == g.Key))
-        .Select(e => e.Key).Where(k => k != "safety.shelter")];
+        .Select(e => e.Key)];
 
     private static string RepositoryRoot()
     {

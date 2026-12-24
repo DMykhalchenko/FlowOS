@@ -1,0 +1,48 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.shs { display: flex; flex-direction: column; gap: 8px; }
+.shs-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.shs-title { grid-column: 2; margin: 0; font: 500 22px/1.2 var(--display); color: var(--sumi); }
+.shs-done {
+    grid-column: 3;
+    justify-self: end;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--take-ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.shs-done:disabled { color: var(--sumi-3); cursor: default; }
+.shs-done:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.shs-hint { margin: 0; font-size: 0.8125rem; color: var(--sumi-2); }
+
+/* The board draws the three alarm rules as radio rows; step 4 of the wizard draws them as cards. */
+.shs ::deep .premises-rule-group { gap: 0; }
+.shs ::deep .premises-rule-label { padding-bottom: 0.5rem; border-bottom: 1px solid var(--line-row); font-weight: 400; }
+.shs ::deep .premises-rule {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    column-gap: 12px;
+    align-content: center;
+    min-height: 60px;
+    padding: 0.5rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-row);
+    border-radius: 0;
+    background: transparent;
+}
+.shs ::deep .premises-rule::before {
+    content: "";
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: 22px;
+    height: 22px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--sumi-2);
+    border-radius: 50%;
+}
+.shs ::deep .premises-rule--on::before { border-color: var(--take); background: radial-gradient(circle, var(--take) 5px, transparent 5.5px); }
+.shs ::deep .premises-rule-title { font-weight: 400; font-size: 1rem; }
+.shs ::deep .premises-rule--on .premises-rule-title { color: var(--sumi); }
+.shs ::deep .premises-rule-text { font-size: 0.75rem; }

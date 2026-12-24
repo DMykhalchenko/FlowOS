@@ -3449,6 +3449,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.ShelterWhere" xml:space="preserve">
     <value>Shelter</value>
   </data>
+  <data name="Wizard.Premises.ShelterEmptyHint" xml:space="preserve">
+    <value>Write where the shelter is. If there is none, leave the field empty.</value>
+  </data>
   <data name="Wizard.Premises.ShelterMinutes" xml:space="preserve">
     <value>Minutes on foot</value>
   </data>

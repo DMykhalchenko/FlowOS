@@ -247,6 +247,7 @@ back «‹ Профіль і сторінка».
 - A tap saves the whole set at once; one save at a time. A failed save keeps the previous state and says so.
 - Hours, queue, metro, own condition and «Під назвою на сторінці» reuse the sheets of the add-premises wizard and its commands.
 - An own condition is removed by tapping its chip.
-- The shelter is shown only when already declared, as a fixed chip, and is carried through every save unchanged: the sheet that
-  edits it is not on a board yet.
+- The «Укриття» chip is always there and opens the sheet «Під час тривоги» (boards `SpaceConditionsShelterSheet`, `…Empty`): the
+  fields of the wizard's step 4, rules drawn as radio rows. «Готово» stores them; an empty «Укриття» takes the shelter away;
+  «Готово» waits for minutes 0–30 and, for «Пауза й укриття», a threshold 1–240.
 - Not a Host holder: no editor (the forbidden state).

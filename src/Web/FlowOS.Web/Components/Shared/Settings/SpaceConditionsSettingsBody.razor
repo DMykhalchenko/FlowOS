@@ -1,7 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* #12637 (D19-S3, D48-A1…A4; board SpaceConditions) — «Що є в приміщенні» in the space's settings: what step 3 of the premises wizard asks, without the wizard.
    Every change is saved on the spot; a failed save leaves the chip as it was and says so above the list. Owner and administrators only. The sheets are the
-   wizard's own. The shelter is shown, not edited: its place, minutes and alarm rule have no board in this screen yet, and a save carries it through unchanged. *@
+   wizard's own; the shelter's (board SpaceConditionsShelterSheet) holds the fields of the wizard's step 4. *@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Catalogue
 @using FlowOS.BuildingBlocks.Domain.Tenancy
@@ -62,10 +62,8 @@
                     {
                         @if (entry.Key == PlaceAmenity.ShelterKey)
                         {
-                            @if (Shelter is not null)
-                            {
-                                <span class="scs-pill scs-pill--on scs-pill--fixed">✓ @LabelOf(entry)</span>
-                            }
+                            <button type="button" class="scs-pill scs-pill--shelter @(Shelter is not null ? "scs-pill--on" : null)" aria-pressed="@(Shelter is not null ? "true" : "false")"
+                                    aria-haspopup="dialog" disabled="@_saving" @onclick="() => _shelterOpen = true">@(Shelter is not null ? "✓ " : null)@LabelOf(entry)</button>
                         }
                         else
                         {
@@ -145,6 +143,11 @@
                             OnClose="() => _hoursFor = null" />
     }
 
+    @if (_shelterOpen)
+    {
+        <SpaceConditionsShelterSheet Value="Shelter" OnDone="SetShelterAsync" OnClose="() => _shelterOpen = false" />
+    }
+
     @if (_queueOpen)
     {
         <PremisesQueueSheet Queues="_loaded.Queues" Value="@_loaded.PowerQueue" OnPick="PickQueueAsync" OnClose="() => _queueOpen = false" />
@@ -188,6 +191,7 @@
     private string? _error;
     private CatalogueEntry? _hoursFor;
     private bool _queueOpen;
+    private bool _shelterOpen;
     private bool _metroOpen;
     private bool _underNameOpen;
     private bool _addingOwn;
@@ -275,6 +279,13 @@
     {
         _hoursFor = null;
         return SaveAmenitiesAsync([.. _loaded!.Amenities.Where(a => a.Key != key)], _loaded.Own);
+    }
+
+    private Task SetShelterAsync(PlaceAmenityDto? shelter)
+    {
+        _shelterOpen = false;
+        var rest = _loaded!.Amenities.Where(a => a.Key != PlaceAmenity.ShelterKey);
+        return SaveAmenitiesAsync(shelter is null ? [.. rest] : [.. rest, shelter], _loaded.Own);
     }
 
     private Task PickSystemAsync(CatalogueEntry entry)

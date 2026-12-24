@@ -247,7 +247,8 @@ src/Web/FlowOS.Web/Components/Shared/Settings/SpaceAddressSheet.razor	4	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/SpaceDisciplinesBoard.razor	3	1	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/StoredPaymentMethodsBody.razor	3	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/StudentDisciplinesBoard.razor	2	1	0
-src/Web/FlowOS.Web/Components/Shared/Settings/SpaceConditionsSettingsBody.razor	6	0	0
+src/Web/FlowOS.Web/Components/Shared/Settings/SpaceConditionsShelterSheet.razor	1	0	0
+src/Web/FlowOS.Web/Components/Shared/Settings/SpaceConditionsSettingsBody.razor	7	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/StudioSettingsBody.razor	12	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/SubscriptionSettingsBody.razor	6	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/TeachInstagramSheet.razor	2	0	0

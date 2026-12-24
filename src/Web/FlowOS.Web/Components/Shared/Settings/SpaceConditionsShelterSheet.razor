@@ -1,0 +1,73 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Modules.Platform.Application.Places
+@using FlowOS.Modules.Platform.Domain.Places
+@using FlowOS.Web.Components.Pages.Practitioner
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #12637 (boards SpaceConditionsShelterSheet, …Empty) — the shelter chip of the space settings opens the fields of step 4 of the premises wizard. An empty «Укриття» means
+   there is none: «Готово» then takes it away. «Готово» waits for minutes and a threshold the domain accepts. *@
+<FlowSheet Label="@Shared["Wizard.Premises.Step4"].Value" OnClose="OnClose">
+    <div class="shs">
+        <div class="shs-head">
+            <h2 class="shs-title">@Shared["Wizard.Premises.Step4"]</h2>
+            <button type="button" class="shs-done" disabled="@(!Valid)" @onclick="DoneAsync">@Shared["Wizard.Premises.Done"]</button>
+        </div>
+
+        <PremisesStepFour @bind-Where="_where" @bind-Minutes="_minutes" @bind-Rule="_rule" @bind-Transfer="_transfer" />
+
+        @if (!HasShelter)
+        {
+            <p class="shs-hint">@Shared["Wizard.Premises.ShelterEmptyHint"]</p>
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    /// <summary>The shelter as it is stored; null when the premises has none.</summary>
+    [Parameter] public PlaceAmenityDto? Value { get; set; }
+    /// <summary>The shelter to store, or null to take it away.</summary>
+    [Parameter, EditorRequired] public EventCallback<PlaceAmenityDto?> OnDone { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private string _where = string.Empty;
+    private string _minutes = string.Empty;
+    private ShelterAlarmOutcome _rule = ShelterAlarmOutcome.PauseAndShelter;
+    private string _transfer = PlaceAmenity.DefaultTransferAfterMinutes.ToString(CultureInfo.InvariantCulture);
+
+    protected override void OnInitialized()
+    {
+        if (Value is null)
+            return;
+
+        _where = Value.ShelterWhere ?? string.Empty;
+        _minutes = Value.ShelterMinutes?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+        if (Enum.TryParse<ShelterAlarmOutcome>(Value.ShelterOutcome, out var rule))
+            _rule = rule;
+        _transfer = Value.ShelterTransferAfterMinutes?.ToString(CultureInfo.InvariantCulture) ?? _transfer;
+    }
+
+    private bool HasShelter => !string.IsNullOrWhiteSpace(_where);
+
+    private static bool TryRange(string text, int min, int max, out int number) =>
+        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out number) && number >= min && number <= max;
+
+    private bool Valid => !HasShelter
+        || (TryRange(_minutes, 0, PlaceAmenity.MaxShelterMinutes, out _)
+            && (_rule != ShelterAlarmOutcome.PauseAndShelter || TryRange(_transfer, 1, PlaceAmenity.MaxTransferAfterMinutes, out _)));
+
+    private Task DoneAsync()
+    {
+        if (!Valid)
+            return Task.CompletedTask;
+        if (!HasShelter)
+            return OnDone.InvokeAsync(null);
+
+        var pause = _rule == ShelterAlarmOutcome.PauseAndShelter;
+        return OnDone.InvokeAsync(new PlaceAmenityDto(
+            PlaceAmenity.ShelterKey, null, null, null, _where.Trim(), int.Parse(_minutes, CultureInfo.InvariantCulture), _rule.ToString(), Value?.ShelterNote,
+            pause ? int.Parse(_transfer, CultureInfo.InvariantCulture) : null));
+    }
+}
