@@ -18,6 +18,8 @@ The old `?active=<id>` leaves `/settings` for the page, the rest of the query go
 | `space-pages` | Простір · Сторінки студії | `/admin/content` |
 | `pages` | Викладач · Сторінки | `/practitioner/content` |
 
+The five ids above have no node in the settings tree and no row in the settings list; the redirect is all that is left of them.
+
 «Види абонементів» (row 7) left the tree on its own, flag or no flag (#10946). Rows 1 and 2 («Сторінки» of a space and of a teacher) are the last two, on the boards ContentPages, DeskContentPages, PractitionerPages, DeskPractitionerPages (D52-X16).
 
 ## Role categories → the button of «Меню» that opens them (the address does not change)

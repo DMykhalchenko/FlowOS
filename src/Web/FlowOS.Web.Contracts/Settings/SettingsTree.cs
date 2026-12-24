@@ -60,16 +60,13 @@ public static class SettingsTree
 
     public const string Disciplines = SettingsCategoryIds.Disciplines;
     public const string PaymentMethods = "payment-methods";
-    // «Викладачі» (#6950, renamed from «Люди» by #7118) — the student lens: teachers with an open channel, with the
-    // contact-disclosure consent above them. It absorbed the student's «Підписники» and «Доступ вчителів».
+    // D52-N17 — this id and the plans and pages ids below have no node: each is a page of its own, and SettingsDeepLinks.OwnPageFor redirects the old `?active=`.
     public const string StudentPeople = "student-people";
 
     public const string TeachDisciplines = "teach-disciplines";
     public const string TeacherBookings = "teacher-bookings";
     // The teacher's own notifications (#7117) — role-scoped: they appear because the role is held, not through a filter.
     public const string TeacherNotifications = "teacher-notifications";
-    // Catalogues moved out of the feed (epic principle: an offering lives in settings, an event stays in the feed).
-    // «Плани навчання» (#6954): teacher's own plans. «Сторінки» (#6954): teacher's own Content-Hub pages.
     public const string LearningPaths = "learning-paths";
     public const string Pages = "pages";
     public const string GoogleCalendar = "google-calendar";
@@ -129,15 +126,12 @@ public static class SettingsTree
 
         new(Disciplines, SettingsSection.Student, "Disciplines.SectionDisciplines"),
         new(PaymentMethods, SettingsSection.Student, "Settings.Section.PaymentMethods"),
-        new(StudentPeople, SettingsSection.Student, "Settings.Section.Teachers"),
 
         new(TeachDisciplines, SettingsSection.Teacher, "Disciplines.SectionDisciplines.Teach"),
         new(TeacherPeople, SettingsSection.Teacher, "Settings.Section.Contacts"),
         new(GoogleCalendar, SettingsSection.Teacher, "Settings.Section.GoogleCalendar"),
         new(TeacherBookings, SettingsSection.Teacher, "Settings.Section.Bookings"),
         new(TeacherNotifications, SettingsSection.Teacher, "Settings.Section.Notifications"),
-        new(LearningPaths, SettingsSection.Teacher, "Feed.GroupLearningPaths"),
-        new(Pages, SettingsSection.Teacher, "Feed.GroupContent"),
         new(PublicFeed, SettingsSection.Teacher, "Settings.Section.PublicFeed"),
         new(TeacherPayments, SettingsSection.Teacher, "Settings.Section.Payments"),
         new(TeacherSubscription, SettingsSection.Teacher, "Settings.Section.Subscription"),
@@ -149,8 +143,6 @@ public static class SettingsTree
         new(SpaceBookings, SettingsSection.Space, "Settings.Section.Bookings"),
         new(MembershipPlans, SettingsSection.Space, "Settings.Section.MembershipPlans"),
         new(Shop, SettingsSection.Space, "Settings.Section.Shop"),
-        new(SpacePages, SettingsSection.Space, "Settings.Section.SpacePages"),
-        new(SpaceLearningPaths, SettingsSection.Space, "Settings.Section.SpaceLearningPaths"),
         new(Telegram, SettingsSection.Space, "Settings.TelegramLabel", SettingsLabelSource.Admin),
         new(Messenger, SettingsSection.Space, "Settings.MessengerLabel", SettingsLabelSource.Admin),
         new(Integrations, SettingsSection.Space, "Settings.IntegrationsLabel", SettingsLabelSource.Admin),

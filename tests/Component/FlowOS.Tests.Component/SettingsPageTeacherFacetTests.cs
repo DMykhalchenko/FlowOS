@@ -365,7 +365,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     public void TeacherPeopleTab_IsContacts_WhileTheSpaceLensKeepsPeople()
     {
         Assert.Equal("Settings.Section.Contacts", SettingsTree.Find(SettingsTree.TeacherPeople)!.LabelKey);
-        Assert.Equal("Settings.Section.Teachers", SettingsTree.Find(SettingsTree.StudentPeople)!.LabelKey);
         Assert.Equal("Settings.Section.People", SettingsTree.Find(SettingsTree.SpacePeople)!.LabelKey);
     }
 
