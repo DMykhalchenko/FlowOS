@@ -12,7 +12,7 @@
 .mp-debt:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .mp-debt-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 .mp-debt-sum { font-size: 15px; font-weight: 600; color: var(--rose-ink); }
-.mp-debt-what { font-size: 13px; color: var(--sumi-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-debt-what { font-size: 13px; color: var(--sumi-3); }
 .mp-pay { flex: none; display: flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 18px; background: var(--take-pill-bg); border: 1px solid var(--take-pill-line); font-size: 13px; font-weight: 700; color: var(--take-ink); }
 
 .mp-head { margin: 20px 0 2px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-3); }
