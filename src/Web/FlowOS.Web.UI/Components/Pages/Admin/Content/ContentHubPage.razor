@@ -5,6 +5,8 @@
 @using FlowOS.Web.Components.Shared.Settings
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Booking.IStudioPublicLinkClient PublicLinks
+@inject ILogger<ContentHubPage> Logger
 
 @* «Сторінки» of a space — its own page (D52-N17, #10622, board ContentPages, DeskContentPages): the catalogue of the studio's pages with the shape of the settings category it replaces
    (ContentPagesSettingsBody). The EDITOR is untouched (/admin/content/new, /admin/content/{id}) — a create/edit surface is a form and is not folded (page-canon §6). The old `/settings?active=space-pages` link leaves for
@@ -14,7 +16,7 @@
 {
     <PageTitle>@Localizer["Feed.GroupContent"] — FlowOS</PageTitle>
     <MenuPageHead Title="@Localizer["Feed.GroupContent"].Value" />
-    <ContentPagesSettingsBody Studio="true" Tenant="_tenantId" />
+    <ContentPagesSettingsBody Studio="true" Tenant="_tenantId" PublicPathBase="@_publicBase" />
 }
 
 @code {
@@ -23,6 +25,7 @@
 
     private bool _ready;
     private TenantId? _tenantId;
+    private string? _publicBase;
 
     protected override async Task OnInitializedAsync()
     {
@@ -34,5 +37,16 @@
         }
 
         _ready = true;
+
+        if (_tenantId is not { } tenant) return;
+        try
+        {
+            var slug = await PublicLinks.GetSlugAsync(tenant, CancellationToken.None);
+            _publicBase = string.IsNullOrWhiteSpace(slug) ? null : $"/pages/{slug}/";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The space's address for the list of its pages could not be read");
+        }
     }
 }

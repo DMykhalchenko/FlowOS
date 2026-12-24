@@ -42,7 +42,7 @@ public sealed class ContentPagesSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var hrefs = cut.FindAll("a.asr").Select(a => a.GetAttribute("href")).ToList();
+            var hrefs = cut.FindAll("a").Select(a => a.GetAttribute("href")).ToList();
             Assert.Contains("/practitioner/content/new", hrefs);
             Assert.Contains($"/practitioner/content/{id}", hrefs);
             Assert.Contains("Про мене", string.Concat(cut.Nodes.Select(n => n.TextContent)));
@@ -61,7 +61,7 @@ public sealed class ContentPagesSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var hrefs = cut.FindAll("a.asr").Select(a => a.GetAttribute("href")).ToList();
+            var hrefs = cut.FindAll("a").Select(a => a.GetAttribute("href")).ToList();
             Assert.Contains("/admin/content/new", hrefs);
             Assert.Contains($"/admin/content/{id}", hrefs);
         });
@@ -81,7 +81,25 @@ public sealed class ContentPagesSettingsBodyTests : FlowOSTestContext
             Assert.DoesNotContain("No pages yet", string.Concat(cut.Nodes.Select(n => n.TextContent)));
             Assert.Empty(cut.FindAll("p"));
             // The add-row is the whole empty state.
-            Assert.Contains("/practitioner/content/new", cut.FindAll("a.asr").Select(a => a.GetAttribute("href")));
+            Assert.Contains("/practitioner/content/new", cut.FindAll("a").Select(a => a.GetAttribute("href")));
+        });
+    }
+
+    [Fact]
+    public void Rows_SayTheAddressOfAPublishedPage_AndThatADraftIsNotPublished()
+    {
+        _teacher.GetPagesAsync(Arg.Any<PlatformActorId>(), Arg.Any<ContentPageStatus?>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(PagedResult<ContentPageListItemDto>.From([Page(Guid.NewGuid(), "About", "Published"), Page(Guid.NewGuid(), "Classes", "Draft")], 2, PageRequest.Of(1, 200)));
+
+        var cut = RenderBody(studio: false, tenant: null, publicPathBase: "/p/olena/pages/");
+
+        cut.WaitForAssertion(() =>
+        {
+            var subs = cut.FindAll(".cps-sub").Select(e => e.TextContent).ToList();
+            Assert.Contains("/p/olena/pages/about", subs[0]);
+            Assert.DoesNotContain("/p/olena/pages/classes", subs[1]);
+            Assert.Contains("not published yet", subs[1]);
+            Assert.Contains("under the", cut.Find(".cps-note").TextContent);
         });
     }
 
@@ -97,7 +115,7 @@ public sealed class ContentPagesSettingsBodyTests : FlowOSTestContext
             Assert.Contains("Couldn't load pages", string.Concat(cut.Nodes.Select(n => n.TextContent))));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody(bool studio, TenantId? tenant)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody(bool studio, TenantId? tenant, string? publicPathBase = null)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -109,6 +127,7 @@ public sealed class ContentPagesSettingsBodyTests : FlowOSTestContext
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
             .AddChildContent<ContentPagesSettingsBody>(child => child
+                .Add(p => p.PublicPathBase, publicPathBase)
                 .Add(b => b.Studio, studio)
                 .Add(b => b.Tenant, tenant)));
     }

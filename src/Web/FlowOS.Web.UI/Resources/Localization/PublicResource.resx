@@ -11885,4 +11885,22 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Feed.Orders.Cancelled" xml:space="preserve">
     <value>Cancelled</value>
   </data>
+  <data name="ContentPage.NotPublishedYet" xml:space="preserve">
+    <value>not published yet</value>
+  </data>
+  <data name="ContentPage.Today" xml:space="preserve">
+    <value>today</value>
+  </data>
+  <data name="ContentPage.Yesterday" xml:space="preserve">
+    <value>yesterday</value>
+  </data>
+  <data name="ContentPage.TileNoteOwn" xml:space="preserve">
+    <value>Published pages show on your page, under the “Pages” tile.</value>
+  </data>
+  <data name="ContentPage.TileNoteSpace" xml:space="preserve">
+    <value>Published pages show on the space’s page, under the “Pages” tile.</value>
+  </data>
+  <data name="Pages.OwnEyebrow.Teacher" xml:space="preserve">
+    <value>{0} · teaching</value>
+  </data>
 </root>

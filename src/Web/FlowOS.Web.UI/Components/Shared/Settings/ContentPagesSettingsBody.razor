@@ -18,16 +18,20 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @inherits TenantCatalogBody
+@using System.Globalization
 @using FlowOS.Modules.ContentHub.Application.Queries
+@using FlowOS.Modules.ContentHub.Domain.Aggregates
 @using FlowOS.Web.ContentHub
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IContentAdminClient StudioContent
 @inject IPlatformContentAdminClient TeacherContent
 @inject IStringLocalizer<PublicResource> Localizer
 
 <div class="content-pages-settings-body">
-    <AssistRow Variant="Settings" Icon="plus"
-               Title="@Localizer["Feed.ContentCreate"]"
-               Href="@($"{EditorBase}/new")" />
+    <a class="cps-new" href="@($"{EditorBase}/new")" data-testid="content-page-new">
+        <span class="cps-ring" aria-hidden="true"><FlowIcon Name="plus" Size="20" Decorative="true" /></span>
+        @Localizer["Feed.ContentCreate"]
+    </a>
 
     @if (Loading)
     {
@@ -44,14 +48,29 @@
         <div class="cps-list" role="list" aria-label="@Localizer[Studio ? "Settings.Section.SpacePages" : "Feed.GroupContent"]">
             @foreach (var p in _pages)
             {
+                var published = p.Status == nameof(ContentPageStatus.Published);
+                var address = p.Status == nameof(ContentPageStatus.Draft) ? Localizer["ContentPage.NotPublishedYet"].Value
+                    : PublicPathBase is null ? null : PublicPathBase + p.Slug;
+                var day = Day(published ? p.PublishedAt ?? p.UpdatedAt : p.UpdatedAt);
                 <div role="listitem">
-                    <AssistRow Variant="Settings" Icon="content"
-                               Title="@(p.Title)"
-                               Detail="@LocalizeStatus(p.Status)"
-                               Href="@($"{EditorBase}/{p.Id}")" />
+                    <a class="cps-row" href="@($"{EditorBase}/{p.Id}")">
+                        <span class="cps-main">
+                            <span class="cps-name">@p.Title</span>
+                            <span class="cps-sub">
+                                @address
+                                <span class="cps-sub-date">@(address is null ? day : $"· {day}")</span>
+                            </span>
+                        </span>
+                        <span class="cps-state">
+                            <span class="cps-status @(published ? "cps-status--live" : null)">@LocalizeStatus(p.Status)</span>
+                            <span class="cps-date">@day</span>
+                        </span>
+                        <span class="cps-go" aria-hidden="true">›</span>
+                    </a>
                 </div>
             }
         </div>
+        <p class="cps-note">@Localizer[Studio ? "ContentPage.TileNoteSpace" : "ContentPage.TileNoteOwn"]</p>
     }
 </div>
 
@@ -59,6 +78,10 @@
     // Простір → Сторінки студії when true (tenant pages); Викладач → Сторінки when false (the actor's own pages).
     [Parameter]
     public bool Studio { get; set; }
+
+    // Where the owner's published pages live ("/p/{slug}/pages/"); null while the slug is unknown.
+    [Parameter]
+    public string? PublicPathBase { get; set; }
 
     // Tenant (inherited) is set only in Studio mode.
     [CascadingParameter]
@@ -84,6 +107,17 @@
 
         var result = await TeacherContent.GetPagesAsync(actor, status: null, page: 1, pageSize: 200, CancellationToken.None);
         return () => _pages = result.Items;
+    }
+
+    private string Day(DateTimeOffset at)
+    {
+        var local = StudioTime.ToDisplay(at);
+        return (StudioTime.Today.Date - local.Date).Days switch
+        {
+            <= 0 => Localizer["ContentPage.Today"],
+            1 => Localizer["ContentPage.Yesterday"],
+            _ => local.ToString("d MMM", CultureInfo.CurrentCulture),
+        };
     }
 
     // ContentPageListItemDto.Status is ContentPageStatus.ToString() — a raw enum name that must not reach the UI
