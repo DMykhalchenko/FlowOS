@@ -1150,4 +1150,17 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll(".sec-gate"));
     }
+
+    [Fact]
+    public void OtherDevices_PostsToSignOutOthers()
+    {
+        WireUp(UserWithPhone(), []);
+
+        var cut = RenderBody();
+
+        var form = cut.Find(".sec-others form");
+        Assert.Equal("post", form.GetAttribute("method"));
+        Assert.Equal("/account/sign-out-others", form.GetAttribute("action"));
+        Assert.Equal("submit", form.QuerySelector("button")!.GetAttribute("type"));
+    }
 }

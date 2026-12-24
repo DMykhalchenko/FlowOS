@@ -200,6 +200,7 @@ entries: 20 Subject + 20 Body + 10 `.Body.Templated`) plus the same 2 in `Public
 | | `privacy.export_completed` | Shared | no facts |
 | | `privacy.deletion_completed` | Shared | no facts |
 | **3 РУХ** | `booking.host_notified` | Shared | facts: `{Name}`, `{ClassName}` |
+| | `account.new_sign_in` | Shared | facts: `{Device}`, `{When}`, `{Way}`; CTA «Це не я» to «Безпека», where the other devices are signed out (D42-E5, #7626) |
 | | `booking.host_cancelled` | Shared | facts: `{Name}`, `{ClassName}` |
 | | `booking.host_seat_released` | Shared | facts: `{Name}`, `{ClassName}` |
 | | `attendance.host_registered_participant` | Shared | facts: `{Name}`, `{ClassName}` — #6126, the roster analogue of the two booking-host keys above |

@@ -11861,6 +11861,18 @@
   <data name="Booking.Way.Missing" xml:space="preserve">
     <value>Оберіть спосіб оплати.</value>
   </data>
+  <data name="SecuritySettings.OtherDevices.Title" xml:space="preserve">
+    <value>Інші пристрої</value>
+  </data>
+  <data name="SecuritySettings.OtherDevices.Hint" xml:space="preserve">
+    <value>Загубили телефон чи входили з чужого компʼютера — вийдіть звідусіль, крім цього пристрою.</value>
+  </data>
+  <data name="SecuritySettings.OtherDevices.Action" xml:space="preserve">
+    <value>Вийти на всіх інших пристроях</value>
+  </data>
+  <data name="SecuritySettings.Status.SignedOutOthers" xml:space="preserve">
+    <value>Вийшли на інших пристроях.</value>
+  </data>
   <data name="Feed.Orders.New" xml:space="preserve">
     <value>Нові</value>
   </data>

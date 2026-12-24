@@ -240,7 +240,7 @@ src/Web/FlowOS.Web.UI/Components/Shared/Settings/ProfileGalleryEditBody.razor	1	
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/PublicCalendarFeedSettingsBody.razor	4	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/PushDeviceRow.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/SecurityEmailChangeSheet.razor	2	0	0
-src/Web/FlowOS.Web/Components/Shared/Settings/SecuritySettingsBody.razor	12	0	0
+src/Web/FlowOS.Web/Components/Shared/Settings/SecuritySettingsBody.razor	13	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/SocialLinksSettings.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/SpaceAccentBlock.razor	1	1	0
 src/Web/FlowOS.Web/Components/Shared/Settings/SpaceAddressSheet.razor	4	0	0

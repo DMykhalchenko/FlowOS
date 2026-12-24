@@ -261,6 +261,15 @@
     <p class="sec-rule">@Localizer[_primary is not null ? "SecuritySettings.MethodsRulePrimary" : "SecuritySettings.MethodsRule"]</p>
 </section>
 
+@* #7626 / DEC-295 item 2, board Security «Інші пристрої» — a native POST: the endpoint re-issues this session's cookie in the response. *@
+<section class="sec-section sec-others">
+    <h2 class="sec-h">@Localizer["SecuritySettings.OtherDevices.Title"]</h2>
+    <p class="sec-rule">@Localizer["SecuritySettings.OtherDevices.Hint"]</p>
+    <form method="post" action="/account/sign-out-others">
+        <button type="submit" class="sec-act sec-act--danger">@Localizer["SecuritySettings.OtherDevices.Action"]</button>
+    </form>
+</section>
+
 @* Not before the account's data is in: the sheets read HasPassword, and a sheet drawn without it asks for no password. *@
 @if (_loaded && _phoneSheetOpen)
 {

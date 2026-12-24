@@ -6642,7 +6642,7 @@ FlowOS росте разом із людьми, які ним користуют
     <value>У ваш акаунт увійшли з нового пристрою. Подробиці — у FlowOS.</value>
   </data>
   <data name="Email.account.new_sign_in.Body.Templated" xml:space="preserve">
-    <value>У ваш акаунт увійшли з пристрою {Device}, {When} ({Way}). Якщо це були не ви, відкрийте «Безпека» в налаштуваннях FlowOS. Цей лист надіслано на {DeliveredTo}.</value>
+    <value>У ваш акаунт увійшли з пристрою {Device}, {When} ({Way}). Якщо це були не ви, відкрийте «Безпека» в налаштуваннях FlowOS. Якщо це ви — нічого робити не треба. Цей лист надіслано на {DeliveredTo}.</value>
   </data>
   <data name="Notifications.SignIn.UnknownDevice" xml:space="preserve">
     <value>невідомий пристрій</value>
@@ -6805,5 +6805,8 @@ FlowOS росте разом із людьми, які ним користуют
   </data>
   <data name="Activate.Sheet.SlugPending" xml:space="preserve">
     <value>Адресу ще перевіряємо. Спробуйте за мить.</value>
+  </data>
+  <data name="Email.account.new_sign_in.Cta" xml:space="preserve">
+    <value>Це не я</value>
   </data>
 </root>

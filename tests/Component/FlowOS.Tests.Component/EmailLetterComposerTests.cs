@@ -300,6 +300,16 @@ public sealed class EmailLetterComposerTests
         Assert.DoesNotContain("bgcolor=", Compose("booking.confirmed"), StringComparison.Ordinal);
     }
 
+    // #7626 (D42-E5) — the new sign-in letter carries «Це не я», to the screen where the other devices are signed out.
+    [Fact]
+    public void CallToAction_NewSignIn_IsThisWasNotMe_ToSecurity()
+    {
+        var html = Compose("account.new_sign_in", parameters: new Dictionary<string, string> { ["TargetRoute"] = "/settings?active=security" });
+
+        Assert.Contains("This wasn", html, StringComparison.Ordinal);
+        Assert.Contains(BaseUrl + "/settings?active=security", html, StringComparison.Ordinal);
+    }
+
     // ВІДМОВА likewise: there is no self-service remedy for a declined privacy request, and a button would
     // imply one. Its next step is a human, which the postscript carries.
     [Fact]
