@@ -275,6 +275,7 @@ This revises, for the overflow case only, the #5514 rulings on the public plate 
 |---|---|
 | **Status** | Coloured **dot + text** in the status tone (`--take-ink` ok · `--ouchre-ink` warn · `--ai` info · `--sumi-3` neutral — the **-ink** twins, because the base tones are fills: `--ouchre` is 2.82:1 as text and `--take` 3.60:1, #3590/#3393). **No pill background (no подложка).** Status = colour **and** dot/text, never colour alone. |
 | **Empty state** | Line-icon (empty tier) + message + the one relevant action (primary key). |
+| **Counter at zero** | A counter beside a tab, a segment or a header key (the bell, the envelope) is **not drawn at zero**: the label stands alone, «Повідомлення», never «Повідомлення · 0» (D29-E6, D29-K13, DEC-286 item 7). **Exception — only where an approved board draws the zero**, because the zero is itself the answer: the segments of a roster («Ходять 0», #8286; `FlowFeedGroupBar.ShowZeroCounts`) and the segments of «Мої викладачі» («Мої · 0 · Обрані · 0», board `MyTeachersEmpty`, D52-X93). A new exception needs its board first. |
 | **Toast / inline feedback** | A tonal plane (`--paper-1`), dot + text, dismiss ×. No shadow. |
 | **Loading** | Spinner (take ring) for async; skeletons reserve exact final dimensions (zero layout shift), 150ms show-delay. |
 | **Group / collapse** | A group header is a collapse toggle: **expanded shows `−`, collapsed shows `+`** (muted glyph, not a coloured tick). Feed groups collapse as the iOS-notification stack (`FlowFeedGroup`), not via a decorative mark. |
