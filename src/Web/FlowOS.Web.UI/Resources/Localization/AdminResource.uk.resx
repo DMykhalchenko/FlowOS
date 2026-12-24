@@ -10910,6 +10910,27 @@
   <data name="MyPayments.Reason.HostSettled" xml:space="preserve">
     <value>простір повернув кошти</value>
   </data>
+  <data name="MyPayments.Reason.PaidTwice" xml:space="preserve">
+    <value>оплачено двічі</value>
+  </data>
+  <data name="MyPayments.Reason.LateSettlement" xml:space="preserve">
+    <value>оплата прийшла після відмови</value>
+  </data>
+  <data name="MyPayments.Reason.MergeDuplicate" xml:space="preserve">
+    <value>записи обʼєднано</value>
+  </data>
+  <data name="MyPayments.Reason.AmountMismatch" xml:space="preserve">
+    <value>сума не збіглася</value>
+  </data>
+  <data name="MyPayments.Reason.OrderVoided" xml:space="preserve">
+    <value>замовлення анульовано</value>
+  </data>
+  <data name="MyPayments.Reason.PurchaseCancelled" xml:space="preserve">
+    <value>купівлю скасовано</value>
+  </data>
+  <data name="MyPayments.Reason.ReversedByProvider" xml:space="preserve">
+    <value>повернено через платіжний сервіс</value>
+  </data>
   <data name="MyPayments.Sheet.ForBought" xml:space="preserve">
     <value>{0} · до {1}</value>
   </data>

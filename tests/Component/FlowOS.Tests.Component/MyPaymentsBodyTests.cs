@@ -325,6 +325,31 @@ public sealed class MyPaymentsBodyTests : FlowOSTestContext
         });
     }
 
+    // #13383 — board MyPaymentDetailRefundReasons: every stored code of a returned payment has its words. The pairs are written out here, apart from the component's switch.
+    [Theory]
+    [InlineData("payment.paid_twice", "paid twice")]
+    [InlineData("payment.late_settlement_after_failure", "payment arrived after it was declined")]
+    [InlineData("payment.merge_duplicate", "records were merged")]
+    [InlineData("payment.amount_mismatch", "the amount did not match")]
+    [InlineData("payment.settled_after_order_voided", "order voided")]
+    [InlineData("payment.settled_after_purchase_cancelled", "purchase cancelled")]
+    [InlineData("payment.reversed_by_provider", "returned through the payment service")]
+    public void ARefundSheet_SaysTheReasonOfTheCode(string code, string words)
+    {
+        var row = Paid("Yin", new(2026, 11, 9, 18, 0, 0, TimeSpan.Zero), status: PersonPaymentStatus.Refunded, reason: code, refundedAt: new DateTimeOffset(2026, 11, 10, 10, 0, 0, TimeSpan.Zero));
+        _client.First = PageOf(null, row);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/payments?payment=" + row.Id);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var sheet = cut.Find("[data-sheet='payment']").TextContent;
+            Assert.Contains("Reason", sheet);
+            Assert.Contains(words, sheet);
+        });
+    }
+
     // #11064 — the receipt row (board MyPaymentDetail): a monobank card payment, refunded or not, with the release flag on, and nothing else.
     [Theory]
     [InlineData("Monobank", null, PersonPaymentStatus.Paid, true, true)]
