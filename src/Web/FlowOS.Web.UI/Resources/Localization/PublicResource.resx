@@ -2221,9 +2221,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.OwnProfile.Title" xml:space="preserve">
     <value>My public profile</value>
   </data>
-  <data name="Feed.AddEvent" xml:space="preserve">
-    <value>Add event</value>
-  </data>
   <data name="Feed.SeriesMore" xml:space="preserve">
     <value>{0} more</value>
   </data>
@@ -2755,15 +2752,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Calendar.MoreEvents" xml:space="preserve">
     <value>{0} more</value>
-  </data>
-  <data name="Calendar.SheetRaise" xml:space="preserve">
-    <value>Raise the day sheet</value>
-  </data>
-  <data name="Calendar.SheetLower" xml:space="preserve">
-    <value>Lower the day sheet</value>
-  </data>
-  <data name="Calendar.FindClass" xml:space="preserve">
-    <value>Find a class</value>
   </data>
   <data name="TenantUnavailable.PageTitle" xml:space="preserve">
     <value>Studio Unavailable</value>

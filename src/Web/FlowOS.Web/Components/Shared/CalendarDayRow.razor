@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* CalendarDayRow — the light interactive sibling of FlowFeedItem (fc-card), component-canon §6, #6495.
-   Scoped to FlowCalendar's Month-mode day-panel only: photo + teacher name primary, hall + discipline
+   Scoped to FlowCalendar's picked-day list of the month only: photo + teacher name primary, hall + discipline
    secondary, plain HH:mm time. No depth ladder, no capacity, no «Заброньовано» label (the source word replaces it, #6962), no relative-day
    label — all owner-confirmed drops (see docs/ui/components/CalendarDayRow/spec.md). *@
 
@@ -132,7 +132,7 @@ else
     {
         // #6495 review — every real IEventFeedItem the calendar renders (BookingFeedItem,
         // SlotFeedItem, ScheduleSlotFeedItem) hard-codes AccentElement => null, so an "absent →
-        // neutral" default (ProfileEventRow's rule) would render every Month day-panel row with a
+        // neutral" default (ProfileEventRow's rule) would render every picked-day row with a
         // flat grey avatar in production. Mirrors FlowCard's own DeriveElement fallback instead — a
         // stable hash of the row's own text — so every row still reads as a coloured discipline.
         var e = Element?.ToLowerInvariant();

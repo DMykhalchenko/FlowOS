@@ -50,7 +50,6 @@ public sealed class BottomFixedElementGuardTests
         ["Components/Shared/FlowMasterDetail.razor.css|.fmd--sheet.fmd-detail-open > .fmd-detail"] = Kind.Sheet,
         ["Components/Layout/MainLayout.razor.css|.flow-shell--rail ::deep .fmd.fmd-detail-open.fmd-detail-open > .fmd-detail"] = Kind.Sheet,
         ["Components/Pages/CalendarPage.razor.css|.cal-shell ::deep .fmd.fmd-detail-open.fmd-detail-open > .fmd-detail"] = Kind.Sheet,
-        ["Components/Shared/FlowCalendar.razor.css|.fcal-shell--has-panel:not(.fcal-shell--panel-default) .fcal-panel"] = Kind.Sheet,
         ["Components/Pages/Account/ActivateFacetPage.razor.css|.activate-sheet.is-open"] = Kind.Sheet,
 
         ["Components/Shared/CookieConsent.razor.css|.cc"] = Kind.Banner,

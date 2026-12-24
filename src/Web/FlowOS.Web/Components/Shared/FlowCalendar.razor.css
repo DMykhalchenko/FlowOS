@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Shell — single column by default; 2-column master-detail on wide when a day panel is open. */
+/* Shell — a single column. */
 .fcal-shell {
     display: grid;
     grid-template-columns: 1fr;
@@ -21,23 +21,6 @@
 }
 
 .fcal-shell--month .fcal-grid { grid-row: 2; }
-
-@media (min-width: 768px) {
-    .fcal-shell--has-panel {
-        grid-template-columns: 1fr 288px;
-        grid-template-rows: auto 1fr;
-        gap: var(--space-3);
-    }
-
-    .fcal-shell--has-panel .fcal-header     { grid-column: 1 / -1; }
-    .fcal-shell--has-panel .fcal-grid       { grid-column: 1; grid-row: 2; }
-    .fcal-shell--has-panel .fcal-empty-note { grid-column: 1; }
-    .fcal-shell--has-panel .fcal-empty      { grid-column: 1; }
-    .fcal-shell--has-panel .fcal-panel      { grid-column: 2; }
-
-    /* The panel spans the grid's rows beside it. */
-    .fcal-shell--has-panel .fcal-panel  { grid-row: 2 / 3; }
-}
 
 /* Header — arrows at the far EDGES, the Тиждень/Місяць toggle centred; a quiet selected-date line
    below. Tone + lines only, no filled plate (§5). */
@@ -108,8 +91,7 @@
 /* The Тиждень/Місяць toggle is FlowSegmented's K7 switch since D52-K10 (no underline anywhere). */
 
 /* Period line above the toolbar — the month name + year (e.g. «Липень 2026»), not just the year (§5).
-   Tone only, never a "Today" plate; the selected day's full date lives in the day-detail inspector, so it
-   isn't repeated here (#2068). Active-element colour since #6607: the same --take-ink as the active
+   Tone only, never a "Today" plate; the selected day's full date isn't repeated here (#2068). Active-element colour since #6607: the same --take-ink as the active
    Тиждень/Місяць segment beside it, so the header reads as one lit group. */
 .fcal-period {
     align-self: center;
@@ -256,165 +238,12 @@
 }
 .fcal-retry:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
-/* ── Day mini-menu (drill-in) ───────────────────────────────────────────── */
-/* Narrow: it PUSHES the calendar to the top half (a 50/50 split, never an overlay — §5).
-   Wide: the master-detail side column. */
-.fcal-panel {
-    overflow-y: auto;
-    overflow-x: hidden;
-    animation: fcal-sheet-in .18s ease;
-}
-
-.fcal-panel-grip { display: none; }
-
-@keyframes fcal-sheet-in {
-    from { transform: translateY(24px); opacity: 0; }
-    to   { transform: translateY(0);    opacity: 1; }
-}
-
 @media (max-width: 767px) {
     /* #7280 — supersedes the compact #1935 grid: the rows share the available height (min 56px, the cell floor). */
     .fcal-grid {
         grid-auto-rows: minmax(56px, 1fr);
     }
-
-    /* D52-N18 / owner 17.11 (board CalendarMonth): choosing a date mutes NOTHING — the month stays in ink and the chosen day a filled ink circle. The grid used to recede to 50% while the
-       day panel was open, which read as the whole screen going pale (and the selected circle as grey). */
-
-    /* Canonical bottom-sheet: fixed, FULL WIDTH, slides up from the bottom — BELOW the dock's z-band (§4d,
-       #6831): the dock's lit «Закрити» key is how it closes, so the dock must stay reachable. */
-    .fcal-shell--has-panel:not(.fcal-shell--panel-default) .fcal-panel {
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 28;
-        max-height: 56dvh;
-        background: var(--paper-1);
-        border-radius: 18px 18px 0 0;
-        box-shadow: 0 -12px 32px -12px rgba(0, 0, 0, .4);
-        /* Reserves the dock AND the fade's roll-off ramp, like every resting-content body (#3315): the
-           pill alone left the last row under the ramp's tone (#6906). */
-        padding-bottom: calc(var(--dock-fade-h) + 14px);
-        animation: fcal-sheet-in .2s ease;
-    }
-
-    /* #7280 — the sheet scrolls ONLY when raised to the header; at rest it is a fixed-height plane, so a day that
-       fits shows no scroll at all and one that does not says so (the grip, below) instead of scrolling. */
-    .fcal-shell--has-panel:not(.fcal-shell--panel-default) .fcal-panel { overflow-y: hidden; }
-    .fcal-shell--has-panel:not(.fcal-shell--panel-default) .fcal-panel--raised {
-        max-height: calc(100dvh - 4rem);
-        overflow-x: hidden;
-        overflow-y: auto;
-    }
-
-    /* The grip is the raise/lower control: a 36×4 bar in a 44px hit area. «Можна підняти» = the bar takes the
-       colour and a chevron stands over it (a non-colour cue, §9); only when the day overflows. */
-    .fcal-panel-grip {
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        height: 28px;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        cursor: pointer;
-    }
-    .fcal-panel-grip::after { content: ''; position: absolute; inset: -8px 0; }
-    /* A press on the grip is not a «key»: app.css gives every button a tone plane + sink on :active, which on a
-       36×4 bar read as the whole strip filling in. Specificity above the global (0,2,1) rule on purpose. */
-    .fcal-panel .fcal-panel-grip:active:not(:disabled) {
-        background-color: transparent;
-        translate: none;
-    }
-    .fcal-panel-grip:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); border-radius: 8px; }
-    .fcal-panel-grip-bar {
-        width: 36px;
-        height: 4px;
-        border-radius: 99px;
-        background: var(--line-1);
-    }
-    .fcal-panel[data-overflow]:not(.fcal-panel--raised) .fcal-panel-grip-bar { background: var(--take); }
-    .fcal-panel[data-overflow]:not(.fcal-panel--raised) .fcal-panel-grip::before {
-        content: '';
-        position: absolute;
-        top: 4px;
-        width: 8px;
-        height: 8px;
-        border-top: 2px solid var(--take);
-        border-left: 2px solid var(--take);
-        transform: rotate(45deg);
-    }
-    .fcal-panel--raised .fcal-panel-grip::before {
-        content: '';
-        position: absolute;
-        top: 2px;
-        width: 8px;
-        height: 8px;
-        border-top: 2px solid var(--sumi-3);
-        border-left: 2px solid var(--sumi-3);
-        transform: rotate(225deg);
-    }
-
-    /* FlowOS#4238: flagged against the higher-specificity `.fcal-shell--has-panel:not(.fcal-shell--
-       panel-default) .fcal-panel` above (L300) — no cascade risk on two counts: that rule doesn't set
-       `display` at all, and the `:not(.fcal-shell--panel-default)` in its own selector makes the two
-       ancestor classes mutually exclusive, so no `.fcal-panel` can ever match both. */
-    /* stylelint-disable-next-line no-descending-specificity */
-    .fcal-shell--panel-default .fcal-panel { display: none; }
 }
-
-/* Wide: the day-detail is the master-detail side column, separated by a single vertical line. It spans the
-   grid and filter rows of a shell with no fixed height, so its content would set those rows and a busy day
-   would stretch the month grid (#7226): `contain: size` gives it no intrinsic height — it takes the rows'
-   height and scrolls inside. */
-@media (min-width: 768px) {
-    .fcal-panel {
-        contain: size;
-        align-self: stretch;
-        border-left: 1px solid var(--line-1);
-        animation: fcal-panel-in .15s ease;
-    }
-
-    @keyframes fcal-panel-in {
-        from { opacity: 0; transform: translateY(-4px); }
-        to   { opacity: 1; transform: translateY(0); }
-    }
-}
-
-/* #7280 — one compact line: the date only («Заняття дня» is gone). */
-.fcal-panel-hdr {
-    display: flex;
-    align-items: baseline;
-    padding: var(--space-1) var(--space-4) var(--space-2);
-    border-bottom: 1px solid var(--line-1);
-}
-
-.fcal-panel-date {
-    font-family: var(--sans);
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--sumi);
-    flex: 1;
-}
-
-.fcal-panel-body {
-    display: flex;
-    flex-direction: column;
-}
-
-/* #6495 — the day-panel's rows are CalendarDayRow now (own component + stylesheet), not FlowCard inside
-   a scroll-driven .fcal-panel-item wrapper: the Month day-panel lists one bounded day (short, not a
-   belt), so the «зараз» depth ladder this block used to draw (shared fcal-depth/fcal-line keyframes with
-   .fcal-week-item below) no longer applies here. Week-mode's own ladder is unchanged — see
-   .fcal-week-item below, which still uses those keyframes. */
-
-
-/* The day-panel's role-specific assist rows now render through the shared AssistRow component (#2906)
-   — the same create-trigger vocabulary the feed uses — so the bespoke .fcal-assist / .fcal-type-*
-   day-menu styles that lived here are retired. */
 
 /* ── Week — a flat, opacity-faded day-grouped list (§4a · §6a) ───────────────
    FLAT, no 3D (#2938, owner ruling 2026-07-17): rows fade by OPACITY ALONE as they leave the
@@ -439,9 +268,8 @@
        the same card behaves in the feed at the same width.
        Why the FEED never had this: .fd is a flex item of a COLUMN flex parent, where the automatic
        minimum applies to the main (vertical) axis and the width is simply stretched. The bug needs a grid
-       track, which is why it is week-mode only — the month grid and the day panel were measured in the
-       same run and neither overflows (the panel is a full-width fixed sheet, not a track-constrained
-       item), so neither gets this line. */
+       track, which is why it is week-mode only — the month grid was measured in the same run and does
+       not overflow, so it does not get this line. */
     min-width: 0;
     /* Long bottom lead-out so the last row can still roll to centre. */
     padding-block: 0 26vh;
@@ -482,8 +310,7 @@
 /* #3576 — the floor is .68 because canon §6a-floor DERIVES it from the ink the ladder fades: the lowest
    alpha at which --sumi still clears AA 4.5:1 on --paper (.674 light / .513 dark). It was .28, at which a
    row title composites to about 1.7:1 — well under the .50 that #3572 was filed about on the feed. At the
-   time this ladder drove BOTH the day-panel's rows (.fcal-panel-item, retired #6495 — the Month day-panel
-   no longer uses this ladder, see CalendarDayRow) and .fcal-week-item, so both were affected; it escaped
+   time this ladder drove .fcal-week-item too; it escaped
    #3572 because everything measured there was /admin/schedule, painted by FeedPage's separate fd-depth.
    The opacity span narrows from .72 to .32, the same accepted cost recorded for the feed — if the depth
    cue needs more, canon says take it from a channel that composites no ink (the fcal-line width), never
@@ -529,8 +356,7 @@
    holds (`--take` + `0 0 6px --take-glow`, full opacity). `animation: none` is load-bearing: `fcal-line`
    runs with `both` fill on every row, and a plain hover declaration would be silently outranked by the
    running animation. Width/height are NOT part of `fcal-line` (unlike the feed's `fd-line`) — the week
-   belt's 90% width and 1px height stay fixed on hover, only ink lights. (The Month day-panel had the same
-   pairing on `.fcal-panel-item` until #6495 retired that ladder — see CalendarDayRow.) */
+   belt's 90% width and 1px height stay fixed on hover, only ink lights. */
 @media (hover: hover) {
     .fcal-week-item:has(.fc-card--clickable:hover)::after {
         animation: none;
@@ -542,7 +368,7 @@
 
 /* #4062 — the week belt's press (component-canon §1a): `:hover` latches on touch and a calendar row opens
    its detail in place, so the tapped row would stay lit behind the sheet and after it closed; `:active` is
-   released with the finger. (The Month day-panel had the same pairing until #6495 retired that ladder.) */
+   released with the finger. */
 .fcal-week-item:has(.fc-card--clickable:active)::after {
     animation: none;
     background: var(--take);
@@ -782,7 +608,7 @@
     .fcal-shell--phone .fcal-cell--pick .fcal-cell-num { background: var(--sumi); box-shadow: none; color: var(--paper); }
     .fcal-shell--phone .fcal-cell--today.fcal-cell--pick .fcal-cell-num { background: var(--take); color: var(--paper); }
 
-    /* The tonal plane of --selected belongs to the desktop's master-detail; the phone marks the day on the number alone. */
+    /* The tonal plane of --selected belongs to the desktop; the phone marks the day on the number alone. */
     .fcal-shell--phone .fcal-cell--selected { background: transparent; }
 
     .fcal-shell--phone .fcal-cell:focus-visible { outline: none; }
@@ -843,13 +669,11 @@
     }
 }
 
-/* C6b (#8201) — the classes of the month BY DAY under the grid. Below 768 only: the list takes the place of the day sheet. */
+/* C6b (#8201) — the classes of the month BY DAY under the grid. Below 768 only. */
 .fcal-bydays { display: none; }
 .fcal-plegend { display: none; }
 
 @media (max-width: 767.98px) {
-    .fcal-shell--phone .fcal-panel { display: none; }
-
     .fcal-shell--phone .fcal-bydays {
         display: flex;
         flex-direction: column;
@@ -1160,16 +984,13 @@
 
 
 /* ── #8201 C3 — the month cell of DeskCalMonth, from 768 px: hairline cells, the day number in a disc (today green), «● 18:30 Назва» rows, three at most, «+N ще».
-   Below 768 the cell keeps its rounded plate and the spines (C6 changes the phone). The day panel is not drawn from 768: a class opens from its row. ── */
+   Below 768 the cell keeps its rounded plate and the spines (C6 changes the phone). From 768 a class opens from its row. ── */
 .fcal-desk-rows,
 .fcal-roles,
 .fcal-dstate,
 .fcal-cell-bars { display: none; }
 
 @media (min-width: 768px) {
-    .fcal-shell--has-panel { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
-    .fcal-shell--has-panel .fcal-panel { display: none; }
-
     /* #13409 (boards DeskCalMonthLoading / -Error): the values are the boards' own inline styles — the message above the grid, two 12px bars at 8 % of the ink in a cell. */
     .fcal-shell--month:has(> .fcal-dstate) { grid-template-rows: auto auto minmax(0, 1fr); }
     .fcal-shell--month:has(> .fcal-dstate) .fcal-grid { grid-row: 3; }
