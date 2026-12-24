@@ -159,3 +159,7 @@ A third use of the same grid: **choose a span of days** — the host-lease windo
 ## Статус filter (#8201 C2f)
 
 The filter row offers «Статус» — Майбутні · Завершені · Скасовані — with «Майбутні» as the default, so a cancelled class, and a closed past one, is not drawn until it is picked. **D52-X83 (#12708):** the default still draws everything of today, and — for the person who leads (`CalendarRole.Creator`) — any past class that is not closed yet, because «лише майбутні» hid the class that still had to be closed. The row label «завершено · закрити» on such a class waits for its board. Not applied in range-pick. (The old phone screen without a filter, and its exception, were deleted with `Release.Calendar.PhoneBoards`, #10828 layer 6d.) Page spec: `pages/calendar/spec.md` → C2.
+
+## A month that is loading or failed to load (#13409)
+
+Below 768 px: boards `CalendarMonthLoading` / `CalendarMonthError` — the grid stays, the block under it shows six skeleton rows or the message with «Спробувати ще». From 768 px: boards `DeskCalMonthLoading` / `DeskCalMonthError` — the toolbar stays, the cells of the month's own days carry skeleton bars while it loads, and a failure is said above the grid with the same key.

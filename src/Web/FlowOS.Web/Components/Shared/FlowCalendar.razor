@@ -109,11 +109,12 @@
         </div>
         @* #8201 C2 (DeskCalMonth / DeskCalWeek, D13-A5): the FlowFilter row under the header — «Пошук» and «Дисципліна», the categories whose data the items carry
            today (Роль / Статус / Формат / Зал wait for #8163). From 768; a phone keeps the old controls until C6 (the FAB). *@
-        @if (ShowFilterRow)
+        @if (ShowFilterRow || DeskMonthState)
         {
-            <div class="fcal-filter-row">
+            @* #13409 (boards DeskCalMonthLoading / -Error): from 768 px the toolbar stays while the month loads or has failed; a phone has no filter key then. *@
+            <div class="fcal-filter-row @(DeskMonthState ? "fcal-filter-row--state" : null)">
                 <FlowFilter Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" />
-                @if (FollowingOn || _loaded.Any(i => i.CalendarRole is not null || IsNearby(i)))
+                @if (FollowingOn || DeskMonthState || _loaded.Any(i => i.CalendarRole is not null || IsNearby(i)))
                 {
                     @* The key of the dots (board: «● викладаю · ■ мій простір · ○ відвідую»); drawn only when the rows carry a role. *@
                     <div class="fcal-roles" aria-label="@Localizer["Calendar.RolesLegend"]">
@@ -238,9 +239,18 @@
     }
     else if (_mode == CalendarMode.Month)
     {
+        @if (PhoneMonthStates && _state == CalState.Error)
+        {
+            @* #13409 (board DeskCalMonthError): from 768 px what failed is said above the grid; the phone says it under the grid (below). The stylesheet shows one. *@
+            <div class="fcal-dstate" role="alert">
+                <div class="fcal-dstate-title">@Localizer["Calendar.PhoneError.Title"]</div>
+                <div class="fcal-dstate-sub">@Localizer["Calendar.PhoneError.Hint"]</div>
+                <button type="button" class="fcal-dstate-btn" @onclick="Reload">@Localizer["Calendar.PhoneError.Retry"]</button>
+            </div>
+        }
         @* The grid always renders so the calendar keeps its shape and navigation when empty; an empty month
            says nothing (#7180) — the bare grid is the message. *@
-        <div class="fcal-grid" aria-busy="@(_state == CalState.Loading ? "true" : null)">
+        <div class="fcal-grid" aria-busy="@(_state == CalState.Loading ? "true" : null)" aria-label="@(_state == CalState.Loading ? Localizer["Feed.Loading"].Value : null)">
             @foreach (var (hdr, col) in DayHeaders.Select((h, i) => (h, i)))
             {
                 <div class="fcal-day-hdr @(col >= 5 ? "fcal-day-hdr--weekend" : "")">@hdr</div>
@@ -262,6 +272,18 @@
                      @onclick="() => OnCellClick(c)"
                      @onkeydown="@(async (e) => { if (e.Key == "Enter" || e.Key == " ") await OnCellClick(c); })">
                     <span class="fcal-cell-num @(c.IsToday ? "fcal-cell-num--today" : "")">@c.Date.Day</span>
+
+                    @if (DeskMonthState && _state == CalState.Loading && c.IsCurrentMonth)
+                    {
+                        @* #13409 (board DeskCalMonthLoading): bars stand where the classes will be, a second shorter one in every third cell. *@
+                        <span class="fcal-cell-bars" aria-hidden="true">
+                            <i class="fcal-cell-bar"></i>
+                            @if (_cells.IndexOf(c) % 3 == 0)
+                            {
+                                <i class="fcal-cell-bar fcal-cell-bar--short"></i>
+                            }
+                        </span>
+                    }
 
                     @* C6 (board CalendarMonth): below 768 the month is the numbers with a dot per role under each date; the event lines are not drawn there. The dots are the
                        distinct roles of the day's events (C7: CalendarEventRole), in the legend's order. *@
@@ -743,6 +765,7 @@
 
     // The phone's Loading / Error / Empty states (boards CalendarMonthLoading / -Error / -Empty) replace the list area under a grid that stays; the month only, and not the range picker.
     private bool PhoneMonthStates => _mode == CalendarMode.Month && !RangeMode;
+    private bool DeskMonthState => PhoneMonthStates && _state != CalState.Loaded;
 
     // The one day under the phone's grid (owner 2026-10-22, 1.1): the day the person picked; none picked yet — today when it is on screen, the first of the month otherwise. Only a day of the month
     // on screen can be it (the muted days of the neighbouring months are not selectable on the phone).

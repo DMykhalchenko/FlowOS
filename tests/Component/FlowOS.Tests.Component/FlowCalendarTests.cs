@@ -712,6 +712,45 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal(2, calls);
     }
 
+    // ── #13409 — the same two states from 768 px (boards DeskCalMonthLoading / DeskCalMonthError); the stylesheet picks the width. ──
+
+    [Fact]
+    public async Task DeskMonth_WhileLoading_DrawsBarsInTheMonthsCells_AndKeepsTheToolbar()
+    {
+        var release = new TaskCompletionSource<IReadOnlyList<TestCalItem>>();
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => release.Task));
+
+        var days = DateTime.DaysInMonth(StudioToday.Year, StudioToday.Month);
+        cut.WaitForAssertion(() => Assert.Equal(days, cut.FindAll(".fcal-cell-bars").Count));
+        Assert.Empty(cut.FindAll(".fcal-cell--other .fcal-cell-bars"));
+        Assert.Single(cut.FindAll(".fcal-filter-row.fcal-filter-row--state"));
+
+        release.SetResult([]);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell-bars").Count == 0);
+        Assert.Empty(cut.FindAll(".fcal-filter-row--state"));
+    }
+
+    [Fact]
+    public async Task DeskMonth_WhenTheLoadFails_SaysSoAboveTheGrid_AndRetryLoadsAgain()
+    {
+        var calls = 0;
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => ++calls == 1
+                ? Task.FromException<IReadOnlyList<TestCalItem>>(new InvalidOperationException("down"))
+                : Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-dstate[role='alert']").Count == 1);
+
+        Assert.Equal(Localize("Calendar.PhoneError.Title"), cut.Find(".fcal-dstate-title").TextContent.Trim());
+        Assert.NotNull(cut.Find(".fcal-dstate + .fcal-grid"));
+
+        await cut.InvokeAsync(() => cut.Find(".fcal-dstate-btn").Click());
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-dstate").Count == 0);
+        Assert.Equal(2, calls);
+    }
+
     [Fact]
     public async Task PhoneMonth_WithAClass_IsNotEmpty()
     {
