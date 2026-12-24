@@ -22,7 +22,6 @@ public sealed class SpaceSettingsFactsClientTests
     private readonly IStudioSettingsClient _studio = Substitute.For<IStudioSettingsClient>();
     private readonly IBookingAdminClient _booking = Substitute.For<IBookingAdminClient>();
     private readonly IMembershipAdminClient _memberships = Substitute.For<IMembershipAdminClient>();
-    private readonly ISpaceHallsClient _halls = Substitute.For<ISpaceHallsClient>();
     private readonly IStudioInstructorClient _instructors = Substitute.For<IStudioInstructorClient>();
     private readonly IPaymentProviderConnectionsClient _payments = Substitute.For<IPaymentProviderConnectionsClient>();
     private readonly ITelegramConnectClient _telegram = Substitute.For<ITelegramConnectClient>();
@@ -30,7 +29,7 @@ public sealed class SpaceSettingsFactsClientTests
     private readonly ISubscriptionBillingClient _billing = Substitute.For<ISubscriptionBillingClient>();
 
     private SpaceSettingsFactsClient Sut() =>
-        new(_studio, _booking, _memberships, _halls, _instructors, _payments, _telegram, _access, _billing, NullLogger<SpaceSettingsFactsClient>.Instance);
+        new(_studio, _booking, _memberships, _instructors, _payments, _telegram, _access, _billing, NullLogger<SpaceSettingsFactsClient>.Instance);
 
     [Fact]
     public async Task AReadThatFails_LeavesOnlyItsOwnFactUnknown()
@@ -39,13 +38,13 @@ public sealed class SpaceSettingsFactsClientTests
         var viewer = new PlatformActorId(Guid.NewGuid());
         _studio.GetSlugAsync(tenant, Arg.Any<CancellationToken>()).Returns("dykhannia");
         _studio.GetDisciplinesWelcomedAsync(tenant, Arg.Any<CancellationToken>()).Returns(Task.FromException<IReadOnlyList<string>>(new InvalidOperationException("boom")));
-        _halls.CountHallsAsync(tenant, Arg.Any<CancellationToken>()).Returns(2);
+        _memberships.GetPlansAsync(tenant, true, Arg.Any<CancellationToken>()).Returns([]);
 
         var facts = await Sut().GetAsync(tenant, viewer, viewerIsOwner: false, CancellationToken.None);
 
         Assert.Equal("dykhannia", facts.Slug);
         Assert.Null(facts.Disciplines);
-        Assert.Equal(2, facts.Halls);
+        Assert.Equal(0, facts.MembershipPlans);
     }
 
     [Fact]

@@ -43,6 +43,18 @@ public sealed class VenuesPageTests : FlowOSTestContext
         return Render<VenuesPage>(p => p.AddCascadingValue(authState));
     }
 
+    // #10622 (D52-N17), boards Venues / DeskVenues: the page came out of Settings, so its way back raises «Меню», not Settings.
+    [Fact]
+    public void TheWayBack_RaisesTheMenu_NotSettings()
+    {
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>()).Returns([Hall("Annex")]);
+
+        var back = RenderPage().Find("[data-testid=menu-back]");
+
+        Assert.EndsWith("?menu=1", back.GetAttribute("href"));
+        Assert.DoesNotContain("settings", back.GetAttribute("href"));
+    }
+
     // #8849 / D52-C8 (boards VenuesCreated, DeskVenuesCreated) — the hall form returns here naming the hall it made: that card is drawn highlighted, and one toast offers it.
     [Fact]
     public void AHallJustCreated_IsHighlighted_AndOfferedByOneToastThatOpensItsEdit()

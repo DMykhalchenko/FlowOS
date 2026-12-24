@@ -1666,14 +1666,8 @@
   <data name="Settings.StudioDesc" xml:space="preserve">
     <value>Studio profile, contact details, and public presence</value>
   </data>
-  <data name="Settings.SpacesLabel" xml:space="preserve">
-    <value>Rooms</value>
-  </data>
   <data name="Settings.Rooms.LoadError" xml:space="preserve">
     <value>Could not load rooms</value>
-  </data>
-  <data name="Settings.Rooms.Empty" xml:space="preserve">
-    <value>No rooms yet.</value>
   </data>
   <data name="Settings.InstructorsLabel" xml:space="preserve">
     <value>Instructors</value>
@@ -10300,15 +10294,6 @@
   </data>
   <data name="Settings.State.Plans.Many" xml:space="preserve">
     <value>{0} kinds</value>
-  </data>
-  <data name="Settings.State.Halls.One" xml:space="preserve">
-    <value>{0} hall</value>
-  </data>
-  <data name="Settings.State.Halls.Few" xml:space="preserve">
-    <value>{0} halls</value>
-  </data>
-  <data name="Settings.State.Halls.Many" xml:space="preserve">
-    <value>{0} halls</value>
   </data>
   <data name="Settings.State.Admins.One" xml:space="preserve">
     <value>{0} administrator</value>

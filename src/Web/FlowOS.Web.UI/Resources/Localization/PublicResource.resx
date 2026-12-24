@@ -6503,9 +6503,6 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Settings.List.Facilitators" xml:space="preserve">
     <value>Hosts</value>
   </data>
-  <data name="Settings.List.Rooms" xml:space="preserve">
-    <value>Halls and rental</value>
-  </data>
   <data name="Settings.List.Shop" xml:space="preserve">
     <value>Shop</value>
   </data>

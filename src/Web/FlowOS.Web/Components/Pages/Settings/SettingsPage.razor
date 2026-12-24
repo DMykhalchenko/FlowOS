@@ -228,9 +228,6 @@ else
         case SettingsTree.SpaceDisciplines:
             <AdminDisciplinesSettingsBody />
             break;
-        case SettingsTree.Rooms:
-            <RoomsSettingsBody Tenant="_tenantId" />
-            break;
         case SettingsTree.SpaceBookings:
             <SpaceBookingSettingsBody Tenant="_tenantId" />
             break;
@@ -794,7 +791,6 @@ else
             "space-disciplines" => (facts.Disciplines?.ToString(System.Globalization.CultureInfo.CurrentCulture), false),
             "space-bookings" => (facts.CancellationHours is { } hours ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Admin["Settings.State.Cancellation"].Value, hours) : null, false),
             "membership-plans" => (Format("Settings.State.Plans", facts.MembershipPlans), false),
-            "rooms" => (Format("Settings.State.Halls", facts.Halls), false),
             "facilitators" => (facts.Leaders?.ToString(System.Globalization.CultureInfo.CurrentCulture), false),
             "shop" => (facts.ShopIsPro == false ? Admin["Settings.State.ShopPro"].Value : null, false),
             "space-payments" => facts.PaymentsConnected switch

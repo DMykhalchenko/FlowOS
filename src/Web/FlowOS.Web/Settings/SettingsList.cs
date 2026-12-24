@@ -42,7 +42,6 @@ public static class SettingsList
         new("membership-plans", SettingsSection.Space, "Settings.List.MembershipPlans", [SettingsTree.MembershipPlans]),
         new("space-learning-paths", SettingsSection.Space, "Settings.List.LearningPaths", [SettingsTree.SpaceLearningPaths]),
         new("facilitators", SettingsSection.Space, "Settings.List.Facilitators", [SettingsTree.Facilitators]),
-        new("rooms", SettingsSection.Space, "Settings.List.Rooms", [SettingsTree.Rooms]),
         new("shop", SettingsSection.Space, "Settings.List.Shop", [SettingsTree.Shop]),
         new("space-payments", SettingsSection.Space, "Settings.List.SpacePayments", [SettingsTree.SpacePayments]),
         new("space-integrations", SettingsSection.Space, "Settings.List.Integrations", [SettingsTree.Integrations]),
@@ -57,7 +56,7 @@ public static class SettingsList
     // in place of the account's. Rows of the role list are reused; the few categories the role list never gave a row get one here, labelled by the tree's own key.
     private static readonly SettingsListRow[] SpacePlaceRows =
     [
-        Role("space-profile"), Role("space-disciplines"), Role("space-bookings"), Role("membership-plans"), Role("rooms"), Role("facilitators"),
+        Role("space-profile"), Role("space-disciplines"), Role("space-bookings"), Role("membership-plans"), Role("facilitators"),
         Role("shop"), Role("space-payments"), Role("space-integrations"), Role("space-notification-defaults"), Role("space-access"), Role("space-subscription"),
     ];
 

@@ -65,7 +65,8 @@ public sealed class SettingsDeepLinksTests
         var target = Translate(route, legacyId);
 
         Assert.NotNull(target);
-        Assert.NotNull(SettingsTree.Find(target));
+        // A category that became a page of its own (D52-N17) exists as the page, not as a node of the tree.
+        Assert.True(SettingsTree.Find(target) is not null || OwnPageFor(target) is not null);
     }
 
     // The mapping carried over from the #6942 review, verbatim.

@@ -54,7 +54,6 @@ public sealed class SettingsListTests
     [InlineData(SettingsTree.TeacherBookings)]
     [InlineData(SettingsTree.TeachDisciplines)]
     [InlineData(SettingsTree.SpaceProfile)]
-    [InlineData(SettingsTree.Rooms)]
     [InlineData(SettingsTree.Facilitators)]
     public void ARoleCategory_HasNoRow_ButStaysInTheTree(string id)
     {
@@ -145,11 +144,11 @@ public sealed class SettingsListTests
     }
 
     [Fact]
-    public void ThePlaceRows_OfASpace_AreItsTwelveCategories_InTheCoverageOrder()
+    public void ThePlaceRows_OfASpace_AreItsElevenCategories_InTheCoverageOrder()
     {
         var rows = SettingsList.VisibleForPlace(SettingsPlace.Space, Context(AppFacet.Host, hasSpace: true));
 
-        Assert.Equal(["space-profile", "space-disciplines", "space-bookings", "membership-plans", "rooms", "facilitators", "shop", "space-payments", "space-integrations", "space-notification-defaults", "space-access", "space-subscription"],
+        Assert.Equal(["space-profile", "space-disciplines", "space-bookings", "membership-plans", "facilitators", "shop", "space-payments", "space-integrations", "space-notification-defaults", "space-access", "space-subscription"],
             rows.Select(r => r.Id).ToArray());
     }
 

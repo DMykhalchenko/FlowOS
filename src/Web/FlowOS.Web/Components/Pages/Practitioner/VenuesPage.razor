@@ -15,10 +15,10 @@
 @inject IHostCalendarClient Client
 @inject FlowOS.Web.Leasing.IRentalTermsClient RentalTerms
 @inject FlowOS.Web.Leasing.IHallRentClient HallRent
-@inject ActiveFacetRoles FacetRoles
 @inject NavigationManager Nav
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Public
 @inject ShellNotices Notices
 @inject ILogger<VenuesPage> Logger
 @inject PremisesWizardSession WizardSession
@@ -29,16 +29,8 @@
 
 @* #9462 (page-canon §2) — the way back and the hero (title, «Додати») stay under the app header; the rent notice and the halls are the one scroller. *@
 <div class="ven-shell flow-list-page">
-    @* #5596 — this route has no breadcrumb (PractitionerGateLayout renders none) and, before this,
-       no way back at all: on a phone the browser back gesture was the only escape from a deep link.
-       Page-canon §3 forbids a bare "← Назад" — navigation must move toward a NAMED destination — so
-       this names the actual parent (the Settings ring's «Простори» entry point), the same
-       leading-arrow + name shape PublicContentPage's tenant-name eyebrow already established (#3720).
-       This route is reachable by BOTH facets (PractitionerOrHost, folder default) — a space is
-       authored by a studio host or by a teacher hosting their own place (spec.md "Purpose"). Since the
-       unified settings tree (#6951) every facet shares one `/settings`, so the href depends only on holding Host: a Host lands on «Простори» (`?active=rooms`), anyone else on the tree's
-       first category. *@
-    <a class="ven-eyebrow flow-list-head" href="@_settingsHref">← @Localizer["Settings.Title"]</a>
+    @* Boards Venues / DeskVenues: «‹ Меню» raises the «Меню» panel on the feed (D52-N12), as on the other pages of «Меню» — this page is the place «Зали» moved to from Settings (D52-N17). *@
+    <a class="ven-eyebrow flow-list-head" href="@($"{FacetRoutes.Feed}?menu=1")" data-testid="menu-back"><span aria-hidden="true">‹ </span>@Public["Membership.Plans.BackMenu"]</a>
     <header class="ven-hero flow-list-head">
         <div class="ven-hero-txt">
             <h1 class="ven-title">@Localizer["Venues.Title"]</h1>
@@ -323,7 +315,6 @@
     private Task<AuthenticationState>? AuthState { get; set; }
 
     private Guid? _tenantId;
-    private string _settingsHref = "/settings";
     private readonly List<HallView> _halls = [];
     private bool _loading = true;
     private bool _failed;
@@ -529,12 +520,6 @@
         var user = (await AuthState).User;
         var raw = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
         _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? g : null;
-
-        // #6951 — one settings route for every facet. Only the Host has a «Простори» category to land on; for
-        // anyone else (a Teacher hosting their own place) the tree's
-        // own first category is the honest fallback — no role-specific route to 403 on.
-        var isHost = await FacetRoles.HoldsAsync(user, AppFacet.Host);
-        _settingsHref = isHost ? "/settings?active=rooms" : "/settings";
     }
 
 

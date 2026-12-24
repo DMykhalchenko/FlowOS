@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/InstructorsSettingsBody.razor` |
 | **Status** | **live (#7061, epic #6941); reshaped by #7443 (DEC-258, D23-L1…L5)** — the card grid below is superseded by the list «Ведучі» + the leader's sheet; see *Redesign #7443*. |
 | **Board** | `canvas/Leaders.html`, `canvas/LeaderSheet.html`, `canvas/LeaderRemove.html`, `canvas/LeadersCreated.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
-| **Canon** | `docs/ui/pages/settings/spec.md` (the «Викладачі» row, id `facilitators`) · page-canon §8 «Tenant-Desktop for a self-contained list/record surface» (#4970 — card grid; `InstructorsPage` is named in it) · page-canon §5b (layout law) · `docs/ui/pages/practitioner/instructors/spec.md` (the management route) · sibling: [`RoomsSettingsBody`](../RoomsSettingsBody/spec.md) (#7063) |
+| **Canon** | `docs/ui/pages/settings/spec.md` (the «Викладачі» row, id `facilitators`) · page-canon §8 «Tenant-Desktop for a self-contained list/record surface» (#4970 — card grid; `InstructorsPage` is named in it) · page-canon §5b (layout law) · `docs/ui/pages/practitioner/instructors/spec.md` (the management route) · sibling: `RoomsSettingsBody` (removed with the category, #10622) (#7063) |
 
 > **#9444 layer 6b:** this is no longer a settings category — the body now renders the page `/practitioner/instructors` (see `docs/ui/pages/practitioner/instructors/spec.md`) and draws its own `FlowMasterDetail`; its cards are the detail. `?active=facilitators` redirects to the page.
 
