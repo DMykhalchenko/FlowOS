@@ -559,7 +559,7 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         var start = new DateTimeOffset(2031, 3, 4, 18, 0, 0, TimeSpan.Zero);
         _client.Data = new MyTeachersDto([], [new MySpaceRowDto(tenant, "Простір Дихання", "dyhannia")]);
         _schedule.GetCatalogScheduleAsync(default!, default).ReturnsForAnyArgs(new CatalogSchedule(new Dictionary<Guid, CatalogSubjectSchedule>(),
-            new Dictionary<Guid, CatalogSubjectSchedule> { [tenant] = new([new CatalogClass(Guid.NewGuid(), "dyhannia", "Простір Дихання", "Віньяса", start, start.AddHours(1), null, 10, 5, null, false, false)], false, false, null) }));
+            new Dictionary<Guid, CatalogSubjectSchedule> { [tenant] = new([new CatalogClass(Guid.NewGuid(), "dyhannia", "Простір Дихання", "Віньяса", start, start.AddHours(1), null, 10, 5, null, false, false, "Світлий зал")], false, false, null) }));
         Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=mine");
 
         var cut = RenderView();
@@ -571,6 +571,9 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
             Assert.Contains("space=" + tenant, Services.GetRequiredService<NavigationManager>().Uri);
             Assert.Equal("space", cut.Find("[data-sheet=plain-card]").GetAttribute("data-kind"));
             Assert.Contains("Віньяса", cut.Find("[data-sheet=plain-card] [data-fact=next]").TextContent);
+            // #13437: under «Наступне» of a space stands the hall, and the panel asks the read for hall names.
+            Assert.Contains("Світлий зал", cut.Find("[data-sheet=plain-card] [data-fact=next]").TextContent);
+            _schedule.Received().GetCatalogScheduleAsync(Arg.Is<CatalogScheduleRequest>(r => r.WithHallNames), Arg.Any<CancellationToken>());
             Assert.Equal("/s/dyhannia", cut.Find("[data-fact=schedule]").GetAttribute("href"));
             Assert.Equal(["Write", "Page", "More", "Book"], dock.Current!.Keys!.Select(k => k.Label).ToArray());
         });

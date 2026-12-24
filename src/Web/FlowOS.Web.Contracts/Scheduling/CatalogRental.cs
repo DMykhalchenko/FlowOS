@@ -15,7 +15,9 @@ public sealed record CatalogClass(
     int FreePlaces,
     long? PriceKopecks,
     bool IsOnline,
-    bool IsToday)
+    bool IsToday,
+    // #13437 — the hall of the class, read only when the request asks for hall names.
+    string? HallName = null)
 {
     // The same door the rows of /p and /s use: a studio-less class books through the slug-less route.
     public string BookingHref => TenantSlug is null ? $"/events/{SlotId}/book" : $"/s/{TenantSlug}/book/{SlotId}";
@@ -43,7 +45,8 @@ public sealed record CatalogRental(
 public sealed record CatalogScheduleRequest(
     IReadOnlyCollection<Guid> ActorIds,
     IReadOnlyCollection<Guid> TenantIds,
-    DateTimeOffset NowUtc);
+    DateTimeOffset NowUtc,
+    bool WithHallNames = false);
 
 public sealed record CatalogSubjectSchedule(
     IReadOnlyList<CatalogClass> Nearest,
