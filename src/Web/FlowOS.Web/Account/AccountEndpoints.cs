@@ -552,7 +552,7 @@ public static class AccountEndpoints
     {
         var pending = PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[PendingRegistrationCookie]);
         if (pending is null)
-            return Results.Redirect(PhoneDoorUrl());
+            return Results.Redirect(ExpiredAttemptUrl(ctx.Request.HasFormContentType ? (string?)ctx.Request.Form["ReturnUrl"] : null, error: null));
 
         var now = (ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
         if (pending.SecondsUntilResend(now) > 0)
@@ -607,7 +607,7 @@ public static class AccountEndpoints
             // Tampered, expired, or sealed by a key this server no longer holds. Nothing here can be
             // partially trusted, so the door starts over — and the unreadable blob goes with it.
             ClearPendingRegistration(ctx);
-            return Results.Redirect(PhoneDoorUrl(error: "phone_session_expired"));
+            return Results.Redirect(ExpiredAttemptUrl(request.ReturnUrl, "phone_session_expired"));
         }
 
         if (string.IsNullOrWhiteSpace(request.Code))
@@ -942,6 +942,10 @@ public static class AccountEndpoints
 
         return Results.Redirect(PhoneDoorUrl(returnUrl: pending?.ReturnUrl));
     }
+
+    /// The attempt is gone, so the address comes from the posted form: only a «Шукаю» form is followed, anything else starts over on the sign-in page.
+    private static string ExpiredAttemptUrl(string? returnUrl, string? error) =>
+        PhoneDoorUrl(error: error, returnUrl: SeekFormDoor.IsSeekReturn(returnUrl) ? returnUrl : null);
 
     /// One builder for every redirect back onto the door, so the number step and the code step cannot
     /// drift into two different URL shapes. It carries no phone number (#11915): an address is written to
@@ -3586,6 +3590,9 @@ internal sealed record PhoneClaimResolveRequest(string? Token, string? Answer);
 internal sealed class PhoneDoorConfirmRequest
 {
     public string? Code { get; set; }
+
+    // #13407: read only when the sealed attempt is gone — with it, the attempt's own return address is the one followed.
+    public string? ReturnUrl { get; set; }
 }
 internal sealed class CompleteProfileRequest
 {

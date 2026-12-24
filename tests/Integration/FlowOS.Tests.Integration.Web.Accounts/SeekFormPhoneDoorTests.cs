@@ -85,4 +85,37 @@ public sealed class SeekFormPhoneDoorTests(RegisterFacetWebFactory factory) : IC
 
         Assert.StartsWith("/account/sign-in", sent.Headers.Location?.OriginalString);
     }
+
+    // #13407: the attempt's cookie is gone (15 minutes passed), so only the screen knows which form it stands on.
+    [Theory]
+    [InlineData("/account/sign-in/phone/confirm")]
+    [InlineData("/account/sign-in/phone/resend")]
+    public async Task AnExpiredAttempt_AnswersBackInTheFormItCameFrom(string door)
+    {
+        using var client = NewClient();
+
+        var answered = await client.PostAsync(door, new FormUrlEncodedContent(
+        [
+            new KeyValuePair<string, string>("Code", "1234"),
+            new KeyValuePair<string, string>("ReturnUrl", Form),
+        ]));
+
+        var to = answered.Headers.Location?.OriginalString;
+        Assert.StartsWith("/s/demo/", to);
+        Assert.Contains("phone=phone", to);
+        Assert.DoesNotContain("send=1", to);
+    }
+
+    [Theory]
+    [InlineData("https://elsewhere.example/s/demo")]
+    [InlineData("/me/feed")]
+    public async Task AnExpiredAttempt_FollowsNoOtherAddressThanAForm(string returnUrl)
+    {
+        using var client = NewClient();
+
+        var answered = await client.PostAsync("/account/sign-in/phone/confirm", new FormUrlEncodedContent(
+            [new KeyValuePair<string, string>("Code", "1234"), new KeyValuePair<string, string>("ReturnUrl", returnUrl)]));
+
+        Assert.StartsWith("/account/sign-in", answered.Headers.Location?.OriginalString);
+    }
 }
