@@ -25,6 +25,14 @@
     padding: calc(var(--fsp-gutter) + var(--space-4) - 12px) var(--space-4) 0;
 }
 
+.fsp-kicker {
+    margin: 0 0 4px;
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
 .fsp-title {
     margin: 0 0 var(--space-2);
     font: 600 26px/1.1 var(--display);

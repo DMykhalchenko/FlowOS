@@ -138,6 +138,8 @@ public sealed class FindSpacePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fsp-row").Count));
         Assert.Contains("2", cut.Find(".fsp-eyebrow").TextContent);
+        // #13433 — boards FindSpace / DeskFindSpace draw a kicker above the title.
+        Assert.NotEmpty(cut.Find(".fsp-kicker").TextContent.Trim());
         Assert.Equal("СЯ", cut.FindAll(".fsp-avatar")[0].TextContent);
         Assert.Contains("Yoga", cut.FindAll(".fsp-caption")[0].TextContent);
         Assert.Equal(2, cut.FindAll("button[name=find-space-propose]").Count);
