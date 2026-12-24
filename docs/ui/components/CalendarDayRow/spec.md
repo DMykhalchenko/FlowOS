@@ -71,3 +71,5 @@ The calendar's day list carries the same **class row** as the feed (`FlowFeedIte
 - [`FlowFeedItem`](../FlowFeedItem/spec.md) (`FlowCard`) — the live-feed sibling this row is deliberately lighter than; Week-mode's calendar list still uses it.
 - `ProfileEventRow` (deleted, D52-E14) — the other §6 light sibling; this row differs from it by needing `OnOpen` instead of `Href` (it is the calendar's drill-in, not a static record).
 - Pages: `pages/calendar`.
+
+**The mixed week (#10655, board `CalendarWeekMixed`, behind `Release.Calendar.QuietRequest`).** In the student's phone week the row tells the person's role by a dot before the time (teaching green, own space dark, attending hollow, none — an empty slot) and a followed teacher or space by ♡ after the title, instead of the chip; «поруч» stays a grey word. The month's day list keeps the chip (boards `CalendarMonthFollow`, `DeskCalMonthFollow`). A booked class of a followed teacher carries no ♡: the item does not say it is followed.
