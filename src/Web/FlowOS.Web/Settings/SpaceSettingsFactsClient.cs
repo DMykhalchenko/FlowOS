@@ -5,7 +5,6 @@ using FlowOS.Web.Access;
 using FlowOS.Web.Admin;
 using FlowOS.Web.Billing;
 using FlowOS.Web.Booking;
-using FlowOS.Web.Leasing;
 using FlowOS.Web.Memberships;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Scheduling;
@@ -26,7 +25,6 @@ public sealed class SpaceSettingsFactsClient : ISpaceSettingsFactsClient
     private readonly IStudioSettingsClient _studio;
     private readonly IBookingAdminClient _booking;
     private readonly IMembershipAdminClient _memberships;
-    private readonly ISpaceHallsClient _halls;
     private readonly IStudioInstructorClient _instructors;
     private readonly IPaymentProviderConnectionsClient _payments;
     private readonly ITelegramConnectClient _telegram;
@@ -35,13 +33,12 @@ public sealed class SpaceSettingsFactsClient : ISpaceSettingsFactsClient
     private readonly ILogger<SpaceSettingsFactsClient> _logger;
 
     public SpaceSettingsFactsClient(
-        IStudioSettingsClient studio, IBookingAdminClient booking, IMembershipAdminClient memberships, ISpaceHallsClient halls, IStudioInstructorClient instructors,
+        IStudioSettingsClient studio, IBookingAdminClient booking, IMembershipAdminClient memberships, IStudioInstructorClient instructors,
         IPaymentProviderConnectionsClient payments, ITelegramConnectClient telegram, ISpaceAccessClient access, ISubscriptionBillingClient billing, ILogger<SpaceSettingsFactsClient> logger)
     {
         _studio = studio;
         _booking = booking;
         _memberships = memberships;
-        _halls = halls;
         _instructors = instructors;
         _payments = payments;
         _telegram = telegram;
@@ -58,7 +55,6 @@ public sealed class SpaceSettingsFactsClient : ISpaceSettingsFactsClient
             Disciplines: await ReadAsync(nameof(SpaceSettingsFacts.Disciplines), async () => (int?)(await _studio.GetDisciplinesWelcomedAsync(tenant, cancellationToken)).Count),
             CancellationHours: await ReadAsync(nameof(SpaceSettingsFacts.CancellationHours), async () => (int?)(int)(await _booking.GetCancellationWindowAsync(tenant, cancellationToken)).TotalHours),
             MembershipPlans: await ReadAsync(nameof(SpaceSettingsFacts.MembershipPlans), async () => (int?)(await _memberships.GetPlansAsync(tenant, true, cancellationToken)).Count),
-            Halls: await ReadAsync(nameof(SpaceSettingsFacts.Halls), async () => (int?)await _halls.CountHallsAsync(tenant, cancellationToken)),
             Leaders: await ReadAsync(nameof(SpaceSettingsFacts.Leaders), async () => (int?)(await _instructors.GetLeadersAsync(tenant, cancellationToken)).Count),
             ShopIsPro: await ReadAsync(nameof(SpaceSettingsFacts.ShopIsPro), async () => (bool?)await _payments.IsProAsync(subject, cancellationToken)),
             PaymentsConnected: viewerIsOwner ? await ReadAsync(nameof(SpaceSettingsFacts.PaymentsConnected), async () => (bool?)((await _payments.GetConnectionsAsync(subject, cancellationToken)).Count > 0)) : null,

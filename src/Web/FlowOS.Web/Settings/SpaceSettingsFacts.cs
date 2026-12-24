@@ -8,7 +8,6 @@ public sealed record SpaceSettingsFacts(
     int? Disciplines = null,
     int? CancellationHours = null,
     int? MembershipPlans = null,
-    int? Halls = null,
     int? Leaders = null,
     bool? ShopIsPro = null,
     bool? PaymentsConnected = null,

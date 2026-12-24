@@ -144,7 +144,6 @@ public static class SettingsTree
 
         new(SpaceProfile, SettingsSection.Space, "Settings.StudioLabel", SettingsLabelSource.Admin),
         new(SpaceDisciplines, SettingsSection.Space, "Disciplines.SectionDisciplines"),
-        new(Rooms, SettingsSection.Space, "Settings.SpacesLabel", SettingsLabelSource.Admin),
         new(Facilitators, SettingsSection.Space, "Settings.InstructorsLabel", SettingsLabelSource.Admin),
         new(SpacePeople, SettingsSection.Space, "Settings.Section.People"),
         new(SpaceBookings, SettingsSection.Space, "Settings.Section.Bookings"),

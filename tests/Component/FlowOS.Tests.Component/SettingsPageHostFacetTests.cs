@@ -132,15 +132,12 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         }, Liveness);
     }
 
-    // #2564 — space authoring moved out of the calendar into settings + the host wizard. Since #7063 the category is
-    // the «Приміщення» card grid (RoomsSettingsBody); what it must still carry is the way to create a hall.
+    // #10622 (D52-N17) — the halls are the page /practitioner/venues; the old category id leaves Settings for it.
     [Fact]
-    public void DeepLink_ActiveRooms_RendersTheAddRowToTheNewHallForm()
+    public void DeepLink_ActiveRooms_LeavesForTheVenuesPage()
     {
-        var cut = RenderPage(activeQuery: "rooms");
-        cut.WaitForAssertion(
-            () => Assert.Contains(cut.FindAll("a"), a => a.GetAttribute("href") == "/practitioner/venues/new"),
-            Liveness);
+        RenderPage(activeQuery: "rooms");
+        Assert.EndsWith("/practitioner/venues", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     // #4764 — instructors get their own category; since #7443 it is the «Ведучі» list with «+ Додати інструктора» at the
@@ -392,19 +389,19 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-head")), Liveness);
         Assert.Equal("/me/feed?menu=1", cut.Find(".sgl-back").GetAttribute("href"));
-        Assert.Equal(12, cut.FindAll(".sgl-row").Count);
+        Assert.Equal(11, cut.FindAll(".sgl-row").Count);
         Assert.All(cut.FindAll(".sgl-row").Select(a => a.GetAttribute("href")!), href => Assert.StartsWith("/settings?place=space&active=", href));
         Assert.Empty(cut.FindAll(".sgl-heading"));                                       // the mark and the name above the list are its heading — no «Акаунт» group
     }
 
     [Fact]
-    public void ForAnAdministrator_ThePlaceHasNoPaymentsAndNoTariffRow_AndTheTreeIsTheBoardsTen()
+    public void ForAnAdministrator_ThePlaceHasNoPaymentsAndNoTariffRow_AndTheTreeIsNine()
     {
         Services.AddSingleton<FlowOS.Web.Security.ISpaceOwnerGuard>(new FakeSpaceOwnerGuard(false));
         var cut = RenderPage(uri: "/settings?place=space");
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-head")), Liveness);
-        Assert.Equal(10, cut.FindAll(".sgl-row").Count);
+        Assert.Equal(9, cut.FindAll(".sgl-row").Count);
         Assert.DoesNotContain(cut.FindAll(".sgl-row"), a => a.GetAttribute("href")!.EndsWith("=space-payments") || a.GetAttribute("href")!.EndsWith("=space-subscription"));
         Assert.Contains(cut.FindAll(".sgl-row"), a => a.GetAttribute("href")!.EndsWith("=space-access"));
     }

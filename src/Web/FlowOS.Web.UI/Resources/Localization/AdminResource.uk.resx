@@ -1666,14 +1666,8 @@
   <data name="Settings.StudioDesc" xml:space="preserve">
     <value>Профіль простору, контактні дані та публічна сторінка</value>
   </data>
-  <data name="Settings.SpacesLabel" xml:space="preserve">
-    <value>Приміщення</value>
-  </data>
   <data name="Settings.Rooms.LoadError" xml:space="preserve">
     <value>Не вдалося завантажити приміщення</value>
-  </data>
-  <data name="Settings.Rooms.Empty" xml:space="preserve">
-    <value>Приміщень ще немає.</value>
   </data>
   <data name="Settings.InstructorsLabel" xml:space="preserve">
     <value>Викладачі</value>
@@ -10300,15 +10294,6 @@
   </data>
   <data name="Settings.State.Plans.Many" xml:space="preserve">
     <value>{0} видів</value>
-  </data>
-  <data name="Settings.State.Halls.One" xml:space="preserve">
-    <value>{0} зала</value>
-  </data>
-  <data name="Settings.State.Halls.Few" xml:space="preserve">
-    <value>{0} зали</value>
-  </data>
-  <data name="Settings.State.Halls.Many" xml:space="preserve">
-    <value>{0} залів</value>
   </data>
   <data name="Settings.State.Admins.One" xml:space="preserve">
     <value>{0} адміністратор</value>

@@ -50,6 +50,7 @@ public static class SettingsDeepLinks
     public const string MyTeachersRoute = "/me/teachers";
     public const string SpacePagesRoute = "/admin/content";
     public const string TeacherPagesRoute = "/practitioner/content";
+    public const string VenuesRoute = "/practitioner/venues";
     public const string StudioAppsId = "apps";
     public const string StudioAppsRoute = "/admin/apps";
 
@@ -61,6 +62,7 @@ public static class SettingsDeepLinks
         SettingsTree.SpacePages => SpacePagesRoute,
         SettingsTree.Pages => TeacherPagesRoute,
         SettingsTree.MembershipPlans => MembershipPlansRoute,
+        SettingsTree.Rooms => VenuesRoute,
         StudioAppsId => StudioAppsRoute,
         _ => null,
     };

@@ -29,13 +29,6 @@ public sealed class SpaceHallsClient : ISpaceHallsClient
         return halls.Count > 0;
     }
 
-    public async Task<int> CountHallsAsync(TenantId tenant, CancellationToken cancellationToken)
-    {
-        using var scope = _scopes.CreateScope();
-        var halls = await scope.ServiceProvider.GetRequiredService<IHallRepository>().GetByTenantAsync(tenant, cancellationToken).ConfigureAwait(false);
-        return halls.Count;
-    }
-
     public async Task<SpaceHallsOverview> GetAsync(TenantId tenant, CancellationToken cancellationToken)
     {
         using var scope = _scopes.CreateScope();

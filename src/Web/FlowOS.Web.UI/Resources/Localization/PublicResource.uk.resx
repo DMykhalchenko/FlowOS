@@ -6506,9 +6506,6 @@
   <data name="Settings.List.Facilitators" xml:space="preserve">
     <value>Ведучі</value>
   </data>
-  <data name="Settings.List.Rooms" xml:space="preserve">
-    <value>Зали й оренда</value>
-  </data>
   <data name="Settings.List.Shop" xml:space="preserve">
     <value>Магазин</value>
   </data>

@@ -38,7 +38,7 @@ The old `?active=<id>` leaves `/settings` for the page, the rest of the query go
 | `teacher-subscription` | Викладач · Підписка і тарифи | Викладання · Тариф |
 | `space-profile` | Простір · Профіль простору | Простір · Профіль |
 | `space-disciplines` | Простір · Дисципліни | Простір · Дисципліни |
-| `rooms` | Простір · Приміщення | Простір · Приміщення |
+| `rooms` | Простір · Приміщення | страница «Приміщення» `/practitioner/venues` (#10622; категории больше нет) |
 | `facilitators` | Простір · Викладачі | Простір · Викладачі |
 | `space-bookings` | Простір · Заняття | Простір · Заняття |
 | `membership-plans` | Простір · Абонементи | страница «Види абонементів» `/admin/memberships/plans` (доска `MembershipPlans`, #10946; без флага — категории больше нет) |
