@@ -1844,6 +1844,15 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
             .AddChildContent<TenantNotificationDefaultsBody>());
     }
 
+    // #13448 — the list of kinds carries the class its wrapping rule hangs on; a CSS rule is invisible to a render test.
+    [Fact]
+    public void SpaceKindsList_IsMarkedSoItsTitlesWrap()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, host: true, scope: NotificationsScope.Space, openChannelMenu: false);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ns-list.ns-kinds .asr-title")));
+    }
+
     // #2895 — the body offers the category switch AND the two per-channel switches (Email, Telegram): three
     // inline-save toggles in all.
     [Fact]

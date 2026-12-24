@@ -114,7 +114,7 @@ never a Solar glyph name at a call site. A glyph taken from the Solar *linear* s
 
 ## A title that does not fit (#5169)
 
-**Exception — the `Types` variant (#12903, boards `NotifTypes`, `NotifSpaceDefaults`).** A switch row is not a unit the feed or the drum lays out by, and its title is the whole meaning of the row («Email увімкнено за замовчуванням»), so there the title wraps to the next line and is never cut off, like its `Detail` (owner 27.11, #11551; board ratified 15.12). Everywhere else the rule below stands.
+**Exception — the `Types` variant (#12903, boards `NotifTypes`, `NotifSpaceDefaults`).** A switch row is not a unit the feed or the drum lays out by, and its title is the whole meaning of the row («Email увімкнено за замовчуванням»), so there the title wraps to the next line and is never cut off, like its `Detail` (owner 27.11, #11551; board ratified 15.12). The host's and the teacher's list of notification kinds («Сповіщення студії», `Settings` rows) wraps its titles for the same reason (#13448, owner 24.12); it is set on that list, not on the variant. Everywhere else the rule below stands.
 
 **The title clips to one line and ends in an ellipsis** — the same `white-space: nowrap; overflow:
 hidden; text-overflow: ellipsis` the `Detail` line has always carried. Owner ruling, Danylo,

@@ -382,7 +382,7 @@ else
         if (rows.Count == 0) { continue; }
 
         <div class="ns-cat @(ShowsAccountExtras ? "ns-cat-types" : null)">@Shared[TopicLabelKey(topic)]</div>
-        <div class="ns-list">
+        <div class="ns-list ns-kinds">
             @foreach (var type in rows)
             {
                 var classification = Classify(type);
