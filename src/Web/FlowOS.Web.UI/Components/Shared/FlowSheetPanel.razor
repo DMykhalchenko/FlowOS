@@ -54,12 +54,20 @@
 
     private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
 
+    // #13404: the owner may keep the sheet up (a save in flight), so the flag lasts only as long as the request does.
     private async Task CloseAsync()
     {
         if (_closing)
             return;
         _closing = true;
-        await OnClose();
+        try
+        {
+            await OnClose();
+        }
+        finally
+        {
+            _closing = false;
+        }
     }
 
     public async ValueTask DisposeAsync()
