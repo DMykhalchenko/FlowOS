@@ -12887,4 +12887,25 @@
   <data name="PlaceOrder.QuantityInvalid" xml:space="preserve">
     <value>Enter a whole number above zero as the quantity.</value>
   </data>
+  <data name="Conditions.Title" xml:space="preserve">
+    <value>What the space has</value>
+  </data>
+  <data name="Conditions.Lede" xml:space="preserve">
+    <value>Mark everything there is: each change is saved at once. Students see it on the page and can search by it.</value>
+  </data>
+  <data name="Conditions.SeenFirst" xml:space="preserve">
+    <value>shown first</value>
+  </data>
+  <data name="Conditions.Own" xml:space="preserve">
+    <value>Your own</value>
+  </data>
+  <data name="Conditions.OwnNote" xml:space="preserve">
+    <value>only on your page</value>
+  </data>
+  <data name="Conditions.Marked" xml:space="preserve">
+    <value>{0} marked</value>
+  </data>
+  <data name="Conditions.LoadError" xml:space="preserve">
+    <value>Could not read the conditions. Reload the page.</value>
+  </data>
 </root>

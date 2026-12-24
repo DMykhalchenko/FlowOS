@@ -12,6 +12,15 @@ using System.Linq;
 
 namespace FlowOS.Web.Admin;
 
+/// <summary>#12637 — the space's conditions as its editor reads them. <paramref name="Queues"/> are the outage queues of the space's region; empty hides that row.</summary>
+public sealed record SpaceConditionsDto(
+    IReadOnlyList<PlaceAmenityDto> Amenities,
+    IReadOnlyList<OwnAmenityDto> Own,
+    IReadOnlyList<PlaceNearbyItemDto> Nearby,
+    IReadOnlyList<string> UnderName,
+    string? PowerQueue,
+    IReadOnlyList<string> Queues);
+
 public sealed record StudioSettingsDto(
     string Name,
     string? StreetAddress,
@@ -59,6 +68,18 @@ public sealed record SocialLinkDto(string Network, string Url);
 
 public interface IStudioSettingsClient
 {
+    /// <summary>#12637 — what the space has: its conditions, «Поруч», the line under the name and the outage queue. Null when there is nothing to read them from.</summary>
+    Task<SpaceConditionsDto?> GetConditionsAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult<SpaceConditionsDto?>(null);
+
+    /// <summary>The whole set of system and own conditions, replaced (the domain keeps them as one set).</summary>
+    Task SetAmenitiesAsync(TenantId tenantId, string actor, IReadOnlyList<PlaceAmenityDto> amenities, IReadOnlyList<OwnAmenityDto> own, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    Task SetNearbyAsync(TenantId tenantId, string actor, IReadOnlyList<PlaceNearbyItemDto> nearby, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    Task SetUnderNameAsync(TenantId tenantId, string actor, IReadOnlyList<string> keys, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    Task SetPowerOutageQueueAsync(TenantId tenantId, string actor, string? queue, CancellationToken cancellationToken) => Task.CompletedTask;
+
     Task<StudioSettingsDto?> GetAsync(TenantId tenantId, CancellationToken cancellationToken);
 
     /// <summary>
