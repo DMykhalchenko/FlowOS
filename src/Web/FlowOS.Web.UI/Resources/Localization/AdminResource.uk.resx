@@ -12617,6 +12617,9 @@
   <data name="Teachers.Invite.Text" xml:space="preserve">
     <value>Я записуюсь на заняття через FlowOS. Там свій розклад і запис за одним посиланням — спробуйте:</value>
   </data>
+  <data name="Settings.Apps.RowSub" xml:space="preserve">
+    <value>зробили не в FlowOS</value>
+  </data>
   <data name="Settings.Apps.Title" xml:space="preserve">
     <value>Застосунки</value>
   </data>

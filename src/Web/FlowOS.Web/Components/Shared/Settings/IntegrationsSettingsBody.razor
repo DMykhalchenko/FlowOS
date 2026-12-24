@@ -99,6 +99,21 @@ else
             @* Board Integrations (#8318, layer 4; Danylo): the provider connections that are not on the other groups, as rows «назва · стан ›». A row that has something to do (connect, disconnect) opens its sheet; a row with nothing to do is a plain line. *@
             <section class="isb-grp" aria-label="@Localizer["IntegrationsSettings.OthersBlock"]">
                 <div class="isb-eyebrow">@Localizer["IntegrationsSettings.OthersBlock"]</div>
+                @if (AppsEnabled)
+                {
+                    @* Board Integrations (#13020): «Застосунки · зробили не в FlowOS · 2 встановлено ›» is the first row under «Інші підключення»; it opens the page of the apps the space allowed. *@
+                    <a class="isb-line isb-line-open" name="studio-apps-row" href="@FlowOS.Web.Settings.SettingsDeepLinks.StudioAppsRoute">
+                        <span class="isb-line-body">
+                            <span class="isb-line-name">@Localizer["Settings.Apps.Title"]</span>
+                            <span class="isb-line-sub">@Localizer["Settings.Apps.RowSub"]</span>
+                        </span>
+                        @if (_appsCount is { } installed)
+                        {
+                            <span class="isb-line-state">@string.Format(Localizer["Settings.Apps.RowCount"].Value, installed)</span>
+                        }
+                        <FlowIcon Name="chevron-right" Size="16" />
+                    </a>
+                }
                 @foreach (var item in OtherItems)
                 {
                     @if (IsActionable(item))
@@ -122,20 +137,6 @@ else
                             <span class="isb-line-state @StateClass(item)">@StateLabel(item)</span>
                         </div>
                     }
-                }
-                @if (AppsEnabled)
-                {
-                    @* Board SpaceApps (#13020): «Застосунки · 2 встановлено ›» is the last row under «Інші підключення»; it opens the page of the apps the space allowed. *@
-                    <a class="isb-line isb-line-open" name="studio-apps-row" href="@FlowOS.Web.Settings.SettingsDeepLinks.StudioAppsRoute">
-                        <span class="isb-line-body">
-                            <span class="isb-line-name">@Localizer["Settings.Apps.Title"]</span>
-                        </span>
-                        @if (_appsCount is { } installed)
-                        {
-                            <span class="isb-line-state">@string.Format(Localizer["Settings.Apps.RowCount"].Value, installed)</span>
-                        }
-                        <FlowIcon Name="chevron-right" Size="16" />
-                    </a>
                 }
             </section>
 

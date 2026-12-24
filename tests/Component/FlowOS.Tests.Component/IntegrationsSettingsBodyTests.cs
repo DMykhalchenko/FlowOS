@@ -202,6 +202,19 @@ public sealed class IntegrationsSettingsBodyTests : FlowOSTestContext
     private static TenantIntegrationAdminItem GoogleBusinessProfile(bool connected = false)
         => new("Google", "BusinessProfile", connected ? "Active" : "Inactive", null, null, true, connected, connected, !connected);
 
+    // #8318, board Integrations: «Застосунки» leads «Інші підключення» and says whose work they are.
+    [Fact]
+    public void AppsRow_IsFirstUnderTheOtherConnections()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.DeveloperPlatformStudioApps));
+
+        var cut = RenderWith(new FakeIntegrationsAdminClient([GoogleBusinessProfile() with { Capability = "Analytics" }]), part: IntegrationsSettingsBody.IntegrationsPart.Others);
+
+        cut.WaitForAssertion(() => Assert.Equal("studio-apps-row", cut.FindAll(".isb-grp .isb-line")[0].GetAttribute("name")));
+        Assert.Equal(ResolveAdminResourceString(cut, "Settings.Apps.RowSub"), cut.Find("[name=studio-apps-row] .isb-line-sub").TextContent);
+    }
+
     // #10258 (G4), board IntegrationsGoogleBusiness*: the Business Profile is its own group «Google» with one row, and its sheet leads to the profile connect.
     [Fact]
     public void GoogleBusinessProfile_FlagOn_IsItsOwnGroupWithARowAndASheetWithTheConnectLink()
