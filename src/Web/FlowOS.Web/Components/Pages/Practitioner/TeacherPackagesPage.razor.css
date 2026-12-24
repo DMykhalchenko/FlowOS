@@ -18,7 +18,12 @@
 }
 
 .tpk-eyebrow {
-    font-size: 12px;
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
     color: var(--sumi-2);
     text-decoration: none;
 }
@@ -155,11 +160,13 @@
     .tpk-new-desk {
         display: inline-flex;
         align-items: center;
-        min-height: 40px;
-        padding: 0 16px;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 16px 0 10px;
+        border: 1px solid var(--take);
         border-radius: 999px;
-        background: var(--take);
-        color: var(--paper);
+        color: var(--take-ink);
+        white-space: nowrap;
         font-size: 14px;
         font-weight: 600;
         text-decoration: none;
@@ -176,9 +183,15 @@
         padding: 8px 8px 8px 0;
         border-bottom: 1px solid var(--line);
         text-align: left;
-        font-size: 12px;
-        font-weight: 600;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
         color: var(--sumi-2);
+    }
+
+    .tpk-table th.tpk-num {
+        text-align: right;
     }
 
     .tpk-table td {
@@ -193,5 +206,33 @@
 
     .tpk-num {
         text-align: right;
+    }
+}
+
+/* Column widths of DeskTeacherPackages; the state column stands at the right edge. */
+@media (min-width: 1024px) {
+    .tpk-table th:nth-child(2) { width: 140px; }
+    .tpk-table th:nth-child(3),
+    .tpk-table th:nth-child(4) { width: 100px; }
+    .tpk-table th:nth-child(5) { width: 150px; }
+
+    .tpk-table th:last-child,
+    .tpk-table td:last-child {
+        padding-right: 0;
+        text-align: right;
+    }
+}
+
+/* Table type of the same board: 58px rows, the name and the price lead. */
+@media (min-width: 1024px) {
+    .tpk-table td {
+        height: 58px;
+        font-size: 13px;
+    }
+
+    .tpk-table td:first-child,
+    .tpk-table td.tpk-num {
+        font-size: 15px;
+        font-weight: 600;
     }
 }

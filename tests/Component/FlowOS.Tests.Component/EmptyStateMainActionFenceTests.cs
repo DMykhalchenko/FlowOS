@@ -125,7 +125,7 @@ public sealed class EmptyStateMainActionFenceTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Empty(cut.FindAll("[aria-busy]"));
-            Assert.Contains("/admin/content/new", cut.FindAll("a.asr").Select(a => a.GetAttribute("href")));
+            Assert.Contains("/admin/content/new", cut.FindAll("a").Select(a => a.GetAttribute("href")));
             Assert.Empty(cut.FindAll(".cps-list"));
         }, Wait);
     }

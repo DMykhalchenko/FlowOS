@@ -1646,7 +1646,7 @@
     <value>Сторінки</value>
   </data>
   <data name="Feed.ContentCreate" xml:space="preserve">
-    <value>Створити сторінку</value>
+    <value>Нова сторінка</value>
   </data>
   <data name="ContentPage.Draft" xml:space="preserve">
     <value>Чернетка</value>
@@ -11890,5 +11890,23 @@
   </data>
   <data name="Feed.Orders.Cancelled" xml:space="preserve">
     <value>Скасовані</value>
+  </data>
+  <data name="ContentPage.NotPublishedYet" xml:space="preserve">
+    <value>ще не опублікована</value>
+  </data>
+  <data name="ContentPage.Today" xml:space="preserve">
+    <value>сьогодні</value>
+  </data>
+  <data name="ContentPage.Yesterday" xml:space="preserve">
+    <value>вчора</value>
+  </data>
+  <data name="ContentPage.TileNoteOwn" xml:space="preserve">
+    <value>Опубліковані сторінки видно на вашій сторінці — плитка «Сторінки».</value>
+  </data>
+  <data name="ContentPage.TileNoteSpace" xml:space="preserve">
+    <value>Опубліковані сторінки видно на сторінці простору — плитка «Сторінки».</value>
+  </data>
+  <data name="Pages.OwnEyebrow.Teacher" xml:space="preserve">
+    <value>{0} · викладання</value>
   </data>
 </root>

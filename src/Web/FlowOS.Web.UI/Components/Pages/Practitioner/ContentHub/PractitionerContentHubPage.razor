@@ -3,12 +3,50 @@
 @layout MainLayout
 @attribute [Authorize]
 @using FlowOS.Web.Components.Shared.Settings
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
 @inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Practitioner.IPractitionerClient Practitioner
+@inject ILogger<PractitionerContentHubPage> Logger
 
 @* «Мої сторінки» of a teacher — its own page (D52-N17, #10622; board PractitionerPages, DeskPractitionerPages): her own pages with the shape of the settings category it replaces
    (ContentPagesSettingsBody). The EDITOR is untouched (/practitioner/content/new, /{id}) — a form is not folded (page-canon §6). *@
 
 <PageTitle>@Localizer["Pages.OwnTitle.Teacher"] — FlowOS</PageTitle>
-<MenuPageHead Title="@Localizer["Pages.OwnTitle.Teacher"].Value" />
-<ContentPagesSettingsBody Studio="false" />
+<MenuPageHead Title="@Localizer["Pages.OwnTitle.Teacher"].Value" Eyebrow="@_eyebrow" EyebrowInitials="@_initials" />
+<ContentPagesSettingsBody Studio="false" PublicPathBase="@_publicBase" />
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private string? _eyebrow;
+    private string? _initials;
+    private string? _publicBase;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is null) return;
+        var claim = (await AuthState).User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (!Guid.TryParse(claim, out var actor)) return;
+
+        try
+        {
+            var profile = await Practitioner.GetOwnProfileAsync(new PlatformActorId(actor), CancellationToken.None);
+            if (profile is null) return;
+            if (!string.IsNullOrWhiteSpace(profile.DisplayName))
+            {
+                _eyebrow = string.Format(CultureInfo.CurrentCulture, Localizer["Pages.OwnEyebrow.Teacher"].Value, profile.DisplayName);
+                _initials = string.Concat(profile.DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(word => word[..1])).ToUpper(CultureInfo.CurrentCulture);
+            }
+
+            _publicBase = string.IsNullOrWhiteSpace(profile.Slug) ? null : $"/p/{profile.Slug}/pages/";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The teacher's profile for the head of the own pages could not be read");
+        }
+    }
+}
