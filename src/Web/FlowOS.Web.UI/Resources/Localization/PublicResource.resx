@@ -5875,9 +5875,6 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>The period is remembered for this feed on this device.</value>
   </data>
   <data name="Filter.Category.Source" xml:space="preserve">
-    <value>Source</value>
-  </data>
-  <data name="Filter.Category.Role" xml:space="preserve">
     <value>Role</value>
   </data>
   <data name="Filter.SourceHelp" xml:space="preserve">

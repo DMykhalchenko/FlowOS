@@ -1019,11 +1019,10 @@
             {
                 new("q", Localizer["Filter.Category.Search"].Value, "search", FilterCategoryKind.Search, [], _query.Length > 0 ? [_query] : []),
             };
-            // «Джерело» (D13-N5 as amended 03.11, boards RoleFilter / RoleFilterFollow, #9446): Мої події · Обрані викладачі · Обрані простори, several at once, ALL on at rest. Drawn whenever the
+            // «Роль» (owner 24.12, #10655; D13-N5 as amended 03.11, boards RoleFilter / RoleFilterFollow, #9446): Мої події · Обрані викладачі · Обрані простори, several at once, ALL on at rest. Drawn whenever the
             // host can load the followed classes — without that there is one source and nothing to narrow to.
-            // #10655 (owner 24.12): from 768 px the desk boards call it «Роль»; the phone boards keep «Джерело».
             if (LoadFollowed is not null)
-                categories.Add(new("source", Localizer[_narrow ? "Filter.Category.Source" : "Filter.Category.Role"].Value, "clients", FilterCategoryKind.Multi,
+                categories.Add(new("source", Localizer["Filter.Category.Source"].Value, "clients", FilterCategoryKind.Multi,
                     SourceOptions, [.. _sources], Help: Localizer["Filter.SourceHelp"].Value, AllOnByDefault: true));
             // «Статус» (DeskCalStatus, owner 2026-10-21): Майбутні · Завершені · Скасовані, several at once, the default «Майбутні» (nothing picked) — always drawn, it is a
             // property of every event, not of the window.

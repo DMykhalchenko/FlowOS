@@ -296,7 +296,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal(2, afterTwo);
     }
 
-    // ── «Джерело» (boards RoleFilter, RoleFilterFollow, CalendarMonthFollow, DeskCalMonthFollow; D13-N5 as amended 03.11, #9446) ──────────────────────────────
+    // ── «Роль» (boards RoleFilter, RoleFilterFollow, CalendarMonthFollow, DeskCalMonthFollow; D13-N5 as amended 03.11, #9446) ──────────────────────────────
 
     private static TestCalItem FollowedClass(string title, DateOnly day) =>
         Class(title, day, "hatha") with { RoleValue = CalendarEventRole.Following, SourceValue = CalendarEventSource.FollowedTeacher };
@@ -2566,11 +2566,11 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         return cut;
     }
 
-    // #10655: the desk boards name the source filter «Роль», the phone boards «Джерело»; «Статус» stands right after it.
+    // #10655: the source filter has one name at every width, and «Статус» stands right after it.
     [Theory]
-    [InlineData(false, "Role")]
-    [InlineData(true, "Source")]
-    public async Task SourceFilter_IsNamedByWidth_AndStatusFollowsIt(bool narrow, string key)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SourceFilter_HasOneNameAtEveryWidth_AndStatusFollowsIt(bool narrow)
     {
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
@@ -2579,7 +2579,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill[data-category='source']").Count > 0);
         await cut.InvokeAsync(() => cut.Instance.PhoneWidth(narrow));
 
-        Assert.Contains(key, cut.Find(".ff-pill[data-category='source']").TextContent);
+        Assert.Contains("Role", cut.Find(".ff-pill[data-category='source']").TextContent);
         var ids = cut.FindAll(".ff-pill[data-category]").Select(e => e.GetAttribute("data-category")).ToList();
         Assert.Equal(ids.IndexOf("source") + 1, ids.IndexOf("status"));
     }
