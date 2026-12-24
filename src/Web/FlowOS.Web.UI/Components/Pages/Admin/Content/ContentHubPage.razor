@@ -2,10 +2,13 @@
 @page "/admin/content"
 @layout MainLayout
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared.Settings
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Booking.IStudioPublicLinkClient PublicLinks
+@inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
+@inject ShellSpaceNameState SpaceName
 @inject ILogger<ContentHubPage> Logger
 
 @* «Сторінки» of a space — its own page (D52-N17, #10622, board ContentPages, DeskContentPages): the catalogue of the studio's pages with the shape of the settings category it replaces
@@ -15,7 +18,7 @@
 @if (_ready)
 {
     <PageTitle>@Localizer["Feed.GroupContent"] — FlowOS</PageTitle>
-    <MenuPageHead Title="@Localizer["Feed.GroupContent"].Value" />
+    <MenuPageHead Title="@Localizer["Feed.GroupContent"].Value" Eyebrow="@_spaceName" EyebrowInitials="@(_spaceName is null ? null : ShellSpaceNameState.Monogram(_spaceName))" />
     <ContentPagesSettingsBody Studio="true" Tenant="_tenantId" PublicPathBase="@_publicBase" />
 }
 
@@ -26,6 +29,7 @@
     private bool _ready;
     private TenantId? _tenantId;
     private string? _publicBase;
+    private string? _spaceName;
 
     protected override async Task OnInitializedAsync()
     {
@@ -39,6 +43,15 @@
         _ready = true;
 
         if (_tenantId is not { } tenant) return;
+        try
+        {
+            _spaceName = (await SpaceName.GetAsync(tenant, async id => (await StudioSettings.GetAsync(id, CancellationToken.None)) is { } settings ? new SpaceMark(settings.Name, settings.LogoRef) : null))?.Name;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The space's name for the head of its pages could not be read");
+        }
+
         try
         {
             var slug = await PublicLinks.GetSlugAsync(tenant, CancellationToken.None);

@@ -1,4 +1,7 @@
+using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Admin.Content;
 using FlowOS.Web.Components.Pages.Admin.LearningPaths;
 using FlowOS.Web.Components.Pages.Admin.Memberships;
@@ -8,6 +11,8 @@ using FlowOS.Web.Components.Pages.Student;
 using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.Settings;
 using Bunit.TestDoubles;
+using Microsoft.AspNetCore.Components.Authorization;
+using NSubstitute;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -118,6 +123,29 @@ public sealed class MenuOwnPagesTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(cut.FindComponent<Stub<ContentPagesSettingsBody>>()));
         Assert.Equal("/me/feed?menu=1", cut.Find("[data-testid=menu-back]").GetAttribute("href"));
         Assert.Equal(before, PathAndQuery);
+    }
+
+    // Board ContentPages: the eyebrow names the space whose pages these are (#13443).
+    [Fact]
+    public void TheSpacesPages_NamesTheSpaceAboveTheTitle()
+    {
+        ComponentFactories.AddStub<ContentPagesSettingsBody>();
+        var tenant = Guid.NewGuid();
+        Services.GetRequiredService<FlowOS.Web.Admin.IStudioSettingsClient>()
+            .GetAsync(new TenantId(tenant), Arg.Any<CancellationToken>())
+            .Returns(new FlowOS.Web.Admin.StudioSettingsDto("Простір Дихання", null, null, null, null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false));
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowClaimTypes.TenantIdSnakeCase, tenant.ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<ContentHubPage>());
+
+        cut.WaitForAssertion(() =>
+        {
+            var eyebrow = cut.Find(".mph-eyebrow");
+            Assert.Equal("ПД", eyebrow.QuerySelector(".mph-initials")!.TextContent);
+            Assert.Contains("Простір Дихання", eyebrow.TextContent);
+        });
     }
 
     [Fact]
