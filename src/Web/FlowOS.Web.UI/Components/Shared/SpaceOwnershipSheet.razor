@@ -1,0 +1,139 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Access
+@using FlowOS.Web.Components
+@implements IDisposable
+@inject ShellDockState Dock
+@inject ISpaceAccessClient Access
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<SpaceOwnershipSheet> Logger
+
+@* «Прийняти власність простору?» (board OwnershipReceive, #13414): who hands the space over, what comes with it, the check of the payout account, the dock key «Прийняти» and the «Відмовитися» link.
+   An offer that is no longer open says so and offers nothing. *@
+<FlowSheet Label="@Shared["SpaceOwnership.Title"].Value" OnClose="CloseAsync">
+    <div class="sos">
+        @if (_loading)
+        {
+            <p class="sos-text" role="status">@Shared["Common.Loading"]</p>
+        }
+        else if (_view is not { } view)
+        {
+            <p class="sos-text" role="status" data-testid="space-ownership-gone">@Shared["SpaceOwnership.Gone"]</p>
+        }
+        else
+        {
+            <div class="sos-eyebrow">@view.SpaceName</div>
+            <h2 class="sos-title">@Shared["SpaceOwnership.Title"]</h2>
+            <p class="sos-text">@string.Format(Shared["SpaceOwnership.Who"].Value, view.OwnerName)</p>
+            <h3 class="sos-section">@Shared["SpaceOwnership.Adds"]</h3>
+            <div class="sos-line"><span class="sos-tick" aria-hidden="true">✓</span><span>@Shared["SpaceOwnership.Adds.Tariff"]</span></div>
+            <div class="sos-line"><span class="sos-tick" aria-hidden="true">✓</span><span>@Shared["SpaceOwnership.Adds.Providers"]</span></div>
+            <p class="sos-note">@Shared["SpaceOwnership.CheckPayouts"]</p>
+            @if (view.SpaceHasPaidTariff)
+            {
+                <p class="sos-note" data-testid="space-ownership-card">@Shared["SpaceOwnership.AddCard"]</p>
+            }
+            @if (_failed)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@Shared["Common.UnexpectedError"]</p>
+            }
+            <div data-testid="space-ownership-decline"><FlowButton Style="FlowButtonStyle.Ghost" Class="sos-decline" Disabled="_busy" Text="@Shared["SpaceOwnership.Decline"]" Click="DeclineAsync" /></div>
+        }
+    </div>
+    <FlowPanelActions />
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter, EditorRequired] public TenantId Space { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [Parameter] public EventCallback OnAnswered { get; set; }
+
+    private SpaceOwnershipOfferView? _view;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _failed;
+    private int _dockToken;
+
+    protected override async Task OnInitializedAsync()
+    {
+        RefreshDock();
+        try
+        {
+            _view = await Access.GetOwnershipOfferAsync(Space, Actor, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading the ownership offer of the space {Space} failed", Space);
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>();
+        if (_view is not null)
+            keys.Add(new DockKey(Shared["SpaceOwnership.Accept"].Value, "check", EventCallback.Factory.Create(this, AcceptAsync), DockKeyKind.Primary, Enabled: !_busy));
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+
+        StateHasChanged();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task AcceptAsync() => AnswerAsync(() => Access.AcceptOwnershipAsync(Space, Actor, CancellationToken.None));
+
+    private Task DeclineAsync() => AnswerAsync(() => Access.DeclineOwnershipAsync(Space, Actor, CancellationToken.None));
+
+    private async Task AnswerAsync(Func<Task<SpaceAccessResult>> answer)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _failed = false;
+        RefreshDock();
+        try
+        {
+            var result = await answer();
+            if (result.Success)
+            {
+                await OnAnswered.InvokeAsync();
+                return;
+            }
+
+            Logger.LogInformation("The ownership offer of the space {Space} was not answered: {Code}", Space, result.ErrorCode);
+            // Withdrawn while the sheet was open: say what the sheet says when it opens on a closed offer.
+            if (result.ErrorCode == FlowOS.Modules.Platform.Application.Access.SpaceAccessErrors.OwnershipNotOffered)
+                _view = null;
+            else
+                _failed = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Answering the ownership offer of the space {Space} failed", Space);
+            _failed = true;
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

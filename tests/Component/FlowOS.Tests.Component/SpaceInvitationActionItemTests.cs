@@ -98,6 +98,30 @@ public sealed class SpaceInvitationActionItemTests : IDisposable
         Assert.Equal(ActionItemStatus.Open, items.Single(i => i.SubjectId == other.Id).Status);
     }
 
+    // #13414 — the same administrator can be offered the space again after refusing it: the closed row must not swallow the new offer.
+    [Fact]
+    public async Task AnOwnershipOfferOpensItsRow_ARefusalClosesIt_AndALaterOfferOpensItAgain()
+    {
+        _invitation.Accept(Now);
+        var create = new SpaceOwnershipOfferedActionItemHandler(new CreateActionItemHandler(Items()), _time);
+        _invitation.OfferOwnership(_owner, Now);
+        var first = _invitation.DomainEvents.OfType<SpaceOwnershipOffered>().Single();
+        await SendAsync(create, first);
+        _invitation.DeclineOwnership(Now.AddHours(1));
+        await SendAsync(new SpaceOwnershipOfferDeclinedActionItemHandler(new ResolveActionItemsHandler(Items()), _time), _invitation.DomainEvents.OfType<SpaceOwnershipOfferDeclined>().Single());
+
+        await SendAsync(create, first);
+        Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
+
+        _invitation.ClearDomainEvents();
+        _invitation.OfferOwnership(_owner, Now.AddDays(1));
+        await SendAsync(create, _invitation.DomainEvents.OfType<SpaceOwnershipOffered>().Single());
+
+        var item = Assert.Single(await AllAsync());
+        Assert.Equal(ActionItemType.SpaceOwnershipOffer, item.Type);
+        Assert.Equal(ActionItemStatus.Open, item.Status);
+    }
+
     [Fact]
     public void TheRowIsAKeyWithTheVerbOfAnAnswer_AndItsSheetIsTheInvitationOne()
     {

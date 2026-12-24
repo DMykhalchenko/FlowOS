@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* boards OwnershipReceive: eyebrow, title, one line, «Додасться» with two ticked lines, two muted notes, the terracotta link. */
+.sos { display: flex; flex-direction: column; padding: 8px 20px 96px; }
+.sos-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sumi-3); }
+.sos-title { margin: 4px 0 0; font: 600 28px/1.1 var(--display); color: var(--sumi); }
+.sos-text { margin: 8px 0 0; font: 400 15px/1.45 var(--sans); color: var(--sumi); }
+.sos-section { margin: 18px 0 2px; font: 700 11px/1.2 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sumi-3); }
+.sos-line { display: flex; align-items: center; gap: 10px; min-height: 46px; border-bottom: 1px solid var(--line-row); font: 400 15.5px/1.3 var(--sans); }
+.sos-tick { color: var(--take-ink); font-weight: 700; font-size: 18px; }
+.sos-note { margin: 12px 0 0; font: 400 13px/1.45 var(--sans); color: var(--sumi-2); }
+.sos ::deep .sos-decline { min-height: 48px; margin-top: 8px; padding: 0; font: 600 15px/1.3 var(--sans); color: var(--rose-ink); }

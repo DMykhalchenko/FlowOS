@@ -739,6 +739,7 @@ public abstract class FlowOSTestContext : BunitContext
         // The launcher reads whether the viewer owns the space (#11878): an owner unless a test says otherwise.
         var spaceAccess = NSubstitute.Substitute.For<FlowOS.Web.Access.ISpaceAccessClient>();
         NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(spaceAccess.GetAsync(default, default, default), new FlowOS.Web.Access.SpaceAccessView([], [], true));
+        NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(spaceAccess.GetSolelyOwnedSpacesAsync(default, default), new List<FlowOS.Web.Access.OwnedSpaceView>());
         Services.AddScoped(_ => spaceAccess);
 
         // #6368 — FlowDock renders the launcher sheet when «Меню» is pressed; the sheet imports

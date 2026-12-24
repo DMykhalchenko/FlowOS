@@ -287,6 +287,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.Access.WithdrawSpaceOwnershipOfferHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Access.AcceptSpaceOwnershipHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Access.DeclineSpaceOwnershipHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Access.GetSpaceOwnershipOfferHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Access.ListSpaceAccessHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Access.GetSpaceInvitationHandler>();
         // #5975, action A / DEC-137 — the account merge.

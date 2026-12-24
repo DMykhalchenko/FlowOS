@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Access;
+using FlowOS.Modules.Platform.Application.Subscriptions;
+using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Access;
 using FlowOS.Web.Practitioner;
@@ -46,6 +49,69 @@ public sealed class SpaceAccessClient : ISpaceAccessClient
             .ToList();
         return new SpaceAccessView(owners, administrators, list.ViewerIsOwner);
     }
+
+    public async Task<IReadOnlyList<OwnedSpaceView>> GetSolelyOwnedSpacesAsync(PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var spaces = await sp.GetRequiredService<ISpaceAuthority>().GetSpacesOfAsync(actor, cancellationToken).ConfigureAwait(false);
+
+        var owned = new List<OwnedSpaceView>();
+        foreach (var space in spaces)
+        {
+            var list = await sp.GetRequiredService<ListSpaceAccessHandler>()
+                .HandleAsync(new ListSpaceAccessQuery(space, actor), cancellationToken).ConfigureAwait(false);
+
+            // A space with no owner row and several Hosts is not left without an owner when one of them goes, so it is not warned about.
+            if (!list.ViewerIsOwner || list.ImplicitOwners.Any(other => other != actor))
+                continue;
+
+            var view = await GetAsync(space, actor, cancellationToken).ConfigureAwait(false);
+            var administrators = view.Administrators.Where(a => a.Status == SpaceMemberStatus.Active).ToList();
+            var offered = list.Members.FirstOrDefault(m => m.OwnershipOfferedAtUtc is not null);
+            var tenant = await sp.GetRequiredService<ITenantRepository>().FindAsync(space, cancellationToken).ConfigureAwait(false);
+            owned.Add(new OwnedSpaceView(
+                space,
+                tenant?.Name ?? string.Empty,
+                administrators,
+                offered is null ? null : administrators.FirstOrDefault(a => a.ActorId == offered.ActorId),
+                offered?.OwnershipOfferedAtUtc));
+        }
+
+        return owned;
+    }
+
+    public async Task<SpaceOwnershipOfferView?> GetOwnershipOfferAsync(TenantId space, PlatformActorId candidate, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var offeredBy = await sp.GetRequiredService<GetSpaceOwnershipOfferHandler>()
+            .HandleAsync(new GetSpaceOwnershipOfferQuery(space, candidate), cancellationToken).ConfigureAwait(false);
+        if (offeredBy is not { } owner)
+            return null;
+
+        var tenant = await sp.GetRequiredService<ITenantRepository>().FindAsync(space, cancellationToken).ConfigureAwait(false);
+        var subscription = await sp.GetRequiredService<ISubscriptionRepository>()
+            .FindBySubjectAsync(SubscriptionSubject.Studio(space), cancellationToken).ConfigureAwait(false);
+        var paid = subscription?.GrantsAtLeast(SubscriptionPlan.Pro, sp.GetRequiredService<TimeProvider>().GetUtcNow()) == true;
+        return new SpaceOwnershipOfferView(tenant?.Name ?? string.Empty, await NameOfAsync(sp, owner, cancellationToken).ConfigureAwait(false), paid);
+    }
+
+    public Task<SpaceAccessResult> OfferOwnershipAsync(TenantId space, PlatformActorId owner, PlatformActorId candidate, CancellationToken cancellationToken)
+        => RunAsync(sp => sp.GetRequiredService<OfferSpaceOwnershipHandler>()
+            .HandleAsync(new OfferSpaceOwnershipCommand(space, owner, candidate), cancellationToken));
+
+    public Task<SpaceAccessResult> WithdrawOwnershipAsync(TenantId space, PlatformActorId owner, CancellationToken cancellationToken)
+        => RunAsync(sp => sp.GetRequiredService<WithdrawSpaceOwnershipOfferHandler>()
+            .HandleAsync(new WithdrawSpaceOwnershipOfferCommand(space, owner), cancellationToken));
+
+    public Task<SpaceAccessResult> AcceptOwnershipAsync(TenantId space, PlatformActorId candidate, CancellationToken cancellationToken)
+        => RunAsync(sp => sp.GetRequiredService<AcceptSpaceOwnershipHandler>()
+            .HandleAsync(new AcceptSpaceOwnershipCommand(space, candidate), cancellationToken));
+
+    public Task<SpaceAccessResult> DeclineOwnershipAsync(TenantId space, PlatformActorId candidate, CancellationToken cancellationToken)
+        => RunAsync(sp => sp.GetRequiredService<DeclineSpaceOwnershipHandler>()
+            .HandleAsync(new DeclineSpaceOwnershipCommand(space, candidate), cancellationToken));
 
     public async Task<SpaceInvitationView?> GetInvitationAsync(TenantId space, PlatformActorId invitee, CancellationToken cancellationToken)
     {
