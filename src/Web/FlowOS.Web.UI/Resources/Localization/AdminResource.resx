@@ -10910,6 +10910,27 @@
   <data name="MyPayments.Reason.HostSettled" xml:space="preserve">
     <value>the space returned the money</value>
   </data>
+  <data name="MyPayments.Reason.PaidTwice" xml:space="preserve">
+    <value>paid twice</value>
+  </data>
+  <data name="MyPayments.Reason.LateSettlement" xml:space="preserve">
+    <value>payment arrived after it was declined</value>
+  </data>
+  <data name="MyPayments.Reason.MergeDuplicate" xml:space="preserve">
+    <value>records were merged</value>
+  </data>
+  <data name="MyPayments.Reason.AmountMismatch" xml:space="preserve">
+    <value>the amount did not match</value>
+  </data>
+  <data name="MyPayments.Reason.OrderVoided" xml:space="preserve">
+    <value>order voided</value>
+  </data>
+  <data name="MyPayments.Reason.PurchaseCancelled" xml:space="preserve">
+    <value>purchase cancelled</value>
+  </data>
+  <data name="MyPayments.Reason.ReversedByProvider" xml:space="preserve">
+    <value>returned through the payment service</value>
+  </data>
   <data name="MyPayments.Sheet.ForBought" xml:space="preserve">
     <value>{0} · until {1}</value>
   </data>
