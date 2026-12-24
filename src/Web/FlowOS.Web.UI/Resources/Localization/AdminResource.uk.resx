@@ -12563,11 +12563,26 @@
   <data name="Teachers.Key.More" xml:space="preserve">
     <value>Ще</value>
   </data>
+  <data name="Teachers.Card.Week.One" xml:space="preserve">
+    <value>{0} заняття цього тижня</value>
+  </data>
+  <data name="Teachers.Card.Week.Few" xml:space="preserve">
+    <value>{0} заняття цього тижня</value>
+  </data>
+  <data name="Teachers.Card.Week.Many" xml:space="preserve">
+    <value>{0} занять цього тижня</value>
+  </data>
+  <data name="Teachers.Card.HasPlaces" xml:space="preserve">
+    <value>є місця</value>
+  </data>
+  <data name="Teachers.Card.NoPlaces" xml:space="preserve">
+    <value>місць немає</value>
+  </data>
   <data name="Teachers.Card.KickerSpace" xml:space="preserve">
-    <value>Простір</value>
+    <value>Навчання · Простори</value>
   </data>
   <data name="Teachers.Card.KickerPerson" xml:space="preserve">
-    <value>Викладач</value>
+    <value>Навчання · Викладачі</value>
   </data>
   <data name="Teachers.Card.Schedule" xml:space="preserve">
     <value>Розклад</value>

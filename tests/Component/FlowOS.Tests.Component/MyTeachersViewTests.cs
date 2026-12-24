@@ -453,6 +453,29 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         });
     }
 
+    // #13436 — board MyTeacherCardPublic: the week count with the directions, the next class with its place and whether there is room.
+    [Fact]
+    public void PlainCard_OfAPerson_SaysTheWeek_ThePlace_AndTheRoom()
+    {
+        _city.City = "Київ";
+        _discover.Rows = [Found(Olena, "Олена Коваль", "olena-koval", "хатха")];
+        var start = new DateTimeOffset(2031, 3, 4, 18, 0, 0, TimeSpan.Zero);
+        _schedule.GetCatalogScheduleAsync(default!, default).ReturnsForAnyArgs(new CatalogSchedule(
+            new Dictionary<Guid, CatalogSubjectSchedule> { [Olena.Value] = new([new CatalogClass(Guid.NewGuid(), null, null, "Хатха", start, start.AddHours(1), null, 10, 0, null, true, false)], true, false, null) { ThisWeek = 3 } },
+            new Dictionary<Guid, CatalogSubjectSchedule>()));
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/teachers?tab=nearby&person={Olena.Value}");
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            var schedule = cut.Find("[data-fact=schedule]").TextContent;
+            Assert.Contains("3 classes this week", schedule);
+            Assert.Contains("хатха · online", schedule);
+            Assert.Contains("online · full", cut.Find("[data-fact=next]").TextContent);
+        });
+    }
+
     [Fact]
     public void Nearby_ListsTheSpacesOfTheCity_WithTheNearestClass_AndWhoNarrowsThem()
     {

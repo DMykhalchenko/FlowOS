@@ -20,14 +20,17 @@ public static class CatalogScheduleComposer
 
     // A subject's classes by start, the nearest NearestLimit of them as cards. The flags look at ALL the classes it was given, not only the two shown:
     // «Онлайн» and «Є місця сьогодні» are filters, and a teacher whose third class is online is still an online teacher.
-    public static CatalogSubjectSchedule ForSubject(IEnumerable<CatalogClass> classes, CatalogRental? rental)
+    public static CatalogSubjectSchedule ForSubject(IEnumerable<CatalogClass> classes, CatalogRental? rental, DateTimeOffset? weekEndUtc = null)
     {
         var ordered = classes.OrderBy(c => c.StartUtc).ThenBy(c => c.SlotId).ToList();
         return new CatalogSubjectSchedule(
             [.. ordered.Take(NearestLimit)],
             ordered.Any(c => c.IsOnline),
             ordered.Any(c => c.IsToday && c.FreePlaces > 0),
-            rental);
+            rental)
+        {
+            ThisWeek = weekEndUtc is { } end ? ordered.Count(c => c.StartUtc < end) : 0,
+        };
     }
 
     // Consecutive Free hours of one day become one window. Any other kind — busy for whatever reason, not offered, already begun — ends the run, and the reason is not kept.

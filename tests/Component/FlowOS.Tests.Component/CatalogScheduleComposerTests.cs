@@ -33,6 +33,15 @@ public sealed class CatalogScheduleComposerTests
     }
 
     [Fact]
+    public void ForSubject_CountsEveryClassBeforeTheWeekEnds()
+    {
+        var classes = new[] { AClass(1), AClass(2), AClass(3), AClass(200) };
+
+        Assert.Equal(3, CatalogScheduleComposer.ForSubject(classes, rental: null, Noon.AddDays(3)).ThisWeek);
+        Assert.Equal(0, CatalogScheduleComposer.ForSubject(classes, rental: null).ThisWeek);
+    }
+
+    [Fact]
     public void ForSubject_OnlineFlagLooksPastTheTwoShown()
     {
         var schedule = CatalogScheduleComposer.ForSubject([AClass(1), AClass(2), AClass(3, online: true)], rental: null);

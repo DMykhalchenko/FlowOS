@@ -218,7 +218,13 @@
             {
                 <a class="mtv-fact mtv-fact--key" data-fact="schedule" href="@plain.Href">
                     <span class="mtv-fact-label">@Localizer["Teachers.Card.Schedule"]</span>
-                    <span class="mtv-fact-body"><span class="mtv-fact-main">@Localizer["Teachers.Card.ScheduleOpen"]</span></span>
+                    <span class="mtv-fact-body">
+                        <span class="mtv-fact-main">@(_plainSchedule is { ThisWeek: > 0 } week ? ProfileMetaFormatter.Plural(Localizer, "Teachers.Card.Week", week.ThisWeek) : Localizer["Teachers.Card.ScheduleOpen"].Value)</span>
+                        @if (PlainScheduleSub(plain) is { Length: > 0 } scheduleSub)
+                        {
+                            <span class="mtv-fact-sub">@scheduleSub</span>
+                        }
+                    </span>
                     <FlowIcon Name="chevron-right" Size="16" />
                 </a>
             }
@@ -233,6 +239,7 @@
                         else if (_plainSchedule.Nearest.FirstOrDefault() is { } nearest)
                         {
                             <span class="mtv-fact-main">@WhenLong(nearest.StartUtc) · @nearest.Title</span>
+                            <span class="mtv-fact-sub">@PlainNextSub(plain, nearest)</span>
                         }
                         else
                         {
@@ -463,6 +470,16 @@
 
     private Guid? _plainScheduleOf;
     private CatalogSubjectSchedule? _plainSchedule;
+
+    // Boards MyTeacherCardPublic / MyTeacherCardSpace (#13436): under the week count stand the directions (a person's also «онлайн»), under the next class its place and whether there is room.
+    private string PlainScheduleSub(PlainSubject plain) => string.Join(" · ", plain.Disciplines.Concat(!plain.IsSpace && _plainSchedule is { HasOnline: true } ? [Localizer["Teachers.Online"].Value] : []));
+
+    private string PlainNextSub(PlainSubject plain, CatalogClass next)
+    {
+        var place = next.IsOnline ? Localizer["Teachers.Online"].Value : plain.IsSpace ? null : next.StudioName;
+        var room = Localizer[next.FreePlaces > 0 ? "Teachers.Card.HasPlaces" : "Teachers.Card.NoPlaces"].Value;
+        return string.IsNullOrWhiteSpace(place) ? room : $"{place} · {room}";
+    }
 
     // The next class of the subject of the plain card, read when it opens (the catalogue's own batch read, one subject).
     private async Task LoadPlainScheduleAsync()
