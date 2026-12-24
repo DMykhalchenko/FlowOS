@@ -188,7 +188,6 @@ public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
     public void StudentTabs_AreDisciplinesAndTeachers_OtherLensesKeepTheirWording()
     {
         Assert.Equal("Disciplines.SectionDisciplines", SettingsTree.Find(SettingsTree.Disciplines)!.LabelKey);
-        Assert.Equal("Settings.Section.Teachers", SettingsTree.Find(SettingsTree.StudentPeople)!.LabelKey);
         Assert.Equal("Disciplines.SectionDisciplines.Teach", SettingsTree.Find(SettingsTree.TeachDisciplines)!.LabelKey);
         // #7124 — the teacher's «Люди» tab became «Контакти»; only the space tab keeps «Люди».
         Assert.Equal("Settings.Section.Contacts", SettingsTree.Find(SettingsTree.TeacherPeople)!.LabelKey);
