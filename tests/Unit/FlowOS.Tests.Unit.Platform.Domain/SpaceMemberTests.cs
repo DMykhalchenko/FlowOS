@@ -110,4 +110,60 @@ public sealed class SpaceMemberTests
         Assert.IsType<SpaceInvitationWithdrawn>(Assert.Single(waiting.DomainEvents));
         Assert.Empty(accepted.DomainEvents);
     }
+
+    private static SpaceMember Administrator(PlatformActorId owner)
+    {
+        var member = SpaceMember.InviteAdministrator(TenantId.New(), new PlatformActorId(Guid.NewGuid()), owner, Now);
+        member.Accept(Now);
+        member.ClearDomainEvents();
+        return member;
+    }
+
+    [Fact]
+    public void Ownership_IsOffered_ThenTaken_AndOnlyThenTheRoleChanges()
+    {
+        var owner = new PlatformActorId(Guid.NewGuid());
+        var member = Administrator(owner);
+
+        member.OfferOwnership(owner, Now);
+        member.OfferOwnership(owner, Now);
+
+        Assert.Equal(SpaceRole.Administrator, member.Role);
+        Assert.IsType<SpaceOwnershipOffered>(Assert.Single(member.DomainEvents));
+
+        member.TakeOwnership(owner, Now);
+
+        Assert.Equal(SpaceRole.Owner, member.Role);
+        Assert.Null(member.OwnershipOfferedAtUtc);
+        Assert.IsType<SpaceOwnershipTransferred>(member.DomainEvents.Last());
+    }
+
+    [Fact]
+    public void Ownership_IsNotOfferedToAPersonWhoHasNotAccepted()
+    {
+        var owner = new PlatformActorId(Guid.NewGuid());
+        var waiting = SpaceMember.InviteAdministrator(TenantId.New(), new PlatformActorId(Guid.NewGuid()), owner, Now);
+
+        var error = Assert.Throws<InvalidOperationException>(() => waiting.OfferOwnership(owner, Now));
+
+        Assert.Equal("space_member.ownership_needs_administrator", error.Message);
+    }
+
+    [Fact]
+    public void AWithdrawnOrDeclinedOffer_CannotBeTaken()
+    {
+        var owner = new PlatformActorId(Guid.NewGuid());
+        var withdrawn = Administrator(owner);
+        withdrawn.OfferOwnership(owner, Now);
+        withdrawn.WithdrawOwnershipOffer(Now);
+        var declined = Administrator(owner);
+        declined.OfferOwnership(owner, Now);
+        declined.DeclineOwnership(Now);
+
+        foreach (var member in new[] { withdrawn, declined })
+            Assert.Equal("space_member.ownership_not_offered", Assert.Throws<InvalidOperationException>(() => member.TakeOwnership(owner, Now)).Message);
+
+        Assert.IsType<SpaceOwnershipOfferWithdrawn>(withdrawn.DomainEvents.Last());
+        Assert.IsType<SpaceOwnershipOfferDeclined>(declined.DomainEvents.Last());
+    }
 }

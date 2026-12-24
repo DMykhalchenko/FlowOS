@@ -85,6 +85,14 @@ internal sealed class SpaceAccessStore : ISpaceAccessStore
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
 
+    public Task InTransactionAsync(Func<Task> saves, CancellationToken cancellationToken)
+        => _db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            await saves().ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        });
+
     private async Task<FlowOSRole> HostRoleAsync(CancellationToken cancellationToken)
     {
         var role = await _db.Roles.FirstOrDefaultAsync(r => r.Name == FlowOSRoles.Host, cancellationToken).ConfigureAwait(false);

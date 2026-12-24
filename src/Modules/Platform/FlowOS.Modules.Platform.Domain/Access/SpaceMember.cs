@@ -36,6 +36,11 @@ public sealed class SpaceMember : ITenantOwned, IHasDomainEvents
 
     public DateTimeOffset? JoinedAtUtc { get; private set; }
 
+    // #13414 — the owner's offer to hand the space to this administrator, waiting for their answer. Null when there is none.
+    public PlatformActorId? OwnershipOfferedBy { get; private set; }
+
+    public DateTimeOffset? OwnershipOfferedAtUtc { get; private set; }
+
     private SpaceMember() { }
 
     public static SpaceMember CreateOwner(TenantId space, PlatformActorId actor, DateTimeOffset now) => new()
@@ -68,6 +73,75 @@ public sealed class SpaceMember : ITenantOwned, IHasDomainEvents
         return member;
     }
 
+    // #13414 — the row of an owner who never had one (a space read as «every Host owns it»), written when the space gets a named owner.
+    public static SpaceMember FormerOwner(TenantId space, PlatformActorId actor, DateTimeOffset now) => new()
+    {
+        Id = Guid.NewGuid(),
+        TenantId = space,
+        ActorId = actor,
+        Role = SpaceRole.Administrator,
+        Status = SpaceMemberStatus.Active,
+        CreatedAtUtc = now,
+        JoinedAtUtc = now,
+    };
+
+    // Ownership is offered, never pushed: the tariff and the money come with it, so the administrator has to take it.
+    public void OfferOwnership(PlatformActorId owner, DateTimeOffset now)
+    {
+        if (Role != SpaceRole.Administrator || !GrantsAccess || owner == ActorId)
+            throw new InvalidOperationException("space_member.ownership_needs_administrator");
+
+        if (OwnershipOfferedAtUtc is not null)
+            return;
+
+        OwnershipOfferedBy = owner;
+        OwnershipOfferedAtUtc = now;
+        _domainEvents.Add(new SpaceOwnershipOffered(TenantId, Id, ActorId, owner, now));
+    }
+
+    public void WithdrawOwnershipOffer(DateTimeOffset now)
+    {
+        if (OwnershipOfferedAtUtc is null)
+            return;
+
+        ClearOwnershipOffer();
+        _domainEvents.Add(new SpaceOwnershipOfferWithdrawn(TenantId, Id, ActorId, now));
+    }
+
+    public void DeclineOwnership(DateTimeOffset now)
+    {
+        EnsureOwnershipOffered();
+        ClearOwnershipOffer();
+        _domainEvents.Add(new SpaceOwnershipOfferDeclined(TenantId, Id, ActorId, now));
+    }
+
+    public void TakeOwnership(PlatformActorId formerOwner, DateTimeOffset now)
+    {
+        EnsureOwnershipOffered();
+        ClearOwnershipOffer();
+        Role = SpaceRole.Owner;
+        InvitedBy = null;
+        _domainEvents.Add(new SpaceOwnershipTransferred(TenantId, Id, ActorId, formerOwner, now));
+    }
+
+    // The former owner stays in the space, as an administrator.
+    public void StepDownToAdministrator()
+    {
+        Role = SpaceRole.Administrator;
+    }
+
+    private void EnsureOwnershipOffered()
+    {
+        if (OwnershipOfferedAtUtc is null)
+            throw new InvalidOperationException("space_member.ownership_not_offered");
+    }
+
+    private void ClearOwnershipOffer()
+    {
+        OwnershipOfferedBy = null;
+        OwnershipOfferedAtUtc = null;
+    }
+
     // Idempotent on an already-active member: accepting twice is one acceptance.
     public void Accept(DateTimeOffset now)
     {
@@ -88,7 +162,7 @@ public sealed class SpaceMember : ITenantOwned, IHasDomainEvents
         _domainEvents.Add(new SpaceInvitationWithdrawn(TenantId, Id, ActorId, now));
     }
 
-    // The owner is not removed; handing a space to someone else is a different act (a transfer), not built.
+    // The owner is not removed; a space changes hands by the offer and its acceptance above.
     public void EnsureRemovable()
     {
         if (Role == SpaceRole.Owner)
