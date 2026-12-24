@@ -89,7 +89,7 @@ public sealed class ContentPagesSettingsBodyTests : FlowOSTestContext
     public void Rows_SayTheAddressOfAPublishedPage_AndThatADraftIsNotPublished()
     {
         _teacher.GetPagesAsync(Arg.Any<PlatformActorId>(), Arg.Any<ContentPageStatus?>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(PagedResult<ContentPageListItemDto>.From([Page(Guid.NewGuid(), "About", "Published"), Page(Guid.NewGuid(), "Classes", "Draft")], 2, PageRequest.Of(1, 200)));
+            .Returns(PagedResult<ContentPageListItemDto>.From([Page(Guid.NewGuid(), "About", "Published"), Page(Guid.NewGuid(), "Classes", "Draft"), Page(Guid.NewGuid(), "Old", "Archived")], 3, PageRequest.Of(1, 200)));
 
         var cut = RenderBody(studio: false, tenant: null, publicPathBase: "/p/olena/pages/");
 
@@ -99,6 +99,7 @@ public sealed class ContentPagesSettingsBodyTests : FlowOSTestContext
             Assert.Contains("/p/olena/pages/about", subs[0]);
             Assert.DoesNotContain("/p/olena/pages/classes", subs[1]);
             Assert.Contains("not published yet", subs[1]);
+            Assert.DoesNotContain("/p/olena/pages/old", subs[2]);
             Assert.Contains("under the", cut.Find(".cps-note").TextContent);
         });
     }

@@ -49,8 +49,9 @@
             @foreach (var p in _pages)
             {
                 var published = p.Status == nameof(ContentPageStatus.Published);
+                // Only a published page opens at its address: an archived one has none to show.
                 var address = p.Status == nameof(ContentPageStatus.Draft) ? Localizer["ContentPage.NotPublishedYet"].Value
-                    : PublicPathBase is null ? null : PublicPathBase + p.Slug;
+                    : !published || PublicPathBase is null ? null : PublicPathBase + p.Slug;
                 var day = Day(published ? p.PublishedAt ?? p.UpdatedAt : p.UpdatedAt);
                 <div role="listitem">
                     <a class="cps-row" href="@($"{EditorBase}/{p.Id}")">
