@@ -124,7 +124,7 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".na-empty"));
     }
 
-    // «Джерело» (#9446, D13-N5 as amended 03.11): «Актуальне» draws it, all three on at rest, over the rows the cell already carries from the legs they came from.
+    // «Роль» (#9446, D13-N5 as amended 03.11, named «Роль» 24.12): «Актуальне» draws it, all three on at rest, over the rows the cell already carries from the legs they came from.
     private static StudentFeedItemDto Row(string title, CalendarEventSource source, int days)
     {
         var start = TimeProvider.System.GetUtcNow().AddDays(days);
@@ -138,7 +138,7 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
 
     private static void OpenSource(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
-        cut.FindAll(".ff-pill").First(c => c.GetAttribute("aria-label")!.StartsWith("Source")).Click();
+        cut.FindAll(".ff-pill").First(c => c.GetAttribute("aria-label")!.StartsWith("Role")).Click();
     }
 
     [Fact]
@@ -201,7 +201,7 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Клас", cut.Markup));
 
 
-        Assert.DoesNotContain(cut.FindAll(".ff-pill"), c => c.GetAttribute("aria-label")!.StartsWith("Source"));
+        Assert.DoesNotContain(cut.FindAll(".ff-pill"), c => c.GetAttribute("aria-label")!.StartsWith("Role"));
     }
 
     private ValueTask InboxChangedFor(Guid actor) => LiveBroker.PublishAsync(
