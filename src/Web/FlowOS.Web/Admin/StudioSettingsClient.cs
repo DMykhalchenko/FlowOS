@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.BuildingBlocks.Domain.Catalogue;
+using FlowOS.Modules.Integrations.Application.PowerSchedule;
 using System.Linq;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Geo;
@@ -292,5 +295,59 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         await handler.HandleAsync(
             new SetDisciplinesWelcomedCommand(tenantId, disciplines, actor),
             cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<SpaceConditionsDto?> GetConditionsAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var amenities = await services.GetRequiredService<GetPlaceAmenitiesHandler>().HandleAsync(new GetPlaceAmenitiesQuery(tenantId), cancellationToken).ConfigureAwait(false);
+        var nearby = await services.GetRequiredService<GetPlaceNearbyHandler>().HandleAsync(new GetPlaceNearbyQuery(tenantId), cancellationToken).ConfigureAwait(false);
+        var power = await services.GetRequiredService<GetPlacePowerOutageHandler>().HandleAsync(new GetPlacePowerOutageQuery(tenantId), cancellationToken).ConfigureAwait(false);
+        return new SpaceConditionsDto(
+            amenities.Amenities, amenities.OwnAmenities, nearby.Nearby, amenities.UnderNameKeys ?? [], power.Queue,
+            await QueuesAsync(services, tenantId, cancellationToken).ConfigureAwait(false));
+    }
+
+    // «No data, no field» (#10379): queues only with the flag on and a city whose region the platform reads a schedule for.
+    private static async Task<IReadOnlyList<string>> QueuesAsync(IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)
+    {
+        if (!services.GetRequiredService<IReleaseFlagGate>().IsEnabled(ReleaseFlags.IntegrationsPowerSchedule))
+            return [];
+
+        var tenant = await services.GetRequiredService<ITenantRepository>().FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        return !string.IsNullOrWhiteSpace(tenant?.AddressLocality)
+            && services.GetRequiredService<ICityReference>().TryResolveLocality(tenant.AddressLocality, out var city)
+            && PowerScheduleRegions.RegionOfCity(city.Slug) is { } region
+                ? services.GetRequiredService<PowerOutageWindowReader>().QueuesFor(region)
+                : [];
+    }
+
+    public async Task SetAmenitiesAsync(TenantId tenantId, string actor, IReadOnlyList<PlaceAmenityDto> amenities, IReadOnlyList<OwnAmenityDto> own, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<SetPlaceAmenitiesHandler>()
+            .HandleAsync(new SetPlaceAmenitiesCommand(tenantId, amenities, own, actor), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SetNearbyAsync(TenantId tenantId, string actor, IReadOnlyList<PlaceNearbyItemDto> nearby, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<SetPlaceNearbyHandler>()
+            .HandleAsync(new SetPlaceNearbyCommand(tenantId, nearby, actor), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SetUnderNameAsync(TenantId tenantId, string actor, IReadOnlyList<string> keys, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<SetPlaceUnderNameLineHandler>()
+            .HandleAsync(new SetPlaceUnderNameLineCommand(tenantId, keys, actor), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SetPowerOutageQueueAsync(TenantId tenantId, string actor, string? queue, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<SetPlacePowerOutageQueueHandler>()
+            .HandleAsync(new SetPlacePowerOutageQueueCommand(tenantId, queue, actor), cancellationToken).ConfigureAwait(false);
     }
 }

@@ -9,6 +9,7 @@ using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Student;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Payments;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Web.Shop;
@@ -16,6 +17,7 @@ using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using NSubstitute;
 using Xunit;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
@@ -92,6 +94,29 @@ public sealed class FeedPageItemDeepLinkTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(open.Order.OrderId, Assert.Single(cut.FindComponents<ShopOrderFlow>()).Instance.OrderId));
         Assert.Empty(cut.FindComponents<OrderDetail>());
+    }
+
+    // #7357, boards FeedOrders / DeskFeedOrders: the cell reads by state — «Нові», «Видані», «Скасовані», each head with the count of its rows.
+    [Fact]
+    public void TheOrdersCell_IsGroupedByState_EachHeadWithItsCount_AndAnEmptyGroupHasNoHead()
+    {
+        var cut = RenderFeed($"/me/feed?group={FeedGroupPolicy.OrdersId}",
+            OpenOrder("Confirmed"), OpenOrder("Issued"), OpenOrder("Cancelled"), OpenOrder("Pending"));
+
+        cut.WaitForAssertion(() => Assert.Equal(["2", "1", "1"], cut.FindAll("[data-testid=order-group] .fd-group-count").Select(c => c.TextContent.Trim())));
+        var heads = cut.FindAll("[data-testid=order-group] .fd-group-title").Select(t => t.TextContent.Trim()).ToList();
+        var words = Services.GetRequiredService<IStringLocalizer<PublicResource>>();
+        Assert.Equal([words["Feed.Orders.New"].Value, words["Feed.Orders.Issued"].Value, words["Feed.Orders.Cancelled"].Value], heads);
+        Assert.Equal(4, cut.FindAll(".fd .fd-item").Count);
+        Assert.Empty(cut.FindAll(".fd .fd-day"));
+    }
+
+    [Fact]
+    public void TheOrdersCell_WithOnlyHandedOverOrders_ShowsThatGroupAlone()
+    {
+        var cut = RenderFeed($"/me/feed?group={FeedGroupPolicy.OrdersId}", OpenOrder("Issued"));
+
+        cut.WaitForAssertion(() => Assert.Equal("1", Assert.Single(cut.FindAll("[data-testid=order-group] .fd-group-count")).TextContent.Trim()));
     }
 
     // Followed from inside the feed (PaymentDetail sits in «Оплати»): the page stays mounted, so the link

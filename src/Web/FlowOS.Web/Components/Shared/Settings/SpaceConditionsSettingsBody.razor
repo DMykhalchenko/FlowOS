@@ -1,0 +1,356 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #12637 (D19-S3, D48-A1…A4; board SpaceConditions) — «Що є в приміщенні» in the space's settings: what step 3 of the premises wizard asks, without the wizard.
+   Every change is saved on the spot; a failed save leaves the chip as it was and says so above the list. Owner and administrators only. The sheets are the
+   wizard's own. The shelter is shown, not edited: its place, minutes and alarm rule have no board in this screen yet, and a save carries it through unchanged. *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Application.Places
+@using FlowOS.Modules.Platform.Domain.Places
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Components
+@using FlowOS.Web.Components.Pages.Practitioner
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Security
+@using FlowOS.Web.Settings
+@inject IStudioSettingsClient SettingsClient
+@inject ActiveFacetRoles FacetRoles
+@inject ICatalogueReader Catalogue
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<SpaceConditionsSettingsBody> Logger
+
+<div class="scs">
+    @if (_forbidden)
+    {
+        <p class="scs-msg" role="alert">@Shared["Common.AccessUnavailable"]</p>
+    }
+    else if (_loaded is null)
+    {
+        @if (_loadFailed)
+        {
+            <p class="scs-msg" role="alert">@Localizer["Conditions.LoadError"]</p>
+        }
+        else
+        {
+            <p class="scs-lede" aria-busy="true">@Localizer["StudioSettings.Loading"]</p>
+        }
+    }
+    else
+    {
+        <h2 class="scs-title">@Localizer["Conditions.Title"]</h2>
+        <p class="scs-lede">@Localizer["Conditions.Lede"]</p>
+
+        @if (_error is not null)
+        {
+            <p class="scs-msg" role="alert">@_error</p>
+        }
+
+        @foreach (var (group, index) in _groups.Select((g, i) => (g, i)))
+        {
+            <section class="scs-group" aria-label="@group.Name">
+                <div class="scs-head">
+                    <h3 class="scs-head-name">@group.Name</h3>
+                    @if (index == 0)
+                    {
+                        <span class="scs-head-note">@Localizer["Conditions.SeenFirst"]</span>
+                    }
+                </div>
+                <div class="scs-pills">
+                    @foreach (var entry in group.Entries)
+                    {
+                        @if (entry.Key == PlaceAmenity.ShelterKey)
+                        {
+                            @if (Shelter is not null)
+                            {
+                                <span class="scs-pill scs-pill--on scs-pill--fixed">✓ @LabelOf(entry)</span>
+                            }
+                        }
+                        else
+                        {
+                            var on = Has(entry.Key);
+                            <button type="button" class="scs-pill @(on ? "scs-pill--on" : null)" aria-pressed="@(on ? "true" : "false")" disabled="@_saving"
+                                    aria-haspopup="@(entry.Detail == CatalogueDetailKind.Hours ? "dialog" : null)"
+                                    @onclick="() => TapAsync(entry)">@(on ? "✓ " : null)@LabelOf(entry)</button>
+                        }
+                    }
+                </div>
+            </section>
+
+            @if (index == 0 && _loaded.Queues.Count > 0)
+            {
+                <button type="button" class="scs-row scs-row--queue" aria-haspopup="dialog" disabled="@_saving" @onclick="() => _queueOpen = true">
+                    <span class="scs-row-text">
+                        <span class="scs-row-label">@Shared["Wizard.Premises.PowerQueue"]</span>
+                        <span class="scs-row-hint">@Shared["Wizard.Premises.PowerQueue.Hint"]</span>
+                    </span>
+                    <span class="scs-queue">@(_loaded.PowerQueue is { } q ? FlowOS.Modules.Integrations.Application.PowerSchedule.PowerScheduleRegions.QueueLabel(q) : Shared["Wizard.Premises.PowerQueue.Empty"].Value)<span aria-hidden="true"> ⌄</span></span>
+                </button>
+            }
+        }
+
+        <section class="scs-group" aria-label="@Localizer["Conditions.Own"]">
+            <div class="scs-head">
+                <h3 class="scs-head-name">@Localizer["Conditions.Own"]</h3>
+                <span class="scs-head-note">@Localizer["Conditions.OwnNote"]</span>
+            </div>
+            <div class="scs-pills">
+                @foreach (var own in _loaded.Own)
+                {
+                    <button type="button" class="scs-pill scs-pill--on scs-pill--own" aria-pressed="true" disabled="@_saving" @onclick="() => RemoveOwnAsync(own)">✓ @own.Text</button>
+                }
+                @if (_loaded.Own.Count < PlaceCharacteristics.MaxOwnAmenities)
+                {
+                    <button type="button" class="scs-add" aria-haspopup="dialog" disabled="@_saving" @onclick="() => _addingOwn = true">@Shared["Wizard.Premises.AddOwn"]</button>
+                }
+            </div>
+        </section>
+
+        <section class="scs-group" aria-label="@Shared["Wizard.Premises.Nearby"]">
+            <div class="scs-head"><h3 class="scs-head-name">@Shared["Wizard.Premises.Nearby"]</h3></div>
+            <button type="button" class="scs-row" aria-haspopup="dialog" disabled="@_saving" @onclick="() => _metroOpen = true">
+                <span class="scs-row-text"><span class="scs-row-label">@Shared["Wizard.Premises.Nearby.Metro"]</span></span>
+                <span class="scs-row-value">@(Metro?.Metres is { } m ? Shared["Wizard.Premises.Nearby.Metres", m.ToString("N0", CultureInfo.CurrentUICulture)].Value : Shared["Wizard.Premises.Nearby.Empty"].Value)</span>
+                <span class="scs-chevron" aria-hidden="true">›</span>
+            </button>
+        </section>
+
+        @if (UnderNameOptions is { Count: > 0 } options)
+        {
+            <button type="button" class="scs-row" aria-haspopup="dialog" disabled="@_saving" @onclick="() => _underNameOpen = true">
+                <span class="scs-row-text">
+                    <span class="scs-row-label">@Shared["Wizard.Premises.UnderName"]</span>
+                    @if (_loaded.UnderName.Count > 0)
+                    {
+                        <span class="scs-row-hint">@string.Join(" · ", _loaded.UnderName.Select(k => options.FirstOrDefault(o => o.Key == k)?.Label).Where(l => l is not null))</span>
+                    }
+                </span>
+                <span class="scs-row-value">@Shared["Wizard.Premises.UnderName.Limit"]</span>
+                <span class="scs-chevron" aria-hidden="true">›</span>
+            </button>
+        }
+    }
+</div>
+
+@if (_loaded is not null)
+{
+    @if (_hoursFor is { } hoursEntry)
+    {
+        <PremisesHoursSheet Title="@NameOf(hoursEntry)"
+                            Hours="@HoursOf(hoursEntry.Key)"
+                            CanRemove="@Has(hoursEntry.Key)"
+                            OnDone="hours => SetHoursAsync(hoursEntry.Key, hours)"
+                            OnRemove="() => RemoveAsync(hoursEntry.Key)"
+                            OnClose="() => _hoursFor = null" />
+    }
+
+    @if (_queueOpen)
+    {
+        <PremisesQueueSheet Queues="_loaded.Queues" Value="@_loaded.PowerQueue" OnPick="PickQueueAsync" OnClose="() => _queueOpen = false" />
+    }
+
+    @if (_metroOpen)
+    {
+        <PremisesNearbySheet Title="@Shared["Wizard.Premises.Nearby.Metro"].Value"
+                             Value="@(Metro?.Metres is { } metres ? new PremisesNearbyValue(metres) : null)"
+                             CanRemove="@(Metro is not null)"
+                             OnDone="value => SetMetroAsync(value)"
+                             OnRemove="() => SetMetroAsync(null)"
+                             OnClose="() => _metroOpen = false" />
+    }
+
+    @if (_underNameOpen)
+    {
+        <PremisesUnderNameSheet Options="UnderNameOptions" Value="_loaded.UnderName" OnDone="SetUnderNameAsync" OnClose="() => _underNameOpen = false" />
+    }
+
+    @if (_addingOwn)
+    {
+        <PremisesOwnConditionSheet Groups="@(_groups.Select(g => (g.Key, g.Name)).ToList())" Taken="@(_loaded.Own.Select(o => o.Text).ToList())"
+                                   SystemEntries="@(_groups.SelectMany(g => g.Entries).Where(e => e.Key != PlaceAmenity.ShelterKey).ToList())"
+                                   ChosenKeys="@(_loaded.Amenities.Select(a => a.Key).ToList())" OnPickSystem="PickSystemAsync" OnAdd="AddOwnAsync" OnClose="() => _addingOwn = false" />
+    }
+}
+
+@code {
+    [CascadingParameter] private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private sealed record Group(string Key, string Name, IReadOnlyList<CatalogueEntry> Entries);
+
+    private IReadOnlyList<Group> _groups = [];
+    private TenantId? _tenantId;
+    private string _actor = "admin";
+    private SpaceConditionsDto? _loaded;
+    private bool _forbidden;
+    private bool _loadFailed;
+    private bool _saving;
+    private string? _error;
+    private CatalogueEntry? _hoursFor;
+    private bool _queueOpen;
+    private bool _metroOpen;
+    private bool _underNameOpen;
+    private bool _addingOwn;
+
+    private PlaceAmenityDto? Shelter => _loaded?.Amenities.FirstOrDefault(a => a.Key == PlaceAmenity.ShelterKey);
+
+    private PlaceNearbyItemDto? Metro => _loaded?.Nearby.FirstOrDefault(n => n.Kind == nameof(PlaceNearbyKind.Metro));
+
+    private IReadOnlyList<PremisesUnderNameSheet.UnderNameOption> UnderNameOptions => _loaded is null
+        ? []
+        : PremisesUnderNameOptions.Build(
+            Catalogue, Shared, _loaded.Amenities.ToDictionary(a => a.Key, a => a.Hours), Shelter?.ShelterMinutes,
+            _loaded.Nearby.Where(n => n.Kind == nameof(PlaceNearbyKind.Metro)).ToDictionary(_ => PlaceNearbyKind.Metro, n => n.Metres));
+
+    protected override async Task OnInitializedAsync()
+    {
+        var entries = Catalogue.GetAll(CatalogueKind.Amenity);
+        _groups = [.. Catalogue.GetGroups(CatalogueKind.Amenity)
+            .Select(g => new Group(g.Key, PremisesUnderNameOptions.Name(g.NameUk, g.NameEn),
+                [.. entries.Where(e => string.Equals(e.Group, g.Key, StringComparison.OrdinalIgnoreCase))]))
+            .Where(g => g.Entries.Count > 0)];
+
+        if (AuthenticationStateTask is null)
+            return;
+
+        var user = (await AuthenticationStateTask).User;
+        // The space's owner and administrators (both hold the Host role with the space as home), as for the alarm source.
+        if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId) || !await FacetRoles.HoldsAsync(user, AppFacet.Host))
+        {
+            _forbidden = true;
+            return;
+        }
+
+        _tenantId = tenantId;
+        _actor = OperatorContextFactory.ActorRef(user, "admin");
+        try
+        {
+            _loaded = await SettingsClient.GetConditionsAsync(tenantId, CancellationToken.None);
+            _loadFailed = _loaded is null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Could not read the conditions of space {TenantId}", tenantId.Value);
+            _loadFailed = true;
+        }
+    }
+
+    private bool Has(string key) => _loaded!.Amenities.Any(a => a.Key == key);
+
+    private int? HoursOf(string key) => _loaded!.Amenities.FirstOrDefault(a => a.Key == key)?.Hours;
+
+    private static string NameOf(CatalogueEntry entry) => PremisesUnderNameOptions.Name(entry.NameUk, entry.NameEn);
+
+    private string LabelOf(CatalogueEntry entry)
+    {
+        var name = NameOf(entry);
+        if (entry.Key == PlaceAmenity.ShelterKey)
+            return Shelter?.ShelterMinutes is > 0 and { } minutes ? $"{name} · {Shared["Wizard.Premises.UnderName.Minutes", minutes].Value}" : name;
+
+        return entry.Detail == CatalogueDetailKind.Hours && HoursOf(entry.Key) is { } hours
+            ? $"{name} · {Shared["Wizard.Premises.UpToHours", hours].Value}"
+            : name;
+    }
+
+    private Task TapAsync(CatalogueEntry entry)
+    {
+        if (entry.Detail == CatalogueDetailKind.Hours)
+        {
+            _hoursFor = entry;
+            return Task.CompletedTask;
+        }
+
+        return Has(entry.Key) ? RemoveAsync(entry.Key) : SaveAmenitiesAsync([.. _loaded!.Amenities, Plain(entry.Key)], _loaded.Own);
+    }
+
+    private Task SetHoursAsync(string key, int hours)
+    {
+        _hoursFor = null;
+        var chosen = Plain(key) with { Hours = hours };
+        return SaveAmenitiesAsync(
+            Has(key) ? [.. _loaded!.Amenities.Select(a => a.Key == key ? chosen : a)] : [.. _loaded!.Amenities, chosen], _loaded.Own);
+    }
+
+    private Task RemoveAsync(string key)
+    {
+        _hoursFor = null;
+        return SaveAmenitiesAsync([.. _loaded!.Amenities.Where(a => a.Key != key)], _loaded.Own);
+    }
+
+    private Task PickSystemAsync(CatalogueEntry entry)
+    {
+        _addingOwn = false;
+        return TapAsync(entry);
+    }
+
+    private Task AddOwnAsync(PremisesOwnCondition own)
+    {
+        _addingOwn = false;
+        return SaveAmenitiesAsync(_loaded!.Amenities, [.. _loaded.Own, new OwnAmenityDto(own.Text, own.Group)]);
+    }
+
+    private Task RemoveOwnAsync(OwnAmenityDto own) => SaveAmenitiesAsync(_loaded!.Amenities, [.. _loaded.Own.Where(o => o != own)]);
+
+    private static PlaceAmenityDto Plain(string key) => new(key, null, null, null, null, null, null, null);
+
+    // The domain drops a key of the line whose row is gone; the screen drops it too, so both say the same.
+    private Task SaveAmenitiesAsync(IReadOnlyList<PlaceAmenityDto> amenities, IReadOnlyList<OwnAmenityDto> own) => SaveAsync(
+        () => SettingsClient.SetAmenitiesAsync(_tenantId!.Value, _actor, amenities, own, CancellationToken.None),
+        current => Pruned(current with { Amenities = amenities, Own = own }));
+
+    private Task SetMetroAsync(PremisesNearbyValue? value)
+    {
+        _metroOpen = false;
+        var rest = _loaded!.Nearby.Where(n => n.Kind != nameof(PlaceNearbyKind.Metro));
+        IReadOnlyList<PlaceNearbyItemDto> nearby = value is null ? [.. rest] : [.. rest, new PlaceNearbyItemDto(nameof(PlaceNearbyKind.Metro), value.Metres, Metro?.Place)];
+        return SaveAsync(
+            () => SettingsClient.SetNearbyAsync(_tenantId!.Value, _actor, nearby, CancellationToken.None),
+            current => Pruned(current with { Nearby = nearby }));
+    }
+
+    private Task SetUnderNameAsync(IReadOnlyList<string> keys) => SaveAsync(
+        () => SettingsClient.SetUnderNameAsync(_tenantId!.Value, _actor, keys, CancellationToken.None),
+        current => current with { UnderName = keys });
+
+    private Task PickQueueAsync(string? queue)
+    {
+        _queueOpen = false;
+        return SaveAsync(
+            () => SettingsClient.SetPowerOutageQueueAsync(_tenantId!.Value, _actor, queue, CancellationToken.None),
+            current => current with { PowerQueue = queue });
+    }
+
+    private static SpaceConditionsDto Pruned(SpaceConditionsDto next) => next with
+    {
+        UnderName = [.. next.UnderName.Where(k => k.StartsWith(PlaceCharacteristics.NearbyKeyPrefix, StringComparison.Ordinal)
+            ? next.Nearby.Any(n => PlaceCharacteristics.NearbyKeyPrefix + n.Kind == k)
+            : next.Amenities.Any(a => a.Key == k))],
+    };
+
+    // One save at a time: each replaces a whole set, so a second tap before the first is stored would send the old one.
+    private async Task SaveAsync(Func<Task> save, Func<SpaceConditionsDto, SpaceConditionsDto> apply)
+    {
+        if (_saving)
+            return;
+
+        _saving = true;
+        _error = null;
+        try
+        {
+            var rejection = await DomainAction.TryAsync(save);
+            if (rejection is null)
+                _loaded = apply(_loaded!);
+            else
+                _error = rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not save the conditions of space {TenantId}", _tenantId?.Value);
+            _error = Localizer["StudioSettings.SaveError"].Value;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

@@ -1,0 +1,108 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #12637, board SpaceConditions: the wizard's pill vocabulary (D48-A1: outline / tone with ✓, 44px), in named groups. */
+.scs { display: flex; flex-direction: column; min-width: 0; }
+
+.scs-title {
+    margin: 0 0 4px;
+    font-family: var(--display);
+    font-size: 1.625rem;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.scs-lede { margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--sumi-2); }
+.scs-msg { margin: 10px 0 0; font-size: 12px; color: var(--rose-ink); }
+
+.scs-group { margin-top: 18px; }
+
+.scs-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--line);
+}
+
+.scs-head-name { margin: 0; font-size: 0.8125rem; font-weight: 700; color: var(--sumi); }
+.scs-head-note { font-size: 0.75rem; color: var(--sumi-2); }
+
+.scs-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-top: 10px; }
+
+.scs-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0.375rem 0.875rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.scs-pill--on { background: var(--take-lo); border-color: var(--take); color: var(--take-ink); font-weight: 600; }
+.scs-pill--fixed { cursor: default; }
+.scs-pill--own { border-style: dashed; }
+
+.scs-add {
+    min-height: 44px;
+    padding: 0.375rem 0.875rem;
+    border: 1px dashed var(--take);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--take-ink);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.scs-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.scs-row--queue { margin-top: 14px; border-top: 1px solid var(--line); }
+.scs-row-text { flex: 1; min-width: 0; }
+.scs-row-label { display: block; font-size: 15.5px; }
+.scs-row-hint { display: block; font-size: 12.5px; line-height: 1.4; color: var(--sumi-2); }
+.scs-row-value { font-size: 0.875rem; color: var(--sumi-2); }
+.scs-chevron { font-size: 1.25rem; color: var(--sumi-3); }
+
+.scs-queue {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 64px;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    font-size: 0.875rem;
+}
+
+.scs-pill:focus-visible,
+.scs-add:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.scs-row:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+
+/* From 768px the settings panel opens with its own head naming the section (SettingsPage), so the body's title is not repeated. */
+@media (min-width: 768px) {
+    .scs-title { display: none; }
+}

@@ -27,6 +27,8 @@
 @using Microsoft.AspNetCore.Authentication
 @using FlowOS.Web.Account
 @inject IStudioSettingsClient SettingsClient
+@inject ActiveFacetRoles FacetRoles
+@inject FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader Catalogue
 @inject FlowOS.Web.Profile.IProfileReminderClient ProfileReminders
 @inject IGoogleBusinessImportClient GoogleBusinessImport
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
@@ -156,6 +158,18 @@
            rows. The studio name is READ-ONLY: IStudioSettingsClient has no rename (open question in the spec).
            Address and timezone are still ONE atomic commit (§5b rule 4) although they no longer share a group:
            each commit reads the other's current value. *@
+        @* #12637 (board SpacePage): «Що є в приміщенні · 9 позначено ›» — the conditions editor. Its owner and administrators only. *@
+        @if (_conditions is { } conditions)
+        {
+            <div class="ssb-gallery-row">
+                <a class="ssb-prof-row" href="@ConditionsHref" data-testid="conditions-row">
+                    <span class="ssb-prof-text"><span class="ssb-prof-title">@Localizer["Conditions.Title"]</span>@if (conditions.Names.Length > 0){<span class="ssb-prof-sub">@conditions.Names</span>}</span>
+                    <span class="ssb-prof-val">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Conditions.Marked"].Value, conditions.Count)</span>
+                    <span class="ssb-prof-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="17" /></span>
+                </a>
+            </div>
+        }
+
         <div class="ssb-top">
             <button type="button" class="ssb-prof-row" @onclick="OpenAddressSheet" data-testid="address-row">
                 <span class="ssb-prof-text"><span class="ssb-prof-title">@Localizer["StudioSettings.Address"]</span>@if (AddressSummary.Length > 0){<span class="ssb-prof-sub">@AddressSummary</span>}</span>
@@ -482,6 +496,40 @@
         }
     }
 
+    /// <summary>The query value that opens the conditions editor of this space (#12637).</summary>
+    public const string ConditionsOpen = "conditions";
+
+    private const string ConditionsHref = "/settings?active=space-profile&open=" + ConditionsOpen;
+
+    private sealed record ConditionsSummary(int Count, string Names);
+
+    private ConditionsSummary? _conditions;
+
+    // The row is an enrichment: without the right to edit, or with a failed read, there is no row.
+    private async Task LoadConditionsAsync()
+    {
+        if (_tenantId is not { } tenant || AuthenticationStateTask is null || !await FacetRoles.HoldsAsync((await AuthenticationStateTask).User, AppFacet.Host))
+            return;
+
+        try
+        {
+            if (await SettingsClient.GetConditionsAsync(tenant, CancellationToken.None) is not { } read)
+                return;
+
+            var names = read.Amenities
+                .Select(a => Catalogue.TryGet(FlowOS.BuildingBlocks.Domain.Catalogue.CatalogueKind.Amenity, a.Key, out var entry)
+                    ? FlowOS.Web.Components.Pages.Practitioner.PremisesUnderNameOptions.Name(entry.NameUk, entry.NameEn)
+                    : null)
+                .Where(n => n is not null)
+                .Take(3);
+            _conditions = new ConditionsSummary(read.Amenities.Count + read.Own.Count, string.Join(" · ", names));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Could not read the conditions of space {TenantId}", tenant.Value);
+        }
+    }
+
     private async Task LoadOnceAsync()
     {
         _tenantId = await ResolveTenantIdAsync();
@@ -510,6 +558,7 @@
         _settings = settingsTask.Result;
         _publicSlug = slugTask.Result;
         await LoadVisibilityAsync();
+        await LoadConditionsAsync();
         // D52-P11 (#10630): «Профіль · N з 8 ›» on the space's card in «Меню» lands here with `open=visibility`.
         if (RequestedOpen == VisibilityOpen && _visibility is not null)
         {

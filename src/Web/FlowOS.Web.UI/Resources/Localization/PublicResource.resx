@@ -11867,4 +11867,13 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="SecuritySettings.Status.SignedOutOthers" xml:space="preserve">
     <value>Signed out on your other devices.</value>
   </data>
+  <data name="Feed.Orders.New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Feed.Orders.Issued" xml:space="preserve">
+    <value>Issued</value>
+  </data>
+  <data name="Feed.Orders.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
 </root>

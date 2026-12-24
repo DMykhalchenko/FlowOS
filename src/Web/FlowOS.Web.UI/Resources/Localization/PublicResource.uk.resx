@@ -11873,4 +11873,13 @@
   <data name="SecuritySettings.Status.SignedOutOthers" xml:space="preserve">
     <value>Вийшли на інших пристроях.</value>
   </data>
+  <data name="Feed.Orders.New" xml:space="preserve">
+    <value>Нові</value>
+  </data>
+  <data name="Feed.Orders.Issued" xml:space="preserve">
+    <value>Видані</value>
+  </data>
+  <data name="Feed.Orders.Cancelled" xml:space="preserve">
+    <value>Скасовані</value>
+  </data>
 </root>
