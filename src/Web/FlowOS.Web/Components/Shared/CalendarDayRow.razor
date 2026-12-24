@@ -128,7 +128,7 @@ else
         // Boards Calendar / CalendarMonth / DeskCalWeek: a timed class is the one-line class row (#8135, #8258).
         _classRow = Item is { Kind: FeedItemKind.Schedule, HasTime: true };
         _sourceWord = _classRow && ShowsSourceChip
-            ? Localizer["Calendar.RoleFollowing"]
+            ? Localizer[Source == CalendarEventSource.Nearby ? "Calendar.Nearby" : "Calendar.RoleFollowing"]
             : string.Empty;
     }
 

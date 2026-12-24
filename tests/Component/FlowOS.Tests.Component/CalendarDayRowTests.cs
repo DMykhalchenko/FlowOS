@@ -95,6 +95,19 @@ public sealed class CalendarDayRowTests : FlowOSTestContext
         Assert.Contains(column.QuerySelector(".csm")!.TextContent, cut.Find(".cr").GetAttribute("aria-label"));
     }
 
+    // #10655: the row's name must say what the row shows; a class «поруч» is not one the viewer keeps in favourites.
+    [Fact]
+    public void ANearbyClass_IsNamedByItsOwnWord_InTheRowsName()
+    {
+        var cut = RenderHosted(source: CalendarEventSource.Nearby, showSource: true);
+
+        var word = cut.Find(".csm--nearby").TextContent;
+        var name = cut.Find(".cr").GetAttribute("aria-label");
+        Assert.Contains(word, name);
+        var followed = Render<CalendarSourceMark>(p => p.Add(c => c.Source, CalendarEventSource.FollowedTeacher)).Find(".csm").TextContent;
+        Assert.DoesNotContain(followed, name);
+    }
+
     // What the calendar's own items carry is less than the feed's: no capacity, so the state slot is empty. The row still draws, and the chip is not alone in a broken row.
     [Fact]
     public void ACalendarItemWithNoCapacity_StillDrawsTheRow_WithTheChipAndAnEmptyState()
