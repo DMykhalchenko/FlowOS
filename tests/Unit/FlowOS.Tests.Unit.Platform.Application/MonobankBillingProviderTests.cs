@@ -167,7 +167,7 @@ public sealed class MonobankBillingProviderTests
         var provider = Provider(out _);
 
         var request = provider.BuildStatusRequest(new BillingStatusQuery("plat:renewal:studio:x:n", "inv-42"));
-        var payload = JsonDocument.Parse(request.Data).RootElement;
+        var payload = JsonElement.Parse(request.Data);
 
         Assert.Equal("inv-42", payload.GetProperty("invoiceId").GetString());
         Assert.Equal(string.Empty, request.Signature); // the header authenticates, exactly as every other call
@@ -199,7 +199,7 @@ public sealed class MonobankBillingProviderTests
         var provider = Provider(out _);
 
         var request = provider.BuildTokenChargeRequest(new RecurringToken("tok-abc"), Context());
-        var payload = JsonDocument.Parse(request.Data).RootElement;
+        var payload = JsonElement.Parse(request.Data);
 
         Assert.Equal(string.Empty, request.Signature);
         Assert.Equal("tok-abc", payload.GetProperty("cardToken").GetString());
@@ -241,7 +241,7 @@ public sealed class MonobankBillingProviderTests
         }));
     }
 
-    private static JsonElement Sent(List<string> bodies) => JsonDocument.Parse(Assert.Single(bodies)).RootElement;
+    private static JsonElement Sent(List<string> bodies) => JsonElement.Parse(Assert.Single(bodies));
 
     private static BillingChargeContext Context(string? orderId = null)
         => new(

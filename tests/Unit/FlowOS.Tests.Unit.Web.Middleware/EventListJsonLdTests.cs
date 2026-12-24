@@ -30,7 +30,7 @@ public sealed class EventListJsonLdTests
         return events.Length == 0 ? null : new System.Text.Json.Nodes.JsonObject { ["itemListElement"] = new System.Text.Json.Nodes.JsonArray(events) }.ToJsonString();
     }
 
-    private static JsonElement Single(string? json) => JsonDocument.Parse(json!).RootElement.GetProperty("itemListElement")[0].GetProperty("item");
+    private static JsonElement Single(string? json) => JsonElement.Parse(json!).GetProperty("itemListElement")[0].GetProperty("item");
 
     // #10316 — with the space's trial policy on, each priced Event carries the first-class price as a second Offer, named as the page names it, with the same url and availability.
     [Fact]
@@ -77,7 +77,7 @@ public sealed class EventListJsonLdTests
     public void ItIsAnItemListOfNamedItems_InTheOrderOfTheirStart_EachLeadingToTheSpacesClassesPage_AndNoEvent()
     {
         var json = JsonLdSchemas.EventList([Slot(48), Slot(24), Slot(72)], Context())!;
-        var list = JsonDocument.Parse(json).RootElement;
+        var list = JsonElement.Parse(json);
 
         Assert.Equal("ItemList", list.GetProperty("@type").GetString());
         var items = list.GetProperty("itemListElement").EnumerateArray().ToList();
@@ -103,7 +103,7 @@ public sealed class EventListJsonLdTests
 
         var json = JsonLdSchemas.EventList([.. inWindow, beyond, past, cancelled], Context())!;
 
-        Assert.Equal(30, JsonDocument.Parse(json).RootElement.GetProperty("itemListElement").GetArrayLength());
+        Assert.Equal(30, JsonElement.Parse(json).GetProperty("itemListElement").GetArrayLength());
         Assert.Null(JsonLdSchemas.EventList([beyond, past, cancelled], Context()));
         Assert.Null(JsonLdSchemas.EventList([], Context()));
     }
@@ -225,7 +225,7 @@ public sealed class EventListJsonLdTests
         var detail = new FlowOS.Web.Scheduling.PublicSlotDetail(
             Guid.NewGuid(), "Ранкова Хатха", Now.AddHours(24), Now.AddHours(25), capacity, available, "Синтез", FlowOS.BuildingBlocks.Domain.Tenancy.TenantId.New(), default, price,
             InstructorName: teacher, Format: format, InstructorNameableInMarkup: nameable, ImageUrl: "/media/cover", Description: "М'яка практика");
-        return JsonDocument.Parse(JsonLdSchemas.Event(detail, Context())).RootElement;
+        return JsonElement.Parse(JsonLdSchemas.Event(detail, Context()));
     }
 
     [Theory]

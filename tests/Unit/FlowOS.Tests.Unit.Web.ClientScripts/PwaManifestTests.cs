@@ -47,7 +47,7 @@ public sealed class PwaManifestTests
         Assert.True(File.Exists(Path.Combine(Wwwroot(), "icons", "badge-96.png")));
     }
 
-    private static JsonElement Manifest() => JsonDocument.Parse(File.ReadAllText(Path.Combine(Wwwroot(), "manifest.webmanifest"))).RootElement.Clone();
+    private static JsonElement Manifest() => JsonElement.Parse(File.ReadAllText(Path.Combine(Wwwroot(), "manifest.webmanifest")));
 
     private static string Wwwroot()
     {

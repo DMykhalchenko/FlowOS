@@ -32,12 +32,12 @@ The stack should support:
 Use:
 
 ```text
-.NET 10 LTS
+.NET 11
 ```
 
 Reason:
 
-* long-term support
+* current release; standard-term support, ending 2028-11-14, the same day as .NET 10 LTS (DEC-440)
 * modern ASP.NET Core stack
 * suitable for long-lived SaaS/product development
 
@@ -694,7 +694,7 @@ Do not introduce without explicit approval:
 # Current Stack Summary
 
 ```text
-.NET 10
+.NET 11
 ASP.NET Core
 Blazor Web App
 Radzen Blazor

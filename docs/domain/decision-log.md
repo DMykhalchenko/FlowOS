@@ -12767,6 +12767,7 @@ broken one (#4788).
   3. **В3.** Sign-in of the first party is ADR-0032 (a public client, authorization code with PKCE, rotating refresh tokens, the four picks the owner accepted on 2026-12-22: https app link only, no session cap, biometric gate off in v1, access 1 h and refresh 30 d, 120 requests a minute per person with a burst of 30).
   4. **В4.** The first platform of the shell is Android; iOS (a macOS runner and an Apple developer account) comes after and is its own decision. Mac Catalyst and Windows are not planned.
   5. **В7.** Production stays on net10 until the owner decides otherwise; the canary and the shell are net11.
+     *Superseded by DEC-440 (2026-12-24): the owner decided to move production to .NET 11.*
 - Deferred by the owner (2026-12-22): В5 (stores, accounts, the publisher entity) and В6 (where mobile builds run and what it costs). Until they are decided, no store release, no build workflow with paid minutes and no Apple account.
 - Consequences: tasks 3.2 to 3.3 and the shell project (3.4, Android) may proceed on net11. The build and distribution tasks (3.10, 3.12) wait for В5 and В6.
 - Impacted Docs: `AGENTS.md`, `docs/architecture/stack.md`, `docs/planning/milestone-net11-blazor-hybrid.md` §5, this entry.
@@ -12783,3 +12784,23 @@ broken one (#4788).
   2. The boards are redrawn first; the resources, tests and specs follow, and the entries of `FavoritesVocabularyGuardTests.Allowed` that name #10471 are removed.
   3. The host's own lists and counts (D19-C8) carry the same term once their boards are redrawn; who sees them does not change. The public follower number of DEC-311 against D19-F1 is a separate open question (#10471).
 - Impacted Docs: boards under `docs/ui/redesign/canvas/`, this entry.
+
+## DEC-440
+- Title: Production moves to .NET 11
+- Status: Decided (owner, 2026-12-24, in the session chat).
+- Priority: P2
+- Owner: Danylo
+- Supersedes: DEC-438 point 5 (В7). The rest of DEC-438 stands.
+- Related: #13452, #11823, #11863, flowos-ops#3463
+- Context: the nightly canary built and tested the solution on net11 without failures for eight days (2026-12-17 to
+  2026-12-24). .NET 11 is a standard-term release whose support ends on 2028-11-14, the same day as .NET 10 LTS
+  (release-metadata, read 2026-12-24).
+- Decision:
+  1. The default framework, the SDK pin, the package lines and the container images are .NET 11.
+  2. The nightly net11 canary is removed: the gate builds what it tried.
+- Consequences: the move reaches production with the first promotion after the merge; the promotion stays the owner's
+  confirmation, after a `pg_dump`. Before that promotion: #11863 (EF 11 throws `DbQueryConcurrencyException` for a
+  split query over changed data).
+- Impacted Docs: `docs/architecture/stack.md`, `docs/process/ef-migrations.md`, this entry. `AGENTS.md` still names
+  .NET 10 in its stack line: protected core, the owner's edit.
+

@@ -6,15 +6,9 @@
     <!-- Pin transitive deps to the versions declared here, eliminating MSB3277 conflicts. -->
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
-  <!-- #11857 - the packages that ship with the runtime follow the target framework: `-p:FlowOsTfm=net11.0` (Directory.Build.props, #11150) restores
-       the 11.x line of the same families, and the default stays on the 10.0.16 / 10.0.4 servicing pins below. Directory.Build.props is imported before
-       this file, so the property is set here. -->
-  <PropertyGroup Condition="'$(FlowOsTfm)' != 'net11.0'">
-    <FlowOsRuntimePackages>10.0.16</FlowOsRuntimePackages>
-    <FlowOsNpgsql>10.0.4</FlowOsNpgsql>
-    <FlowOsRoslyn>5.0.0</FlowOsRoslyn>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(FlowOsTfm)' == 'net11.0'">
+  <!-- #11857 - one version for each family of packages that ships with the runtime; they move together with FlowOsTfm
+       (Directory.Build.props, #11150). -->
+  <PropertyGroup>
     <FlowOsRuntimePackages>11.0.1</FlowOsRuntimePackages>
     <FlowOsNpgsql>11.0.0</FlowOsNpgsql>
     <FlowOsRoslyn>5.9.0</FlowOsRoslyn>
@@ -81,7 +75,7 @@
     <PackageVersion Include="Roslynator.Analyzers" Version="4.15.0" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
     <!-- #5356 — CAdES/PKCS#7 SignedCms verification for FileKeyVerifier. Same version line as the
-         System.Security.Cryptography.Xml pin below (both ship out-of-band from the runtime on .NET 10). -->
+         System.Security.Cryptography.Xml pin below (both ship out-of-band from the runtime). -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Serilog" Version="4.3.0" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />

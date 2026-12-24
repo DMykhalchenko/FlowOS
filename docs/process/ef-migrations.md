@@ -3,11 +3,9 @@
 Trace ID: TRC-PLAN-NET11-HYBRID-001
 
 FlowOS has about 440 migrations in 21 folders (23 `DbContext`), and pairs of agents open migrations in the same
-module at the same time. This page is the procedure. Section 2 describes a change that arrives with EF Core 11; the
-build SDK stays .NET 10 until decision В7 of `docs/planning/milestone-net11-blazor-hybrid.md`, so until then only
-sections 1, 4 and 5 apply to a real branch.
+module at the same time. This page is the procedure. The build SDK is .NET 11 and EF Core 11 (DEC-440), so every section applies.
 
-## 1. Adding a migration (today, EF 10)
+## 1. Adding a migration
 
 1. One module per migration. A change that touches two modules is two migrations in two PRs of a stack, because a
    migration belongs to the `DbContext` of one module.

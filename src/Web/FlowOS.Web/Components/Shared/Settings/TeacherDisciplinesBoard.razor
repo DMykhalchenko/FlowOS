@@ -525,7 +525,9 @@ else
         if (string.IsNullOrWhiteSpace(_ownName) || _ownDirection is null)
         {
             _ownTried = true;
+            #pragma warning disable BL0012 // net11 (#13452) — draws the field error before the focus moves to it
             StateHasChanged();
+            #pragma warning restore BL0012
             await (OwnNameInvalid ? _ownNameRef : _ownDirectionRef).FocusAsync();
             return;
         }
@@ -552,7 +554,9 @@ else
         if (Mine.Count == 0)
         {
             _gateTried = true;
+            #pragma warning disable BL0012 // net11 (#13452) — draws the field error before the focus moves to it
             StateHasChanged();
+            #pragma warning restore BL0012
             await _gateErrorRef.FocusAsync();
             return;
         }

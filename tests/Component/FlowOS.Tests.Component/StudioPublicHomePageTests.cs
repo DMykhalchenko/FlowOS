@@ -70,7 +70,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     {
         foreach (var script in cut.FindAll("script[type='application/ld+json']"))
         {
-            var doc = JsonDocument.Parse(script.TextContent).RootElement;
+            var doc = JsonElement.Parse(script.TextContent);
             if (doc.GetProperty("@type").GetString() is "LocalBusiness" or "SportsActivityLocation")
                 return doc;
         }

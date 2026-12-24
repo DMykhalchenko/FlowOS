@@ -98,7 +98,9 @@ public sealed class LateSettlementCreditRefundLockTests(SharedPostgresContainer 
                 .HandleAsync(new SettleRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), paymentId, null, "host_refund"), CancellationToken.None);
         }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap();
 
-        await Task.WhenAny(refund, Task.Delay(TimeSpan.FromSeconds(1)));
+        using var timer = new CancellationTokenSource();
+        await Task.WhenAny(refund, Task.Delay(TimeSpan.FromSeconds(1), timer.Token));
+        await timer.CancelAsync();
         Assert.False(refund.IsCompleted, "the refund did not wait for the order's lock");
 
         row.CreditLateSettlement(Moment.AddDays(1), ledger);

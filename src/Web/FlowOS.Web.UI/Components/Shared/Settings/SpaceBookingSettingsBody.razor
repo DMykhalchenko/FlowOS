@@ -440,7 +440,9 @@
         {
             // D45-V3 (#7652): the key is always active; a price that is not a number above zero shows its error and takes the focus.
             _trialTried = true;
+            #pragma warning disable BL0012 // net11 (#13452) — draws the field error before the focus moves to it
             StateHasChanged();
+            #pragma warning restore BL0012
             if (_trialPriceField is { } priceField)
                 await priceField.FocusAsync();
             return;

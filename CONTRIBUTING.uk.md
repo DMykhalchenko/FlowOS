@@ -8,7 +8,7 @@
 
 ## Що потрібно
 
-- .NET 10 SDK (точна версія — у [`global.json`](global.json))
+- .NET 11 SDK (точна версія — у [`global.json`](global.json))
 - PowerShell 7 (`pwsh`) — кожен етап `./dev.ps1` є скриптом PowerShell; CI бере версію, зафіксовану у `dev.ps1`
 - Node.js (stylelint і eslint; CI бере версію з `.nvmrc`) та Python з `pipx` або `uv` (yamllint і ruff; CI бере версію з `.python-version`); самі інструменти ставить `./dev.ps1 setup`
 - PostgreSQL (для інтеграційних тестів — див. нижче)

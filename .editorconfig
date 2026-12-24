@@ -79,7 +79,7 @@ dotnet_diagnostic.CA2016.severity = none
 # #11152 (SDK 11 only): BL0013 asks a component that reads the signed-in person to subscribe to AuthenticationStateChanged. This service reads the person once, when a circuit starts, to learn WHO
 # the live signals are for; signing in or out is a full navigation that starts a new circuit. (The .razor files that do the same carry the reason beside the call, as a #pragma: the editorconfig
 # section of a .razor file is not applied to the code the Razor compiler generates, measured on SDK 11.0.100.)
-[src/Web/FlowOS.Web/LiveSignals/CircuitLiveSignals.cs]
+[src/Web/FlowOS.Web.UI/LiveSignals/CircuitLiveSignals.cs]
 dotnet_diagnostic.BL0013.severity = none
 
 # #11152 (SDK 11 only): BL0016 asks for a try/catch around a JS interop call. Both stores pass every call through their own TryAsync (a closed circuit, a page without the script and a prerender
@@ -101,6 +101,10 @@ dotnet_diagnostic.CA2100.severity = none
 # GENERATED `.razor.g.cs` and matches .editorconfig against that path — the build still failed with 20
 # CA5394 errors with such a section in place. The suppression lives as a scoped `#pragma` inside the
 # component instead, next to the code and its reason. The `.cs` sections above DO work.
+
+# #13452: BL0016 asks for a try/catch around a JS interop call. A test double of the JS runtime, and a test that calls it, must let the failure through.
+[tests/Component/**.cs]
+dotnet_diagnostic.BL0016.severity = none
 
 [*.{ps1,psm1,psd1}]
 charset = utf-8

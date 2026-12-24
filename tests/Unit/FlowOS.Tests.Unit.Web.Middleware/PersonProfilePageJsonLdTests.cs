@@ -12,7 +12,7 @@ public sealed class PersonProfilePageJsonLdTests
     private const string Url = "https://flowos.in.ua/p/anna";
 
     private static JsonElement Person(JsonLdSchemas.PersonFacts facts) =>
-        JsonDocument.Parse(JsonLdSchemas.ProfilePage(facts)).RootElement.GetProperty("mainEntity");
+        JsonElement.Parse(JsonLdSchemas.ProfilePage(facts)).GetProperty("mainEntity");
 
     private static JsonLdSchemas.PersonFacts Full() => new(
         "Анна Коваль", Url, "https://flowos.in.ua/media/anna", "Викладаю хатха-йогу п'ятнадцять років. Працюю з початківцями.",
@@ -21,7 +21,7 @@ public sealed class PersonProfilePageJsonLdTests
     [Fact]
     public void TheProfilePageHasThePersonAsItsMainEntity_WithAnIdOfItsOwn()
     {
-        var doc = JsonDocument.Parse(JsonLdSchemas.ProfilePage(Full())).RootElement;
+        var doc = JsonElement.Parse(JsonLdSchemas.ProfilePage(Full()));
 
         Assert.Equal("https://schema.org", doc.GetProperty("@context").GetString());
         Assert.Equal("ProfilePage", doc.GetProperty("@type").GetString());
@@ -90,7 +90,7 @@ public sealed class FirstClassOfferJsonLdTests
     private const string Business = "https://example.com/s/s#business";
 
     private static JsonElement Offer(string json) =>
-        JsonDocument.Parse(json).RootElement.GetProperty("makesOffer")[0];
+        JsonElement.Parse(json).GetProperty("makesOffer")[0];
 
     [Fact]
     public void ADiscountedFirstClass_IsAnOfferNamedAsThePageNamesIt_InHryvnias()
@@ -110,8 +110,8 @@ public sealed class FirstClassOfferJsonLdTests
     [Fact]
     public void WithPlans_TheFirstClassComesAfterThemAsOneMoreItem_AndWithoutItTheListIsAsItWas()
     {
-        var with = JsonDocument.Parse(JsonLdSchemas.MembershipOffers(Business, [], ("Перше заняття — 300 ₴", 30_000))).RootElement.GetProperty("makesOffer");
-        var without = JsonDocument.Parse(JsonLdSchemas.MembershipOffers(Business, [])).RootElement.GetProperty("makesOffer");
+        var with = JsonElement.Parse(JsonLdSchemas.MembershipOffers(Business, [], ("Перше заняття — 300 ₴", 30_000))).GetProperty("makesOffer");
+        var without = JsonElement.Parse(JsonLdSchemas.MembershipOffers(Business, [])).GetProperty("makesOffer");
 
         Assert.Equal(1, with.GetArrayLength());
         Assert.Equal("Перше заняття — 300 ₴", with[0].GetProperty("name").GetString());

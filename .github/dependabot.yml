@@ -42,16 +42,14 @@ updates:
 
   # Base images (#11159). dependabot-core's docker file fetcher matches /dockerfile|containerfile/i and the compose fetcher
   # /(docker-)?compose(-[\w]+)?(\.[\w-]+)?\.ya?ml/i (read from source 2026-12-17), so Containerfile, compose.yaml and
-  # compose.e2e.yaml are covered. The runtime stage stays on the floating `aspnet:10.0` on purpose (patches without a commit,
+  # compose.e2e.yaml are covered. The runtime stage stays on the floating `aspnet:11.0` on purpose (patches without a commit,
   # Trivy at deploy); only the SDK pin and the dev-only images in compose move by PR. One grouped PR a month.
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
       interval: "monthly"
     ignore:
-      # The first run (2026-12-17) opened dotnet/sdk 10.0.300 -> 11.0.101 and dotnet/aspnet 10.0 -> 11.0: a bump of the production
-      # runtime. Production stays on net10 until the .NET 11 milestone moves it on purpose (the nightly canary, #11160, tracks the
-      # debt meanwhile). Lift the aspnet major when that milestone starts.
+      # The runtime major moves with the SDK and FlowOsTfm, by hand, on purpose (DEC-440).
       # The SDK is not bumped by a PR at all: its tag must equal global.json (rollForward: disable), so a PR that moves only the
       # Containerfile breaks the image build while ci stays green (#13092 merged that way on 2026-12-17). The SDK moves by hand,
       # global.json + both FROM lines + ci.yml and .hadolint.yaml comments in one change, after every dev host has that SDK.

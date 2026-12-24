@@ -22,7 +22,7 @@ public sealed class PractitionerEventListJsonLdTests
         trial is { Enabled: true, DiscountedPriceKopecks: { } k } ? new("Перше заняття — 150 ₴", k) : null;
 
     private static List<JsonElement> Items(string? json) =>
-        [.. JsonDocument.Parse(json!).RootElement.GetProperty("itemListElement").EnumerateArray()];
+        [.. JsonElement.Parse(json!).GetProperty("itemListElement").EnumerateArray()];
 
     // DEC-413 item 1 — the teacher's page lists classes, so it carries no Event objects: each item names the class and leads to ITS space's public classes page, never to a closed booking address.
     [Fact]

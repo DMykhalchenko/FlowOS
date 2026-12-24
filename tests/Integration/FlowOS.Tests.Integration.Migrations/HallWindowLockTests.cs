@@ -35,8 +35,13 @@ public sealed class HallWindowLockTests(SharedPostgresContainer postgres) : IAsy
     private LeasingDbContext LeasingContext() =>
         new(new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(_connectionString).Options);
 
-    private static async Task<bool> CompletesWithinAsync(Task task, TimeSpan limit) =>
-        await Task.WhenAny(task, Task.Delay(limit)) == task;
+    private static async Task<bool> CompletesWithinAsync(Task task, TimeSpan limit)
+    {
+        using var timer = new CancellationTokenSource();
+        var first = await Task.WhenAny(task, Task.Delay(limit, timer.Token));
+        await timer.CancelAsync();
+        return first == task;
+    }
 
     [Fact]
     public async Task AClassWaitsWhileALeasingDecisionHoldsTheHall_AndGoesOnceItCommits()

@@ -65,7 +65,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             found = cut.FindAll("script[type='application/ld+json']")
-                .Select(script => (JsonElement?)JsonDocument.Parse(script.TextContent).RootElement)
+                .Select(script => (JsonElement?)JsonElement.Parse(script.TextContent))
                 .FirstOrDefault(doc => doc!.Value.GetProperty("@type").GetString() is "LocalBusiness" or "SportsActivityLocation");
             Assert.NotNull(found);
         });
@@ -92,7 +92,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             found = cut.FindAll("script[type='application/ld+json']")
-                .Select(script => (JsonElement?)JsonDocument.Parse(script.TextContent).RootElement)
+                .Select(script => (JsonElement?)JsonElement.Parse(script.TextContent))
                 .FirstOrDefault(doc => doc!.Value.TryGetProperty("itemListElement", out var list) && list.GetArrayLength() > 0
                     && list[0].TryGetProperty("url", out _));
             Assert.NotNull(found);
@@ -121,7 +121,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             found = cut.FindAll("script[type='application/ld+json']")
-                .Select(script => (JsonElement?)JsonDocument.Parse(script.TextContent).RootElement)
+                .Select(script => (JsonElement?)JsonElement.Parse(script.TextContent))
                 .FirstOrDefault(doc => doc!.Value.TryGetProperty("makesOffer", out _));
             Assert.NotNull(found);
         });
@@ -143,7 +143,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("script[type='application/ld+json']")));
         var offerLists = cut.FindAll("script[type='application/ld+json']")
-            .Select(script => JsonDocument.Parse(script.TextContent).RootElement)
+            .Select(script => JsonElement.Parse(script.TextContent))
             .Where(doc => doc.TryGetProperty("makesOffer", out _));
 
         Assert.Empty(offerLists);
@@ -689,7 +689,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     {
         foreach (var script in cut.FindAll("script[type='application/ld+json']"))
         {
-            var doc = JsonDocument.Parse(script.TextContent).RootElement;
+            var doc = JsonElement.Parse(script.TextContent);
             if (doc.GetProperty("@type").GetString() == "ItemList"
                 && doc.GetProperty("itemListElement").EnumerateArray()
                     .Any(e => e.GetProperty("item").GetProperty("@type").GetString() == "Service"))
