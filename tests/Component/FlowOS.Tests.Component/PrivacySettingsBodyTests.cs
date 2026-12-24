@@ -14,6 +14,23 @@ namespace FlowOS.Tests.Component;
 // silent accept for a consequential action.
 public sealed class PrivacySettingsBodyTests : FlowOSTestContext
 {
+    // #13414 — the owned spaces could not be read: that is not «owns nothing», so no deletion is offered and the page says so.
+    [Fact]
+    public async Task Deletion_WhenTheOwnedSpacesCannotBeRead_SaysSoAndAsksNothing()
+    {
+        var cut = RenderWith(new FakePrivacyRequestClient([]));
+        var spaces = Services.GetRequiredService<FlowOS.Web.Access.ISpaceAccessClient>();
+        NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(
+            spaces.GetSolelyOwnedSpacesAsync(default, default),
+            Task.FromException<IReadOnlyList<FlowOS.Web.Access.OwnedSpaceView>>(new InvalidOperationException("db")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.prv-item--danger")));
+
+        await cut.InvokeAsync(() => cut.Find("button.prv-item--danger").Click());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert]")));
+        Assert.Empty(cut.FindAll("[role=alertdialog]"));
+    }
+
     [Fact]
     public void NoRequests_RendersTheBoardsFourRows_AndThePolicyLine()
     {

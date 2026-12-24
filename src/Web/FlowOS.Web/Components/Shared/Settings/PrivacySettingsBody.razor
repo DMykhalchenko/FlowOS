@@ -13,6 +13,7 @@
 @inject IPrivacyRequestClient PrivacyClient
 @inject FlowOS.Web.Access.ISpaceAccessClient SpaceAccess
 @inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<PrivacySettingsBody> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 @if (_loading)
@@ -235,15 +236,32 @@ else
     private async Task BeginDeletionAsync()
     {
         _ownedIndex = 0;
-        await ReloadOwnedSpacesAsync();
+        _deletionError = null;
+        if (!await ReloadOwnedSpacesAsync())
+            return;
+
         if (_owned.Count == 0)
             BeginConfirm(RequestKind.Deletion);
         else
             _confirmingType = null;
     }
 
-    private async Task ReloadOwnedSpacesAsync() =>
-        _owned = await SpaceAccess.GetSolelyOwnedSpacesAsync(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(_actorId), CancellationToken.None);
+    // A read that failed must not pass for «owns nothing»: say so and ask for nothing, the row can be pressed again.
+    private async Task<bool> ReloadOwnedSpacesAsync()
+    {
+        try
+        {
+            _owned = await SpaceAccess.GetSolelyOwnedSpacesAsync(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(_actorId), CancellationToken.None);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading the spaces owned by {Actor} failed", _actorId);
+            _owned = [];
+            _deletionError = Shared["PrivacySettings.ErrGeneric"];
+            return false;
+        }
+    }
 
     private void CloseOwnedSpaces() => _owned = [];
 
