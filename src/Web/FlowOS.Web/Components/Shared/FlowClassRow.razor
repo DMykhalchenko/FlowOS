@@ -40,6 +40,15 @@ else
     /// <summary>The chip's word, for the row's accessible name — a button's own children are not read, so the source is part of the name.</summary>
     [Parameter] public string? ChipName { get; set; }
 
+    /// <summary>The role dot before the time (board CalendarWeekMixed): teaching, space, attending, or none — the empty slot that keeps the times in one column. Null draws no slot.</summary>
+    [Parameter] public string? Dot { get; set; }
+
+    /// <summary>The dot's word, for the row's accessible name.</summary>
+    [Parameter] public string? DotName { get; set; }
+
+    /// <summary>♡ after the title: a class of a followed teacher or space (the same board). Its word is <see cref="ChipName"/>.</summary>
+    [Parameter] public bool Followed { get; set; }
+
     /// <summary>Which line <see cref="Alert"/> is (the attendance one by default); the policy orders it against paused / moved.</summary>
     [Parameter] public ClassRowAlertKind AlertKind { get; set; } = ClassRowAlertKind.MarkAttendance;
 
@@ -62,10 +71,20 @@ else
     // not read, so their names are part of the row's accessible name instead (_name).
     private RenderFragment Body => __builder =>
     {
-        <span class="cr-t">@_time</span>
+        <span class="cr-t">
+            @if (Dot is not null)
+            {
+                <span class="@("cr-dot cr-dot--" + Dot)" aria-hidden="true"></span>
+            }
+            @_time
+        </span>
         <span class="cr-b">
             <span class="cr-l1">
                 <span class="cr-n">@Item.Title</span>
+                @if (Followed)
+                {
+                    <span class="cr-fav" aria-hidden="true">♡</span>
+                }
                 @if (_teacher.Length > 0)
                 {
                     <span class="@(Item.SeekingReplacement ? "cr-w cr-w--seeking" : "cr-w")">@_teacher</span>
@@ -149,7 +168,7 @@ else
         // payment must be read here — S1 has no payment alert line to repeat it in words (#8134).
         var marks = string.Join(", ", _facts.Marks.Select(MarkLabel));
         var format = Item.ClassFormat == ClassFormat.InPerson ? string.Empty : _formatLabel;
-        _name = string.Join(", ", new[] { _time, Item.Title, _teacher, TypeWord, ChipName, format, marks, _stateText, _alert, Note }.Where(part => !string.IsNullOrWhiteSpace(part)));
+        _name = string.Join(", ", new[] { _time, Item.Title, DotName, _teacher, TypeWord, ChipName, format, marks, _stateText, _alert, Note }.Where(part => !string.IsNullOrWhiteSpace(part)));
     }
 
     private string StateText() => ClassRowStateText.For(_facts, Localizer);

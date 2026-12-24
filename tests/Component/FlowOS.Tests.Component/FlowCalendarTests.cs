@@ -1159,6 +1159,29 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fcal-pstate--week"));
     }
 
+    // #10655, board CalendarWeekMixed: the dot before the time is the person's own role, ♡ after the title is a followed teacher or space.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Week_TheRowTellsTheRoleByADotAndAFollowedOneByAHeart_OnlyWithTheMixedList(bool mixed)
+    {
+        if (mixed) QuietRequestOn();
+        var teach = MakeItem("Teach", StudioToday) with { RoleValue = CalendarEventRole.Teaching };
+        var followed = MakeItem("Followed", StudioToday) with { RoleValue = CalendarEventRole.Following, SourceValue = CalendarEventSource.FollowedTeacher };
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.ShowSources, true)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([teach, followed]))
+            .Add(c => c.LoadNearby, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-item").Count > 0);
+
+        var week = cut.Find(".fcal-week");
+        Assert.Equal(mixed ? 1 : 0, week.QuerySelectorAll(".cr-dot--teaching").Length);
+        Assert.Equal(mixed ? 2 : 0, week.QuerySelectorAll(".cr-dot").Length);
+        Assert.Equal(mixed ? 1 : 0, week.QuerySelectorAll(".cr-fav").Length);
+        Assert.Equal(mixed ? 0 : 1, week.QuerySelectorAll(".csm--following").Length);
+    }
+
     [Fact]
     public async Task Nearby_InTheMonth_HasNoRoleDot_AndTheLegendSaysSo()
     {

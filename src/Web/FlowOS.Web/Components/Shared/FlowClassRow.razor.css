@@ -53,6 +53,36 @@
     min-width: 0;
 }
 
+/* Board CalendarWeekMixed (#10655): the role dot before the time, the same colours as the month's dots; ♡ after the title is a followed teacher or space. */
+.cr-dot {
+    display: inline-block;
+    box-sizing: border-box;
+    width: 8px;
+    height: 8px;
+    margin-right: 10px;
+    border-radius: 4px;
+    vertical-align: 2px;
+}
+
+.cr-dot--teaching {
+    background: var(--take);
+}
+
+.cr-dot--space {
+    background: var(--sumi-2);
+}
+
+.cr-dot--attending {
+    border: 1.5px solid var(--sumi-2);
+}
+
+.cr-fav {
+    flex: none;
+    margin-left: -4px;
+    color: var(--key-rose);
+    font-size: 13px;
+}
+
 .cr-l1 {
     display: flex;
     align-items: baseline;
