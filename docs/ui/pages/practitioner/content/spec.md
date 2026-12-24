@@ -19,6 +19,9 @@
 > unchanged — a create/edit surface is a form, not folded (page-canon §6). The list behaviour below is retained
 > as the specification of what the settings catalogue renders.
 
+> **The list as built (#13441, boards `PractitionerPages` / `DeskPractitionerPages`, which win over the component notes below):** eyebrow «<name> · викладання» on the phone; the key «Нова сторінка» first;
+> rows with the title, the public address of a published page or «ще не опублікована», the status and the day; a note under the list about the «Сторінки» tile; a 760px column from 1024px.
+
 ## Purpose
 
 The practitioner's own list of portable content pages (`/p/{ActorSlug}/pages/{PageSlug}`). It is a **thin index**: pick a page and go straight into its block editor. It is a composition surface, **not a feed** and **not an admin console** — the canon (page-canon §7) is a quiet, flat, divided list, not a master/inspector with lifecycle buttons.

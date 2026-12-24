@@ -2,3 +2,116 @@
 /* «Сторінки» / «Сторінки студії» catalogue body (#6954) — rows only, on the shared row law; no boxed card
    (component-canon §0/§2). */
 
+.cps-new {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 10px;
+    padding: 4px 0 12px;
+    border-bottom: 1px solid var(--line-row);
+    color: var(--take-ink);
+    font-size: 16px;
+    text-decoration: none;
+}
+
+.cps-ring {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--take);
+    border-radius: 20px;
+}
+
+.cps-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 62px;
+    border-bottom: 1px solid var(--line-row);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.cps-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.cps-name {
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.cps-sub {
+    font-size: 12.5px;
+    color: var(--sumi-2);
+    overflow-wrap: anywhere;
+}
+
+.cps-state {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.cps-status {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.cps-status--live {
+    color: var(--take-ink);
+}
+
+.cps-date {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.cps-go {
+    color: var(--sumi-2);
+}
+
+.cps-note {
+    margin: 12px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.cps-new:focus-visible,
+.cps-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.cps-sub-date {
+    display: none;
+}
+
+/* DeskContentPages, DeskPractitionerPages: a 760px column, the date after the address. */
+@media (min-width: 1024px) {
+    .content-pages-settings-body {
+        max-width: 760px;
+    }
+
+    .cps-row {
+        min-height: 60px;
+    }
+
+    .cps-sub-date {
+        display: inline;
+    }
+
+    .cps-date {
+        display: none;
+    }
+}

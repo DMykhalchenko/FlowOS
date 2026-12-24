@@ -4,10 +4,19 @@
 
 @* The head of a page of its own in «Меню» (boards ContentPages, PractitionerPages; D52-N17): a small «‹ МЕНЮ» line that raises the «Меню» panel on the feed (D52-N12), and the h1 in the serif. *@
 <header class="mph-head">
+    @if (Eyebrow is not null)
+    {
+        <p class="mph-eyebrow"><span class="mph-initials" aria-hidden="true">@EyebrowInitials</span>@Eyebrow</p>
+    }
     <a class="mph-back" href="@($"{FacetRoutes.Feed}?menu=1")" data-testid="menu-back"><span aria-hidden="true">‹ </span>@Localizer["Membership.Plans.BackMenu"]</a>
     <h1 class="mph-title">@Title</h1>
 </header>
 
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    // Whose page it is, centred above the back line on the phone (board PractitionerPages); the desk boards do not draw it.
+    [Parameter] public string? Eyebrow { get; set; }
+
+    [Parameter] public string? EyebrowInitials { get; set; }
 }
