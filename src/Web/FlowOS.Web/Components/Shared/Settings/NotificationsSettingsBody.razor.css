@@ -48,24 +48,22 @@
 /* #5171 — the Telegram code-entry reveal, now a sibling of the AssistRow instead of living in its
    Trailing slot (Trailing's `flex: 0 0 auto` refused to shrink the Connect link + input + Confirm
    button, so the slot outgrew the row and printed over the title). Same shape as `.ns-qh-window`
-   below: the row's own 16px inset, no box. */
+   below: no side inset of its own, no box. */
 .ns-telegram-code {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    padding: 4px 16px 8px;
+    padding: 4px 0 8px;
 }
 
 /* #2677 — `.ns-note` was used in the markup and DEFINED NOWHERE, so the sentence rendered as raw
    full-bleed body text: no gutter, no muted colour, sitting hard against both edges while every row above it
    kept a 16px inset. A class that does not exist fails silently — the browser drops the selector and renders
-   the element bare, which looks like a styled element nobody got round to spacing rather than a typo.
-   It carries the rows' own horizontal inset (16px, matching `.asr`) so it reads as part of the list it
-   explains, not as a stray paragraph beneath it. */
+   the element bare, which looks like a styled element nobody got round to spacing rather than a typo. */
 .ns-note {
     margin: 4px 0 0;
-    padding: 12px 16px;
+    padding: 12px 0;
     font-family: var(--sans);
     font-size: var(--text-sm, 13px);
     line-height: 1.5;
@@ -73,9 +71,9 @@
 }
 
 /* #2860 — a taxonomy-category eyebrow above each group of preference rows. Same muted eyebrow treatment
-   as the settings surface, carrying the rows' 16px inset so it reads as a section header of the list. */
+   as the settings surface; it starts on the rows' edge. */
 .ns-cat {
-    padding: 18px 16px 6px;
+    padding: 18px 0 6px;
     font-family: var(--sans);
     font-size: var(--text-xs, 11px);
     letter-spacing: 0.08em;
@@ -93,22 +91,21 @@
    says why, pointing at the Connect action in the delivery row above. Muted, carrying the row inset. */
 .ns-gate-hint {
     margin: -2px 0 6px;
-    padding: 0 16px;
+    padding: 0;
     font-family: var(--sans);
     font-size: var(--text-xs, 11px);
     line-height: 1.4;
     color: var(--sumi-3);
 }
 
-/* #2861 — the quiet-hours from/to window. Two FlowTimeFields side by side, carrying the rows' 16px
-   inset. #3421 replaced the native <input type="time"> pair here: their 12h/24h form follows the
+/* #2861 — the quiet-hours from/to window. Two FlowTimeFields side by side, on the rows' edge. #3421 replaced the native <input type="time"> pair here: their 12h/24h form follows the
    BROWSER's UI locale, which the app cannot set, so this row showed «10:00 PM» in a product that is
    24-hour everywhere. The field owns its own label, chrome strip and chevron now, so the per-input
    rules that used to live here are gone rather than left to rot. */
 .ns-qh-window {
     display: flex;
     gap: 16px;
-    padding: 8px 16px 4px;
+    padding: 8px 0 4px;
 }
 
 /* #7055 — channel indicators in the row's detail slot (AssistRow.DetailContent): a dot PLUS text per
@@ -179,7 +176,7 @@
 .ns-menu {
     display: flex;
     flex-direction: column;
-    padding: 0 16px 8px 50px;
+    padding: 0 0 8px 34px;
 }
 
 .ns-menu-item {
@@ -224,8 +221,7 @@ a.ns-menu-item { text-decoration: none; color: var(--take-ink); }
 .ns-team-row { display: flex; flex-direction: column; gap: 2px; min-height: 56px; justify-content: center; }
 .ns-team-title { font: 400 16px/1.3 var(--sans); color: var(--sumi); }
 .ns-team-detail { font: 400 13px/1.35 var(--sans); color: var(--sumi-3); }
-/* The same 16 px inset as the rows beside it (quiet hours, digest), so the title sits under its category label. */
-.ns-team { padding: 0 16px 10px; }
+.ns-team { padding: 0 0 10px; }
 
 /* #7460 layer 2 (board NotifTypes): the second level — «‹ Сповіщення», the title, the one-line rule, per-type switches. */
 .ns-back {
@@ -288,4 +284,9 @@ a.ns-menu-item { text-decoration: none; color: var(--take-ink); }
     white-space: normal;
     overflow: visible;
     text-overflow: clip;
+}
+
+/* #13450 (board NotifSettings, NotifSpaceDefaults) — the settings pane (.stg-body) already gives the gutter, so neither the rows nor anything between them adds a second one. */
+.ns-list ::deep .asr {
+    padding-inline: 0;
 }
