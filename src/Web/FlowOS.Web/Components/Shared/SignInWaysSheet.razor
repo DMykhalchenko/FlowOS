@@ -53,11 +53,13 @@ else if (_phoneStep == SeekFormDoor.StepCode)
         <div class="ws-error" role="alert" data-testid="ws-phone-error">@codeError</div>
     }
     <form method="post" action="/account/sign-in/phone/confirm" class="ws-form ws-phone-form">
+        <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
         <FlowLineField LabelUp="true" Label="@Localizer["Booking.Guest.Code"]" Name="Code" Type="text" Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true" />
         <p class="ws-foot">@Localizer["SignInWays.CodeFoot"]</p>
         <AuthSubmit Label="@Localizer["SignInWays.CodeSend"]" />
     </form>
     <form method="post" action="/account/sign-in/phone/resend" class="ws-resend" id="auth-resend" data-remaining="@ResendSecondsLeft">
+        <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
         <button type="submit" class="ws-resend-key" disabled="@(ResendSecondsLeft > 0)">@Localizer["SignIn.Resend"]</button>
         @if (ResendSecondsLeft > 0)
         {

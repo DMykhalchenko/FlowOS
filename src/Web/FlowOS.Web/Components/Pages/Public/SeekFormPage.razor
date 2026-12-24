@@ -276,8 +276,8 @@ else if (_target is { } target)
     {
         <SignInWaysSheet Title="@Localizer["Seek.Ways.Title"]" Subtitle="@Localizer["Seek.Ways.Sub"]" Footnote="@Localizer["Seek.Ways.Foot"]"
                          ReturnUrl="@SendReturnPath" ShowPhone="true" OthersFolded="true" ReachHints="true" ShowFacebook="true" ShowLanguage="false"
-                         PhoneInSheet="true" PhoneStep="@QueryPhone" PhoneError="@QueryPhoneError" PhoneKey="@PhoneKey" ResendSecondsLeft="@ResendSecondsLeft"
-                         OnClose="@(() => _waysOpen = false)" />
+                         PhoneInSheet="true" PhoneStep="@(_doorAnswerDismissed ? null : QueryPhone)" PhoneError="@(_doorAnswerDismissed ? null : QueryPhoneError)" PhoneKey="@PhoneKey" ResendSecondsLeft="@ResendSecondsLeft"
+                         OnClose="CloseWays" />
     }
 }
 
@@ -316,6 +316,11 @@ else if (_target is { } target)
     private string? _errorKey;
     private bool _busy;
     private bool _waysOpen;
+
+    // #13407: the door's answer stays in the address, so a closed sheet has to remember that it was read.
+    private bool _doorAnswerDismissed;
+
+    private void CloseWays() => (_waysOpen, _doorAnswerDismissed) = (false, true);
     private bool _interactive;
     private bool _sendResumed;
     private IJSObjectReference? _intentModule;
@@ -371,7 +376,7 @@ else if (_target is { } target)
             _state = _state with { District = null };
 
         // D52-X95 (#12891): the phone door answered back here, so its step is the sheet that is open. The cookie is read where the request is (prerender) and kept for the circuit.
-        if (QueryPhone is FlowOS.Web.Account.SeekFormDoor.StepPhone or FlowOS.Web.Account.SeekFormDoor.StepCode && _viewer is null)
+        if (QueryPhone is FlowOS.Web.Account.SeekFormDoor.StepPhone or FlowOS.Web.Account.SeekFormDoor.StepCode && _viewer is null && !_doorAnswerDismissed)
         {
             _waysOpen = true;
             if (QueryPhone == FlowOS.Web.Account.SeekFormDoor.StepCode && RequestContext.HasRequest)

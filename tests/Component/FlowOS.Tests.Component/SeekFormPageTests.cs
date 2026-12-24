@@ -27,6 +27,7 @@ public sealed class SeekFormPageTests : FlowOSTestContext
     public SeekFormPageTests()
     {
         Services.AddSingleton<ISeekFormClient>(_client);
+        Services.AddSingleton<Microsoft.AspNetCore.Authentication.IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
         Services.AddSingleton(FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCityReference.FromJson(
             """{ "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [] } ] }""") as FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference);
     }
@@ -140,6 +141,34 @@ public sealed class SeekFormPageTests : FlowOSTestContext
         Assert.Contains("WhereПростір Дихання", facts);
         Assert.Equal(id, _client.SentAsked);
         Assert.Contains(cut.FindAll("a"), a => a.GetAttribute("href") == "/s/dykhannia/classes");
+    }
+
+    // #13407: the door's answer stays in the address; a sheet the guest closed starts again at the list of ways, not at the old step and its error.
+    [Fact]
+    public void ASheetClosedOnADoorError_OpensAgainAtTheWays_WithNoError()
+    {
+        FlagOn();
+        JSInterop.SetupModule($"./js/seek-intent.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("mark", _ => true).SetVoidResult();
+        var cut = RenderAt("/s/dykhannia/шукаю?format=Group&days=2&parts=4&phone=phone&phoneError=display_name_required");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=ws-phone-error]")));
+
+        cut.Find(".fsh-scrim").Click();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fsh-sheet")));
+        cut.Find(".skf-key").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=ws-phone-row]")));
+        Assert.Empty(cut.FindAll("[data-testid=ws-phone-error]"));
+    }
+
+    // #13407: the code step posts the form's address, so an attempt whose cookie has expired can still answer back here.
+    [Fact]
+    public void TheCodeStep_PostsTheFormsAddress_WithTheCodeAndTheResend()
+    {
+        FlagOn();
+        var cut = RenderAt("/s/dykhannia/шукаю?format=Group&days=2&parts=4&phone=code");
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fsh-sheet form input[name=ReturnUrl]").Count));
+        Assert.All(cut.FindAll(".fsh-sheet form input[name=ReturnUrl]"), input => Assert.StartsWith("/s/dykhannia/", input.GetAttribute("value")));
     }
 
     [Fact]
