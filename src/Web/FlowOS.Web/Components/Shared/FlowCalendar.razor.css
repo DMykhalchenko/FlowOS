@@ -1033,6 +1033,9 @@
         border-bottom: 0;
     }
 
+    /* #10655 (board CalendarWeekMixed): a row with a role dot gives the time column the dot and its gap as well. */
+    .fcal-shell--phone .fcal-week ::deep .cr:has(.cr-dot) { grid-template-columns: 70px minmax(0, 1fr) auto; }
+
     /* #10095 (owner 11.11, D52-C9): the MONTH's day row follows CalendarMonthCompact - time 18/600, name 15/700, count 14/700; the week stays on Calendar (17/600 · 15/600), so only .fcal-bydays. */
     .fcal-shell--phone .fcal-bydays ::deep .cr-t { font-size: 18px; }
     .fcal-shell--phone .fcal-bydays ::deep .cr-n { font-weight: 700; }

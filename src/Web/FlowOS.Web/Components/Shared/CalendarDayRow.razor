@@ -16,7 +16,10 @@
         <FlowClassRow Item="@Item" OnOpen="@OnOpen" HideEyebrow="@(!MixedStudios)" TypeWord="@TypeLabel"
                       Note="@FlowOS.Web.Feed.StudentOwnPayRow.OnSiteNote(Item!, Clock.GetUtcNow(), Localizer, System.Globalization.CultureInfo.CurrentUICulture)"
                       ChipName="@(ShowsSourceChip ? _sourceWord : null)"
-                      Chip="@(ShowsSourceChip ? _chip : null)" />
+                      Chip="@(ShowsSourceChip && !Followed ? _chip : null)"
+                      Dot="@(Indicators ? RoleDot.Modifier : null)"
+                      DotName="@(Indicators && RoleDot.Name is { } word ? Localizer[word].Value : null)"
+                      Followed="Followed" />
     </div>
 }
 else
@@ -98,6 +101,19 @@ else
 
     /// <summary>The day this row sits on carries classes of more than one studio — the only day on which the class row names its studio (#8154). The shipped row keeps its own eyebrow rule.</summary>
     [Parameter] public bool MixedStudios { get; set; }
+
+    /// <summary>The mixed week of the board CalendarWeekMixed: the row tells the person's role by a dot and a followed teacher or space by ♡, not by the chip.</summary>
+    [Parameter] public bool Indicators { get; set; }
+
+    private bool Followed => Indicators && Item?.CalendarRole == CalendarEventRole.Following;
+
+    private (string Modifier, string? Name) RoleDot => Item?.CalendarRole switch
+    {
+        CalendarEventRole.Teaching => ("teaching", "Calendar.RoleTeaching"),
+        CalendarEventRole.OwnSpace => ("space", "Calendar.RoleOwnSpace"),
+        CalendarEventRole.Attending => ("attending", "Calendar.RoleAttending"),
+        _ => ("none", null),
+    };
 
     private bool _classRow;
     private string _sourceWord = string.Empty;
