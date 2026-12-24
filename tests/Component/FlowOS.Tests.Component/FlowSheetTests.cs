@@ -65,7 +65,7 @@ public sealed class FlowSheetTests : FlowOSTestContext
         cut.Find(".fsh-sheet").KeyDown(new KeyboardEventArgs { Key = "Escape" });
         cut.Find(".fsh-scrim").Click();
 
-        // A second means after the first is a no-op: one close per open, however many gestures arrive.
-        Assert.Equal(1, _closed);
+        // #13404: this owner keeps the sheet up, so the second means asks again (FlowSheetCloseRequestTests pins the one request in flight).
+        Assert.Equal(2, _closed);
     }
 }
