@@ -12632,6 +12632,9 @@
   <data name="Teachers.Invite.Text" xml:space="preserve">
     <value>I book my classes through FlowOS. It has its own schedule and booking by one link — give it a try:</value>
   </data>
+  <data name="Settings.Apps.RowSub" xml:space="preserve">
+    <value>made outside FlowOS</value>
+  </data>
   <data name="Settings.Apps.Title" xml:space="preserve">
     <value>Apps</value>
   </data>

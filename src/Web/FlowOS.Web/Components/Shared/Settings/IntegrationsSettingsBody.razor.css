@@ -250,6 +250,7 @@
 }
 
 .isb-line-state {
+    text-transform: lowercase;
     flex-shrink: 0;
     font-size: 13px;
     color: var(--sumi-2);

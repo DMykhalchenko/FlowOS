@@ -283,6 +283,17 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.EndsWith("/settings?active=telegram", nav.Uri), Liveness);
     }
 
+    // #8318: the old Telegram address draws the whole «Інтеграції», so the desktop head says so.
+    [Theory]
+    [InlineData("telegram")]
+    [InlineData("messenger")]
+    public void AChannelAddress_IsHeadedByIntegrations(string active)
+    {
+        var cut = RenderPage(activeQuery: active);
+
+        cut.WaitForAssertion(() => Assert.Equal("Integrations", cut.Find(".stg-head h2.stg-title").TextContent.Trim()), Liveness);
+    }
+
     // #2453 — the crash this guards: the page resolves the discipline hard-gate in OnInitializedAsync via
     // IStudioSettingsClient, while its FIRST render already mounted StudioSettingsBody (default category
     // "studio"), whose own load goes through the SAME circuit-scoped client — and therefore the same EF
