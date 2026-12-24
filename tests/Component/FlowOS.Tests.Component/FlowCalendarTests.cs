@@ -8,7 +8,7 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // FlowCalendar — the consolidated calendar (supersedes FlowMonthGrid + FlowCalendarGrid).
-// Covers Month grid (day headers, event-lines ≤5 + +N, day-panel of class rows → OnItemSelected
+// Covers Month grid (day headers, event-lines ≤5 + +N, the picked day's class rows → OnItemSelected
 // (#2245), #1779 default-today), the Week feed-barrel (FlowFeedItem rows, item selection), and the
 // header Тиждень/Місяць toggle.
 public sealed class FlowCalendarTests : FlowOSTestContext
@@ -657,6 +657,20 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal(string.Format(Localize("Calendar.PhoneDayEmpty.Line"), dayName), cut.Find(".fcal-pstate-sub").TextContent.Trim());
         Assert.NotEmpty(cut.FindAll(".fcal-byday-hdr"));
         Assert.Empty(cut.FindAll(".fcal-byday-add"));
+    }
+
+    // The key is pre-dated to the PICKED day, not to today (#3304: the form chooses the type, so no type= travels with it).
+    [Fact]
+    public async Task PhoneMonth_TheRoundKey_OfAPickedLaterDay_OpensTheFormOnThatDay()
+    {
+        if (StudioToday.Day == DateTime.DaysInMonth(StudioToday.Year, StudioToday.Month)) return;
+        var later = StudioToday.AddDays(1);
+        var cut = await RenderPhoneMonth(true);
+
+        await cut.InvokeAsync(() => DayCellOf(cut, later).Click());
+        await cut.InvokeAsync(() => cut.Find(".fcal-byday-add").Click());
+
+        Assert.EndsWith($"/admin/schedule/new?date={later:yyyy-MM-dd}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     // A class cannot start in the past, so a day before today has the header but no key.
@@ -1730,43 +1744,39 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.True(loadCount > before);
     }
 
-    // #2245 — selecting a date opens the day-panel listing that day's classes as feed rows (not a
-    // type-group mini-menu); each row opens its EventDetail via OnItemSelected.
+    // #2245 — a date's classes are listed as class rows under the grid (not a type-group mini-menu); each row opens its EventDetail via OnItemSelected.
     [Fact]
-    public async Task Month_DateWithItems_OpensDayPanelOfClassRows()
+    public async Task Month_DateWithItems_ListsItsClassRows()
     {
         var today = StudioToday;
         var cut = RenderMonth([MakeItem("Wood class", today)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+        await cut.FindAll(".fcal-cell--today").First().ClickAsync(new());
 
-        var todayCell = cut.FindAll(".fcal-cell--today").First();
-        await todayCell.ClickAsync(new());
-
-        Assert.Single(cut.FindAll(".fcal-panel"));
-        Assert.Single(cut.FindAll(".fcal-shell--has-panel"));
-        // #6495 / #10828 — the day-panel row is CalendarDayRow, which draws a timed class as the class row.
-        Assert.Single(cut.FindAll(".fcal-panel .cdr-cr"));
+        Assert.Single(cut.FindAll(".fcal-cell--selected"));
+        // #6495 / #10828 — the row is CalendarDayRow, which draws a timed class as the class row.
+        Assert.Single(cut.FindAll(".fcal-byday .cdr-cr"));
     }
 
     // #8154 — the class row names its studio only on a day that MIXES studios. A one-class day is not mixed, whatever the eyebrow rule says (it needs 2+ rows to be constant, so a
     // lone row used to keep its studio); two studios on one day are.
     [Fact]
-    public async Task Month_ClassRowDayPanel_NamesNoStudio_OnADayOfOneClass()
+    public async Task Month_PickedDayClassRow_NamesNoStudio_OnADayOfOneClass()
     {
         var cut = RenderMonth([MakeItem("Wood class", StudioToday, instructorName: "Марія Бондар", studioName: "Простір Дихання")]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
         await cut.FindAll(".fcal-cell--today").First().ClickAsync(new());
 
-        var row = Assert.Single(cut.FindAll(".fcal-panel .cr"));
+        var row = Assert.Single(cut.FindAll(".fcal-byday .cr"));
         Assert.Contains("Марія Б.", row.TextContent);
         Assert.DoesNotContain("Простір Дихання", row.TextContent);
     }
 
     // A class with no studio (a teacher's own) is not a second studio: one own class and one studio class is a day of ONE studio.
     [Fact]
-    public async Task Month_ClassRowDayPanel_AnOwnClassBesideOneStudioClass_IsNotAMixedDay()
+    public async Task Month_PickedDayClassRow_AnOwnClassBesideOneStudioClass_IsNotAMixedDay()
     {
         var cut = RenderMonth(
         [
@@ -1777,13 +1787,13 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
         await cut.FindAll(".fcal-cell--today").First().ClickAsync(new());
 
-        var rows = cut.FindAll(".fcal-panel .cr");
+        var rows = cut.FindAll(".fcal-byday .cr");
         Assert.Equal(2, rows.Count);
         Assert.DoesNotContain(rows, r => r.TextContent.Contains("Простір Дихання"));
     }
 
     [Fact]
-    public async Task Month_ClassRowDayPanel_NamesTheStudio_OnADayThatMixesStudios()
+    public async Task Month_PickedDayClassRow_NamesTheStudio_OnADayThatMixesStudios()
     {
         var cut = RenderMonth(
         [
@@ -1794,14 +1804,14 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
         await cut.FindAll(".fcal-cell--today").First().ClickAsync(new());
 
-        var rows = cut.FindAll(".fcal-panel .cr");
+        var rows = cut.FindAll(".fcal-byday .cr");
         Assert.Equal(2, rows.Count);
         Assert.Contains(rows, r => r.TextContent.Contains("Простір Дихання"));
         Assert.Contains(rows, r => r.TextContent.Contains("Студія Лотос"));
     }
 
     // #6767 — an individual session's spine is a SHORT dash (the length is the type channel, §9: colour is never
-    // the only signal) and its day-panel row says «Індивідуальне»; a group class beside it carries neither. The
+    // the only signal) and its day row says «Індивідуальне»; a group class beside it carries neither. The
     // group row is the control: without it "no label" would pass on a calendar that never learned the type.
     [Fact]
     public async Task Month_IndividualSession_GetsALabelledDayRow_GroupClassDoesNot()
@@ -1816,16 +1826,15 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         await cut.FindAll(".fcal-cell--today").First().ClickAsync(new());
         // #10828 layer 7c — a timed class is the class row; the type word follows the teacher (CalendarDayRow spec).
-        var rows = cut.FindAll(".fcal-panel .cdr-cr");
+        var rows = cut.FindAll(".fcal-byday .cdr-cr");
         Assert.Equal(2, rows.Count);
         Assert.Contains(rows, r => r.TextContent.Contains("Практика 1:1") && r.TextContent.Contains(IndividualWord));
         Assert.Contains(rows, r => r.TextContent.Contains("Група") && !r.TextContent.Contains(IndividualWord));
     }
 
-    // #2245 — selecting a class row raises OnItemSelected (the host opens EventDetail) and closes the
-    // day-panel, so only one drill-in surface is open at a time.
+    // #2245 — selecting a class row raises OnItemSelected (the host opens EventDetail) and drops the day selection.
     [Fact]
-    public async Task Month_SelectingClassRow_FiresOnItemSelected_AndClosesPanel()
+    public async Task Month_SelectingClassRow_FiresOnItemSelected_AndDropsTheSelection()
     {
         var today = StudioToday;
         TestCalItem? selected = null;
@@ -1837,33 +1846,14 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.OnItemSelected,
                 EventCallback.Factory.Create<TestCalItem>(this, i => selected = i)));
 
-        // The default-today panel already lists today's class rows on load (#1779). CalendarDayRow has
+        // The default today-focus already lists today's class rows on load (#1779). CalendarDayRow has
         // no chevron (#6495) — the whole row is the click target, matching its role="button".
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count > 0);
-        await cut.Find(".fcal-panel .cdr-cr button").ClickAsync(new());
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-byday .cdr-cr").Count > 0);
+        await cut.Find(".fcal-byday .cdr-cr button").ClickAsync(new());
 
         Assert.NotNull(selected);
         Assert.Equal("Yoga", selected!.Title);
-        Assert.Empty(cut.FindAll(".fcal-panel"));
-    }
-
-    // #7226 — an empty day opens a panel with its header and no note and no class rows; the role assist
-    // row below (covered separately) is the next step. The header is the control: the panel did open.
-    [Fact]
-    public async Task Month_EmptyDay_ShowsNoNote_NoClassRows()
-    {
-        var cut = RenderMonth([]);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
-
-        var cell = cut.FindAll(".fcal-cell").First(c => c.GetAttribute("role") == "button");
-        await cell.ClickAsync(new());
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Single(cut.FindAll(".fcal-panel .fcal-panel-date"));
-            Assert.Empty(cut.FindAll(".fcal-panel p"));
-            Assert.Empty(cut.FindAll(".fcal-panel .cdr-cr"));
-        });
+        Assert.Empty(cut.FindAll(".fcal-cell--selected"));
     }
 
     [Fact]
@@ -1884,10 +1874,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal(today, received.Value);
     }
 
-    // #2245 — the day-panel lists every class of the day as its own row (no type-grouping), so each
+    // #2245 — every class of the day is its own row (no type-grouping), so each
     // class is individually selectable into its EventDetail.
     [Fact]
-    public async Task Month_DayPanel_ListsEveryClassAsARow()
+    public async Task Month_PickedDay_ListsEveryClassAsARow()
     {
         var today = StudioToday;
         var items = new[]
@@ -1904,19 +1894,19 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var todayCell = cut.FindAll(".fcal-cell--today").First();
         await todayCell.ClickAsync(new());
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count >= 3);
-        Assert.Equal(3, cut.FindAll(".fcal-panel .cdr-cr").Count);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-byday .cdr-cr").Count >= 3);
+        Assert.Equal(3, cut.FindAll(".fcal-byday .cdr-cr").Count);
     }
 
     // #6495 — with a named instructor, the instructor is the essence and Detail becomes "hall · class"
     // (owner-confirmed replacement for FlowCard's separate practice-name line).
     [Fact]
-    public async Task Month_DayPanelRow_WithInstructor_TitleIsInstructor_DetailIsHallAndClass()
+    public async Task Month_PickedDayRow_WithInstructor_TitleIsInstructor_DetailIsHallAndClass()
     {
         var today = StudioToday;
         var cut = RenderMonth([MakeItem("Hatha Yoga", today, instructorName: "Харитина Мамій", location: "Зал 1")]);
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count > 0);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-byday .cdr-cr").Count > 0);
 
         Assert.Equal("Hatha Yoga", cut.Find(".cr-n").TextContent);
         Assert.StartsWith("Харитина", cut.Find(".cr-w").TextContent);
@@ -1926,12 +1916,12 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     // With no named instructor, the class name takes the essence line (matching FlowCard's own rule) and
     // Detail is the hall alone — no separate practice line, since the essence already names the class.
     [Fact]
-    public async Task Month_DayPanelRow_NoInstructor_TitleIsClassName_DetailIsHallAlone()
+    public async Task Month_PickedDayRow_NoInstructor_TitleIsClassName_DetailIsHallAlone()
     {
         var today = StudioToday;
         var cut = RenderMonth([MakeItem("Morning Meditation", today, location: "Зал 1")]);
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count > 0);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-byday .cdr-cr").Count > 0);
 
         Assert.Equal("Morning Meditation", cut.Find(".cr-n").TextContent);
         Assert.Empty(cut.FindAll(".cr-w"));
@@ -1939,7 +1929,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task Month_DayPanelRows_SameStudio_HideEyebrow()
+    public async Task Month_PickedDayRows_SameStudio_HideEyebrow()
     {
         var today = StudioToday;
         var cut = RenderMonth([
@@ -1947,13 +1937,13 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             MakeItem("Class B", today, studioName: "Sunrise Yoga"),
         ]);
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count >= 2);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-byday .cdr-cr").Count >= 2);
 
-        Assert.DoesNotContain("Sunrise Yoga", cut.Find(".fcal-panel").TextContent);
+        Assert.DoesNotContain("Sunrise Yoga", cut.Find(".fcal-byday").TextContent);
     }
 
     [Fact]
-    public async Task Month_DayPanelRows_DifferentStudios_ShowEyebrow()
+    public async Task Month_PickedDayRows_DifferentStudios_ShowEyebrow()
     {
         var today = StudioToday;
         var cut = RenderMonth([
@@ -1961,34 +1951,15 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             MakeItem("Class B", today, studioName: "Prana Pilates"),
         ]);
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count >= 2);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-byday .cdr-cr").Count >= 2);
 
-        var rows = cut.FindAll(".fcal-panel .cdr-cr");
+        var rows = cut.FindAll(".fcal-byday .cdr-cr");
         Assert.Contains(rows, r => r.TextContent.Contains("Sunrise Yoga"));
         Assert.Contains(rows, r => r.TextContent.Contains("Prana Pilates"));
     }
 
     [Fact]
-    public async Task Month_DockSheetKey_ClosesPanel_AndThePanelCarriesNoCloseButton()
-    {
-        var cut = RenderMonth([MakeItem("Earth class", StudioToday)]);
-
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
-        await cut.Find(".fcal-cell--today").ClickAsync(new());
-        Assert.Single(cut.FindAll(".fcal-panel"));
-
-        // component-canon §4d (#6831): no × on the panel and no dock key — a swipe-down is its exit.
-        Assert.Empty(cut.FindAll(".fcal-panel-close"));
-        Assert.DoesNotContain("×", cut.Find(".fcal-panel-hdr").TextContent);
-
-        await cut.InvokeAsync(cut.Instance.SwipeClose);
-
-        Assert.Empty(cut.FindAll(".fcal-panel"));
-        Assert.Empty(cut.FindAll(".fcal-shell--has-panel"));
-    }
-
-    [Fact]
-    public async Task Month_OnLoad_SelectsTodayWithDefaultPanel()
+    public async Task Month_OnLoad_SelectsToday_AndListsItsClasses()
     {
         var today = StudioToday;
         var cut = RenderMonth([MakeItem("Class", today)]);
@@ -1998,165 +1969,23 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var selected = cut.FindAll(".fcal-cell--selected");
         Assert.Single(selected);
         Assert.Contains("fcal-cell--today", selected[0].ClassList);
-        Assert.Single(cut.FindAll(".fcal-panel"));
-        Assert.Single(cut.FindAll(".fcal-shell--panel-default"));
+        Assert.Contains("Class", cut.Find(".fcal-byday .cdr-cr").TextContent);
     }
 
+    // #1779 — the first tap on the default today-focus keeps it (it becomes the person's own pick); only the next one unselects.
     [Fact]
-    public async Task Month_TappingDefaultToday_PromotesToUserPanel()
+    public async Task Month_TappingDefaultToday_KeepsIt_AndASecondTapUnselects()
     {
         var today = StudioToday;
         var cut = RenderMonth([MakeItem("Class", today)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
-        Assert.Single(cut.FindAll(".fcal-shell--panel-default"));
 
         await cut.Find(".fcal-cell--today").ClickAsync(new());
+        Assert.Single(cut.FindAll(".fcal-cell--selected"));
 
-        Assert.Empty(cut.FindAll(".fcal-shell--panel-default"));
-        Assert.Single(cut.FindAll(".fcal-shell--has-panel"));
-        Assert.Single(cut.FindAll(".fcal-panel"));
-    }
-
-    // ── Role-specific day-menu assist (§5) ──────────────────────────────────────
-
-    // #3304 — a creator's day-menu offers ONE «Додати подію» row, pre-dated to the clicked day. It used
-    // to offer three typed rows (#2732); the type moved inside the form, so the calendar now contributes
-    // only the thing it uniquely knows — the DATE. #2732's rule that the calendar must not offer a
-    // narrower create path than the feed still holds, and holds by itself: both open the same form.
-    [Fact]
-    public async Task Month_CreatorRole_DayMenu_ShowsOneCreateRow_NavigatesWithTheDate()
-    {
-        var today = StudioToday;
-        var cut = RenderMonth([MakeItem("Class", today)], role: CalendarRole.Creator);
-
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
         await cut.Find(".fcal-cell--today").ClickAsync(new());
-
-        var assistRows = cut.FindAll(".asr");
-        Assert.Single(assistRows);
-
-        await assistRows[0].ClickAsync(new());
-
-        var uri = cut.Services.GetRequiredService<NavigationManager>().Uri;
-        Assert.Contains("/admin/schedule/new", uri);
-        Assert.Contains($"date={today:yyyy-MM-dd}", uri);
-        // The date is the calendar's contribution; the type is not its business any more.
-        Assert.DoesNotContain("type=", uri);
-    }
-
-    [Fact]
-    public async Task Month_ConsumerRole_DayMenu_ShowsFindAssist_NavigatesToDiscover()
-    {
-        var today = StudioToday;
-        var cut = RenderMonth([MakeItem("Class", today)], role: CalendarRole.Consumer);
-
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
-        await cut.Find(".fcal-cell--today").ClickAsync(new());
-
-        var assist = cut.Find(".asr");
-        Assert.Equal("Find a class", assist.QuerySelector(".asr-title")!.TextContent);
-
-        await assist.ClickAsync(new());
-
-        Assert.Contains("/practitioners", cut.Services.GetRequiredService<NavigationManager>().Uri);
-    }
-
-    // #7162/component-canon §4b — an action row is titled by the act and carries no caption (#4799's mandatory
-    // hint is retired: it clipped to one line and was not readable on a phone).
-    [Theory]
-    [InlineData(CalendarRole.Creator)]
-    [InlineData(CalendarRole.Consumer)]
-    public async Task Month_DayMenuAssistRow_CarriesNoCaption(CalendarRole role)
-    {
-        var today = StudioToday;
-        var cut = RenderMonth([MakeItem("Class", today)], role: role);
-
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
-        await cut.Find(".fcal-cell--today").ClickAsync(new());
-
-        Assert.NotEmpty(cut.FindAll(".asr"));
-        Assert.Empty(cut.FindAll(".asr .asr-detail"));
-    }
-
-    // The assist row is the LAST menu item and appears even on an empty day (§5 · §6a — never a dead end).
-    // #3304 — one create row, not the three typed ones this used to assert (#2732): the type moved inside
-    // the form. What the test is really guarding is unchanged — an empty day is still not a dead end.
-    [Fact]
-    public async Task Month_EmptyDay_StillShowsRoleAssist()
-    {
-        var cut = RenderMonth([], role: CalendarRole.Creator);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
-
-        // #3234 — open TODAY (empty here), not the first grid cell (a leading PAST day): an empty day still
-        // offers the creator's create row, but only for a day that is not in the past.
-        await cut.Find(".fcal-cell--today").ClickAsync(new());
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".asr")));
-        Assert.Equal("Add event", cut.Find(".asr .asr-title").TextContent);
-    }
-
-    // #3234 — a creator's PAST day offers NO create rows (and not the consumer «Знайти» either): a calendar
-    // «Заняття/Серія/Майстер-клас» pre-dated to a past day would schedule a class that already happened.
-    // Owner ruling 2026-07-22, calendar-affordance only — backdating stays reachable elsewhere (#2836).
-    [Fact]
-    public async Task Month_CreatorRole_PastDay_HidesCreateRows()
-    {
-        var cut = RenderMonth([], role: CalendarRole.Creator);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
-
-        // Page to the PREVIOUS month — every day belonging to THAT month is in the past — then open
-        // one. Found live: waiting for zero .fcal-cell--today is wrong near a month boundary, because
-        // the grid pads its trailing row with days FROM THE NEXT month (FlowCalendar.razor's
-        // leading/trailing fill), and today's own cell keeps its --today class wherever it renders —
-        // so if today falls in that trailing row (e.g. today = Aug 1, viewing July, whose 35-cell grid
-        // trails into Aug 1-2), the count never reaches zero and this hangs until timeout. Wait for the
-        // period label to actually change instead — the real signal that navigation completed — and
-        // pick the past cell from `.fcal-cell--other` explicitly excluded, so a trailing NEXT-month day
-        // (in the future, not the past) is never the one clicked.
-        var initialPeriod = cut.Find(".fcal-period").TextContent;
-        await cut.FindAll(".fcal-nav-btn").First().ClickAsync(new());
-        await cut.WaitForStateAsync(() => cut.Find(".fcal-period").TextContent != initialPeriod);
-
-        var pastCell = cut.FindAll(".fcal-cell")
-            .First(c => c.GetAttribute("role") == "button" && !c.ClassList.Contains("fcal-cell--other"));
-        await pastCell.ClickAsync(new());
-
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".asr")));
-    }
-
-    // #6832 — an assist row is offered only when its action is possible: none on a past day, for either
-    // role (the consumer's «Знайти» used to leak there); today and a future day keep the role's row.
-    [Theory]
-    [InlineData(CalendarRole.Creator, -1, 0)]
-    [InlineData(CalendarRole.Consumer, -1, 0)]
-    [InlineData(CalendarRole.Creator, 1, 1)]
-    [InlineData(CalendarRole.Consumer, 1, 1)]
-    public async Task Month_AssistRows_AppearOnlyOnADayThatIsNotPast(CalendarRole role, int monthOffset, int expectedRows)
-    {
-        var cut = RenderMonth([], role: role);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
-
-        var initialPeriod = cut.Find(".fcal-period").TextContent;
-        var navButtons = cut.FindAll(".fcal-nav-btn");
-        await (monthOffset < 0 ? navButtons.First() : navButtons.Last()).ClickAsync(new());
-        await cut.WaitForStateAsync(() => cut.Find(".fcal-period").TextContent != initialPeriod);
-
-        var cell = cut.FindAll(".fcal-cell")
-            .First(c => c.GetAttribute("role") == "button" && !c.ClassList.Contains("fcal-cell--other"));
-        await cell.ClickAsync(new());
-
-        cut.WaitForAssertion(() => Assert.Equal(expectedRows, cut.FindAll(".asr").Count));
-    }
-
-    [Fact]
-    public async Task Month_ConsumerRole_Today_OffersFindAssist()
-    {
-        var cut = RenderMonth([], role: CalendarRole.Consumer);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
-        await cut.Find(".fcal-cell--today").ClickAsync(new());
-
-        cut.WaitForAssertion(() => Assert.Equal("Find a class", cut.Find(".asr .asr-title").TextContent));
+        Assert.Empty(cut.FindAll(".fcal-cell--selected"));
     }
 
     // ── Header period label (§5) ────────────────────────────────────────────────
@@ -2427,7 +2256,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
         await cut.Find(".fcal-cell--today").ClickAsync(new());
-        await cut.Find(".asr").ClickAsync(new());
+        await cut.Find(".fcal-byday-add").ClickAsync(new());
 
         var uri = cut.Services.GetRequiredService<NavigationManager>().Uri;
         Assert.Contains("/practitioner/events/new", uri);
@@ -2623,7 +2452,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     // #7226, 22m — a followed row carries the dashed chip «в обраному» at the top of its right column (above the time), for a followed teacher and a followed space alike; an own row
     // carries none. The own row's time is the control: the side column rendered, the chip is absent from it.
     [Fact]
-    public async Task Sources_DayPanelRows_NameTheirSourceInAChip_OwnRowsCarryNone()
+    public async Task Sources_PickedDayRows_NameTheirSourceInAChip_OwnRowsCarryNone()
     {
         var cut = RenderSources([
             Sourced("own", CalendarEventSource.Own),
@@ -2632,7 +2461,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
         cut.Find(".fcal-cell--today").Click();
 
-        var rows = cut.FindAll(".fcal-panel .cdr-cr");
+        var rows = cut.FindAll(".fcal-byday .cdr-cr");
         Assert.Equal(3, rows.Count);
         var chips = rows.Select(r => r.QuerySelector(".csm")).OfType<AngleSharp.Dom.IElement>().ToList();
         Assert.Equal(2, chips.Count);
@@ -2666,7 +2495,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task Sources_WithoutOptIn_DayPanelRowsCarryNoMarker()
+    public async Task Sources_WithoutOptIn_PickedDayRowsCarryNoMarker()
     {
         var cut = RenderSources([Sourced("teacher", CalendarEventSource.FollowedTeacher)], allow: false);
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
@@ -2695,54 +2524,9 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fcal-shell--expanded"));
     }
 
-    [Fact]
-    public async Task DayPanel_HasNoDaySubLabel_AndNamesOnlyTheDate()
-    {
-        var cut = await RenderDeskMonth(MakeItem("Hatha", StudioToday));
-
-        cut.Find(".fcal-cell--today").Click();
-
-        Assert.Empty(cut.FindAll(".fcal-panel-hdr-sub"));
-        Assert.DoesNotContain("Заняття дня", cut.Find(".fcal-panel-hdr").TextContent);
-        Assert.NotEmpty(cut.Find(".fcal-panel-date").TextContent);
-    }
-
-    [Fact]
-    public async Task DayPanel_GripRaisesAndLowersTheSheet()
-    {
-        var cut = await RenderDeskMonth(MakeItem("Hatha", StudioToday));
-        cut.Find(".fcal-cell--today").Click();
-        var grip = cut.Find(".fcal-panel-grip");
-        Assert.Equal("false", grip.GetAttribute("aria-expanded"));
-        Assert.Empty(cut.FindAll(".fcal-panel--raised"));
-
-        grip.Click();
-        Assert.Single(cut.FindAll(".fcal-panel--raised"));
-        Assert.Equal("true", cut.Find(".fcal-panel-grip").GetAttribute("aria-expanded"));
-
-        cut.Find(".fcal-panel-grip").Click();
-        Assert.Empty(cut.FindAll(".fcal-panel--raised"));
-    }
-
-    [Fact]
-    public async Task DayPanel_RaisedSheet_ComesDownBeforeItCloses()
-    {
-        var cut = await RenderDeskMonth(MakeItem("Hatha", StudioToday));
-        cut.Find(".fcal-cell--today").Click();
-        await cut.InvokeAsync(() => cut.Instance.SwipeRaise());
-        Assert.Single(cut.FindAll(".fcal-panel--raised"));
-
-        await cut.InvokeAsync(() => cut.Instance.SwipeClose());
-        Assert.Empty(cut.FindAll(".fcal-panel--raised"));
-        Assert.NotEmpty(cut.FindAll(".fcal-panel"));
-
-        await cut.InvokeAsync(() => cut.Instance.SwipeClose());
-        Assert.Empty(cut.FindAll(".fcal-panel"));
-    }
-
     // #8849 / D52-C8 (board CalendarMonthCreated) — after creating a class the calendar opens on that class's date, not on today, and the new class is the highlighted one.
     [Fact]
-    public async Task Month_StartDateOpensItsPanel_AndHighlightsOnlyTheCreatedClass()
+    public async Task Month_StartDateSelectsItsDay_AndHighlightsOnlyTheCreatedClass()
     {
         var today = StudioToday;
         var startDate = new DateOnly(today.Year, today.Month, today.Day == 15 ? 16 : 15);
@@ -2755,20 +2539,21 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.HighlightId, created.Id)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([created, other]))));
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count == 2);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-byday .cdr-cr").Count == 2);
 
-        var highlighted = cut.FindAll(".fcal-panel .fcal-created");
+        var highlighted = cut.FindAll(".fcal-byday .fcal-created");
         Assert.Single(highlighted);
         Assert.Contains("Created class", highlighted[0].TextContent);
         Assert.DoesNotContain("Other class", highlighted[0].TextContent);
-
-        // On a phone the day list is opened, not left behind the default focus that waits for a tap.
-        Assert.Empty(cut.FindAll(".fcal-shell--panel-default"));
 
         // The month cell marks the same class, and only it.
         var cellChips = cut.FindAll(".fcal-ev--created");
         Assert.Single(cellChips);
         Assert.Contains("Created class", cellChips[0].TextContent);
+
+        // The day counts as tapped, so one tap on it unselects (the default today-focus takes two).
+        await cut.InvokeAsync(() => DayCellOf(cut, startDate).Click());
+        Assert.Empty(cut.FindAll(".fcal-cell--selected"));
     }
 
     [Fact]
@@ -2777,7 +2562,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var today = StudioToday;
         var cut = RenderMonth([MakeItem("Class", today)]);
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count == 1);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-byday .cdr-cr").Count == 1);
 
         Assert.Empty(cut.FindAll(".fcal-created"));
     }
@@ -2820,7 +2605,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
     // Kyiv is UTC+3 in summer, so between 21:00Z and midnight Kyiv the UTC date is still YESTERDAY —
     // and on the last day of a month, yesterday is a different MONTH. That was the whole defect:
-    // OnInitialized anchored the grid on DateTime.UtcNow while the 'today' cell and the day-panel used
+    // OnInitialized anchored the grid on DateTime.UtcNow while the 'today' cell and the day's list used
     // StudioTime, so for three hours the calendar rendered August with a September today-cell in it.
     //
     // These tests pin the clock rather than waiting for a month boundary. That is the point: the
@@ -2852,7 +2637,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task Month_AtTheUtcMonthBoundary_StillSelectsTodayAndOpensTheDefaultPanel()
+    public async Task Month_AtTheUtcMonthBoundary_StillSelectsTodayByDefault()
     {
         PinClock(BoundaryInstantUtc);
 
@@ -2860,14 +2645,13 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
 
         // Before the fix today's cell existed but was a TRAILING day of the August grid, so it was not
-        // IsCurrentMonth, SelectTodayByDefault matched nothing, and both of these were empty while
+        // IsCurrentMonth, SelectTodayByDefault matched nothing, and nothing was selected while
         // .fcal-cell--today was present — a state that reads as "the calendar is broken", not as
         // "the month is wrong".
         var selected = cut.FindAll(".fcal-cell--selected");
         Assert.Single(selected);
         Assert.Contains("fcal-cell--today", selected[0].ClassList);
-        Assert.Single(cut.FindAll(".fcal-panel"));
-        Assert.Single(cut.FindAll(".fcal-shell--panel-default"));
+        Assert.Contains("Class", cut.Find(".fcal-byday").TextContent);
     }
 
     // The control: away from a month boundary the two clocks agree, so the same assertions must hold

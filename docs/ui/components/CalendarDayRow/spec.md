@@ -5,12 +5,12 @@
 | **Type** | `CalendarDayRow` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/CalendarDayRow.razor` (+ `.razor.css`) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6 — the **light interactive sibling** of `FlowFeedItem` (`FlowCard`), alongside `ProfileEventRow` |
-| **Vocabulary** | FeedItem (calendar day-panel variant) |
+| **Vocabulary** | FeedItem (calendar picked-day variant) |
 | **Board** | `canvas/Calendar.html`, `canvas/CalendarMonth.html`, `canvas/DeskCalWeek.html`, `canvas/DeskCalMonth.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | owner report (team chat, 2026-09-28, screenshot of `/calendar`'s day-detail panel) |
 | **Status** | spec-done (owner-ratified via #6495's clarifying questions, 2026-09-29) |
 
-The **Month-mode calendar day-panel's own row** — a deliberately trimmed relative of [`FlowFeedItem`](../FlowFeedItem/spec.md) (`FlowCard`), scoped to `FlowCalendar`'s Month-mode day-panel (`docs/ui/pages/calendar/spec.md`). Owner ask (team chat, 2026-09-28): "для такого контейнера лучше показывати тільки Фото + Ім'я викладача, другорядно зал і дисципліна і час у форматі 00:00" — trim the row to photo + teacher name primary, hall + discipline secondary, plain `HH:mm` time.
+The **row of the month's picked day in the calendar** — a deliberately trimmed relative of [`FlowFeedItem`](../FlowFeedItem/spec.md) (`FlowCard`), scoped to the list under `FlowCalendar`'s month grid (`docs/ui/pages/calendar/spec.md`). Owner ask (team chat, 2026-09-28): "для такого контейнера лучше показывати тільки Фото + Ім'я викладача, другорядно зал і дисципліна і час у форматі 00:00" — trim the row to photo + teacher name primary, hall + discipline secondary, plain `HH:mm` time.
 
 **Why a separate component, not a `FlowCard` variant** (same reasoning `ProfileEventRow/spec.md` already recorded, 2026-07-07): forcing this trimmed weight into `FlowCard` forks its one-`--accent` tuning-fork sizing law with conditional branches. `CalendarDayRow` shares the row-law primitives (`FlowAvatar`, washi tokens, hairline-bottom composition) but is its own thin, purpose-built row.
 
@@ -37,15 +37,15 @@ The **Month-mode calendar day-panel's own row** — a deliberately trimmed relat
 
 Owner-confirmed exclusions (2026-09-29, via #6495's clarifying questions — none of these render on this row):
 
-- **No relative-day label** (`fc-rwhen`) — the day is already named once, in the day-panel's own header (`.fcal-panel-date`); a per-row relative-day label is pure repetition.
+- **No relative-day label** (`fc-rwhen`) — the day is already named once, in the list's own header (`.fcal-byday-hdr`); a per-row relative-day label is pure repetition.
 - **No «Заброньовано» label** (`fc-booked-label`, #5943) — still dropped from this row; the booked-vs-followed distinction is carried by the **source chip** instead («Викладач» / «Студія» on a followed row, none on an own row — #6962, reshaped by #7226), and `EventDetail`'s booking-state block stays the authority.
 - **No capacity dots**, **no past-mark**, **no payment mark**, **no lifecycle/occurrence-status indicator** — the owner's follow-up ask for a lifecycle indicator (открыто/происходит/ждет закрытия/закрито, built on `Attendance.OccurrenceStatus`) needs new cross-cutting data plumbing `IEventFeedItem` does not carry today (no `TenantId`/`SlotId` on the 29-implementer shared feed-item contract) and is **split out as a follow-up** rather than silently expanded into this task (per #6495's own "split out if implementation shows it doesn't fit here" note).
 
 ## Composition & law
 
 - Composes `FlowAvatar` at **36px** (`ProfileEventRow`'s weight), circular, discipline-tinted aura.
-- **No** `fcal-depth` scroll-timeline ladder, **no** «зараз» focus, **no** capacity dots — dropping the ladder sidesteps §6a-ink's "inside a ladder, neutral text is `--sumi` only" constraint entirely, which the new secondary line does not need. The day-panel lists one day's classes (bounded, short) — the same shape `ProfileEventRow`'s retrospective lists are, not the continuous multi-day barrel Week-mode is.
-- **The row owns its side gutter: `padding: 12px var(--space-4)` (16px), the same inset as the panel header (`.fcal-panel-hdr`) and the assist row (`AssistRow`, 14px 16px) it sits between (#6605).** It was `12px 4px`, copied from the mockup, whose `.shell` supplied the other 12px — the live day-panel has no such wrapper, so on a phone the avatar and the time sat 4px from the sheet edge while the title above them sat 16px in. The mockup now takes the gutter from the row, not from its frame, so it can no longer hide the difference.
+- **No** `fcal-depth` scroll-timeline ladder, **no** «зараз» focus, **no** capacity dots — dropping the ladder sidesteps §6a-ink's "inside a ladder, neutral text is `--sumi` only" constraint entirely, which the new secondary line does not need. The list shows one day's classes (bounded, short) — the same shape `ProfileEventRow`'s retrospective lists are, not the continuous multi-day barrel Week-mode is.
+- **The row owns its side gutter: `padding: 12px var(--space-4)` (16px) (#6605).** It was `12px 4px`, copied from a mockup whose wrapper supplied the other 12px.
 - Row law: avatar · body (`Eyebrow` when shown · `Title` essence · `Detail` secondary) · trailing (`Time`), hairline bottom border only — no card fill/frame/shadow, matching `ProfileEventRow`'s composition.
 - Colour is never the only signal (§9).
 - **Every text line is one line (#7226).** The eyebrow (studio name), the title and the detail each truncate with an ellipsis (`white-space: nowrap; overflow: hidden; text-overflow: ellipsis`). The eyebrow alone lacked it, so a long studio name wrapped and broke the row height (owner report, 2026-10-09).
@@ -60,7 +60,7 @@ The calendar's day list carries the same **class row** as the feed (`FlowFeedIte
 
 ## States
 
-`default` only. The day-panel owns loading (`FlowCalendar`'s skeleton). An empty day renders no row and no note — `Calendar.DayEmpty` is deleted (#7226).
+`default` only. `FlowCalendar` owns loading (its skeleton). An empty day renders no row and no note — `Calendar.DayEmpty` is deleted (#7226).
 
 ## Discrepancies / backlog
 

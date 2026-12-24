@@ -21,10 +21,10 @@
      Mode=Week  → a feed-barrel day list of FlowFeedItem rows.
    Supersedes FlowMonthGrid + FlowCalendarGrid. *@
 
-<div @ref="_shell" class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") fcal-shell--phone @(SeekKeyOn ? "fcal-shell--seek-key" : "") @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "")">
+<div @ref="_shell" class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") fcal-shell--phone @(SeekKeyOn ? "fcal-shell--seek-key" : "")">
     @* Header — paging arrows at the far edges, the Тиждень/Місяць toggle centred; below it a quiet
        period line names the month + year (e.g. «Липень 2026»), not just the year (§5, TRC-CALENDAR-001).
-       The selected day's full date reads in the day-detail inspector, not repeated here (#2068). *@
+       The selected day's full date is not repeated here (#2068). *@
     <div class="fcal-pin">
     <div class="fcal-header">
         <span class="fcal-period">@PeriodLabel</span>
@@ -259,7 +259,7 @@
             @foreach (var cell in _cells)
             {
                 var c = cell;
-                var isSelected = _panelDay?.Date == c.Date;
+                var isSelected = _pickedDay?.Date == c.Date;
                 var rangeClass = RangeMode ? RangeCellClass(c.Date) : "";
                 var disabled = RangeMode && IsOutsideBounds(c.Date);
                 <div class="fcal-cell @(c.IsToday ? "fcal-cell--today" : "") @(c.IsCurrentMonth ? "" : "fcal-cell--other") @(isSelected ? "fcal-cell--selected" : "") @(PhoneDay?.Date == c.Date ? "fcal-cell--pick" : "") @(c.Date < cellToday ? "fcal-cell--past" : "") @rangeClass"
@@ -316,7 +316,7 @@
                             }
                             @if (c.Items.Count > DeskRowsMax)
                             {
-                                @* D52-C10 (board DeskCalMonthDayPopover): «+N ще» is a button — the day popover opens over the cell. It stops the click and the key from reaching the cell, which would open the day panel. *@
+                                @* D52-C10 (board DeskCalMonthDayPopover): «+N ще» is a button — the day popover opens over the cell. It stops the click and the key from reaching the cell, which would select the day. *@
                                 var moreRef = MoreRef(c.Date);
                                 <button type="button" class="fcal-ev-more" @ref="moreRef.Element" aria-haspopup="dialog" aria-expanded="@(_popDay == c.Date ? "true" : "false")"
                                         @onclick="() => OpenDayPopover(c.Date)" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@Localizer["Calendar.MoreRows", c.Items.Count - DeskRowsMax]</button>
@@ -393,7 +393,7 @@
         @if (_state == CalState.Loaded && PhoneDay is { } pickedDay)
         {
             @* Owner 2026-10-22 (1.1; boards CalendarMonth / CalendarMonthEmpty): under the grid there is ONE day, the selected one — the person is waiting for the classes of that day or for the move to
-               make one, not for the list of the days after it. A day without classes says so and offers «+ Заняття на {date}» to whoever may create. The day sheet is not drawn there (CSS). *@
+               make one, not for the list of the days after it. A day without classes says so and offers «+ Заняття на {date}» to whoever may create. *@
             var pickedMixes = FeedEyebrowPolicy.MixesStudios(pickedDay.Items.Cast<IEventFeedItem>());
             var (pickedWord, pickedDate) = ByDayParts(pickedDay.Date);
             var pickedRequests = RequestsOn(pickedDay.Date);
@@ -425,7 +425,7 @@
                         {
                             @RequestRowOf(pickedRequests[nextRequest++], false)
                         }
-                        @DayRowOf(item, false, pickedMixes)
+                        @DayRowOf(item, pickedMixes)
                     }
                     @while (nextRequest < pickedRequests.Count)
                     {
@@ -453,60 +453,6 @@
             </div>
         }
 
-        @if (_panelDay is not null)
-        {
-            @* Narrow: the sheet pushes the calendar to the top half (in-flow split, no overlay — §5).
-               Wide: it becomes the master-detail side column. *@
-            <div class="fcal-panel@(_panelRaised ? " fcal-panel--raised" : "")"
-                 role="dialog"
-                 aria-label="@_panelDay.Date.ToString("d MMMM")"
-                 tabindex="-1"
-                 @ref="_panelRef"
-                 @onkeydown="OnPanelKeyDown">
-                @* #7280 — the grip is the raise control: it lifts the sheet to the header, the only position in which
-                   the sheet scrolls. The bar says «можна підняти» (CSS, data-overflow set by js/flow-calendar.js)
-                   only when the day does not fit. Narrow only — wide has no grip. *@
-                <button type="button"
-                        class="fcal-panel-grip"
-                        aria-expanded="@(_panelRaised ? "true" : "false")"
-                        aria-label="@Localizer[_panelRaised ? "Calendar.SheetLower" : "Calendar.SheetRaise"]"
-                        @onclick="ToggleRaised">
-                    <span class="fcal-panel-grip-bar" aria-hidden="true"></span>
-                </button>
-                <div class="fcal-panel-hdr">
-                    <span class="fcal-panel-date">@_panelDay.Date.ToString("d MMMM")</span>
-                </div>
-
-                <div class="fcal-panel-body">
-                    @* #6495 — the day-panel lists that day's classes as CalendarDayRow (§6 light
-                       interactive sibling — photo+name/hall+discipline/time, no depth ladder); selecting
-                       one opens its EventDetail via OnItemSelected (#2245 — was a type-menu → typed feed).
-                       Week-mode below keeps FlowCard unchanged. *@
-                    @* #7226 — an empty day renders no note: the header names the day, the assist rows below
-                       are the next step. *@
-                    @foreach (var item in _panelDay.Items)
-                    {
-                        @DayRowOf(item, HideDayEyebrow, DayMixesStudios)
-                    }
-
-                    @* Role-specific assist on the SHARED AssistRow row-law (#2906, #3304); why each is gated: spec → Assist rows (#6832). *@
-                    @* #6832 — each row is gated by ONE predicate (CanCreateOnPanelDay / CanFindOnPanelDay,
-                       in @code): a row whose action would be refused is absent. *@
-                    @if (CanCreateOnPanelDay)
-                    {
-                        <AssistRow Icon="plus" Variant="Create"
-                                   Title="@Localizer["Feed.AddEvent"]"
-                                   OnClick="OpenCreate" />
-                    }
-                    @if (CanFindOnPanelDay)
-                    {
-                        <AssistRow Icon="search"
-                                   Title="@Localizer["Calendar.FindClass"]"
-                                   OnClick="OpenFind" />
-                    }
-                </div>
-            </div>
-        }
     }
     else
     {
@@ -596,7 +542,7 @@
                         var it = item;
                         <div class="fcal-week-item" data-fcal-week-now="@(it.Id == _weekNowItemId ? "true" : null)">
                             @* #8258 (board Calendar): the phone week lists a day's classes as the one-line row, the same row the month's picked day draws. *@
-                            @DayRowOf(it, false, weekMixes, row => SelectWeekDayAndOpen(d.Date, row), NearbyOn)
+                            @DayRowOf(it, weekMixes, row => SelectWeekDayAndOpen(d.Date, row), NearbyOn)
                         </div>
                     }
                 </div>
@@ -644,17 +590,16 @@
     [Parameter]
     public string EmptyMessage { get; set; } = string.Empty;
 
-    // Selects the day-menu's assist row (§5): Creator (teacher/host) → «Створити заняття» pre-dated to
-    // the day; Consumer (student) → «Знайти заняття». Defaults to Consumer.
+    // Whose calendar this is (§5): Creator (teacher/host) may create classes and sees only its own; Consumer (student) may send a request. Defaults to Consumer.
     [Parameter]
     public CalendarRole Role { get; set; } = CalendarRole.Consumer;
 
-    // The creator assist's destination (#6551): the studio form by default; a viewer with no tenant gets
+    // Where a creator's «+» leads (#6551): the studio form by default; a viewer with no tenant gets
     // the venue-less one, because the studio form refuses an account with no tenant. Both take ?date=.
     [Parameter]
     public string CreateHref { get; set; } = "/admin/schedule/new";
 
-    // #8849 / D52-C8 — a person who has just created a class returns to its date: the month opens on StartDate and that day is the open panel
+    // #8849 / D52-C8 — a person who has just created a class returns to its date: the month opens on StartDate and that day is the selected one
     // (instead of today), and the class with HighlightId is drawn with the highlight of the board CalendarMonthCreated.
     [Parameter]
     public DateOnly? StartDate { get; set; }
@@ -675,19 +620,13 @@
     [Parameter]
     public EventCallback<TItem> OnItemSelected { get; set; }
 
-    // #3302 — the day-panel became the open drill-in step, so any DEEPER detail the host still shows
-    // belongs to a previous step and must close. SelectItem already enforces the other direction
-    // (opening a class closes the panel); without this one the two coexist, which is not a cosmetic
-    // double-render but an invalid state with two visible symptoms: on wide the calendar's own
-    // grid+panel columns are squeezed into FlowMasterDetail's 340px master and the month grid overflows
-    // BEHIND the panel, and the detail pane keeps showing a class from the previously-selected day —
-    // read as «зависла». Fires whenever the panel opens, including the default today-focus, since a
-    // mode switch back to Month re-opens it with no click involved.
+    // #3302 — a newly selected day is a new drill-in step, so any DEEPER detail the host still shows belongs to a previous one and must close: otherwise the detail pane keeps
+    // a class of the previously selected day — read as «зависла». Fires for the default today-focus too (a mode switch back to Month selects it with no click).
     [Parameter]
-    public EventCallback OnDayPanelOpened { get; set; }
+    public EventCallback OnDaySelected { get; set; }
 
     // #6843 — range-pick mode: the grid as a date-RANGE picker (the host-lease window). Month only; no
-    // toggle, no event lines, no day-panel. Both ends are inclusive, MinDate/MaxDate bound what can be
+    // toggle, no event lines, no selected day. Both ends are inclusive, MinDate/MaxDate bound what can be
     // tapped, and OnRangeChanged reports the span (To stays null until the second tap).
     [Parameter]
     public bool RangeMode { get; set; }
@@ -726,10 +665,6 @@
     // The device settings (calendar-prefs.js) are read once per mount; a failed read means the owner's default.
     private bool _prefsRead;
 
-    // #7280 — the narrow day sheet's second position: raised to the header, the only one in which it scrolls.
-    private bool _panelRaised;
-
-
     private static bool IsWeekend(DayOfWeek day) => day is DayOfWeek.Saturday or DayOfWeek.Sunday;
 
     // The dot of a row says the viewer's role (C7, #8221): a filled green circle — teaching; a filled brown one — one's own space; a ring — attending. A row with no role
@@ -760,7 +695,7 @@
 
     // ── #8201 C4 — the week's time grid ───────────────────────────────────────────────────────────────────
     // The board draws 07:00–21:00; a class outside that range widens it (a 06:30 or a 22:00 never vanishes off the grid).
-    // «+ Заняття» (DeskCalMonthCreate / DeskCalWeekCreate): a creator who has somewhere to create. The click goes to the same event form the day panel's row used, with ?date=.
+    // «+ Заняття» (DeskCalMonthCreate / DeskCalWeekCreate): a creator who has somewhere to create. The click goes to the event form with ?date=.
     private bool CanCreateFromHeader => Role == CalendarRole.Creator && !RangeMode && !string.IsNullOrEmpty(CreateHref);
 
     // The phone's Loading / Error / Empty states (boards CalendarMonthLoading / -Error / -Empty) replace the list area under a grid that stays; the month only, and not the range picker.
@@ -774,7 +709,7 @@
         get
         {
             if (_mode != CalendarMode.Month || RangeMode) return null;
-            if (_panelDay is { } picked && _cells.FirstOrDefault(c => c.Date == picked.Date && c.IsCurrentMonth) is { } kept) return kept;
+            if (_pickedDay is { } picked && _cells.FirstOrDefault(c => c.Date == picked.Date && c.IsCurrentMonth) is { } kept) return kept;
             var today = DateOnly.FromDateTime(StudioTime.Today);
             return _cells.FirstOrDefault(c => c.IsCurrentMonth && c.Date == today) ?? _cells.FirstOrDefault(c => c.IsCurrentMonth);
         }
@@ -1178,7 +1113,7 @@
                 && FeedFilter.MatchesSources(i, _sources))];
     }
 
-    // Re-derive the visible grid from _loaded and keep the open day-panel on the same date.
+    // Re-derive the visible grid from _loaded and keep the selection on the same date.
     private void Rebuild()
     {
         var items = Visible(_loaded);
@@ -1186,8 +1121,8 @@
         {
             _cells = BuildCells(items);
             _popDay = null;
-            if (_panelDay is { } open)
-                _panelDay = _cells.FirstOrDefault(c => c.Date == open.Date) ?? _panelDay;
+            if (_pickedDay is { } picked)
+                _pickedDay = _cells.FirstOrDefault(c => c.Date == picked.Date) ?? _pickedDay;
         }
         else
         {
@@ -1267,7 +1202,7 @@
         <span class="fcal-req-chip">@chip</span>
     };
 
-    private RenderFragment DayRowOf(TItem it, bool hideEyebrow, bool mixedStudios, Func<TItem, Task>? open = null, bool indicators = false) => __builder =>
+    private RenderFragment DayRowOf(TItem it, bool mixedStudios, Func<TItem, Task>? open = null, bool indicators = false) => __builder =>
     {
         <div class="@(HighlightId == it.Id ? "fcal-created" : null)" aria-label="@(HighlightId == it.Id ? Localizer["Calendar.Created.Highlighted"].Value : null)">
         <CalendarDayRow Item="@it"
@@ -1275,7 +1210,7 @@
                         HasDiscipline="@it.HasDiscipline"
                         Initial="@NameInitials.Of(RowEssence(it))"
                         AvatarRef="@it.InstructorPhotoUrl"
-                        Eyebrow="@(hideEyebrow ? null : it.StudioName)"
+                        Eyebrow="@it.StudioName"
                         MixedStudios="@mixedStudios"
                         Title="@RowEssence(it)"
                         Detail="@RowDetail(it)"
@@ -1331,16 +1266,13 @@
     private int _year;
     private int _month;
     private List<DayCell> _cells = [];
-    private DayCell? _panelDay;
+    private DayCell? _pickedDay;
 
-    // Distinguishes the default today-focus (open on wide, hidden sheet on mobile via CSS) from a
-    // panel the user opened by tapping a day (sheet shows on mobile too). #1779
-    private bool _panelUserOpened;
-    private ElementReference _panelRef;
+    // Distinguishes the default today-focus from a day the person tapped: only a tapped day is unselected by a second tap, and a reload does not move it. #1779
+    private bool _dayPickedByUser;
     private ElementReference _shell;
     private IJSObjectReference? _swipeModule;
     private DotNetObjectReference<FlowCalendar<TItem>>? _self;
-    private bool _focusPanelOnRender;
 
     // D52-C10: the day popover of «+N ще». One open at a time; closing returns the focus to the button that opened it.
     private sealed class MoreButtonRef { public ElementReference Element; }
@@ -1387,48 +1319,6 @@
     // The day the user actually picked (day header or an item within it) — distinct from the
     // week-window start, which is only the fallback until a real selection is made (#2014).
     private DateOnly? _selectedWeekDay;
-
-    // #6495/#5948 — mirrors FeedPage.HideEyebrow: decided over the OPEN DAY's own loaded set (never per
-    // row), memoised on the panel-day instance since _panelDay is replaced, never mutated, on every
-    // selection/reload.
-    private DayCell? _eyebrowDay;
-
-    // #8154 — the class row names the studio only on a day that MIXES studios (CalendarDayRow spec). The eyebrow rule above is not that: it is «constant across 2+ rows», so a
-    // one-class day is never constant and its lone studio kept being named. Two different studios on the day is the whole question — a class with no studio (a teacher's own) is not a studio.
-    private bool DayMixesStudios => _panelDay is { } day && FeedEyebrowPolicy.MixesStudios(day.Items.Cast<IEventFeedItem>());
-    private bool _hideDayEyebrow;
-    private bool HideDayEyebrow
-    {
-        get
-        {
-            if (!ReferenceEquals(_eyebrowDay, _panelDay))
-            {
-                _eyebrowDay = _panelDay;
-                // TItem carries no class constraint, so the compiler cannot verify it is a reference
-                // type and won't apply IReadOnlyList<T>'s covariance to an open-generic List<TItem> —
-                // Cast<IEventFeedItem>().ToList() gives FeedEyebrowPolicy the concrete list type it needs.
-                _hideDayEyebrow = _panelDay is null
-                    || FeedEyebrowPolicy.IsConstant(_panelDay.Items.Cast<IEventFeedItem>().ToList());
-            }
-
-            return _hideDayEyebrow;
-        }
-    }
-
-    // #3234 — the open day-panel's date is in the past (strictly before today), so its create rows are hidden.
-    // Today itself is NOT past (a class can still be created for later today). Uses the same UTC "today" the
-    // rest of the component marks with (OnInitializedAsync / SelectTodayByDefault).
-    // #3546: studio-local, like every other date in this component. UTC 'today' is the previous day for
-    // three hours every Kyiv night, which marked tonight's panel as past.
-    private bool PanelDayIsPast => _panelDay is { } day && day.Date < DateOnly.FromDateTime(StudioTime.Today);
-
-    // #6832 — one predicate per assist action, each mirroring the rule that would refuse it, so a row
-    // is never offered for an action that cannot succeed. Today is NOT past: a later start today is valid.
-    // Creator create: the domain refuses a start in the past (schedule.slot_start_in_past, #3351).
-    private bool CanCreateOnPanelDay => Role == CalendarRole.Creator && !PanelDayIsPast;
-
-    // Consumer discovery: not day-bound, but offers nothing attendable on a day that is over.
-    private bool CanFindOnPanelDay => Role != CalendarRole.Creator && !PanelDayIsPast;
 
     // The view switch has two items at every width, «Тиждень · Місяць» (owner, 2026-11-11, #10088): a third item that JS hid after the circuit connected made the phone draw three and then two, and the grid jumped.
     private int _modeIndex => _mode == CalendarMode.Week ? 0 : 1;
@@ -1480,7 +1370,7 @@
     // never got a reload: CalendarPage scopes the loader to the ACTIVE facet, and MainLayout restores the
     // stored facet asynchronously (#2583), so the only load ran against the pre-facet Student loader and a
     // host with 21 classes saw an empty month until paging happened to call LoadAsync again. The tell was
-    // that the day-panel's Creator assist rows were already correct: affordances re-render, data does not.
+    // that the Creator's actions were already correct: affordances re-render, data does not.
     // Reference comparison is the contract — a host that rebuilds its delegate per render would reload per
     // render, so CalendarPage caches its own (it changes only when the actor/tenant/roles behind it do).
     private Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TItem>>>? _loadedWith;
@@ -1493,7 +1383,7 @@
         // three hours between UTC midnight and Kyiv midnight on the 1st of a month the two disagreed
         // about which month it is. The grid then rendered the PREVIOUS month (period label included)
         // while today's cell sat in it as an out-of-month trailing day, so SelectTodayByDefault found
-        // no in-month cell, no day was selected and no panel opened. Measured 2026-09-01 00:35 Kyiv:
+        // no in-month cell, no day was selected. Measured 2026-09-01 00:35 Kyiv:
         // period='August 2026', StudioToday=2026-09-01, todayCells=1, selectedCells=0. The month
         // WINDOW is built from these fields too, so the query also fetched the wrong month.
         var today = StudioTime.Today;
@@ -1524,7 +1414,7 @@
         var next = index == 0 ? CalendarMode.Week : CalendarMode.Month;
         if (next == _mode) return;
         _mode = next;
-        ClosePanel();
+        ClearPickedDay();
         _selectedWeekDay = null;
         await LoadAsync();
     }
@@ -1555,16 +1445,13 @@
         if (_prefsModule is not null)
             await JsInteropTeardown.DisposeQuietlyAsync(async () => await _prefsModule.DisposeAsync());
         _self?.Dispose();
-        _sheetSelf?.Dispose();
-        if (_sheetSwipe is not null)
-            await JsInteropTeardown.DisposeQuietlyAsync(async () => await _sheetSwipe.DisposeAsync());
     }
 
     private async Task PagePrev()
     {
         if (_mode == CalendarMode.Month)
         {
-            ClosePanel();
+            ClearPickedDay();
             if (_month == 1) { _month = 12; _year--; } else _month--;
         }
         else
@@ -1579,7 +1466,7 @@
     {
         if (_mode == CalendarMode.Month)
         {
-            ClosePanel();
+            ClearPickedDay();
             if (_month == 12) { _month = 1; _year++; } else _month++;
         }
         else
@@ -1596,7 +1483,7 @@
         var today = StudioTime.Today;
         if (_mode == CalendarMode.Month)
         {
-            ClosePanel();
+            ClearPickedDay();
             _year = today.Year;
             _month = today.Month;
         }
@@ -1737,25 +1624,21 @@
         StateHasChanged();
     }
 
-    // Focus today on first open (calendar canon — "наступний крок": lead to the nearest event).
-    // Wide screens render it as the master-detail; mobile keeps the sheet closed (CSS) until the
-    // user taps a day. Month navigation does not re-trigger this. #1779
+    // Focus today on first open (calendar canon — "наступний крок": lead to the nearest event). Month navigation does not re-trigger this over a day the person tapped. #1779
     private async Task SelectTodayByDefaultAsync()
     {
-        if (_panelUserOpened) return;
+        if (_dayPickedByUser) return;
         var today = StartDate ?? DateOnly.FromDateTime(StudioTime.Today);
         var cell = _cells.FirstOrDefault(c => c.Date == today && c.IsCurrentMonth);
         if (cell is null)
         {
-            _panelDay = null;
+            _pickedDay = null;
             return;
         }
-        _panelDay = cell;
-        // #8849 — a person sent here for a class they have just created is shown that day's list even on a phone (where the default focus stays closed until a tap): it
-        // opens as if the day had been tapped.
-        _panelUserOpened = StartDate is not null;
-        _focusPanelOnRender = false;
-        await OnDayPanelOpened.InvokeAsync();
+        _pickedDay = cell;
+        // #8849 — the day of a class just created counts as tapped.
+        _dayPickedByUser = StartDate is not null;
+        await OnDaySelected.InvokeAsync();
     }
 
     // K5a (2, boards DockActions*): a screen with a filter and no page actions gives the dock «Фільтр» as its fourth key (below 1024 px; the FAB and, below 1024, the pills are not drawn). The calendar's one page action, «Заняття», goes with it (D52-K5a / K8).
@@ -1794,12 +1677,6 @@
         {
             _prefsRead = true;
             await ReadFilterPrefAsync();
-        }
-
-        if (_focusPanelOnRender && _panelDay is not null)
-        {
-            _focusPanelOnRender = false;
-            await _panelRef.FocusAsync();
         }
 
         if (_focusPopOnRender && _popDay is not null)
@@ -1844,8 +1721,6 @@
                 }
             }
         }
-
-        await SyncSheetCloseAsync();
     }
 
     // #11152 — every caller (ReadHoursAsync, ReadFilterPrefAsync, SaveHoursAsync, SaveFilterPrefAsync) catches JSException and JSDisconnectedException around this import.
@@ -1905,16 +1780,6 @@
         catch (JSDisconnectedException) { }
     }
 
-    private void ToggleRaised() => _panelRaised = !_panelRaised;
-
-    // Called by js/flow-calendar.js when a swipe-up starts on a sheet whose day does not fit.
-    [JSInvokable]
-    public Task SwipeRaise() => InvokeAsync(() =>
-    {
-        _panelRaised = true;
-        StateHasChanged();
-    });
-
     private bool IsOutsideBounds(DateOnly day) =>
         (MinDate is { } min && day < min) || (MaxDate is { } max && day > max);
 
@@ -1948,123 +1813,45 @@
         await OnRangeChanged.InvokeAsync(next);
     }
 
-    // component-canon §4d (#6831): a user-opened day panel closes by swipe-down — no × of its own and no dock
-    // key. The panel stays in flow (§5), so it uses the shared swipe module without FlowSheet's overlay
-    // chrome. The default today-focus is not a sheet and takes no swipe.
-    private bool _sheetBound;
-    private IJSObjectReference? _sheetSwipe;
-    private DotNetObjectReference<FlowCalendar<TItem>>? _sheetSelf;
-
-    private async Task SyncSheetCloseAsync()
-    {
-        var want = _mode == CalendarMode.Month && _panelDay is not null && _panelUserOpened;
-        if (want && !_sheetBound)
-        {
-            _sheetBound = true;
-            _sheetSwipe ??= await OptionalJsModule.ImportAsync(JS, "sheet-swipe", Logger);
-            if (_sheetSwipe is not null)
-            {
-                _sheetSelf = DotNetObjectReference.Create(this);
-                await OptionalJsModule.InvokeVoidAsync(_sheetSwipe, Logger, "attach", _panelRef, _sheetSelf);
-            }
-        }
-        else if (!want && _sheetBound)
-        {
-            _sheetBound = false;
-            _sheetSelf?.Dispose();
-            _sheetSelf = null;
-        }
-    }
-
-    // Not an @onclick, so nothing re-renders the panel away for us: the swipe lands here.
-    private Task CloseFromSheet() => InvokeAsync(() =>
-    {
-        ClosePanel();
-        StateHasChanged();
-    });
-
-    // Called by js/sheet-swipe.js once per recognised downward swipe on the panel. A raised sheet comes back
-    // down first (#7280); the next swipe closes it.
-    [JSInvokable]
-    public Task SwipeClose() => _panelRaised
-        ? InvokeAsync(() =>
-        {
-            _panelRaised = false;
-            StateHasChanged();
-        })
-        : CloseFromSheet();
-
     private async Task ToggleDay(DayCell cell)
     {
-        // The phone (C6, owner 2026-10-22 1.3): a tap SELECTS the day — the list under the grid is that day's, there is no sheet to close, so a second tap does not unselect. A muted day of a neighbouring
+        // The phone (C6, owner 2026-10-22 1.3): a tap SELECTS the day — the list under the grid is that day's, so a second tap does not unselect. A muted day of a neighbouring
         // month is not selectable.
         if (_narrow && _mode == CalendarMode.Month)
         {
             if (!cell.IsCurrentMonth) return;
-            _panelDay = cell;
-            _panelUserOpened = true;
+            _pickedDay = cell;
+            _dayPickedByUser = true;
             await OnDateClick.InvokeAsync(cell.Date);
             return;
         }
 
-
-        // Only a user-opened panel toggles shut on re-tap; tapping the default today-focus opens it
-        // (so the mobile sheet, hidden by default, appears) rather than closing the selection. #1779
-        if (_panelDay?.Date == cell.Date && _panelUserOpened)
+        // Only a tapped day is unselected by a re-tap; tapping the default today-focus takes it as the person's own. #1779
+        if (_pickedDay?.Date == cell.Date && _dayPickedByUser)
         {
-            ClosePanel();
+            ClearPickedDay();
         }
         else
         {
-            _panelRaised = false;
-            _panelDay = cell;
-            _panelUserOpened = true;
-            _focusPanelOnRender = true;
-            await OnDayPanelOpened.InvokeAsync();
+            _pickedDay = cell;
+            _dayPickedByUser = true;
+            await OnDaySelected.InvokeAsync();
             await OnDateClick.InvokeAsync(cell.Date);
         }
     }
 
-    // A class in the day-panel was selected → close the panel and hand the item to the host, which
-    // opens EventDetail in its FlowMasterDetail detail slot (#2245). One drill-in surface at a time.
+    // A class was selected → drop the day selection and hand the item to the host, which opens EventDetail in its FlowMasterDetail detail slot (#2245).
     private Task SelectItem(TItem item)
     {
         _popDay = null;
-        ClosePanel();
+        ClearPickedDay();
         return OnItemSelected.InvokeAsync(item);
     }
 
-    private void ClosePanel()
+    private void ClearPickedDay()
     {
-        _panelDay = null;
-        _panelUserOpened = false;
-        _panelRaised = false;
-        _focusPanelOnRender = false;
-    }
-
-    private void OnPanelKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape") ClosePanel();
-    }
-
-    // #3304 — ONE create row, pre-dated to the selected day (the form reads ?date=). The event type is
-    // chosen inside the form now, so this no longer carries ?type=: the calendar's job is the DATE it
-    // uniquely knows, and picking the type out here made a wrong pick a dead end. #2732's rule that the
-    // calendar must not offer a narrower create path than the feed still holds — and holds by itself
-    // now, since both open the same form rather than each maintaining a copy of the type vocabulary.
-    private void OpenCreate()
-    {
-        if (_panelDay is null) return;
-        var date = _panelDay.Date;
-        ClosePanel();
-        Nav.NavigateTo(CreateUrl($"date={date:yyyy-MM-dd}"));
-    }
-
-    // A consumer jumps to discovery (/practitioners) to find a class to join — unchanged by #2732.
-    private void OpenFind()
-    {
-        ClosePanel();
-        Nav.NavigateTo("/practitioners");
+        _pickedDay = null;
+        _dayPickedByUser = false;
     }
 
     // The grid BuildCells lays out and LoadAsync's fetch window (#6491) must agree on the same
