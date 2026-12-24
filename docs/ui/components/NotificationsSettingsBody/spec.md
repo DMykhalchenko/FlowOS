@@ -616,3 +616,7 @@ decision they can reverse; an absent binding means there was never anywhere to w
 ## Row captions (#7162)
 
 `Notifications.Digest.Hint` and the four `Notifications.TenantDefaults.*Hint` captions are deleted; the quiet-hours caption stays at its #7149 length (27 characters, inside the 40-character `Detail` budget of `AssistRow/spec.md`).
+
+## Row titles wrap (#13448)
+
+In the list of notification kinds a row title wraps to the next line and is never cut off: it is the whole meaning of the row (`.ns-kinds`; see AssistRow, *A title that does not fit*).

@@ -282,3 +282,10 @@ a.ns-menu-item { text-decoration: none; color: var(--take-ink); }
 .ns-telegram-code ::deep .ffe {
     flex: 1 0 100%;
 }
+
+/* #13448 — a notification's name is the row's whole meaning, so it wraps instead of ending in an ellipsis (as the `Types` rows do, #12903). */
+.ns-list.ns-kinds ::deep .asr-title {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+}
