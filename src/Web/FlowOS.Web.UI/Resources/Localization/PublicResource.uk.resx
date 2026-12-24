@@ -880,7 +880,7 @@
     <value>Онлайн-оплата для цього заняття недоступна — оплатіть на місці.</value>
   </data>
   <data name="Booking.Way.Label" xml:space="preserve">
-    <value>Спосіб оплати</value>
+    <value>Оплата</value>
   </data>
   <data name="Booking.Way.FirstFree" xml:space="preserve">
     <value>Перше заняття</value>

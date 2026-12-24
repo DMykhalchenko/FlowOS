@@ -36,8 +36,9 @@ function Get-Key([string]$route) {
 
 # pages: key -> route (first spelling), files, flags
 $pages = @{}
-$webRoot = Join-Path $Root 'src/Web/FlowOS.Web'
-foreach ($file in Get-ChildItem -LiteralPath $webRoot -Filter '*.razor' -Recurse -File | Where-Object { $_.FullName -notmatch '[\\/](obj|bin)[\\/]' }) {
+# Pages live in both web projects: scanning the host alone silently dropped every page moved to FlowOS.Web.UI.
+$webRoots = @('src/Web/FlowOS.Web', 'src/Web/FlowOS.Web.UI') | ForEach-Object { Join-Path $Root $_ }
+foreach ($file in Get-ChildItem -LiteralPath $webRoots -Filter '*.razor' -Recurse -File | Where-Object { $_.FullName -notmatch '[\\/](obj|bin)[\\/]' }) {
     $text = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8
     $routes = [regex]::Matches($text, '(?m)^\s*@page\s+"(?<route>/[^"]*)"')
     if ($routes.Count -eq 0) { continue }
@@ -143,7 +144,7 @@ $rows = foreach ($key in ($pages.Keys | Sort-Object)) {
             else { 'ПОТРІБНА / вирішити' }
     $flagText = if ($p.Flags.Count -eq 0) { '—' } else { (($p.Flags | Sort-Object) | ForEach-Object { "``$_``" }) -join ', ' }
     $helpText = if ($help.ContainsKey($key)) { "``$($help[$key])``" } else { '—' }
-    $file = $p.Files[0].Replace('src/Web/FlowOS.Web/Components/Pages/', '')
+    $file = $p.Files[0] -replace '^src/Web/FlowOS\.Web(\.UI)?/Components/Pages/', ''
     $sun = if ($sunset.ContainsKey($key)) { $sunset[$key] } else { '—' }
     $conf = if ($conformance.ContainsKey($key)) { $conformance[$key] } else { 'не проверено' }
     "| ``$($p.Route)`` | $phone | $desk | $states | $flagText | $helpText | $need | $sun | $conf | ``$file`` |"
