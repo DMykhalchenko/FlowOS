@@ -11861,4 +11861,13 @@
   <data name="Booking.Way.Missing" xml:space="preserve">
     <value>Оберіть спосіб оплати.</value>
   </data>
+  <data name="Feed.Orders.New" xml:space="preserve">
+    <value>Нові</value>
+  </data>
+  <data name="Feed.Orders.Issued" xml:space="preserve">
+    <value>Видані</value>
+  </data>
+  <data name="Feed.Orders.Cancelled" xml:space="preserve">
+    <value>Скасовані</value>
+  </data>
 </root>
