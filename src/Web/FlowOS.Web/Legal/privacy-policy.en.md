@@ -48,7 +48,7 @@ the practitioner's own class schedule on the platform. With `calendar.freebusy` 
 from Google only the "busy" time ranges of your calendar (start and end, no titles, attendees, or
 places) to detect scheduling conflicts. A studio's shared calendar, which the studio's
 administrator connects, works the same way: it asks for `calendar.app.created` only, creates its own
-"FlowOS" calendar and writes the studio's classes only there. No Google scope the platform asks for
+"FlowOS" calendar and writes the studio's classes only there. Neither of the two calendar scopes
 is a sensitive one. Connections made earlier, by a teacher or a studio, keep the `calendar.events`
 scope on the primary calendar until the calendar is connected again. Nothing else
 on the Google account is read, and this only ever happens for a practitioner who deliberately
@@ -136,8 +136,8 @@ integration is revoked and its tokens erased as part of account deletion (see "Y
 ## Google user data
 
 This section gathers, in one place, everything the platform does with data from your Google Account.
-It applies only to a practitioner (or a studio's administrator) who deliberately connects Google
-Calendar; it never applies to a student or client.
+It applies only to a practitioner, or an owner or administrator of a space, who deliberately connects
+Google Calendar or a Google Business Profile; it never applies to a student or client.
 
 **What Google user data the platform accesses.** Through the Google Calendar API, and only with your
 consent on Google's consent screen:
@@ -147,15 +147,21 @@ consent on Google's consent screen:
   not read your other calendars or their events.
 - `calendar.freebusy` — lets the platform ask Google only whether you are busy in a time range: the
   start and end of busy periods, without event titles, attendees, or places.
-- The Google access token and refresh token issued to the platform when you grant consent. No other
-  Google data is accessed: not Gmail, Drive, Contacts, Photos, YouTube, your profile, or your
-  contacts.
+- `business.manage` together with `openid` — only if an owner or administrator of a space connects its
+  Google Business Profile. The platform reads the name, address and phone from the profile and adds a
+  booking link to the space's page. Google classes `business.manage` as sensitive and it allows more
+  than the platform does: reviews, posts and photos are neither read nor changed.
+- The Google access token and refresh token issued to the platform when you grant consent, and for a
+  Business Profile also the identifier of the Google Account. No other Google data is accessed: not
+  Gmail, Drive, Contacts, Photos or YouTube.
 
 **How the platform uses Google user data.** Only to provide the scheduling features you chose: to
 write the title, time, and place of your classes (no student names, prices, or contact details) into
 the "FlowOS" calendar, to remove a class's event when the class is cancelled, and to avoid
-double-booking by checking busy periods. It is not used for advertising, profiling, or to train
-AI/ML models.
+double-booking by checking busy periods. The name,
+address and phone from a Business Profile are copied to the space's page only when you confirm it, and
+only the fields you choose; the booking link is added to the profile when you connect it. The data is
+not used for advertising, profiling, or to train AI/ML models.
 
 **With whom the platform shares Google user data.** With no one. Google user data is sent only from
 the platform's servers to Google's own API to perform the actions above. The platform does not sell,
@@ -172,11 +178,13 @@ including platform staff. All traffic between you, the platform, and Google is e
 (HTTPS/TLS). Access to stored data is checked against the platform's permission system, and the data
 of one studio is isolated from every other studio.
 
-**How long Google user data is kept, and how to delete it.** Stored only while the connection is
-active. Click **Disconnect** in your settings (a teacher's "Google Calendar" section, or the studio's
+**How long Google user data is kept, and how to delete it.** The tokens are stored only while the
+connection is active. Fields copied from a Business Profile to the space's page stay until you change
+them; the booking link stays in your Business Profile until you remove it there. Click **Disconnect** in your settings (a teacher's "Google Calendar" section, or the studio's
 "Integrations" section): the stored tokens are deleted immediately, the busy periods received from
 Google are deleted with them, and the platform stops touching your Google Calendar from that moment.
-Deleting your FlowOS account has the same effect. The "FlowOS" calendar and its events stay in your
+Deleting your FlowOS account has the same effect for your own calendar; a space's connection is
+disconnected under "Integrations". The "FlowOS" calendar and its events stay in your
 Google Account until you delete the calendar yourself in Google Calendar. You can also revoke the
 platform's access at any time at
 [myaccount.google.com/permissions](https://myaccount.google.com/permissions); to ask for deletion of
