@@ -12563,11 +12563,26 @@
   <data name="Teachers.Key.More" xml:space="preserve">
     <value>More</value>
   </data>
+  <data name="Teachers.Card.Week.One" xml:space="preserve">
+    <value>{0} class this week</value>
+  </data>
+  <data name="Teachers.Card.Week.Few" xml:space="preserve">
+    <value>{0} classes this week</value>
+  </data>
+  <data name="Teachers.Card.Week.Many" xml:space="preserve">
+    <value>{0} classes this week</value>
+  </data>
+  <data name="Teachers.Card.HasPlaces" xml:space="preserve">
+    <value>has places</value>
+  </data>
+  <data name="Teachers.Card.NoPlaces" xml:space="preserve">
+    <value>full</value>
+  </data>
   <data name="Teachers.Card.KickerSpace" xml:space="preserve">
-    <value>Space</value>
+    <value>Learning · Spaces</value>
   </data>
   <data name="Teachers.Card.KickerPerson" xml:space="preserve">
-    <value>Teacher</value>
+    <value>Learning · Teachers</value>
   </data>
   <data name="Teachers.Card.Schedule" xml:space="preserve">
     <value>Schedule</value>

@@ -82,14 +82,15 @@ internal sealed class CatalogScheduleReader
         // A slot of a space that no longer resolves is dropped rather than shown without a door to book through.
         bool Resolves(PublicSlotDto s) => s.TenantId is not { } id || known.ContainsKey(id);
 
+        var weekEnd = WeekEndOf(now);
         var actorResult = byActor.ToDictionary(
-            kv => kv.Key, kv => CatalogScheduleComposer.ForSubject(kv.Value.Where(Resolves).Select(ToClass), rental: null));
+            kv => kv.Key, kv => CatalogScheduleComposer.ForSubject(kv.Value.Where(Resolves).Select(ToClass), rental: null, weekEnd));
 
         var tenantResult = new Dictionary<Guid, CatalogSubjectSchedule>();
         foreach (var (tenantId, slots) in byTenant)
         {
             var rental = known.TryGetValue(tenantId, out var space) ? await RentalOfAsync(_sp, space, now, cancellationToken).ConfigureAwait(false) : null;
-            tenantResult[tenantId] = CatalogScheduleComposer.ForSubject(slots.Where(Resolves).Select(ToClass), rental);
+            tenantResult[tenantId] = CatalogScheduleComposer.ForSubject(slots.Where(Resolves).Select(ToClass), rental, weekEnd);
         }
 
         return new CatalogSchedule(actorResult, tenantResult);
@@ -140,6 +141,15 @@ internal sealed class CatalogScheduleReader
                 listed.Min(o => o.HourPriceKopecks),
                 freeHours.Count,
                 [.. windows.OrderBy(w => w.StartUtc).ThenBy(w => w.HallId).Take(CatalogScheduleComposer.WindowLimit)]);
+    }
+
+    // Next Monday 00:00 in the default zone: one week boundary for every subject of the page.
+    private static DateTimeOffset WeekEndOf(DateTimeOffset now)
+    {
+        var zone = ZoneOf(null);
+        var today = TimeZoneInfo.ConvertTime(now, zone).Date;
+        var monday = today.AddDays(7 - ((int)today.DayOfWeek + 6) % 7);
+        return new DateTimeOffset(monday, zone.GetUtcOffset(monday));
     }
 
     private static TimeZoneInfo ZoneOf(Tenant? space)

@@ -51,6 +51,9 @@ public sealed record CatalogSubjectSchedule(
     bool HasPlacesToday,
     CatalogRental? Rental)
 {
+    /// <summary>How many of the subject's classes are still ahead before the week ends; 0 when the caller gave no week end.</summary>
+    public int ThisWeek { get; init; }
+
     public static CatalogSubjectSchedule Empty { get; } = new([], false, false, null);
 }
 
