@@ -277,6 +277,11 @@
                               Message="@StatusMessage" IsError="_isError" OnClose="ClosePhoneSheet" />
 }
 
+@if (_loaded && _notMeSheetOpen)
+{
+    <SecurityNotMeSheet OnClose="CloseNotMeSheet" />
+}
+
 @if (_loaded && _emailSheetOpen)
 {
     <SecurityEmailChangeSheet Email="@_email" Confirmed="_emailConfirmed" HasPassword="_hasPassword"
@@ -365,6 +370,7 @@
     // would land on a list with no visible way to enter it. The e-mail sheet opens only on a tap.
     private bool _phoneSheetOpen;
     private bool _emailSheetOpen;
+    private bool _notMeSheetOpen;
     private bool _passwordSheetOpen;
 
     // Set at the end of OnInitializedAsync: the sheets are not drawn before the account's data is in.
@@ -396,6 +402,12 @@
         ClearRedirectState();
     }
 
+    private void CloseNotMeSheet()
+    {
+        _notMeSheetOpen = false;
+        ClearRedirectState();
+    }
+
     private void CloseEmailSheet()
     {
         _emailSheetOpen = false;
@@ -418,7 +430,7 @@
             Nav.NavigateTo(
                 Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
                 {
-                    ["phase"] = null, ["phone"] = null, ["error"] = null, ["info"] = null, ["ok"] = null, ["success"] = null,
+                    ["phase"] = null, ["phone"] = null, ["error"] = null, ["info"] = null, ["ok"] = null, ["success"] = null, ["not-me"] = null,
                 }),
                 replace: true);
         }
@@ -448,6 +460,10 @@
 
     // #5408/DEC-126 — HandleChangePhoneNumberStart redirects here with phase=code on success; step two
     // of the change-phone form (above) renders only then.
+    // #7626 — the «Це не я» key of the new sign-in letter lands here and asks before anything is signed out.
+    [SupplyParameterFromQuery(Name = "not-me")]
+    public string? NotMe { get; set; }
+
     [SupplyParameterFromQuery(Name = "phase")]
     public string? PhoneChangePhase { get; set; }
 
@@ -512,6 +528,8 @@
             (ErrorCode?.StartsWith("phone_", StringComparison.Ordinal) ?? false) ||
             ErrorCode is "otp_code_required" or "otp_incorrect" or "otp_expired" or "otp_already_used"
                 or "otp_attempts_exceeded" or "otp_not_found" or "otp_unavailable" or "otp_send_failed");
+
+        _notMeSheetOpen = NotMe == "1";
 
         // A failed e-mail change comes back to the sheet it was made in, with the message drawn in it.
         _emailSheetOpen = emailCodeStep || ErrorCode is "email_required" or "email_invalid" or "email_taken" or "email_unchanged"

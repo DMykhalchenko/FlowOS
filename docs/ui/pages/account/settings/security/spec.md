@@ -33,4 +33,4 @@ N/A — the route never renders; there is nothing to have a loading/empty/error 
 
 ## «Інші пристрої» (#7626, DEC-295 item 2, board `Security`)
 
-After the sign-in methods: one line of text and «Вийти на всіх інших пристроях», a native POST to `/account/sign-out-others`; the page returns with «Вийшли на інших пристроях.». The «Це не я» key of the new sign-in letter lands on this screen.
+After the sign-in methods: one line of text and «Вийти на всіх інших пристроях», a native POST to `/account/sign-out-others`; the page returns with «Вийшли на інших пристроях.». The «Це не я» key of the new sign-in letter lands on this screen with `not-me=1`, which opens the sheet «Це були не ви?» (board `SecurityNotMe`): what will happen, a word about checking the ways to sign in, and one dock key «Вийти на інших» that submits the same POST. Opening the link signs nobody out. Closing the sheet takes `not-me` out of the address.

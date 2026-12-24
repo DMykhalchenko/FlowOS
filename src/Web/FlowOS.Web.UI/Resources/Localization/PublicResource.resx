@@ -11852,6 +11852,18 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Booking.Way.Missing" xml:space="preserve">
     <value>Choose how you will pay.</value>
   </data>
+  <data name="SecuritySettings.NotMe.Title" xml:space="preserve">
+    <value>Was it not you?</value>
+  </data>
+  <data name="SecuritySettings.NotMe.Text" xml:space="preserve">
+    <value>We will sign your profile out on every other device. This one stays signed in.</value>
+  </data>
+  <data name="SecuritySettings.NotMe.Check" xml:space="preserve">
+    <value>Then check the ways to sign in and remove any that are not yours.</value>
+  </data>
+  <data name="SecuritySettings.NotMe.Action" xml:space="preserve">
+    <value>Sign out the others</value>
+  </data>
   <data name="SecuritySettings.OtherDevices.Title" xml:space="preserve">
     <value>Other devices</value>
   </data>

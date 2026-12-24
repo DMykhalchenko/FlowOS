@@ -1151,6 +1151,7 @@
    phone half (the fixed FAB, the fan, the card) is drawn. The row's pills are hidden by FlowFilter's own rule below 768. */
 @media (max-width: 767.98px) {
     .fcal-shell--phone .fcal-filter-row { display: block; }
+    .fcal-shell--phone .fcal-filter-row.fcal-filter-row--state { display: none; }
 }
 
 
@@ -1158,11 +1159,49 @@
 /* ── #8201 C3 — the month cell of DeskCalMonth, from 768 px: hairline cells, the day number in a disc (today green), «● 18:30 Назва» rows, three at most, «+N ще».
    Below 768 the cell keeps its rounded plate and the spines (C6 changes the phone). The day panel is not drawn from 768: a class opens from its row. ── */
 .fcal-desk-rows,
-.fcal-roles { display: none; }
+.fcal-roles,
+.fcal-dstate,
+.fcal-cell-bars { display: none; }
 
 @media (min-width: 768px) {
     .fcal-shell--has-panel { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
     .fcal-shell--has-panel .fcal-panel { display: none; }
+
+    /* #13409 (boards DeskCalMonthLoading / -Error): the values are the boards' own inline styles — the message above the grid, two 12px bars at 8 % of the ink in a cell. */
+    .fcal-shell--month:has(> .fcal-dstate) { grid-template-rows: auto auto minmax(0, 1fr); }
+    .fcal-shell--month:has(> .fcal-dstate) .fcal-grid { grid-row: 3; }
+    .fcal-dstate { display: block; grid-row: 2; padding: 6px var(--space-2) 0; }
+    .fcal-dstate-title { font: 600 22px/1.2 var(--display); color: var(--sumi); }
+    .fcal-dstate-sub { margin-top: 4px; font-size: 14px; color: var(--sumi-2); }
+
+    .fcal-dstate-btn {
+        display: inline-flex;
+        align-items: center;
+        height: 36px;
+        margin-top: 12px;
+        padding: 0 14px;
+        border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
+        border-radius: 18px;
+        background: color-mix(in srgb, var(--take) 20%, transparent);
+        color: var(--take-ink);
+        font: 700 13px/1 var(--sans);
+        cursor: pointer;
+    }
+
+    .fcal-dstate-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+    .fcal-cell-bars { display: block; }
+
+    .fcal-cell-bar {
+        display: block;
+        width: 78%;
+        height: 12px;
+        margin-top: 8px;
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--sumi) 8%, transparent);
+    }
+
+    .fcal-cell-bar--short { width: 52%; }
 
     .fcal-shell--month .fcal-grid { gap: 0; }
 

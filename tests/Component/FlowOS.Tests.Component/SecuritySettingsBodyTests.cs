@@ -788,6 +788,35 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #7626, board SecurityNotMe: the letter's key asks before anything is signed out; the one dock key submits the sign-out form.
+    [Fact]
+    public void TheNotMeKeyOfTheLetter_OpensTheQuestion_AndTheSignOutIsOneFormItPosts()
+    {
+        WireUp(UserWithPhone(), []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&not-me=1");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Equal("Was it not you?", cut.Find(".snm-title").TextContent));
+        Assert.Equal("/account/sign-out-others", cut.Find("#sec-not-me").GetAttribute("action"));
+        Assert.Equal(["Sign out the others"], DockKeys().Select(k => k.Label));
+    }
+
+    [Fact]
+    public void ClosingTheQuestion_TakesItOutOfTheAddress()
+    {
+        WireUp(UserWithPhone(), []);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/settings?active=security&not-me=1");
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".snm-title")));
+
+        cut.Find(".fsh-scrim").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".snm-title")));
+        Assert.DoesNotContain("not-me", nav.Uri);
+    }
+
     private static string RowDetail(IRenderedComponent<SecuritySettingsBody> cut, string title) =>
         Row(cut, title).QuerySelector(".asr-detail")!.TextContent.Trim();
 
