@@ -30,25 +30,53 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     // already unique — hence their OrderBy(Id).
     private IQueryable<ActOccurrence> Aggregates => _db.ActOccurrences.Include(o => o.Parts).AsSplitQuery();
 
+#if NET11_0_OR_GREATER
+    private const int SplitReadAttempts = 3;
+#endif
+
+    // #11863 — EF 11 refuses a split read whose parent and child rows no longer correlate, and recommends running it
+    // again. What the failed attempt had already tracked goes first: identity resolution would hand it back as it was.
+    private async Task<T> ReadAsync<T>(Func<Task<T>> read)
+    {
+#if NET11_0_OR_GREATER
+        for (var attempt = 1; attempt < SplitReadAttempts; attempt++)
+        {
+            var trackedBefore = _db.ChangeTracker.Entries().Select(e => e.Entity).ToHashSet(ReferenceEqualityComparer.Instance);
+            try
+            {
+                return await read().ConfigureAwait(false);
+            }
+            catch (DbQueryConcurrencyException)
+            {
+                foreach (var entry in _db.ChangeTracker.Entries().Where(e => !trackedBefore.Contains(e.Entity)).ToList())
+                {
+                    entry.State = EntityState.Detached;
+                }
+            }
+        }
+#endif
+        return await read().ConfigureAwait(false);
+    }
+
     // A null tenant asks for the occurrence of a class with no studio (DEC-364): it is NULL = NULL here, never 'any tenant', so a tenant-scoped
     // caller still cannot reach one and a studio-less caller cannot reach a studio's.
     public Task<ActOccurrence?> FindAsync(ActOccurrenceId id, TenantId? tenantId, CancellationToken cancellationToken)
-        => Aggregates
+        => ReadAsync(() => Aggregates
             .Where(o => o.Id == id && o.TenantIdOrNull == tenantId)
             .OrderBy(o => o.Id)
-            .FirstOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken));
 
     public Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId? tenantId, CancellationToken cancellationToken)
-        => Aggregates
+        => ReadAsync(() => Aggregates
             .Where(o => o.SlotId == slotId && o.TenantIdOrNull == tenantId && o.Status != OccurrenceStatus.Moved)
             .OrderBy(o => o.Id)
-            .FirstOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken));
 
     public Task<ActOccurrence?> FindByPartAsync(ParticipantPartId partId, TenantId tenantId, CancellationToken cancellationToken)
-        => Aggregates
+        => ReadAsync(() => Aggregates
             .Where(o => o.TenantIdOrNull == tenantId && o.Parts.Any(p => p.Id == partId))
             .OrderBy(o => o.Id)
-            .FirstOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken));
 
     // #6460 — a flat SlotId/Status projection, not Aggregates: the checkout picker needs only the status
     // per slot, and loading every candidate occurrence's Parts (plus the two owned collections split-query
@@ -122,12 +150,12 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
         // The window is the aggregate's own (ReflectionWindowOpenAt: anchored on ExpectedEndAt, #3089), not a
         // second spelling of it. Sealed stays a filter of its own: the inbox row names SealedAt and its door
         // (the closing form, IssueTrustSignal) is sealed-only.
-        return await Aggregates
+        return await ReadAsync(() => Aggregates
             .Where(ActOccurrence.ReflectionWindowOpenAt(now))
             .Where(o => o.TenantIdOrNull == tenantId
                 && o.Status == OccurrenceStatus.Sealed
                 && o.Parts.Any(p => p.Fulfilment == PartFulfilment.Present && p.Subject == self))
-            .ToListAsync(cancellationToken)
+            .ToListAsync(cancellationToken))
             .ConfigureAwait(false);
     }
 
@@ -136,7 +164,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     // which EF loads with the aggregate; the pending-edge check reads it to drop acts already answered.
     public async Task<IReadOnlyList<ActOccurrence>> FindSealedWithinReflectionWindowForSubjectAsync(TrustSubjectRef self, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        return await Aggregates
+        return await ReadAsync(() => Aggregates
             .Where(ActOccurrence.ReflectionWindowOpenAt(now))
             // #3161 — any part for this subject, not only a Present one. A timed-out participant's part is
             // NotFulfilled, and it is self-attestable within the window (IsSelfAttestableBy); filtering to
@@ -145,7 +173,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
             // handler makes the precise per-act decision (pending edges vs self-attestable vs neither).
             .Where(o => o.Status == OccurrenceStatus.Sealed
                 && o.Parts.Any(p => p.Subject == self))
-            .ToListAsync(cancellationToken)
+            .ToListAsync(cancellationToken))
             .ConfigureAwait(false);
     }
 
@@ -235,9 +263,9 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
             .ConfigureAwait(false);
 
     public async Task<IReadOnlyList<ActOccurrence>> FindAllSealedWithDisciplineAsync(CancellationToken cancellationToken)
-        => await Aggregates
+        => await ReadAsync(() => Aggregates
             .Where(o => o.Status == OccurrenceStatus.Sealed && o.Discipline != null)
-            .ToListAsync(cancellationToken)
+            .ToListAsync(cancellationToken))
             .ConfigureAwait(false);
 
     // Both subject lists below order by ExpectedEndAt — when the class HAPPENED — not SealedAt (#6364).
@@ -399,11 +427,11 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     // Abandoned occurrences are excluded by construction: a Sealed act is a published record (out of
     // scope for this step) and an Abandoned one asserts nothing about who was present.
     public async Task<IReadOnlyList<ActOccurrence>> FindOpenOrClosingByParticipantSubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken)
-        => await Aggregates
+        => await ReadAsync(() => Aggregates
             .Where(o => (o.Status == OccurrenceStatus.Open || o.Status == OccurrenceStatus.Closing)
                 && (o.Conductor == subject
                     || o.Parts.Any(p => p.Subject == subject || p.RecordedBy == subject)))
-            .ToListAsync(cancellationToken)
+            .ToListAsync(cancellationToken))
             .ConfigureAwait(false);
 
     public async Task AddAsync(ActOccurrence occurrence, CancellationToken cancellationToken)
