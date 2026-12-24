@@ -413,7 +413,8 @@ else
 
     private (string Eyebrow, string Title)? RowHead =>
         _groups.SelectMany(g => g.Rows.Where(r => r.IsActive).Select(r => (g.Heading, r.Label))).Cast<(string, string)?>().FirstOrDefault()
-        ?? (SettingsTree.Find(_active) is { } node
+        // Telegram and Messenger are the channels block of «Інтеграції», not sections of their own: the head names the body that is drawn (#8318).
+        ?? (SettingsTree.Find(_activeIds is [SettingsTree.Integrations] ? SettingsTree.Integrations : _active) is { } node
             ? (_place is null ? SectionHeading(node.Section) : string.Empty,
                node.LabelSource == SettingsLabelSource.Admin ? Admin[node.LabelKey].Value : Localizer[node.LabelKey].Value)
             : null);
