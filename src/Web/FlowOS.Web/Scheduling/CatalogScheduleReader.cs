@@ -67,6 +67,15 @@ internal sealed class CatalogScheduleReader
             if (await repo.FindAsync(new TenantId(id), cancellationToken).ConfigureAwait(false) is { } tenant)
                 known[id] = tenant;
 
+        var hallNames = new Dictionary<Guid, string>();
+        if (request.WithHallNames)
+        {
+            var halls = _sp.GetRequiredService<IHallRepository>();
+            foreach (var id in chosen.Where(s => s.HallId.HasValue && s.TenantId.HasValue).Select(s => s.TenantId!.Value).Distinct())
+                foreach (var hall in await halls.GetByTenantAsync(new TenantId(id), cancellationToken).ConfigureAwait(false))
+                    hallNames[hall.Id.Value] = hall.Name;
+        }
+
         CatalogClass ToClass(PublicSlotDto s)
         {
             known.TryGetValue(s.TenantId ?? Guid.Empty, out var studio);
@@ -76,7 +85,8 @@ internal sealed class CatalogScheduleReader
             return new CatalogClass(
                 s.SlotId, studio?.Slug, studio?.Name, s.Title, s.StartUtc, s.EndUtc, s.InstructorDisplayName, s.Capacity,
                 CatalogScheduleComposer.FreePlaces(s.Capacity, confirmed.GetValueOrDefault(new BookingSlotId(s.SlotId))),
-                s.PriceKopecks, string.Equals(s.Format, "Online", StringComparison.OrdinalIgnoreCase), starts == today);
+                s.PriceKopecks, string.Equals(s.Format, "Online", StringComparison.OrdinalIgnoreCase), starts == today,
+                s.HallId is { } hallId ? hallNames.GetValueOrDefault(hallId) : null);
         }
 
         // A slot of a space that no longer resolves is dropped rather than shown without a door to book through.
