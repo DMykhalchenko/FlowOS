@@ -30,6 +30,9 @@ public enum ActionItemSheetKind
     /// <summary>The owner's invitation to administer a space (DEC-257, board AccessInviteReceive): «Прийняти».</summary>
     SpaceInvitation,
 
+    /// <summary>#13414 — the offer of a space's ownership (board OwnershipReceive).</summary>
+    SpaceOwnership,
+
     /// <summary>The studio's answer to a teacher's request to host a class (#7431 S6d, board HostingRequest).</summary>
     HostingRequest,
 
@@ -101,6 +104,7 @@ public static class ActionItemSheets
         { Item: { Type: ActionItemType.HallSeekOffer, SubjectKind: ActionItemSubjectKind.HallSeekOffer } } => ActionItemSheetKind.HallSeekOffer,
         { Item: { Type: ActionItemType.HallSeekMatch, SubjectKind: ActionItemSubjectKind.HallSeekNotice } } => ActionItemSheetKind.HallSeekMatch,
         { Item: { Type: ActionItemType.SpaceAccessInvitation, TenantId: not null } } => ActionItemSheetKind.SpaceInvitation,
+        { Item: { Type: ActionItemType.SpaceOwnershipOffer, TenantId: not null } } => ActionItemSheetKind.SpaceOwnership,
         { RequestId: not null, Item: { Type: ActionItemType.SubstitutionRequest, TenantId: not null } } => ActionItemSheetKind.SubstitutionRequest,
         { SlotId: not null, Item: { Type: ActionItemType.LeaderNeeded, TenantId: not null } } => ActionItemSheetKind.LeaderNeeded,
         { SlotId: not null, Item: { Type: ActionItemType.WalkInUnmarked, TenantId: not null } } => ActionItemSheetKind.WalkInUnmarked,

@@ -101,6 +101,10 @@ public static class OutboxHandlersWebExtensions
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SpaceInvitationAcceptedActionItemHandler>();
 
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SpaceInvitationWithdrawnActionItemHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SpaceOwnershipOfferedActionItemHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SpaceOwnershipTransferredActionItemHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SpaceOwnershipOfferDeclinedActionItemHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SpaceOwnershipOfferWithdrawnActionItemHandler>();
 
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ContactAskedActionItemHandler>();
 

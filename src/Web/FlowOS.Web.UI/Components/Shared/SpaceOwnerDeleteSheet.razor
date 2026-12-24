@@ -1,0 +1,167 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Access
+@using FlowOS.Web.Components
+@using FlowOS.Web.Presentation
+@implements IDisposable
+@inject ShellDockState Dock
+@inject ISpaceAccessClient Access
+@inject IStringLocalizer<SharedResource> Shared
+@inject TimeProvider Clock
+@inject NavigationManager Navigation
+@inject ILogger<SpaceOwnerDeleteSheet> Logger
+
+@* #13414 (boards PrivacyDeleteOwner, -Chosen, -NoAdmin, -Waiting) — a person who alone owns a space asks to delete the account: the space is named, ownership can be offered to an
+   administrator first, and the deletion can still be asked for. It warns and does not block. *@
+<FlowSheet Label="@Title" OnClose="CloseAsync">
+    <div class="sod">
+        <div class="sod-eyebrow">@Space.SpaceName</div>
+        <h2 class="sod-title">@Title</h2>
+        @if (Space.OfferedTo is { } offered)
+        {
+            <p class="sod-text">@Shared["SpaceOwnerDelete.WaitingText"]</p>
+            <h3 class="sod-section">@Shared["SpaceOwnerDelete.OfferedTo"]</h3>
+            <div class="sod-person">
+                <FlowAvatar FirstLetter="@NameInitials.Of(offered.DisplayName)" ImageSrc="@offered.AvatarUrl" Size="34" CorePortion="0.85" />
+                <span class="sod-person-body"><span class="sod-name">@offered.DisplayName</span><span class="sod-meta">@SentText()</span></span>
+            </div>
+            <div data-testid="space-owner-withdraw"><FlowButton Style="FlowButtonStyle.Ghost" Class="sod-link sod-link--take" Disabled="_busy" Text="@Shared["SpaceOwnerDelete.Withdraw"]" Click="WithdrawAsync" /></div>
+        }
+        else
+        {
+            <p class="sod-text">@Shared["SpaceOwnerDelete.Text"]</p>
+            @if (Space.Administrators.Count == 0)
+            {
+                <p class="sod-note" data-testid="space-owner-no-admin">@Shared["SpaceOwnerDelete.NoAdmin"]</p>
+            }
+            else
+            {
+                <h3 class="sod-section">@Shared["SpaceOwnerDelete.To"]</h3>
+                <div role="radiogroup" aria-label="@Shared["SpaceOwnerDelete.To"]">
+                    @foreach (var person in Space.Administrators)
+                    {
+                        var chosen = _chosen == person.ActorId;
+                        <FlowRadio Class="sod-person sod-person--pick" name="space-owner-to" Checked="chosen" OnSelect="() => Choose(person.ActorId)">
+                            <FlowAvatar FirstLetter="@NameInitials.Of(person.DisplayName)" ImageSrc="@person.AvatarUrl" Size="34" CorePortion="0.85" />
+                            <span class="sod-person-body"><span class="sod-name">@person.DisplayName</span><span class="sod-meta">@SinceText(person)</span></span>
+                            <span class="@(chosen ? "sod-mark sod-mark--on" : "sod-mark")" aria-hidden="true">@(chosen ? "✓" : "")</span>
+                        </FlowRadio>
+                    }
+                </div>
+                <p class="sod-note">@Shared["SpaceOwnerDelete.Note"]</p>
+            }
+        }
+        @if (_failed)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@Shared["Common.UnexpectedError"]</p>
+        }
+        <div data-testid="space-owner-delete"><FlowButton Style="FlowButtonStyle.Ghost" Class="sod-link sod-link--danger" Disabled="_busy" Text="@Shared["SpaceOwnerDelete.Delete"]" Click="@(() => OnDelete.InvokeAsync())" /></div>
+        @if (Space.OfferedTo is null && Space.Administrators.Count > 0 && _chosen is null)
+        {
+            <p class="sod-hint">@Shared["SpaceOwnerDelete.ChooseFirst"]</p>
+        }
+    </div>
+    <FlowPanelActions />
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter, EditorRequired] public OwnedSpaceView Space { get; set; } = null!;
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The offer was sent or taken back: the parent reads the space again.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    /// <summary>The person asks for the deletion anyway.</summary>
+    [Parameter] public EventCallback OnDelete { get; set; }
+
+    private PlatformActorId? _chosen;
+    private bool _busy;
+    private bool _failed;
+    private int _dockToken;
+
+    private string Title => Shared[Space.OfferedTo is null ? "SpaceOwnerDelete.Title" : "SpaceOwnerDelete.WaitingTitle"].Value;
+
+    protected override void OnParametersSet() => RefreshDock();
+
+    private void Choose(PlatformActorId person)
+    {
+        _chosen = person;
+        RefreshDock();
+    }
+
+    // Boards: «Передати» while there is someone to hand it to (dead until chosen), «Доступи» when there is nobody, no key while an offer waits.
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>();
+        if (Space.OfferedTo is null && Space.Administrators.Count > 0)
+            keys.Add(new DockKey(Shared["SpaceOwnerDelete.Offer"].Value, "check", EventCallback.Factory.Create(this, OfferAsync), DockKeyKind.Primary, Enabled: !_busy && _chosen is not null));
+        else if (Space.OfferedTo is null)
+            keys.Add(new DockKey(Shared["SpaceOwnerDelete.Access"].Value, "key", EventCallback.Factory.Create(this, OpenAccess), DockKeyKind.Primary));
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
+    private void OpenAccess() => Navigation.NavigateTo("/settings?active=space-access");
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task OfferAsync() => _chosen is { } person ? RunAsync(() => Access.OfferOwnershipAsync(Space.Space, Actor, person, CancellationToken.None)) : Task.CompletedTask;
+
+    private Task WithdrawAsync() => RunAsync(() => Access.WithdrawOwnershipAsync(Space.Space, Actor, CancellationToken.None));
+
+    private async Task RunAsync(Func<Task<SpaceAccessResult>> operation)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _failed = false;
+        RefreshDock();
+        try
+        {
+            var result = await operation();
+            if (result.Success)
+            {
+                _chosen = null;
+                await OnChanged.InvokeAsync();
+            }
+            else
+            {
+                Logger.LogInformation("The ownership of the space {Space} was not offered or withdrawn: {Code}", Space.Space, result.ErrorCode);
+                _failed = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Offering or withdrawing the ownership of the space {Space} failed", Space.Space);
+            _failed = true;
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+            StateHasChanged();
+        }
+    }
+
+    // «адміністратор · з червня» — the month they joined, in the form the culture writes it inside a date.
+    private string SinceText(SpaceAccessPerson person) =>
+        person.JoinedAtUtc is { } joined
+            ? Shared["SpaceOwnerDelete.AdminSince", joined.ToString("d MMMM", CultureInfo.CurrentCulture).Split(' ').Last()].Value
+            : Shared["SpaceOwnerDelete.Admin"].Value;
+
+    private string SentText() =>
+        Space.OfferedAtUtc is { } sent && sent.UtcDateTime.Date != Clock.GetUtcNow().UtcDateTime.Date
+            ? Shared["SpaceOwnerDelete.SentOn", sent.ToString("d MMMM", CultureInfo.CurrentCulture)].Value
+            : Shared["SpaceOwnerDelete.SentToday"].Value;
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

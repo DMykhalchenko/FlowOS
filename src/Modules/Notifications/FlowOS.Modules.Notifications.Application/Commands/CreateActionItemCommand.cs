@@ -57,7 +57,13 @@ public sealed class CreateActionItemHandler
     }
 
     private static bool IsAboutAnEarlierObligation(ActionItem existing, CreateActionItemCommand command) =>
-        existing.Type == ActionItemType.RefundOwed
-        && !existing.IsOpen
-        && command.VisibleFromUtc - existing.VisibleFromUtc > SameObligation;
+        !existing.IsOpen
+        && existing.Type switch
+        {
+            ActionItemType.RefundOwed => command.VisibleFromUtc - existing.VisibleFromUtc > SameObligation,
+
+            // #13414 — the same administrator can be offered the space again after a refusal or a withdrawal. A second is enough to tell a new offer from a redelivery of the old one.
+            ActionItemType.SpaceOwnershipOffer => command.VisibleFromUtc - existing.VisibleFromUtc > TimeSpan.FromSeconds(1),
+            _ => false,
+        };
 }

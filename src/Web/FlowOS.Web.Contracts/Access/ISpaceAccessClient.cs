@@ -30,8 +30,28 @@ public sealed record SpaceAccessResult(bool Success, string? ErrorCode)
 /// <summary>What the invited person is shown of their invitation (board AccessInviteReceive).</summary>
 public sealed record SpaceInvitationView(string SpaceName, string InviterName);
 
+/// <summary>#13414 — a space this person alone owns (board PrivacyDeleteOwner): whom it can be handed to, and the offer that is waiting for an answer.</summary>
+public sealed record OwnedSpaceView(
+    TenantId Space, string SpaceName, IReadOnlyList<SpaceAccessPerson> Administrators, SpaceAccessPerson? OfferedTo, DateTimeOffset? OfferedAtUtc);
+
+/// <summary>What the offered administrator is shown (board OwnershipReceive).</summary>
+public sealed record SpaceOwnershipOfferView(string SpaceName, string OwnerName, bool SpaceHasPaidTariff);
+
 public interface ISpaceAccessClient
 {
+    Task<IReadOnlyList<OwnedSpaceView>> GetSolelyOwnedSpacesAsync(PlatformActorId actor, CancellationToken cancellationToken);
+
+    Task<SpaceAccessResult> OfferOwnershipAsync(TenantId space, PlatformActorId owner, PlatformActorId candidate, CancellationToken cancellationToken);
+
+    Task<SpaceAccessResult> WithdrawOwnershipAsync(TenantId space, PlatformActorId owner, CancellationToken cancellationToken);
+
+    /// <summary>The offer open to this person for this space, or null when there is none any more.</summary>
+    Task<SpaceOwnershipOfferView?> GetOwnershipOfferAsync(TenantId space, PlatformActorId candidate, CancellationToken cancellationToken);
+
+    Task<SpaceAccessResult> AcceptOwnershipAsync(TenantId space, PlatformActorId candidate, CancellationToken cancellationToken);
+
+    Task<SpaceAccessResult> DeclineOwnershipAsync(TenantId space, PlatformActorId candidate, CancellationToken cancellationToken);
+
     /// <summary>The invitation of this person to this space, or null when it is no longer waiting (accepted, withdrawn).</summary>
     Task<SpaceInvitationView?> GetInvitationAsync(TenantId space, PlatformActorId invitee, CancellationToken cancellationToken);
 

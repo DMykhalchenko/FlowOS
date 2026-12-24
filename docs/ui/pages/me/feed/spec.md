@@ -18,7 +18,7 @@
 
 > **#12093 (DEC-429, board `ActualProNoCard`):** «Потребує дії» of a space's owner and administrators carries «Картки для Pro немає · додати до <день>» while the card on record can no longer be charged ([`NeedsActionBlock`](../../../components/NeedsActionBlock/spec.md)).
 >
-> **#7350 (layer 1/2, owner 2026-11-05):** which sheet a row of «Потребує дії» opens — the unpaid booking, the teacher's invitation, the studio's hosting request, and the address of a class (detail pane) — is decided by `ActionItemSheets.KindOf` and drawn by `ActionItemSheetHost`, shared with «Події» (`/me/notifications`), so a live action opens the same sheet over whichever page the person is on. No pixel changes on this page.
+> **#7350 (layer 1/2, owner 2026-11-05):** which sheet a row of «Потребує дії» opens — the unpaid booking, the teacher's invitation, the studio's hosting request, and the address of a class (detail pane) — is decided by `ActionItemSheets.KindOf` and drawn by `ActionItemSheetHost`, shared with «Події» (`/me/notifications`), so a live action opens the same sheet over whichever page the person is on. No pixel changes on this page. #13414 adds «Власність · {простір}» (board `ActualOwnershipOffer`): the administrator it is offered to answers in the sheet of board `OwnershipReceive`, «Прийняти» or «Відмовитися».
 > **D17 (DEC-230, DEC-232, owner 2026-10-12):** a student's rows carry no payment marks (an exception is text on the right); the action «Приєднатися» / «Відкрити» appears in «Потребує дії» from 15 min before the start.
 
 | field | value |

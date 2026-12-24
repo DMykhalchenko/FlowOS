@@ -6812,4 +6812,88 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Email.account.new_sign_in.Cta" xml:space="preserve">
     <value>Це не я</value>
   </data>
+  <data name="Actual.Actions.SpaceOwnership" xml:space="preserve">
+    <value>Власність · {0}</value>
+  </data>
+  <data name="SpaceOwnership.Title" xml:space="preserve">
+    <value>Прийняти власність простору?</value>
+  </data>
+  <data name="SpaceOwnership.Who" xml:space="preserve">
+    <value>{0} передає вам власність простору.</value>
+  </data>
+  <data name="SpaceOwnership.Adds" xml:space="preserve">
+    <value>Додасться</value>
+  </data>
+  <data name="SpaceOwnership.Adds.Tariff" xml:space="preserve">
+    <value>Тариф і рахунки</value>
+  </data>
+  <data name="SpaceOwnership.Adds.Providers" xml:space="preserve">
+    <value>Провайдери оплати</value>
+  </data>
+  <data name="SpaceOwnership.CheckPayouts" xml:space="preserve">
+    <value>Перевірте, на чий рахунок ідуть оплати учнів: підключення не змінюється саме.</value>
+  </data>
+  <data name="SpaceOwnership.AddCard" xml:space="preserve">
+    <value>Для тарифу додайте свою картку.</value>
+  </data>
+  <data name="SpaceOwnership.Accept" xml:space="preserve">
+    <value>Прийняти</value>
+  </data>
+  <data name="SpaceOwnership.Decline" xml:space="preserve">
+    <value>Відмовитися</value>
+  </data>
+  <data name="SpaceOwnership.Gone" xml:space="preserve">
+    <value>Цей запит на передачу власності вже не діє.</value>
+  </data>
+  <data name="SpaceOwnerDelete.Title" xml:space="preserve">
+    <value>Ви власник простору</value>
+  </data>
+  <data name="SpaceOwnerDelete.Text" xml:space="preserve">
+    <value>Якщо видалити обліковий запис, ніхто не зможе керувати тарифом, рахунками й оплатою простору.</value>
+  </data>
+  <data name="SpaceOwnerDelete.To" xml:space="preserve">
+    <value>Кому передати власність</value>
+  </data>
+  <data name="SpaceOwnerDelete.Note" xml:space="preserve">
+    <value>Власність перейде, коли людина погодиться. Ви залишитеся в просторі адміністратором.</value>
+  </data>
+  <data name="SpaceOwnerDelete.NoAdmin" xml:space="preserve">
+    <value>Щоб передати власність, спершу запросіть адміністратора в «Доступах».</value>
+  </data>
+  <data name="SpaceOwnerDelete.Delete" xml:space="preserve">
+    <value>Надіслати запит на видалення</value>
+  </data>
+  <data name="SpaceOwnerDelete.ChooseFirst" xml:space="preserve">
+    <value>Оберіть, кому передати</value>
+  </data>
+  <data name="SpaceOwnerDelete.Offer" xml:space="preserve">
+    <value>Передати</value>
+  </data>
+  <data name="SpaceOwnerDelete.Access" xml:space="preserve">
+    <value>Доступи</value>
+  </data>
+  <data name="SpaceOwnerDelete.WaitingTitle" xml:space="preserve">
+    <value>Чекаємо на згоду</value>
+  </data>
+  <data name="SpaceOwnerDelete.WaitingText" xml:space="preserve">
+    <value>Поки людина не погодилася, власник простору досі ви.</value>
+  </data>
+  <data name="SpaceOwnerDelete.OfferedTo" xml:space="preserve">
+    <value>Кому передаєте</value>
+  </data>
+  <data name="SpaceOwnerDelete.Withdraw" xml:space="preserve">
+    <value>Відкликати запит</value>
+  </data>
+  <data name="SpaceOwnerDelete.SentToday" xml:space="preserve">
+    <value>запит надіслано сьогодні</value>
+  </data>
+  <data name="SpaceOwnerDelete.SentOn" xml:space="preserve">
+    <value>запит надіслано {0}</value>
+  </data>
+  <data name="SpaceOwnerDelete.Admin" xml:space="preserve">
+    <value>адміністратор</value>
+  </data>
+  <data name="SpaceOwnerDelete.AdminSince" xml:space="preserve">
+    <value>адміністратор · з {0}</value>
+  </data>
 </root>

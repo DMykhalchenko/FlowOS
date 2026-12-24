@@ -96,3 +96,5 @@ A list page on the shared mechanism: the title and «Прочитати все»
 - **The actions are an addition to the history, not the history.** A failed read of the open or the closed actions leaves them out and keeps the notifications; a failed read of the notifications is the page's error state, as before.
 - The live signal `InboxChanged` re-reads all three sources through the same queries.
 
+
+**#13414:** a live «Власність · {простір}» item opens the same sheet here as on «Актуальне» (board `OwnershipReceive`, `ActionItemSheets.KindOf`). No other change to this page.

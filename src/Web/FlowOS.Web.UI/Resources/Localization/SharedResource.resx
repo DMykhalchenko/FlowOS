@@ -6839,4 +6839,88 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Email.account.new_sign_in.Cta" xml:space="preserve">
     <value>This wasn't me</value>
   </data>
+  <data name="Actual.Actions.SpaceOwnership" xml:space="preserve">
+    <value>Ownership · {0}</value>
+  </data>
+  <data name="SpaceOwnership.Title" xml:space="preserve">
+    <value>Take over the space?</value>
+  </data>
+  <data name="SpaceOwnership.Who" xml:space="preserve">
+    <value>{0} is handing the space over to you.</value>
+  </data>
+  <data name="SpaceOwnership.Adds" xml:space="preserve">
+    <value>You will also have</value>
+  </data>
+  <data name="SpaceOwnership.Adds.Tariff" xml:space="preserve">
+    <value>Tariff and invoices</value>
+  </data>
+  <data name="SpaceOwnership.Adds.Providers" xml:space="preserve">
+    <value>Payment providers</value>
+  </data>
+  <data name="SpaceOwnership.CheckPayouts" xml:space="preserve">
+    <value>Check which account receives student payments: the connection does not change by itself.</value>
+  </data>
+  <data name="SpaceOwnership.AddCard" xml:space="preserve">
+    <value>Add your own card for the tariff.</value>
+  </data>
+  <data name="SpaceOwnership.Accept" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="SpaceOwnership.Decline" xml:space="preserve">
+    <value>Decline</value>
+  </data>
+  <data name="SpaceOwnership.Gone" xml:space="preserve">
+    <value>This request to take over the space is no longer open.</value>
+  </data>
+  <data name="SpaceOwnerDelete.Title" xml:space="preserve">
+    <value>You own a space</value>
+  </data>
+  <data name="SpaceOwnerDelete.Text" xml:space="preserve">
+    <value>If you delete your account, nobody will be able to manage the space’s tariff, invoices and payments.</value>
+  </data>
+  <data name="SpaceOwnerDelete.To" xml:space="preserve">
+    <value>Who to hand it to</value>
+  </data>
+  <data name="SpaceOwnerDelete.Note" xml:space="preserve">
+    <value>Ownership moves when the person agrees. You will stay in the space as an administrator.</value>
+  </data>
+  <data name="SpaceOwnerDelete.NoAdmin" xml:space="preserve">
+    <value>To hand the space over, first invite an administrator in “Access”.</value>
+  </data>
+  <data name="SpaceOwnerDelete.Delete" xml:space="preserve">
+    <value>Send the deletion request</value>
+  </data>
+  <data name="SpaceOwnerDelete.ChooseFirst" xml:space="preserve">
+    <value>Choose who to hand it to</value>
+  </data>
+  <data name="SpaceOwnerDelete.Offer" xml:space="preserve">
+    <value>Hand over</value>
+  </data>
+  <data name="SpaceOwnerDelete.Access" xml:space="preserve">
+    <value>Access</value>
+  </data>
+  <data name="SpaceOwnerDelete.WaitingTitle" xml:space="preserve">
+    <value>Waiting for their answer</value>
+  </data>
+  <data name="SpaceOwnerDelete.WaitingText" xml:space="preserve">
+    <value>Until the person agrees, you are still the owner.</value>
+  </data>
+  <data name="SpaceOwnerDelete.OfferedTo" xml:space="preserve">
+    <value>Handing over to</value>
+  </data>
+  <data name="SpaceOwnerDelete.Withdraw" xml:space="preserve">
+    <value>Withdraw the request</value>
+  </data>
+  <data name="SpaceOwnerDelete.SentToday" xml:space="preserve">
+    <value>request sent today</value>
+  </data>
+  <data name="SpaceOwnerDelete.SentOn" xml:space="preserve">
+    <value>request sent {0}</value>
+  </data>
+  <data name="SpaceOwnerDelete.Admin" xml:space="preserve">
+    <value>administrator</value>
+  </data>
+  <data name="SpaceOwnerDelete.AdminSince" xml:space="preserve">
+    <value>administrator · since {0}</value>
+  </data>
 </root>

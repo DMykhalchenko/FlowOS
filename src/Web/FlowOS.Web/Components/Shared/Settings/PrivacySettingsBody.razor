@@ -11,6 +11,7 @@
 @using FlowOS.Modules.Platform.Domain.Privacy
 @using FlowOS.Web.Privacy
 @inject IPrivacyRequestClient PrivacyClient
+@inject FlowOS.Web.Access.ISpaceAccessClient SpaceAccess
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
@@ -110,7 +111,7 @@ else
            /data-deletion is today the anonymous status page of Meta's callback. Until it is, the request stays here, behind its confirm. *@
         @if (_deletionRequest is null)
         {
-            <button type="button" class="prv-item prv-item--danger" disabled="@_deletionBusy" @onclick="() => BeginConfirm(RequestKind.Deletion)">
+            <button type="button" class="prv-item prv-item--danger" disabled="@_deletionBusy" @onclick="BeginDeletionAsync">
                 <span class="prv-item-body">
                     <span class="k">@Shared["PrivacySettings.DeletionTitle"]</span>
                     <span class="v">@DeletionStatusText()</span>
@@ -150,6 +151,12 @@ else
         <PrivacyCorrectionSheet ActorId="_actorId" OnClose="CloseCorrectionAsync" OnSent="ReloadAsync" />
     }
 
+    @if (_ownedIndex < _owned.Count)
+    {
+        <SpaceOwnerDeleteSheet @key="_owned[_ownedIndex].Space" Actor="new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(_actorId)" Space="_owned[_ownedIndex]"
+                               OnClose="CloseOwnedSpaces" OnChanged="ReloadOwnedSpacesAsync" OnDelete="DeleteFromOwnedSpaceAsync" />
+    }
+
     <p class="prv-policy">@Shared["PrivacySettings.PolicyBefore"]<a href="/privacy">@Shared["PrivacySettings.PolicyLink"]</a>.</p>
 }
 
@@ -171,6 +178,8 @@ else
     private PrivacyRequestDto? _deletionResolved;
     private bool _exportBusy;
     private bool _deletionBusy;
+    private IReadOnlyList<FlowOS.Web.Access.OwnedSpaceView> _owned = [];
+    private int _ownedIndex;
     private string? _exportError;
     private string? _deletionError;
 
@@ -221,6 +230,34 @@ else
     }
 
     private void CancelConfirm() => _confirmingType = null;
+
+    // #13414 — a person who alone owns a space is told so before the request goes; several spaces are shown one at a time.
+    private async Task BeginDeletionAsync()
+    {
+        _ownedIndex = 0;
+        await ReloadOwnedSpacesAsync();
+        if (_owned.Count == 0)
+            BeginConfirm(RequestKind.Deletion);
+        else
+            _confirmingType = null;
+    }
+
+    private async Task ReloadOwnedSpacesAsync() =>
+        _owned = await SpaceAccess.GetSolelyOwnedSpacesAsync(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(_actorId), CancellationToken.None);
+
+    private void CloseOwnedSpaces() => _owned = [];
+
+    private async Task DeleteFromOwnedSpaceAsync()
+    {
+        if (_ownedIndex + 1 < _owned.Count)
+        {
+            _ownedIndex++;
+            return;
+        }
+
+        _owned = [];
+        await ConfirmDeletionAsync();
+    }
 
     private Task CloseCorrectionAsync()
     {

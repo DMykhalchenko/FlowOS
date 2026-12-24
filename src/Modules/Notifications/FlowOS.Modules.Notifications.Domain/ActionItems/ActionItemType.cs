@@ -117,4 +117,8 @@ public enum ActionItemType
     // space are asked to decide. Addressed to each of them (a person; a class with no studio has only its owner); the subject is the CLASS. Opened by the low-attendance sweep, closed by the class
     // being cancelled, by the registered reaching the minimum, and by the lapse of its deadline (the class start). No dismissal of its own: the class sheet carries the three answers. Appended — the type is persisted.
     LowAttendance,
+
+    // «Власність · Простір Дихання» (#13414, board ActualOwnershipOffer): the owner of a space offers it to this administrator. Addressed to the person; the subject is their SpaceMember row.
+    // Closed by the answer or by the owner taking the offer back; a later offer to the same person opens it again. Appended — the type is persisted.
+    SpaceOwnershipOffer,
 }
