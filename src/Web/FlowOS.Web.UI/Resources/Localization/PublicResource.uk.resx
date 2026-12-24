@@ -11858,6 +11858,18 @@
   <data name="Booking.Way.Missing" xml:space="preserve">
     <value>Оберіть спосіб оплати.</value>
   </data>
+  <data name="SecuritySettings.NotMe.Title" xml:space="preserve">
+    <value>Це були не ви?</value>
+  </data>
+  <data name="SecuritySettings.NotMe.Text" xml:space="preserve">
+    <value>Ми вийдемо з вашого профілю на всіх інших пристроях. На цьому ви залишитеся.</value>
+  </data>
+  <data name="SecuritySettings.NotMe.Check" xml:space="preserve">
+    <value>Потім перевірте способи входу й приберіть чужі.</value>
+  </data>
+  <data name="SecuritySettings.NotMe.Action" xml:space="preserve">
+    <value>Вийти на інших</value>
+  </data>
   <data name="SecuritySettings.OtherDevices.Title" xml:space="preserve">
     <value>Інші пристрої</value>
   </data>

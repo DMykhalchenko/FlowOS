@@ -30,7 +30,7 @@ internal sealed class NewSignInNotificationHandler(
     public const string TemplateKey = "account.new_sign_in";
 
     // The security section of the account settings — where a person looks at what is signed in (and, from #7626, ends the others).
-    public const string SecurityRoute = "/settings?active=security";
+    public const string SecurityRoute = "/settings?active=security&not-me=1";
 
     public string EventType => typeof(NewSignInDetected).FullName!;
 
