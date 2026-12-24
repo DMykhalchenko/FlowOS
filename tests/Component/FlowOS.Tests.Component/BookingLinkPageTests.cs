@@ -58,6 +58,32 @@ public sealed class BookingLinkPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.StartsWith("Cancel booking · free until", cut.Find(".bcl-link").TextContent));
     }
 
+    [Fact]
+    public void ThePlaceRow_OffersTheRoute_ToTheStreetAndCity_AndTheTeacherIsNamedByRole()
+    {
+        var links = new FakePersonalLinkClient(Token, new PersonalLinkBooking(BookingId, SlotId, IsCancelled: false));
+        var model = Class(new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero)) with { AddressLocality = "Kyiv" };
+
+        var cut = Render(Token, links, DetailOf(model));
+
+        cut.WaitForAssertion(() => Assert.Equal(
+            "https://www.google.com/maps/dir/?api=1&destination=12%20Sahaidachnoho%20St%2C%20Kyiv",
+            cut.Find("a.bkl-route").GetAttribute("href")));
+        Assert.Equal("teacher", cut.Find(".bkl-role").TextContent);
+    }
+
+    [Fact]
+    public void AnOnlineClass_HasNoRoute()
+    {
+        var links = new FakePersonalLinkClient(Token, new PersonalLinkBooking(BookingId, SlotId, IsCancelled: false));
+        var model = Class(new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero)) with { Format = "Online" };
+
+        var cut = Render(Token, links, DetailOf(model));
+
+        cut.WaitForAssertion(() => Assert.Equal("Vinyasa", cut.Find(".bkl-title").TextContent));
+        Assert.Empty(cut.FindAll("a.bkl-route"));
+    }
+
     // DEC-297 / D33-B3 (#7541): the link lives until the end of the class + 30 days; the control is a link one day inside the term.
     [Theory]
     [InlineData(31, true)]
