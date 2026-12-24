@@ -30,7 +30,7 @@
 @* #9462 (page-canon §2) — the way back and the hero (title, «Додати») stay under the app header; the rent notice and the halls are the one scroller. *@
 <div class="ven-shell flow-list-page">
     @* Boards Venues / DeskVenues: «‹ Меню» raises the «Меню» panel on the feed (D52-N12), as on the other pages of «Меню» — this page is the place «Зали» moved to from Settings (D52-N17). *@
-    <a class="ven-eyebrow flow-list-head" href="@($"{FacetRoutes.Feed}?menu=1")" data-testid="menu-back"><span aria-hidden="true">‹ </span>@Public["Membership.Plans.BackMenu"]</a>
+    <a class="ven-eyebrow flow-list-head" href="@($"{FacetRoutes.Feed}?menu=1")" data-testid="menu-back"><span><span aria-hidden="true">‹ </span>@Public["Membership.Plans.BackMenu"]</span></a>
     <header class="ven-hero flow-list-head">
         <div class="ven-hero-txt">
             <h1 class="ven-title">@Localizer["Venues.Title"]</h1>
