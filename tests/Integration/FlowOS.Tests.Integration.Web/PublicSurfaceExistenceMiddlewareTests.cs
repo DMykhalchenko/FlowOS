@@ -582,7 +582,7 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = await response.Content.ReadAsStringAsync();
         var page = System.Text.RegularExpressions.Regex.Matches(html, "<script type=\"application/ld(?:\\+|&#x2B;)json\"[^>]*>(.*?)</script>", System.Text.RegularExpressions.RegexOptions.Singleline)
-            .Select(m => System.Text.Json.JsonDocument.Parse(m.Groups[1].Value).RootElement)
+            .Select(m => System.Text.Json.JsonElement.Parse(m.Groups[1].Value))
             .Single(doc => doc.GetProperty("@type").GetString() == "ProfilePage");
 
         var person = page.GetProperty("mainEntity");
@@ -614,7 +614,7 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = await response.Content.ReadAsStringAsync();
         return System.Text.RegularExpressions.Regex.Matches(html, "<script type=\"application/ld(?:\\+|&#x2B;)json\"[^>]*>(.*?)</script>", System.Text.RegularExpressions.RegexOptions.Singleline)
-            .Select(m => System.Text.Json.JsonDocument.Parse(m.Groups[1].Value).RootElement.Clone())
+            .Select(m => System.Text.Json.JsonElement.Parse(m.Groups[1].Value))
             .ToList();
     }
 
@@ -667,7 +667,7 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         var html = await response.Content.ReadAsStringAsync();
 
         var scripts = System.Text.RegularExpressions.Regex.Matches(html, "<script type=\"application/ld(?:\\+|&#x2B;)json\"[^>]*>(.*?)</script>", System.Text.RegularExpressions.RegexOptions.Singleline)
-            .Select(m => System.Text.Json.JsonDocument.Parse(m.Groups[1].Value).RootElement)
+            .Select(m => System.Text.Json.JsonElement.Parse(m.Groups[1].Value))
             .ToList();
 
         return scripts.Single(doc => doc.GetProperty("@type").GetString() is "LocalBusiness" or "SportsActivityLocation");

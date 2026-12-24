@@ -14,8 +14,8 @@ public sealed class LocalBusinessJsonLdTests
     private const string Origin = "https://flowos.in.ua";
 
     private static JsonElement Build(StudioBusinessFacts? facts, string? street = "вул. Тестова, 1", string? locality = "Київ", string? map = null, string? image = null) =>
-        JsonDocument.Parse(JsonLdSchemas.LocalBusiness(
-            "Синтез", $"{Origin}/s/syntez", JsonLdSchemas.BusinessId(Origin, "syntez"), street, locality, "+380501112233", map, facts, image)).RootElement;
+        JsonElement.Parse(JsonLdSchemas.LocalBusiness(
+            "Синтез", $"{Origin}/s/syntez", JsonLdSchemas.BusinessId(Origin, "syntez"), street, locality, "+380501112233", map, facts, image));
 
     private static StudioBusinessFacts Facts(bool sports = false) =>
         new("cover-ref", 50.4501, 30.5234, ["https://instagram.com/syntez", "https://t.me/syntez"], sports);
@@ -108,8 +108,8 @@ public sealed class LocalBusinessJsonLdTests
     public void TheSpace_ListsItsPublicTeachersByTheirPersonId()
     {
         var ids = new[] { JsonLdSchemas.PersonId(Origin, "olha"), JsonLdSchemas.PersonId(Origin, "iryna") };
-        var json = JsonDocument.Parse(JsonLdSchemas.LocalBusiness(
-            "Синтез", $"{Origin}/s/syntez", JsonLdSchemas.BusinessId(Origin, "syntez"), null, null, null, null, Facts(), null, employeeIds: ids)).RootElement;
+        var json = JsonElement.Parse(JsonLdSchemas.LocalBusiness(
+            "Синтез", $"{Origin}/s/syntez", JsonLdSchemas.BusinessId(Origin, "syntez"), null, null, null, null, Facts(), null, employeeIds: ids));
 
         Assert.Equal([$"{Origin}/p/olha#person", $"{Origin}/p/iryna#person"], json.GetProperty("employee").EnumerateArray().Select(e => e.GetProperty("@id").GetString()));
         Assert.False(Build(Facts()).TryGetProperty("employee", out _));

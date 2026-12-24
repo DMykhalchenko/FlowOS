@@ -50,7 +50,7 @@ public sealed class LiqPayRefundProviderTests
     {
         var form = HttpUtility.ParseQueryString(wire.LastBody ?? string.Empty);
         var json = Encoding.UTF8.GetString(Convert.FromBase64String(form["data"]!));
-        return JsonDocument.Parse(json).RootElement;
+        return JsonElement.Parse(json);
     }
 
     [Fact]

@@ -28,7 +28,7 @@ public sealed class BillingProviderTests
         ReceiptEmail: receiptEmail);
 
     private static JsonElement Decode(string data) =>
-        JsonDocument.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(data))).RootElement;
+        JsonElement.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(data)));
 
     // --- signature primitive ---
 

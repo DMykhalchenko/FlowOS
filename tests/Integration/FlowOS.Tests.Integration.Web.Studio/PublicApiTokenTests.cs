@@ -146,7 +146,7 @@ public sealed class PublicApiTokenTests
         var response = await PostAsync(client, app, fields);
         var body = await response.Content.ReadAsStringAsync();
         Assert.True(response.IsSuccessStatusCode, $"{(int)response.StatusCode} {body}");
-        return JsonDocument.Parse(body).RootElement.Clone();
+        return JsonElement.Parse(body);
     }
 
     private static Task<HttpResponseMessage> ReadAsync(HttpClient client, string accessToken)

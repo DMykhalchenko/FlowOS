@@ -424,11 +424,6 @@ Coverage workflow baseline:
   container-backed ones, with coverage, and `coverage.line` (and `coverage.branch` when known) in the `ci-summary` artifact. Not a required check and no
   threshold. A night with no merged coverage report fails the run, so «not measured» never reads as a green; the ingest into the badge and the line in
   the `ci` topic are flowos-ops#3067.
-- net11 canary (#11160): `./dev.ps1 canary`, run by `.github/workflows/net11-canary.yml` at 02:30 UTC and on `workflow_dispatch`. It builds and tests the
-  solution on net11.0 with the central pins moved to their 11.x line (`scripts/tooling/net11-pins.ps1`) and reports compile errors, warnings by code, failing
-  tests by cause and the delta to the previous night (`scripts/tooling/net11-canary-report.ps1`; job summary and the `net11-canary` artifact). Not a required
-  check: a red build or red tests are the report, and the run is red only when no report could be written. Production stays on net10 — the pins and the
-  `global.json` switch happen only in the runner's throw-away checkout, never on a tree you want to keep. It runs the filter `ci` runs with a container runtime — every suite, container ones included (#11150): a net11 build reaches the tests the net10 build does, and the per-project counts of one run can be set beside the other's.
 
 ### Coverage by module, 2026-12-11 (#12611)
 

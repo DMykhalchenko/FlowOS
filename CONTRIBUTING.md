@@ -9,7 +9,7 @@ the canonical rule source for every contributor, human or AI.
 
 ## Prerequisites
 
-- .NET 10 SDK (see [`global.json`](global.json) for the exact version)
+- .NET 11 SDK (see [`global.json`](global.json) for the exact version)
 - PowerShell 7 (`pwsh`) — every `./dev.ps1` stage is a PowerShell script; CI runs the version pinned at the top of `dev.ps1`
 - Node.js (stylelint and eslint; CI runs the version in `.nvmrc`) and Python with `pipx` or `uv` (yamllint and ruff; CI runs the version in `.python-version`); `./dev.ps1 setup` installs the tools themselves
 - PostgreSQL (for integration tests — see below)

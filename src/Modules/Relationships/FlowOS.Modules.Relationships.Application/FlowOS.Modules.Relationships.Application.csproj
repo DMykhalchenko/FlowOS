@@ -1,7 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <!-- #11151: .NET 10 does not supply this one; .NET 11 does (NU1510). -->
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Condition="'$(FlowOsTfm)' == 'net10.0'" />
     <ProjectReference Include="..\FlowOS.Modules.Relationships.Domain\FlowOS.Modules.Relationships.Domain.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\FlowOS.BuildingBlocks.Application\FlowOS.BuildingBlocks.Application.csproj" />
   </ItemGroup>

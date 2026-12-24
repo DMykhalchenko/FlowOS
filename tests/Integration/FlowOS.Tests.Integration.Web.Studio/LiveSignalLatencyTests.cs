@@ -74,7 +74,9 @@ public sealed class LiveSignalLatencyTests(ScenarioWorld world, ITestOutputHelpe
             clock.Restart();
             await InsertAsync(factory, actor);
 
-            var done = await Task.WhenAny(pending.Task, Task.Delay(drain * 4));
+            using var timer = new CancellationTokenSource();
+            var done = await Task.WhenAny(pending.Task, Task.Delay(drain * 4, timer.Token));
+            await timer.CancelAsync();
             Assert.True(done == pending.Task, $"sample {i + 1}: no signal within {drain * 4} — the row was written but never turned into a signal");
             delays.Add(TimeSpan.FromTicks(await pending.Task * TimeSpan.TicksPerSecond / Stopwatch.Frequency));
         }

@@ -107,7 +107,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
         with:
-          # global.json pins 10.0.300 with rollForward: disable, so a mismatched SDK is a hard failure
+          # global.json pins 11.0.100 with rollForward: disable, so a mismatched SDK is a hard failure
           # rather than a silent downgrade. Reading the version from that file keeps the two in step.
           global-json-file: global.json
           # `cache: true` was here and its POST-job save step failed the whole run with "Cache folder

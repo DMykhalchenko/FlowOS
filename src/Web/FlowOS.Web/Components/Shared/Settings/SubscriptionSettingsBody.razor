@@ -643,7 +643,9 @@ else
         if (string.IsNullOrWhiteSpace(_signerFullName) || _signerRole is not { } role)
         {
             _signerTried = true;
+            #pragma warning disable BL0012 // net11 (#13452) — draws the field error before the focus moves to it
             StateHasChanged();
+            #pragma warning restore BL0012
             if (SignerNameError is not null && _signerNameField is { } nameField)
                 await nameField.FocusAsync();
             else if (_signerRolePicker is { } rolePicker)

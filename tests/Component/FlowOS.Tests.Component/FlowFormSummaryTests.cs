@@ -220,7 +220,7 @@ public sealed class FlowFormSummaryTests : FlowOSTestContext
         using var c = probe.Add("Email");
         var cut = RenderSummary(probe);
 
-        cut.InvokeAsync(() => probe.Context.Validate());
+        cut.InvokeAsync(() => probe.Context.ValidateAsync());
 
         Assert.Empty(cut.FindAll("[data-testid=form-summary]"));
         cut.WaitForAssertion(() => Assert.Equal(["Email"], probe.Focused));
@@ -235,7 +235,7 @@ public sealed class FlowFormSummaryTests : FlowOSTestContext
         using var c = probe.Add("Email");
         var cut = RenderSummary(probe);
 
-        cut.InvokeAsync(() => probe.Context.Validate());
+        cut.InvokeAsync(() => probe.Context.ValidateAsync());
 
         cut.WaitForAssertion(() => Assert.Equal(["Phone"], probe.Focused));
         Assert.Equal(2, cut.FindAll("a.ffs-link").Count);
@@ -248,7 +248,7 @@ public sealed class FlowFormSummaryTests : FlowOSTestContext
         using var a = probe.Add("Name");
         var cut = RenderSummary(probe);
 
-        cut.InvokeAsync(() => probe.Context.Validate());
+        cut.InvokeAsync(() => probe.Context.ValidateAsync());
 
         Assert.Empty(cut.FindAll("[data-testid=form-summary]"));
         Assert.Empty(probe.Focused);
@@ -262,7 +262,7 @@ public sealed class FlowFormSummaryTests : FlowOSTestContext
         using var b = probe.Add("Phone");
         using var c = probe.Add("Email");
         var cut = RenderSummary(probe);
-        cut.InvokeAsync(() => probe.Context.Validate());
+        cut.InvokeAsync(() => probe.Context.ValidateAsync());
         cut.WaitForAssertion(() => Assert.Equal(["Name"], probe.Focused));
 
         cut.FindAll("a.ffs-link")[2].Click();
@@ -398,7 +398,7 @@ public sealed class FlowFormSummaryTests : FlowOSTestContext
         using var b = probe.Add("B");   // drawn after C, standing before it
         var cut = RenderSummary(probe);
 
-        cut.InvokeAsync(() => probe.Context.Validate());
+        cut.InvokeAsync(() => probe.Context.ValidateAsync());
 
         cut.WaitForAssertion(() => Assert.Equal(["B", "C"], cut.FindAll("a.ffs-link").Select(l => l.TextContent)));
         cut.WaitForAssertion(() => Assert.Equal(["B"], probe.Focused));
@@ -414,7 +414,7 @@ public sealed class FlowFormSummaryTests : FlowOSTestContext
         using var b = probe.Add("B");
         var cut = RenderSummary(probe);
 
-        cut.InvokeAsync(() => probe.Context.Validate());
+        cut.InvokeAsync(() => probe.Context.ValidateAsync());
 
         cut.WaitForAssertion(() => Assert.Equal(["C", "B"], cut.FindAll("a.ffs-link").Select(l => l.TextContent)));
         cut.WaitForAssertion(() => Assert.Equal(["C"], probe.Focused));
@@ -430,9 +430,9 @@ public sealed class FlowFormSummaryTests : FlowOSTestContext
         using var b = probe.Add("B");
         var cut = RenderSummary(probe);
 
-        cut.InvokeAsync(() => probe.Context.Validate());
+        cut.InvokeAsync(() => probe.Context.ValidateAsync());
         cut.WaitForAssertion(() => Assert.Single(module.Invocations["orderByDocument"]));
-        cut.InvokeAsync(() => probe.Context.Validate());
+        cut.InvokeAsync(() => probe.Context.ValidateAsync());
 
         cut.WaitForAssertion(() => Assert.Equal(2, module.Invocations["orderByDocument"].Count));
     }

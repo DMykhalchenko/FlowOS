@@ -18,8 +18,8 @@ ignored:
   # decision with its own maintenance cost, not something to adopt as a side effect of enabling a linter.
   #
   # What the rule protects is already done here by hand, at two different depths: the build stage is
-  # pinned to an exact SDK patch matching global.json (sdk:10.0.300, #4229 — deterministic, no silent
-  # drift), while the runtime stage stays on the floating aspnet:10.0 deliberately, so a Microsoft
+  # pinned to an exact SDK patch matching global.json (sdk:11.0.100, #4229 — deterministic, no silent
+  # drift), while the runtime stage stays on the floating aspnet:11.0 deliberately, so a Microsoft
   # security patch reaches staging on the next deploy without a commit (docs/process/security-scanning.md
   # → Image scanning covers why that's safe — the CRITICAL image-scan gate is what makes it so). The
   # single apt install is one package from the base image's own suite (libgssapi-krb5-2 — required

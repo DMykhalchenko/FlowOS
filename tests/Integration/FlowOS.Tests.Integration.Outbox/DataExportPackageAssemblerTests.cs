@@ -126,11 +126,11 @@ public sealed class DataExportPackageAssemblerTests : IClassFixture<OutboxFixtur
         profile.SetLocation(new FlowOS.Modules.Relationships.Domain.ValueObjects.Location("Львів"));
 
         var mine = Read(await Assembler(log, student: profile).AssembleAsync(subject, CancellationToken.None));
-        var entry = JsonDocument.Parse(mine["relationships.student_profile.json"]).RootElement;
+        var entry = JsonElement.Parse(mine["relationships.student_profile.json"]);
         Assert.Equal("Ніна", entry.GetProperty("display_name").GetString());
         Assert.Equal(["yoga", "pilates"], entry.GetProperty("disciplines").EnumerateArray().Select(d => d.GetString()!).ToArray());
         Assert.Equal("Львів", entry.GetProperty("city").GetString());
-        Assert.Contains(JsonDocument.Parse(mine["manifest.json"]).RootElement.GetProperty("Sections").EnumerateArray(),
+        Assert.Contains(JsonElement.Parse(mine["manifest.json"]).GetProperty("Sections").EnumerateArray(),
             s => s.GetProperty("Section").GetString() == "relationships.student_profile");
 
         var theirs = Read(await Assembler(log, student: profile).AssembleAsync(stranger, CancellationToken.None));
@@ -175,7 +175,7 @@ public sealed class DataExportPackageAssemblerTests : IClassFixture<OutboxFixtur
         var entries = Read(await Assembler(log).AssembleAsync(PlatformActorId.New(), CancellationToken.None));
 
         Assert.Equal(new[] { "manifest.json" }, entries.Keys.ToArray());
-        var root = JsonDocument.Parse(entries["manifest.json"]).RootElement;
+        var root = JsonElement.Parse(entries["manifest.json"]);
         Assert.Equal(0, root.GetProperty("ProjectionHighWaterMark").GetInt64());
         Assert.Empty(root.GetProperty("Sections").EnumerateArray());
     }
@@ -290,7 +290,7 @@ public sealed class DataExportPackageAssemblerTests : IClassFixture<OutboxFixtur
         var entries = Read(await Assembler(log).AssembleAsync(subject, CancellationToken.None));
 
         Assert.Contains("crm.client_notes.json", entries.Keys);
-        var rows = JsonDocument.Parse(entries["crm.client_notes.json"]).RootElement.EnumerateArray().ToList();
+        var rows = JsonElement.Parse(entries["crm.client_notes.json"]).EnumerateArray().ToList();
         Assert.Equal(2, rows.Count);
         Assert.Equal(
             new[] { atStudio.TenantId.Value, atOther.TenantId.Value }.OrderBy(x => x).ToArray(),
@@ -345,7 +345,7 @@ public sealed class DataExportPackageAssemblerTests : IClassFixture<OutboxFixtur
 
         var entries = Read(await Assembler(log).AssembleAsync(subject, CancellationToken.None));
 
-        var rows = JsonDocument.Parse(entries["crm.marketing_consents.json"]).RootElement.EnumerateArray().ToList();
+        var rows = JsonElement.Parse(entries["crm.marketing_consents.json"]).EnumerateArray().ToList();
         var row = Assert.Single(rows);
         Assert.Equal(consenting.TenantId.Value, row.GetProperty("space_id").GetGuid());
         Assert.Equal((2, "Widget"), (row.GetProperty("version").GetInt32(), row.GetProperty("channel").GetString()));

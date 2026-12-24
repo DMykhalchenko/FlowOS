@@ -44,7 +44,7 @@ public sealed class ClassCatalogueJsonLdTests : FlowOSTestContext
 
     private static ClassCataloguePageContent Page(params ClassCatalogueRow[] rows) => new(new ClassCatalogueTarget("kyiv", "yoga"), rows, 3, 1, 35_000);
 
-    private static JsonElement Parse(string json) => JsonDocument.Parse(json).RootElement;
+    private static JsonElement Parse(string json) => JsonElement.Parse(json);
 
     [Fact]
     public void TheBreadcrumbs_MirrorTheVisibleOnes_CatalogueCityGroup()

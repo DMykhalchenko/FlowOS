@@ -20,7 +20,7 @@ public sealed class PlatformMarkupDec413Tests
         finally { CultureInfo.CurrentUICulture = previous; }
     }
 
-    private static JsonElement Parse(string json) => JsonDocument.Parse(json).RootElement;
+    private static JsonElement Parse(string json) => JsonElement.Parse(json);
 
     private static JsonLdSchemas.ArticleFacts Facts(DateTimeOffset? published, string? publisherId) =>
         new("Гід", "Опис", Origin + "/guides/x", Origin + "/i.png", published, new DateTimeOffset(2026, 11, 16, 0, 0, 0, TimeSpan.Zero), "FlowOS", Origin + "/", false, publisherId);

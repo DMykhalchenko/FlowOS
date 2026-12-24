@@ -85,7 +85,7 @@ Auth-gated tests **skip gracefully** (return without assertion) when credentials
 ```powershell
 # 1. Install Playwright browsers once (after the first build)
 dotnet build tests/UI/FlowOS.UI.E2E.Tests/FlowOS.UI.E2E.Tests.csproj
-pwsh tests/UI/FlowOS.UI.E2E.Tests/bin/Debug/net10.0/playwright.ps1 install chromium webkit
+pwsh tests/UI/FlowOS.UI.E2E.Tests/bin/Debug/net11.0/playwright.ps1 install chromium webkit
 
 # 2. (Optional) set auth credentials for auth-gated tests
 $env:FLOWOS_E2E_EMAIL    = "you@example.com"
