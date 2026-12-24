@@ -45,7 +45,6 @@
 }
 
 .scs-pill--on { background: var(--take-lo); border-color: var(--take); color: var(--take-ink); font-weight: 600; }
-.scs-pill--fixed { cursor: default; }
 .scs-pill--own { border-style: dashed; }
 
 .scs-add {

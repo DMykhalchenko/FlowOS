@@ -3422,6 +3422,9 @@ Email: {Email}
   <data name="Wizard.Premises.ShelterWhere" xml:space="preserve">
     <value>Укриття</value>
   </data>
+  <data name="Wizard.Premises.ShelterEmptyHint" xml:space="preserve">
+    <value>Напишіть, де укриття. Якщо його немає, лишіть поле порожнім.</value>
+  </data>
   <data name="Wizard.Premises.ShelterMinutes" xml:space="preserve">
     <value>Скільки хвилин пішки</value>
   </data>
