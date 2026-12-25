@@ -27,19 +27,25 @@
 <section class="pap flow-list-page" aria-labelledby="pap-title">
     <header class="pap-head flow-list-head">
         <PlatformBackLink />
-        <p class="pap-eyebrow">@Localizer["PlatformApps.Eyebrow"]</p>
-        <h1 id="pap-title" class="pap-title">@Localizer["PlatformApps.Heading"]</h1>
-        @if (_state == PageState.Ready && _rows is not null)
-        {
-            <div class="pap-tools">
-                <div class="pap-chips" role="group" aria-label="@Localizer["PlatformApps.TabsLabel"]">
-                    <span class="pap-chip" aria-current="page">@string.Format(CultureInfo.CurrentCulture, Localizer["PlatformApps.TabDevelopers"].Value, _rows.Count)</span>
-                </div>
+        <div class="pap-headline">
+            <div>
+                <p class="pap-eyebrow">@Localizer["PlatformApps.Eyebrow"]</p>
+                <h1 id="pap-title" class="pap-title">@Localizer["PlatformApps.Heading"]</h1>
+            </div>
+            @if (_state == PageState.Ready && _rows is not null)
+            {
                 <label class="pap-search">
+                    <FlowIcon Name="search" Size="16" />
                     <span class="sr-only">@Localizer["PlatformApps.SearchPlaceholder"]</span>
                     <FlowInput Type="search" Placeholder="@Localizer["PlatformApps.SearchPlaceholder"]" Value="@_term"
                                ValueChanged="v => _term = v ?? string.Empty" ValueExpression="() => _term" />
                 </label>
+            }
+        </div>
+        @if (_state == PageState.Ready && _rows is not null)
+        {
+            <div class="pap-chips" role="group" aria-label="@Localizer["PlatformApps.TabsLabel"]">
+                <span class="pap-chip" aria-current="page">@string.Format(CultureInfo.CurrentCulture, Localizer["PlatformApps.TabDevelopers"].Value, _rows.Count)</span>
             </div>
         }
     </header>
@@ -312,10 +318,11 @@
 
                 @if (_step == Step.Suspend)
                 {
-                    <div class="pap-kinds">
-                        <FlowSegmented Filled="true" AriaLabel="@Localizer["PlatformApps.KindLabel"]"
-                                       Items="@(Enum.GetValues<OperatorSuspensionKind>().Select(k => KindText(k)).ToArray())"
-                                       ActiveIndex="(int)_kind" ActiveIndexChanged="i => _kind = (OperatorSuspensionKind)i" />
+                    <div class="pap-kinds" role="radiogroup" aria-label="@Localizer["PlatformApps.KindLabel"]">
+                        @foreach (var kind in Enum.GetValues<OperatorSuspensionKind>())
+                        {
+                            <FlowRadio Class="pap-kind" name="pap-kind" Checked="_kind == kind" OnSelect="() => _kind = kind">@KindText(kind)</FlowRadio>
+                        }
                     </div>
                 }
                 @if (_step != Step.View)

@@ -106,7 +106,7 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
         var cut = RenderPage();
         Pick(_olena);
         cut.Find("button.pap-suspend").Click();
-        cut.FindAll("button[role=radio]")[1].Click();
+        cut.FindAll(".pap-kinds input")[1].Change(true);
         cut.Find("textarea").Change("скарги");
 
         cut.Find("button.pap-confirm").Click();
