@@ -99,6 +99,11 @@ v2→v3 migration is a separate, larger follow-up, not in this task's scope.
    - **Measured from the repository's SBOM, 2026-12-11** (344 packages):
      - The graph has a licence for every npm package and for none of the 61 NuGet ones, so the licence half
        judges npm only.
+     - **NuGet licences are judged by `./dev.ps1 ci` instead** (#13468, after PDFsharp 6.5.1 brought AGPL-3.0 to
+       `main`): `dependency-report.ps1 -EnforceNuGetLicences` reads them from the restored `.nuspec` files, over
+       every package the solution resolves, and fails the run on one that is neither allowed here nor accepted in
+       `config/security/dependency-exceptions.json`. An acceptance names the package, not a version: a later
+       release of an accepted package is not judged again.
      - 4 npm packages are outside the list and would turn this red the first time a PR bumps them:
        `argparse` (Python-2.0), `mdn-data` (CC0-1.0), `lodash.truncate` (CC0-1.0 AND MIT) and `uri-js`
        (BSD-2-Clause AND BSD-2-Clause-Views).

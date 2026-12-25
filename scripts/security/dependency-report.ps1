@@ -13,6 +13,10 @@
 
     Needs a restored solution. -InputDir takes the four `dotnet list` JSON files instead of running them
     (packages, vulnerable, deprecated, outdated), which is how tests/Scripts/Test-DependencyReport.ps1 runs it.
+
+    -EnforceNuGetLicences is the one check that blocks (#13468, `./dev.ps1 ci`): it judges the licences of the
+    NuGet packages alone and exits 1 on one that is neither allowed nor accepted. dependency-review.yml cannot
+    do that half: GitHub's dependency graph carries no licence for a NuGet package.
 .EXAMPLE
     pwsh scripts/security/dependency-report.ps1
 #>
@@ -21,7 +25,8 @@ param(
     [string]$OutDir,
     [string]$InputDir,
     [string]$PackagesDir,
-    [string]$Sarif
+    [string]$Sarif,
+    [switch]$EnforceNuGetLicences
 )
 
 $ErrorActionPreference = "Stop"
@@ -136,6 +141,16 @@ if ($packages.Count -eq 0) { throw "dotnet list package resolved no package; is 
 $components = [System.Collections.Generic.List[object]]::new()
 foreach ($package in $packages) {
     $components.Add(@{ ecosystem = "nuget"; id = $package.id; version = $package.version; license = (Get-NuGetLicense $package.id $package.version); trees = @($package.trees.Keys | Sort-Object) })
+}
+if ($EnforceNuGetLicences) {
+    $refused = @($components | Where-Object { -not (Test-LicenseAllowed $_.license $allowed) -and -not $exceptions.licences.ContainsKey("nuget:$($_.id)") })
+    Write-Host "NuGet licences: $($components.Count) packages, $($refused.Count) not accepted"
+    foreach ($c in $refused) { Write-Host "  licence: nuget:$($c.id) $($c.version) $($c.license ?? 'unknown')" }
+    if ($refused.Count -gt 0) {
+        Write-Host "Allowed: $($allowed -join ', ') (.github/workflows/dependency-review.yml). Keep the previous version, or accept the licence with its reason in config/security/dependency-exceptions.json."
+        exit 1
+    }
+    exit 0
 }
 foreach ($package in (Get-NpmPackages)) {
     $components.Add(@{ ecosystem = "npm"; id = $package.id; version = $package.version; license = $package.license; trees = @("core") })
