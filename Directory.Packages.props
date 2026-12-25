@@ -19,7 +19,7 @@
     <PackageVersion Include="bunit" Version="2.15.2" />
     <PackageVersion Include="Deque.AxeCore.Playwright" Version="4.14.0" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
-    <PackageVersion Include="HtmlSanitizer" Version="9.2.1039" />
+    <PackageVersion Include="HtmlSanitizer" Version="11.0.103" />
     <PackageVersion Include="Markdig" Version="1.8.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="$(FlowOsRuntimePackages)" />

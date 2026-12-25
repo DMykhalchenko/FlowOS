@@ -44,13 +44,12 @@ asserts both the location and that a second source cannot be added without a `pa
 The original decision not to add a blanket `* → nuget.org` mapping stands and is unchanged: it would
 be inert for a single source, and `<clear/>` already answers the question NU1507 asks.
 
-## NU1608 — suppressed with reason (test-only)
+## NU1608 and the AngleSharp suppression — removed (2026-12-25)
 
-The AngleSharp version conflict is **test-only**. `HtmlSanitizer` (a `FlowOS.Web` production dependency)
-exact-pins `AngleSharp = 0.17.1`; bUnit (a Component-test dependency) pulls `AngleSharp 1.4.0`, and NuGet
-resolves the higher version. Production is unaffected — `FlowOS.Web` has no bUnit, so HtmlSanitizer binds
-its own 0.17.1 there. The two exact pins cannot be reconciled without downgrading bUnit. Suppressed via
-`<NoWarn>NU1608</NoWarn>` scoped to `FlowOS.Tests.Component.csproj` (not globally), with an in-file comment.
+HtmlSanitizer 11 no longer pins `AngleSharp = 0.17.1`; the production project and the Component tests both
+resolve 1.11.3. The `<NoWarn>NU1608</NoWarn>` in `FlowOS.Tests.Component.csproj` and the
+`NuGetAuditSuppress` for GHSA-pgww-w46g-26qg are gone, with `AngleSharpAdvisorySuppressionTests`. The table
+rows above and below that name them record the earlier passes.
 
 ## Other tooling — verified not wired (no warnings to audit)
 

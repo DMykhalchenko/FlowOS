@@ -49,7 +49,7 @@ convention; `FLOWOS_HOOK_SECURITY=1` enforces it there too).
 Measured on this solution, warm workspace, 2026-08-19: it **exits 0 while reporting findings**, takes
 ~2 minutes (1m51s even with `--no-restore`, against 12s for the command above), and — decisively — it
 does **not** honour `NuGetAuditSuppress`, so it reported the one advisory this repo has deliberately
-and reviewably suppressed (`GHSA-pgww-w46g-26qg`, #3057). A gate the repo could only answer by keeping
+and reviewably suppressed then (`GHSA-pgww-w46g-26qg`, #3057; removed 2026-12-25). A gate the repo could only answer by keeping
 a second suppression list is the same drift this change removes. Run it by hand when you want to see
 advisories that ARE suppressed — that is the one thing it can show and the audit step cannot.
 
@@ -443,9 +443,9 @@ gh attestation verify oci://ghcr.io/dmykhalchenko/flowos-web:<sha12> \
 
 - Vulnerable dependencies: scanned continuously (Dependabot), **gated per-PR** (CI `audit`, #4209),
   reviewed per-PR for added or changed dependencies, licences included (dependency review, #12611), and
-  on demand (`dev.ps1 security`). Unsuppressed findings: 0 as of 2026-08-19. One advisory is
-  suppressed with a written reason and a test that fails when it stops being true
-  (`GHSA-pgww-w46g-26qg`, #3057) — a suppression, not a clean bill of health.
+  on demand (`dev.ps1 security`). Unsuppressed findings: 0 as of 2026-08-19. The one advisory that was
+  suppressed then (AngleSharp, `GHSA-pgww-w46g-26qg`, #3057) is fixed: HtmlSanitizer 11 resolves a patched
+  AngleSharp, and the suppression and its test were removed on 2026-12-25.
 - In-build SAST: the **whole** NETAnalyzers Security category at `warning` (`AnalysisModeSecurity=All`,
   #4207 — it was the default subset before), gated red in CI via #2394. Two rules carry file-scoped
   exceptions with their reasons in `.editorconfig`; neither is disabled globally.
