@@ -2393,15 +2393,6 @@ Submitted: {SubmittedAt}</value>
   <data name="Picker.OrdersEmpty" xml:space="preserve">
     <value>No unsettled orders for this client.</value>
   </data>
-  <data name="Picker.ColProduct" xml:space="preserve">
-    <value>Product</value>
-  </data>
-  <data name="Picker.ColCategory" xml:space="preserve">
-    <value>Category</value>
-  </data>
-  <data name="Picker.ColPrice" xml:space="preserve">
-    <value>Price</value>
-  </data>
   <data name="Picker.ColClass" xml:space="preserve">
     <value>Class</value>
   </data>

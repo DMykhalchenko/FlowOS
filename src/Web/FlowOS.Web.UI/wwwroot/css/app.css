@@ -1967,52 +1967,12 @@ html.flow-reconnecting::after {
     margin-bottom: 0;
 }
 
-/* Separate the search/label area from the results grid (or its empty-state line) so the picker has
-   the same label→content rhythm as a normal field instead of the grid sitting flush on the label. */
-.flow-client-picker .flow-data-grid,
-.flow-slot-picker .flow-data-grid,
-.flow-product-picker .flow-data-grid,
+/* Separate the search/label area from the empty-state line so the picker has the same label→content
+   rhythm as a normal field. */
 .flow-client-picker > .flow-muted,
 .flow-slot-picker > .flow-muted,
 .flow-product-picker > .flow-muted {
     margin-top: 12px;
-}
-
-/* Picker results stack below `sm` (#5798): a name·email·select row is wider than 390px, and
-   #897's scroll-within-the-grid-box behaviour still requires a touch-drag to reach the trailing
-   Select column — a real click at 390px landed on nothing because the button was off the visible
-   edge. Below the breakpoint each row's cells stack full-width instead, so nothing scrolls and the
-   Select button sits in the normal tap flow. */
-@media (max-width: 599px) {
-    .flow-client-picker .flow-data-grid.rz-data-grid,
-    .flow-slot-picker .flow-data-grid.rz-data-grid,
-    .flow-product-picker .flow-data-grid.rz-data-grid {
-        overflow-x: visible;
-    }
-
-    .flow-client-picker .flow-data-grid thead,
-    .flow-slot-picker .flow-data-grid thead,
-    .flow-product-picker .flow-data-grid thead {
-        display: none;
-    }
-
-    .flow-client-picker .flow-data-grid tbody tr,
-    .flow-slot-picker .flow-data-grid tbody tr,
-    .flow-product-picker .flow-data-grid tbody tr {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 4px;
-        padding: var(--space-3, 12px) 0;
-    }
-
-    .flow-client-picker .flow-data-grid tbody td,
-    .flow-slot-picker .flow-data-grid tbody td,
-    .flow-product-picker .flow-data-grid tbody td {
-        display: block;
-        width: 100%;
-        padding: 0;
-    }
 }
 
 /* FlowEntityPicker result rows (#6184) — washi list-rows for the ItemTemplate path, replacing the
