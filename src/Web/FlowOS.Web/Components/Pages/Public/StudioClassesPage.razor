@@ -12,6 +12,7 @@
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.SEO
 @inject IPublicScheduleClient Schedule
+@inject IStudioPublicHomeClient StudioHome
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -117,7 +118,7 @@ else
     <PublicDeskFrame Title="@StudioName"
                      TitleHref="@($"/s/{Slug}")"
                      AlsoPhone="true"
-                     PhotoSrc="@ImageUrl"
+                     PhotoSrc="@HeroPhotoSrc"
                      PhotoPlaceholder="@Localizer["StudioHome.HeroPhotoPlaceholder"]"
                      MarkSrc="@StudioLogoUrl"
                      MarkInitials="@StudioInitials"
@@ -716,6 +717,11 @@ else
     // StartUtc order by the agenda view's own default window, so First() is the nearest one that has one.
     private string? ImageUrl => _upcoming.OrderBy(s => s.StartUtc).FirstOrDefault(s => s.ImageUrl is not null)?.ImageUrl;
 
+    // #13502 — the desktop photo column is the column of /s/{slug}: the same rule as StudioPublicHomePage.HeroPhotoSrc.
+    private string? _galleryPhoto;
+
+    private string? HeroPhotoSrc => _galleryPhoto ?? ImageUrl;
+
     protected override async Task OnParametersSetAsync()
     {
         _loaded = false;
@@ -732,6 +738,7 @@ else
         _filterDisciplineKey = null;
         _filterHallKey = null;
         _openFilter = null;
+        _galleryPhoto = null;
 
         var name = await LoadWindowAsync(coverAgendaToo: true);
         if (name is null)
@@ -741,6 +748,7 @@ else
         else
         {
             StudioName = name;
+            _galleryPhoto = (await StudioHome.GetAsync(Slug, CancellationToken.None))?.GalleryImagesOrEmpty.FirstOrDefault();
             _nap = await Schedule.GetStudioNapProfileAsync(Slug, CancellationToken.None);
             _subscribeUrl = await Schedule.GetStudioFeedSubscribeUrlAsync(Slug, PublicSite.BaseUri(Nav.BaseUri), CancellationToken.None);
             // #4518 — synchronous and non-blocking (GoogleMapsEmbedKeyProbe never awaits network I/O

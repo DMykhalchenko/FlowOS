@@ -146,6 +146,7 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
     [Fact]
     public void StudioClassList_LinksBackToTheStudioFrontDoor()
     {
+        Services.AddSingleton<IStudioPublicHomeClient>(new FakeStudioPublicHomeClient());
         Services.AddSingleton<IPublicScheduleClient>(ScheduleWithOneOpenClass());
 
         var cut = Render<StudioClassesPage>(p => p.Add(c => c.Slug, StudioSlug));
@@ -161,6 +162,7 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
     [Fact]
     public void StudioClassList_WhenEmpty_SendsTheVisitorToTheStudio_NotToThePlatformRoot()
     {
+        Services.AddSingleton<IStudioPublicHomeClient>(new FakeStudioPublicHomeClient());
         Services.AddSingleton<IPublicScheduleClient>(ScheduleWithNoClasses());
 
         var cut = Render<StudioClassesPage>(p => p.Add(c => c.Slug, StudioSlug));
