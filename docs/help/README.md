@@ -10,6 +10,8 @@ One file per article: `docs/help/articles/<slug>.md` — the slug is the file na
 
 **A change that changes a user path updates the article of that path in the same PR** (Definition of Done, `AGENTS.md`). `pwsh scripts/tooling/help-check.ps1 -Changed` names the articles whose pages your change touched and whose files it did not; a change that does not alter the path says so with a line `Help: none - <reason>` in the PR body. Move `updated:` with every edit of the text.
 
+Which paths should have an article, and which have none yet: [`main-paths.md`](main-paths.md) (#10626).
+
 ## Take the pictures
 
 The pictures are screenshots of the real screen, not drawn: the E2E capture run (`tests/UI/FlowOS.UI.E2E.Tests/Scenarios/HelpArticleCaptureTests.cs`) walks every step of every article at 390 and 1440 px in the light and the dark theme, finds the step's `selector`, measures that element, photographs the square around it, and writes `src/Web/FlowOS.Web/wwwroot/help/shots/manifest.json` with the element's rectangle **in that picture** — the page places the number marker from it, never by hand. One run per release window, on the staging stand:
