@@ -450,7 +450,7 @@ public sealed class LandingLayoutTests : FlowOSTestContext
             .Select(a => a.GetAttribute("href")!)
             .ToArray();
 
-        Assert.Equal(14, hrefs.Length);
+        Assert.Equal(15, hrefs.Length);
         Assert.Equal(hrefs.Length, hrefs.Distinct(StringComparer.Ordinal).Count());
     }
 
@@ -559,7 +559,7 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         Assert.Equal(2, rows.Count);
         Assert.Equal(["/terms", "/privacy", "/offer", "/refund-policy", "/contacts"], Hrefs(rows[0]));
         Assert.Contains("lp-footer-row--quiet", rows[1].ClassName);
-        Assert.Equal(["/#lp-faq-title", "/practitioners", "/guides", "/partners", "/bring-flowos", "/feedback"], Hrefs(rows[1]));
+        Assert.Equal(["/#lp-faq-title", "/practitioners", "/guides", "/help", "/partners", "/bring-flowos", "/feedback"], Hrefs(rows[1]));
         Assert.All(rows.SelectMany(r => r.QuerySelectorAll(".lp-link")), l => Assert.False(string.IsNullOrWhiteSpace(l.TextContent)));
         Assert.Empty(cut.FindAll(".lp-footer-line a[href='/pricing'], .lp-footer-line a[href='/account/sign-in']"));
     }

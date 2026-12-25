@@ -11891,4 +11891,6 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Pages.OwnEyebrow.Teacher" xml:space="preserve">
     <value>{0} · teaching</value>
   </data>
+  <data name="Guides.HelpQuestion" xml:space="preserve"><value>How do you use FlowOS?</value></data>
+  <data name="Help.GuidesQuestion" xml:space="preserve"><value>Where to practise and where to start?</value></data>
 </root>

@@ -42,6 +42,14 @@ public sealed class HelpPagesTests : FlowOSTestContext
 
     // The board draws three articles a role and «Усі N»; a role with more shows the button, a role with three or fewer does not.
     [Fact]
+    public void Index_EndsWithTheLinkToTheGuides()
+    {
+        var cut = Render<HelpIndexPage>();
+
+        Assert.Equal("/guides", cut.Find(".hi-cross a").GetAttribute("href"));
+    }
+
+    [Fact]
     public void Index_ShowsThreeArticlesARole_AndAllOfThemAfterTheButton()
     {
         var cut = Render<HelpIndexPage>();
