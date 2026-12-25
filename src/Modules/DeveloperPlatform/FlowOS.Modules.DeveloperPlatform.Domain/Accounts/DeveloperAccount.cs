@@ -49,15 +49,16 @@ public sealed class DeveloperAccount : IPlatformOwned, IHasDomainEvents
         return account;
     }
 
-    public void Verify(DateTimeOffset now)
+    public void Verify(PlatformActorId operatorId, string reason, DateTimeOffset now)
     {
+        var text = RequireOperatorReason(reason);
         if (IsSuspended)
             throw new InvalidOperationException("developer_platform.account_suspended");
         if (IsVerified)
             return;
 
         VerifiedAt = now;
-        _domainEvents.Add(new DeveloperAccountVerified(Id, ActorId, now));
+        _domainEvents.Add(new DeveloperAccountVerified(Id, ActorId, operatorId, text, now));
     }
 
     public void SuspendSelf(DateTimeOffset now)
@@ -90,17 +91,27 @@ public sealed class DeveloperAccount : IPlatformOwned, IHasDomainEvents
         if (SuspensionKind != DeveloperSuspensionKind.Self)
             throw new InvalidOperationException("developer_platform.reinstatement_needs_operator");
 
-        Reinstate(operatorId: null, now);
+        Reinstate(operatorId: null, reason: null, now);
     }
 
-    public void ReinstateByOperator(PlatformActorId operatorId, DateTimeOffset now)
+    public void ReinstateByOperator(PlatformActorId operatorId, string reason, DateTimeOffset now)
     {
+        var text = RequireOperatorReason(reason);
         if (!IsSuspended)
             return;
         if (SuspensionKind == DeveloperSuspensionKind.Self)
             throw new InvalidOperationException("developer_platform.reinstatement_needs_developer");
 
-        Reinstate(operatorId, now);
+        Reinstate(operatorId, text, now);
+    }
+
+    // DEC-306: every change an operator makes carries a reason; it travels on the event into the audit trail.
+    private static string RequireOperatorReason(string reason)
+    {
+        var text = reason?.Trim() ?? string.Empty;
+        if (text.Length is 0 or > ReasonMaxLength)
+            throw new InvalidOperationException("developer_platform.operator_reason_invalid");
+        return text;
     }
 
     private void Suspend(DeveloperSuspensionKind kind, string? reason, PlatformActorId? operatorId, DateTimeOffset now)
@@ -109,15 +120,15 @@ public sealed class DeveloperAccount : IPlatformOwned, IHasDomainEvents
         SuspensionKind = kind;
         SuspensionReason = reason;
         SuspendedByOperatorId = operatorId;
-        _domainEvents.Add(new DeveloperAccountSuspended(Id, ActorId, kind, operatorId, now));
+        _domainEvents.Add(new DeveloperAccountSuspended(Id, ActorId, kind, operatorId, reason, now));
     }
 
-    private void Reinstate(PlatformActorId? operatorId, DateTimeOffset now)
+    private void Reinstate(PlatformActorId? operatorId, string? reason, DateTimeOffset now)
     {
         SuspendedAt = null;
         SuspensionKind = null;
         SuspensionReason = null;
         SuspendedByOperatorId = null;
-        _domainEvents.Add(new DeveloperAccountReinstated(Id, ActorId, operatorId, now));
+        _domainEvents.Add(new DeveloperAccountReinstated(Id, ActorId, operatorId, reason, now));
     }
 }

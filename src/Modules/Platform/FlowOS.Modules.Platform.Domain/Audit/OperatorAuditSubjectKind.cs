@@ -26,4 +26,6 @@ public enum OperatorAuditSubjectKind
     SignInProvider,
     // DEC-321 (#7585 layer 4) — an outside service an operator checked the connection to.
     IntegrationProvider,
+    // #13021 — a third-party developer account.
+    Developer,
 }

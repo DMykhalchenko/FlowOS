@@ -13,6 +13,7 @@ using FlowOS.Modules.DeveloperPlatform.Application.Accounts;
 using FlowOS.Modules.DeveloperPlatform.Application.Apps;
 using FlowOS.Modules.DeveloperPlatform.Application.Consent;
 using FlowOS.Modules.DeveloperPlatform.Application.DeveloperConsole;
+using FlowOS.Modules.DeveloperPlatform.Application.Operator;
 using FlowOS.Modules.DeveloperPlatform.Application.Misconduct;
 using FlowOS.Modules.DeveloperPlatform.Application.StudioApps;
 using FlowOS.Modules.DeveloperPlatform.Infrastructure.Persistence;
@@ -43,6 +44,10 @@ public static class DeveloperPlatformInfrastructureExtensions
         services.AddScoped<IAppMisconductRepository, EfAppMisconductRepository>();
         services.AddScoped<RegisterDeveloperHandler>();
         services.AddScoped<SetDeveloperSelfSuspensionHandler>();
+        services.AddScoped<ListDevelopersForOperatorHandler>();
+        services.AddScoped<VerifyDeveloperHandler>();
+        services.AddScoped<SuspendDeveloperHandler>();
+        services.AddScoped<ReinstateDeveloperHandler>();
         services.AddScoped<RegisterAppHandler>();
         services.AddScoped<SetAppRedirectUriHandler>();
         services.AddScoped<SetAppWebhookUrlHandler>();

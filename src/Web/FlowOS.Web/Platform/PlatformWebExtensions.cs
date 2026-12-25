@@ -18,6 +18,8 @@ public static class PlatformWebExtensions
 
         services.AddScoped<FlowOS.Web.Platform.IStudiosAdminClient, FlowOS.Web.Platform.StudiosAdminClient>();
 
+        services.AddScoped<FlowOS.Web.Platform.IPlatformAppsAdminClient, FlowOS.Web.Platform.PlatformAppsAdminClient>();
+
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IStudioOwnerNameReader, FlowOS.Web.Platform.StudioOwnerNameReader>();
 
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IOperatorSupportMessenger, FlowOS.Web.Platform.OperatorSupportMessenger>();

@@ -101,6 +101,11 @@ public static class OperatorAuditActions
     public const string SubscriptionsProSuspend = "platform.subscriptions.pro_suspend";
     public const string SubscriptionsProLift = "platform.subscriptions.pro_lift";
 
+    // #13021 — the operator's acts on a third-party developer account.
+    public const string DevelopersVerify = "platform.developers.verify";
+    public const string DevelopersSuspend = "platform.developers.suspend";
+    public const string DevelopersReinstate = "platform.developers.reinstate";
+
     public const string LegalPublish = "platform.legal.publish";
 
     public const string RolesGrant = "platform.roles.grant";

@@ -115,6 +115,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.DeveloperPlatform.AccountSuspended] = Names.General,
         [DomainErrorCodes.DeveloperPlatform.SuspensionKindInvalid] = Names.General,
         [DomainErrorCodes.DeveloperPlatform.SuspensionReasonInvalid] = Names.General,
+        [DomainErrorCodes.DeveloperPlatform.OperatorReasonInvalid] = Names.General,
         [DomainErrorCodes.DeveloperPlatform.ReinstatementNeedsOperator] = Names.General,
         [DomainErrorCodes.DeveloperPlatform.ReinstatementNeedsDeveloper] = Names.General,
         [DomainErrorCodes.Content.BlockUnknownType] = Names.General,

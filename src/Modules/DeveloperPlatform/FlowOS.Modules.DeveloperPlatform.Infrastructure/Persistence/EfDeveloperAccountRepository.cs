@@ -14,6 +14,13 @@ internal sealed class EfDeveloperAccountRepository(DeveloperPlatformDbContext db
     public Task<DeveloperAccount?> FindByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
         db.DeveloperAccounts.FirstOrDefaultAsync(a => a.ActorId == actorId, cancellationToken);
 
+    public async Task<IReadOnlyList<DeveloperAccount>> ListAsync(CancellationToken cancellationToken) =>
+        await db.DeveloperAccounts.AsNoTracking()
+            .OrderBy(a => a.VerifiedAt != null)
+            .ThenByDescending(a => a.RegisteredAt)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public void Add(DeveloperAccount account) => db.DeveloperAccounts.Add(account);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);

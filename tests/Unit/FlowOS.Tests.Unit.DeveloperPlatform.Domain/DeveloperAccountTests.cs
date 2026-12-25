@@ -37,8 +37,8 @@ public sealed class DeveloperAccountTests
     {
         var account = Registered();
 
-        account.Verify(Now);
-        account.Verify(Now.AddDays(1));
+        account.Verify(Operator, "checked", Now);
+        account.Verify(Operator, "checked", Now.AddDays(1));
 
         Assert.Equal(Now, account.VerifiedAt);
         Assert.Single(account.DomainEvents.OfType<DeveloperAccountVerified>());
@@ -50,7 +50,7 @@ public sealed class DeveloperAccountTests
         var account = Registered();
         account.SuspendSelf(Now);
 
-        Assert.Throws<InvalidOperationException>(() => account.Verify(Now));
+        Assert.Throws<InvalidOperationException>(() => account.Verify(Operator, "checked", Now));
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class DeveloperAccountTests
         var account = Registered();
         account.SuspendSelf(Now);
 
-        Assert.Throws<InvalidOperationException>(() => account.ReinstateByOperator(Operator, Now));
+        Assert.Throws<InvalidOperationException>(() => account.ReinstateByOperator(Operator, "fixed", Now));
         account.ReinstateSelf(Now);
 
         Assert.False(account.IsSuspended);
@@ -76,7 +76,7 @@ public sealed class DeveloperAccountTests
 
         Assert.Equal(DeveloperSuspensionKind.Security, account.SuspensionKind);
         Assert.Throws<InvalidOperationException>(() => account.ReinstateSelf(Now));
-        account.ReinstateByOperator(Operator, Now);
+        account.ReinstateByOperator(Operator, "fixed", Now);
         Assert.False(account.IsSuspended);
     }
 
@@ -116,5 +116,33 @@ public sealed class DeveloperAccountTests
         Assert.Throws<InvalidOperationException>(
             () => account.SuspendForAbuse(DeveloperSuspensionKind.Security, " ", Operator, Now));
         Assert.False(account.IsSuspended);
+    }
+
+    [Fact]
+    public void AnOperatorChange_NeedsAReason()
+    {
+        var account = DeveloperAccount.Register(new PlatformActorId(Guid.NewGuid()), "Studio tools", Now);
+
+        var verify = Assert.Throws<InvalidOperationException>(() => account.Verify(Operator, " ", Now));
+        account.SuspendForAbuse(DeveloperSuspensionKind.Complaint, "complaints upheld", Operator, Now);
+        var reinstate = Assert.Throws<InvalidOperationException>(() => account.ReinstateByOperator(Operator, new string('x', 501), Now));
+
+        Assert.Equal("developer_platform.operator_reason_invalid", verify.Message);
+        Assert.Equal("developer_platform.operator_reason_invalid", reinstate.Message);
+        Assert.False(account.IsVerified);
+        Assert.True(account.IsSuspended);
+    }
+
+    [Fact]
+    public void ReinstateByOperator_CarriesWhoAndWhy()
+    {
+        var account = DeveloperAccount.Register(new PlatformActorId(Guid.NewGuid()), "Studio tools", Now);
+        account.SuspendForAbuse(DeveloperSuspensionKind.Security, "leaked data", Operator, Now);
+        account.ClearDomainEvents();
+
+        account.ReinstateByOperator(Operator, "  key rotated ", Now);
+
+        var raised = Assert.IsType<DeveloperAccountReinstated>(Assert.Single(account.DomainEvents));
+        Assert.Equal((Operator, "key rotated"), (raised.OperatorId!.Value, raised.Reason));
     }
 }

@@ -4,4 +4,4 @@ using FlowOS.Modules.DeveloperPlatform.Domain.Accounts;
 
 namespace FlowOS.Modules.DeveloperPlatform.Domain.Events;
 
-public sealed record DeveloperAccountVerified(DeveloperAccountId AccountId, PlatformActorId ActorId, DateTimeOffset OccurredAt);
+public sealed record DeveloperAccountVerified(DeveloperAccountId AccountId, PlatformActorId ActorId, PlatformActorId OperatorId, string Reason, DateTimeOffset OccurredAt);
