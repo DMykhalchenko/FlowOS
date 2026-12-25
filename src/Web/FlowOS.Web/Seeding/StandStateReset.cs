@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 namespace FlowOS.Web.Seeding;
 
 // FlowOS#11048, layer 2 — the reset of a stand state as a NEW GENERATION, option B of the design the owner chose (20.11): the current generation is ARCHIVED under tombstone names, then the
-// state's scenarios run again, unchanged, and find nothing under their constants, so they seed a fresh generation under the same names. No row is deleted here: an archived space is renamed and
+// state's scenarios run again, unchanged, then the cross-cutting ones, and find nothing under their constants, so they seed a fresh generation under the same names. No row is deleted here: an archived space is renamed and
 // deactivated, an archived account gives up its keys and its sessions (the existing erased-account path, DEC-303) — both are hidden from sign-in, the catalogue, search and the public pages, and a
 // later layer purges them on a schedule.
 //
@@ -44,6 +44,16 @@ internal sealed class StandStateReset
 
             await scenario.SeedAsync(_services, cancellationToken).ConfigureAwait(false);
             seeded.Add(name);
+        }
+
+        // #13508 — what a boot runs after every scenario must run after a reset too, or the new generation is left as no boot leaves it: the accounts of a scenario that
+        // does not confirm its own synthetic phone would stand behind the unconfirmed-phone gate until the next restart.
+        foreach (var name in StandCatalog.CrossCutting.Keys)
+        {
+            if (!scenarios.TryGetValue(name, out var scenario))
+                throw new InvalidOperationException("stand.scenario_not_registered");
+
+            await scenario.SeedAsync(_services, cancellationToken).ConfigureAwait(false);
         }
 
         _logger.LogInformation(
