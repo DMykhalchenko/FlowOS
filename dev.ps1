@@ -840,6 +840,14 @@ function Invoke-Security {
 }
 
 
+# #13468: the licence half of the dependency review for NuGet, which GitHub's graph cannot judge.
+function Invoke-LicenseCheck {
+    Invoke-Step -Name "Licence check (NuGet packages)" -Action {
+        & (Join-Path $PSScriptRoot "scripts/security/dependency-report.ps1") -EnforceNuGetLicences -OutDir (Join-Path $PSScriptRoot "artifacts/dependencies")
+        if ($LASTEXITCODE -ne 0) { throw "A NuGet package has a licence outside the allowed list (see above)." }
+    }
+}
+
 # FlowOS#4918 — the pipeline's `secrets` step, ported verbatim so a GitHub Actions run of `ci` and a
 # build-node run of the pipeline scan THE SAME BYTES. The daemon's SecretScanTool.GitleaksCommand is
 # the source; only the shell is different.
@@ -2182,6 +2190,7 @@ switch ($Stage) {
         # stage, which stays non-blocking per repo convention — is what keeps a local green and a CI
         # green meaning the same thing. Costs ~12s.
         Invoke-Security -Enforce
+        Invoke-LicenseCheck
         # #11154: one compilation, in the configuration that ships. An explicit -Configuration still wins.
         if (-not $PSBoundParameters.ContainsKey('Configuration')) { $Configuration = "Release" }
         # FlowOS#5256: -StrictWarnings, so this ONE compilation is the analyzer gate. It replaces the
