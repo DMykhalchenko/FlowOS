@@ -12938,4 +12938,142 @@
   <data name="Audit.Kind.Developer" xml:space="preserve">
     <value>Розробник</value>
   </data>
+  <data name="PlatformNav.Apps" xml:space="preserve">
+    <value>Застосунки</value>
+  </data>
+  <data name="PlatformApps.Eyebrow" xml:space="preserve">
+    <value>Довіра</value>
+  </data>
+  <data name="PlatformApps.Heading" xml:space="preserve">
+    <value>Застосунки · розробники</value>
+  </data>
+  <data name="PlatformApps.TabsLabel" xml:space="preserve">
+    <value>Розділи застосунків</value>
+  </data>
+  <data name="PlatformApps.TabDevelopers" xml:space="preserve">
+    <value>Розробники · {0}</value>
+  </data>
+  <data name="PlatformApps.SearchPlaceholder" xml:space="preserve">
+    <value>Застосунок чи розробник</value>
+  </data>
+  <data name="PlatformApps.Empty" xml:space="preserve">
+    <value>Розробників ще немає.</value>
+  </data>
+  <data name="PlatformApps.NoMatch" xml:space="preserve">
+    <value>Нікого не знайдено.</value>
+  </data>
+  <data name="PlatformApps.EmptyHint" xml:space="preserve">
+    <value>Оберіть розробника в списку.</value>
+  </data>
+  <data name="PlatformApps.LoadFailed" xml:space="preserve">
+    <value>Не вдалося прочитати список.</value>
+  </data>
+  <data name="PlatformApps.Retry" xml:space="preserve">
+    <value>Ще раз</value>
+  </data>
+  <data name="PlatformApps.DeniedHeading" xml:space="preserve">
+    <value>Лише для оператора платформи</value>
+  </data>
+  <data name="PlatformApps.DeniedBody" xml:space="preserve">
+    <value>Ця сторінка доступна лише оператору FlowOS.</value>
+  </data>
+  <data name="PlatformApps.ColDeveloper" xml:space="preserve">
+    <value>Розробник</value>
+  </data>
+  <data name="PlatformApps.ColApps" xml:space="preserve">
+    <value>Застосунки</value>
+  </data>
+  <data name="PlatformApps.ColState" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="PlatformApps.ColRegistered" xml:space="preserve">
+    <value>Зареєстровано</value>
+  </data>
+  <data name="PlatformApps.StateUnverified" xml:space="preserve">
+    <value>без підтвердження</value>
+  </data>
+  <data name="PlatformApps.StateVerified" xml:space="preserve">
+    <value>підтверджено</value>
+  </data>
+  <data name="PlatformApps.StateSecurity" xml:space="preserve">
+    <value>призупинено · безпека</value>
+  </data>
+  <data name="PlatformApps.StateComplaint" xml:space="preserve">
+    <value>призупинено · скарга</value>
+  </data>
+  <data name="PlatformApps.StateSelf" xml:space="preserve">
+    <value>призупинено самостійно</value>
+  </data>
+  <data name="PlatformApps.KindSecurity" xml:space="preserve">
+    <value>Безпека</value>
+  </data>
+  <data name="PlatformApps.KindComplaint" xml:space="preserve">
+    <value>Скарга</value>
+  </data>
+  <data name="PlatformApps.KindLabel" xml:space="preserve">
+    <value>Тип</value>
+  </data>
+  <data name="PlatformApps.CardRegistered" xml:space="preserve">
+    <value>Розробник · з {0}</value>
+  </data>
+  <data name="PlatformApps.CardSuspended" xml:space="preserve">
+    <value>Призупинено · {0}</value>
+  </data>
+  <data name="PlatformApps.FactState" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="PlatformApps.FactApps" xml:space="preserve">
+    <value>Застосунки</value>
+  </data>
+  <data name="PlatformApps.FactReason" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="PlatformApps.FactSuspensionReason" xml:space="preserve">
+    <value>Причина призупинення</value>
+  </data>
+  <data name="PlatformApps.NoApps" xml:space="preserve">
+    <value>Немає</value>
+  </data>
+  <data name="PlatformApps.AppPublic" xml:space="preserve">
+    <value>публічний</value>
+  </data>
+  <data name="PlatformApps.AppPrivate" xml:space="preserve">
+    <value>приватний</value>
+  </data>
+  <data name="PlatformApps.VerifyNote" xml:space="preserve">
+    <value>Підтвердження каже, що оператор перевірив, хто стоїть за кабінетом.</value>
+  </data>
+  <data name="PlatformApps.SuspendedNote" xml:space="preserve">
+    <value>Призупинення й відновлення робить лише людина. Відновлення не повертає відкликані встановлення.</value>
+  </data>
+  <data name="PlatformApps.ReinstateNote" xml:space="preserve">
+    <value>Відновлення не повертає відкликані встановлення.</value>
+  </data>
+  <data name="PlatformApps.SuspendNote" xml:space="preserve">
+    <value>Усі встановлення застосунків цього розробника буде відкликано.</value>
+  </data>
+  <data name="PlatformApps.Verify" xml:space="preserve">
+    <value>Підтвердити</value>
+  </data>
+  <data name="PlatformApps.Suspend" xml:space="preserve">
+    <value>Призупинити</value>
+  </data>
+  <data name="PlatformApps.Reinstate" xml:space="preserve">
+    <value>Відновити</value>
+  </data>
+  <data name="PlatformApps.NotNow" xml:space="preserve">
+    <value>Не зараз</value>
+  </data>
+  <data name="PlatformApps.ReasonLabel" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="PlatformApps.ReasonRequired" xml:space="preserve">
+    <value>обовʼязково</value>
+  </data>
+  <data name="PlatformApps.ReasonAudit" xml:space="preserve">
+    <value>обовʼязково · піде в Аудит</value>
+  </data>
+  <data name="PlatformApps.PanelBack" xml:space="preserve">
+    <value>До списку</value>
+  </data>
 </root>

@@ -12938,4 +12938,142 @@
   <data name="Audit.Kind.Developer" xml:space="preserve">
     <value>Developer</value>
   </data>
+  <data name="PlatformNav.Apps" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="PlatformApps.Eyebrow" xml:space="preserve">
+    <value>Trust</value>
+  </data>
+  <data name="PlatformApps.Heading" xml:space="preserve">
+    <value>Apps · developers</value>
+  </data>
+  <data name="PlatformApps.TabsLabel" xml:space="preserve">
+    <value>App sections</value>
+  </data>
+  <data name="PlatformApps.TabDevelopers" xml:space="preserve">
+    <value>Developers · {0}</value>
+  </data>
+  <data name="PlatformApps.SearchPlaceholder" xml:space="preserve">
+    <value>App or developer</value>
+  </data>
+  <data name="PlatformApps.Empty" xml:space="preserve">
+    <value>No developers yet.</value>
+  </data>
+  <data name="PlatformApps.NoMatch" xml:space="preserve">
+    <value>Nobody found.</value>
+  </data>
+  <data name="PlatformApps.EmptyHint" xml:space="preserve">
+    <value>Pick a developer in the list.</value>
+  </data>
+  <data name="PlatformApps.LoadFailed" xml:space="preserve">
+    <value>The list could not be read.</value>
+  </data>
+  <data name="PlatformApps.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="PlatformApps.DeniedHeading" xml:space="preserve">
+    <value>Platform operator only</value>
+  </data>
+  <data name="PlatformApps.DeniedBody" xml:space="preserve">
+    <value>This page is for the FlowOS operator only.</value>
+  </data>
+  <data name="PlatformApps.ColDeveloper" xml:space="preserve">
+    <value>Developer</value>
+  </data>
+  <data name="PlatformApps.ColApps" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="PlatformApps.ColState" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="PlatformApps.ColRegistered" xml:space="preserve">
+    <value>Registered</value>
+  </data>
+  <data name="PlatformApps.StateUnverified" xml:space="preserve">
+    <value>not verified</value>
+  </data>
+  <data name="PlatformApps.StateVerified" xml:space="preserve">
+    <value>verified</value>
+  </data>
+  <data name="PlatformApps.StateSecurity" xml:space="preserve">
+    <value>suspended · security</value>
+  </data>
+  <data name="PlatformApps.StateComplaint" xml:space="preserve">
+    <value>suspended · complaint</value>
+  </data>
+  <data name="PlatformApps.StateSelf" xml:space="preserve">
+    <value>suspended by the developer</value>
+  </data>
+  <data name="PlatformApps.KindSecurity" xml:space="preserve">
+    <value>Security</value>
+  </data>
+  <data name="PlatformApps.KindComplaint" xml:space="preserve">
+    <value>Complaint</value>
+  </data>
+  <data name="PlatformApps.KindLabel" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="PlatformApps.CardRegistered" xml:space="preserve">
+    <value>Developer · since {0}</value>
+  </data>
+  <data name="PlatformApps.CardSuspended" xml:space="preserve">
+    <value>Suspended · {0}</value>
+  </data>
+  <data name="PlatformApps.FactState" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="PlatformApps.FactApps" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="PlatformApps.FactReason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="PlatformApps.FactSuspensionReason" xml:space="preserve">
+    <value>Why suspended</value>
+  </data>
+  <data name="PlatformApps.NoApps" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="PlatformApps.AppPublic" xml:space="preserve">
+    <value>public</value>
+  </data>
+  <data name="PlatformApps.AppPrivate" xml:space="preserve">
+    <value>private</value>
+  </data>
+  <data name="PlatformApps.VerifyNote" xml:space="preserve">
+    <value>Verification says the operator checked who is behind the account.</value>
+  </data>
+  <data name="PlatformApps.SuspendedNote" xml:space="preserve">
+    <value>Only a person suspends and reinstates. Reinstating does not restore revoked installations.</value>
+  </data>
+  <data name="PlatformApps.ReinstateNote" xml:space="preserve">
+    <value>Reinstating does not restore revoked installations.</value>
+  </data>
+  <data name="PlatformApps.SuspendNote" xml:space="preserve">
+    <value>Every installation of this developer's apps will be revoked.</value>
+  </data>
+  <data name="PlatformApps.Verify" xml:space="preserve">
+    <value>Verify</value>
+  </data>
+  <data name="PlatformApps.Suspend" xml:space="preserve">
+    <value>Suspend</value>
+  </data>
+  <data name="PlatformApps.Reinstate" xml:space="preserve">
+    <value>Reinstate</value>
+  </data>
+  <data name="PlatformApps.NotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="PlatformApps.ReasonLabel" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="PlatformApps.ReasonRequired" xml:space="preserve">
+    <value>required</value>
+  </data>
+  <data name="PlatformApps.ReasonAudit" xml:space="preserve">
+    <value>required · goes to the audit log</value>
+  </data>
+  <data name="PlatformApps.PanelBack" xml:space="preserve">
+    <value>To the list</value>
+  </data>
 </root>

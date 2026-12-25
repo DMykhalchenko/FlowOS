@@ -1,0 +1,372 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/platform/apps"
+@attribute [Authorize]
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.Modules.DeveloperPlatform.Domain.Accounts
+@using FlowOS.Web.Components.Pages.Platform.Home
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Platform
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IPlatformAppsAdminClient Apps
+@inject IPlatformAdminGate PlatformAdmin
+@inject IReleaseFlagGate ReleaseGate
+@inject NavigationManager Navigation
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<PlatformAppsPage> Logger
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+@* Third-party apps for the platform operator (#13021; boards PlatformAppsDevelopers, -DeveloperSuspended, -Verify, -Reinstate, -Suspend,
+   -DevelopersEmpty). Every act opens its own reason step first (DEC-306). This layer draws the «Розробники» tab only. *@
+
+<PageTitle>@Localizer["PlatformApps.Heading"] — FlowOS</PageTitle>
+
+<section class="pap flow-list-page" aria-labelledby="pap-title">
+    <header class="pap-head flow-list-head">
+        <PlatformBackLink />
+        <p class="pap-eyebrow">@Localizer["PlatformApps.Eyebrow"]</p>
+        <h1 id="pap-title" class="pap-title">@Localizer["PlatformApps.Heading"]</h1>
+        @if (_state == PageState.Ready && _rows is not null)
+        {
+            <div class="pap-tools">
+                <div class="pap-chips" role="group" aria-label="@Localizer["PlatformApps.TabsLabel"]">
+                    <span class="pap-chip" aria-current="page">@string.Format(CultureInfo.CurrentCulture, Localizer["PlatformApps.TabDevelopers"].Value, _rows.Count)</span>
+                </div>
+                <label class="pap-search">
+                    <span class="sr-only">@Localizer["PlatformApps.SearchPlaceholder"]</span>
+                    <FlowInput Type="search" Placeholder="@Localizer["PlatformApps.SearchPlaceholder"]" Value="@_term"
+                               ValueChanged="v => _term = v ?? string.Empty" ValueExpression="() => _term" />
+                </label>
+            </div>
+        }
+    </header>
+
+    <div class="pap-scroll flow-list-scroll">
+        @if (_state == PageState.Denied)
+        {
+            <div class="pap-state" role="status">
+                <b>@Localizer["PlatformApps.DeniedHeading"]</b>
+                <p>@Localizer["PlatformApps.DeniedBody"]</p>
+            </div>
+        }
+        else if (_state == PageState.Loading)
+        {
+            <div class="pap-state" aria-busy="true"></div>
+        }
+        else if (_rows is null)
+        {
+            <div class="pap-state" role="alert">
+                <p>@Localizer["PlatformApps.LoadFailed"]</p>
+                <FlowButton Style="FlowButtonStyle.Secondary" Click="LoadAsync" Text="@Localizer["PlatformApps.Retry"]" />
+            </div>
+        }
+        else if (_rows.Count == 0)
+        {
+            <p class="pap-state" role="status">@Localizer["PlatformApps.Empty"]</p>
+        }
+        else
+        {
+            <PlatformSplit Picked="Picked is not null" EmptyHint="@Localizer["PlatformApps.EmptyHint"]">
+                <List>
+                    <div class="pap-cols" aria-hidden="true">
+                        <span>@Localizer["PlatformApps.ColDeveloper"]</span>
+                        <span>@Localizer["PlatformApps.ColApps"]</span>
+                        <span>@Localizer["PlatformApps.ColState"]</span>
+                        <span>@Localizer["PlatformApps.ColRegistered"]</span>
+                    </div>
+                    <ul class="pap-rows" role="list">
+                        @foreach (var row in Shown)
+                        {
+                            <li>
+                                <a class="pap-row" href="@($"/platform/apps?d={row.Id}")" aria-current="@(row.Id == _picked ? "true" : null)">
+                                    <span class="pap-name">@row.DisplayName</span>
+                                    <span>@row.Apps.Count</span>
+                                    <span>@StateText(row)</span>
+                                    <span>@Day(row.RegisteredAt)</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                    @if (!Shown.Any())
+                    {
+                        <p class="pap-state" role="status">@Localizer["PlatformApps.NoMatch"]</p>
+                    }
+                </List>
+                <Card>
+                    @if (Picked is { } picked)
+                    {
+                        @Panel(picked)
+                    }
+                </Card>
+            </PlatformSplit>
+        }
+    </div>
+</section>
+
+@code {
+    private enum PageState { Loading, Ready, Denied }
+
+    private enum Step { View, Verify, Suspend, Reinstate }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private PageState _state = PageState.Loading;
+    private IReadOnlyList<OperatorDeveloperRow>? _rows;
+    private string _term = string.Empty;
+    private Guid? _picked;
+    private Step _step = Step.View;
+    private OperatorSuspensionKind _kind = OperatorSuspensionKind.Security;
+    private string _reason = string.Empty;
+    private bool _reasonTried;
+    private string? _error;
+    private bool _busy;
+    private FlowTextarea? _reasonRef;
+
+    [SupplyParameterFromQuery(Name = "d")]
+    private Guid? Developer { get; set; }
+
+    private OperatorDeveloperRow? Picked => _rows?.FirstOrDefault(r => r.Id == _picked);
+
+    private IEnumerable<OperatorDeveloperRow> Shown => string.IsNullOrWhiteSpace(_term)
+        ? _rows ?? []
+        : (_rows ?? []).Where(r => Matches(r.DisplayName) || r.Apps.Any(a => Matches(a.Name)));
+
+    private bool ReasonGiven => !string.IsNullOrWhiteSpace(_reason);
+
+    private bool Matches(string text) => text.Contains(_term.Trim(), StringComparison.CurrentCultureIgnoreCase);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!ReleaseGate.IsEnabled(ReleaseFlags.DeveloperPlatformOperator))
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        // In-page, not a route attribute, as on /platform/studios: applied before any data call.
+        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        {
+            _state = PageState.Denied;
+            return;
+        }
+
+        _state = PageState.Ready;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _rows = await Apps.ListDevelopersAsync(CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The developer list failed");
+            _rows = null;
+        }
+    }
+
+    // The picked developer is the address: a row is a link, «back» leaves it, and a change closes an open step.
+    protected override void OnParametersSet()
+    {
+        if (Developer == _picked)
+            return;
+        _picked = Developer;
+        Open(Step.View);
+    }
+
+    private void Open(Step step)
+    {
+        _step = step;
+        _kind = OperatorSuspensionKind.Security;
+        _reason = string.Empty;
+        _reasonTried = false;
+        _error = null;
+    }
+
+    // D45-V3 (#7652): the key stays active; pressed without a reason it names the field and moves the focus there.
+    private async Task ConfirmAsync()
+    {
+        if (_busy || Picked is not { } picked)
+            return;
+        if (!ReasonGiven)
+        {
+            _reasonTried = true;
+            if (_reasonRef is not null)
+                await _reasonRef.FocusAsync();
+            return;
+        }
+
+        // The role is read again for the act itself: it may have been taken away while the page stayed open.
+        if (AuthenticationStateTask is null || !await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        {
+            _state = PageState.Denied;
+            return;
+        }
+
+        var user = (await AuthenticationStateTask).User;
+        _busy = true;
+        try
+        {
+            var operatorContext = OperatorContextFactory.From(user);
+            var refused = _step switch
+            {
+                Step.Verify => await Apps.VerifyDeveloperAsync(operatorContext, picked.Id, _reason, CancellationToken.None),
+                Step.Suspend => await Apps.SuspendDeveloperAsync(operatorContext, picked.Id, _kind, _reason, CancellationToken.None),
+                _ => await Apps.ReinstateDeveloperAsync(operatorContext, picked.Id, _reason, CancellationToken.None),
+            };
+
+            if (refused is not null)
+            {
+                _error = DomainErrorLocalizer.Localize(refused);
+                return;
+            }
+
+            Open(Step.View);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "An operator act on a developer failed");
+            _error = Localizer["PlatformApps.LoadFailed"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string Day(DateTimeOffset at) => StudioTime.ToDisplay(at).ToString("d MMM", CultureInfo.CurrentCulture);
+
+    private string StateText(OperatorDeveloperRow row) => Localizer[row switch
+    {
+        { Suspension.Kind: OperatorSuspensionKind.Security } => "PlatformApps.StateSecurity",
+        { Suspension.Kind: OperatorSuspensionKind.Complaint } => "PlatformApps.StateComplaint",
+        { Suspension: not null } => "PlatformApps.StateSelf",
+        { IsVerified: true } => "PlatformApps.StateVerified",
+        _ => "PlatformApps.StateUnverified",
+    }].Value;
+
+    private string KindText(OperatorSuspensionKind? kind) => kind switch
+    {
+        OperatorSuspensionKind.Security => Localizer["PlatformApps.KindSecurity"],
+        OperatorSuspensionKind.Complaint => Localizer["PlatformApps.KindComplaint"],
+        _ => Localizer["PlatformApps.StateSelf"],
+    };
+
+    private string Eyebrow(OperatorDeveloperRow row) => _step switch
+    {
+        Step.Verify => Localizer["PlatformApps.Verify"],
+        Step.Suspend => Localizer["PlatformApps.Suspend"],
+        Step.Reinstate => Localizer["PlatformApps.Reinstate"],
+        _ => row.Suspension is { } s
+            ? string.Format(CultureInfo.CurrentCulture, Localizer["PlatformApps.CardSuspended"].Value, Day(s.At))
+            : string.Format(CultureInfo.CurrentCulture, Localizer["PlatformApps.CardRegistered"].Value, Day(row.RegisteredAt)),
+    };
+
+    private RenderFragment Panel(OperatorDeveloperRow row) =>
+        @<PlatformCard Eyebrow="@Eyebrow(row)" Title="@row.DisplayName">
+            <Before>
+                <a class="pap-back" href="/platform/apps">
+                    <FlowIcon Name="chevron-left" Size="16" />@Localizer["PlatformApps.PanelBack"]
+                </a>
+            </Before>
+            <ChildContent>
+                <dl class="pap-facts">
+                    @if (_step == Step.View && row.Suspension is null)
+                    {
+                        <div class="pap-fact">
+                            <dt>@Localizer["PlatformApps.FactState"]</dt>
+                            <dd>@Localizer[row.IsVerified ? "PlatformApps.StateVerified" : "PlatformApps.StateUnverified"]</dd>
+                        </div>
+                    }
+                    @if (row.Suspension is { } suspension && _step is Step.View or Step.Reinstate)
+                    {
+                        <div class="pap-fact">
+                            <dt>@Localizer[_step == Step.Reinstate ? "PlatformApps.FactSuspensionReason" : "PlatformApps.FactReason"]</dt>
+                            <dd class="pap-warn">@KindText(suspension.Kind)<small>@suspension.Reason</small></dd>
+                        </div>
+                    }
+                    @if (_step is Step.View or Step.Verify)
+                    {
+                        <div class="pap-fact">
+                            <dt>@Localizer["PlatformApps.FactApps"]</dt>
+                            <dd>
+                                @if (row.Apps.Count == 0)
+                                {
+                                    @Localizer["PlatformApps.NoApps"]
+                                }
+                                @foreach (var app in row.Apps)
+                                {
+                                    <span class="pap-app">@app.Name<small>@Localizer[app.IsPublic ? "PlatformApps.AppPublic" : "PlatformApps.AppPrivate"]</small></span>
+                                }
+                            </dd>
+                        </div>
+                    }
+                </dl>
+
+                @if (_step == Step.Suspend)
+                {
+                    <div class="pap-kinds">
+                        <FlowSegmented Filled="true" AriaLabel="@Localizer["PlatformApps.KindLabel"]"
+                                       Items="@(Enum.GetValues<OperatorSuspensionKind>().Select(k => KindText(k)).ToArray())"
+                                       ActiveIndex="(int)_kind" ActiveIndexChanged="i => _kind = (OperatorSuspensionKind)i" />
+                    </div>
+                }
+                @if (_step != Step.View)
+                {
+                    <div class="pap-reason">
+                        <FlowTextarea @ref="_reasonRef" Label="@Localizer["PlatformApps.ReasonLabel"]" Rows="4" Value="@_reason"
+                                      ValueChanged="v => _reason = v ?? string.Empty" ValueExpression="() => _reason"
+                                      maxlength="@DeveloperAccount.ReasonMaxLength"
+                                      aria-invalid="@(_reasonTried && !ReasonGiven ? "true" : "false")" aria-describedby="pap-reason-err" />
+                        <FlowFieldError Id="pap-reason-err" Text="@(_reasonTried && !ReasonGiven ? Localizer["Platform.Reason.Missing"].Value : null)" />
+                        <span class="pap-hint">@Localizer[_step == Step.Suspend ? "PlatformApps.ReasonRequired" : "PlatformApps.ReasonAudit"]</span>
+                    </div>
+                }
+                @if (NoteKey(row) is { } note)
+                {
+                    <p class="pap-note">@Localizer[note]</p>
+                }
+                @if (_error is not null)
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+                }
+            </ChildContent>
+            <Actions>
+                <div class="pap-acts">
+                    @if (_step != Step.View)
+                    {
+                        <FlowButton Style="FlowButtonStyle.Secondary" Class="pap-cancel" Disabled="_busy" Click="() => Open(Step.View)" Text="@Localizer["PlatformApps.NotNow"]" />
+                        <FlowButton Class="@(_step == Step.Suspend ? "pap-confirm pap-take" : "pap-confirm pap-go")" Disabled="_busy" Click="ConfirmAsync" Text="@Localizer[$"PlatformApps.{_step}"]" />
+                    }
+                    else if (row.Suspension is { Kind: not null })
+                    {
+                        <FlowButton Class="pap-go pap-reinstate" Click="() => Open(Step.Reinstate)" Text="@Localizer["PlatformApps.Reinstate"]" />
+                    }
+                    else
+                    {
+                        <FlowButton Style="FlowButtonStyle.Secondary" Class="pap-suspend" Click="() => Open(Step.Suspend)" Text="@Localizer["PlatformApps.Suspend"]" />
+                        @if (row.Suspension is null && !row.IsVerified)
+                        {
+                            <FlowButton Class="pap-go pap-verify" Click="() => Open(Step.Verify)" Text="@Localizer["PlatformApps.Verify"]" />
+                        }
+                    }
+                </div>
+            </Actions>
+        </PlatformCard>;
+
+    private string? NoteKey(OperatorDeveloperRow row) => _step switch
+    {
+        Step.Suspend => "PlatformApps.SuspendNote",
+        Step.Reinstate => "PlatformApps.ReinstateNote",
+        Step.View when row.Suspension is { Kind: not null } => "PlatformApps.SuspendedNote",
+        Step.View when row.Suspension is null && !row.IsVerified => "PlatformApps.VerifyNote",
+        _ => null,
+    };
+}
