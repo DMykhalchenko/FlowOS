@@ -10,6 +10,10 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    ignore:
+      # From 3.2 the build needs a paid Six Labors license (FlowOS.UI.E2E.Tests.csproj); #13460 failed on it.
+      - dependency-name: "SixLabors.ImageSharp"
+        versions: [">= 3.2.0"]
     # Central Package Management (Directory.Packages.props) — Dependabot updates the versions there.
     # Group non-security minor/patch bumps into one PR to keep noise down; security updates always open
     # their own PR regardless of grouping.
