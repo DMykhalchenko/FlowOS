@@ -90,6 +90,9 @@
         var feedback = WorkQueues.CountFeedbackAsync(token);
         var outbox = WorkQueues.CountStuckOutboxMessagesAsync(token);
         _counts["/platform/privacy-requests"] = (await privacy).Open;
+        // Read only when the row is drawn.
+        if (ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.DeveloperPlatformOperator))
+            _counts[AppsHref] = (await WorkQueues.CountAppReviewsAsync(token)).Open;
         _counts["/platform/conversion-leads"] = (await leads).Open;
         _counts["/platform/feedback"] = (await feedback).Open;
         _counts["/platform/outbox"] = (await outbox).Open;

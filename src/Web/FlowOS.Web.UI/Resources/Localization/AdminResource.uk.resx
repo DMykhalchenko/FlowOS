@@ -13076,4 +13076,97 @@
   <data name="PlatformApps.PanelBack" xml:space="preserve">
     <value>До списку</value>
   </data>
+  <data name="Audit.Action.platform.apps.version_approve" xml:space="preserve">
+    <value>Схвалено версію застосунку</value>
+  </data>
+  <data name="Audit.Action.platform.apps.version_reject" xml:space="preserve">
+    <value>Відхилено версію застосунку</value>
+  </data>
+  <data name="Audit.Kind.App" xml:space="preserve">
+    <value>Застосунок</value>
+  </data>
+  <data name="PlatformApps.HeadingVersions" xml:space="preserve">
+    <value>Застосунки · версії</value>
+  </data>
+  <data name="PlatformApps.TabVersions" xml:space="preserve">
+    <value>Версії · {0}</value>
+  </data>
+  <data name="PlatformApps.TabVersionsNone" xml:space="preserve">
+    <value>Версії</value>
+  </data>
+  <data name="PlatformApps.TabDevelopersPlain" xml:space="preserve">
+    <value>Розробники</value>
+  </data>
+  <data name="PlatformApps.VersionsEmpty" xml:space="preserve">
+    <value>Немає версій на перевірку.</value>
+  </data>
+  <data name="PlatformApps.VersionsEmptyHint" xml:space="preserve">
+    <value>Оберіть версію в списку.</value>
+  </data>
+  <data name="PlatformApps.ColApp" xml:space="preserve">
+    <value>Застосунок</value>
+  </data>
+  <data name="PlatformApps.ColVersion" xml:space="preserve">
+    <value>Версія</value>
+  </data>
+  <data name="PlatformApps.ColSubmitted" xml:space="preserve">
+    <value>Подано</value>
+  </data>
+  <data name="PlatformApps.Today" xml:space="preserve">
+    <value>сьогодні</value>
+  </data>
+  <data name="PlatformApps.Yesterday" xml:space="preserve">
+    <value>вчора</value>
+  </data>
+  <data name="PlatformApps.VersionWaiting" xml:space="preserve">
+    <value>Версія {0} · на перевірці</value>
+  </data>
+  <data name="PlatformApps.ApproveTitle" xml:space="preserve">
+    <value>Схвалити · версія {0}</value>
+  </data>
+  <data name="PlatformApps.RejectTitle" xml:space="preserve">
+    <value>Відхилити · версія {0}</value>
+  </data>
+  <data name="PlatformApps.FactDeveloper" xml:space="preserve">
+    <value>Розробник</value>
+  </data>
+  <data name="PlatformApps.VerifiedOn" xml:space="preserve">
+    <value>підтверджено {0}</value>
+  </data>
+  <data name="PlatformApps.FactVisibility" xml:space="preserve">
+    <value>Видимість</value>
+  </data>
+  <data name="PlatformApps.VisibilityPublic" xml:space="preserve">
+    <value>Публічний</value>
+  </data>
+  <data name="PlatformApps.VisibilityPrivate" xml:space="preserve">
+    <value>Приватний</value>
+  </data>
+  <data name="PlatformApps.FactAccess" xml:space="preserve">
+    <value>Доступ</value>
+  </data>
+  <data name="PlatformApps.NewScopes" xml:space="preserve">
+    <value>нове в цій версії: {0}</value>
+  </data>
+  <data name="PlatformApps.FactWebhook" xml:space="preserve">
+    <value>Вебхук</value>
+  </data>
+  <data name="PlatformApps.FactRedirect" xml:space="preserve">
+    <value>Повернення</value>
+  </data>
+  <data name="PlatformApps.NotSet" xml:space="preserve">
+    <value>не вказано</value>
+  </data>
+  <data name="PlatformApps.VersionNote" xml:space="preserve">
+    <value>Схвалена версія одразу стає опублікованою. Кожна дія тут пишеться в Аудит.</value>
+  </data>
+  <data name="PlatformApps.ReasonShown" xml:space="preserve">
+    <value>обовʼязково · її побачить розробник</value>
+  </data>
+  <data name="PlatformApps.Approve" xml:space="preserve">
+    <value>Схвалити</value>
+  </data>
+  <data name="PlatformApps.Reject" xml:space="preserve">
+    <value>Відхилити</value>
+  </data>
 </root>

@@ -28,4 +28,6 @@ public enum OperatorAuditSubjectKind
     IntegrationProvider,
     // #13021 — a third-party developer account.
     Developer,
+    // #13021 — a third-party app.
+    App,
 }

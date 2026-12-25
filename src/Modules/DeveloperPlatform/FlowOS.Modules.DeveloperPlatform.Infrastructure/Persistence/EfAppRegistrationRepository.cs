@@ -16,6 +16,11 @@ internal sealed class EfAppRegistrationRepository(DeveloperPlatformDbContext db)
             .Where(a => a.DeveloperId == developerId).OrderBy(a => a.RegisteredAt)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<AppRegistration>> GetAwaitingReviewAsync(CancellationToken cancellationToken) =>
+        await db.AppRegistrations.AsNoTracking().Include(a => a.Versions)
+            .Where(a => a.Versions.Any(v => v.Status == AppVersionStatus.PendingReview)).OrderBy(a => a.RegisteredAt)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public void Add(AppRegistration app) => db.AppRegistrations.Add(app);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);

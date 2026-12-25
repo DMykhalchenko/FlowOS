@@ -4,4 +4,4 @@ using FlowOS.Modules.DeveloperPlatform.Domain.Apps;
 
 namespace FlowOS.Modules.DeveloperPlatform.Domain.Events;
 
-public sealed record AppSubmissionApproved(AppRegistrationId AppId, PlatformActorId ActorId, int Version, DateTimeOffset OccurredAt);
+public sealed record AppSubmissionApproved(AppRegistrationId AppId, PlatformActorId ActorId, int Version, PlatformActorId OperatorId, string Reason, DateTimeOffset OccurredAt);

@@ -252,6 +252,8 @@ public sealed class PlatformHomePageTests : FlowOSTestContext
         public int FeedbackCalls { get; private set; }
         public int StuckOutboxCalls { get; private set; }
 
+        public Task<PlatformQueueCount> CountAppReviewsAsync(CancellationToken cancellationToken) => Task.FromResult(PlatformQueueCount.Unknown);
+
         public Task<PlatformQueueCount> CountPrivacyRequestsAsync(CancellationToken cancellationToken)
         {
             PrivacyCalls++;

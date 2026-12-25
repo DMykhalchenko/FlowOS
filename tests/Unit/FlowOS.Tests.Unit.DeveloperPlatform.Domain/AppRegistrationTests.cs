@@ -17,6 +17,8 @@ public sealed class AppRegistrationTests
 
     private static string Refusal(Action act) => Assert.Throws<InvalidOperationException>(act).Message;
 
+    private static readonly FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId Operator = new(Guid.NewGuid());
+
     [Fact]
     public void Register_StartsPrivate_WithNoVersion()
     {
@@ -88,11 +90,11 @@ public sealed class AppRegistrationTests
             "developer_platform.version_pending",
             Refusal(() => app.SubmitForReview(developer, [AppScope.BookingRead], Now)));
 
-        app.Approve(number, Now);
+        app.Approve(number, Operator, "ok", Now);
 
         Assert.Equal(AppVersionStatus.Published, app.Versions[0].Status);
         Assert.Single(app.DomainEvents.OfType<AppVersionPublished>());
-        Assert.Equal("developer_platform.version_not_pending", Refusal(() => app.Reject(number, "late", Now)));
+        Assert.Equal("developer_platform.version_not_pending", Refusal(() => app.Reject(number, Operator, "late", Now)));
     }
 
     [Fact]
@@ -102,7 +104,7 @@ public sealed class AppRegistrationTests
         var app = App(developer);
         var number = app.SubmitForReview(developer, [AppScope.BookingRead], Now);
 
-        app.Reject(number, " too broad ", Now);
+        app.Reject(number, Operator, " too broad ", Now);
 
         Assert.Equal("too broad", app.Versions[0].RejectionReason);
         Assert.Equal("developer_platform.version_not_published", Refusal(() => app.Deprecate(number, Now)));
@@ -117,7 +119,7 @@ public sealed class AppRegistrationTests
         Assert.Equal(
             "developer_platform.review_required",
             Refusal(() => app.PublishSelfService(developer, [AppScope.ClientReadFull], Now)));
-        app.Approve(app.SubmitForReview(developer, [AppScope.ClientReadFull], Now), Now);
+        app.Approve(app.SubmitForReview(developer, [AppScope.ClientReadFull], Now), new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid()), "ok", Now);
 
         Assert.Equal(AppVersionStatus.Published, app.Versions[0].Status);
     }
@@ -129,7 +131,7 @@ public sealed class AppRegistrationTests
         var app = App(developer);
         Assert.Equal("developer_platform.review_required", Refusal(() => app.SetVisibility(AppVisibility.Public, Now)));
         var alone = app.PublishSelfService(developer, [AppScope.BookingRead], Now);
-        app.Approve(app.SubmitForReview(developer, [AppScope.BookingRead], Now), Now);
+        app.Approve(app.SubmitForReview(developer, [AppScope.BookingRead], Now), new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid()), "ok", Now);
         Assert.Equal("developer_platform.review_required", Refusal(() => app.SetVisibility(AppVisibility.Public, Now)));
 
         app.Deprecate(alone, Now);
@@ -146,7 +148,7 @@ public sealed class AppRegistrationTests
         var developer = Developer();
         var app = App(developer);
         var number = app.SubmitForReview(developer, [AppScope.BookingRead], Now);
-        app.Approve(number, Now);
+        app.Approve(number, Operator, "ok", Now);
         app.SetVisibility(AppVisibility.Public, Now);
 
         app.Deprecate(number, Now);

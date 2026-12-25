@@ -106,6 +106,10 @@ public static class OperatorAuditActions
     public const string DevelopersSuspend = "platform.developers.suspend";
     public const string DevelopersReinstate = "platform.developers.reinstate";
 
+    // #13021 — the operator's decisions on a submitted app version.
+    public const string AppsVersionApprove = "platform.apps.version_approve";
+    public const string AppsVersionReject = "platform.apps.version_reject";
+
     public const string LegalPublish = "platform.legal.publish";
 
     public const string RolesGrant = "platform.roles.grant";

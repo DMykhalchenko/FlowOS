@@ -66,6 +66,37 @@ public class OperatorDeveloperHandlerTests
         await _developers.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task TheQueue_NamesOnlyTheScopesTheLastPublishedVersionDidNotHave()
+    {
+        var app = AppRegistration.Register(_developer, "Журнал залу", Now);
+        app.PublishSelfService(_developer, [AppScope.SchedulingRead], Now);
+        app.SubmitForReview(_developer, [AppScope.SchedulingRead, AppScope.ClientReadFull], Now);
+        _apps.GetAwaitingReviewAsync(Arg.Any<CancellationToken>()).Returns([app]);
+        _developers.FindAsync(_developer.Id, Arg.Any<CancellationToken>()).Returns(_developer);
+
+        var row = Assert.Single(await new ListVersionsForOperatorHandler(_developers, _apps).HandleAsync(default));
+
+        Assert.Equal((2, "Студія Код"), (row.Number, row.DeveloperName));
+        Assert.Equal([AppScope.ClientReadFull], row.NewScopes);
+    }
+
+    [Fact]
+    public async Task ADecision_ChangesTheVersion_AndAnUnknownAppIsRefused()
+    {
+        var app = AppRegistration.Register(_developer, "Журнал залу", Now);
+        var number = app.SubmitForReview(_developer, [AppScope.ClientReadFull], Now);
+        _apps.FindAsync(app.Id, Arg.Any<CancellationToken>()).Returns(app);
+
+        await new ApproveAppVersionHandler(_apps, Clock).HandleAsync(Operator, app.Id, number, "потрібен друк", default);
+        Assert.Equal(AppVersionStatus.Published, Assert.Single(app.Versions).Status);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RejectAppVersionHandler(_apps, Clock).HandleAsync(Operator, AppRegistrationId.New(), number, "ні", default));
+        Assert.Equal("developer_platform.version_not_found", error.Message);
+        await _apps.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;

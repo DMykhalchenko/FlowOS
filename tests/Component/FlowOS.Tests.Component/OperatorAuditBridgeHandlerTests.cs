@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.Events;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+using FlowOS.Modules.DeveloperPlatform.Domain.Apps;
 using FlowOS.Modules.DeveloperPlatform.Domain.Accounts;
 using FlowOS.Modules.DeveloperPlatform.Domain.Events;
 using FlowOS.Modules.Notifications.Domain.Events;
@@ -144,6 +145,20 @@ public sealed class OperatorAuditBridgeHandlerTests
         Assert.Equal(
             [(OperatorAuditActions.DevelopersVerify, "перевірили сайт"), (OperatorAuditActions.DevelopersReinstate, "виправлено")],
             _repository.Entries.Select(e => (e.Action, e.Reason!)));
+    }
+
+    [Fact]
+    public async Task ADecisionOnAnAppVersion_IsRecordedAgainstTheApp_WithItsReason()
+    {
+        var app = Guid.NewGuid();
+        var trail = new OperatorAuditTrail(_repository);
+
+        await new AppVersionApprovedAuditHandler(trail).HandleAsync(Message(new AppSubmissionApproved(new AppRegistrationId(app), PlatformActorId.New(), 2, Operator, "потрібен друк", Now)), default);
+        await new AppVersionRejectedAuditHandler(trail).HandleAsync(Message(new AppSubmissionRejected(new AppRegistrationId(app), PlatformActorId.New(), 3, Operator, "забагато доступу", Now)), default);
+
+        Assert.Equal(
+            [(OperatorAuditActions.AppsVersionApprove, OperatorAuditSubjectKind.App, app, "потрібен друк"), (OperatorAuditActions.AppsVersionReject, OperatorAuditSubjectKind.App, app, "забагато доступу")],
+            _repository.Entries.Select(e => (e.Action, e.SubjectKind!.Value, e.SubjectId!.Value, e.Reason!)));
     }
 
     [Fact]

@@ -52,7 +52,7 @@ public class TenantAppInstallationTests
     public void Install_LetsAnyStudioTakeAPublicApp()
     {
         var (developer, app) = Published();
-        app.Approve(app.SubmitForReview(developer, [AppScope.BookingRead], Now), Now);
+        app.Approve(app.SubmitForReview(developer, [AppScope.BookingRead], Now), new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid()), "ok", Now);
         app.Deprecate(1, Now);
         app.SetVisibility(AppVisibility.Public, Now);
 

@@ -11,6 +11,20 @@ namespace FlowOS.Web.Platform;
 // Each call resolves from its own DI child scope, never the circuit's (ADR-0014).
 public sealed class PlatformAppsAdminClient(IServiceScopeFactory scopeFactory) : IPlatformAppsAdminClient
 {
+    public async Task<IReadOnlyList<OperatorVersionRow>> ListPendingVersionsAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var rows = await scope.ServiceProvider.GetRequiredService<ListVersionsForOperatorHandler>()
+            .HandleAsync(cancellationToken).ConfigureAwait(false);
+        return [.. rows.Select(ToRow)];
+    }
+
+    public Task<string?> ApproveVersionAsync(OperatorContext @operator, Guid appId, int number, string reason, CancellationToken cancellationToken) =>
+        ActAsync<ApproveAppVersionHandler>(h => h.HandleAsync(@operator, new AppRegistrationId(appId), number, reason, cancellationToken));
+
+    public Task<string?> RejectVersionAsync(OperatorContext @operator, Guid appId, int number, string reason, CancellationToken cancellationToken) =>
+        ActAsync<RejectAppVersionHandler>(h => h.HandleAsync(@operator, new AppRegistrationId(appId), number, reason, cancellationToken));
+
     public async Task<IReadOnlyList<OperatorDeveloperRow>> ListDevelopersAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
@@ -59,6 +73,20 @@ public sealed class PlatformAppsAdminClient(IServiceScopeFactory scopeFactory) :
             ? new OperatorDeveloperSuspension(KindOf(d.SuspensionKind), d.SuspensionReason, at)
             : null,
         [.. d.Apps.Select(a => new OperatorDeveloperApp(a.Id.Value, a.Name, a.Visibility == AppVisibility.Public))]);
+
+    private static OperatorVersionRow ToRow(VersionForOperator v) => new(
+        v.AppId.Value,
+        v.AppName,
+        v.Visibility == AppVisibility.Public,
+        v.Number,
+        v.SubmittedAt,
+        [.. v.Scopes.Select(s => s.ToString())],
+        [.. v.NewScopes.Select(s => s.ToString())],
+        v.WebhookUrl,
+        v.RedirectUri,
+        v.DeveloperName,
+        v.DeveloperVerifiedAt,
+        v.DeveloperSuspendedAt is { } at ? new OperatorDeveloperSuspension(KindOf(v.DeveloperSuspensionKind), null, at) : null);
 
     private static OperatorSuspensionKind? KindOf(DeveloperSuspensionKind? kind) => kind switch
     {

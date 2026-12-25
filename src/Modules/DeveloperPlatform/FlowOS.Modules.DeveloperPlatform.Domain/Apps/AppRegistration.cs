@@ -88,16 +88,21 @@ public sealed class AppRegistration : IPlatformOwned, IHasDomainEvents
     }
 
     // No suspended-developer check here or in Reject: the decision is the operator's, who sees the account.
-    public void Approve(int number, DateTimeOffset now)
+    public void Approve(int number, PlatformActorId operatorId, string reason, DateTimeOffset now)
     {
         var version = Pending(number);
+        var why = reason.Trim();
+        if (why.Length is 0 or > ReasonMaxLength)
+            throw new InvalidOperationException("developer_platform.operator_reason_invalid");
+
         version.Approve(now);
         UpdatedAt = now;
-        _domainEvents.Add(new AppSubmissionApproved(Id, ActorId, number, now));
+        _domainEvents.Add(new AppSubmissionApproved(Id, ActorId, number, operatorId, why, now));
         _domainEvents.Add(new AppVersionPublished(Id, ActorId, number, now));
     }
 
-    public void Reject(int number, string reason, DateTimeOffset now)
+    // The reason of a rejection is stored: the developer reads it.
+    public void Reject(int number, PlatformActorId operatorId, string reason, DateTimeOffset now)
     {
         var version = Pending(number);
         var text = reason.Trim();
@@ -106,7 +111,7 @@ public sealed class AppRegistration : IPlatformOwned, IHasDomainEvents
 
         version.Reject(text, now);
         UpdatedAt = now;
-        _domainEvents.Add(new AppSubmissionRejected(Id, ActorId, number, now));
+        _domainEvents.Add(new AppSubmissionRejected(Id, ActorId, number, operatorId, text, now));
     }
 
     public void Deprecate(int number, DateTimeOffset now)
