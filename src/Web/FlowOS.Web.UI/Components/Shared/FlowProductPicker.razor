@@ -15,13 +15,15 @@
                   Help="@Shared["Picker.ProductHelp"]"
                   Label="@(Label ?? Shared["Picker.ProductLabel"])"
                   Load="@LoadProductsAsync"
-                  Columns="@DisplayColumns"
                   OnSelect="@OnProductAddedAsync"
-                  ActionText="@Shared["Common.Add"]"
-                  ActionIcon="add"
                   LoadingText="@Shared["Picker.ProductsLoading"]"
                   EmptyText="@Shared["Picker.ProductsEmpty"]"
-                  EmptyMessage="@Shared["Picker.ProductsEmpty"]" />
+                  EmptyMessage="@Shared["Picker.ProductsEmpty"]">
+    <ItemTemplate Context="product">
+        <span class="fep-result-name">@product.Name</span>
+        <span class="fep-result-contact">@product.Category · @Money.FromKopecks(product.PriceKopecks).ToDisplay()</span>
+    </ItemTemplate>
+</FlowEntityPicker>
 
 @code {
     [Parameter, EditorRequired] public TenantId TenantId { get; set; }
@@ -29,16 +31,6 @@
     [Parameter] public EventCallback<ProductDto> OnAdd { get; set; }
 
     [Parameter] public string? Label { get; set; }
-
-    private IReadOnlyList<FlowDataGridColumn<ProductDto>> DisplayColumns => _columns ??= BuildColumns();
-    private IReadOnlyList<FlowDataGridColumn<ProductDto>>? _columns;
-
-    private IReadOnlyList<FlowDataGridColumn<ProductDto>> BuildColumns() =>
-    [
-        new() { Header = Shared["Picker.ColProduct"], Value = p => p.Name },
-        new() { Header = Shared["Picker.ColCategory"], Value = p => p.Category },
-        new() { Header = Shared["Picker.ColPrice"], Value = p => Money.FromKopecks(p.PriceKopecks).ToDisplay() }
-    ];
 
     private async Task<IReadOnlyList<ProductDto>> LoadProductsAsync(string? query)
     {

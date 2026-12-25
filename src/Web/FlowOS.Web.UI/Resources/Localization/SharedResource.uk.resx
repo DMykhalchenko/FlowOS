@@ -2366,15 +2366,6 @@ Email: {Email}
   <data name="Picker.OrdersEmpty" xml:space="preserve">
     <value>У цього клієнта немає неоплачених замовлень.</value>
   </data>
-  <data name="Picker.ColProduct" xml:space="preserve">
-    <value>Товар</value>
-  </data>
-  <data name="Picker.ColCategory" xml:space="preserve">
-    <value>Категорія</value>
-  </data>
-  <data name="Picker.ColPrice" xml:space="preserve">
-    <value>Ціна</value>
-  </data>
   <data name="Picker.ColClass" xml:space="preserve">
     <value>Заняття</value>
   </data>
