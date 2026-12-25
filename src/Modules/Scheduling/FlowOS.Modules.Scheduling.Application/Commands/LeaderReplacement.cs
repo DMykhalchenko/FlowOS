@@ -46,13 +46,13 @@ internal static class LeaderReplacement
     // The anchor must be replaceable (its refusal is the caller's answer); a LATER class of a series that cannot be — already led by the new person, without a
     // leader, or in a state no leader can be replaced in — is left as it is, not turned into a failure of the whole series. Returns the classes that changed.
     internal static IReadOnlyList<ScheduleSlot> Apply(
-        IReadOnlyList<ScheduleSlot> affected, StudioInstructorId newLeader, DateTimeOffset now)
+        IReadOnlyList<ScheduleSlot> affected, StudioInstructorId newLeader, DateTimeOffset now, bool anchorFirst = true)
     {
         var changed = new List<ScheduleSlot>();
         for (var i = 0; i < affected.Count; i++)
         {
             var slot = affected[i];
-            if (i > 0 && !IsReplaceable(slot, newLeader, now))
+            if ((i > 0 || !anchorFirst) && !IsReplaceable(slot, newLeader, now))
                 continue;
 
             slot.ReplaceLeader(newLeader, now);
