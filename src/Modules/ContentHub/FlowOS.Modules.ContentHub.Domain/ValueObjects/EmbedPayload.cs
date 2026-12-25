@@ -10,7 +10,8 @@ public readonly record struct EmbedPayload
 
     public EmbedPayload(string url, string? caption)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(url);
+        if (string.IsNullOrWhiteSpace(url))
+            throw new InvalidOperationException("content.block.embed_url_required");
         if (url.Length > UrlMaxLength)
             throw new InvalidOperationException("content.block.url_too_long");
         Url = url;

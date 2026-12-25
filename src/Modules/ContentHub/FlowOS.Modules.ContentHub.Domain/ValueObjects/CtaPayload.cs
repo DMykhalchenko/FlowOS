@@ -46,8 +46,10 @@ public readonly record struct CtaPayload
     /// <summary>A CTA whose href is an author-typed literal.</summary>
     public static CtaPayload Literal(string label, string url)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(label);
-        ArgumentException.ThrowIfNullOrWhiteSpace(url);
+        if (string.IsNullOrWhiteSpace(label))
+            throw new InvalidOperationException("content.block.cta_label_required");
+        if (string.IsNullOrWhiteSpace(url))
+            throw new InvalidOperationException("content.block.cta_url_required");
         if (label.Length > LabelMaxLength)
             throw new InvalidOperationException("content.block.cta_label_too_long");
         if (url.Length > UrlMaxLength)
@@ -64,7 +66,8 @@ public readonly record struct CtaPayload
     /// <summary>A CTA that addresses a tenant fact, resolved fresh at render time — never a stored copy.</summary>
     public static CtaPayload AddressingFact(string label, TenantFact fact)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(label);
+        if (string.IsNullOrWhiteSpace(label))
+            throw new InvalidOperationException("content.block.cta_label_required");
         if (label.Length > LabelMaxLength)
             throw new InvalidOperationException("content.block.cta_label_too_long");
 
