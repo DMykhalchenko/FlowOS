@@ -20,6 +20,7 @@ public sealed class CreateContentPageTests : FlowOSTestContext
 
     public CreateContentPageTests()
     {
+        JSInterop.SetupModule($"./js/reveal.js?v={FlowOS.Web.AssetVersion.Current}").Mode = Bunit.JSRuntimeMode.Loose;
         Services.AddSingleton<IContentAdminClient>(_contentClient);
         BrowserCannotOrderFormFields();
     }
@@ -89,6 +90,8 @@ public sealed class CreateContentPageTests : FlowOSTestContext
 
         Assert.Equal("About Us", cut.Find("input[name=content-title]").GetAttribute("value"));
         Assert.Contains("unexpected error", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        // #13490 — the refusal is drawn at the foot of the form, under the dock on a phone: the page brings it into view.
+        cut.WaitForAssertion(() => Assert.Contains(JSInterop.Invocations, i => i.Identifier == "import" && i.Arguments[0] is string path && path.Contains("reveal.js")));
     }
 
     [Fact]

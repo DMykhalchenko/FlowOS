@@ -60,6 +60,7 @@ press-sound | host | - | D52-K12 (owner 07.11; default «м’який пузи�
 public-back | host | - | #8850 (D52-S8; boards PublicProfileBack, SpacePublicBack, DeskPublicBack, DeskSpacePublicBack, SpaceClassesBac
 public-booking-sheet | host | - | #9246, #9247 (boards SpaceBook, SpaceBookSignedIn; D52-E2, board-authoring §5) — the booking sheet over `/p/{s
 public-tabs | host | - | #9025 — the tabs of the public desk frame (`/s/{slug}?tab=…`, `/p/{slug}?tab=…`) are links, so that a tab is a
+reveal | module | yes | #13490 — brings a new message of a long form to the middle of the view (FlowRevealedMessage).
 schedule-days | module | yes | D52-X99 — the strip of days over the schedule is a jump, not a filter: bring the header of the day to the top 
 seek-intent | module | yes | #12147 (D52-X63g) — the sign of a TAP behind a guest's «Надіслати запит» on a «Шукаю» form. The tap opens the 
 share | module | web-only | navigator.share with a clipboard fallback; the shell shares natively

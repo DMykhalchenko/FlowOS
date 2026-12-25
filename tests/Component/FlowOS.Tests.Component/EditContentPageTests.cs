@@ -26,6 +26,7 @@ public sealed class EditContentPageTests : FlowOSTestContext
 
     public EditContentPageTests()
     {
+        JSInterop.SetupModule($"./js/reveal.js?v={FlowOS.Web.AssetVersion.Current}").Mode = Bunit.JSRuntimeMode.Loose;
         Services.AddSingleton<IContentAdminClient>(_client);
     }
 

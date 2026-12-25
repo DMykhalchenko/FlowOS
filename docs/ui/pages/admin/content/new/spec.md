@@ -34,7 +34,7 @@ The form is column 760 plus a reduced preview of the page at its right (the `Sum
 | forbidden | Tenant claim doesn't resolve | `flow-state-panel[role=alert]`, access-unavailable copy — form isn't rendered at all. |
 | ready | Default | Empty form, one seeded `RichText` block. |
 | validation failure (client) | `Title`/`Slug` empty or over max-length | Per-field `ValidationMessage`; submit blocked by `EditForm`. |
-| validation failure (server) | `CreatePageWithBlocksAsync` throws `InvalidOperationException` (`content.slug_taken` etc.) | Inline error message via `DomainErrorLocalizer`; form stays filled and editable, no navigation. |
+| validation failure (server) | `CreatePageWithBlocksAsync` throws `InvalidOperationException` (`content.slug_taken` etc.) | Inline error message via `DomainErrorLocalizer`; form stays filled and editable, no navigation. The message is brought to the middle of the view (`FlowRevealedMessage`), so the dock on a phone does not cover it (#13490). |
 | mutation success | Command succeeds | Immediate `NavigationManager.NavigateTo("/admin/content")` — no intermediate success toast/confirmation on this page (the confirmation is implicitly "you're back on the list"). |
 | submitting | `_isLoading` | Submit button text swaps to "Creating…" and disables; no field-level lock, no skeleton. |
 

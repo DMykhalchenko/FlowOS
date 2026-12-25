@@ -127,10 +127,7 @@
                         </div>
                     </details>
 
-                    @if (!string.IsNullOrWhiteSpace(_message))
-                    {
-                        <p class="@MessageClass" role="status">@_message</p>
-                    }
+                    <FlowRevealedMessage Text="@Message" Class="@MessageClass" Sequence="_messageSequence" />
 
                     @* #5611 — Save lives on the contextual dock (see RefreshDock below), never a
                        page-level `flow-form-actions` row (component-canon §4a bans it by name;
@@ -204,7 +201,19 @@
 
 
     private ContentPageDto? _page;
-    private string? _message;
+    private int _messageSequence;
+
+    // Every message set counts, so FlowRevealedMessage brings it into view once (#13490).
+    private string? Message
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value is not null)
+                _messageSequence++;
+        }
+    }
     private bool _isSuccess;
     private bool _isMutating;
     private bool _loading = true;
@@ -421,7 +430,7 @@
         if (_tenantId is null || _page is null || !CanSave) return;
 
         _isMutating = true;
-        _message = null;
+        Message = null;
 
         try
         {
@@ -440,19 +449,19 @@
                 CancellationToken.None);
 
             _isSuccess = true;
-            _message = Localizer["EditContent.Saved"];
+            Message = Localizer["EditContent.Saved"];
             PopulateModel(_page);
         }
         catch (InvalidOperationException ex)
         {
             _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(ex.Message);
+            Message = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Saving content page {ContentId} failed", Id);
             _isSuccess = false;
-            _message = Shared["Common.UnexpectedError"];
+            Message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -493,24 +502,24 @@
     {
         if (_tenantId is null || _page is null) return;
         _isMutating = true;
-        _message = null;
+        Message = null;
 
         try
         {
             _page = await ContentClient.PublishAsync(_tenantId.Value, Id, CancellationToken.None);
             _isSuccess = true;
-            _message = Localizer["EditContent.PublishedMsg"];
+            Message = Localizer["EditContent.PublishedMsg"];
         }
         catch (InvalidOperationException ex)
         {
             _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(ex.Message);
+            Message = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Publishing content page {ContentId} failed", Id);
             _isSuccess = false;
-            _message = Shared["Common.UnexpectedError"];
+            Message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -522,24 +531,24 @@
     {
         if (_tenantId is null || _page is null) return;
         _isMutating = true;
-        _message = null;
+        Message = null;
 
         try
         {
             _page = await ContentClient.UnpublishAsync(_tenantId.Value, Id, CancellationToken.None);
             _isSuccess = true;
-            _message = Localizer["EditContent.UnpublishedMsg"];
+            Message = Localizer["EditContent.UnpublishedMsg"];
         }
         catch (InvalidOperationException ex)
         {
             _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(ex.Message);
+            Message = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Unpublishing content page {ContentId} failed", Id);
             _isSuccess = false;
-            _message = Shared["Common.UnexpectedError"];
+            Message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -551,24 +560,24 @@
     {
         if (_tenantId is null || _page is null) return;
         _isMutating = true;
-        _message = null;
+        Message = null;
 
         try
         {
             _page = await ContentClient.ArchiveAsync(_tenantId.Value, Id, CancellationToken.None);
             _isSuccess = true;
-            _message = Localizer["EditContent.ArchivedMsg"];
+            Message = Localizer["EditContent.ArchivedMsg"];
         }
         catch (InvalidOperationException ex)
         {
             _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(ex.Message);
+            Message = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Archiving content page {ContentId} failed", Id);
             _isSuccess = false;
-            _message = Shared["Common.UnexpectedError"];
+            Message = Shared["Common.UnexpectedError"];
         }
         finally
         {
