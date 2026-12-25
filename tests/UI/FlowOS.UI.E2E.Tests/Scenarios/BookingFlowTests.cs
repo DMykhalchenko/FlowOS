@@ -7,7 +7,7 @@ public sealed class BookingFlowTests : IClassFixture<PlaywrightFixture>
 
     public BookingFlowTests(PlaywrightFixture pw) => _pw = pw;
 
-    [SkippableTheory]
+    [Theory]
     [InlineData(BrowserProfile.IPhone15)]
     [InlineData(BrowserProfile.Desktop)]
     public async Task ClassesPage_Loads_WithoutServerError(BrowserProfile profile)
@@ -25,14 +25,14 @@ public sealed class BookingFlowTests : IClassFixture<PlaywrightFixture>
         });
     }
 
-    [SkippableTheory]
+    [Theory]
     [InlineData(BrowserProfile.IPhone15)]
     [InlineData(BrowserProfile.Desktop)]
     public async Task BookingPage_Loads_WhenSlotIdProvided(BrowserProfile profile)
     {
         var slug = Environment.GetEnvironmentVariable("FLOWOS_E2E_TEST_SLUG") ?? "demo";
         var slotId = Environment.GetEnvironmentVariable("FLOWOS_E2E_TEST_SLOT_ID");
-        Skip.If(
+        Assert.SkipWhen(
             string.IsNullOrWhiteSpace(slotId),
             "FLOWOS_E2E_TEST_SLOT_ID is not set — this test needs a real bookable slot id.");
 
@@ -48,7 +48,7 @@ public sealed class BookingFlowTests : IClassFixture<PlaywrightFixture>
         });
     }
 
-    [SkippableTheory]
+    [Theory]
     [InlineData(BrowserProfile.IPhone15)]
     [InlineData(BrowserProfile.Desktop)]
     public async Task BookingFlow_CompletesWithoutJsError(BrowserProfile profile)

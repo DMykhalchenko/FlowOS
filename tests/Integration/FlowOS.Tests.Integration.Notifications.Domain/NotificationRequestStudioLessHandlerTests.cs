@@ -19,7 +19,7 @@ public sealed class NotificationRequestStudioLessHandlerTests(SharedPostgresCont
     private static readonly string Teacher = $"actor:{Guid.Parse("11111111-1111-1111-1111-111111111111")}";
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"notification_studio_less_handler_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -28,7 +28,7 @@ public sealed class NotificationRequestStudioLessHandlerTests(SharedPostgresCont
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<NotificationsDbContext> Options() =>
         new DbContextOptionsBuilder<NotificationsDbContext>().UseNpgsql(_connectionString).Options;

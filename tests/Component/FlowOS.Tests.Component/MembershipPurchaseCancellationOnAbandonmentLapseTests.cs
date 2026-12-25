@@ -34,7 +34,7 @@ public sealed class MembershipPurchaseCancellationOnAbandonmentLapseTests
 
     public static TheoryData<PaymentProvider?> Providers => new()
     {
-        PaymentProvider.Monobank, PaymentProvider.PrivatBankTerminal, null,
+        PaymentProvider.Monobank, PaymentProvider.PrivatBankTerminal, (PaymentProvider?)null,
     };
 
     [Theory]

@@ -19,7 +19,7 @@ public sealed class LearningPathListOrderTests(SharedPostgresContainer postgres)
     private static readonly DateTimeOffset T0 = new(2026, 11, 20, 9, 0, 0, TimeSpan.Zero);
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"lp_list_order_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -28,7 +28,7 @@ public sealed class LearningPathListOrderTests(SharedPostgresContainer postgres)
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private LearningPathsDbContext NewContext() =>
         new(new DbContextOptionsBuilder<LearningPathsDbContext>().UseNpgsql(_connectionString).Options);

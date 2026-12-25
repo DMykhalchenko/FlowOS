@@ -12,7 +12,7 @@ public sealed class ClientSearchTests : IClassFixture<PlaywrightFixture>, IClass
         _seed = seed;
     }
 
-    [SkippableTheory]
+    [Theory]
     [InlineData(BrowserProfile.Desktop)]
     [InlineData(BrowserProfile.IPhone15)]
     public async Task ClientListPage_Loads_AfterSignIn(BrowserProfile profile)
@@ -38,7 +38,7 @@ public sealed class ClientSearchTests : IClassFixture<PlaywrightFixture>, IClass
     //
     // Nothing replaces it. Searching the roster is not a behaviour the product has any more.
 
-    [SkippableFact]
+    [Fact]
     public async Task ClientPicker_ShowsSuggestions_WhenTyping()
     {
         await using var context = await AuthHelper.NewAuthenticatedContextAsync(
@@ -70,10 +70,10 @@ public sealed class ClientSearchTests : IClassFixture<PlaywrightFixture>, IClass
     /// the row appear; the cell now simply shows the roster, which is the point of the fold. Targeting the
     /// replacement surface by name (not by the folded route) means a failure here names the cell.
     /// </summary>
-    [SkippableFact]
+    [Fact]
     public async Task SeededClient_IsVisible_InTheClientsFeedCell()
     {
-        Skip.IfNot(_seed.Data.IsAvailable, E2ESeedFixture.UnavailableReason);
+        Assert.SkipUnless(_seed.Data.IsAvailable, E2ESeedFixture.UnavailableReason);
 
         await using var context = await AuthHelper.NewAuthenticatedContextAsync(
             _pw, BrowserProfile.Desktop);

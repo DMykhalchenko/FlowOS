@@ -28,7 +28,7 @@ public sealed class RentalTermsQuotaTests(SharedPostgresContainer postgres) : IA
     private readonly Plan _plan = new();
     private readonly Halls _halls = new() { Ids = { HallA, HallB, HallC } };
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"leasing_quota_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -38,7 +38,7 @@ public sealed class RentalTermsQuotaTests(SharedPostgresContainer postgres) : IA
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<LeasingDbContext> Options() =>
         new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(_connectionString).Options;

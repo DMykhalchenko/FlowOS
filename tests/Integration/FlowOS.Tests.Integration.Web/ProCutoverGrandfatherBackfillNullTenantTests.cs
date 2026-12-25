@@ -32,14 +32,14 @@ public sealed class ProCutoverGrandfatherBackfillNullTenantTests : IAsyncLifetim
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseAsync(_databaseName);
         _connectionString = _postgres.GetConnectionString(_databaseName);
     }
 
-    public async Task DisposeAsync() => await _postgres.DisposeAsync();
+    public async ValueTask DisposeAsync() => await _postgres.DisposeAsync();
 
     [Fact]
     public async Task ASourceWithANullTenant_IsSkipped_AndTheStudiosInItAreStillGranted()

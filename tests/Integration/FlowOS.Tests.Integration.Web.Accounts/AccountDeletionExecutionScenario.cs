@@ -51,7 +51,7 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
     // The execution fans out to the erasure handlers of EVERY module that holds the person's data (Zoom, Conversations, Booking notes, the
     // practitioner's integrations …), so the world needs each module's schema — the scenario world migrates only the ones the money path touches.
     // Migrating a context twice is a no-op, so the database shared by the collection stays what the other classes expect.
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         // The host is built on first use, and the contexts are known only once it has been.
         _ = _app.Services;
@@ -66,7 +66,7 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
         }
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         await _app.DisposeAsync();
         if (Directory.Exists(_app.MediaRoot))

@@ -12,7 +12,7 @@ public sealed class ServiceWorkerTests : IClassFixture<PlaywrightFixture>
 
     public ServiceWorkerTests(PlaywrightFixture pw) => _pw = pw;
 
-    [SkippableFact]
+    [Fact]
     public async Task ServiceWorker_Registers_AndBecomesActive()
     {
         await using var context = await _pw.BrowserFor(BrowserProfile.Desktop)
@@ -28,7 +28,7 @@ public sealed class ServiceWorkerTests : IClassFixture<PlaywrightFixture>
         Assert.True(hasActiveWorker, "service-worker.js did not reach the active state");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Offline_UncachedNavigation_ServesOfflineShell_NotABrowserErrorPage()
     {
         await using var context = await _pw.BrowserFor(BrowserProfile.Desktop)
@@ -54,7 +54,7 @@ public sealed class ServiceWorkerTests : IClassFixture<PlaywrightFixture>
         }
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task CacheStorage_AfterAuthenticatedBrowsing_ContainsOnlyStaticShellAssets()
     {
         await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, BrowserProfile.Desktop);
@@ -107,7 +107,7 @@ public sealed class ServiceWorkerTests : IClassFixture<PlaywrightFixture>
     // #11452: sign-out is a POST form whose place depends on the release flags. With the «Меню» panel on (staging, and the e2e stack
     // since layer 9) /me/account redirects to /me/feed?menu=me and the form is the panel's `.dp-out` (LauncherSheet.razor, D52-N12);
     // with it off it is the account page's `.acc-signout`. Wait for whichever the page draws.
-    [SkippableFact]
+    [Fact]
     public async Task SignOut_NavigatesWithSignedOutFlag()
     {
         await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, BrowserProfile.Desktop);
@@ -135,7 +135,7 @@ public sealed class ServiceWorkerTests : IClassFixture<PlaywrightFixture>
     // which repopulate the (tenant-agnostic) shell cache within the same load event. That race is
     // benign (see CacheStorage_AfterAuthenticatedBrowsing_ContainsOnlyStaticShellAssets — nothing
     // repopulated is ever tenant data), so the mechanism is proven directly instead of through it.
-    [SkippableFact]
+    [Fact]
     public async Task ClearCachesMessage_PurgesEveryServiceWorkerCache()
     {
         await using var context = await _pw.BrowserFor(BrowserProfile.Desktop)

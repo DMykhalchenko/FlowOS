@@ -34,14 +34,14 @@ public sealed class PlatformListOrderTests(SharedPostgresContainer postgres) : I
     private string _connectionString = "";
     private int _accounts;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"platform_list_order_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseFromTemplateAsync(databaseName, PlatformDatabaseTemplate.Key, PlatformDatabaseTemplate.MigrateAsync);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private PlatformDbContext Db() => new(new DbContextOptionsBuilder<PlatformDbContext>()
         .UseNpgsql(_connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public"))

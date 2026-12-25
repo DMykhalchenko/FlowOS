@@ -23,7 +23,7 @@ public sealed class MoveMembershipsOnMergeTests(SharedPostgresContainer postgres
     private readonly PlatformActorId _other = PlatformActorId.New();
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_move_memberships_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -32,7 +32,7 @@ public sealed class MoveMembershipsOnMergeTests(SharedPostgresContainer postgres
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<MembershipsDbContext> Options() => new DbContextOptionsBuilder<MembershipsDbContext>().UseNpgsql(_connectionString).Options;
 

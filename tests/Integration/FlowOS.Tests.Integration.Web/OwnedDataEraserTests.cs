@@ -83,7 +83,7 @@ public sealed class OwnedDataEraserTests : IAsyncLifetime
     private readonly string _databaseName = "flowos_erase_probe_" + Guid.NewGuid().ToString("N");
     private EraseProbeContext _db = default!;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseAsync(_databaseName);
@@ -91,7 +91,7 @@ public sealed class OwnedDataEraserTests : IAsyncLifetime
         await _db.Database.EnsureCreatedAsync();
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         await _db.DisposeAsync();
         await _postgres.DisposeAsync();

@@ -14,13 +14,13 @@ public sealed class RespawnHelperIntegrationTests : IAsyncLifetime
     private readonly SharedPostgresContainer _postgres = new();
     private readonly string _databaseName = "flowos_respawn_test_" + Guid.NewGuid().ToString("N");
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseAsync(_databaseName);
     }
 
-    public Task DisposeAsync() => _postgres.DisposeAsync();
+    public ValueTask DisposeAsync() => _postgres.DisposeAsync();
 
     [Fact]
     public async Task ResetAsync_TruncatesFlowOsSchemaData_KeepsMigrationsHistory()

@@ -18,7 +18,7 @@ public sealed class HallSeekOfferPersistenceTests(SharedPostgresContainer postgr
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"leasing_offer_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -28,7 +28,7 @@ public sealed class HallSeekOfferPersistenceTests(SharedPostgresContainer postgr
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<LeasingDbContext> Options() =>
         new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(_connectionString).Options;

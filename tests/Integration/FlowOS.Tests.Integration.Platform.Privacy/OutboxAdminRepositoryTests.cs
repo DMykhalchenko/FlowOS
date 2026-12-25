@@ -30,14 +30,14 @@ public sealed class OutboxAdminRepositoryTests(SharedPostgresContainer postgres)
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"platform_outbox_admin_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseFromTemplateAsync(databaseName, PlatformDatabaseTemplate.Key, PlatformDatabaseTemplate.MigrateAsync);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<PlatformDbContext> Options() =>
         new DbContextOptionsBuilder<PlatformDbContext>()

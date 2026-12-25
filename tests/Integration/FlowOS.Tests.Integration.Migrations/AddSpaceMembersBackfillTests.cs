@@ -22,14 +22,14 @@ public sealed class AddSpaceMembersBackfillTests(SharedPostgresContainer postgre
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_space_members_backfill_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<PlatformDbContext> Options() =>
         new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(_connectionString).Options;

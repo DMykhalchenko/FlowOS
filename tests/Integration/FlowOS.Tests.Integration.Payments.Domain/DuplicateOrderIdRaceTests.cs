@@ -33,7 +33,7 @@ public sealed class DuplicateOrderIdRaceTests(SharedPostgresContainer postgres) 
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"pay_dup_order_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -53,7 +53,7 @@ public sealed class DuplicateOrderIdRaceTests(SharedPostgresContainer postgres) 
         return await log.Messages.CountAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     // THE INTERCEPTOR IS THE POINT, not a detail of the fixture. In production it is attached through DI
     // (the open-generic OutboxOptionsConfiguration), so a hand-built context has none — and without it

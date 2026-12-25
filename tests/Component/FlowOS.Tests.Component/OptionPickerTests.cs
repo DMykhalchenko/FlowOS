@@ -214,6 +214,8 @@ public sealed class OptionPickerTests : FlowOSTestContext
 
         Assert.Equal("false", cut.Find(".opt-inline").GetAttribute("data-expanded"));
         Assert.Equal(1, browser.Imports);
+        // The context is disposed asynchronously and the component waits for its import, so the import has to end (#11846).
+        browser.GiveUp();
     }
 
     // The same tie as OptionPicker_InlineContainerClass_HasARuleInAppCss, for the class that switches
@@ -304,12 +306,18 @@ public sealed class OptionPickerTests : FlowOSTestContext
 
     private sealed class BrowserStillLoadingScripts : Microsoft.JSInterop.IJSRuntime
     {
+        private readonly List<Action> _pending = [];
+
         public int Imports { get; private set; }
+
+        public void GiveUp() => _pending.ForEach(fail => fail());
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
         {
             Imports++;
-            return new ValueTask<TValue>(new TaskCompletionSource<TValue>().Task);
+            var load = new TaskCompletionSource<TValue>();
+            _pending.Add(() => load.TrySetException(new Microsoft.JSInterop.JSException("Importing a module script failed.")));
+            return new ValueTask<TValue>(load.Task);
         }
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) =>

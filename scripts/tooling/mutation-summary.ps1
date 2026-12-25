@@ -7,7 +7,7 @@
     prints: (Killed + Timeout) / (Killed + Timeout + Survived + NoCoverage).
 
     A score below its baseline is a warning (amber), not a failure; raising a baseline is a normal PR.
-    A module with no report did not run, and that IS a failure: the exit code is 1.
+    A module with no report, or with a report where no mutant was detected, did not measure, and that IS a failure: the exit code is 1.
 
     -List prints the module names as a JSON array (the workflow matrix) and does nothing else.
 
@@ -46,7 +46,8 @@ function Get-MutationScore {
     $statuses = @(foreach ($file in $report.files.Values) { foreach ($mutant in $file.mutants) { $mutant.status } })
     $detected = @($statuses | Where-Object { $_ -in "Killed", "Timeout" }).Count
     $undetected = @($statuses | Where-Object { $_ -in "Survived", "NoCoverage" }).Count
-    if ($detected + $undetected -eq 0) { return $null }
+    # Not one mutant detected is a run that never reached the tests, not a 0 % score (#11846: it exits 0).
+    if ($detected -eq 0) { return $null }
     return [math]::Round(100.0 * $detected / ($detected + $undetected), 2)
 }
 

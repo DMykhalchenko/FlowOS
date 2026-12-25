@@ -19,7 +19,7 @@ public sealed class BookingClientSubjectTenantCheckTests(SharedPostgresContainer
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"booking_client_tenant_check_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -28,7 +28,7 @@ public sealed class BookingClientSubjectTenantCheckTests(SharedPostgresContainer
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<BookingDbContext> Options() =>
         new DbContextOptionsBuilder<BookingDbContext>().UseNpgsql(_connectionString).Options;

@@ -25,7 +25,7 @@ public sealed class FeedBottomFadeGeometryTests : IClassFixture<PlaywrightFixtur
 
     public FeedBottomFadeGeometryTests(PlaywrightFixture pw) => _pw = pw;
 
-    [SkippableFact]
+    [Fact]
     public async Task FeedDrum_OnAShortPeriodFilteredList_StretchesToTheScrollAreasBottom()
     {
         var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, BrowserProfile.IPhone15);
@@ -41,7 +41,7 @@ public sealed class FeedBottomFadeGeometryTests : IClassFixture<PlaywrightFixtur
         }
         catch (PlaywrightException)
         {
-            Skip.If(
+            Assert.SkipWhen(
                 true,
                 "The narrowed period rendered no belt (.fd) at all — an empty state has nothing to "
                 + "measure this invariant against. Seed a feed with at least one short-lived item to "
@@ -82,7 +82,7 @@ public sealed class FeedBottomFadeGeometryTests : IClassFixture<PlaywrightFixtur
     // FlowMasterDetail.razor.css's own `display: block` rule for the same state. That is a fight the
     // NEXT edit to either file could silently re-lose, and the test above never opens a detail pane at
     // all (IPhone15 is under the 768px breakpoint besides), so it cannot catch a regression here.
-    [SkippableFact]
+    [Fact]
     public async Task FeedDrum_WithADetailOpenOnDesktop_MasterPaneStaysAFlexColumn()
     {
         var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, BrowserProfile.DesktopWide);
@@ -93,7 +93,7 @@ public sealed class FeedBottomFadeGeometryTests : IClassFixture<PlaywrightFixtur
         await page.WaitForSelectorAsync(".flow-content", new() { Timeout = 15_000 });
 
         var openableRow = page.Locator(".fd-item .fc-card--clickable").First;
-        Skip.If(
+        Assert.SkipWhen(
             await openableRow.CountAsync() == 0,
             "No openable belt row on this feed — seed a feed with at least one bookable item to cover "
             + "the detail-open state this test targets.");
@@ -106,7 +106,7 @@ public sealed class FeedBottomFadeGeometryTests : IClassFixture<PlaywrightFixtur
         }
         catch (PlaywrightException)
         {
-            Skip.If(
+            Assert.SkipWhen(
                 true,
                 "Opening the row did not reach FlowMasterDetail's detail-open state (it may have "
                 + "navigated to a dedicated page instead, e.g. a reflection-closure row) — nothing to "

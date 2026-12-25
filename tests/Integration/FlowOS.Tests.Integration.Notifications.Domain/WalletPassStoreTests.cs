@@ -15,7 +15,7 @@ public sealed class WalletPassStoreTests(SharedPostgresContainer postgres) : IAs
     private static readonly DateTimeOffset Now = new(2030, 1, 10, 12, 0, 0, TimeSpan.Zero);
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"wallet_pass_store_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -24,7 +24,7 @@ public sealed class WalletPassStoreTests(SharedPostgresContainer postgres) : IAs
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private NotificationsDbContext Context() =>
         new(new DbContextOptionsBuilder<NotificationsDbContext>().UseNpgsql(_connectionString).Options);

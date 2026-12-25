@@ -27,7 +27,7 @@ public sealed class NotificationRequestStudioLessTests(SharedPostgresContainer p
     private const string Template = "attendance.class.closed";
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"notification_studio_less_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -36,7 +36,7 @@ public sealed class NotificationRequestStudioLessTests(SharedPostgresContainer p
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<NotificationsDbContext> Options() =>
         new DbContextOptionsBuilder<NotificationsDbContext>().UseNpgsql(_connectionString).Options;

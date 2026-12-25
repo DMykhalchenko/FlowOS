@@ -18,7 +18,7 @@ public sealed class LearningPlanAwardsOnPostgresTests(SharedPostgresContainer po
 {
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"gamification_plans_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -27,7 +27,7 @@ public sealed class LearningPlanAwardsOnPostgresTests(SharedPostgresContainer po
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private GamificationDbContext NewContext() =>
         new(new DbContextOptionsBuilder<GamificationDbContext>().UseNpgsql(_connectionString).Options);

@@ -20,7 +20,7 @@ public sealed class MembershipPurchaseConcurrentGrantTests(SharedPostgresContain
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_purchase_concurrent_grant_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -29,7 +29,7 @@ public sealed class MembershipPurchaseConcurrentGrantTests(SharedPostgresContain
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<MembershipsDbContext> Options() =>
         new DbContextOptionsBuilder<MembershipsDbContext>().UseNpgsql(_connectionString).Options;

@@ -14,7 +14,7 @@ public sealed class CanonComputedStyleTests : IClassFixture<PlaywrightFixture>
 
     // ── Input size (#1533) ────────────────────────────────────────────────────
 
-    [SkippableFact]
+    [Fact]
     public async Task SignInPage_LfInput_ComputedFontSize_IsAtLeast16px()
     {
         await using var context = await _pw.WebKit.NewContextAsync(
@@ -40,7 +40,7 @@ public sealed class CanonComputedStyleTests : IClassFixture<PlaywrightFixture>
 
     // ── Dock: no box-shadow, backdrop-filter present (auth-gated) ────────────
 
-    [SkippableFact]
+    [Fact]
     public async Task AuthenticatedFeedPage_Dock_HasNoBoxShadow()
     {
         await using var context = await AuthHelper.NewAuthenticatedContextAsync(
@@ -61,7 +61,7 @@ public sealed class CanonComputedStyleTests : IClassFixture<PlaywrightFixture>
             $".dock must have no box-shadow (lightness principle). Found: {shadow}");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task AuthenticatedFeedPage_Dock_HasBackdropFilter()
     {
         await using var context = await AuthHelper.NewAuthenticatedContextAsync(

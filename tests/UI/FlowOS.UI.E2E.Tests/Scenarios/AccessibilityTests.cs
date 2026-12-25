@@ -9,7 +9,7 @@ public sealed class AccessibilityTests : IClassFixture<PlaywrightFixture>
 
     public AccessibilityTests(PlaywrightFixture pw) => _pw = pw;
 
-    [SkippableTheory]
+    [Theory]
     [InlineData("/", Theme.Light)]
     [InlineData("/", Theme.Dark)]
     [InlineData("/account/sign-in", Theme.Light)]
@@ -40,7 +40,7 @@ public sealed class AccessibilityTests : IClassFixture<PlaywrightFixture>
         await AxeHelper.AssertNoWcagViolationsAsync(page, path == "/" ? [".lp-b2-wheel"] : []);
     }
 
-    [SkippableTheory]
+    [Theory]
     [InlineData("/admin/crm", Theme.Light)]
     [InlineData("/admin/crm", Theme.Dark)]
     [InlineData("/admin/schedule/new", Theme.Light)]

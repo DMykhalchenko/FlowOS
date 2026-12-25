@@ -23,7 +23,7 @@ public sealed class TelegramPersonErasureStoreTests(SharedPostgresContainer post
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"tg_erasure_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -33,7 +33,7 @@ public sealed class TelegramPersonErasureStoreTests(SharedPostgresContainer post
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private TelegramDbContext Db() =>
         new(new DbContextOptionsBuilder<TelegramDbContext>().UseNpgsql(_connectionString).Options);

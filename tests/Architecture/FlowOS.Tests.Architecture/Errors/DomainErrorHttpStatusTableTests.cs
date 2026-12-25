@@ -85,7 +85,7 @@ public sealed class DomainErrorHttpStatusTableTests
     [Fact]
     public void EveryOtherCatalogueCode_AnswersTheDefault422()
     {
-        var named = Recorded.Select(r => (string)r[0]!).ToHashSet(StringComparer.Ordinal);
+        var named = Recorded.Select(r => r.Data.Item1).ToHashSet(StringComparer.Ordinal);
 
         var wrong = CatalogueCodes(typeof(DomainErrorCodes))
             .Where(code => !named.Contains(code) && DomainErrorLocalizer.HttpStatusFor(code) != 422)

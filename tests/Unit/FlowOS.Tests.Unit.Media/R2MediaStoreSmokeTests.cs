@@ -46,10 +46,10 @@ public sealed class R2MediaStoreSmokeTests
         return (store, client);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PutGetDelete_RoundTripsAgainstRealBucket()
     {
-        Skip.IfNot(CredentialsPresent, "R2 credentials not present — set Media__R2__* env vars to run this test.");
+        Assert.SkipUnless(CredentialsPresent, "R2 credentials not present — set Media__R2__* env vars to run this test.");
 
         var (store, client) = Build();
 

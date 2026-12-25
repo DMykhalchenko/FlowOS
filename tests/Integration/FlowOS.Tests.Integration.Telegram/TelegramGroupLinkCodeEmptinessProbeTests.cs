@@ -17,7 +17,7 @@ public sealed class TelegramGroupLinkCodeEmptinessProbeTests(SharedPostgresConta
 {
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"tg_groupcode_emptiness_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -27,7 +27,7 @@ public sealed class TelegramGroupLinkCodeEmptinessProbeTests(SharedPostgresConta
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private TelegramDbContext Db() =>
         new(new DbContextOptionsBuilder<TelegramDbContext>().UseNpgsql(_connectionString).Options);

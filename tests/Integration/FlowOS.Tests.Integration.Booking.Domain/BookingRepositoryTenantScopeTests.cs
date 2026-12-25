@@ -23,7 +23,7 @@ public sealed class BookingRepositoryTenantScopeTests(SharedPostgresContainer po
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"booking_tenant_scope_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -32,7 +32,7 @@ public sealed class BookingRepositoryTenantScopeTests(SharedPostgresContainer po
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<BookingDbContext> Options() =>
         new DbContextOptionsBuilder<BookingDbContext>().UseNpgsql(_connectionString).Options;

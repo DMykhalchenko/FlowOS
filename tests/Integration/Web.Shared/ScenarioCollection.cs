@@ -18,8 +18,11 @@ namespace FlowOS.Tests.Integration.Web;
 // exists once per test assembly rather than once in the shared kit. That was found by running it: a
 // definition in the kit compiled fine and left every scenario with "constructor parameters did not have
 // matching fixture data".
+// This file is linked into several assemblies, and one of them may hold no scenario class of its own.
+#pragma warning disable xUnit1073
 [CollectionDefinition(Name)]
 public sealed class ScenarioCollection : ICollectionFixture<ScenarioWorld>
 {
     public const string Name = "scenario-world";
 }
+#pragma warning restore xUnit1073

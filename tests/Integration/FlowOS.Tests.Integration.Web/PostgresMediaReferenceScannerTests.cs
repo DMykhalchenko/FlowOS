@@ -26,7 +26,7 @@ public sealed class PostgresMediaReferenceScannerTests : IAsyncLifetime
     private readonly string _first = "flowos_media_scan_a_" + Guid.NewGuid().ToString("N");
     private readonly string _second = "flowos_media_scan_b_" + Guid.NewGuid().ToString("N");
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseAsync(_first);
@@ -49,7 +49,7 @@ public sealed class PostgresMediaReferenceScannerTests : IAsyncLifetime
             """);
     }
 
-    public Task DisposeAsync() => _postgres.DisposeAsync();
+    public ValueTask DisposeAsync() => _postgres.DisposeAsync();
 
     [Fact]
     public async Task FindsEveryKey_WhereverAndHoweverItIsWritten_AcrossEveryConfiguredDatabase()

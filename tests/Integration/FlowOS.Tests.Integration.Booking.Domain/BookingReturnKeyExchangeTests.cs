@@ -20,7 +20,7 @@ public sealed class BookingReturnKeyExchangeTests(SharedPostgresContainer postgr
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"booking_return_key_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -29,7 +29,7 @@ public sealed class BookingReturnKeyExchangeTests(SharedPostgresContainer postgr
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<BookingDbContext> Options() =>
         new DbContextOptionsBuilder<BookingDbContext>().UseNpgsql(_connectionString).Options;

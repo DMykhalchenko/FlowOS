@@ -115,13 +115,13 @@ public sealed class OwnedDataEraserRealSchemaTests : IAsyncLifetime
     private readonly FlowOS.Tests.TestKit.SharedPostgresContainer _postgres = new();
     private readonly string _databaseName = "flowos_erase_schema_" + Guid.NewGuid().ToString("N");
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseAsync(_databaseName);
     }
 
-    public async Task DisposeAsync() => await _postgres.DisposeAsync();
+    public async ValueTask DisposeAsync() => await _postgres.DisposeAsync();
 
     [Fact]
     public async Task EveryModulesErasePlan_RunsAgainstItsRealSchema_AndRemovesNothingForAnIdNobodyOwns()

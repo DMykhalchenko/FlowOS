@@ -7,7 +7,7 @@ public sealed class TouchTargetTests : IClassFixture<PlaywrightFixture>
 
     public TouchTargetTests(PlaywrightFixture pw) => _pw = pw;
 
-    [SkippableTheory]
+    [Theory]
     [InlineData("/")]
     [InlineData("/account/sign-in")]
     [InlineData("/account/register")]
@@ -22,7 +22,7 @@ public sealed class TouchTargetTests : IClassFixture<PlaywrightFixture>
         await TouchTargetHelper.AssertAllTargetsMeetMinimumAsync(page);
     }
 
-    [SkippableTheory]
+    [Theory]
     [InlineData("/admin/crm")]
     [InlineData("/admin/schedule/new")]
     public async Task AuthenticatedPage_AllInteractiveElements_Meet44pxTouchTarget(string path)

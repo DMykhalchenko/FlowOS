@@ -22,7 +22,7 @@ public sealed class OrderProvisionRaceTests(SharedPostgresContainer postgres) : 
     private static readonly TenantId Tenant = TenantId.New();
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"pay_provision_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -32,7 +32,7 @@ public sealed class OrderProvisionRaceTests(SharedPostgresContainer postgres) : 
         await OutboxSchema.EnsureCreatedAsync(_connectionString);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<PaymentsDbContext> Options() =>
         new DbContextOptionsBuilder<PaymentsDbContext>()

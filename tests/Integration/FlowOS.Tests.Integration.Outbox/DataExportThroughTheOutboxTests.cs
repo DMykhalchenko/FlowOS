@@ -63,7 +63,7 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
     private string _connectionString = "";
     private bool _storeRefuses;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_data_export_{Guid.NewGuid():N}";
         await _postgres.InitializeAsync();
@@ -85,7 +85,7 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
         await crm.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => _postgres.DisposeAsync();
+    public ValueTask DisposeAsync() => _postgres.DisposeAsync();
 
     private PlatformDbContext Platform() => new(new DbContextOptionsBuilder<PlatformDbContext>()
         .UseNpgsql(_connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public"))

@@ -12,7 +12,7 @@ public sealed class CircuitPauseResumeTests : IClassFixture<PlaywrightFixture>
 
     public CircuitPauseResumeTests(PlaywrightFixture pw) => _pw = pw;
 
-    [SkippableFact]
+    [Fact]
     public async Task PageLifecycleFreeze_ReconnectsByItself_AndTheModalReturnsToHide()
     {
         await using var context = await _pw.BrowserFor(BrowserProfile.Desktop)
@@ -40,7 +40,7 @@ public sealed class CircuitPauseResumeTests : IClassFixture<PlaywrightFixture>
         // Give a dropped socket time to be reported before deciding there was nothing to reconnect.
         await page.WaitForTimeoutAsync(5000);
         var seen = await page.EvaluateAsync<string[]>("() => window.__reconnectSeen ?? []");
-        Skip.If(seen.Length == 0,
+        Assert.SkipWhen(seen.Length == 0,
             "The freeze did not drop the circuit's socket on this host (the reconnect modal never changed class), so there is no "
             + "reconnect to verify. The page is live and did not reload; a longer freeze or a host that drops the socket measures it.");
 
@@ -64,7 +64,7 @@ public sealed class CircuitPauseResumeTests : IClassFixture<PlaywrightFixture>
 
     // #6622 — the terminal `rejected` state on a screen with no user-edited input must recover by
     // itself. The framework's own event is dispatched on the modal, exactly as blazor.web.js does.
-    [SkippableFact]
+    [Fact]
     public async Task RejectedCircuit_OnACleanScreen_ReloadsThePageWithoutATap()
     {
         await using var context = await _pw.BrowserFor(BrowserProfile.Desktop)
@@ -80,7 +80,7 @@ public sealed class CircuitPauseResumeTests : IClassFixture<PlaywrightFixture>
     }
 
     // #6622 — a screen the user has typed into keeps the warning: reloading would discard their input.
-    [SkippableFact]
+    [Fact]
     public async Task RejectedCircuit_WithTypedInput_KeepsTheWarningAndDoesNotReload()
     {
         await using var context = await _pw.BrowserFor(BrowserProfile.Desktop)
@@ -108,7 +108,7 @@ public sealed class CircuitPauseResumeTests : IClassFixture<PlaywrightFixture>
 
     // #7236 — until the framework reports a lost channel the modal carries no text at all, so a
     // crawler or AI reader of the DOM does not read connection errors off a healthy page.
-    [SkippableFact]
+    [Fact]
     public async Task ReconnectModal_OnAHealthyPage_HasNoText()
     {
         await using var context = await _pw.BrowserFor(BrowserProfile.Desktop)

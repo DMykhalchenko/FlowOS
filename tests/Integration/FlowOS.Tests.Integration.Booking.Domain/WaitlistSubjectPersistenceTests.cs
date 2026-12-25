@@ -24,14 +24,14 @@ public sealed class WaitlistSubjectPersistenceTests(SharedPostgresContainer post
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"booking_waitlist_subject_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private BookingDbContext NewContext() =>
         new(new DbContextOptionsBuilder<BookingDbContext>().UseNpgsql(_connectionString).Options);

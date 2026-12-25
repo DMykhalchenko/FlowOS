@@ -20,14 +20,14 @@ public sealed class SpaceAccessHandlersTests(SharedPostgresContainer postgres) :
 {
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"space_access_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseFromTemplateAsync(databaseName, PlatformDatabaseTemplate.Key, PlatformDatabaseTemplate.MigrateAsync);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     // The interceptor is what writes an aggregate's events to the outbox (ADR-0015); a bare context would drop them, so the context of every test here carries it.
     private PlatformDbContext Db() => new(

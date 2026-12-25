@@ -22,7 +22,7 @@ public sealed class PlatformAdminIntegrationRepositoryTests(SharedPostgresContai
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"int_admin_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -32,7 +32,7 @@ public sealed class PlatformAdminIntegrationRepositoryTests(SharedPostgresContai
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private IntegrationsDbContext Db() =>
         new(new DbContextOptionsBuilder<IntegrationsDbContext>().UseNpgsql(_connectionString).Options);

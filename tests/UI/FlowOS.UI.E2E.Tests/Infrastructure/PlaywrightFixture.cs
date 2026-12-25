@@ -40,7 +40,7 @@ public class PlaywrightFixture : IAsyncLifetime
     public string BaseUrl { get; } =
         Environment.GetEnvironmentVariable("FLOWOS_E2E_BASE_URL") ?? "http://localhost:5000";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         Playwright = await Microsoft.Playwright.Playwright.CreateAsync();
         (_chromium, _chromiumError) = await TryLaunchAsync(Playwright.Chromium, _chromiumArgs);
@@ -49,7 +49,7 @@ public class PlaywrightFixture : IAsyncLifetime
             : (null, "this fixture does not launch it");
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         if (_chromium is not null)
             await _chromium.CloseAsync();
@@ -86,7 +86,7 @@ public class PlaywrightFixture : IAsyncLifetime
 
     private static IBrowser Require(IBrowser? browser, string? error, string name)
     {
-        Skip.If(
+        Assert.SkipWhen(
             browser is null,
             $"{name} could not be launched on this host — this test cannot run. {error}");
 

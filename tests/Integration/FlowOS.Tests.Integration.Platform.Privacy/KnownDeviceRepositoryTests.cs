@@ -20,7 +20,7 @@ public sealed class KnownDeviceRepositoryTests(SharedPostgresContainer postgres)
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"platform_known_devices_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -29,7 +29,7 @@ public sealed class KnownDeviceRepositoryTests(SharedPostgresContainer postgres)
         await db.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private PlatformDbContext Db() => new(
         new DbContextOptionsBuilder<PlatformDbContext>()

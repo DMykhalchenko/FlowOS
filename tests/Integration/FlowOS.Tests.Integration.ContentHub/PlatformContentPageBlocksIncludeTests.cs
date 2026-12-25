@@ -16,14 +16,14 @@ public sealed class PlatformContentPageBlocksIncludeTests(SharedPostgresContaine
 {
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"ch_platform_blocks_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<ContentHubPlatformDbContext> Options() =>
         new DbContextOptionsBuilder<ContentHubPlatformDbContext>()

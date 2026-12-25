@@ -130,7 +130,7 @@ public sealed class IcalFeedContainerTests : IAsyncLifetime
 
     private IcalFeedWebFactory _factory = default!;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseAsync(_databaseName);
@@ -146,7 +146,7 @@ public sealed class IcalFeedContainerTests : IAsyncLifetime
         _factory = new IcalFeedWebFactory(schedulingConnectionString: connectionString);
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         _factory.Dispose();
         await _postgres.DisposeAsync();

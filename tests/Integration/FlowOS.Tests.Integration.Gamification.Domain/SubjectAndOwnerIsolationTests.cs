@@ -23,14 +23,14 @@ public sealed class SubjectAndOwnerIsolationTests(SharedPostgresContainer postgr
     private static readonly DateTimeOffset Now = new(2026, 10, 19, 12, 0, 0, TimeSpan.Zero);
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"gamification_isolation_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private GamificationDbContext NewContext() =>
         new(new DbContextOptionsBuilder<GamificationDbContext>().UseNpgsql(_connectionString).Options);

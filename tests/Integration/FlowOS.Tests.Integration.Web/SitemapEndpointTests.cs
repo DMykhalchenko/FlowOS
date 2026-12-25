@@ -70,7 +70,7 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
     private string _document = string.Empty;
     private IReadOnlyList<string> _locations = [];
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         _document = await SitemapByWorld.GetValue(
             world,
@@ -88,7 +88,7 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
         Urls().Single(url => url.Element(SitemapNs + "loc")!.Value == loc)
               .Element(SitemapNs + "lastmod")?.Value;
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private static async Task<string> SeedAndFetchAsync(ScenarioWorld world)
     {

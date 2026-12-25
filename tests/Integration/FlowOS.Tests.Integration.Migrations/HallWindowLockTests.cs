@@ -20,14 +20,14 @@ public sealed class HallWindowLockTests(SharedPostgresContainer postgres) : IAsy
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_hall_window_lock_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private SchedulingDbContext SchedulingContext() =>
         new(new DbContextOptionsBuilder<SchedulingDbContext>().UseNpgsql(_connectionString).Options);

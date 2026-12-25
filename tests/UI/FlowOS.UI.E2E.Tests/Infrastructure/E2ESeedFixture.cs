@@ -8,7 +8,7 @@ namespace FlowOS.UI.E2E.Tests.Infrastructure;
 ///
 /// Requires <c>FLOWOS_E2E_DB_CONNECTION_STRING</c> — when absent the fixture is a no-op and
 /// <see cref="Data"/> returns <see cref="E2ESeedData.Empty"/>. Tests must guard with
-/// <c>Skip.IfNot(SeedFixture.Data.IsAvailable, E2ESeedFixture.UnavailableReason)</c> — never
+/// <c>Assert.SkipUnless(SeedFixture.Data.IsAvailable, E2ESeedFixture.UnavailableReason)</c> — never
 /// with a bare early return, which xUnit reports as a PASS (#3390).
 ///
 /// Requires <c>FLOWOS_E2E_EMAIL</c> to locate the tenant owned by the E2E admin account.
@@ -35,7 +35,7 @@ public sealed class E2ESeedFixture : IAsyncLifetime
 
     public E2ESeedData Data { get; private set; } = E2ESeedData.Empty;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString) || string.IsNullOrWhiteSpace(AdminEmail))
             return;
@@ -65,7 +65,7 @@ public sealed class E2ESeedFixture : IAsyncLifetime
         };
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
             return;

@@ -20,7 +20,7 @@ namespace FlowOS.Tests.Integration.Web;
 /// The scanner's own controls (it must say «yes» to a key) are in <see cref="RawResourceKeyScannerTests"/>.
 /// </remarks>
 [Trait("Category", "RequiresContainer")]
-public sealed class PublicRoutesRawKeyTests(ScenarioWorld world, Xunit.Abstractions.ITestOutputHelper output) : IClassFixture<ScenarioWorld>
+public sealed class PublicRoutesRawKeyTests(ScenarioWorld world, ITestOutputHelper output) : IClassFixture<ScenarioWorld>
 {
     private static readonly string[] Cultures = ["uk", "en"];
 

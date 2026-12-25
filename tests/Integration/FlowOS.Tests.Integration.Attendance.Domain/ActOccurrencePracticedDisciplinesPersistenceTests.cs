@@ -17,7 +17,7 @@ public sealed class ActOccurrencePracticedDisciplinesPersistenceTests(SharedPost
     private static readonly DateTimeOffset End = new(2099, 6, 1, 11, 0, 0, TimeSpan.Zero);
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"attendance_practiced_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -26,7 +26,7 @@ public sealed class ActOccurrencePracticedDisciplinesPersistenceTests(SharedPost
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private AttendanceDbContext Context()
         => new(new DbContextOptionsBuilder<AttendanceDbContext>().UseNpgsql(_connectionString).Options);

@@ -66,7 +66,7 @@ public sealed class SharedPostgresContainer : IAsyncLifetime
         .WithReuse(true)
         .Build();
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await using var lockStream = await AcquireCrossProcessLockAsync().ConfigureAwait(false);
         await _postgres.StartAsync().ConfigureAwait(false);
@@ -111,7 +111,7 @@ public sealed class SharedPostgresContainer : IAsyncLifetime
     // ANY caller that created it — dropping one never affects a sibling's database on the same server,
     // so each instance tracks and drops only what IT created, exactly like closing a file you opened
     // rather than the process that opened it.
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         foreach (var databaseName in _createdDatabases)
             await DropDatabaseAsync(databaseName).ConfigureAwait(false);

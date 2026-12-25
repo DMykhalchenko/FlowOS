@@ -31,14 +31,14 @@ public sealed class DataExportPackagePersistenceTests(SharedPostgresContainer po
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"platform_privacy_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseFromTemplateAsync(databaseName, PlatformDatabaseTemplate.Key, PlatformDatabaseTemplate.MigrateAsync);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     // "public" mirrors this context's own DI registration, which pins the migrations-history table there.
     private DbContextOptions<PlatformDbContext> Options() =>

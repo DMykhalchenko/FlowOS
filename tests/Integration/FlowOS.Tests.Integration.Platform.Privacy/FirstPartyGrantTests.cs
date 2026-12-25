@@ -27,7 +27,7 @@ public sealed class FirstPartyGrantTests(SharedPostgresContainer postgres) : IAs
     private readonly Account _account = new();
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"platform_first_party_grant_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -36,7 +36,7 @@ public sealed class FirstPartyGrantTests(SharedPostgresContainer postgres) : IAs
         await db.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private sealed class Clients : IFirstPartyClientRegistry
     {

@@ -15,7 +15,7 @@ public static class AuthHelper
     /// Returns an authenticated <see cref="IBrowserContext"/> for the given profile.
     /// Creates and caches a storage-state file on the first call for a given email.
     /// SKIPS the calling test when credentials are absent — the caller must therefore be a
-    /// <c>[SkippableFact]</c> / <c>[SkippableTheory]</c>. It never returns null: the previous
+    /// <c>[Fact]</c> / <c>[Theory]</c>. It never returns null: the previous
     /// null-on-missing-credentials contract turned every call site into `if (context is null)
     /// return;`, which xUnit reports as a PASS (#3390).
     /// </summary>

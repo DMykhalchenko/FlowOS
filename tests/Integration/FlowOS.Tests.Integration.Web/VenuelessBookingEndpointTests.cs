@@ -45,7 +45,7 @@ public sealed class VenuelessBookingEndpointTests : IAsyncLifetime
 
     private VenuelessBookingWebFactory _factory = default!;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseAsync(_databaseName);
@@ -61,7 +61,7 @@ public sealed class VenuelessBookingEndpointTests : IAsyncLifetime
         _factory = new VenuelessBookingWebFactory(connectionString);
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         await _factory.DisposeAsync();
         await _postgres.DisposeAsync();

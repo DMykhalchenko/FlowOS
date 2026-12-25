@@ -27,7 +27,7 @@ public sealed class ShopConcurrencyTests(SharedPostgresContainer postgres) : IAs
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"shop_concurrency_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -36,7 +36,7 @@ public sealed class ShopConcurrencyTests(SharedPostgresContainer postgres) : IAs
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<ShopDbContext> Options() => new DbContextOptionsBuilder<ShopDbContext>().UseNpgsql(_connectionString).Options;
 

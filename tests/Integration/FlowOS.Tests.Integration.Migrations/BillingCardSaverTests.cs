@@ -26,14 +26,14 @@ public sealed class BillingCardSaverTests(SharedPostgresContainer postgres) : IA
     private string _connectionString = "";
     private int _phone = 1_140_000;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_billing_card_saver_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private PlatformDbContext Context() =>
         new(new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(_connectionString).Options);

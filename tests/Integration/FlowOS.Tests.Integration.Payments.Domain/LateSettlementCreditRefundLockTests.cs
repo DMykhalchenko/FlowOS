@@ -24,7 +24,7 @@ public sealed class LateSettlementCreditRefundLockTests(SharedPostgresContainer 
     private static readonly DateTimeOffset Moment = new(2026, 12, 3, 10, 0, 0, TimeSpan.Zero);
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"pay_credit_lock_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -34,7 +34,7 @@ public sealed class LateSettlementCreditRefundLockTests(SharedPostgresContainer 
         await OutboxSchema.EnsureCreatedAsync(_connectionString);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<PaymentsDbContext> Options() =>
         new DbContextOptionsBuilder<PaymentsDbContext>()

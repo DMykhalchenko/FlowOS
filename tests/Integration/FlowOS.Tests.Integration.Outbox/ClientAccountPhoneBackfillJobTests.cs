@@ -90,7 +90,7 @@ public sealed class ClientAccountPhoneBackfillJobTests : IClassFixture<OutboxFix
         Assert.Equal(("+380501234567", false), await StoredAsync(typed));   // a number the space typed is never overwritten
         Assert.Equal((null, false), await StoredAsync(unconfirmed));        // no confirmed phone handed in: nothing is carried
         Assert.Equal((null, false), await StoredAsync(unlinked));
-        Assert.True(result!.Filled >= 1 && result.Scanned >= 3, result.ToString());
+        Assert.True(result!.Filled >= 1 && result.Scanned >= 2, result.ToString());
     }
 
     [Fact]

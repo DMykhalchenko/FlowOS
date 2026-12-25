@@ -25,7 +25,7 @@ public sealed class InstructorInvitationPersistenceTests(SharedPostgresContainer
     private static readonly Guid Target = Guid.NewGuid();
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_instructor_invitation_test_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -35,7 +35,7 @@ public sealed class InstructorInvitationPersistenceTests(SharedPostgresContainer
         await scope.ServiceProvider.GetRequiredService<PractitionerDbContext>().Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private ServiceProvider BuildProvider()
     {

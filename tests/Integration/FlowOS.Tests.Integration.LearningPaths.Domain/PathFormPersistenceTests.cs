@@ -17,7 +17,7 @@ public sealed class PathFormPersistenceTests(SharedPostgresContainer postgres) :
     private static readonly PlanOwner Owner = PlanOwner.Studio(TenantId.New());
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"lp_path_form_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -26,7 +26,7 @@ public sealed class PathFormPersistenceTests(SharedPostgresContainer postgres) :
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private LearningPathsDbContext NewContext() =>
         new(new DbContextOptionsBuilder<LearningPathsDbContext>().UseNpgsql(_connectionString).Options);

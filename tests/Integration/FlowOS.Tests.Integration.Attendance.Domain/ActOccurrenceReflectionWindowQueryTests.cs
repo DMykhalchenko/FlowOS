@@ -25,7 +25,7 @@ public sealed class ActOccurrenceReflectionWindowQueryTests(SharedPostgresContai
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"attendance_reflection_window_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -34,7 +34,7 @@ public sealed class ActOccurrenceReflectionWindowQueryTests(SharedPostgresContai
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<AttendanceDbContext> Options() =>
         new DbContextOptionsBuilder<AttendanceDbContext>().UseNpgsql(_connectionString).Options;

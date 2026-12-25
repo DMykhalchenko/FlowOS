@@ -20,7 +20,7 @@ public sealed class RentChargesPageScopedCssTests : IClassFixture<PlaywrightFixt
 
     public RentChargesPageScopedCssTests(PlaywrightFixture pw) => _pw = pw;
 
-    [SkippableFact]
+    [Fact]
     public async Task RentChargesPage_ClPage_HasNoWidthCap()
     {
         await using var context = await AuthHelper.NewAuthenticatedContextAsync(
@@ -37,7 +37,7 @@ public sealed class RentChargesPageScopedCssTests : IClassFixture<PlaywrightFixt
         Assert.Equal("none", maxWidth);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task RentChargesPage_ClPage_CarriesAScopeAttribute()
     {
         await using var context = await AuthHelper.NewAuthenticatedContextAsync(

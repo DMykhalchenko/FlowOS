@@ -24,7 +24,7 @@ public sealed class AuditConstraintTranslationReproTests(SharedPostgresContainer
 {
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"pay_audit_repro_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -34,7 +34,7 @@ public sealed class AuditConstraintTranslationReproTests(SharedPostgresContainer
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<PaymentsDbContext> Options() =>
         new DbContextOptionsBuilder<PaymentsDbContext>().UseNpgsql(_connectionString).Options;

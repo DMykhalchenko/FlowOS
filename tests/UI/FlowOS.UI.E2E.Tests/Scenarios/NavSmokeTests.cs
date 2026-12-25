@@ -7,7 +7,7 @@ public sealed class NavSmokeTests : IClassFixture<PlaywrightFixture>
 
     public NavSmokeTests(PlaywrightFixture pw) => _pw = pw;
 
-    [SkippableTheory]
+    [Theory]
     [InlineData("/", BrowserProfile.Desktop)]
     [InlineData("/", BrowserProfile.IPhone15)]
     [InlineData("/account/sign-in", BrowserProfile.Desktop)]
@@ -25,7 +25,7 @@ public sealed class NavSmokeTests : IClassFixture<PlaywrightFixture>
         Assert.True(response.Status < 500, $"HTTP {response.Status} on {path} [{profile}]");
     }
 
-    [SkippableTheory]
+    [Theory]
     [InlineData("/admin/crm", BrowserProfile.Desktop)]
     [InlineData("/admin/crm", BrowserProfile.IPhone15)]
     [InlineData("/admin/schedule", BrowserProfile.Desktop)]
@@ -48,7 +48,7 @@ public sealed class NavSmokeTests : IClassFixture<PlaywrightFixture>
             $"Unexpected error page when navigating to {path} [{profile}]: {finalUrl}");
     }
 
-    [SkippableTheory]
+    [Theory]
     [InlineData("/admin/crm", BrowserProfile.Desktop)]
     [InlineData("/admin/crm", BrowserProfile.IPhone15)]
     [InlineData("/admin/schedule", BrowserProfile.Desktop)]

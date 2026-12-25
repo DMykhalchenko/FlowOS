@@ -31,7 +31,7 @@ public sealed class SealedVisitDrawIsolationTests : IAsyncLifetime
     private readonly string _databaseName = "flowos_sealed_draw_test_" + Guid.NewGuid().ToString("N");
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseAsync(_databaseName);
@@ -40,7 +40,7 @@ public sealed class SealedVisitDrawIsolationTests : IAsyncLifetime
         await context.Database.MigrateAsync();
     }
 
-    public async Task DisposeAsync() => await _postgres.DisposeAsync();
+    public async ValueTask DisposeAsync() => await _postgres.DisposeAsync();
 
     private MembershipsDbContext NewContext()
         => new(new DbContextOptionsBuilder<MembershipsDbContext>().UseNpgsql(_connectionString).Options);
