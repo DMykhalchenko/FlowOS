@@ -11026,6 +11026,7 @@ broken one (#4788).
   4. **D42-C4 + K-C4. SMS:** a code (`FlowOS: код 482917. Нікому не кажіть.` and a line `@flowos.in.ua #482917` for autofill — **the domain must equal the sign-in domain**) and the link of a paid guest booking (a new template); the sender is the alpha name «FlowOS» (`TurboSmsOptions.Sender`); the length in segments is counted before sending (Cyrillic 70 / 67). No names and no sums.
 - Refines: DEC-122 (item 5, the cost of SMS) and DEC-318 — **Supplemented** with the matrix.
 - Impacted Docs: `docs/architecture/notification-architecture.md`.
+- Supplemented: **Supplemented by the owner's ruling of 2026-12-25 (#13505):** the reply-deadline reminder (`notifications.reply_deadline_reminder`, DEC-267) is e-mailed by default, although it is not mandatory.
 - Next Action: Task «Notifications: the message catalogue — one source, the classification of `Email.*` as mandatory / not, a test» (P2); Task «Notifications + Web: optional e-mail off by default, the switch in «Сповіщення»» (P3); Task «Notifications + Web: the Push channel (WebPush) with a `tag`, quiet hours» (P2, after D22); Task «Platform: SMS templates — the code with the domain line, the paid booking link, segments» (P3).
 
 ## DEC-337
