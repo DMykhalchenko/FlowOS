@@ -411,7 +411,8 @@ public sealed class AuditLogPageTests : FlowOSTestContext
             .Concat(Enum.GetNames<OperatorAuditSubjectKind>().Select(k => "Audit.Kind." + k)).ToList();
         Assert.NotEmpty(AuditActionCatalog.Keys);
 
-        foreach (var culture in new[] { "en", "uk" })
+        // "" is the neutral (English) set: asked for as "en" it is there only after another test has loaded it (#11846).
+        foreach (var culture in new[] { "", "uk" })
         {
             // tryParents: false — a key missing from the uk set would otherwise be answered by the neutral
             // one, and the check would pass for a page that shows English in a Ukrainian UI.

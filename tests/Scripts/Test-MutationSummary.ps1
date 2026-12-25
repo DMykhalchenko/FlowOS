@@ -59,7 +59,7 @@ try {
     # Alpha: 3 of 4 detected = 75, Ignored and CompileError do not count. Beta: 1 of 2 = 50, under its 90.
     Add-Report $reports "Alpha" "Killed", "Killed", "Timeout", "Survived", "Ignored", "CompileError"
     Add-Report $reports "mutation-Beta" "Killed", "NoCoverage"
-    Add-Report $reports "mutation-Gamma" "Survived"
+    Add-Report $reports "mutation-Gamma" "Killed", "Survived"
 
     $output = (& pwsh -NoProfile -File $script -ReportRoot $reports -Baseline $baseline -TestsRoot $tests) -join "`n"
     Assert-True ($LASTEXITCODE -eq 0) "a fall below the baseline is amber, not a failure"
@@ -71,6 +71,11 @@ try {
     $output = (& pwsh -NoProfile -File $script -ReportRoot $reports -Baseline $baseline -TestsRoot $tests) -join "`n"
     Assert-True ($LASTEXITCODE -eq 1) "a module with no report fails the run"
     Assert-True ($output -match "no score: Beta") "and is named"
+
+    # #11846: xUnit v3 under VSTest left every mutant alive while Stryker exited 0.
+    Add-Report $reports "mutation-Beta" "Survived", "Survived"
+    $output = (& pwsh -NoProfile -File $script -ReportRoot $reports -Baseline $baseline -TestsRoot $tests) -join "`n"
+    Assert-True ($LASTEXITCODE -eq 1 -and $output -match "no score: Beta") "a report with no detected mutant did not measure"
 }
 finally {
     $env:GITHUB_STEP_SUMMARY = $savedSummary

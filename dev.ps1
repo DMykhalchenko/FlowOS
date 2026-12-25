@@ -794,13 +794,17 @@ function Invoke-Mutation {
         }
 
         Push-Location $testDir
+        $previousMutation = $env:FlowOsMutation
         try {
-            & dotnet tool run dotnet-stryker --project $domainCsproj --reporter json --reporter html --output $outputDir
+            # tests/Directory.Build.targets: the test project moves to Microsoft.Testing.Platform for this run only.
+            $env:FlowOsMutation = "true"
+            & dotnet tool run dotnet-stryker --test-runner mtp --project $domainCsproj --reporter json --reporter html --output $outputDir
             if ($LASTEXITCODE -ne 0) {
                 throw "Stryker.NET failed."
             }
         }
         finally {
+            $env:FlowOsMutation = $previousMutation
             Pop-Location
         }
     }
