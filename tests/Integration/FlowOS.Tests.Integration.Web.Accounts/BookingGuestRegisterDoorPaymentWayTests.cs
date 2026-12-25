@@ -52,7 +52,7 @@ namespace FlowOS.Tests.Integration.Web;
 /// </remarks>
 [Trait("Category", "RequiresContainer")]
 [Collection(ScenarioCollection.Name)]
-public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, IDisposable
+public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime
 {
     // One anchor for the class; midday UTC so the studio's calendar day (Europe/Kyiv, UTC+2/+3) is the same date as the UTC one.
     private static readonly DateTimeOffset Anchor = new(2030, 3, 4, 10, 0, 0, TimeSpan.Zero);
@@ -101,9 +101,8 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, ID
             _slotId, "Hatha", start, start.AddHours(1), 10, 10, "Way Studio", _tenant, SlotOwner.Studio(_tenant), PriceKopecks, Discipline);
     }
 
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
-    public void Dispose() => _app.Dispose();
+    // xUnit v3 calls only DisposeAsync on a class that has both, so the host is stopped here: a leaked one keeps draining the shared outbox (#11846).
+    public async ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     // DEC-281 item 2 — «Новини простору» is its own consent, off unless the guest switched it on; a withdrawal by the link works with no session, at once, and twice.
     [Fact]

@@ -94,7 +94,8 @@
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Telegram.Bot" Version="22.10.5.2" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
-    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <!-- #11846: the variant without Microsoft.Testing.Platform, so `dotnet test` stays on VSTest. #11845 moves to xunit.v3 and MTP. -->
+    <PackageVersion Include="xunit.v3.mtp-off" Version="4.0.4" />
     <!-- #12624 — property tests over parsers of untrusted input; also what Scorecard's Fuzzing check recognises for C#. BSD-3-Clause. -->
     <PackageVersion Include="FsCheck.Xunit.v3" Version="3.6.0" />
     <!-- #2989 — IAsyncLifetime for the shared ScenarioWorld fixture, without pulling a full test suite

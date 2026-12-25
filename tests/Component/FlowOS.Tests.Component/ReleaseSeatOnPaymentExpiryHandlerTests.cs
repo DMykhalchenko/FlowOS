@@ -33,8 +33,9 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
 {
     // Fixed for the class rather than per-instance: [MemberData] is static and builds its payloads before
     // any test instance exists, so the ids it serializes must be the ones the handler under test resolves.
-    private static readonly TenantId SharedTenant = TenantId.New();
-    private static readonly Guid SharedBookingId = Guid.NewGuid();
+    // Fixed, not random: theory data is built in the discovery process and run in another one (xUnit v3, #11846).
+    private static readonly TenantId SharedTenant = new(Guid.Parse("aa75762d-4438-42f6-aa1f-1b3b00000001"));
+    private static readonly Guid SharedBookingId = Guid.Parse("aa75762d-4438-42f6-aa1f-1b3b00000002");
 
     private readonly TenantId _tenant = SharedTenant;
     private readonly Guid _bookingId = SharedBookingId;

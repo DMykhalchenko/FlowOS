@@ -40,32 +40,9 @@ public sealed class E2EHarnessHonestyGuardTests
         Assert.True(
             violations.Count == 0,
             "An E2E scenario must assert or skip — never return. xUnit reports an early return as a " +
-            "PASS, so these tests would go green without running (#3390). Use Skip.If/Skip.IfNot for a " +
+            "PASS, so these tests would go green without running (#3390). Use Assert.SkipWhen/SkipUnless for a " +
             "missing precondition, or Assert for a control that must be present:\n  " +
             string.Join("\n  ", violations));
-    }
-
-    [Fact]
-    public void E2EScenario_UsesSkippableAttributes_SoASkipIsReportedAsASkip()
-    {
-        var violations = new List<string>();
-
-        foreach (var file in ScenarioFiles())
-        {
-            var lines = File.ReadAllLines(file);
-            for (var i = 0; i < lines.Length; i++)
-            {
-                var trimmed = lines[i].Trim();
-                if (trimmed is "[Fact]" or "[Theory]")
-                    violations.Add($"{Path.GetRelativePath(RepoRoot, file)}:{i + 1}: {trimmed}");
-            }
-        }
-
-        Assert.True(
-            violations.Count == 0,
-            "Every E2E scenario must be [Fact] / [Theory]. A SkipException thrown " +
-            "from a plain [Fact] is reported as a FAILURE, so a legitimately unrunnable test would " +
-            "read as a broken one:\n  " + string.Join("\n  ", violations));
     }
 
     [Fact]
