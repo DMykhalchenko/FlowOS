@@ -20,7 +20,7 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
     private static readonly DateTimeOffset Registered = new(2026, 12, 18, 9, 0, 0, TimeSpan.Zero);
 
     private readonly IPlatformAppsAdminClient _client = Substitute.For<IPlatformAppsAdminClient>();
-    private readonly IPlatformAdminGate _gate = Substitute.For<IPlatformAdminGate>();
+    private readonly IPlatformRoleGate _gate = Substitute.For<IPlatformRoleGate>();
     private readonly OperatorDeveloperRow _olena = new(Guid.NewGuid(), "Олена Коваль", Registered, false, null, [new(Guid.NewGuid(), "Нагадувач", false)]);
     private readonly OperatorDeveloperRow _taras = new(
         Guid.NewGuid(), "Тарас Мельник", Registered, false, new(OperatorSuspensionKind.Security, "ключ відкритий", Registered), []);
@@ -31,7 +31,7 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
         Services.AddSingleton(_gate);
         Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.DeveloperPlatformOperator));
         JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
-        _gate.IsPlatformAdminAsync(Arg.Any<Task<AuthenticationState>?>()).Returns(true);
+        _gate.IsAtLeastOperatorAsync(Arg.Any<ClaimsPrincipal>()).Returns(true);
         _client.ListDevelopersAsync(Arg.Any<CancellationToken>()).Returns([_olena, _taras]);
         _client.ListPendingVersionsAsync(Arg.Any<CancellationToken>()).Returns([_journal]);
         _client.ListReportsAsync(Arg.Any<CancellationToken>()).Returns([_complaint]);
@@ -88,7 +88,7 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
     [Fact]
     public void WithoutTheOperatorRole_TheListIsNeverRead()
     {
-        _gate.IsPlatformAdminAsync(Arg.Any<Task<AuthenticationState>?>()).Returns(false);
+        _gate.IsAtLeastOperatorAsync(Arg.Any<ClaimsPrincipal>()).Returns(false);
 
         var cut = RenderPage();
 
@@ -104,7 +104,7 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
         Pick(_olena);
         cut.Find("button.pap-verify").Click();
         cut.Find("textarea").Change("перевірили");
-        _gate.IsPlatformAdminAsync(Arg.Any<Task<AuthenticationState>?>()).Returns(false);
+        _gate.IsAtLeastOperatorAsync(Arg.Any<ClaimsPrincipal>()).Returns(false);
 
         cut.Find("button.pap-confirm").Click();
 
@@ -201,7 +201,7 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
     [Fact]
     public void WithoutTheOperatorRole_TheQueueIsNeverRead()
     {
-        _gate.IsPlatformAdminAsync(Arg.Any<Task<AuthenticationState>?>()).Returns(false);
+        _gate.IsAtLeastOperatorAsync(Arg.Any<ClaimsPrincipal>()).Returns(false);
 
         RenderVersion();
 

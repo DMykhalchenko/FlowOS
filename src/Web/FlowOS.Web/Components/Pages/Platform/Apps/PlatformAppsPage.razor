@@ -14,7 +14,7 @@
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IPlatformAppsAdminClient Apps
-@inject IPlatformAdminGate PlatformAdmin
+@inject IPlatformRoleGate Roles
 @inject IReleaseFlagGate ReleaseGate
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResource> Localizer
@@ -272,6 +272,10 @@
 
     private bool Matches(string text) => text.Contains(_term.Trim(), StringComparison.CurrentCultureIgnoreCase);
 
+    // DEC-367: app review is platform.operator (Admin and Owner hold it too).
+    private async Task<bool> IsOperatorAsync() =>
+        AuthenticationStateTask is not null && await Roles.IsAtLeastOperatorAsync((await AuthenticationStateTask).User);
+
     protected override async Task OnInitializedAsync()
     {
         if (!ReleaseGate.IsEnabled(ReleaseFlags.DeveloperPlatformOperator))
@@ -281,7 +285,7 @@
         }
 
         // In-page, not a route attribute, as on /platform/studios: applied before any data call.
-        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        if (!await IsOperatorAsync())
         {
             _state = PageState.Denied;
             return;
@@ -380,13 +384,13 @@
         }
 
         // The role is read again for the act itself: it may have been taken away while the page stayed open.
-        if (AuthenticationStateTask is null || !await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        if (!await IsOperatorAsync())
         {
             _state = PageState.Denied;
             return;
         }
 
-        var user = (await AuthenticationStateTask).User;
+        var user = (await AuthenticationStateTask!).User;
         _busy = true;
         try
         {
