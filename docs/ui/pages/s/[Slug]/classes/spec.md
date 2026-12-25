@@ -4,7 +4,7 @@ Board: `canvas/SpaceClasses.html`, `canvas/SpaceClassesFilter.html` (phone), `ca
 
 > **#8390, 3/3 (boards `SpaceClasses`, `SpaceClassesFilter`, `DeskSpaceClasses`, `DeskSpaceClassesMonth`, ratified with #8793) — the page is the shared frame `PublicDeskFrame`
 > at every width** (`AlsoPhone`): the studio's mark, eyebrow, name (the way back to `/s/{Slug}`) and «Поділитися» are the frame's head; below 48rem it is
-> the phone page (no photo), from 48rem the two columns of `/s`. Under the head: «Найближчі заняття» and the address, then the links (route · Google
+> the phone page (no photo), from 48rem the two columns of `/s` (#13502: the photo is the one of `/s` — the first gallery photo, else the nearest class image, else the empty state). Under the head: «Найближчі заняття» and the address, then the links (route · Google
 > Maps · calendar), the first-class chip, the filters and, from 1024px, the view switch «Тиждень · Місяць» on one hairline. **The map is under the days**, not above the
 > filters. **The week slot is time, title and the seats as text** with a 3px bar in the capacity tone — no price, fill dots or button; the slot itself
 > leads to the book route. **The month's cells are flat**: the number, one 4px bar per class, «ще N» after the third; the chosen day's number is an
