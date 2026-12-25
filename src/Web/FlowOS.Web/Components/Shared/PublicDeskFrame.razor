@@ -15,8 +15,11 @@
         else
         {
             <div class="pub-desk-photo-none" aria-hidden="true">
-                <FlowIcon Name="image" Size="44" Decorative="true" />
-                <span>@PhotoPlaceholder</span>
+                <FlowIcon Name="camera" Size="44" Decorative="true" />
+                @if (PhotoPlaceholder.Length > 0)
+                {
+                    <span>@PhotoPlaceholder</span>
+                }
             </div>
         }
         @if (PhotoEditHref is not null)
