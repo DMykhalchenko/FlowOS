@@ -269,3 +269,5 @@ When built, the feature is gated by a default-off release flag `Release.Integrat
 ## What this issue delivers
 
 Definition of done of #7348: this design note (provider options, region mapping from the space address, failure and duplicate-signal behaviour, the event contract). The consumer side is #7347. No code is merged by #7348.
+
+> **DEC-447 (2026-12-25):** the `siren.pp.ua` fallback is dropped (no published terms of use); `alerts.in.ua` is the only source.
