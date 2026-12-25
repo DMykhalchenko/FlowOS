@@ -1,0 +1,27 @@
+---
+slug: write-a-message
+title: Як написати викладачу чи простору
+role: learning
+section: Сповіщення
+route: /me/messages
+minutes: 2
+updated: 2026-12-25
+related: [book-a-class, connect-telegram]
+steps:
+  - title: Торкніться конверта
+    text: "Значок «Повідомлення» вгорі екрана."
+    selector: "a.flow-hact[href='/me/messages']"
+    route: /me/messages
+  - title: Ваші розмови
+    text: "Тут усі розмови, зокрема «Підтримка FlowOS». Пошук угорі знаходить розмову."
+    selector: "[data-testid='inbox-search']"
+    route: /me/messages
+  - title: Оберіть, кому писати
+    text: "У новому чаті є лише ті, кому ви можете написати."
+    selector: "[data-testid='new-chat-search']"
+    route: /me/messages/c/new
+---
+
+## Із заняття
+
+На занятті, біля імені викладача, є «Написати», якщо йому можна написати.
