@@ -12926,4 +12926,16 @@
   <data name="Conditions.LoadError" xml:space="preserve">
     <value>Could not read the conditions. Reload the page.</value>
   </data>
+  <data name="Audit.Action.platform.developers.verify" xml:space="preserve">
+    <value>Developer verified</value>
+  </data>
+  <data name="Audit.Action.platform.developers.suspend" xml:space="preserve">
+    <value>Developer suspended</value>
+  </data>
+  <data name="Audit.Action.platform.developers.reinstate" xml:space="preserve">
+    <value>Developer reinstated</value>
+  </data>
+  <data name="Audit.Kind.Developer" xml:space="preserve">
+    <value>Developer</value>
+  </data>
 </root>

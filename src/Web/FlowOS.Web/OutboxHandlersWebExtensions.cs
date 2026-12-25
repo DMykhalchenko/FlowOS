@@ -605,6 +605,10 @@ public static class OutboxHandlersWebExtensions
         // Platform one, so their operator audit entry is written from the event they commit, not in their transaction.
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.LegalDocumentPublishedAuditHandler>();
 
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.DeveloperVerifiedAuditHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.DeveloperSuspendedAuditHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.DeveloperReinstatedAuditHandler>();
+
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.NotificationRetriedByOperatorAuditHandler>();
 
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.NotificationDiscardedByOperatorAuditHandler>();

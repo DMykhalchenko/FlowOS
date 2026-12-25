@@ -9,4 +9,5 @@ public sealed record DeveloperAccountSuspended(
     PlatformActorId ActorId,
     DeveloperSuspensionKind Kind,
     PlatformActorId? OperatorId,
+    string? Reason,
     DateTimeOffset OccurredAt);

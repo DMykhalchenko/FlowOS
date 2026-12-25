@@ -5,6 +5,8 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.Events;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+using FlowOS.Modules.DeveloperPlatform.Domain.Accounts;
+using FlowOS.Modules.DeveloperPlatform.Domain.Events;
 using FlowOS.Modules.Notifications.Domain.Events;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Audit;
@@ -108,6 +110,40 @@ public sealed class OperatorAuditBridgeHandlerTests
         Assert.Equal(teacher.Value, entry.SubjectId);
         Assert.Equal("«Акройога для пар»: Назва — реклама з телефоном", entry.Reason);
         Assert.Equal(message.Id, entry.SourceEventId);
+    }
+
+    [Fact]
+    public async Task ADeveloperSuspension_ByAnOperator_IsRecordedAgainstTheDeveloper_AndTheirOwnIsNot()
+    {
+        var developer = DeveloperAccount.Register(PlatformActorId.New(), "Студія Код", Now);
+        developer.SuspendSelf(Now);
+        developer.SuspendForAbuse(DeveloperSuspensionKind.Security, "Ключ у відкритому репозиторії", Operator, Now);
+        var handler = new DeveloperSuspendedAuditHandler(new OperatorAuditTrail(_repository));
+
+        foreach (var raised in developer.DomainEvents.OfType<DeveloperAccountSuspended>())
+            await handler.HandleAsync(Message(raised), default);
+
+        var entry = Assert.Single(_repository.Entries);
+        Assert.Equal(
+            (Operator, OperatorAuditActions.DevelopersSuspend, OperatorAuditSubjectKind.Developer, developer.Id.Value, "Ключ у відкритому репозиторії"),
+            (entry.ActorId, entry.Action, entry.SubjectKind!.Value, entry.SubjectId!.Value, entry.Reason));
+    }
+
+    [Fact]
+    public async Task ADeveloperVerificationAndReinstatement_CarryTheOperatorsReason()
+    {
+        var developer = DeveloperAccount.Register(PlatformActorId.New(), "Студія Код", Now);
+        developer.Verify(Operator, "перевірили сайт", Now);
+        developer.SuspendForAbuse(DeveloperSuspensionKind.Complaint, "скарги", Operator, Now);
+        developer.ReinstateByOperator(Operator, "виправлено", Now);
+        var trail = new OperatorAuditTrail(_repository);
+
+        await new DeveloperVerifiedAuditHandler(trail).HandleAsync(Message(developer.DomainEvents.OfType<DeveloperAccountVerified>().Single()), default);
+        await new DeveloperReinstatedAuditHandler(trail).HandleAsync(Message(developer.DomainEvents.OfType<DeveloperAccountReinstated>().Single()), default);
+
+        Assert.Equal(
+            [(OperatorAuditActions.DevelopersVerify, "перевірили сайт"), (OperatorAuditActions.DevelopersReinstate, "виправлено")],
+            _repository.Entries.Select(e => (e.Action, e.Reason!)));
     }
 
     [Fact]

@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.Modules.DeveloperPlatform.Application.Operator;
+using FlowOS.Modules.DeveloperPlatform.Domain.Accounts;
+using FlowOS.Modules.DeveloperPlatform.Domain.Apps;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Web.Platform;
+
+// Each call resolves from its own DI child scope, never the circuit's (ADR-0014).
+public sealed class PlatformAppsAdminClient(IServiceScopeFactory scopeFactory) : IPlatformAppsAdminClient
+{
+    public async Task<IReadOnlyList<OperatorDeveloperRow>> ListDevelopersAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var rows = await scope.ServiceProvider.GetRequiredService<ListDevelopersForOperatorHandler>()
+            .HandleAsync(cancellationToken).ConfigureAwait(false);
+        return [.. rows.Select(ToRow)];
+    }
+
+    public Task<string?> VerifyDeveloperAsync(OperatorContext @operator, Guid developerId, string reason, CancellationToken cancellationToken) =>
+        ActAsync<VerifyDeveloperHandler>(h => h.HandleAsync(@operator, new DeveloperAccountId(developerId), reason, cancellationToken));
+
+    public Task<string?> SuspendDeveloperAsync(
+        OperatorContext @operator, Guid developerId, OperatorSuspensionKind kind, string reason, CancellationToken cancellationToken) =>
+        ActAsync<SuspendDeveloperHandler>(h => h.HandleAsync(
+            @operator,
+            new DeveloperAccountId(developerId),
+            kind == OperatorSuspensionKind.Security ? DeveloperSuspensionKind.Security : DeveloperSuspensionKind.Complaint,
+            reason,
+            cancellationToken));
+
+    public Task<string?> ReinstateDeveloperAsync(OperatorContext @operator, Guid developerId, string reason, CancellationToken cancellationToken) =>
+        ActAsync<ReinstateDeveloperHandler>(h => h.HandleAsync(@operator, new DeveloperAccountId(developerId), reason, cancellationToken));
+
+    // Only a domain refusal is an answer; anything else is a fault and goes up.
+    private async Task<string?> ActAsync<THandler>(Func<THandler, Task> act)
+        where THandler : notnull
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        try
+        {
+            await act(scope.ServiceProvider.GetRequiredService<THandler>()).ConfigureAwait(false);
+            return null;
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return ex.Message;
+        }
+    }
+
+    private static OperatorDeveloperRow ToRow(DeveloperForOperator d) => new(
+        d.Id.Value,
+        d.DisplayName,
+        d.RegisteredAt,
+        d.IsVerified,
+        d.SuspendedAt is { } at
+            ? new OperatorDeveloperSuspension(KindOf(d.SuspensionKind), d.SuspensionReason, at)
+            : null,
+        [.. d.Apps.Select(a => new OperatorDeveloperApp(a.Id.Value, a.Name, a.Visibility == AppVisibility.Public))]);
+
+    private static OperatorSuspensionKind? KindOf(DeveloperSuspensionKind? kind) => kind switch
+    {
+        DeveloperSuspensionKind.Security => OperatorSuspensionKind.Security,
+        DeveloperSuspensionKind.Complaint => OperatorSuspensionKind.Complaint,
+        _ => null,
+    };
+}

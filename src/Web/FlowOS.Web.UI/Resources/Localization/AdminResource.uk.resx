@@ -12926,4 +12926,16 @@
   <data name="Conditions.LoadError" xml:space="preserve">
     <value>Не вдалося прочитати умови. Оновіть сторінку.</value>
   </data>
+  <data name="Audit.Action.platform.developers.verify" xml:space="preserve">
+    <value>Підтверджено розробника</value>
+  </data>
+  <data name="Audit.Action.platform.developers.suspend" xml:space="preserve">
+    <value>Призупинено розробника</value>
+  </data>
+  <data name="Audit.Action.platform.developers.reinstate" xml:space="preserve">
+    <value>Поновлено розробника</value>
+  </data>
+  <data name="Audit.Kind.Developer" xml:space="preserve">
+    <value>Розробник</value>
+  </data>
 </root>

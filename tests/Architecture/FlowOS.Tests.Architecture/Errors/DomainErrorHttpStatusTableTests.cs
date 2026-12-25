@@ -67,6 +67,7 @@ public sealed class DomainErrorHttpStatusTableTests
         { DomainErrorCodes.DeveloperPlatform.AccountSuspended, 403 },
         { DomainErrorCodes.DeveloperPlatform.SuspensionKindInvalid, 400 },
         { DomainErrorCodes.DeveloperPlatform.SuspensionReasonInvalid, 400 },
+        { DomainErrorCodes.DeveloperPlatform.OperatorReasonInvalid, 400 },
         { DomainErrorCodes.DeveloperPlatform.ReinstatementNeedsOperator, 403 },
         { DomainErrorCodes.DeveloperPlatform.ReinstatementNeedsDeveloper, 403 },
     };
