@@ -174,6 +174,8 @@ public abstract class FlowOSTestContext : BunitContext
         // SocialLinks (#7051) asks for focus on the field a key click just opened; any body that hosts it (the personal
         // and studio profile) would otherwise fail on an unplanned import the moment a test opens a key.
         JSInterop.SetupModule($"./js/social-links.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
+        // Radzen 13 creates a data grid through a script call that hands back a JS object.
+        JSInterop.SetupModule(invocation => invocation.Identifier == "Radzen.createDataGrid").Mode = JSRuntimeMode.Loose;
 
         // bUnit's default WaitForAssertion budget is ONE SECOND — measured off the assembly, not
         // recalled: BunitContext.DefaultWaitTimeout == 00:00:01. Fifty test files call WaitForAssertion
