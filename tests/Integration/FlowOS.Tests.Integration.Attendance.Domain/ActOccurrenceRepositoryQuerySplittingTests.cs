@@ -5,9 +5,7 @@ using FlowOS.Modules.Attendance.Domain;
 using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Attendance.Infrastructure.Persistence;
-#if NET11_0_OR_GREATER
 using System.Data.Common;
-#endif
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Xunit;
@@ -113,7 +111,6 @@ public sealed class ActOccurrenceRepositoryQuerySplittingTests(SharedPostgresCon
         }
     }
 
-#if NET11_0_OR_GREATER
     // #11863 — a parent that starts matching between the parent statement and a child statement gives EF child rows it
     // cannot correlate. EF 11 throws; the repository reads again.
     [Fact]
@@ -183,7 +180,6 @@ public sealed class ActOccurrenceRepositoryQuerySplittingTests(SharedPostgresCon
             return result;
         }
     }
-#endif
 
     private static void AssertFullyLoaded(ActOccurrence? occurrence, int expectedEdges)
     {

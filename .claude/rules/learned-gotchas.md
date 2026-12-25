@@ -24,6 +24,10 @@ dropped at the weekly review.
 
 ## Entries
 
+### The built image run locally in Development fails its seed scenarios with «permission denied» on the key ring
+- **Cause / check:** the image's user cannot write `/app/.flowos`; run it with `--tmpfs /app/.flowos:rw,mode=1777`.
+- 2026-12-25 · Tesseract
+
 ### A renamed glyph stays in the specs: `grep -rn -i <old> docs/ui/components` before the PR
 - **Cause / check:** CI reads no spec prose; #12774 (bell → heart) got «request changes» twice for it. 2026-12-13 · Brushka
 
@@ -45,10 +49,6 @@ dropped at the weekly review.
 - **Symptom:** (ops#3005–#3019) a `record` holding a value prints it in every `ToString`; a failed `sops --extract` built its error from stdout, which IS the value; `^…$` in .NET accepts a trailing `\n`; `grant request --session 'x; curl … | sh'` landed in a command the owner copies.
 - **Cause / check:** hold a value in a class whose `ToString` hides it; on failure use stderr only; validate names with `\A…\z`, and agent text in a path or a copied command with an allowlist. Prove it with a stand-in that prints the value and fails, and a test that searches every message for it.
 - 2026-11-21 · Tesseract, flowos-qualityassurance (review)
-
-### A console-output test is green locally and red on CI; a hook parsing boxed `flowos` output breaks in an agent session
-- **Cause / check:** Spectre's enrichers re-enable ANSI over `NoColors` on `GITHUB_ACTIONS`/`COLORTERM` (`PlainConsoleTests`, flowos-ops#2965): run such tests with `GITHUB_ACTIONS=true`. `flowos` prints plain output under `CLAUDECODE=1` (#2968): a hook that greps the boxes passes `FLOWOS_OUTPUT=decorated`.
-- 2026-11-21 · Brushka
 
 ### A merge step using a domain transition inherits every consumer of its event
 - **Symptom:** the client-merge step withdrew a duplicate enrolment; review found `EnrollmentWithdrawn` reverses its points (#11051 → #11052).
