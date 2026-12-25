@@ -88,6 +88,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.DeveloperPlatform.ReviewerInvalid] = Names.General,
         [DomainErrorCodes.DeveloperPlatform.DecisionInvalid] = Names.General,
         [DomainErrorCodes.DeveloperPlatform.ReportNotFound] = Names.General,
+        [DomainErrorCodes.DeveloperPlatform.ReportAlreadyDecided] = Names.General,
         [DomainErrorCodes.DeveloperPlatform.DecisionNoteInvalid] = Names.General,
         [DomainErrorCodes.DeveloperPlatform.DeveloperResponseMissing] = Names.General,
         [DomainErrorCodes.DeveloperPlatform.StudioAppNotFound] = Names.General,

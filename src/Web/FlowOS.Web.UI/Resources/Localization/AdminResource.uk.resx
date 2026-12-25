@@ -13085,6 +13085,114 @@
   <data name="Audit.Kind.App" xml:space="preserve">
     <value>Застосунок</value>
   </data>
+  <data name="Audit.Action.platform.apps.report_file" xml:space="preserve">
+    <value>Повідомлено про порушення застосунку</value>
+  </data>
+  <data name="Audit.Action.platform.apps.report_dismiss" xml:space="preserve">
+    <value>Відхилено звернення про застосунок</value>
+  </data>
+  <data name="Audit.Action.platform.apps.report_clear" xml:space="preserve">
+    <value>Порушення застосунку не підтверджено</value>
+  </data>
+  <data name="Audit.Action.platform.apps.report_revoke" xml:space="preserve">
+    <value>Відкликано застосунок за порушення</value>
+  </data>
+  <data name="PlatformApps.HeadingReports" xml:space="preserve">
+    <value>Застосунки · порушення</value>
+  </data>
+  <data name="PlatformApps.TabReports" xml:space="preserve">
+    <value>Порушення · {0}</value>
+  </data>
+  <data name="PlatformApps.TabReportsNone" xml:space="preserve">
+    <value>Порушення</value>
+  </data>
+  <data name="PlatformApps.ReportsEmpty" xml:space="preserve">
+    <value>Скарг і порушень немає.</value>
+  </data>
+  <data name="PlatformApps.ReportsEmptyHint" xml:space="preserve">
+    <value>Оберіть звернення в списку.</value>
+  </data>
+  <data name="PlatformApps.ColType" xml:space="preserve">
+    <value>Тип</value>
+  </data>
+  <data name="PlatformApps.ColFiledBy" xml:space="preserve">
+    <value>Подав</value>
+  </data>
+  <data name="PlatformApps.ColWhen" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="PlatformApps.TypeComplaint" xml:space="preserve">
+    <value>скарга</value>
+  </data>
+  <data name="PlatformApps.TypeSecurity" xml:space="preserve">
+    <value>безпека</value>
+  </data>
+  <data name="PlatformApps.ByOperator" xml:space="preserve">
+    <value>Оператор</value>
+  </data>
+  <data name="PlatformApps.ByOperatorSub" xml:space="preserve">
+    <value>перевірка</value>
+  </data>
+  <data name="PlatformApps.BySpaceSub" xml:space="preserve">
+    <value>простір</value>
+  </data>
+  <data name="PlatformApps.CardComplaint" xml:space="preserve">
+    <value>Скарга · відкрита</value>
+  </data>
+  <data name="PlatformApps.CardSecurity" xml:space="preserve">
+    <value>Безпека · відкрита</value>
+  </data>
+  <data name="PlatformApps.FactWhat" xml:space="preserve">
+    <value>Що сталося</value>
+  </data>
+  <data name="PlatformApps.FactResponse" xml:space="preserve">
+    <value>Відповідь</value>
+  </data>
+  <data name="PlatformApps.NoResponse" xml:space="preserve">
+    <value>Ще немає</value>
+  </data>
+  <data name="PlatformApps.NoResponseHint" xml:space="preserve">
+    <value>розробник може відповісти в кабінеті</value>
+  </data>
+  <data name="PlatformApps.SecurityState" xml:space="preserve">
+    <value>Нові встановлення зупинено</value>
+  </data>
+  <data name="PlatformApps.SecurityStateSub" xml:space="preserve">
+    <value>наявні встановлення відкликано</value>
+  </data>
+  <data name="PlatformApps.DecisionLabel" xml:space="preserve">
+    <value>Пояснення до рішення</value>
+  </data>
+  <data name="PlatformApps.DecisionRequired" xml:space="preserve">
+    <value>обовʼязково для будь-якого рішення</value>
+  </data>
+  <data name="PlatformApps.Dismiss" xml:space="preserve">
+    <value>Відхилити</value>
+  </data>
+  <data name="PlatformApps.Clear" xml:space="preserve">
+    <value>Без порушення</value>
+  </data>
+  <data name="PlatformApps.Revoke" xml:space="preserve">
+    <value>Відкликати</value>
+  </data>
+  <data name="PlatformApps.RevokeNeedsAnswer" xml:space="preserve">
+    <value>Відкликати можна після відповіді розробника.</value>
+  </data>
+  <data name="PlatformApps.NewReport" xml:space="preserve">
+    <value>Нове порушення</value>
+  </data>
+  <data name="PlatformApps.ReportKindLabel" xml:space="preserve">
+    <value>Тип порушення</value>
+  </data>
+  <data name="PlatformApps.ReportNote" xml:space="preserve">
+    <value>Порушення безпеки одразу зупиняє нові встановлення й відкликає наявні, ще до рішення. Скарга нічого не забирає, доки розробник не відповів.</value>
+  </data>
+  <data name="PlatformApps.File" xml:space="preserve">
+    <value>Повідомити</value>
+  </data>
+  <data name="PlatformApps.ReportLink" xml:space="preserve">
+    <value>Повідомити про порушення</value>
+  </data>
   <data name="PlatformApps.HeadingVersions" xml:space="preserve">
     <value>Застосунки · версії</value>
   </data>

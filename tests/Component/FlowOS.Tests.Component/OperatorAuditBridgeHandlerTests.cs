@@ -6,6 +6,7 @@ using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.Events;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.DeveloperPlatform.Domain.Apps;
+using FlowOS.Modules.DeveloperPlatform.Domain.Misconduct;
 using FlowOS.Modules.DeveloperPlatform.Domain.Accounts;
 using FlowOS.Modules.DeveloperPlatform.Domain.Events;
 using FlowOS.Modules.Notifications.Domain.Events;
@@ -159,6 +160,28 @@ public sealed class OperatorAuditBridgeHandlerTests
         Assert.Equal(
             [(OperatorAuditActions.AppsVersionApprove, OperatorAuditSubjectKind.App, app, "потрібен друк"), (OperatorAuditActions.AppsVersionReject, OperatorAuditSubjectKind.App, app, "забагато доступу")],
             _repository.Entries.Select(e => (e.Action, e.SubjectKind!.Value, e.SubjectId!.Value, e.Reason!)));
+    }
+
+    [Fact]
+    public async Task AReportAndItsDecision_AreRecordedAgainstTheApp_WithTheirReason()
+    {
+        var app = new AppRegistrationId(Guid.NewGuid());
+        var trail = new OperatorAuditTrail(_repository);
+        var report = new AppMisconductReportId(Guid.NewGuid());
+        var outcome = new AppMisconductOutcomeId(Guid.NewGuid());
+
+        await new AppSecurityReportAuditHandler(trail).HandleAsync(Message(new AppMisconductSecurityReported(report, app, Operator, "ключ відкритий", Now)), default);
+        await new AppComplaintFiledAuditHandler(trail).HandleAsync(Message(new AppMisconductComplaintFiled(report, app, Operator, "листи", Now)), default);
+        await new AppReportClosedAuditHandler(trail).HandleAsync(Message(new AppMisconductClosedWithoutRevoke(outcome, app, AppMisconductDecision.Dismissed, Operator, "не підтвердилось", Now)), default);
+        await new AppReportClosedAuditHandler(trail).HandleAsync(Message(new AppMisconductClosedWithoutRevoke(outcome, app, AppMisconductDecision.Cleared, Operator, "виправлено", Now)), default);
+        await new AppReportRevokedAuditHandler(trail).HandleAsync(Message(new AppMisconductRevocationDecided(outcome, app, Operator, "порушення", Now)), default);
+
+        Assert.Equal(
+            [(OperatorAuditActions.AppsReportFile, "ключ відкритий"), (OperatorAuditActions.AppsReportFile, "листи"),
+                (OperatorAuditActions.AppsReportDismiss, "не підтвердилось"), (OperatorAuditActions.AppsReportClear, "виправлено"),
+                (OperatorAuditActions.AppsReportRevoke, "порушення")],
+            _repository.Entries.Select(e => (e.Action, e.Reason!)));
+        Assert.All(_repository.Entries, e => Assert.Equal((OperatorAuditSubjectKind.App, app.Value), (e.SubjectKind!.Value, e.SubjectId!.Value)));
     }
 
     [Fact]

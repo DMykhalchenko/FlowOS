@@ -24,6 +24,16 @@ internal sealed class EfAppMisconductRepository(DeveloperPlatformDbContext db) :
     public Task<AppMisconductReport?> FindStudioReportAsync(Guid studioId, AppRegistrationId appId, CancellationToken cancellationToken) =>
         db.AppMisconductReports.FirstOrDefaultAsync(r => r.FiledByStudioId == studioId && r.AppId == appId, cancellationToken);
 
+    public async Task<IReadOnlyList<AppMisconductReport>> GetReportsAsync(CancellationToken cancellationToken) =>
+        await db.AppMisconductReports.OrderByDescending(r => r.FiledAt).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<AppMisconductReviewOutcome>> GetOutcomesAsync(
+        IReadOnlyCollection<AppRegistrationId> appIds, CancellationToken cancellationToken) =>
+        await db.AppMisconductReviewOutcomes.Where(o => appIds.Contains(o.AppId)).OrderBy(o => o.DecidedAt)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public void Add(AppMisconductReviewOutcome outcome) => db.AppMisconductReviewOutcomes.Add(outcome);
+
     public void Add(AppMisconductReport report) => db.AppMisconductReports.Add(report);
 
     public void Add(AppMisconductResponse response) => db.AppMisconductResponses.Add(response);
