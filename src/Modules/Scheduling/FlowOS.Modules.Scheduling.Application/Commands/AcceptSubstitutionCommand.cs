@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Scheduling.Application.Commands;
@@ -50,9 +51,14 @@ public sealed class AcceptSubstitutionHandler
         request.Accept(command.ActorId, now);
 
         var affected = await LeaderReplacement.ScopeAsync(_slots, anchor, request.Scope, now, cancellationToken).ConfigureAwait(false);
+        // #13506 — the class a series was asked about may have been cancelled since: the rest of the series is still what was asked, so it is skipped, not refused.
+        var anchorCancelled = request.Scope == SubstitutionScope.WholeSeries && anchor.Status == ScheduleSlotStatus.Cancelled;
+        if (anchorCancelled)
+            affected = [.. affected.Where(s => s.Id != anchor.Id)];
+
         await LeaderReplacement.EnsureAvailableAsync(_slots, _availability, newLeader, affected, cancellationToken).ConfigureAwait(false);
 
-        var changed = LeaderReplacement.Apply(affected, newLeader.Id, now);
+        var changed = LeaderReplacement.Apply(affected, newLeader.Id, now, anchorFirst: !anchorCancelled);
 
         await _slots.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await _requests.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

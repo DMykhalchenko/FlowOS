@@ -264,4 +264,41 @@ public sealed class StandStateArchiveTests : IClassFixture<StandStateArchiveWorl
         Assert.True((await users.FindByIdAsync(inside2.Id.ToString()))!.IsDeleted);
         Assert.False((await users.FindByIdAsync(outside.Id.ToString()))!.IsDeleted);
     }
+
+    // #13508 — a reset is not a boot: without the cross-cutting scenarios the new generation's accounts keep an unconfirmed phone and every page sends them to «Способи входу».
+    [Fact]
+    public async Task AReset_LeavesNoSeededAccountWithAnUnconfirmedSyntheticPhone()
+    {
+        await using var scope = _world.Provider.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var state = StandCatalog.Find("host-debts-and-refunds")!;
+        var email = $"spike.{Unique()}@demo.flowos.ua";
+        var scenarios = state.Scenarios.Select(ISeedScenario (name) => new OneAccountScenario(name, email)).Append(new DemoSyntheticPhonesScenario()).ToArray();
+
+        await Reset(new WithScenarios(sp, scenarios)).ResetAsync(state.Name, CancellationToken.None);
+
+        var user = await sp.GetRequiredService<UserManager<FlowOSUser>>().FindByEmailAsync(email);
+        Assert.True(user!.PhoneNumberConfirmed);
+    }
+
+    private sealed class OneAccountScenario(string name, string email) : ISeedScenario
+    {
+        public string Name => name;
+
+        public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            var users = services.GetRequiredService<UserManager<FlowOSUser>>();
+            if (await users.FindByEmailAsync(email) is not null)
+                return;
+
+            var created = await users.CreateAsync(FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email), Password);
+            Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Code)));
+        }
+    }
+
+    private sealed class WithScenarios(IServiceProvider inner, IReadOnlyList<ISeedScenario> scenarios) : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => serviceType == typeof(IEnumerable<ISeedScenario>) ? scenarios : inner.GetService(serviceType);
+    }
 }
+

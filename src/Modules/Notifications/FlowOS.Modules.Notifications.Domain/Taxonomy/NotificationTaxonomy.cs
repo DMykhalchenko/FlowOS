@@ -349,8 +349,9 @@ public static class NotificationTaxonomy
 
     // D52-X63r (owner 05.12) — the one exception to DEC-336: the «Шукаю» match e-mail is on until the person switches the row
     // «Заняття, які ви шукали» off; the person asked for exactly this letter by leaving the request.
+    // #13505 (owner 25.12) — the second: the reply-deadline reminder, whose ask lapses if the letter does not come.
     public static bool IsEmailOnByDefault(string templateKey) =>
-        templateKey is "seek.match" or PushSettingsCatalog.HallSeekKey or PushSettingsCatalog.HallSeekOfferKey;
+        templateKey is "seek.match" or PushSettingsCatalog.HallSeekKey or PushSettingsCatalog.HallSeekOfferKey or ReplyDeadlineReminder.TemplateKey;
 
     /// <summary>Whether a channel is off until the person switches it on: asked by the delivery gate and by the settings screen, so they cannot disagree.</summary>
     public static bool IsOffByDefault(string templateKey, NotificationChannel channel) =>

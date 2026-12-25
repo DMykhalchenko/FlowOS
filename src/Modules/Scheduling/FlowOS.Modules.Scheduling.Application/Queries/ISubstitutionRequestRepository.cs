@@ -14,6 +14,9 @@ public interface ISubstitutionRequestRepository
     // The one live request about a class, if there is one — what makes asking twice impossible while an answer is awaited.
     Task<SubstitutionRequest?> FindPendingForSlotAsync(TenantId studioTenant, ScheduleSlotId slotId, CancellationToken cancellationToken);
 
+    // The Pending requests about a whole series: one is anchored on one class, so a later cancelled class of the series is found only by the group.
+    Task<IReadOnlyList<SubstitutionRequest>> ListPendingForSeriesAsync(TenantId studioTenant, Guid recurrenceGroupId, CancellationToken cancellationToken);
+
     // The asked teacher's own list. The one read with no tenant predicate: its callers are the teacher's OWN screen only, and the actor comes from the session.
     Task<IReadOnlyList<SubstitutionRequest>> ListForAskedActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 

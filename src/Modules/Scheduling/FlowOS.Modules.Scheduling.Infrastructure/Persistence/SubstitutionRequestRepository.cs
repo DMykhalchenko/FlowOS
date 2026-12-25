@@ -21,6 +21,13 @@ public sealed class SubstitutionRequestRepository : ISubstitutionRequestReposito
         => _db.SubstitutionRequests.FirstOrDefaultAsync(
             r => r.TenantId == studioTenant && r.SlotId == slotId && r.Status == SubstitutionStatus.Pending, cancellationToken);
 
+    public async Task<IReadOnlyList<SubstitutionRequest>> ListPendingForSeriesAsync(TenantId studioTenant, Guid recurrenceGroupId, CancellationToken cancellationToken)
+        => await _db.SubstitutionRequests
+            .Where(r => r.TenantId == studioTenant && r.RecurrenceGroupId == recurrenceGroupId && r.Status == SubstitutionStatus.Pending)
+            .OrderBy(r => r.RequestedAt)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     // Matches on the actor alone: the list crosses tenants on purpose.
     public async Task<IReadOnlyList<SubstitutionRequest>> ListForAskedActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => await _db.SubstitutionRequests
