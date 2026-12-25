@@ -32,11 +32,27 @@ internal sealed class EfAppMisconductRepository(DeveloperPlatformDbContext db) :
         await db.AppMisconductReviewOutcomes.Where(o => appIds.Contains(o.AppId)).OrderBy(o => o.DecidedAt)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
-    public void Add(AppMisconductReviewOutcome outcome) => db.AppMisconductReviewOutcomes.Add(outcome);
+    // The report itself never changes; rewriting its row makes xmin refuse a second decision made from the same read.
+    public void Add(AppMisconductReviewOutcome outcome)
+    {
+        foreach (var report in db.ChangeTracker.Entries<AppMisconductReport>().Where(e => outcome.ReportIds.Contains(e.Entity.Id)))
+            report.Property(r => r.Description).IsModified = true;
+        db.AppMisconductReviewOutcomes.Add(outcome);
+    }
 
     public void Add(AppMisconductReport report) => db.AppMisconductReports.Add(report);
 
     public void Add(AppMisconductResponse response) => db.AppMisconductResponses.Add(response);
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateConcurrencyException conflict) when (conflict.Entries.Any(e => e.Entity is AppMisconductReport))
+        {
+            throw new InvalidOperationException("developer_platform.report_already_decided", conflict);
+        }
+    }
 }
