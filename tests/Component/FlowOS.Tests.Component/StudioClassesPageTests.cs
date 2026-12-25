@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -23,6 +24,28 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     private static readonly Guid FillingId = Guid.NewGuid();
     private static readonly Guid FullId = Guid.NewGuid();
     private static readonly Guid CancelledId = Guid.NewGuid();
+
+    private readonly IStudioPublicHomeClient _home = Substitute.For<IStudioPublicHomeClient>();
+
+    public StudioClassesPageTests() => Services.AddSingleton(_home);
+
+    // #13502 (board DeskSpaceClasses) — the desktop photo column shows the space's first gallery photo, as /s/{slug} does; without one it is the empty state.
+    [Theory]
+    [InlineData("/media/gallery-1")]
+    [InlineData(null)]
+    public void DesktopPhoto_IsTheFirstGalleryPhoto(string? photo)
+    {
+        _home.GetAsync("demo-studio", Arg.Any<CancellationToken>()).Returns(new StudioPublicHome(
+            "Demo Studio", "demo-studio", null, null, null, null, [], [], [], GalleryImages: photo is null ? [] : [photo, "/media/gallery-2"]));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            if (photo is null) Assert.NotEmpty(cut.FindAll(".pub-desk-photo-none"));
+            else Assert.StartsWith(photo, cut.Find("img.pub-desk-photo-img").GetAttribute("src"));
+        });
+    }
 
     private IRenderedComponent<StudioClassesPage> RenderPage(params PublicClassSlot[] slots)
     {
