@@ -11897,4 +11897,6 @@
   <data name="Pages.OwnEyebrow.Teacher" xml:space="preserve">
     <value>{0} · викладання</value>
   </data>
+  <data name="Guides.HelpQuestion" xml:space="preserve"><value>Як користуватися FlowOS?</value></data>
+  <data name="Help.GuidesQuestion" xml:space="preserve"><value>Де займатися й з чого почати?</value></data>
 </root>
