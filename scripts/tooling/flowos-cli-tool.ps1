@@ -54,12 +54,12 @@ function Get-FlowOSCliToolCommand {
     return [string[]]@("tool", $Operation, "--global", $PackageId, "--source", $Source, "--prerelease")
 }
 
-# The directory a `dotnet` command that builds or installs the flowos CLI must run in. The CLI targets
-# .NET 11 and this repo's global.json pins SDK 10.0.300 (rollForward disabled), so from the repo root the
-# SDK refuses to build it (NETSDK1045) and cannot read a net11 tool package at all («DotnetToolSettings.xml
-# was not found in the package») — both measured on 2026-11-21 against the same package, which installed
-# cleanly from the flowos-ops checkout where no global.json pins an SDK (flowos-ops#3032, #2922). With no
-# local checkout (the feed path) the temp directory is the neutral place: it has no global.json either.
+# The directory a `dotnet` command that builds or installs the flowos CLI must run in. This repo's global.json
+# pins one exact SDK patch (rollForward disabled), so from the repo root the command runs on that SDK, not on
+# what the CLI needs: with a net10 pin it refused to build the .NET 11 CLI (NETSDK1045) and could not read its
+# tool package («DotnetToolSettings.xml was not found in the package») — both measured on 2026-11-21 against the
+# same package, which installed cleanly from the flowos-ops checkout where no global.json pins an SDK
+# (flowos-ops#3032, #2922). With no local checkout (the feed path) the temp directory is the neutral place.
 function Get-FlowOSCliToolWorkingDirectory {
     [CmdletBinding()]
     [OutputType([string])]
