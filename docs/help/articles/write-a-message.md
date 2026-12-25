@@ -10,15 +10,15 @@ related: [book-a-class, connect-telegram]
 steps:
   - title: Торкніться конверта
     text: "Значок «Повідомлення» вгорі екрана."
-    selector: "a[href='/me/messages']"
+    selector: "a.flow-hact[href='/me/messages']"
     route: /me/messages
   - title: Ваші розмови
-    text: "Тут усі розмови, зокрема «Підтримка FlowOS»."
+    text: "Тут усі розмови, зокрема «Підтримка FlowOS». Пошук угорі знаходить розмову."
     selector: "[data-testid='inbox-search']"
     route: /me/messages
   - title: Оберіть, кому писати
     text: "У новому чаті є лише ті, кому ви можете написати."
-    selector: "[data-testid='new-chat-picker']"
+    selector: "[data-testid='new-chat-search']"
     route: /me/messages/c/new
 ---
 

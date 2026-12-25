@@ -10,7 +10,7 @@ related: [accept-payment]
 steps:
   - title: Відкрийте «Магазин»
     text: "Меню → ваш простір → «Усе про простір» → «Магазин». Угорі нові замовлення, нижче товари. Торкніться «Додати»."
-    selector: "main"
+    selector: "a.shp-add"
     route: /admin/shop/products
   - title: Опишіть товар
     text: "Фото, назва й категорія."

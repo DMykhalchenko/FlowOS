@@ -14,11 +14,11 @@ steps:
     route: /admin/bookings/new
   - title: Позначте заняття
     text: "Під «Подія» торкніться потрібного заняття."
-    selector: "main"
+    selector: "button.fep-result-btn"
     route: /admin/bookings/new
   - title: Створіть запис
     text: "Торкніться «Створити»."
-    selector: "main"
+    selector: "button.ar-key:has-text('Створити'), button.fpa-key:has-text('Створити')"
     route: /admin/bookings/new
 ---
 

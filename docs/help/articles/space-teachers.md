@@ -9,23 +9,20 @@ updated: 2026-12-25
 related: [create-class, teacher-pages]
 steps:
   - title: Відкрийте «Ведучі»
-    text: "Меню → ваш простір → «Ведучі». Тут викладачі простору й інструктори."
-    selector: "main"
+    text: "Меню → ваш простір → «Ведучі». Торкніться «Запросити» біля «Викладачі»."
+    selector: "button[name='leader-invite-head']"
     route: /practitioner/instructors
-  - title: Запросіть викладача
-    text: "«Запросити» біля «Викладачі» відкриває пошук серед викладачів FlowOS за дисциплінами простору."
-    selector: "main"
+  - title: Знайдіть викладача
+    text: "Пошук серед викладачів FlowOS за дисциплінами простору. «Запросити» біля імені надсилає запрошення."
+    selector: "input[name='leader-invite-search']"
     route: /practitioner/instructors
-  - title: Додайте інструктора
+    do: "click button[name='leader-invite-head']"
+  - title: Інструктори
     text: "«Додати» біля «Інструктори» — окремий список простору."
-    selector: "main"
+    selector: "button[name='leader-add-head']"
     route: /practitioner/instructors
 ---
 
-## Викладачі
+## Викладач чи інструктор
 
-«Запросити» відкриває пошук серед викладачів FlowOS за дисциплінами простору. Викладач отримує запрошення.
-
-## Інструктори
-
-«Додати» біля «Інструктори» — окремий список простору.
+Викладач — людина з власною сторінкою у FlowOS, якій ви надсилаєте запрошення. Інструкторів простір додає до свого списку сам.
