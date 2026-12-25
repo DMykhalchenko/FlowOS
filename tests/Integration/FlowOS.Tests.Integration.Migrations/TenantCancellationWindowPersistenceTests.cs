@@ -18,14 +18,14 @@ public sealed class TenantCancellationWindowPersistenceTests(SharedPostgresConta
 {
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_tenant_cancellation_window_test_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<PlatformDbContext> Options() =>
         new DbContextOptionsBuilder<PlatformDbContext>()

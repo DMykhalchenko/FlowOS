@@ -24,7 +24,7 @@ public sealed class AttendedVisitsOnPostgresTests(SharedPostgresContainer postgr
     private static readonly DateTimeOffset RuleMade = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"gamification_visits_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -33,7 +33,7 @@ public sealed class AttendedVisitsOnPostgresTests(SharedPostgresContainer postgr
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private GamificationDbContext NewContext() =>
         new(new DbContextOptionsBuilder<GamificationDbContext>().UseNpgsql(_connectionString).Options);

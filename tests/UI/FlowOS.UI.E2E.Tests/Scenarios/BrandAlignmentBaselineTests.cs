@@ -26,7 +26,7 @@ public sealed class BrandAlignmentBaselineTests : IClassFixture<PlaywrightFixtur
 
     // /calendar — calendar home; baseline for #1711 (day→mini-menu drill-in gap)
     // Canonical reference: brand-assets/pages/15-calendar.html
-    [SkippableTheory]
+    [Theory]
     [InlineData(BrowserProfile.Desktop, Theme.Light)]
     [InlineData(BrowserProfile.Desktop, Theme.Dark)]
     [InlineData(BrowserProfile.DesktopWide, Theme.Light)]
@@ -53,7 +53,7 @@ public sealed class BrandAlignmentBaselineTests : IClassFixture<PlaywrightFixtur
 
     // /settings — account settings surface (was /me/settings before the unified tree, #6951); baseline for #1706 (navigation-toward rows gap)
     // Canonical reference: brand-assets/pages/settings.html
-    [SkippableTheory]
+    [Theory]
     [InlineData(BrowserProfile.Desktop, Theme.Light)]
     [InlineData(BrowserProfile.Desktop, Theme.Dark)]
     [InlineData(BrowserProfile.DesktopWide, Theme.Light)]
@@ -81,7 +81,7 @@ public sealed class BrandAlignmentBaselineTests : IClassFixture<PlaywrightFixtur
     // /admin/crm/{id} — CRM client detail page; baseline for #1705 (stat strip + 3-stat alignment)
     // Canonical reference: brand-assets/pages/crm-client.html
     // Requires FLOWOS_E2E_DB_CONNECTION_STRING — skips gracefully when absent
-    [SkippableTheory]
+    [Theory]
     [InlineData(BrowserProfile.Desktop, Theme.Light)]
     [InlineData(BrowserProfile.Desktop, Theme.Dark)]
     [InlineData(BrowserProfile.DesktopWide, Theme.Light)]
@@ -94,7 +94,7 @@ public sealed class BrandAlignmentBaselineTests : IClassFixture<PlaywrightFixtur
     [InlineData(BrowserProfile.IPad, Theme.Dark)]
     public async Task CrmClientDetail_MatchesBaseline(BrowserProfile profile, Theme theme)
     {
-        Skip.If(
+        Assert.SkipWhen(
             !_seed.Data.IsAvailable || _seed.Data.Clients.Count == 0,
             E2ESeedFixture.UnavailableReason);
 

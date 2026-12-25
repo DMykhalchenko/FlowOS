@@ -19,10 +19,10 @@ public sealed class FlowSelectClickTests : IClassFixture<PlaywrightFixture>, ICl
     // class that can actually catch the regression: Playwright's ClickAsync dispatches a real
     // mousedown+mouseup+click sequence, the same one a live mouse produces, while bUnit's synthetic
     // .Click() bypasses focus/blur entirely and would pass whether or not the race exists.
-    [SkippableFact]
+    [Fact]
     public async Task InstructorPicker_SelectsOnASingleClick()
     {
-        Skip.IfNot(_seed.Data.IsAvailable, E2ESeedFixture.UnavailableReason);
+        Assert.SkipUnless(_seed.Data.IsAvailable, E2ESeedFixture.UnavailableReason);
 
         await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, BrowserProfile.Desktop);
         var page = await context.NewPageAsync();

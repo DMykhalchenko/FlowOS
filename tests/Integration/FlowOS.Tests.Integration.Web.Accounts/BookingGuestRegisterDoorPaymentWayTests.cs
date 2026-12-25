@@ -84,7 +84,7 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, ID
     // The class under test is a real group class in the studio's Scheduling schema, not only a PublicSlotDetail: the door asks the format of the slot it
     // books (SlotFormatLookup reads a missing slot as an individual session — fail-closed — which a group-only membership does not cover), so a class
     // that exists only in the double would be refused every membership for a reason that is the harness's, not the door's.
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await RelationshipsSchema.EnsureAsync(_world.ConnectionString);
 
@@ -101,7 +101,7 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, ID
             _slotId, "Hatha", start, start.AddHours(1), 10, 10, "Way Studio", _tenant, SlotOwner.Studio(_tenant), PriceKopecks, Discipline);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     public void Dispose() => _app.Dispose();
 

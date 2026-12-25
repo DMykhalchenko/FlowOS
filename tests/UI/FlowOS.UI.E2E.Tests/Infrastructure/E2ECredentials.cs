@@ -20,11 +20,11 @@ public static class E2ECredentials
 
     /// <summary>
     /// Returns the credentials, or skips the calling test when they are absent.
-    /// The caller must be a <c>[SkippableFact]</c> / <c>[SkippableTheory]</c>.
+    /// The caller must be a <c>[Fact]</c> / <c>[Theory]</c>.
     /// </summary>
     public static (string Email, string Password) RequireOrSkip()
     {
-        Skip.IfNot(
+        Assert.SkipUnless(
             ArePresent,
             "FLOWOS_E2E_EMAIL / FLOWOS_E2E_PASSWORD are not set — this test needs a signed-in user. " +
             "Set both (see AGENTS.md → Testing and Quality) to run it.");

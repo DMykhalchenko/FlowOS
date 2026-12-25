@@ -20,7 +20,7 @@ public sealed class WriteOffRemainderPersistenceTests(SharedPostgresContainer po
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"pay_write_off_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -30,7 +30,7 @@ public sealed class WriteOffRemainderPersistenceTests(SharedPostgresContainer po
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<PaymentsDbContext> Options() =>
         new DbContextOptionsBuilder<PaymentsDbContext>().UseNpgsql(_connectionString).Options;

@@ -36,7 +36,7 @@ public sealed class HostProvisioningAtomicityTests : IAsyncLifetime
     private readonly string _databaseName = "flowos_host_provisioning_" + Guid.NewGuid().ToString("N");
     private HostProvisioningPostgresFactory _factory = default!;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseAsync(_databaseName);
@@ -53,7 +53,7 @@ public sealed class HostProvisioningAtomicityTests : IAsyncLifetime
         _factory = new HostProvisioningPostgresFactory(connectionString);
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         await _factory.DisposeAsync();
         await _postgres.DisposeAsync();

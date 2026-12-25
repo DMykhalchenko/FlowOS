@@ -20,7 +20,7 @@ public sealed class NotificationAttemptSerialisationTests(SharedPostgresContaine
     private static readonly DateTimeOffset At = new(2026, 12, 15, 12, 0, 0, TimeSpan.Zero);
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"notification_attempts_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -29,7 +29,7 @@ public sealed class NotificationAttemptSerialisationTests(SharedPostgresContaine
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<NotificationsDbContext> Options() =>
         new DbContextOptionsBuilder<NotificationsDbContext>().UseNpgsql(_connectionString).Options;

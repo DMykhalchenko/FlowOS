@@ -30,7 +30,7 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
 
     public HelpArticleCaptureTests(PlaywrightFixture pw) => _pw = pw;
 
-    [SkippableFact]
+    [Fact]
     public async Task EveryStepOfEveryArticle_IsPhotographed_OrIsAFinding()
     {
         // The person and the data come from the stand catalogue: the states are taken, reset to a new generation, and each is signed in as through the stand's signed door.
@@ -41,7 +41,7 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
         var shotsDir = Environment.GetEnvironmentVariable("FLOWOS_HELP_SHOTS_DIR")
             ?? Path.Combine(HelpArticleFiles.RepositoryRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "help", "shots");
         var articles = HelpArticleFiles.ReadAll(Environment.GetEnvironmentVariable("FLOWOS_HELP_ARTICLE"));
-        Skip.If(articles.Count == 0, "no article to photograph");
+        Assert.SkipWhen(articles.Count == 0, "no article to photograph");
 
         var reset = Environment.GetEnvironmentVariable("FLOWOS_HELP_RESET") != "0";
         if (!useStates)

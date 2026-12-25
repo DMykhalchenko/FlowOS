@@ -20,7 +20,7 @@ public sealed class ConfidentialClassAudienceSweepTests : IAsyncLifetime
     private readonly SharedPostgresContainer _postgres = new();
     private DbContextOptions<SchedulingDbContext> _options = default!;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         var database = "flowos_audience_sweep_" + Guid.NewGuid().ToString("N");
@@ -31,7 +31,7 @@ public sealed class ConfidentialClassAudienceSweepTests : IAsyncLifetime
         await db.Database.MigrateAsync();
     }
 
-    public async Task DisposeAsync() => await _postgres.DisposeAsync();
+    public async ValueTask DisposeAsync() => await _postgres.DisposeAsync();
 
     [Fact]
     public async Task TheSweep_StampsOnlyTheMarkedClasses_AndKeepsTheirAudiences()

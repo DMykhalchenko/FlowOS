@@ -21,7 +21,7 @@ public sealed class NotificationHideTests(SharedPostgresContainer postgres) : IA
     private static readonly DateTimeOffset HiddenAt = new(2026, 11, 17, 12, 0, 0, TimeSpan.Zero);
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"notification_hide_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -30,7 +30,7 @@ public sealed class NotificationHideTests(SharedPostgresContainer postgres) : IA
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<NotificationsDbContext> Options() =>
         new DbContextOptionsBuilder<NotificationsDbContext>().UseNpgsql(_connectionString).Options;

@@ -17,14 +17,14 @@ public sealed class RentalTermsStudioLockTests(SharedPostgresContainer postgres)
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_rental_terms_lock_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private LeasingDbContext Context() =>
         new(new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(_connectionString).Options);

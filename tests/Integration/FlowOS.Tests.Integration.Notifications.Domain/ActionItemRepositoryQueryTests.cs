@@ -20,7 +20,7 @@ public sealed class ActionItemRepositoryQueryTests(SharedPostgresContainer postg
     private static readonly string Other = RecipientRef.ForActor(Guid.Parse("22222222-2222-2222-2222-222222222222")).ToString();
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"action_item_queries_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -29,7 +29,7 @@ public sealed class ActionItemRepositoryQueryTests(SharedPostgresContainer postg
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<NotificationsDbContext> Options() =>
         new DbContextOptionsBuilder<NotificationsDbContext>().UseNpgsql(_connectionString).Options;

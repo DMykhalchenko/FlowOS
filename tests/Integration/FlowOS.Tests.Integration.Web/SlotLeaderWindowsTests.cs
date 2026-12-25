@@ -26,7 +26,7 @@ public sealed class SlotLeaderWindowsTests : IAsyncLifetime
     private readonly string _databaseName = "flowos_leader_windows_test_" + Guid.NewGuid().ToString("N");
     private DbContextOptions<SchedulingDbContext> _options = default!;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseAsync(_databaseName);
@@ -35,7 +35,7 @@ public sealed class SlotLeaderWindowsTests : IAsyncLifetime
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private sealed record WindowRow(Guid SlotId, int PartOrder, Guid InstructorId, DateTimeOffset StartUtc, DateTimeOffset EndUtc);
 

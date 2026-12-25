@@ -22,7 +22,7 @@ public sealed class ActionItemUniquenessTests(SharedPostgresContainer postgres) 
     private static readonly Guid Occurrence = Guid.Parse("22222222-2222-2222-2222-222222222222");
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"action_items_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -31,7 +31,7 @@ public sealed class ActionItemUniquenessTests(SharedPostgresContainer postgres) 
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<NotificationsDbContext> Options() =>
         new DbContextOptionsBuilder<NotificationsDbContext>().UseNpgsql(_connectionString).Options;

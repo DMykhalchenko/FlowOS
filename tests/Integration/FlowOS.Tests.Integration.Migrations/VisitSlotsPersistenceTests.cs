@@ -18,14 +18,14 @@ public sealed class VisitSlotsPersistenceTests(SharedPostgresContainer postgres)
     private static readonly DateTimeOffset Ends = new(2026, 1, 10, 12, 0, 0, TimeSpan.Zero);
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_visits_test_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private AttendanceDbContext Context() => new(new DbContextOptionsBuilder<AttendanceDbContext>().UseNpgsql(_connectionString).Options);
 

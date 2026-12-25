@@ -24,7 +24,7 @@ public sealed class ScheduleSlotPartsPersistenceTests : IAsyncLifetime
     private readonly string _databaseName = "flowos_slot_parts_test_" + Guid.NewGuid().ToString("N");
     private DbContextOptions<SchedulingDbContext> _options = default!;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseAsync(_databaseName);
@@ -33,7 +33,7 @@ public sealed class ScheduleSlotPartsPersistenceTests : IAsyncLifetime
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task TheParts_RoundTrip_InOrder_WithAndWithoutALeader()

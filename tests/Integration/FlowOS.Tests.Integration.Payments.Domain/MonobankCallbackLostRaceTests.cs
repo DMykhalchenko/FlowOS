@@ -31,7 +31,7 @@ public sealed class MonobankCallbackLostRaceTests(SharedPostgresContainer postgr
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"pay_mono_lost_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -42,7 +42,7 @@ public sealed class MonobankCallbackLostRaceTests(SharedPostgresContainer postgr
         await OutboxSchema.EnsureCreatedAsync(_connectionString);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<PaymentsDbContext> Options() =>
         new DbContextOptionsBuilder<PaymentsDbContext>()

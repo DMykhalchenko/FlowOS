@@ -24,7 +24,7 @@ public sealed class BookableStandScenarioTests : IAsyncLifetime
     private MockupsWebFactory _factory = default!;
     private string _connectionString = string.Empty;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseAsync(_databaseName);
@@ -40,7 +40,7 @@ public sealed class BookableStandScenarioTests : IAsyncLifetime
         _ = _factory.Services;
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         _factory.Dispose();
         foreach (var (name, value) in _savedEnvironment)

@@ -20,7 +20,7 @@ public sealed class ScheduleSlotNoOverlapTests(SharedPostgresContainer postgres)
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_slot_no_overlap_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -29,7 +29,7 @@ public sealed class ScheduleSlotNoOverlapTests(SharedPostgresContainer postgres)
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<SchedulingDbContext> Options() =>
         new DbContextOptionsBuilder<SchedulingDbContext>().UseNpgsql(_connectionString).Options;

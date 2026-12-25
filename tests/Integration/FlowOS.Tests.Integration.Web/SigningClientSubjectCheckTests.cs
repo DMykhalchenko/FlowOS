@@ -33,7 +33,7 @@ public sealed class SigningClientSubjectCheckTests : IAsyncLifetime
     private SigningClientWebFactory _factory = default!;
     private DocumentSigningRequestId _requestId;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseAsync(_databaseName);
@@ -55,7 +55,7 @@ public sealed class SigningClientSubjectCheckTests : IAsyncLifetime
         _requestId = await SeedVerificationFailedRequestAsync();
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         await _factory.DisposeAsync();
         await _postgres.DisposeAsync();

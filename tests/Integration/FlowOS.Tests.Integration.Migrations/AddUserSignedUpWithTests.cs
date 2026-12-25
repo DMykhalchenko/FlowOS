@@ -14,7 +14,7 @@ public sealed class AddUserSignedUpWithTests(SharedPostgresContainer postgres) :
 {
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_user_signed_up_with_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -23,7 +23,7 @@ public sealed class AddUserSignedUpWithTests(SharedPostgresContainer postgres) :
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<PlatformDbContext> Options() =>
         new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(_connectionString).Options;

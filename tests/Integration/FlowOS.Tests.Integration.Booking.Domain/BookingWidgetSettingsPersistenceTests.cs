@@ -19,7 +19,7 @@ public sealed class BookingWidgetSettingsPersistenceTests(SharedPostgresContaine
     private static readonly DateTimeOffset Now = new(2026, 10, 10, 12, 0, 0, TimeSpan.Zero);
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"booking_widget_settings_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -28,7 +28,7 @@ public sealed class BookingWidgetSettingsPersistenceTests(SharedPostgresContaine
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<BookingDbContext> Options() =>
         new DbContextOptionsBuilder<BookingDbContext>().UseNpgsql(_connectionString).Options;

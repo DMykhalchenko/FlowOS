@@ -18,7 +18,7 @@ public sealed class PasskeyStoreOnPostgresTests(SharedPostgresContainer postgres
 {
     private ServiceProvider _services = null!;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_passkey_store_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -40,7 +40,7 @@ public sealed class PasskeyStoreOnPostgresTests(SharedPostgresContainer postgres
         await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().Database.MigrateAsync();
     }
 
-    public async Task DisposeAsync() => await _services.DisposeAsync();
+    public async ValueTask DisposeAsync() => await _services.DisposeAsync();
 
     [Fact]
     public async Task APasskey_IsStoredListedFoundAndRemoved()

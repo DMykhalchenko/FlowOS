@@ -24,7 +24,7 @@ public sealed class FirstTouchBookingCountsTests(SharedPostgresContainer postgre
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"booking_first_touch_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -33,7 +33,7 @@ public sealed class FirstTouchBookingCountsTests(SharedPostgresContainer postgre
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<BookingDbContext> Options() =>
         new DbContextOptionsBuilder<BookingDbContext>().UseNpgsql(_connectionString).Options;

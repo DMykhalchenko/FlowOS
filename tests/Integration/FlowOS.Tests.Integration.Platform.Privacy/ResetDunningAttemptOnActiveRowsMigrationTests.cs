@@ -18,14 +18,14 @@ public sealed class ResetDunningAttemptOnActiveRowsMigrationTests(SharedPostgres
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"platform_dunningcount_migration_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private PlatformDbContext Db() => new(
         new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(_connectionString).Options);

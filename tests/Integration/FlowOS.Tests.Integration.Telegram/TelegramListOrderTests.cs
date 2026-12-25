@@ -18,7 +18,7 @@ public sealed class TelegramListOrderTests(SharedPostgresContainer postgres) : I
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"telegram_list_order_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -27,7 +27,7 @@ public sealed class TelegramListOrderTests(SharedPostgresContainer postgres) : I
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<TelegramDbContext> Options() =>
         new DbContextOptionsBuilder<TelegramDbContext>().UseNpgsql(_connectionString).Options;

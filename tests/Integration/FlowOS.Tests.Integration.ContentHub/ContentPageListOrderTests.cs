@@ -23,7 +23,7 @@ public sealed class ContentPageListOrderTests(SharedPostgresContainer postgres) 
     private string _studioConnection = "";
     private string _platformConnection = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var studio = $"ch_list_order_{Guid.NewGuid():N}";
         var platform = $"ch_list_order_platform_{Guid.NewGuid():N}";
@@ -37,7 +37,7 @@ public sealed class ContentPageListOrderTests(SharedPostgresContainer postgres) 
             await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<ContentHubDbContext> StudioOptions() => new DbContextOptionsBuilder<ContentHubDbContext>().UseNpgsql(_studioConnection).Options;
 

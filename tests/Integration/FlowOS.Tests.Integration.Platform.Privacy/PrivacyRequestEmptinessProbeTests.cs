@@ -16,14 +16,14 @@ public sealed class PrivacyRequestEmptinessProbeTests(SharedPostgresContainer po
 {
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"platform_privacy_request_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseFromTemplateAsync(databaseName, PlatformDatabaseTemplate.Key, PlatformDatabaseTemplate.MigrateAsync);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private PlatformDbContext Db() =>
         new(new DbContextOptionsBuilder<PlatformDbContext>()

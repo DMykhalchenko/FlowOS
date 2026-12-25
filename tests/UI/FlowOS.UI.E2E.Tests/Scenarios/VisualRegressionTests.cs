@@ -8,7 +8,7 @@ public sealed class VisualRegressionTests : IClassFixture<PlaywrightFixture>
     public VisualRegressionTests(PlaywrightFixture pw) => _pw = pw;
 
     // Public pages — 2 pages × 5 profiles × 2 themes = 20 baselines
-    [SkippableTheory]
+    [Theory]
     [InlineData("/", "landing", BrowserProfile.Desktop, Theme.Light)]
     [InlineData("/", "landing", BrowserProfile.Desktop, Theme.Dark)]
     [InlineData("/", "landing", BrowserProfile.DesktopWide, Theme.Light)]
@@ -42,7 +42,7 @@ public sealed class VisualRegressionTests : IClassFixture<PlaywrightFixture>
     }
 
     // Authenticated pages — 3 pages × 5 profiles × 2 themes = 30 baselines
-    [SkippableTheory]
+    [Theory]
     [InlineData("/admin/crm", "client-list", BrowserProfile.Desktop, Theme.Light)]
     [InlineData("/admin/crm", "client-list", BrowserProfile.Desktop, Theme.Dark)]
     [InlineData("/admin/crm", "client-list", BrowserProfile.DesktopWide, Theme.Light)]

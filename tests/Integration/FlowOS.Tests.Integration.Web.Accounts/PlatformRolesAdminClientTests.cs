@@ -21,16 +21,14 @@ namespace FlowOS.Tests.Integration.Web;
 /// A fresh host per test: the last-Owner rule reads the whole store, so tests sharing one would count each
 /// other's Owners.
 /// </remarks>
-public sealed class PlatformRolesAdminClientTests : IAsyncLifetime, IAsyncDisposable
+public sealed class PlatformRolesAdminClientTests : IAsyncLifetime
 {
     private readonly AccountKeyWebFactory _factory = new();
     private int _phone = 500000100;
 
-    public Task InitializeAsync() => Task.CompletedTask;
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
-    public async Task DisposeAsync() => await _factory.DisposeAsync();
-
-    ValueTask IAsyncDisposable.DisposeAsync() => new(DisposeAsync());
+    public async ValueTask DisposeAsync() => await _factory.DisposeAsync();
 
     [Fact]
     public async Task AnAdmin_MayNotGrantAdmin_AndNothingIsWritten()

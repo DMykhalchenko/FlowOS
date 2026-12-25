@@ -39,7 +39,7 @@ public sealed class StandStateArchiveWorld : IAsyncLifetime
 
     public ServiceProvider Provider { get; private set; } = default!;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseAsync(_databaseName);
@@ -72,7 +72,7 @@ public sealed class StandStateArchiveWorld : IAsyncLifetime
         await scope.ServiceProvider.GetRequiredService<CrmDbContext>().Database.MigrateAsync();
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         await Provider.DisposeAsync();
         await _postgres.DisposeAsync();

@@ -16,7 +16,7 @@ public sealed class DatabaseAbortTests(SharedPostgresContainer postgres) : IAsyn
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_database_abort_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -28,7 +28,7 @@ public sealed class DatabaseAbortTests(SharedPostgresContainer postgres) : IAsyn
         await setup.SaveChangesAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private ProbeContext Context() =>
         new(new DbContextOptionsBuilder<ProbeContext>().UseNpgsql(_connectionString).Options);

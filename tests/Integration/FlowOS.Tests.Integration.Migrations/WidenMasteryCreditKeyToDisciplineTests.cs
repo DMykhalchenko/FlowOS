@@ -20,14 +20,14 @@ public sealed class WidenMasteryCreditKeyToDisciplineTests(SharedPostgresContain
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_mastery_key_test_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private PractitionerDbContext Context() =>
         new(new DbContextOptionsBuilder<PractitionerDbContext>().UseNpgsql(_connectionString).Options);

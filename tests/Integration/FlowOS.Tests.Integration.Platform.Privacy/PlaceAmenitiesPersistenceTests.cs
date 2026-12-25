@@ -19,14 +19,14 @@ public sealed class PlaceAmenitiesPersistenceTests(SharedPostgresContainer postg
 {
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"place_amenities_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseFromTemplateAsync(databaseName, PlatformDatabaseTemplate.Key, PlatformDatabaseTemplate.MigrateAsync);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private PlatformDbContext Db() => new(
         new DbContextOptionsBuilder<PlatformDbContext>()

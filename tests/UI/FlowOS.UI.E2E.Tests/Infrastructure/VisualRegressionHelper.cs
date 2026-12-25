@@ -31,7 +31,7 @@ public static class VisualRegressionHelper
         // A missing baseline used to be written and reported as a PASS. With zero baselines
         // committed, that made every visual test green without ever comparing a pixel (#3390).
         // Capturing a baseline is an explicit act: FLOWOS_E2E_UPDATE_SNAPSHOTS=1.
-        Skip.IfNot(
+        Assert.SkipUnless(
             File.Exists(baselinePath),
             $"No baseline for {fileName} — nothing to compare against. " +
             "Capture one with FLOWOS_E2E_UPDATE_SNAPSHOTS=1 dotnet test --filter Category=RequiresE2E.");

@@ -34,7 +34,7 @@ public sealed class HallSeekOfferAnswerTests(SharedPostgresContainer postgres) :
     private readonly Availability _availability = new();
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"leasing_answer_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -48,7 +48,7 @@ public sealed class HallSeekOfferAnswerTests(SharedPostgresContainer postgres) :
         await SetTermsAsync(OtherHall, rentable: true);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<LeasingDbContext> Options() =>
         new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(_connectionString).Options;

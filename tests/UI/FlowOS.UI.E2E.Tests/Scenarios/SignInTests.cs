@@ -7,7 +7,7 @@ public sealed class SignInTests : IClassFixture<PlaywrightFixture>
 
     public SignInTests(PlaywrightFixture pw) => _pw = pw;
 
-    [SkippableTheory]
+    [Theory]
     [InlineData(BrowserProfile.Desktop)]
     [InlineData(BrowserProfile.IPhone15)]
     public async Task SignInPage_Renders_AndShowsEmailForm(BrowserProfile profile)
@@ -36,7 +36,7 @@ public sealed class SignInTests : IClassFixture<PlaywrightFixture>
         await Expect(page.Locator(".auth-sheet #af-email input[name=Password]")).ToBeVisibleAsync();
     }
 
-    [SkippableTheory]
+    [Theory]
     [InlineData(BrowserProfile.Desktop)]
     [InlineData(BrowserProfile.IPhone15)]
     public async Task SignIn_WithValidCredentials_RedirectsAwayFromSignIn(BrowserProfile profile)

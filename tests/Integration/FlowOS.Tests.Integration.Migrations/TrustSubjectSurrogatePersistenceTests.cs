@@ -22,14 +22,14 @@ public sealed class TrustSubjectSurrogatePersistenceTests(SharedPostgresContaine
 {
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_surrogate_test_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<AttendanceDbContext> Options() =>
         new DbContextOptionsBuilder<AttendanceDbContext>()

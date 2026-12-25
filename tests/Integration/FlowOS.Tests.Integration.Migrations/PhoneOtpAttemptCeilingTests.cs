@@ -21,7 +21,7 @@ public sealed class PhoneOtpAttemptCeilingTests(SharedPostgresContainer postgres
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_otp_ceiling_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -30,7 +30,7 @@ public sealed class PhoneOtpAttemptCeilingTests(SharedPostgresContainer postgres
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<PlatformDbContext> Options() =>
         new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(_connectionString).Options;

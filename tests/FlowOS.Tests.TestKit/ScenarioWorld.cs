@@ -43,7 +43,7 @@ namespace FlowOS.Tests.TestKit;
 // databases, which starves the machine and shows up as unrelated time-based tests failing elsewhere in
 // the same run. Sharing is safe because a scenario's isolation comes from its own TENANT, which is how
 // the real system separates studios anyway — one database, many tenants (ADR-0002).
-public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
+public sealed class ScenarioWorld : IAsyncLifetime
 {
     private SharedPostgresContainer? _postgres;
 
@@ -57,15 +57,13 @@ public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
         Clock = clock;
     }
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var started = await StartAsync().ConfigureAwait(false);
         _postgres = started._postgres;
         ConnectionString = started.ConnectionString;
         Clock = started.Clock;
     }
-
-    Task IAsyncLifetime.DisposeAsync() => DisposeAsync().AsTask();
 
     public string ConnectionString { get; private set; } = string.Empty;
 

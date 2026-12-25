@@ -18,14 +18,14 @@ public sealed class RentalTermsOwnScheduleMigrationTests(SharedPostgresContainer
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"leasing_own_schedule_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<LeasingDbContext> Options() =>
         new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(_connectionString).Options;

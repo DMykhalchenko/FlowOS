@@ -69,7 +69,7 @@ public sealed class TemplateDatabaseTests
         var instances = Enumerable.Range(0, 8).Select(_ => new SharedPostgresContainer()).ToArray();
         try
         {
-            await Task.WhenAll(instances.Select(i => i.InitializeAsync()));
+            await Task.WhenAll(instances.Select(i => i.InitializeAsync().AsTask()));
 
             var names = instances.Select(_ => NewName()).ToArray();
             await Task.WhenAll(instances.Select((instance, index) =>

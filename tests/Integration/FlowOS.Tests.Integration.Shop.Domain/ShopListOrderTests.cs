@@ -19,7 +19,7 @@ public sealed class ShopListOrderTests(SharedPostgresContainer postgres) : IAsyn
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"shop_list_order_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -28,7 +28,7 @@ public sealed class ShopListOrderTests(SharedPostgresContainer postgres) : IAsyn
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<ShopDbContext> Options() => new DbContextOptionsBuilder<ShopDbContext>().UseNpgsql(_connectionString).Options;
 

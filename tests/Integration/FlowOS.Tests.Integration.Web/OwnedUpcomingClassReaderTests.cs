@@ -25,7 +25,7 @@ public sealed class OwnedUpcomingClassReaderTests : IAsyncLifetime
     private readonly string _databaseName = "flowos_owned_upcoming_test_" + Guid.NewGuid().ToString("N");
     private DbContextOptions<SchedulingDbContext> _options = default!;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseAsync(_databaseName);
@@ -34,7 +34,7 @@ public sealed class OwnedUpcomingClassReaderTests : IAsyncLifetime
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private static ScheduleSlot Own(PlatformActorId owner, string title, DateTimeOffset start, bool open = true)
     {

@@ -23,14 +23,14 @@ public sealed class FollowBlockSuppressesFollowedActorsTests(SharedPostgresConta
 {
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_follow_block_suppression_test_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<RelationshipsDbContext> Options() =>
         new DbContextOptionsBuilder<RelationshipsDbContext>()

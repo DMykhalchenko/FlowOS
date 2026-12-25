@@ -26,7 +26,7 @@ public sealed class SeededPageBaselineTests
     }
 
     // /admin/crm — client list with seeded CRM data
-    [SkippableTheory]
+    [Theory]
     [InlineData(BrowserProfile.Desktop, Theme.Light)]
     [InlineData(BrowserProfile.Desktop, Theme.Dark)]
     [InlineData(BrowserProfile.DesktopWide, Theme.Light)]
@@ -52,7 +52,7 @@ public sealed class SeededPageBaselineTests
     }
 
     // /admin/schedule — schedule list with seeded slots
-    [SkippableTheory]
+    [Theory]
     [InlineData(BrowserProfile.Desktop, Theme.Light)]
     [InlineData(BrowserProfile.Desktop, Theme.Dark)]
     [InlineData(BrowserProfile.DesktopWide, Theme.Light)]
@@ -78,7 +78,7 @@ public sealed class SeededPageBaselineTests
     }
 
     // /practitioner/calendar — host calendar with seeded slots
-    [SkippableTheory]
+    [Theory]
     [InlineData(BrowserProfile.Desktop, Theme.Light)]
     [InlineData(BrowserProfile.Desktop, Theme.Dark)]
     [InlineData(BrowserProfile.DesktopWide, Theme.Light)]
@@ -104,7 +104,7 @@ public sealed class SeededPageBaselineTests
     }
 
     // /practitioner/venues — practitioner spaces page
-    [SkippableTheory]
+    [Theory]
     [InlineData(BrowserProfile.Desktop, Theme.Light)]
     [InlineData(BrowserProfile.Desktop, Theme.Dark)]
     [InlineData(BrowserProfile.DesktopWide, Theme.Light)]
@@ -130,7 +130,7 @@ public sealed class SeededPageBaselineTests
     }
 
     // /me/feed — student activity feed
-    [SkippableTheory]
+    [Theory]
     [InlineData(BrowserProfile.Desktop, Theme.Light)]
     [InlineData(BrowserProfile.Desktop, Theme.Dark)]
     [InlineData(BrowserProfile.DesktopWide, Theme.Light)]

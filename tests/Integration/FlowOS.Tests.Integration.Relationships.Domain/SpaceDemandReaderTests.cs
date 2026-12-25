@@ -26,7 +26,7 @@ public sealed class SpaceDemandReaderTests(SharedPostgresContainer postgres) : I
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"relationships_demand_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -38,7 +38,7 @@ public sealed class SpaceDemandReaderTests(SharedPostgresContainer postgres) : I
         await crm.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<RelationshipsDbContext> RelationshipsOptions() =>
         new DbContextOptionsBuilder<RelationshipsDbContext>().UseNpgsql(_connectionString).Options;

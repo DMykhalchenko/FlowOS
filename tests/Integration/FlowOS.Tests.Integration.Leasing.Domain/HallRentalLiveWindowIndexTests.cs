@@ -29,14 +29,14 @@ public sealed class HallRentalLiveWindowIndexTests(SharedPostgresContainer postg
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"leasing_live_window_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private LeasingDbContext Context() => new(new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(_connectionString).Options);
 

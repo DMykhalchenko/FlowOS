@@ -43,7 +43,7 @@ public sealed class OutboxFixture : IAsyncLifetime
 
     public string ConnectionString => _postgres.GetConnectionString(_databaseName);
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseFromTemplateAsync(_databaseName, "outbox", MigrateAllAsync);
@@ -199,6 +199,6 @@ public sealed class OutboxFixture : IAsyncLifetime
         await analytics.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => _postgres.DisposeAsync();
+    public ValueTask DisposeAsync() => _postgres.DisposeAsync();
 
 }

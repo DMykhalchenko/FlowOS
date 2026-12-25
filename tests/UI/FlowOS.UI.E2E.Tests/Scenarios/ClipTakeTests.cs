@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.UI.E2E.Tests.Infrastructure.Clip;
 using FlowOS.UI.E2E.Tests.Infrastructure.Help;
-using Xunit.Abstractions;
 
 namespace FlowOS.UI.E2E.Tests.Scenarios;
 
@@ -17,12 +16,12 @@ public sealed class GuideBrowserFixture() : PlaywrightFixture([ClipFormat.Guide.
 /// </summary>
 public abstract class ClipTakeTests(PlaywrightFixture browser, ClipFormat format, ITestOutputHelper output)
 {
-    [SkippableFact]
+    [Fact]
     public async Task Take_IsRecordedOnTheStand()
     {
         var chosen = Environment.GetEnvironmentVariable("FLOWOS_CLIP_SCENARIO");
         var outRoot = Environment.GetEnvironmentVariable("FLOWOS_CLIP_OUT");
-        Skip.If(string.IsNullOrWhiteSpace(chosen) || string.IsNullOrWhiteSpace(outRoot), "FLOWOS_CLIP_SCENARIO and FLOWOS_CLIP_OUT name the take; run it through scripts/tooling/clip-record.ps1");
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(chosen) || string.IsNullOrWhiteSpace(outRoot), "FLOWOS_CLIP_SCENARIO and FLOWOS_CLIP_OUT name the take; run it through scripts/tooling/clip-record.ps1");
 
         var scenario = ClipPaths.Load(chosen!);
         var outputRoot = ClipPaths.RequireOutside(outRoot!, HelpArticleFiles.RepositoryRoot(), "output folder");

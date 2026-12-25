@@ -40,6 +40,6 @@
     <PackageReference Include="Testcontainers.PostgreSql" />
     <!-- #2989 — ScenarioWorld implements xunit's IAsyncLifetime so it can be shared as a CLASS FIXTURE
          (one container per class, not per fact). Core only: this project is helpers, not a test suite. -->
-    <PackageReference Include="xunit.extensibility.core" />
+    <PackageReference Include="xunit.v3.extensibility.core" />
   </ItemGroup>
 </Project>

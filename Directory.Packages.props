@@ -94,13 +94,12 @@
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Telegram.Bot" Version="22.10.5.2" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
-    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <!-- #12624 — property tests over parsers of untrusted input; also what Scorecard's Fuzzing check recognises for C#. BSD-3-Clause. -->
-    <PackageVersion Include="FsCheck.Xunit" Version="3.6.0" />
+    <PackageVersion Include="FsCheck.Xunit.v3" Version="3.6.0" />
     <!-- #2989 — IAsyncLifetime for the shared ScenarioWorld fixture, without pulling a full test suite
          into the shared helper project. Same version line as xunit itself. -->
-    <PackageVersion Include="xunit.extensibility.core" Version="2.9.3" />
-    <PackageVersion Include="Xunit.SkippableFact" Version="1.5.85" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.4" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     <!-- #7454 — Web Push (VAPID) sender: ECDH/HKDF/AES128GCM payload encryption + VAPID JWT. The de-facto .NET library (web-push-libs/web-push-csharp). -->
     <PackageVersion Include="WebPush" Version="1.0.13" />

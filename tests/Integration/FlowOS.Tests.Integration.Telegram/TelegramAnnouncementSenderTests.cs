@@ -27,7 +27,7 @@ public sealed class TelegramAnnouncementSenderTests(SharedPostgresContainer post
 {
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"telegram_announcement_sender_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -38,7 +38,7 @@ public sealed class TelegramAnnouncementSenderTests(SharedPostgresContainer post
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<TelegramDbContext> Options(RecordingCommandInterceptor? interceptor = null)
     {

@@ -28,7 +28,7 @@ public sealed class PaymentConcurrencyRaceTests(SharedPostgresContainer postgres
 {
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"pay_concurrency_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -41,7 +41,7 @@ public sealed class PaymentConcurrencyRaceTests(SharedPostgresContainer postgres
         await OutboxSchema.EnsureCreatedAsync(_connectionString);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     // THE INTERCEPTOR IS THE POINT, not a detail of the fixture — same note as DuplicateOrderIdRaceTests.
     // Without it, neither Expire() nor MarkCompleted() ever produces an outbox row, and every assertion

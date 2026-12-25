@@ -18,14 +18,14 @@ public sealed class ReturnedDifferencePersistenceTests(SharedPostgresContainer p
     private static readonly DateTimeOffset Now = new(2026, 12, 7, 9, 0, 0, TimeSpan.Zero);
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"pay_returned_difference_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private PaymentsDbContext Context() => new(new DbContextOptionsBuilder<PaymentsDbContext>().UseNpgsql(_connectionString).Options);
 

@@ -24,7 +24,7 @@ public sealed class TenantTaughtDisciplinesReaderTests : IAsyncLifetime
     private readonly string _databaseName = "flowos_taught_disc_test_" + Guid.NewGuid().ToString("N");
     private DbContextOptions<SchedulingDbContext> _options = default!;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseAsync(_databaseName);
@@ -33,7 +33,7 @@ public sealed class TenantTaughtDisciplinesReaderTests : IAsyncLifetime
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private static ScheduleSlot Slot(TenantId tenant, string discipline, int day, bool open = true)
     {

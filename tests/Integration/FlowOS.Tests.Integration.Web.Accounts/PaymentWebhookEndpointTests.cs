@@ -54,7 +54,7 @@ public sealed class PaymentWebhookWorld : IAsyncLifetime
 
     public PaymentWebhookWebFactory Factory { get; private set; } = default!;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
         await _postgres.EnsureDatabaseAsync(_databaseName);
@@ -79,7 +79,7 @@ public sealed class PaymentWebhookWorld : IAsyncLifetime
             connectionString, MonoKey.ExportSubjectPublicKeyInfoPem(), LiqPayPrivateKey);
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         MonoKey.Dispose();
         await Factory.DisposeAsync();

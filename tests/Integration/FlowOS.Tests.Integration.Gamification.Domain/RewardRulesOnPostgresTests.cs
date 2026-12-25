@@ -26,14 +26,14 @@ public sealed class RewardRulesOnPostgresTests(SharedPostgresContainer postgres)
     private static readonly BadgeSpec Lotus = BadgeSpec.Create("Lotus", "achievement", "first plan");
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"gamification_rules_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private GamificationDbContext NewContext() =>
         new(new DbContextOptionsBuilder<GamificationDbContext>().UseNpgsql(_connectionString).Options);

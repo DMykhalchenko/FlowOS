@@ -94,6 +94,9 @@ dotnet_diagnostic.CA2100.severity = none
 # "{databaseName}"`, Respawn helpers that take a `sql` string parameter from the test itself). No
 # external input reaches these, and they are not shipped.
 [tests/**/*.cs]
+# xUnit v3 (#11846) asks every awaited call in a test to take TestContext.Current.CancellationToken (488 places at the move).
+# Off until a test run needs to be cancelled mid-call; a hung test is still bounded by the CI step timeout.
+dotnet_diagnostic.xUnit1051.severity = none
 dotnet_diagnostic.CA2100.severity = none
 
 # CA5394 (Random is an insecure RNG) is NOT configured here, and that is a measured decision rather than

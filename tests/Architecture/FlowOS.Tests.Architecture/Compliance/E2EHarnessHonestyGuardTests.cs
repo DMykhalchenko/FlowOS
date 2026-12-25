@@ -63,7 +63,7 @@ public sealed class E2EHarnessHonestyGuardTests
 
         Assert.True(
             violations.Count == 0,
-            "Every E2E scenario must be [SkippableFact] / [SkippableTheory]. A SkipException thrown " +
+            "Every E2E scenario must be [Fact] / [Theory]. A SkipException thrown " +
             "from a plain [Fact] is reported as a FAILURE, so a legitimately unrunnable test would " +
             "read as a broken one:\n  " + string.Join("\n  ", violations));
     }

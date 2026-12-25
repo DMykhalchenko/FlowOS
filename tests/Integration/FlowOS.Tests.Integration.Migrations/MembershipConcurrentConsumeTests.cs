@@ -22,7 +22,7 @@ public sealed class MembershipConcurrentConsumeTests(SharedPostgresContainer pos
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_membership_concurrent_consume_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -31,7 +31,7 @@ public sealed class MembershipConcurrentConsumeTests(SharedPostgresContainer pos
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<MembershipsDbContext> Options() =>
         new DbContextOptionsBuilder<MembershipsDbContext>().UseNpgsql(_connectionString).Options;

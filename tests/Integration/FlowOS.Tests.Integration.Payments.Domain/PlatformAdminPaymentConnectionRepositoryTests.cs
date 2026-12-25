@@ -23,7 +23,7 @@ public sealed class PlatformAdminPaymentConnectionRepositoryTests(SharedPostgres
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"pay_admin_conn_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -33,7 +33,7 @@ public sealed class PlatformAdminPaymentConnectionRepositoryTests(SharedPostgres
         await ctx.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private PaymentsDbContext Db() =>
         new(new DbContextOptionsBuilder<PaymentsDbContext>().UseNpgsql(_connectionString).Options);

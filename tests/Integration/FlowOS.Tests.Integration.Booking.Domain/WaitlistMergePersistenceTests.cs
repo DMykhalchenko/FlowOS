@@ -21,7 +21,7 @@ public sealed class WaitlistMergePersistenceTests(SharedPostgresContainer postgr
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"booking_waitlist_merge_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
@@ -30,7 +30,7 @@ public sealed class WaitlistMergePersistenceTests(SharedPostgresContainer postgr
         await setup.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private BookingDbContext NewContext() =>
         new(new DbContextOptionsBuilder<BookingDbContext>().UseNpgsql(_connectionString).Options);

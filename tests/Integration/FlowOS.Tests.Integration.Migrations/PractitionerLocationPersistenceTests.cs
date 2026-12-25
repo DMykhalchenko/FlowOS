@@ -15,14 +15,14 @@ public sealed class PractitionerLocationPersistenceTests(SharedPostgresContainer
 {
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_practitioner_location_test_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<PractitionerDbContext> Options() =>
         new DbContextOptionsBuilder<PractitionerDbContext>()

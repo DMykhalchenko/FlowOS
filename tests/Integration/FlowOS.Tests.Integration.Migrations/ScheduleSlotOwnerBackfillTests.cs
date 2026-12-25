@@ -27,14 +27,14 @@ public sealed class ScheduleSlotOwnerBackfillTests(SharedPostgresContainer postg
 
     private string _connectionString = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var databaseName = $"flowos_slot_owner_test_{Guid.NewGuid():N}";
         await postgres.EnsureDatabaseAsync(databaseName);
         _connectionString = postgres.GetConnectionString(databaseName);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private DbContextOptions<SchedulingDbContext> Options() =>
         new DbContextOptionsBuilder<SchedulingDbContext>()

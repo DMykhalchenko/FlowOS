@@ -23,7 +23,7 @@ public sealed class KeyboardAccessibilityTests : IClassFixture<PlaywrightFixture
     private static string Slug =>
         Environment.GetEnvironmentVariable("FLOWOS_E2E_BOOKING_SLUG") is { Length: > 0 } slug ? slug : DefaultSlug;
 
-    [SkippableTheory]
+    [Theory]
     [InlineData(Theme.Light)]
     [InlineData(Theme.Dark)]
     public async Task GuestBookingSheet_WithThePaymentChoice_HasNo_WcagCriticalOrSeriousViolations(Theme theme)
@@ -36,7 +36,7 @@ public sealed class KeyboardAccessibilityTests : IClassFixture<PlaywrightFixture
         await AxeHelper.AssertNoWcagViolationsAsync(page);
     }
 
-    [SkippableTheory]
+    [Theory]
     [InlineData(Theme.Light)]
     [InlineData(Theme.Dark)]
     public async Task SignInWaysSheet_Open_HasNo_WcagCriticalOrSeriousViolations(Theme theme)
@@ -51,7 +51,7 @@ public sealed class KeyboardAccessibilityTests : IClassFixture<PlaywrightFixture
         await AxeHelper.AssertNoWcagViolationsAsync(page);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GuestBookingSheet_TheKeyboardReachesEveryAction()
     {
         await using var context = await NewGuestContextAsync(Theme.Light);
@@ -74,7 +74,7 @@ public sealed class KeyboardAccessibilityTests : IClassFixture<PlaywrightFixture
         Assert.True(missed.Length == 0, $"Tab never reached: {string.Join(" · ", missed)}");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GuestBookingSheet_ThePaymentWayIsChosenFromTheKeyboard()
     {
         await using var context = await NewGuestContextAsync(Theme.Light);
@@ -95,7 +95,7 @@ public sealed class KeyboardAccessibilityTests : IClassFixture<PlaywrightFixture
         }
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task SignInWaysSheet_TheFocusGoesIn_StaysIn_AndComesBackOnEscape()
     {
         await using var context = await NewGuestContextAsync(Theme.Light);
@@ -147,7 +147,7 @@ public sealed class KeyboardAccessibilityTests : IClassFixture<PlaywrightFixture
         var bookHref = await page.EvaluateAsync<string?>(
             "slug => { const a = document.querySelector(`a[href*=\"/s/${slug}/book/\"]`); return a ? a.getAttribute('href') : null; }",
             Slug);
-        Skip.If(bookHref is null, $"/s/{Slug}/classes lists no bookable class — the demo seed did not run on this stand.");
+        Assert.SkipWhen(bookHref is null, $"/s/{Slug}/classes lists no bookable class — the demo seed did not run on this stand.");
 
         await page.GotoAsync(bookHref!.StartsWith("http", StringComparison.Ordinal) ? bookHref : $"{_pw.BaseUrl}{bookHref}");
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);

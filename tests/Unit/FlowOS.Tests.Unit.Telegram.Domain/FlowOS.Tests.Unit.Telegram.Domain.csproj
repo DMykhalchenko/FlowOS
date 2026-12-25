@@ -3,7 +3,7 @@
     <ProjectReference Include="..\..\..\src\Modules\Telegram\FlowOS.Modules.Telegram.Domain\FlowOS.Modules.Telegram.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Telegram\FlowOS.Modules.Telegram.Application\FlowOS.Modules.Telegram.Application.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
@@ -14,6 +14,7 @@
     </PackageReference>
   </ItemGroup>
   <PropertyGroup>
+    <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
