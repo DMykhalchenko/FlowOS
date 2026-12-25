@@ -30,15 +30,12 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     // already unique — hence their OrderBy(Id).
     private IQueryable<ActOccurrence> Aggregates => _db.ActOccurrences.Include(o => o.Parts).AsSplitQuery();
 
-#if NET11_0_OR_GREATER
     private const int SplitReadAttempts = 3;
-#endif
 
     // #11863 — EF 11 refuses a split read whose parent and child rows no longer correlate, and recommends running it
     // again. What the failed attempt had already tracked goes first: identity resolution would hand it back as it was.
     private async Task<T> ReadAsync<T>(Func<Task<T>> read)
     {
-#if NET11_0_OR_GREATER
         for (var attempt = 1; attempt < SplitReadAttempts; attempt++)
         {
             var trackedBefore = _db.ChangeTracker.Entries().Select(e => e.Entity).ToHashSet(ReferenceEqualityComparer.Instance);
@@ -54,7 +51,6 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
                 }
             }
         }
-#endif
         return await read().ConfigureAwait(false);
     }
 

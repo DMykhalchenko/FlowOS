@@ -14,6 +14,10 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 
 ## Entries
 
+### A console-output test is green locally and red on CI; a hook parsing boxed `flowos` output breaks in an agent session
+- **Cause / check:** Spectre's enrichers re-enable ANSI over `NoColors` on `GITHUB_ACTIONS`/`COLORTERM` (`PlainConsoleTests`, flowos-ops#2965): run such tests with `GITHUB_ACTIONS=true`. `flowos` prints plain output under `CLAUDECODE=1` (#2968): a hook that greps the boxes passes `FLOWOS_OUTPUT=decorated`.
+- 2026-11-21 · Brushka
+
 ### A scripted block replacement that ends at «the first `    }`» ends inside a deeper `        }`, and a filtered run does not show it
 - **Symptom:** #12797 merged with one stray `}` in `EventOwnerView.razor`: a cancelled class with no studio drew its roster, two Component tests failed on `main` (the PR's CI had been cancelled).
 - **Cause / check:** `s.index("    }\n", start)` matches the tail of `        }\n`, so the cut stopped a level early. After a scripted edit of a block read `git diff` around both ends, then run the WHOLE Component project, not the three classes touched, before the push.

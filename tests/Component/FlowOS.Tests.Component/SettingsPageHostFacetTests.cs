@@ -134,10 +134,21 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
 
     // #10622 (D52-N17) — the halls are the page /practitioner/venues; the old category id leaves Settings for it.
     [Fact]
-    public void DeepLink_ActiveRooms_LeavesForTheVenuesPage()
+    public async Task DeepLink_ActiveRooms_LeavesForTheVenuesPage()
     {
-        RenderPage(activeQuery: "rooms");
+        // No router here, so the page stays mounted after it left and draws its default category one dispatcher turn later (#9236);
+        // that body asks for the signed-in person, as it may in the app.
+        Services.AddSingleton<AuthenticationStateProvider>(new SignedIn(MakeAuthState()));
+        var cut = RenderPage(activeQuery: "rooms");
         Assert.EndsWith("/practitioner/venues", Services.GetRequiredService<NavigationManager>().Uri);
+
+        await cut.InvokeAsync(Task.Yield);
+        Assert.False(Renderer.UnhandledException.IsCompleted);
+    }
+
+    private sealed class SignedIn(Task<AuthenticationState> state) : AuthenticationStateProvider
+    {
+        public override Task<AuthenticationState> GetAuthenticationStateAsync() => state;
     }
 
     // #4764 — instructors get their own category; since #7443 it is the «Ведучі» list with «+ Додати інструктора» at the
