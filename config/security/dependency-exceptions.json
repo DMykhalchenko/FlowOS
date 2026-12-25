@@ -17,8 +17,7 @@
     "https://github.com/advisories/GHSA-j3p4-wp97-rph4": "ImageSharp 3.1.12: only the E2E screenshot comparison reads our own PNGs; the fixed lines need a paid licence to build (FlowOS.UI.E2E.Tests.csproj)",
     "https://github.com/advisories/GHSA-j9gm-c75j-xc9q": "ImageSharp 3.1.12: only the E2E screenshot comparison reads our own PNGs; the fixed lines need a paid licence to build (FlowOS.UI.E2E.Tests.csproj)",
     "https://github.com/advisories/GHSA-wmxv-xphr-5c9g": "ImageSharp 3.1.12: only the E2E screenshot comparison reads our own PNGs; the fixed lines need a paid licence to build (FlowOS.UI.E2E.Tests.csproj)",
-    "https://github.com/advisories/GHSA-jjfr-hcj7-qf5w": "ImageSharp 3.1.12: only the E2E screenshot comparison reads our own PNGs; the fixed lines need a paid licence to build (FlowOS.UI.E2E.Tests.csproj)",
-    "https://github.com/advisories/GHSA-pgww-w46g-26qg": "AngleSharp: suppressed with its reason in Directory.Build.props until HtmlSanitizer moves; AngleSharpAdvisorySuppressionTests guards it"
+    "https://github.com/advisories/GHSA-jjfr-hcj7-qf5w": "ImageSharp 3.1.12: only the E2E screenshot comparison reads our own PNGs; the fixed lines need a paid licence to build (FlowOS.UI.E2E.Tests.csproj)"
   },
   "deprecated": {
     "xunit": "xUnit v3 migration is filed: #11846",

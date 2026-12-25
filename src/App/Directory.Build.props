@@ -8,8 +8,4 @@
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
-  <ItemGroup>
-    <!-- The one advisory the repo-wide Directory.Build.props suppresses, for the same reason: AngleSharp reaches the shell only through HtmlSanitizer in the UI library (#3057; the reasoning is there). -->
-    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-pgww-w46g-26qg" />
-  </ItemGroup>
 </Project>
