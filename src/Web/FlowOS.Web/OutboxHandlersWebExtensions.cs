@@ -503,6 +503,7 @@ public static class OutboxHandlersWebExtensions
 
         // #8668 — and its queue closes, so the expiry sweep never re-offers a seat of a class that will not happen.
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.CloseWaitlistOnClassCancelledHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.CloseSubstitutionsOnClassCancelledHandler>();
 
         // #8667 — a client who books a slot directly leaves its queue, so the next seat is not offered to someone who holds one.
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.CloseWaitlistEntryOnBookingConfirmedHandler>();

@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.Events;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Xunit;
 
@@ -290,4 +291,57 @@ public sealed class SubstitutionHandlerTests
             await KeyOf(() => Accept().HandleAsync(new AcceptSubstitutionCommand(other, id, _teacherActor), CancellationToken.None)));
         Assert.Equal(Maria.Id, slot.InstructorId);
     }
+
+    private CloseSubstitutionsForCancelledClassHandler Close() => new(_requests, _slots, _clock);
+
+    private Task<int> CancelAndClose(ScheduleSlot slot)
+    {
+        slot.Cancel("host_cancelled", Now);
+        return Close().HandleAsync(new CloseSubstitutionsForCancelledClassCommand(_tenant, slot.Id), CancellationToken.None);
+    }
+
+    // #13506
+    [Fact]
+    public async Task CancellingTheClass_ClosesItsRequest_AndARedeliveryChangesNothing()
+    {
+        var slot = OpenClass(FirstStart, Maria.Id);
+        await Request().HandleAsync(new RequestSubstitutionCommand(_tenant, slot.Id, Teacher.Id, SubstitutionScope.ThisClass, _host), CancellationToken.None);
+
+        Assert.Equal(1, await CancelAndClose(slot));
+        Assert.Equal(SubstitutionStatus.Cancelled, _requests.Store.Single().Status);
+        Assert.Contains(_requests.Store.Single().DomainEvents, e => e is SubstitutionCancelled);
+
+        Assert.Equal(0, await Close().HandleAsync(new CloseSubstitutionsForCancelledClassCommand(_tenant, slot.Id), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CancellingTheAskedClassOfASeries_KeepsTheRequest_AndAcceptingTakesTheRest()
+    {
+        var group = Guid.NewGuid();
+        var first = OpenClass(FirstStart, Maria.Id, group);
+        var second = OpenClass(FirstStart.AddDays(7), Maria.Id, group);
+        var id = await Request().HandleAsync(new RequestSubstitutionCommand(_tenant, first.Id, Teacher.Id, SubstitutionScope.WholeSeries, _host), CancellationToken.None);
+
+        Assert.Equal(0, await CancelAndClose(first));
+
+        var changed = await Accept().HandleAsync(new AcceptSubstitutionCommand(_tenant, id, _teacherActor), CancellationToken.None);
+
+        Assert.Equal(1, changed);
+        Assert.Equal(Teacher.Id, second.InstructorId);
+        Assert.Equal(Maria.Id, first.InstructorId);
+    }
+
+    [Fact]
+    public async Task CancellingTheLastClassOfASeries_ClosesTheRequest()
+    {
+        var group = Guid.NewGuid();
+        var first = OpenClass(FirstStart, Maria.Id, group);
+        var second = OpenClass(FirstStart.AddDays(7), Maria.Id, group);
+        await Request().HandleAsync(new RequestSubstitutionCommand(_tenant, first.Id, Teacher.Id, SubstitutionScope.WholeSeries, _host), CancellationToken.None);
+
+        Assert.Equal(0, await CancelAndClose(first));
+        Assert.Equal(1, await CancelAndClose(second));
+        Assert.Equal(SubstitutionStatus.Cancelled, _requests.Store.Single().Status);
+    }
 }
+
