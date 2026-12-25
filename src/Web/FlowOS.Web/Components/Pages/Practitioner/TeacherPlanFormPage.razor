@@ -264,9 +264,7 @@
 
     private async Task SaveFromDock()
     {
-#pragma warning disable CS0618 // #11152 — ValidateAsync exists only on net11; take it when FlowOsTfm moves
-        var valid = _editContext.Validate();
-#pragma warning restore CS0618
+        var valid = await _editContext.ValidateAsync();
         if (valid)
             await SubmitAsync();
     }
