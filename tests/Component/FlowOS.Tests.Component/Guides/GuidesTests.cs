@@ -223,6 +223,7 @@ public sealed class GuidesTests : FlowOSTestContext
         Assert.Equal("Гіди", cut.Find("h1.gx-title").TextContent);
         Assert.Contains("— 2 статті.", cut.Find(".gx-fact").TextContent);
         Assert.Equal(["/guides/a", "/guides/b"], cut.FindAll(".gx-row").Select(a => a.GetAttribute("href")));
+        Assert.Equal("/help", cut.Find(".gx-cross a").GetAttribute("href"));
     }
 
     // #12036 (boards Guides / DeskGuides via PR #12035, D52-X56): two shelves by the guide's role card, the role word only on the mixed shelf, the city from the table.

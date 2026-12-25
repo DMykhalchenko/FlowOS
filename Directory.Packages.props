@@ -55,11 +55,11 @@
     <!-- #3078 — a JS interpreter, so `dotnet test` can execute wwwroot/js/crop-geometry.js itself
          rather than a C# port that could drift from what ships. Test-only; MIT. -->
     <PackageVersion Include="Jint" Version="4.18.2" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
     <PackageVersion Include="Npgsql" Version="$(FlowOsNpgsql)" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="$(FlowOsNpgsql)" />
-    <PackageVersion Include="NSubstitute" Version="5.3.0" />
+    <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="OpenIddict.AspNetCore" Version="7.10.1" />
     <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
@@ -72,7 +72,7 @@
          in PAdESSignatureExtractor.cs for why nothing else in this space is Apache-2.0-compatible). -->
     <PackageVersion Include="PDFsharp" Version="6.2.4" />
     <PackageVersion Include="Radzen.Blazor" Version="13.8.2" />
-    <PackageVersion Include="Roslynator.Analyzers" Version="4.16.1" />
+    <PackageVersion Include="Roslynator.Analyzers" Version="5.1.0" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
     <!-- #5356 — CAdES/PKCS#7 SignedCms verification for FileKeyVerifier. Same version line as the
          System.Security.Cryptography.Xml pin below (both ship out-of-band from the runtime). -->
