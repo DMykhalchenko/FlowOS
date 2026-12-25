@@ -72,6 +72,16 @@ try {
 
     $output = (& pwsh -NoProfile -File $script -RepoRoot $temp -InputDir $inputs -PackagesDir $packages -OutDir $out -Sarif $sarif) -join "`n"
     Assert-True ($LASTEXITCODE -eq 0) "findings do not fail the run"
+
+    $enforced = (& pwsh -NoProfile -File $script -RepoRoot $temp -InputDir $inputs -PackagesDir $packages -OutDir $out -EnforceNuGetLicences) -join "`n"
+    Assert-True ($LASTEXITCODE -eq 1 -and $enforced -match "licence: nuget:Both") "the enforcing check fails on a licence nobody accepted"
+    Assert-True ($enforced -notmatch "licence: nuget:(Either|Allowed|Accepted)") "and names only that one"
+    Write-JsonFile (Join-Path $inputs "clean.json") (Get-TestListing @{ "/repo/src/A/A.csproj" = @(@{ id = "Allowed"; resolvedVersion = "1.0.0" }) })
+    Copy-Item (Join-Path $inputs "packages.json") (Join-Path $inputs "all.json")
+    Copy-Item (Join-Path $inputs "clean.json") (Join-Path $inputs "packages.json") -Force
+    & pwsh -NoProfile -File $script -RepoRoot $temp -InputDir $inputs -PackagesDir $packages -OutDir $out -EnforceNuGetLicences | Out-Null
+    Assert-True ($LASTEXITCODE -eq 0) "the enforcing check passes when every licence is allowed"
+    Copy-Item (Join-Path $inputs "all.json") (Join-Path $inputs "packages.json") -Force
     Assert-True ($output -match "4 components; not accepted: 1 vulnerable, 1 deprecated, 1 licences; 1 outdated; Semgrep: 1 not accepted of 2") "the one line counts what nobody accepted"
     Assert-True ($output -match "licence: nuget:Both") "AND needs both licences"
     Assert-True ($output -notmatch "licence: nuget:(Either|Allowed|Accepted)") "OR needs one, and an accepted package is not reported"
