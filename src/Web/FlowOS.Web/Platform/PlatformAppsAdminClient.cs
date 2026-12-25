@@ -4,6 +4,9 @@ using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.DeveloperPlatform.Application.Operator;
 using FlowOS.Modules.DeveloperPlatform.Domain.Accounts;
 using FlowOS.Modules.DeveloperPlatform.Domain.Apps;
+using FlowOS.Modules.DeveloperPlatform.Domain.Misconduct;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Platform;
@@ -24,6 +27,49 @@ public sealed class PlatformAppsAdminClient(IServiceScopeFactory scopeFactory) :
 
     public Task<string?> RejectVersionAsync(OperatorContext @operator, Guid appId, int number, string reason, CancellationToken cancellationToken) =>
         ActAsync<RejectAppVersionHandler>(h => h.HandleAsync(@operator, new AppRegistrationId(appId), number, reason, cancellationToken));
+
+    public async Task<IReadOnlyList<OperatorReportRow>> ListReportsAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var rows = await scope.ServiceProvider.GetRequiredService<ListReportsForOperatorHandler>()
+            .HandleAsync(cancellationToken).ConfigureAwait(false);
+        var studios = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
+        var result = new List<OperatorReportRow>();
+        foreach (var r in rows)
+        {
+            var studio = r.FiledByStudioId is { } id
+                ? (await studios.FindAsync(new TenantId(id), cancellationToken).ConfigureAwait(false))?.Name ?? string.Empty
+                : null;
+            result.Add(new OperatorReportRow(
+                r.Id.Value, r.AppId.Value, r.AppName, r.DeveloperName, r.Category == AppMisconductCategory.Security, r.Description,
+                studio, r.FiledAt, r.Response, r.RespondedAt));
+        }
+
+        return result;
+    }
+
+    public Task<string?> FileReportAsync(
+        OperatorContext @operator, Guid appId, bool security, string description, CancellationToken cancellationToken) =>
+        ActAsync<FileAppReportHandler>(h => h.HandleAsync(
+            @operator,
+            new AppRegistrationId(appId),
+            security ? AppMisconductCategory.Security : AppMisconductCategory.Complaint,
+            description,
+            cancellationToken));
+
+    public Task<string?> DecideReportAsync(
+        OperatorContext @operator, Guid reportId, OperatorReportDecision decision, string note, CancellationToken cancellationToken) =>
+        ActAsync<DecideAppReportHandler>(h => h.HandleAsync(
+            @operator,
+            new AppMisconductReportId(reportId),
+            decision switch
+            {
+                OperatorReportDecision.Dismiss => AppMisconductDecision.Dismissed,
+                OperatorReportDecision.Clear => AppMisconductDecision.Cleared,
+                _ => AppMisconductDecision.Revoked,
+            },
+            note,
+            cancellationToken));
 
     public async Task<IReadOnlyList<OperatorDeveloperRow>> ListDevelopersAsync(CancellationToken cancellationToken)
     {

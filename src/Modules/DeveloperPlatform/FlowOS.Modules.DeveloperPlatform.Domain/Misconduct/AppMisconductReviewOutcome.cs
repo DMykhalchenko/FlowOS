@@ -63,10 +63,11 @@ public sealed class AppMisconductReviewOutcome : IPlatformOwned, IHasDomainEvent
         if (decision == AppMisconductDecision.Revoked)
         {
             app.Hold(now);
-            outcome._domainEvents.Add(new AppMisconductRevocationDecided(outcome.Id, app.Id, now));
+            outcome._domainEvents.Add(new AppMisconductRevocationDecided(outcome.Id, app.Id, reviewerId, text, now));
         }
         else
         {
+            outcome._domainEvents.Add(new AppMisconductClosedWithoutRevoke(outcome.Id, app.Id, decision, reviewerId, text, now));
             AppMisconductReviewOutcome[] all = [.. earlier, outcome];
             var held = appReports.Where(r => r.AppId == app.Id).Any(r => StatusOf(r, all) switch
             {

@@ -54,6 +54,7 @@ public sealed class DomainErrorHttpStatusTableTests
         { DomainErrorCodes.DeveloperPlatform.VersionPending, 409 },
         { DomainErrorCodes.DeveloperPlatform.VersionNotFound, 404 },
         { DomainErrorCodes.DeveloperPlatform.VersionNotPending, 409 },
+        { DomainErrorCodes.DeveloperPlatform.ReportAlreadyDecided, 409 },
         { DomainErrorCodes.DeveloperPlatform.VersionNotPublished, 409 },
         { DomainErrorCodes.DeveloperPlatform.RejectionReasonInvalid, 400 },
         { DomainErrorCodes.DeveloperPlatform.AppPrivate, 403 },

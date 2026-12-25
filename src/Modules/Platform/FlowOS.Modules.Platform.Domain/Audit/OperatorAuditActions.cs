@@ -110,6 +110,12 @@ public static class OperatorAuditActions
     public const string AppsVersionApprove = "platform.apps.version_approve";
     public const string AppsVersionReject = "platform.apps.version_reject";
 
+    // #13021 — the operator's violation reports and decisions on an app.
+    public const string AppsReportFile = "platform.apps.report_file";
+    public const string AppsReportDismiss = "platform.apps.report_dismiss";
+    public const string AppsReportClear = "platform.apps.report_clear";
+    public const string AppsReportRevoke = "platform.apps.report_revoke";
+
     public const string LegalPublish = "platform.legal.publish";
 
     public const string RolesGrant = "platform.roles.grant";
