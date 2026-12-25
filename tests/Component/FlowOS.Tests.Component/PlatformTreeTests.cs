@@ -87,6 +87,8 @@ public sealed class PlatformTreeTests : FlowOSTestContext
         public PlatformQueueCount Feedback { get; set; } = PlatformQueueCount.Unknown;
         public PlatformQueueCount Outbox { get; set; } = PlatformQueueCount.Unknown;
 
+        public Task<PlatformQueueCount> CountAppReviewsAsync(CancellationToken cancellationToken) => Task.FromResult(PlatformQueueCount.Unknown);
+
         public Task<PlatformQueueCount> CountPrivacyRequestsAsync(CancellationToken cancellationToken) => Task.FromResult(Privacy);
 
         public Task<PlatformQueueCount> CountConversionLeadsAsync(CancellationToken cancellationToken) => Task.FromResult(Leads);

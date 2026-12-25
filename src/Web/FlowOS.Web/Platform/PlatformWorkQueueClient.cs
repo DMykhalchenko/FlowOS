@@ -23,6 +23,23 @@ public sealed class PlatformWorkQueueClient : IPlatformWorkQueueClient
         _logger = logger;
     }
 
+    public async Task<PlatformQueueCount> CountAppReviewsAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var waiting = await scope.ServiceProvider
+                .GetRequiredService<FlowOS.Modules.DeveloperPlatform.Application.Operator.ListVersionsForOperatorHandler>()
+                .HandleAsync(cancellationToken).ConfigureAwait(false);
+            return new PlatformQueueCount(waiting.Count, Overdue: null);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Counting the app versions waiting for review failed");
+            return PlatformQueueCount.Unknown;
+        }
+    }
+
     public async Task<PlatformQueueCount> CountPrivacyRequestsAsync(CancellationToken cancellationToken)
     {
         try

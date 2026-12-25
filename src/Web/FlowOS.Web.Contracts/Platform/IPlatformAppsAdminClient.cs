@@ -7,6 +7,12 @@ namespace FlowOS.Web.Platform;
 /// A refusal is an answer with a typed error key, never an exception.</summary>
 public interface IPlatformAppsAdminClient
 {
+    Task<IReadOnlyList<OperatorVersionRow>> ListPendingVersionsAsync(CancellationToken cancellationToken);
+
+    Task<string?> ApproveVersionAsync(OperatorContext @operator, Guid appId, int number, string reason, CancellationToken cancellationToken);
+
+    Task<string?> RejectVersionAsync(OperatorContext @operator, Guid appId, int number, string reason, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<OperatorDeveloperRow>> ListDevelopersAsync(CancellationToken cancellationToken);
 
     Task<string?> VerifyDeveloperAsync(OperatorContext @operator, Guid developerId, string reason, CancellationToken cancellationToken);

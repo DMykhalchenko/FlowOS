@@ -45,6 +45,9 @@ public static class DeveloperPlatformInfrastructureExtensions
         services.AddScoped<RegisterDeveloperHandler>();
         services.AddScoped<SetDeveloperSelfSuspensionHandler>();
         services.AddScoped<ListDevelopersForOperatorHandler>();
+        services.AddScoped<ListVersionsForOperatorHandler>();
+        services.AddScoped<ApproveAppVersionHandler>();
+        services.AddScoped<RejectAppVersionHandler>();
         services.AddScoped<VerifyDeveloperHandler>();
         services.AddScoped<SuspendDeveloperHandler>();
         services.AddScoped<ReinstateDeveloperHandler>();

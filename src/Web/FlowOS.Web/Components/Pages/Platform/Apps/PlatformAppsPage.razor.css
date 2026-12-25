@@ -7,6 +7,10 @@
 .pap-headline { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; }
 .pap-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
+a.pap-chip { text-decoration: none; min-height: 40px; }
+.pap-chip:not([aria-current]) { color: var(--sumi); background: transparent; border-color: var(--line-1); }
+.pap-chip:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
 .pap-chip {
     display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px;
     font: 600 13px var(--sans); color: var(--take-ink);
@@ -31,6 +35,10 @@
     border-bottom: 1px solid var(--line-row); text-decoration: none;
 }
 .pap-row[aria-current="true"] { background: var(--paper-2); }
+.pap-cell { display: flex; flex-direction: column; min-width: 0; }
+.pap-cell small { font: 400 12px/1.3 var(--sans); color: var(--sumi-2); }
+.pap-fact dd.pap-widened { color: var(--rose-ink); }
+.pap-fact dd.pap-widened small { color: var(--sumi-2); }
 .pap-name { font-weight: 700; overflow-wrap: anywhere; }
 
 .pap-state { margin: 48px 0; text-align: center; color: var(--sumi-2); font-size: 15px; }

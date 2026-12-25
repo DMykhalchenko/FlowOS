@@ -13076,4 +13076,97 @@
   <data name="PlatformApps.PanelBack" xml:space="preserve">
     <value>To the list</value>
   </data>
+  <data name="Audit.Action.platform.apps.version_approve" xml:space="preserve">
+    <value>App version approved</value>
+  </data>
+  <data name="Audit.Action.platform.apps.version_reject" xml:space="preserve">
+    <value>App version rejected</value>
+  </data>
+  <data name="Audit.Kind.App" xml:space="preserve">
+    <value>App</value>
+  </data>
+  <data name="PlatformApps.HeadingVersions" xml:space="preserve">
+    <value>Apps · versions</value>
+  </data>
+  <data name="PlatformApps.TabVersions" xml:space="preserve">
+    <value>Versions · {0}</value>
+  </data>
+  <data name="PlatformApps.TabVersionsNone" xml:space="preserve">
+    <value>Versions</value>
+  </data>
+  <data name="PlatformApps.TabDevelopersPlain" xml:space="preserve">
+    <value>Developers</value>
+  </data>
+  <data name="PlatformApps.VersionsEmpty" xml:space="preserve">
+    <value>No version is waiting for review.</value>
+  </data>
+  <data name="PlatformApps.VersionsEmptyHint" xml:space="preserve">
+    <value>Pick a version in the list.</value>
+  </data>
+  <data name="PlatformApps.ColApp" xml:space="preserve">
+    <value>App</value>
+  </data>
+  <data name="PlatformApps.ColVersion" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="PlatformApps.ColSubmitted" xml:space="preserve">
+    <value>Submitted</value>
+  </data>
+  <data name="PlatformApps.Today" xml:space="preserve">
+    <value>today</value>
+  </data>
+  <data name="PlatformApps.Yesterday" xml:space="preserve">
+    <value>yesterday</value>
+  </data>
+  <data name="PlatformApps.VersionWaiting" xml:space="preserve">
+    <value>Version {0} · in review</value>
+  </data>
+  <data name="PlatformApps.ApproveTitle" xml:space="preserve">
+    <value>Approve · version {0}</value>
+  </data>
+  <data name="PlatformApps.RejectTitle" xml:space="preserve">
+    <value>Reject · version {0}</value>
+  </data>
+  <data name="PlatformApps.FactDeveloper" xml:space="preserve">
+    <value>Developer</value>
+  </data>
+  <data name="PlatformApps.VerifiedOn" xml:space="preserve">
+    <value>verified {0}</value>
+  </data>
+  <data name="PlatformApps.FactVisibility" xml:space="preserve">
+    <value>Visibility</value>
+  </data>
+  <data name="PlatformApps.VisibilityPublic" xml:space="preserve">
+    <value>Public</value>
+  </data>
+  <data name="PlatformApps.VisibilityPrivate" xml:space="preserve">
+    <value>Private</value>
+  </data>
+  <data name="PlatformApps.FactAccess" xml:space="preserve">
+    <value>Access</value>
+  </data>
+  <data name="PlatformApps.NewScopes" xml:space="preserve">
+    <value>new in this version: {0}</value>
+  </data>
+  <data name="PlatformApps.FactWebhook" xml:space="preserve">
+    <value>Webhook</value>
+  </data>
+  <data name="PlatformApps.FactRedirect" xml:space="preserve">
+    <value>Redirect</value>
+  </data>
+  <data name="PlatformApps.NotSet" xml:space="preserve">
+    <value>not set</value>
+  </data>
+  <data name="PlatformApps.VersionNote" xml:space="preserve">
+    <value>An approved version is published at once. Every act here goes to the audit log.</value>
+  </data>
+  <data name="PlatformApps.ReasonShown" xml:space="preserve">
+    <value>required · the developer will see it</value>
+  </data>
+  <data name="PlatformApps.Approve" xml:space="preserve">
+    <value>Approve</value>
+  </data>
+  <data name="PlatformApps.Reject" xml:space="preserve">
+    <value>Reject</value>
+  </data>
 </root>

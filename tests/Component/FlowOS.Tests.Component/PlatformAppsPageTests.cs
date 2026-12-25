@@ -33,7 +33,12 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
         JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
         _gate.IsPlatformAdminAsync(Arg.Any<Task<AuthenticationState>?>()).Returns(true);
         _client.ListDevelopersAsync(Arg.Any<CancellationToken>()).Returns([_olena, _taras]);
+        _client.ListPendingVersionsAsync(Arg.Any<CancellationToken>()).Returns([_journal]);
     }
+
+    private readonly OperatorVersionRow _journal = new(
+        Guid.NewGuid(), "Журнал залу", true, 2, Registered, ["SchedulingRead", "ClientReadFull"], ["ClientReadFull"],
+        "https://example.com/hook", null, "Марія Бондар", Registered, null);
 
     private IRenderedComponent<PlatformAppsPage> RenderPage()
     {
@@ -41,8 +46,21 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
         return Render<PlatformAppsPage>(p => p.AddCascadingValue(Task.FromResult(new AuthenticationState(user))));
     }
 
+    private IRenderedComponent<PlatformAppsPage> RenderDevelopers()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/platform/apps?t=developers");
+        return RenderPage();
+    }
+
+    private IRenderedComponent<PlatformAppsPage> RenderVersion()
+    {
+        var cut = RenderPage();
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/platform/apps?a={_journal.AppId}");
+        return cut;
+    }
+
     private void Pick(OperatorDeveloperRow row) =>
-        Services.GetRequiredService<NavigationManager>().NavigateTo($"/platform/apps?d={row.Id}");
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/platform/apps?t=developers&d={row.Id}");
 
     [Fact]
     public void WithTheFlagOff_NothingIsRead()
@@ -70,7 +88,7 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
     [Fact]
     public void ARoleTakenAwayWhileThePageIsOpen_StopsTheAct()
     {
-        var cut = RenderPage();
+        var cut = RenderDevelopers();
         Pick(_olena);
         cut.Find("button.pap-verify").Click();
         cut.Find("textarea").Change("перевірили");
@@ -85,7 +103,7 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
     [Fact]
     public void Verify_AsksForAReason_ThenActsAsTheSignedInOperator()
     {
-        var cut = RenderPage();
+        var cut = RenderDevelopers();
         Pick(_olena);
         cut.Find("button.pap-verify").Click();
 
@@ -103,7 +121,7 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
     [Fact]
     public void Suspend_SendsTheChosenKind()
     {
-        var cut = RenderPage();
+        var cut = RenderDevelopers();
         Pick(_olena);
         cut.Find("button.pap-suspend").Click();
         cut.FindAll(".pap-kinds input")[1].Change(true);
@@ -120,7 +138,7 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
     {
         _client.ReinstateDeveloperAsync(Arg.Any<OperatorContext>(), _taras.Id, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns("developer_platform.reinstatement_needs_developer");
-        var cut = RenderPage();
+        var cut = RenderDevelopers();
         Pick(_taras);
 
         Assert.Single(cut.FindAll(".plc-actions button")).Click();
@@ -133,10 +151,48 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
     [Fact]
     public void TheSearch_MatchesAnAppName()
     {
-        var cut = RenderPage();
+        var cut = RenderDevelopers();
 
         cut.Find(".pap-search input").Change("нагад");
 
         Assert.Contains("Олена Коваль", Assert.Single(cut.FindAll("a.pap-row")).TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheQueueOfVersions_IsTheFirstTab_AndItsCardSaysWhatIsNew()
+    {
+        var cut = RenderVersion();
+
+        Assert.Single(cut.FindAll("a.pap-row"));
+        Assert.Contains("Full student profile", cut.Find(".pap-new").TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("button.pap-approve", true)]
+    [InlineData("button.pap-reject", false)]
+    public void ADecisionOnAVersion_AsksForAReason_ThenActs(string key, bool approve)
+    {
+        var cut = RenderVersion();
+        cut.Find(key).Click();
+
+        cut.Find("button.pap-confirm").Click();
+        Assert.Equal("true", cut.Find("textarea").GetAttribute("aria-invalid"));
+        cut.Find("textarea").Change("причина");
+        cut.Find("button.pap-confirm").Click();
+
+        if (approve)
+            _client.Received(1).ApproveVersionAsync(Arg.Any<OperatorContext>(), _journal.AppId, 2, "причина", Arg.Any<CancellationToken>());
+        else
+            _client.Received(1).RejectVersionAsync(Arg.Any<OperatorContext>(), _journal.AppId, 2, "причина", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void WithoutTheOperatorRole_TheQueueIsNeverRead()
+    {
+        _gate.IsPlatformAdminAsync(Arg.Any<Task<AuthenticationState>?>()).Returns(false);
+
+        RenderVersion();
+
+        _client.DidNotReceive().ListPendingVersionsAsync(Arg.Any<CancellationToken>());
     }
 }

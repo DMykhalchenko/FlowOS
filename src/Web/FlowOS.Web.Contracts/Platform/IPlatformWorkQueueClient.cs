@@ -25,6 +25,9 @@ public sealed record PlatformQueueCount(int? Open, int? Overdue, bool IsLowerBou
 /// </remarks>
 public interface IPlatformWorkQueueClient
 {
+    // #13021 — app versions waiting for the operator's review.
+    Task<PlatformQueueCount> CountAppReviewsAsync(CancellationToken cancellationToken);
+
     Task<PlatformQueueCount> CountPrivacyRequestsAsync(CancellationToken cancellationToken);
 
     Task<PlatformQueueCount> CountConversionLeadsAsync(CancellationToken cancellationToken);
