@@ -12805,3 +12805,109 @@ broken one (#4788).
 - Impacted Docs: `docs/architecture/stack.md`, `docs/process/ef-migrations.md`, this entry. `AGENTS.md` still names
   .NET 10 in its stack line: protected core, the owner's edit.
 
+## DEC-441
+- Title: The number of people who added a teacher or a space stays public (#10471)
+- Status: Decided (owner, 2026-12-25, in the session chat).
+- Priority: P3
+- Owner: Danylo
+- Related: #10471, DEC-311, DEC-439, D19-F1, D19-C8, D27-G3
+- Context: D19-C8 kept the number for the host only; DEC-311 (D36 K-P1), a day later, shows it in the head of `/p` and on the catalog card. DEC-439 left the question open.
+- Decision:
+  1. DEC-311 stands: the number is public in those two places. D19-F1 and D19-C8 are narrowed to everywhere else.
+  2. It reads «N в обраному» (DEC-439).
+- Consequences: the host's lists and their boards still to be redrawn with the DEC-439 term (#10471).
+- Impacted Docs: this entry.
+
+## DEC-442
+- Title: What a hall owner sees about a renting teacher and their classes (#13164, #13165)
+- Status: Decided (owner, 2026-12-25, in the session chat).
+- Priority: P2
+- Owner: Danylo
+- Related: #13164, #13165, #10463, D18, INV-PRIV-003
+- Context: the rental request shows only the name, the hall, the time and the sum, and no ratified decision said what else a hall owner may see.
+- Decision:
+  1. Before confirming: the count of classes the teacher has already held (past, closed ones), the teacher's Довіра as the public profile shows it, and a link to that profile. Nothing from another space beyond what the public profile shows.
+  2. Monthly summary per hall: rented hours, rent sums equal to the charges, the count of classes held, and only a total of people who came. A class with fewer than 3 reads «менше 3». Never names.
+  3. The month can be changed; the export is a CSV of the same rows.
+- Consequences: boards first (`RentRequest` and the summary), ratified by the owner; then code with a tenant-isolation test.
+- Impacted Docs: this entry.
+
+## DEC-443
+- Title: The menu of an owner and a teacher has no role switcher (#12982)
+- Status: Decided (owner, 2026-12-25, in the session chat).
+- Priority: P3
+- Owner: Danylo
+- Related: #12982, D52-N1, `Release.Shell.NoActiveRole`
+- Context: the request to make the menu lighter asked for a role switcher, against «no active role» (D52-N1).
+- Decision:
+  1. D52-N1 stands: the place chips are the switch; no new control.
+  2. The tiles and «Усе про простір» become one scrolling list with open and collapsed groups and a search.
+  3. The same applies to the teacher's place.
+- Consequences: boards first, ratified by the owner.
+- Impacted Docs: this entry.
+
+## DEC-444
+- Title: A learning plan measured in hours completes on its steps and its hours together (#10465)
+- Status: Decided (owner, 2026-12-25, in the session chat).
+- Priority: P3
+- Owner: Danylo
+- Related: #10465, #7396, D20-L2
+- Context: an enrolment completed when every required step was done, so a one-step Hours plan read «Завершено» after the first class with the hours bar unfilled.
+- Decision:
+  1. An Hours plan is completed when every required step is done AND the hours goal is reached.
+- Consequences: `Enrollment` and `aggregates.md` change in #10465. What happens to enrolments already completed is decided there before the change.
+- Impacted Docs: this entry.
+
+## DEC-445
+- Title: An unpaid shop order can be cancelled by the client and lapses after 3 days (#9392)
+- Status: Decided (owner, 2026-12-25, in the session chat).
+- Priority: P3
+- Owner: Danylo
+- Related: #9392, ADR-0017, #3847
+- Context: paying for shop orders needs an order that waits for payment; cancel and lapse rules were not stated.
+- Decision:
+  1. The client may cancel an order that is waiting for payment.
+  2. An order not paid within 3 days lapses by itself.
+  3. The host may dismiss it earlier.
+- Consequences: the order gains a waiting state and settles through Payments (#9392).
+- Impacted Docs: this entry.
+
+## DEC-446
+- Title: The provider's reported amount is stored; the currency stays UAH only (#8702)
+- Status: Decided (owner, 2026-12-25, in the session chat).
+- Priority: P2
+- Owner: Danylo
+- Related: #8702, #8594, #10937
+- Context: a mismatch between the provider's amount and ours was logged and flagged, but the reported amount was not kept, so a later refund had nothing to be compared with.
+- Decision:
+  1. The amount the provider reported is stored with the payment, so a refund cannot exceed what was received.
+  2. No currency field on `Order` or `Payment`: the platform takes UAH only.
+  3. A provider `sandbox` status settles nothing unless the environment allows it (`AllowSandboxSuccess`, already built).
+- Consequences: one column and its migration in #8702.
+- Impacted Docs: this entry.
+
+## DEC-447
+- Title: The siren.pp.ua air-alarm fallback is dropped (#10520)
+- Status: Decided (owner, 2026-12-25, in the session chat).
+- Priority: P3
+- Owner: Danylo
+- Supersedes: DEC-409 point 2 (the fallback). The rest of DEC-409 stands.
+- Related: #10520, #10378, #10389, `air-alarm-source-blueprint.md`
+- Context: the fallback publishes no terms of use, and enabling it was gated on a recorded check.
+- Decision:
+  1. No Ukraine Alarm adapter through `siren.pp.ua` is built. `alerts.in.ua` is the only source.
+  2. It can be reconsidered by a new decision if terms are published.
+- Consequences: an outage of the primary shows no alarm until it returns.
+- Impacted Docs: this entry.
+
+## DEC-448
+- Title: Blazor circuit pause is not adopted (#11837)
+- Status: Decided (owner, 2026-12-25, in the session chat).
+- Priority: P3
+- Owner: Danylo
+- Related: #11837, #11823
+- Context: measured on .NET 11 in a separate app: pausing a circuit without `[PersistentState]` loses open panels and typed text, our pages have almost none of it, and pausing before a deploy gives little.
+- Decision:
+  1. Neither auto-pause of a hidden tab nor pause on deploy is adopted.
+- Consequences: reconsider if pages come to persist their state for another reason.
+- Impacted Docs: this entry.
