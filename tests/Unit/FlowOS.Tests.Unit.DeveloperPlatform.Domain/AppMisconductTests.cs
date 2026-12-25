@@ -149,4 +149,30 @@ public class AppMisconductTests
         Assert.Equal("developer_platform.app_not_owned",
             Refusal(() => AppMisconductResponse.To(report, _app, StudioAdmin, "No", Now)));
     }
+
+    [Fact]
+    public void TheReviewer_CannotFileAgainstTheirOwnApp() =>
+        Assert.Equal("developer_platform.reviewer_invalid",
+            Refusal(() => AppMisconductReport.FileByReviewer(_app, _app.ActorId, AppMisconductCategory.Security, "Leak", Now)));
+
+    [Fact]
+    public void AComplaintFromTheReviewer_SaysWhoAndWhy_AndHoldsNothing()
+    {
+        var report = AppMisconductReport.FileByReviewer(_app, Reviewer, AppMisconductCategory.Complaint, "Spam", Now);
+
+        var filed = Assert.IsType<AppMisconductComplaintFiled>(Assert.Single(report.DomainEvents));
+        Assert.Equal((Reviewer, "Spam"), (filed.OperatorId, filed.Reason));
+        Assert.Null(_app.HeldAt);
+    }
+
+    [Theory]
+    [InlineData(AppMisconductDecision.Dismissed)]
+    [InlineData(AppMisconductDecision.Cleared)]
+    public void ADecisionThatRevokesNothing_SaysWhoAndWhy(AppMisconductDecision decision)
+    {
+        var outcome = Decide(Complaint(), decision);
+
+        var closed = Assert.IsType<AppMisconductClosedWithoutRevoke>(Assert.Single(outcome.DomainEvents));
+        Assert.Equal((decision, Reviewer, "Checked"), (closed.Decision, closed.OperatorId, closed.Reason));
+    }
 }

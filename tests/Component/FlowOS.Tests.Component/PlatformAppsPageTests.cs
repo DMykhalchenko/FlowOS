@@ -20,7 +20,7 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
     private static readonly DateTimeOffset Registered = new(2026, 12, 18, 9, 0, 0, TimeSpan.Zero);
 
     private readonly IPlatformAppsAdminClient _client = Substitute.For<IPlatformAppsAdminClient>();
-    private readonly IPlatformAdminGate _gate = Substitute.For<IPlatformAdminGate>();
+    private readonly IPlatformRoleGate _gate = Substitute.For<IPlatformRoleGate>();
     private readonly OperatorDeveloperRow _olena = new(Guid.NewGuid(), "Олена Коваль", Registered, false, null, [new(Guid.NewGuid(), "Нагадувач", false)]);
     private readonly OperatorDeveloperRow _taras = new(
         Guid.NewGuid(), "Тарас Мельник", Registered, false, new(OperatorSuspensionKind.Security, "ключ відкритий", Registered), []);
@@ -31,14 +31,26 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
         Services.AddSingleton(_gate);
         Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.DeveloperPlatformOperator));
         JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
-        _gate.IsPlatformAdminAsync(Arg.Any<Task<AuthenticationState>?>()).Returns(true);
+        _gate.IsAtLeastOperatorAsync(Arg.Any<ClaimsPrincipal>()).Returns(true);
         _client.ListDevelopersAsync(Arg.Any<CancellationToken>()).Returns([_olena, _taras]);
         _client.ListPendingVersionsAsync(Arg.Any<CancellationToken>()).Returns([_journal]);
+        _client.ListReportsAsync(Arg.Any<CancellationToken>()).Returns([_complaint]);
     }
 
     private readonly OperatorVersionRow _journal = new(
         Guid.NewGuid(), "Журнал залу", true, 2, Registered, ["SchedulingRead", "ClientReadFull"], ["ClientReadFull"],
         "https://example.com/hook", null, "Марія Бондар", Registered, null);
+
+    private readonly OperatorReportRow _complaint = new(
+        Guid.NewGuid(), Guid.NewGuid(), "Нагадувач", "Олена Коваль", false, "листи без запиту", "Простір Дихання", Registered, null, null);
+
+    private IRenderedComponent<PlatformAppsPage> RenderReport(OperatorReportRow report)
+    {
+        _client.ListReportsAsync(Arg.Any<CancellationToken>()).Returns([report]);
+        var cut = RenderPage();
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/platform/apps?t=reports&r={report.Id}");
+        return cut;
+    }
 
     private IRenderedComponent<PlatformAppsPage> RenderPage()
     {
@@ -76,7 +88,7 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
     [Fact]
     public void WithoutTheOperatorRole_TheListIsNeverRead()
     {
-        _gate.IsPlatformAdminAsync(Arg.Any<Task<AuthenticationState>?>()).Returns(false);
+        _gate.IsAtLeastOperatorAsync(Arg.Any<ClaimsPrincipal>()).Returns(false);
 
         var cut = RenderPage();
 
@@ -92,7 +104,7 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
         Pick(_olena);
         cut.Find("button.pap-verify").Click();
         cut.Find("textarea").Change("перевірили");
-        _gate.IsPlatformAdminAsync(Arg.Any<Task<AuthenticationState>?>()).Returns(false);
+        _gate.IsAtLeastOperatorAsync(Arg.Any<ClaimsPrincipal>()).Returns(false);
 
         cut.Find("button.pap-confirm").Click();
 
@@ -189,10 +201,70 @@ public sealed class PlatformAppsPageTests : FlowOSTestContext
     [Fact]
     public void WithoutTheOperatorRole_TheQueueIsNeverRead()
     {
-        _gate.IsPlatformAdminAsync(Arg.Any<Task<AuthenticationState>?>()).Returns(false);
+        _gate.IsAtLeastOperatorAsync(Arg.Any<ClaimsPrincipal>()).Returns(false);
 
         RenderVersion();
 
         _client.DidNotReceive().ListPendingVersionsAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void AComplaintWithNoAnswer_CannotBeRevoked()
+    {
+        var cut = RenderReport(_complaint);
+
+        Assert.True(cut.Find("button.pap-revoke").HasAttribute("disabled"));
+        Assert.Single(cut.FindAll(".pap-why"));
+    }
+
+    [Fact]
+    public void AnAnsweredComplaint_ShowsTheAnswer_AndEveryDecisionAsksForTheReason()
+    {
+        var cut = RenderReport(_complaint with { Response = "виправили", RespondedAt = Registered });
+        Assert.Contains("виправили", cut.Find(".pap-facts").TextContent, StringComparison.Ordinal);
+
+        cut.Find("button.pap-revoke").Click();
+        _client.DidNotReceive().DecideReportAsync(Arg.Any<OperatorContext>(), Arg.Any<Guid>(), Arg.Any<OperatorReportDecision>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        Assert.Equal("true", cut.Find("textarea").GetAttribute("aria-invalid"));
+        cut.Find("textarea").Change("порушення");
+        cut.Find("button.pap-revoke").Click();
+
+        _client.Received(1).DecideReportAsync(
+            Arg.Is<OperatorContext>(o => o.Actor.Value == Operator), _complaint.Id, OperatorReportDecision.Revoke, "порушення", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void TheReportForm_FromAVersionCard_SendsTheKindAndWhatHappened()
+    {
+        var cut = RenderVersion();
+        cut.Find("button.pap-report-link").Click();
+        cut.FindAll(".pap-kinds input")[1].Change(true);
+        cut.Find("textarea").Change("листи");
+
+        cut.Find("button.pap-confirm").Click();
+
+        _client.Received(1).FileReportAsync(Arg.Any<OperatorContext>(), _journal.AppId, false, "листи", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void TheReportForm_FromADeveloperCard_IsForThatApp_AndSecurityByDefault()
+    {
+        var cut = RenderDevelopers();
+        Pick(_olena);
+        cut.Find("button.pap-report-link").Click();
+        cut.Find("textarea").Change("ключ відкритий");
+
+        cut.Find("button.pap-confirm").Click();
+
+        _client.Received(1).FileReportAsync(Arg.Any<OperatorContext>(), _olena.Apps[0].Id, true, "ключ відкритий", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void ASuspendedDevelopersCard_OffersNoReport()
+    {
+        var cut = RenderDevelopers();
+        Pick(_taras);
+
+        Assert.Empty(cut.FindAll("button.pap-report-link"));
     }
 }

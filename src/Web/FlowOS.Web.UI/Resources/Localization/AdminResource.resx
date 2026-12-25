@@ -13085,6 +13085,114 @@
   <data name="Audit.Kind.App" xml:space="preserve">
     <value>App</value>
   </data>
+  <data name="Audit.Action.platform.apps.report_file" xml:space="preserve">
+    <value>App violation reported</value>
+  </data>
+  <data name="Audit.Action.platform.apps.report_dismiss" xml:space="preserve">
+    <value>App report dismissed</value>
+  </data>
+  <data name="Audit.Action.platform.apps.report_clear" xml:space="preserve">
+    <value>App cleared of a violation</value>
+  </data>
+  <data name="Audit.Action.platform.apps.report_revoke" xml:space="preserve">
+    <value>App revoked for a violation</value>
+  </data>
+  <data name="PlatformApps.HeadingReports" xml:space="preserve">
+    <value>Apps · violations</value>
+  </data>
+  <data name="PlatformApps.TabReports" xml:space="preserve">
+    <value>Violations · {0}</value>
+  </data>
+  <data name="PlatformApps.TabReportsNone" xml:space="preserve">
+    <value>Violations</value>
+  </data>
+  <data name="PlatformApps.ReportsEmpty" xml:space="preserve">
+    <value>No complaints or violations.</value>
+  </data>
+  <data name="PlatformApps.ReportsEmptyHint" xml:space="preserve">
+    <value>Choose a report from the list.</value>
+  </data>
+  <data name="PlatformApps.ColType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="PlatformApps.ColFiledBy" xml:space="preserve">
+    <value>Filed by</value>
+  </data>
+  <data name="PlatformApps.ColWhen" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="PlatformApps.TypeComplaint" xml:space="preserve">
+    <value>complaint</value>
+  </data>
+  <data name="PlatformApps.TypeSecurity" xml:space="preserve">
+    <value>security</value>
+  </data>
+  <data name="PlatformApps.ByOperator" xml:space="preserve">
+    <value>Operator</value>
+  </data>
+  <data name="PlatformApps.ByOperatorSub" xml:space="preserve">
+    <value>review</value>
+  </data>
+  <data name="PlatformApps.BySpaceSub" xml:space="preserve">
+    <value>space</value>
+  </data>
+  <data name="PlatformApps.CardComplaint" xml:space="preserve">
+    <value>Complaint · open</value>
+  </data>
+  <data name="PlatformApps.CardSecurity" xml:space="preserve">
+    <value>Security · open</value>
+  </data>
+  <data name="PlatformApps.FactWhat" xml:space="preserve">
+    <value>What happened</value>
+  </data>
+  <data name="PlatformApps.FactResponse" xml:space="preserve">
+    <value>Answer</value>
+  </data>
+  <data name="PlatformApps.NoResponse" xml:space="preserve">
+    <value>None yet</value>
+  </data>
+  <data name="PlatformApps.NoResponseHint" xml:space="preserve">
+    <value>the developer can answer in the console</value>
+  </data>
+  <data name="PlatformApps.SecurityState" xml:space="preserve">
+    <value>New installations are stopped</value>
+  </data>
+  <data name="PlatformApps.SecurityStateSub" xml:space="preserve">
+    <value>existing installations are revoked</value>
+  </data>
+  <data name="PlatformApps.DecisionLabel" xml:space="preserve">
+    <value>Explanation of the decision</value>
+  </data>
+  <data name="PlatformApps.DecisionRequired" xml:space="preserve">
+    <value>required for any decision</value>
+  </data>
+  <data name="PlatformApps.Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="PlatformApps.Clear" xml:space="preserve">
+    <value>No violation</value>
+  </data>
+  <data name="PlatformApps.Revoke" xml:space="preserve">
+    <value>Revoke</value>
+  </data>
+  <data name="PlatformApps.RevokeNeedsAnswer" xml:space="preserve">
+    <value>Revoking is possible after the developer answers.</value>
+  </data>
+  <data name="PlatformApps.NewReport" xml:space="preserve">
+    <value>New violation</value>
+  </data>
+  <data name="PlatformApps.ReportKindLabel" xml:space="preserve">
+    <value>Kind of violation</value>
+  </data>
+  <data name="PlatformApps.ReportNote" xml:space="preserve">
+    <value>A security violation stops new installations and revokes existing ones at once, before the decision. A complaint takes nothing until the developer has answered.</value>
+  </data>
+  <data name="PlatformApps.File" xml:space="preserve">
+    <value>Report</value>
+  </data>
+  <data name="PlatformApps.ReportLink" xml:space="preserve">
+    <value>Report a violation</value>
+  </data>
   <data name="PlatformApps.HeadingVersions" xml:space="preserve">
     <value>Apps · versions</value>
   </data>

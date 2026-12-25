@@ -3,8 +3,10 @@
 @attribute [Authorize]
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Application.Platform
 @using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.Modules.DeveloperPlatform.Domain.Accounts
+@using FlowOS.Modules.DeveloperPlatform.Domain.Misconduct
 @using FlowOS.Web.Components.Pages.Platform.Home
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Platform
@@ -12,7 +14,7 @@
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IPlatformAppsAdminClient Apps
-@inject IPlatformAdminGate PlatformAdmin
+@inject IPlatformRoleGate Roles
 @inject IReleaseFlagGate ReleaseGate
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResource> Localizer
@@ -22,7 +24,8 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 @* Third-party apps for the platform operator (#13021; boards PlatformApps, -Approve, -Reject, -Empty, PlatformAppsDevelopers,
-   -DeveloperSuspended, -Verify, -Reinstate, -Suspend, -DevelopersEmpty). Every act opens its own reason step first (DEC-306).
+   -DeveloperSuspended, -Verify, -Reinstate, -Suspend, -DevelopersEmpty, -Reports, -ReportAnswered, -ReportSecurity, -ReportNew,
+   -ReportsEmpty). Every act opens its own reason step first (DEC-306); a report's decision has its required reason on the card.
    The tab, the picked row and «back» are the address. *@
 
 <PageTitle>@Localizer[HeadingKey] — FlowOS</PageTitle>
@@ -48,8 +51,9 @@
         @if (_state == PageState.Ready)
         {
             <nav class="pap-chips" aria-label="@Localizer["PlatformApps.TabsLabel"]">
-                <a class="pap-chip" href="/platform/apps" aria-current="@(_developersTab ? null : "page")">@TabText(_versions?.Count, "PlatformApps.TabVersions", "PlatformApps.TabVersionsNone")</a>
-                <a class="pap-chip" href="/platform/apps?t=developers" aria-current="@(_developersTab ? "page" : null)">@TabText(_rows?.Count, "PlatformApps.TabDevelopers", "PlatformApps.TabDevelopersPlain")</a>
+                <a class="pap-chip" href="/platform/apps" aria-current="@Current(Section.Versions)">@TabText(_versions?.Count, "PlatformApps.TabVersions", "PlatformApps.TabVersionsNone")</a>
+                <a class="pap-chip" href="/platform/apps?t=reports" aria-current="@Current(Section.Reports)">@TabText(_reports?.Count, "PlatformApps.TabReports", "PlatformApps.TabReportsNone")</a>
+                <a class="pap-chip" href="/platform/apps?t=developers" aria-current="@Current(Section.Developers)">@TabText(_rows?.Count, "PlatformApps.TabDevelopers", "PlatformApps.TabDevelopersPlain")</a>
             </nav>
         }
     </header>
@@ -66,18 +70,58 @@
         {
             <div class="pap-state" aria-busy="true"></div>
         }
-        else if (_developersTab ? _rows is null : _versions is null)
+        else if (_section switch { Section.Developers => _rows is null, Section.Reports => _reports is null, _ => _versions is null })
         {
             <div class="pap-state" role="alert">
                 <p>@Localizer["PlatformApps.LoadFailed"]</p>
                 <FlowButton Style="FlowButtonStyle.Secondary" Click="LoadAsync" Text="@Localizer["PlatformApps.Retry"]" />
             </div>
         }
-        else if (!_developersTab && _versions!.Count == 0)
+        else if (_section == Section.Reports && _reports!.Count == 0)
+        {
+            <p class="pap-state" role="status">@Localizer["PlatformApps.ReportsEmpty"]</p>
+        }
+        else if (_section == Section.Reports)
+        {
+            <PlatformSplit Picked="PickedReport is not null" EmptyHint="@Localizer["PlatformApps.ReportsEmptyHint"]">
+                <List>
+                    <div class="pap-cols pap-cols-reports" aria-hidden="true">
+                        <span>@Localizer["PlatformApps.ColApp"]</span>
+                        <span>@Localizer["PlatformApps.ColType"]</span>
+                        <span>@Localizer["PlatformApps.ColFiledBy"]</span>
+                        <span>@Localizer["PlatformApps.ColWhen"]</span>
+                    </div>
+                    <ul class="pap-rows" role="list">
+                        @foreach (var report in ShownReports)
+                        {
+                            <li>
+                                <a class="pap-row pap-row-reports" href="@($"/platform/apps?t=reports&r={report.Id}")" aria-current="@(report.Id == _picked ? "true" : null)">
+                                    <span class="pap-cell"><span class="pap-name">@report.AppName</span><small>@report.DeveloperName</small></span>
+                                    <span>@Localizer[report.IsSecurity ? "PlatformApps.TypeSecurity" : "PlatformApps.TypeComplaint"]</span>
+                                    <span class="pap-cell">@Filer(report)<small>@Localizer[report.StudioName is null ? "PlatformApps.ByOperatorSub" : "PlatformApps.BySpaceSub"]</small></span>
+                                    <span>@Submitted(report.FiledAt)</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                    @if (!ShownReports.Any())
+                    {
+                        <p class="pap-state" role="status">@Localizer["PlatformApps.NoMatch"]</p>
+                    }
+                </List>
+                <Card>
+                    @if (PickedReport is { } report)
+                    {
+                        @ReportPanel(report)
+                    }
+                </Card>
+            </PlatformSplit>
+        }
+        else if (_section == Section.Versions && _versions!.Count == 0)
         {
             <p class="pap-state" role="status">@Localizer["PlatformApps.VersionsEmpty"]</p>
         }
-        else if (!_developersTab)
+        else if (_section == Section.Versions)
         {
             <PlatformSplit Picked="PickedVersion is not null" EmptyHint="@Localizer["PlatformApps.VersionsEmptyHint"]">
                 <List>
@@ -108,7 +152,7 @@
                 <Card>
                     @if (PickedVersion is { } version)
                     {
-                        @VersionPanel(version)
+                        @(_step == Step.Report ? ReportForm(version.AppName) : VersionPanel(version))
                     }
                 </Card>
             </PlatformSplit>
@@ -148,7 +192,7 @@
                 <Card>
                     @if (Picked is { } picked)
                     {
-                        @Panel(picked)
+                        @(_step == Step.Report ? ReportForm(picked.Apps.First(a => a.Id == _reportApp).Name) : Panel(picked))
                     }
                 </Card>
             </PlatformSplit>
@@ -159,7 +203,9 @@
 @code {
     private enum PageState { Loading, Ready, Denied }
 
-    private enum Step { View, Verify, Suspend, Reinstate, Approve, Reject }
+    private enum Step { View, Verify, Suspend, Reinstate, Approve, Reject, Report }
+
+    private enum Section { Versions, Reports, Developers }
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
@@ -167,7 +213,10 @@
     private PageState _state = PageState.Loading;
     private IReadOnlyList<OperatorDeveloperRow>? _rows;
     private IReadOnlyList<OperatorVersionRow>? _versions;
-    private bool _developersTab;
+    private IReadOnlyList<OperatorReportRow>? _reports;
+    private Section _section;
+    private Guid _reportApp;
+    private bool _security = true;
     private string _term = string.Empty;
     private Guid? _picked;
     private Step _step = Step.View;
@@ -187,23 +236,45 @@
     [SupplyParameterFromQuery(Name = "a")]
     private Guid? App { get; set; }
 
+    [SupplyParameterFromQuery(Name = "r")]
+    private Guid? Report { get; set; }
+
     private OperatorDeveloperRow? Picked => _rows?.FirstOrDefault(r => r.Id == _picked);
 
     private IEnumerable<OperatorDeveloperRow> Shown => string.IsNullOrWhiteSpace(_term)
         ? _rows ?? []
         : (_rows ?? []).Where(r => Matches(r.DisplayName) || r.Apps.Any(a => Matches(a.Name)));
 
-    private OperatorVersionRow? PickedVersion => _developersTab ? null : _versions?.FirstOrDefault(v => v.AppId == _picked);
+    private OperatorVersionRow? PickedVersion => _section != Section.Versions ? null : _versions?.FirstOrDefault(v => v.AppId == _picked);
 
     private IEnumerable<OperatorVersionRow> ShownVersions => string.IsNullOrWhiteSpace(_term)
         ? _versions ?? []
         : (_versions ?? []).Where(v => Matches(v.AppName) || Matches(v.DeveloperName));
 
-    private string HeadingKey => _developersTab ? "PlatformApps.Heading" : "PlatformApps.HeadingVersions";
+    private OperatorReportRow? PickedReport => _section != Section.Reports ? null : _reports?.FirstOrDefault(r => r.Id == _picked);
+
+    private IEnumerable<OperatorReportRow> ShownReports => string.IsNullOrWhiteSpace(_term)
+        ? _reports ?? []
+        : (_reports ?? []).Where(r => Matches(r.AppName) || Matches(r.DeveloperName));
+
+    private string HeadingKey => _section switch
+    {
+        Section.Developers => "PlatformApps.Heading",
+        Section.Reports => "PlatformApps.HeadingReports",
+        _ => "PlatformApps.HeadingVersions",
+    };
+
+    private string? Current(Section section) => _section == section ? "page" : null;
+
+    private string Filer(OperatorReportRow r) => r.StudioName ?? Localizer["PlatformApps.ByOperator"].Value;
 
     private bool ReasonGiven => !string.IsNullOrWhiteSpace(_reason);
 
     private bool Matches(string text) => text.Contains(_term.Trim(), StringComparison.CurrentCultureIgnoreCase);
+
+    // DEC-367: app review is platform.operator (Admin and Owner hold it too).
+    private async Task<bool> IsOperatorAsync() =>
+        AuthenticationStateTask is not null && await Roles.IsAtLeastOperatorAsync((await AuthenticationStateTask).User);
 
     protected override async Task OnInitializedAsync()
     {
@@ -214,7 +285,7 @@
         }
 
         // In-page, not a route attribute, as on /platform/studios: applied before any data call.
-        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        if (!await IsOperatorAsync())
         {
             _state = PageState.Denied;
             return;
@@ -224,11 +295,12 @@
         await LoadAsync();
     }
 
-    // Both lists: each tab's chip carries the other's count.
+    // All three lists: each tab's chip carries the others' counts.
     private async Task LoadAsync()
     {
         _versions = await ReadAsync(Apps.ListPendingVersionsAsync);
         _rows = await ReadAsync(Apps.ListDevelopersAsync);
+        _reports = await ReadAsync(Apps.ListReportsAsync);
     }
 
     private async Task<IReadOnlyList<T>?> ReadAsync<T>(Func<CancellationToken, Task<IReadOnlyList<T>>> read)
@@ -247,11 +319,11 @@
     // The tab and the picked row are the address; a change of either closes an open step.
     protected override void OnParametersSet()
     {
-        var developers = Tab == "developers";
-        var picked = developers ? Developer : App;
-        if (developers == _developersTab && picked == _picked)
+        var section = Tab switch { "developers" => Section.Developers, "reports" => Section.Reports, _ => Section.Versions };
+        var picked = section switch { Section.Developers => Developer, Section.Reports => Report, _ => App };
+        if (section == _section && picked == _picked)
             return;
-        _developersTab = developers;
+        _section = section;
         _picked = picked;
         Open(Step.View);
     }
@@ -265,12 +337,43 @@
         _error = null;
     }
 
-    // D45-V3 (#7652): the key stays active; pressed without a reason it names the field and moves the focus there.
-    private async Task ConfirmAsync()
+    private void OpenReport(Guid appId)
     {
-        var developer = _developersTab ? Picked : null;
+        Open(Step.Report);
+        _reportApp = appId;
+        _security = true;
+    }
+
+    // D45-V3 (#7652): the key stays active; pressed without a reason it names the field and moves the focus there.
+    private Task ConfirmAsync()
+    {
+        var developer = _section == Section.Developers ? Picked : null;
         var version = PickedVersion;
-        if (_busy || (developer is null && version is null))
+        if (_step == Step.Report)
+        {
+            var app = version?.AppId ?? _reportApp;
+            return ActAsync(op => Apps.FileReportAsync(op, app, _security, _reason, CancellationToken.None));
+        }
+
+        if (developer is null && version is null)
+            return Task.CompletedTask;
+
+        return ActAsync(op => _step switch
+        {
+            Step.Approve => Apps.ApproveVersionAsync(op, version!.AppId, version.Number, _reason, CancellationToken.None),
+            Step.Reject => Apps.RejectVersionAsync(op, version!.AppId, version.Number, _reason, CancellationToken.None),
+            Step.Verify => Apps.VerifyDeveloperAsync(op, developer!.Id, _reason, CancellationToken.None),
+            Step.Suspend => Apps.SuspendDeveloperAsync(op, developer!.Id, _kind, _reason, CancellationToken.None),
+            _ => Apps.ReinstateDeveloperAsync(op, developer!.Id, _reason, CancellationToken.None),
+        });
+    }
+
+    private Task DecideAsync(Guid reportId, OperatorReportDecision decision) =>
+        ActAsync(op => Apps.DecideReportAsync(op, reportId, decision, _reason, CancellationToken.None));
+
+    private async Task ActAsync(Func<OperatorContext, Task<string?>> act)
+    {
+        if (_busy)
             return;
         if (!ReasonGiven)
         {
@@ -281,26 +384,17 @@
         }
 
         // The role is read again for the act itself: it may have been taken away while the page stayed open.
-        if (AuthenticationStateTask is null || !await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        if (!await IsOperatorAsync())
         {
             _state = PageState.Denied;
             return;
         }
 
-        var user = (await AuthenticationStateTask).User;
+        var user = (await AuthenticationStateTask!).User;
         _busy = true;
         try
         {
-            var operatorContext = OperatorContextFactory.From(user);
-            var refused = _step switch
-            {
-                Step.Approve => await Apps.ApproveVersionAsync(operatorContext, version!.AppId, version.Number, _reason, CancellationToken.None),
-                Step.Reject => await Apps.RejectVersionAsync(operatorContext, version!.AppId, version.Number, _reason, CancellationToken.None),
-                Step.Verify => await Apps.VerifyDeveloperAsync(operatorContext, developer!.Id, _reason, CancellationToken.None),
-                Step.Suspend => await Apps.SuspendDeveloperAsync(operatorContext, developer!.Id, _kind, _reason, CancellationToken.None),
-                _ => await Apps.ReinstateDeveloperAsync(operatorContext, developer!.Id, _reason, CancellationToken.None),
-            };
-
+            var refused = await act(OperatorContextFactory.From(user));
             if (refused is not null)
             {
                 _error = DomainErrorLocalizer.Localize(refused);
@@ -358,20 +452,19 @@
         _ => "PlatformApps.ReasonAudit",
     };
 
-    private RenderFragment ReasonBox =>
-        @<text>
-                @if (_step != Step.View)
-                {
-                    <div class="pap-reason">
-                        <FlowTextarea @ref="_reasonRef" Label="@Localizer["PlatformApps.ReasonLabel"]" Rows="4" Value="@_reason"
-                                      ValueChanged="v => _reason = v ?? string.Empty" ValueExpression="() => _reason"
-                                      maxlength="@DeveloperAccount.ReasonMaxLength"
-                                      aria-invalid="@(_reasonTried && !ReasonGiven ? "true" : "false")" aria-describedby="pap-reason-err" />
-                        <FlowFieldError Id="pap-reason-err" Text="@(_reasonTried && !ReasonGiven ? Localizer["Platform.Reason.Missing"].Value : null)" />
-                        <span class="pap-hint">@Localizer[ReasonHintKey]</span>
-                    </div>
-                }
-        </text>;
+    private RenderFragment ReasonBox => _step == Step.View
+        ? @<text></text>
+        : ReasonField(Localizer["PlatformApps.ReasonLabel"], Localizer[ReasonHintKey], DeveloperAccount.ReasonMaxLength);
+
+    private RenderFragment ReasonField(string label, string hint, int maxLength) =>
+        @<div class="pap-reason">
+            <FlowTextarea @ref="_reasonRef" Label="@label" Rows="4" Value="@_reason"
+                          ValueChanged="v => _reason = v ?? string.Empty" ValueExpression="() => _reason"
+                          maxlength="@maxLength"
+                          aria-invalid="@(_reasonTried && !ReasonGiven ? "true" : "false")" aria-describedby="pap-reason-err" />
+            <FlowFieldError Id="pap-reason-err" Text="@(_reasonTried && !ReasonGiven ? Localizer["Platform.Reason.Missing"].Value : null)" />
+            <span class="pap-hint">@hint</span>
+        </div>;
 
     private string TabText(int? count, string counted, string plain) => count is > 0
         ? string.Format(CultureInfo.CurrentCulture, Localizer[counted].Value, count)
@@ -457,6 +550,7 @@
                 @if (_step == Step.View)
                 {
                     <p class="pap-note">@Localizer["PlatformApps.VersionNote"]</p>
+                    <FlowButton Style="FlowButtonStyle.Ghost" Class="pap-report-link" Click="() => OpenReport(v.AppId)" Text="@($"{Localizer["PlatformApps.ReportLink"]} ›")" />
                 }
                 @if (_error is not null)
                 {
@@ -513,7 +607,13 @@
                                 }
                                 @foreach (var app in row.Apps)
                                 {
-                                    <span class="pap-app">@app.Name<small>@Localizer[app.IsPublic ? "PlatformApps.AppPublic" : "PlatformApps.AppPrivate"]</small></span>
+                                    <span class="pap-app">
+                                        <span>@app.Name<small>@Localizer[app.IsPublic ? "PlatformApps.AppPublic" : "PlatformApps.AppPrivate"]</small></span>
+                                        @if (row.Suspension is null && _step == Step.View)
+                                        {
+                                            <FlowButton Style="FlowButtonStyle.Ghost" Class="pap-report-link" Click="() => OpenReport(app.Id)" Text="@($"{Localizer["PlatformApps.ReportLink"]} ›")" />
+                                        }
+                                    </span>
                                 }
                             </dd>
                         </div>
@@ -570,4 +670,90 @@
         Step.View when row.Suspension is null && !row.IsVerified => "PlatformApps.VerifyNote",
         _ => null,
     };
+
+    private RenderFragment ReportPanel(OperatorReportRow r) =>
+        @<PlatformCard Eyebrow="@Localizer[r.IsSecurity ? "PlatformApps.CardSecurity" : "PlatformApps.CardComplaint"]" Title="@r.AppName">
+            <Before>
+                <a class="pap-back" href="/platform/apps?t=reports">
+                    <FlowIcon Name="chevron-left" Size="16" />@Localizer["PlatformApps.PanelBack"]
+                </a>
+            </Before>
+            <ChildContent>
+                <dl class="pap-facts">
+                    <div class="pap-fact">
+                        <dt>@Localizer["PlatformApps.ColFiledBy"]</dt>
+                        <dd>@Filer(r)<small>@LongDay(r.FiledAt)</small></dd>
+                    </div>
+                    <div class="pap-fact">
+                        <dt>@Localizer["PlatformApps.FactWhat"]</dt>
+                        <dd>@r.Description</dd>
+                    </div>
+                    @if (r.IsSecurity)
+                    {
+                        <div class="pap-fact">
+                            <dt>@Localizer["PlatformApps.FactState"]</dt>
+                            <dd>@Localizer["PlatformApps.SecurityState"]<small>@Localizer["PlatformApps.SecurityStateSub"]</small></dd>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="pap-fact">
+                            <dt>@Localizer["PlatformApps.FactResponse"]</dt>
+                            @if (r.Response is { } response)
+                            {
+                                <dd>@response<small>@r.DeveloperName · @LongDay(r.RespondedAt!.Value)</small></dd>
+                            }
+                            else
+                            {
+                                <dd>@Localizer["PlatformApps.NoResponse"]<small>@Localizer["PlatformApps.NoResponseHint"]</small></dd>
+                            }
+                        </div>
+                    }
+                </dl>
+                @ReasonField(Localizer["PlatformApps.DecisionLabel"], Localizer[r.IsSecurity ? "PlatformApps.ReasonRequired" : "PlatformApps.DecisionRequired"], AppMisconductReviewOutcome.NoteMaxLength)
+                @if (_error is not null)
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+                }
+            </ChildContent>
+            <Actions>
+                <div class="pap-decide">
+                    @if (!Revocable(r))
+                    {
+                        <p class="pap-why">@Localizer["PlatformApps.RevokeNeedsAnswer"]</p>
+                    }
+                    <div class="pap-acts">
+                        <FlowButton Style="FlowButtonStyle.Secondary" Class="pap-cancel" Disabled="_busy" Click="() => DecideAsync(r.Id, OperatorReportDecision.Dismiss)" Text="@Localizer["PlatformApps.Dismiss"]" />
+                        <FlowButton Style="FlowButtonStyle.Secondary" Class="@(r.IsSecurity ? "pap-take" : "pap-cancel")" Disabled="_busy" Click="() => DecideAsync(r.Id, OperatorReportDecision.Clear)" Text="@Localizer["PlatformApps.Clear"]" />
+                        <FlowButton Style="FlowButtonStyle.Secondary" Class="pap-cancel pap-revoke" Disabled="@(_busy || !Revocable(r))" Click="() => DecideAsync(r.Id, OperatorReportDecision.Revoke)" Text="@Localizer["PlatformApps.Revoke"]" />
+                    </div>
+                </div>
+            </Actions>
+        </PlatformCard>;
+
+    private RenderFragment ReportForm(string appName) =>
+        @<PlatformCard Eyebrow="@Localizer["PlatformApps.NewReport"]" Title="@appName">
+            <ChildContent>
+                <div class="pap-kinds" role="radiogroup" aria-label="@Localizer["PlatformApps.ReportKindLabel"]">
+                    <FlowRadio Class="pap-kind" name="pap-report-kind" Checked="_security" OnSelect="() => _security = true">@Localizer["PlatformApps.KindSecurity"]</FlowRadio>
+                    <FlowRadio Class="pap-kind" name="pap-report-kind" Checked="!_security" OnSelect="() => _security = false">@Localizer["PlatformApps.KindComplaint"]</FlowRadio>
+                </div>
+                @ReasonField(Localizer["PlatformApps.FactWhat"], Localizer["PlatformApps.ReasonRequired"], AppMisconductReport.DescriptionMaxLength)
+                <p class="pap-note">@Localizer["PlatformApps.ReportNote"]</p>
+                @if (_error is not null)
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+                }
+            </ChildContent>
+            <Actions>
+                <div class="pap-acts">
+                    <FlowButton Style="FlowButtonStyle.Secondary" Class="pap-cancel" Disabled="_busy" Click="() => Open(Step.View)" Text="@Localizer["PlatformApps.NotNow"]" />
+                    <FlowButton Class="pap-confirm pap-take" Disabled="_busy" Click="ConfirmAsync" Text="@Localizer["PlatformApps.File"]" />
+                </div>
+            </Actions>
+        </PlatformCard>;
+
+    private static bool Revocable(OperatorReportRow r) => r.IsSecurity || r.Response is not null;
+
+    private string LongDay(DateTimeOffset at) => StudioTime.ToDisplay(at).ToString("d MMMM", CultureInfo.CurrentCulture);
 }

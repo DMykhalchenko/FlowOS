@@ -44,11 +44,18 @@ public sealed class AppMisconductReport : IPlatformOwned, IHasDomainEvents
         if (!Enum.IsDefined(category))
             throw new InvalidOperationException("developer_platform.report_category_invalid");
 
+        if (reviewerId.Value == Guid.Empty || reviewerId == app.ActorId)
+            throw new InvalidOperationException("developer_platform.reviewer_invalid");
+
         var report = New(app, reviewerId, studioId: null, category, description, now);
         if (category == AppMisconductCategory.Security)
         {
             app.Hold(now);
-            report._domainEvents.Add(new AppMisconductSecurityReported(report.Id, app.Id, now));
+            report._domainEvents.Add(new AppMisconductSecurityReported(report.Id, app.Id, reviewerId, report.Description, now));
+        }
+        else
+        {
+            report._domainEvents.Add(new AppMisconductComplaintFiled(report.Id, app.Id, reviewerId, report.Description, now));
         }
 
         return report;

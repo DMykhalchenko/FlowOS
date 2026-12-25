@@ -60,6 +60,9 @@ public static class DeveloperPlatformInfrastructureExtensions
         services.AddScoped<SetAppVisibilityHandler>();
         services.AddScoped<DeprecateAppVersionHandler>();
         services.AddScoped<RespondToAppReportHandler>();
+        services.AddScoped<ListReportsForOperatorHandler>();
+        services.AddScoped<FileAppReportHandler>();
+        services.AddScoped<DecideAppReportHandler>();
         services.AddScoped<ReadDeveloperConsoleHandler>();
         services.AddScoped<ListStudioAppsHandler>();
         services.AddScoped<ReadStudioAppHandler>();

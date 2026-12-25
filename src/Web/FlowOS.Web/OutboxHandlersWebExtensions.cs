@@ -610,6 +610,10 @@ public static class OutboxHandlersWebExtensions
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.DeveloperReinstatedAuditHandler>();
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.AppVersionApprovedAuditHandler>();
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.AppVersionRejectedAuditHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.AppSecurityReportAuditHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.AppComplaintFiledAuditHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.AppReportRevokedAuditHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.AppReportClosedAuditHandler>();
 
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.NotificationRetriedByOperatorAuditHandler>();
 
