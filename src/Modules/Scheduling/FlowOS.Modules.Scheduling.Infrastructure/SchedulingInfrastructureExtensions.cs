@@ -78,6 +78,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<AcceptSubstitutionHandler>();
         services.AddScoped<DeclineSubstitutionHandler>();
         services.AddScoped<CancelSubstitutionHandler>();
+        services.AddScoped<CloseSubstitutionsForCancelledClassHandler>();
         services.AddScoped<ExpireDueSubstitutionRequestsHandler>();
         services.AddScoped<SetSlotMeetingLinkHandler>();
         services.AddScoped<CreateHistoricalScheduleSlotHandler>();

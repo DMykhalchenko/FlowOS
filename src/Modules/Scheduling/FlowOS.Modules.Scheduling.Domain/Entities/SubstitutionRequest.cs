@@ -135,6 +135,20 @@ public sealed class SubstitutionRequest : ITenantOwned, IHasDomainEvents
         _domainEvents.Add(new SubstitutionCancelled(Id, TenantId, SlotId, RequestedActorId, now));
     }
 
+    // #13506 — the class asked about was cancelled, so there is nothing left to answer: nobody's decision, hence no actor. Idempotent like Expire. The same event as
+    // a withdrawal by the host, which is what closes the asked teacher's item.
+    public bool CloseForCancelledClass(DateTimeOffset now)
+    {
+        if (Status != SubstitutionStatus.Pending)
+            return false;
+
+        Status = SubstitutionStatus.Cancelled;
+        DecidedAt = now;
+
+        _domainEvents.Add(new SubstitutionCancelled(Id, TenantId, SlotId, RequestedActorId, now));
+        return true;
+    }
+
     // Driven by the expiry sweeper (D21-K11). Idempotent: false, raising nothing, when the request is not Pending or its deadline has not passed.
     public bool Expire(DateTimeOffset now)
     {
