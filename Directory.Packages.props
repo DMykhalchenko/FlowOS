@@ -18,7 +18,7 @@
     <PackageVersion Include="Bogus" Version="35.6.5" />
     <PackageVersion Include="bunit" Version="2.15.2" />
     <PackageVersion Include="Deque.AxeCore.Playwright" Version="4.14.0" />
-    <PackageVersion Include="coverlet.collector" Version="10.1.1" />
+    <PackageVersion Include="coverlet.MTP" Version="10.1.1" />
     <PackageVersion Include="HtmlSanitizer" Version="11.0.103" />
     <PackageVersion Include="Markdig" Version="1.8.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="$(FlowOsRuntimePackages)" />
@@ -55,7 +55,6 @@
     <!-- #3078 — a JS interpreter, so `dotnet test` can execute wwwroot/js/crop-geometry.js itself
          rather than a C# port that could drift from what ships. Test-only; MIT. -->
     <PackageVersion Include="Jint" Version="4.18.2" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
     <PackageVersion Include="Npgsql" Version="$(FlowOsNpgsql)" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="$(FlowOsNpgsql)" />
@@ -94,16 +93,14 @@
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Telegram.Bot" Version="22.10.5.2" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
-    <!-- #11846: the variant without Microsoft.Testing.Platform, so `dotnet test` stays on VSTest. #11845 moves to xunit.v3 and MTP. -->
-    <PackageVersion Include="xunit.v3.mtp-off" Version="4.0.4" />
-    <!-- Mutation testing only (tests/Directory.Build.targets). -->
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <!-- #12624 — property tests over parsers of untrusted input; also what Scorecard's Fuzzing check recognises for C#. BSD-3-Clause. -->
     <PackageVersion Include="FsCheck.Xunit.v3" Version="3.6.0" />
     <!-- #2989 — IAsyncLifetime for the shared ScenarioWorld fixture, without pulling a full test suite
          into the shared helper project. Same version line as xunit itself. -->
     <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.4" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.HangDump" Version="2.5.3" />
     <!-- #7454 — Web Push (VAPID) sender: ECDH/HKDF/AES128GCM payload encryption + VAPID JWT. The de-facto .NET library (web-push-libs/web-push-csharp). -->
     <PackageVersion Include="WebPush" Version="1.0.13" />
   </ItemGroup>

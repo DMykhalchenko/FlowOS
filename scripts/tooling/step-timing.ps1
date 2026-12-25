@@ -39,8 +39,8 @@ function Write-StepCount {
 }
 
 # Runs a native command with its output still streaming live, and returns the exit code and the lines
-# it printed. Same shape as Invoke-DotNetCaptured, and the same trap: the Tee-Object needs an explicit
-# sink (Out-Host) or its output folds into this function's return value (#5086).
+# it printed. The Tee-Object needs an explicit sink (Out-Host) or its output folds into this function's
+# return value (#5086).
 function Invoke-NativeCaptured {
     param(
         [Parameter(Mandatory = $true)]
@@ -101,7 +101,7 @@ function Get-FailedFileCount {
     return $failed.Count
 }
 
-# What a `dotnet test --logger trx` run recorded, read from the TRX files in `Directory`: one file per
+# What a `dotnet test --report-trx` run recorded, read from the TRX files in `Directory`: one file per
 # test assembly, each with a <Counters> element and the run's start/finish. Counting from the files
 # rather than from the console lines is what makes the numbers whole — the console prints one
 # "Passed!/Failed!" line per assembly and, when assemblies fail, names only some of the failing tests.

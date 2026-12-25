@@ -31,9 +31,7 @@ $coverageReportDir  = Join-Path "artifacts" "coverage-report"
 $repoRoot = (Resolve-Path $PSScriptRoot).Path
 $toolingEnvScript = Join-Path $repoRoot "scripts\tooling\flowos-local-env.ps1"
 $containerRuntimeScript = Join-Path $repoRoot "scripts/tooling/container-runtime.ps1"
-$runnerCrashScript = Join-Path $repoRoot "scripts/tooling/runner-crash.ps1"
 $cliToolScript = Join-Path $repoRoot "scripts/tooling/flowos-cli-tool.ps1"
-$dotnetCaptureScript = Join-Path $repoRoot "scripts/tooling/dotnet-capture.ps1"
 $nugetConfigPath = Join-Path $repoRoot "NuGet.Config"
 
 if (-not (Test-Path -LiteralPath $containerRuntimeScript)) {
@@ -41,20 +39,12 @@ if (-not (Test-Path -LiteralPath $containerRuntimeScript)) {
 }
 . $containerRuntimeScript
 
-if (-not (Test-Path -LiteralPath $runnerCrashScript)) {
-    throw "Runner-crash helper not found: $runnerCrashScript"
-}
-. $runnerCrashScript
 
 if (-not (Test-Path -LiteralPath $cliToolScript)) {
     throw "CLI provisioning helper not found: $cliToolScript"
 }
 . $cliToolScript
 
-if (-not (Test-Path -LiteralPath $dotnetCaptureScript)) {
-    throw "dotnet-capture helper not found: $dotnetCaptureScript"
-}
-. $dotnetCaptureScript
 
 $stepTimingScript = Join-Path $repoRoot "scripts/tooling/step-timing.ps1"
 if (-not (Test-Path -LiteralPath $stepTimingScript)) {
@@ -114,9 +104,6 @@ function Invoke-DotNet {
         throw "dotnet command failed: dotnet $($Arguments -join ' ')"
     }
 }
-
-# Invoke-DotNetCaptured now lives in scripts/tooling/dotnet-capture.ps1 (dot-sourced above), so
-# tests/Scripts/Test-DotNetCaptured.ps1 can dot-source the real function in isolation (#5086).
 
 function Confirm-Solution {
     if (-not (Test-Path -LiteralPath $solutionPath)) {
@@ -794,17 +781,13 @@ function Invoke-Mutation {
         }
 
         Push-Location $testDir
-        $previousMutation = $env:FlowOsMutation
         try {
-            # tests/Directory.Build.targets: the test project moves to Microsoft.Testing.Platform for this run only.
-            $env:FlowOsMutation = "true"
             & dotnet tool run dotnet-stryker --test-runner mtp --project $domainCsproj --reporter json --reporter html --output $outputDir
             if ($LASTEXITCODE -ne 0) {
                 throw "Stryker.NET failed."
             }
         }
         finally {
-            $env:FlowOsMutation = $previousMutation
             Pop-Location
         }
     }
@@ -1039,6 +1022,25 @@ function Get-ContainerRuntime {
     return $script:containerRuntimeResolution
 }
 
+# Microsoft.Testing.Platform (#11845, global.json "test.runner"): the reports, the coverage and the limits of a solution test run.
+# A module where the filter matches nothing exits 8, which is normal for a category filter; a run that matched nothing anywhere
+# still fails. The merged TRX of artifact post-processing is off: it sits beside the per-module files and every test would count twice.
+function Get-TestReportArgs {
+    param([Parameter(Mandatory = $true)][string]$Directory, [switch]$CollectCoverage)
+
+    $testArgs = @("--report-trx", "--results-directory", $Directory, "--results-directory-layout", "per-module", "--no-artifact-post-processing",
+                  "--ignore-exit-code", "8", "--minimum-expected-tests", "1",
+                  # Every module starting at once on a 16-core host made one report extension miss its start-up timeout.
+                  "--max-parallel-test-modules", [string][Math]::Min([Environment]::ProcessorCount, 8),
+                  # Fail fast on a broken tree, and kill a module that stops making progress instead of holding the whole run.
+                  "--maximum-failed-tests", "100", "--timeout", "60m", "--hangdump", "--hangdump-timeout", "10m", "--hangdump-type", "none")
+    if ($CollectCoverage) {
+        # "MissingAll" keeps third-party assemblies that carry symbols out of the figure.
+        $testArgs += @("--coverlet", "--coverlet-output-format", "cobertura", "--coverlet-exclude-assemblies-without-sources", "MissingAll")
+    }
+    return $testArgs
+}
+
 function Invoke-Test {
     param(
         [switch]$NoBuild,
@@ -1054,10 +1056,7 @@ function Invoke-Test {
         New-Item -ItemType Directory -Path $trxDirectory -Force | Out-Null
     }
 
-    $coverageArgs = @("--logger:trx", "--results-directory", $trxDirectory)
-    if ($CollectCoverage) {
-        $coverageArgs = @("--collect:XPlat Code Coverage") + $coverageArgs
-    }
+    $coverageArgs = Get-TestReportArgs -Directory $trxDirectory -CollectCoverage:$CollectCoverage
 
     $noBuildArg = if ($NoBuild) { @("--no-build") } else { @() }
     $stepName = if ($CollectCoverage) { "Test+Coverage ($Configuration)" } else { "Test ($Configuration)" }
@@ -1078,31 +1077,15 @@ function Invoke-Test {
     }
 
     Invoke-Step -Name $stepName -Action {
-        $dotnetArgs = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal",
+        $dotnetArgs = @("test", "--solution", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal",
                         "--filter", $testFilter) + $noBuildArg + $coverageArgs
 
         # Only this run's TRX may be counted: stale files from an earlier run would add tests that did
         # not run now.
-        Get-ChildItem -LiteralPath $trxDirectory -Filter "*.trx" -File -ErrorAction SilentlyContinue | Remove-Item -Force
+        Get-ChildItem -LiteralPath $trxDirectory -Filter "*.trx" -File -Recurse -ErrorAction SilentlyContinue | Remove-Item -Force
 
         try {
-            $result = Invoke-DotNetCaptured -Arguments $dotnetArgs
-            if ($result.ExitCode -eq 0) { return }
-
-            # ONE retry, and only for a crash that reached no verdict (flowos-ops#1645). Anything else —
-            # a real failure, a build error, a filter that matched nothing — falls straight through, so
-            # this cannot turn a red suite green by re-rolling it.
-            if (-not (Test-RunnerCrashWithoutVerdict -Output $result.Output)) {
-                throw "dotnet command failed: dotnet $($dotnetArgs -join ' ')"
-            }
-
-            Write-Host "  [test] the runner crashed in teardown after the tests finished — no verdict was reached (flowos-ops#862). Retrying once." -ForegroundColor Yellow
-            # The crashed run's files describe the same assemblies the retry is about to run again.
-            Get-ChildItem -LiteralPath $trxDirectory -Filter "*.trx" -File -ErrorAction SilentlyContinue | Remove-Item -Force
-            $retry = Invoke-DotNetCaptured -Arguments $dotnetArgs
-            if ($retry.ExitCode -ne 0) {
-                throw "dotnet command failed after a runner-crash retry: dotnet $($dotnetArgs -join ' ')"
-            }
+            Invoke-DotNet -Arguments $dotnetArgs
         }
         finally {
             Write-TrxReport -Directory $trxDirectory
@@ -1128,7 +1111,7 @@ function Invoke-ContainerTest {
         Write-Host "  Endpoint: $($runtime.Endpoint) ($how)" -ForegroundColor DarkGray
     }
 
-    $dotnetArgs = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal", "--filter", "Category=RequiresContainer")
+    $dotnetArgs = @("test", "--solution", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal", "--filter", "Category=RequiresContainer")
     if ($NoBuild) {
         $dotnetArgs += "--no-build"
     }
@@ -1136,11 +1119,10 @@ function Invoke-ContainerTest {
         if (-not (Test-Path -LiteralPath $coverageResultsDir)) {
             New-Item -ItemType Directory -Path $coverageResultsDir -Force | Out-Null
         }
-        $dotnetArgs += @(
-            "--collect:XPlat Code Coverage",
-            "--logger:trx",
-            "--results-directory", $coverageResultsDir
-        )
+        $dotnetArgs += Get-TestReportArgs -Directory $coverageResultsDir -CollectCoverage
+    }
+    else {
+        $dotnetArgs += @("--ignore-exit-code", "8", "--minimum-expected-tests", "1")
     }
 
     $stepName = if ($CollectCoverage) { "Container Tests+Coverage ($Configuration)" } else { "Container Tests ($Configuration)" }
@@ -1160,7 +1142,7 @@ function Invoke-CoverageReport {
         }
 
         # Collect all coverage XML files from both unit and container test runs
-        $xmlFiles = Get-ChildItem -Path $coverageResultsDir -Filter "coverage.cobertura.xml" -Recurse -ErrorAction SilentlyContinue
+        $xmlFiles = Get-ChildItem -Path $coverageResultsDir -Filter "coverage.cobertura*.xml" -Recurse -ErrorAction SilentlyContinue
         if (-not $xmlFiles) {
             Write-Host "  No coverage XML files found in $coverageResultsDir. Run a test stage first." -ForegroundColor Yellow
             return
@@ -1570,16 +1552,16 @@ function Invoke-E2ETest {
 
         $e2eResults = Join-Path "artifacts" "e2e-results"
         if (-not (Test-Path -LiteralPath $e2eResults)) { New-Item -ItemType Directory -Path $e2eResults -Force | Out-Null }
-        Get-ChildItem -LiteralPath $e2eResults -Filter "*.trx" -File -ErrorAction SilentlyContinue | Remove-Item -Force
+        Get-ChildItem -LiteralPath $e2eResults -Filter "*.trx" -File -Recurse -ErrorAction SilentlyContinue | Remove-Item -Force
 
-        $dotnetArgs = @("test", $e2eProject, "-c", $Configuration, "--nologo", "-v", "normal",
+        $dotnetArgs = @("test", "--project", $e2eProject, "-c", $Configuration, "--nologo", "--output", "Detailed",
                         # The help capture (HelpArticleCaptureTests) is its own run against a stand (docs/help/README.md): it photographs every step of every
                         # article in four variants and reports nothing until the end, so inside this suite it ran past the hang timeout and every run
                         # ended aborted (#11452, read from the hang dumps of runs 45687848894, 45690306629, 45694986129).
-                        "--filter", "Category=RequiresE2E&FullyQualifiedName!~HelpArticleCaptureTests", "--logger:trx", "--results-directory", $e2eResults,
+                        "--filter", "Category=RequiresE2E&FullyQualifiedName!~HelpArticleCaptureTests", "--report-trx", "--results-directory", $e2eResults,
                         # A test that hangs holds the whole run (#11452: the first full run was cancelled by hand after 27 minutes among failing
                         # tests). The host is killed after five minutes without progress (the first complete run printed nothing for six minutes after its ninth failure, then was cancelled by hand) and the run fails with the hung test named.
-                        "--blame-hang-timeout", "5m")
+                        "--hangdump", "--hangdump-timeout", "5m")
         if ($NoBuild) { $dotnetArgs += "--no-build" }
 
         Invoke-Step -Name "E2E Tests ($Configuration)" -Action {

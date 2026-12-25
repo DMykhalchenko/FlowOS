@@ -44,5 +44,5 @@ if (-not $env:FLOWOS_E2E_CHROMIUM_PATH) {
 }
 
 $class = if ($Format -eq 'reel') { 'ReelTakeTests' } else { 'GuideTakeTests' }
-dotnet test (Join-Path $repo 'tests/UI/FlowOS.UI.E2E.Tests') --filter "FullyQualifiedName~$class" --logger 'console;verbosity=detailed'
+dotnet test --project (Join-Path $repo 'tests/UI/FlowOS.UI.E2E.Tests') --filter "FullyQualifiedName~$class" --output Detailed
 exit $LASTEXITCODE

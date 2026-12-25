@@ -701,10 +701,11 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         {
             if (Throws is not null) throw Throws;
 
-            Invited = true;
             CapturedTenantId = tenantId.Value;
             CapturedActorId = actorId.Value;
             CapturedProfileId = profileId.Value;
+            // Last: the test waits for this flag from another thread and then reads the values above.
+            Invited = true;
             return Task.FromResult(new CollaborationDto(
                 Guid.NewGuid(), tenantId.Value, actorId.Value, profileId.Value, "Invited", false));
         }

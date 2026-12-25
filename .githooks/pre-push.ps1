@@ -88,7 +88,7 @@ function Test-ComponentAffectedAndGreen {
 
     Write-Host "FlowOS pre-push: src/Web or tests/Component changed — running the Component test project (fast, ~10s)." -ForegroundColor Cyan
     $componentProj = Join-Path $repoRoot "tests\Component\FlowOS.Tests.Component\FlowOS.Tests.Component.csproj"
-    & dotnet test $componentProj --nologo --verbosity quiet
+    & dotnet test --project $componentProj --nologo --verbosity quiet
     if ($LASTEXITCODE -ne 0) {
         Write-Host "FlowOS pre-push: Component tests FAILED — the daemon CI would go red on this push. Fix before it lands." -ForegroundColor Red
         return $false

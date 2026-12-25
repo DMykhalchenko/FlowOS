@@ -121,9 +121,10 @@ Quality-gate integration:
 - Coverage is a governance signal, not a substitute for scenario quality.
 
 Selected tooling:
-- `coverlet.collector` via `dotnet test --collect:"XPlat Code Coverage"`.
+- Runner: Microsoft.Testing.Platform (`global.json` → `test.runner`), test projects on `xunit.v3`.
+- `coverlet.MTP` via `dotnet test --solution FlowOS.sln --coverlet --coverlet-output-format cobertura`.
 - Test result format: `trx`.
-- Coverage format: `cobertura` XML (`coverage.cobertura.xml`).
+- Coverage format: `cobertura` XML (`coverage.cobertura.<timestamp>.xml`, one directory per test module).
 
 ## Coverage Reporting Strategy
 

@@ -46,7 +46,7 @@ for a new contributor.
 Before opening a PR, run the tests — `./dev.ps1 test`, or directly, without the container-backed suites:
 
 ```powershell
-dotnet test FlowOS.sln --filter "Category!=RequiresContainer&Category!=RequiresE2E&Category!=RequiresDocker"
+dotnet test --solution FlowOS.sln --filter "Category!=RequiresContainer&Category!=RequiresE2E&Category!=RequiresDocker" --ignore-exit-code 8
 ```
 
 Tests requiring a running container (`Category=RequiresContainer`) run via

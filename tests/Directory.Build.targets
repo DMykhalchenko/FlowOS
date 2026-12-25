@@ -1,11 +1,8 @@
 <Project>
-  <!--
-    #11846: mutation testing needs the Microsoft.Testing.Platform variant of xUnit v3. Under VSTest the tests run in a
-    process of their own that Stryker does not reach, so every mutant survives and the run still exits 0. Only
-    `./dev.ps1 mutate` sets FlowOsMutation; `dotnet test` stays on VSTest until #11845 moves every project.
-  -->
-  <ItemGroup Condition="'$(FlowOsMutation)' == 'true' And @(PackageReference->AnyHaveMetadataValue('Identity', 'xunit.v3.mtp-off'))">
-    <PackageReference Remove="xunit.v3.mtp-off" />
-    <PackageReference Include="xunit.v3" />
+  <!-- #11845: every test project runs on Microsoft.Testing.Platform; these are its report, hang and coverage extensions. -->
+  <ItemGroup Condition="@(PackageReference->AnyHaveMetadataValue('Identity', 'xunit.v3'))">
+    <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
+    <PackageReference Include="Microsoft.Testing.Extensions.HangDump" />
+    <PackageReference Include="coverlet.MTP" />
   </ItemGroup>
 </Project>
