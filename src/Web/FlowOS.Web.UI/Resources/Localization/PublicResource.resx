@@ -6858,9 +6858,6 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="PractitionerPublic.HeroShareAria" xml:space="preserve">
     <value>Share profile</value>
   </data>
-  <data name="PractitionerPublic.HeroPhotoPlaceholder" xml:space="preserve">
-    <value>Teacher photo · main</value>
-  </data>
   <data name="PractitionerPublic.HeroPhotosAria" xml:space="preserve">
     <value>Photos</value>
   </data>

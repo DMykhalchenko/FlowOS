@@ -70,6 +70,23 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         });
     }
 
+    // #13497 (boards PublicProfile, DeskPublic, owner 2026-12-25) — without a photo the page shows the camera alone: the caption was a drawing note.
+    [Fact]
+    public void WithoutAPhoto_TheHeroAndTheDesktopFrameShowTheIconAlone()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".pub-hero-photo--none svg"));
+            Assert.NotEmpty(cut.FindAll(".pub-desk-photo-none svg"));
+        });
+        Assert.Empty(cut.FindAll(".pub-hero-photo--none span"));
+        Assert.Empty(cut.FindAll(".pub-desk-photo-none span"));
+    }
+
     [Fact]
     public void TrustLine_IsAbsent_WhenNoClassWasHeld()
     {

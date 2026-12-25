@@ -6861,9 +6861,6 @@
   <data name="PractitionerPublic.HeroShareAria" xml:space="preserve">
     <value>Поділитися профілем</value>
   </data>
-  <data name="PractitionerPublic.HeroPhotoPlaceholder" xml:space="preserve">
-    <value>Фото викладача · головне</value>
-  </data>
   <data name="PractitionerPublic.HeroPhotosAria" xml:space="preserve">
     <value>Фото</value>
   </data>
