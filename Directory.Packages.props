@@ -71,7 +71,7 @@
          permissively-licensed .NET library that builds a full PDF object graph (see the licensing note
          in PAdESSignatureExtractor.cs for why nothing else in this space is Apache-2.0-compatible). -->
     <PackageVersion Include="PDFsharp" Version="6.2.4" />
-    <PackageVersion Include="Radzen.Blazor" Version="10.4.10" />
+    <PackageVersion Include="Radzen.Blazor" Version="13.8.2" />
     <PackageVersion Include="Roslynator.Analyzers" Version="4.16.1" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
     <!-- #5356 — CAdES/PKCS#7 SignedCms verification for FileKeyVerifier. Same version line as the
