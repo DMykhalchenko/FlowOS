@@ -12,8 +12,10 @@ public readonly record struct ImagePayload
 
     public ImagePayload(string mediaRef, string altText, string? caption)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(mediaRef);
-        ArgumentException.ThrowIfNullOrWhiteSpace(altText);
+        if (string.IsNullOrWhiteSpace(mediaRef))
+            throw new InvalidOperationException("content.block.image_required");
+        if (string.IsNullOrWhiteSpace(altText))
+            throw new InvalidOperationException("content.block.image_alt_required");
         if (altText.Length > AltMaxLength)
             throw new InvalidOperationException("content.block.image_alt_too_long");
         if (caption is not null && caption.Length > CaptionMaxLength)

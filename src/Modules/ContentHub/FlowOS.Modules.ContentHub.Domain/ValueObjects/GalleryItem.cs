@@ -9,8 +9,10 @@ public readonly record struct GalleryItem
 
     public GalleryItem(string mediaRef, string altText, string? caption)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(mediaRef);
-        ArgumentException.ThrowIfNullOrWhiteSpace(altText);
+        if (string.IsNullOrWhiteSpace(mediaRef))
+            throw new InvalidOperationException("content.block.image_required");
+        if (string.IsNullOrWhiteSpace(altText))
+            throw new InvalidOperationException("content.block.image_alt_required");
         MediaRef = mediaRef;
         AltText = altText;
         Caption = caption;

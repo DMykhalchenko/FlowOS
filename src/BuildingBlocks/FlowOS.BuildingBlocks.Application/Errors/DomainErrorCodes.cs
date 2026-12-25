@@ -954,6 +954,11 @@ public static class DomainErrorCodes
         public const string BlockImageAltTooLong = "content.block.image_alt_too_long";
         public const string BlockImageCaptionTooLong = "content.block.image_caption_too_long";
         public const string BlockCtaLabelTooLong = "content.block.cta_label_too_long";
+        public const string BlockCtaLabelRequired = "content.block.cta_label_required";
+        public const string BlockCtaUrlRequired = "content.block.cta_url_required";
+        public const string BlockEmbedUrlRequired = "content.block.embed_url_required";
+        public const string BlockImageRequired = "content.block.image_required";
+        public const string BlockImageAltRequired = "content.block.image_alt_required";
         public const string BlockUrlTooLong = "content.block.url_too_long";
         public const string BlockCtaLiteralTelForbidden = "content.block.cta_literal_tel_forbidden";
     }
