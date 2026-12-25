@@ -472,6 +472,16 @@ public sealed class NotificationsHandlerTests
     }
 
     [Fact]
+    public async Task RequestNotification_NoPreference_ReplyDeadlineReminderEmail_IsSent()
+    {
+        var dto = await Handler(new FakeNotificationRepository()).HandleAsync(
+            new RequestNotificationCommand(Tenant, NotificationChannel.Email, ReplyDeadlineReminder.TemplateKey, $"actor:{Guid.NewGuid()}", "item:1"),
+            CancellationToken.None);
+
+        Assert.Equal("Requested", dto.Status);
+    }
+
+    [Fact]
     public async Task RequestNotification_NoPreference_MandatoryEmail_IsSent()
     {
         var dto = await Handler(new FakeNotificationRepository()).HandleAsync(
