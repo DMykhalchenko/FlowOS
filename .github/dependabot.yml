@@ -70,6 +70,10 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    ignore:
+      # A major needs a data migration and moves by hand together with staging, production and the test container (#13456).
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
     labels:
       - "type:chore"
       - "dependencies"
