@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.Web.Components.Pages.Platform.Apps;
+using FlowOS.Web.Platform;
+using FlowOS.Web.Security;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+/// <summary>/platform/apps (#13021): the flag, the role on the read and on the act, and the reason every act asks for (DEC-306).</summary>
+public sealed class PlatformAppsPageTests : FlowOSTestContext
+{
+    private static readonly Guid Operator = Guid.NewGuid();
+    private static readonly DateTimeOffset Registered = new(2026, 12, 18, 9, 0, 0, TimeSpan.Zero);
+
+    private readonly IPlatformAppsAdminClient _client = Substitute.For<IPlatformAppsAdminClient>();
+    private readonly IPlatformAdminGate _gate = Substitute.For<IPlatformAdminGate>();
+    private readonly OperatorDeveloperRow _olena = new(Guid.NewGuid(), "Олена Коваль", Registered, false, null, [new(Guid.NewGuid(), "Нагадувач", false)]);
+    private readonly OperatorDeveloperRow _taras = new(
+        Guid.NewGuid(), "Тарас Мельник", Registered, false, new(OperatorSuspensionKind.Security, "ключ відкритий", Registered), []);
+
+    public PlatformAppsPageTests()
+    {
+        Services.AddSingleton(_client);
+        Services.AddSingleton(_gate);
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.DeveloperPlatformOperator));
+        JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
+        _gate.IsPlatformAdminAsync(Arg.Any<Task<AuthenticationState>?>()).Returns(true);
+        _client.ListDevelopersAsync(Arg.Any<CancellationToken>()).Returns([_olena, _taras]);
+    }
+
+    private IRenderedComponent<PlatformAppsPage> RenderPage()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Operator.ToString())], "test"));
+        return Render<PlatformAppsPage>(p => p.AddCascadingValue(Task.FromResult(new AuthenticationState(user))));
+    }
+
+    private void Pick(OperatorDeveloperRow row) =>
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/platform/apps?d={row.Id}");
+
+    [Fact]
+    public void WithTheFlagOff_NothingIsRead()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OffReleaseFlagGate());
+
+        var cut = RenderPage();
+
+        Assert.Empty(cut.FindAll("a.pap-row"));
+        _client.DidNotReceive().ListDevelopersAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void WithoutTheOperatorRole_TheListIsNeverRead()
+    {
+        _gate.IsPlatformAdminAsync(Arg.Any<Task<AuthenticationState>?>()).Returns(false);
+
+        var cut = RenderPage();
+
+        Assert.Contains("pap-state", cut.Markup);
+        Assert.Empty(cut.FindAll("a.pap-row"));
+        _client.DidNotReceive().ListDevelopersAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void ARoleTakenAwayWhileThePageIsOpen_StopsTheAct()
+    {
+        var cut = RenderPage();
+        Pick(_olena);
+        cut.Find("button.pap-verify").Click();
+        cut.Find("textarea").Change("перевірили");
+        _gate.IsPlatformAdminAsync(Arg.Any<Task<AuthenticationState>?>()).Returns(false);
+
+        cut.Find("button.pap-confirm").Click();
+
+        _client.DidNotReceive().VerifyDeveloperAsync(Arg.Any<OperatorContext>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        Assert.Empty(cut.FindAll("a.pap-row"));
+    }
+
+    [Fact]
+    public void Verify_AsksForAReason_ThenActsAsTheSignedInOperator()
+    {
+        var cut = RenderPage();
+        Pick(_olena);
+        cut.Find("button.pap-verify").Click();
+
+        cut.Find("button.pap-confirm").Click();
+        _client.DidNotReceive().VerifyDeveloperAsync(Arg.Any<OperatorContext>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        Assert.Equal("true", cut.Find("textarea").GetAttribute("aria-invalid"));
+
+        cut.Find("textarea").Change("перевірили сайт");
+        cut.Find("button.pap-confirm").Click();
+
+        _client.Received(1).VerifyDeveloperAsync(
+            Arg.Is<OperatorContext>(o => o.Actor.Value == Operator), _olena.Id, "перевірили сайт", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void Suspend_SendsTheChosenKind()
+    {
+        var cut = RenderPage();
+        Pick(_olena);
+        cut.Find("button.pap-suspend").Click();
+        cut.FindAll(".pap-kinds input")[1].Change(true);
+        cut.Find("textarea").Change("скарги");
+
+        cut.Find("button.pap-confirm").Click();
+
+        _client.Received(1).SuspendDeveloperAsync(
+            Arg.Any<OperatorContext>(), _olena.Id, OperatorSuspensionKind.Complaint, "скарги", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void ASuspendedDeveloper_IsOfferedReinstateOnly_AndARefusalStaysOnTheCard()
+    {
+        _client.ReinstateDeveloperAsync(Arg.Any<OperatorContext>(), _taras.Id, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns("developer_platform.reinstatement_needs_developer");
+        var cut = RenderPage();
+        Pick(_taras);
+
+        Assert.Single(cut.FindAll(".plc-actions button")).Click();
+        cut.Find("textarea").Change("виправлено");
+        cut.Find("button.pap-confirm").Click();
+
+        Assert.NotEmpty(cut.FindAll(".plc [role=alert].flow-inline-message-error"));
+    }
+
+    [Fact]
+    public void TheSearch_MatchesAnAppName()
+    {
+        var cut = RenderPage();
+
+        cut.Find(".pap-search input").Change("нагад");
+
+        Assert.Contains("Олена Коваль", Assert.Single(cut.FindAll("a.pap-row")).TextContent, StringComparison.Ordinal);
+    }
+}

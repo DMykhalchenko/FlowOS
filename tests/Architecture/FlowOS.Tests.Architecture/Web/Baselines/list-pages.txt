@@ -28,6 +28,7 @@ Platform/Audit/AuditLogPage.razor	migrated	layer 7 — the operator list: the ti
 Platform/Feedback/FeedbackQueuePage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
 Platform/Feedback/SupportInboxPage.razor	migrated	the operator queue «Звернення» (D52-X41): the title and the chips stay, the rows are the scroller
 Platform/Billing/SubscriptionsPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
+Platform/Apps/PlatformAppsPage.razor	migrated	#13021 — the operator list: the title and the chips stay, the rows are the scroller
 Platform/Studios/StudiosPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
 Platform/Legal/LegalDocumentsPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
 Platform/Roles/PlatformRolesPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller

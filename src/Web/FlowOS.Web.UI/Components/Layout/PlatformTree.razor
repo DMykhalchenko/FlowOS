@@ -3,6 +3,7 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IPlatformWorkQueueClient WorkQueues
 @inject NavigationManager Nav
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @using System.Globalization
 @using FlowOS.Web.Platform
 
@@ -16,7 +17,7 @@
     @foreach (var group in Groups)
     {
         <div class="ptr-heading">@Localizer[group.HeadingKey]</div>
-        @foreach (var row in group.Rows)
+        @foreach (var row in group.Rows.Where(IsDrawn))
         {
             var count = CountOf(row);
             <a class="ptr-row @(IsActive(row) ? "is-active" : null)" href="@row.Href" aria-current="@(IsActive(row) ? "page" : null)">
@@ -31,6 +32,8 @@
 </nav>
 
 @code {
+    private const string AppsHref = "/platform/apps";
+
     private sealed record Row(string Href, string LabelKey, bool Alert = false, bool Exact = false);
 
     private sealed record Group(string HeadingKey, Row[] Rows);
@@ -61,6 +64,7 @@
         ]),
         new("PlatformNav.GroupTrust",
         [
+            new(AppsHref, "PlatformNav.Apps"),
             new("/platform/privacy-requests", "PlatformNav.Privacy", Alert: true),
             new("/platform/legal", "PlatformNav.Legal"),
             new("/platform/audit", "PlatformNav.Audit"),
@@ -90,6 +94,9 @@
         _counts["/platform/feedback"] = (await feedback).Open;
         _counts["/platform/outbox"] = (await outbox).Open;
     }
+
+    private bool IsDrawn(Row row) =>
+        row.Href != AppsHref || ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.DeveloperPlatformOperator);
 
     private int? CountOf(Row row) => _counts.GetValueOrDefault(row.Href);
 
