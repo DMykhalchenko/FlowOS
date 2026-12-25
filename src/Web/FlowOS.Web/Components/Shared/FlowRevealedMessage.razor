@@ -1,0 +1,48 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The inline result of a save at the foot of a long form. Below 768 px the keys are a dock over the bottom of the screen, so a message drawn
+   there is not seen and the press looks like it did nothing (#13490): each new message is brought to the middle of the view, once. *@
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject ILogger<FlowRevealedMessage> Logger
+
+@if (!string.IsNullOrWhiteSpace(Text))
+{
+    <p @ref="_element" class="@Class" role="status">@Text</p>
+}
+
+@code {
+    [Parameter] public string? Text { get; set; }
+    [Parameter, EditorRequired] public string Class { get; set; } = null!;
+
+    /// <summary>Counts the messages the page has set, so the same refusal pressed again is revealed again and a redraw is not.</summary>
+    [Parameter, EditorRequired] public int Sequence { get; set; }
+
+    private ElementReference _element;
+    private IJSObjectReference? _module;
+    private int _revealed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (string.IsNullOrWhiteSpace(Text) || _revealed == Sequence)
+            return;
+
+        _revealed = Sequence;
+        try
+        {
+            _module ??= await OptionalJsModule.ImportAsync(JS, "reveal", Logger);
+            if (_module is not null)
+                await _module.InvokeVoidAsync("reveal", _element);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or OperationCanceledException)
+        {
+            // No script or the circuit is gone: the message stays where it is drawn.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(() => _module.DisposeAsync());
+    }
+}

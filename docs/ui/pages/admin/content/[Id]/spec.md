@@ -46,7 +46,7 @@ Loads the page by `Id` on init; if `Slug` changed on save, calls `ChangeSlugAsyn
 | ready (Published) | Page loaded, status Published | Form + **Unpublish** + **Archive** (no Publish). |
 | ready (Archived) | Page loaded, status Archived | Form only — neither Publish nor Unpublish shown (status check excludes Archived from both), **Archive still shown** since its guard is `Status != "Archived"`... which is false here, so actually Archive is hidden too. Net: an Archived page's lifecycle row is empty. |
 | validation failure | Title/Slug empty or invalid on save | Inline `DomainErrorLocalizer`-mapped message (`content.*` codes) or per-field `ValidationMessage`; form stays editable. |
-| mutation success (save) | `SaveAsync`/lifecycle calls succeed | Inline success message (`flow-inline-message-success`) + `_page` repopulated from the response — no navigation away, unlike the create page. |
+| mutation success (save) | `SaveAsync`/lifecycle calls succeed | Inline success message (`flow-inline-message-success`) + `_page` repopulated from the response — no navigation away, unlike the create page. A new message is brought to the middle of the view (`FlowRevealedMessage`), so the dock on a phone does not cover it (#13490). |
 
 ## Discrepancies / backlog
 

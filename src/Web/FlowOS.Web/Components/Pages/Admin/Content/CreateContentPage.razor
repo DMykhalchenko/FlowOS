@@ -46,10 +46,7 @@
                         <ContentBlockEditor Blocks="@_blocks" Disabled="@_isLoading" BlocksChanged="@(() => { })" />
                     </div>
 
-                    @if (!string.IsNullOrWhiteSpace(_message))
-                    {
-                        <p class="@MessageClass" role="status">@_message</p>
-                    }
+                    <FlowRevealedMessage Text="@Message" Class="@MessageClass" Sequence="_messageSequence" />
 
                 </FlowForm>
             </EditForm>
@@ -61,7 +58,19 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private string? _message;
+    private int _messageSequence;
+
+    // Every message set counts, so FlowRevealedMessage brings it into view once (#13490).
+    private string? Message
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value is not null)
+                _messageSequence++;
+        }
+    }
     private bool _isSuccess;
     private bool _isLoading;
     private bool _forbidden;
@@ -106,7 +115,7 @@
         if (_tenantId is null) return;
 
         _isLoading = true;
-        _message = null;
+        Message = null;
 
         try
         {
@@ -120,13 +129,13 @@
         catch (InvalidOperationException ex)
         {
             _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(ex.Message);
+            Message = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Creating content page failed for tenant {TenantId}, slug {Slug}", _tenantId, _model.Slug);
             _isSuccess = false;
-            _message = Shared["Common.UnexpectedError"];
+            Message = Shared["Common.UnexpectedError"];
         }
         finally
         {
