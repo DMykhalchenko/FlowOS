@@ -1,9 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Domain.Catalogue;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Relationships.Application.Commands;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Seeding;
@@ -20,6 +30,13 @@ namespace FlowOS.Web.Seeding;
 //
 // The hall is open round the clock on purpose: the capture run searches «from now», and a hall with office hours shows nothing at night, so the pictures would depend on when the run happens.
 //
+// «Попит» and «Шукаємо викладача» (#10626): three students of demo-s7 (the smallest group a space or a teacher is shown, DEC-270) who declare Pilates and ask «усіх викладачів» for Meditation in Kyiv; the demo-s7 host lives in
+// Kyiv and teaches it, so «Попит поруч» has a group, and «Попит» has a direction nobody in the studio leads. The studio looks for a Qigong teacher (the «Ведучі» block), and demo-collab looks for a Meditation teacher,
+// which is what the demo-s7 host can answer.
+//
+// A reset of the overlay archives nothing of this: the students, the studios and what they published stay, and a reset of host-first-day makes a new demo-s7 host and studio. So a student is made once (with the interest
+// and the «Шукаю» request), and the rest is repeated on every run: the host's city, the students' link to the studio that stands now, and a request only where the studio has none open for that direction.
+//
 // Create-once per studio by the presence of any terms row: a host who edited the rules is never overwritten on the next boot.
 internal sealed class DemoHelpArticlesScenario : ISeedScenario
 {
@@ -30,9 +47,104 @@ internal sealed class DemoHelpArticlesScenario : ISeedScenario
     private const long EveningPriceKopecks = 60000;
     private const int FreeCancelHours = 24;
 
+    private const string StudentPassword = "Demo!Help#2026";
+    private const string DemandCity = "Київ";
+    private const string SoughtBySpaceOfTheCapture = "Qigong";
+    private const string SoughtByTheOtherSpace = "Meditation";
+    private const string UnledDiscipline = "Pilates";
+
+    private static readonly string[] DemandStudents =
+        ["help.seek1@demo.flowos.ua", "help.seek2@demo.flowos.ua", "help.seek3@demo.flowos.ua"];
+
     public string Name => "demo-help-articles";
 
     public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        await SeedDemandAsync(services, cancellationToken).ConfigureAwait(false);
+        await SeedHallsAsync(services, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task SeedDemandAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var tenants = services.GetRequiredService<ITenantRepository>();
+        var users = services.GetRequiredService<UserManager<FlowOSUser>>();
+        if (await tenants.FindBySlugAsync(RulesStudioSlug, cancellationToken).ConfigureAwait(false) is not { } studio
+            || await users.FindByEmailAsync(DemoHostActivationScenario.HostEmail).ConfigureAwait(false) is not { } host)
+            return;
+
+        var evenings = new SeekWhen(SeekDays.Tuesday | SeekDays.Thursday, PartsOfDay.Evening, Time: null);
+        await SeedStudentsAsync(services, studio.Id, new PlatformActorId(host.Id), evenings, cancellationToken).ConfigureAwait(false);
+
+        await PublishUnlessOpenAsync(services, studio.Id, new PlatformActorId(host.Id), SoughtBySpaceOfTheCapture, evenings, cancellationToken).ConfigureAwait(false);
+
+        if (await tenants.FindBySlugAsync(OfferingStudioSlug, cancellationToken).ConfigureAwait(false) is { } other
+            && await users.FindByEmailAsync(DemoCollaborationScenario.HostEmail).ConfigureAwait(false) is { } otherHost)
+            await PublishUnlessOpenAsync(services, other.Id, new PlatformActorId(otherHost.Id), SoughtByTheOtherSpace, evenings, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task SeedStudentsAsync(
+        IServiceProvider services, TenantId studio, PlatformActorId host, SeekWhen evenings, CancellationToken cancellationToken)
+    {
+        var users = services.GetRequiredService<UserManager<FlowOSUser>>();
+        var cities = services.GetRequiredService<ICityReference>();
+        if (!cities.TryResolveLocality(DemandCity, out var city))
+            throw new InvalidOperationException($"Demo seed failed (help demand): the city «{DemandCity}» is not in the reference list");
+
+        await services.GetRequiredService<SetPractitionerLocationHandler>()
+            .HandleAsync(new SetPractitionerLocationCommand(host, DemandCity), cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var email in DemandStudents)
+        {
+            var student = await users.FindByEmailAsync(email).ConfigureAwait(false);
+            var isNew = student is null;
+            if (student is null)
+            {
+                student = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
+                student.EmailConfirmed = true;
+                student.PhoneNumberConfirmed = SeedPhones.IsSynthetic(student.PhoneNumber);
+                var created = await users.CreateAsync(student, StudentPassword).ConfigureAwait(false);
+                if (!created.Succeeded)
+                    throw new InvalidOperationException($"Demo seed failed (help demand): {string.Join("; ", created.Errors.Select(e => e.Description))}");
+
+                var newcomer = new PlatformActorId(student.Id);
+                await services.GetRequiredService<ProvisionStudentProfileHandler>()
+                    .HandleAsync(new ProvisionStudentProfileCommand(newcomer, email[..email.IndexOf('@', StringComparison.Ordinal)]), cancellationToken)
+                    .ConfigureAwait(false);
+                await services.GetRequiredService<SetStudentDisciplinePreferencesHandler>()
+                    .HandleAsync(new SetStudentDisciplinePreferencesCommand(newcomer, [UnledDiscipline]), cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            var actor = new PlatformActorId(student.Id);
+            await services.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
+                .HandleAsync(new ResolveOrCreateLinkedClientCommand(studio, actor, email), cancellationToken)
+                .ConfigureAwait(false);
+
+            if (!isNew)
+                continue;
+
+            await services.GetRequiredService<SeekSessionHandler>()
+                .HandleAsync(new SeekSessionCommand(actor, PractitionerId: null, evenings, SessionFormat.Group, Note: null, StudioHint: null, SoughtByTheOtherSpace, new SeekPlace(city.Slug, DistrictSlug: null)), cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    private static async Task PublishUnlessOpenAsync(
+        IServiceProvider services, TenantId studio, PlatformActorId publisher, string discipline, SeekWhen when, CancellationToken cancellationToken)
+    {
+        var open = await services.GetRequiredService<ITeacherSeekRepository>().FindOpenAsync(studio, discipline, cancellationToken).ConfigureAwait(false);
+        if (open is not null && !open.IsDue(services.GetRequiredService<TimeProvider>().GetUtcNow()))
+            return;
+
+        await services.GetRequiredService<PublishTeacherSeekRequestHandler>()
+            .HandleAsync(
+                new PublishTeacherSeekRequestCommand(studio, publisher, discipline, when, SessionFormat.Group, TeacherSeekArrangement.InSchedule, DemandCount: null),
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private static async Task SeedHallsAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
         var tenants = services.GetRequiredService<ITenantRepository>();
         var terms = services.GetRequiredService<IRentalTermsRepository>();

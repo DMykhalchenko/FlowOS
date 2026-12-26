@@ -5,7 +5,9 @@ role: teaching
 section: Простір
 route: /practitioner/demand
 minutes: 2
-updated: 2026-12-09
+updated: 2026-12-26
+state: host-first-day
+overlays: [stand-help-capture]
 flag: Release.Relationships.Seek
 related: [seek-a-class]
 steps:
