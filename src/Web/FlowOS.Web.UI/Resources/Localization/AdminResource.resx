@@ -1708,6 +1708,9 @@
   <data name="Settings.Leaders.InvitationPending" xml:space="preserve">
     <value>waiting</value>
   </data>
+  <data name="Settings.Leaders.Owner" xml:space="preserve">
+    <value>owner</value>
+  </data>
   <data name="Settings.Leaders.OnPage" xml:space="preserve">
     <value>on the page</value>
   </data>

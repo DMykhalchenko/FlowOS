@@ -327,6 +327,8 @@ else
             return Admin["Settings.Leaders.InvitationSent"];
 
         var parts = new List<string>();
+        if (leader.IsOwner)
+            parts.Add(Admin["Settings.Leaders.Owner"]);
         if (leader.FutureClasses > 0)
             parts.Add(ProfileMetaFormatter.Plural(Admin, "Settings.Leaders.Led", leader.FutureClasses));
         else if (leader.Disciplines.Count > 0)

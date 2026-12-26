@@ -1546,6 +1546,9 @@
   <data name="Feed.DayTomorrow" xml:space="preserve">
     <value>Завтра</value>
   </data>
+  <data name="Feed.ScheduleEmpty" xml:space="preserve">
+    <value>Розклад порожній</value>
+  </data>
   <data name="Feed.Empty" xml:space="preserve">
     <value>Ваша стрічка ще порожня.</value>
   </data>
