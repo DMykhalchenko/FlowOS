@@ -52,6 +52,27 @@ public sealed class OrderPayByTests
         Assert.Equal(Now.AddMinutes(1), OrderPayBy.For(PaymentTimingPolicy.Required, 25000, start, Now));
     }
 
+    // #13513 — a class that may be called off by the auto-cancel check is paid for before that check.
+    [Fact]
+    public void Required_WithAnAutoCancelCheckAhead_IsTheCheckMoment()
+        => Assert.Equal(
+            ClassStart.AddHours(-3),
+            OrderPayBy.For(PaymentTimingPolicy.Required, 25000, ClassStart, Now, ClassStart.AddHours(-3)));
+
+    [Fact]
+    public void Required_BookedAfterTheAutoCancelCheck_KeepsTheOrdinaryDeadline()
+    {
+        var start = Now.AddHours(2);
+
+        Assert.Equal(start.AddMinutes(-30), OrderPayBy.For(PaymentTimingPolicy.Required, 25000, start, Now, start.AddHours(-3)));
+    }
+
+    [Theory]
+    [InlineData(PaymentTimingPolicy.Off)]
+    [InlineData(PaymentTimingPolicy.Optional)]
+    public void OffAndOptional_WithAnAutoCancelCheck_HaveNoDeadline(PaymentTimingPolicy policy)
+        => Assert.Null(OrderPayBy.For(policy, 25000, ClassStart, Now, ClassStart.AddHours(-3)));
+
     [Theory]
     [InlineData(PaymentTimingPolicy.Off)]
     [InlineData(PaymentTimingPolicy.Optional)]

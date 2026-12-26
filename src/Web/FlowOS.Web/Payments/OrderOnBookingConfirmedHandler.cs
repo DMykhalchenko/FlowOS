@@ -203,7 +203,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
                 timing = (await _paymentPolicies.FindByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false))?.TimingPolicy ?? PaymentTimingPolicy.Off;
 
             if (timing is { } effective)
-                payByUtc = OrderPayBy.For(effective, amountDueKopecks, classRange.StartUtc, now);
+                payByUtc = OrderPayBy.For(effective, amountDueKopecks, classRange.StartUtc, now, slotForOwner.MinBookings?.CheckAtUtc(classRange.StartUtc));
         }
 
         // Idempotent under at-least-once delivery: EnsureAsync keys on the subject reference and returns
