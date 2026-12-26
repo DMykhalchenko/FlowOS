@@ -68,6 +68,21 @@ public sealed class SheetPullUpScriptTests
     [Fact]
     public void AScrollEventWithoutAScrollTop_IsNotAScroll() => Assert.False(_js.Evaluate("sheet.isContentScroll(undefined)").AsBoolean());
 
+    // D52-K18 (#13548): what a sheet that followed the finger does when let go — past 60 px or thrown down closes, anything else goes back.
+    [Theory]
+    [InlineData(60, 0.0, true)]
+    [InlineData(59, 0.1, false)]
+    [InlineData(30, 0.9, true)]
+    [InlineData(20, 3.0, false)]
+    [InlineData(40, -1.0, false)]
+    public void ASheetLetGo_ClosesPastTheLineOrOnAThrow(double dy, double speed, bool closes)
+    {
+        _js.SetValue("dy", dy);
+        _js.SetValue("speed", speed);
+
+        Assert.Equal(closes, _js.Evaluate("sheet.releaseCloses(dy, speed)").AsBoolean());
+    }
+
     private static Engine Load()
     {
         const string relative = "src/Web/FlowOS.Web/wwwroot/js/sheet-swipe.js";
