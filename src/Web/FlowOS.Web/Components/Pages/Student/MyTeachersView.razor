@@ -665,7 +665,7 @@
     private IReadOnlyList<DockPageAction> PageActions() =>
     [
         new DockPageAction(Localizer["Teachers.Key.Invite"], "person_add", OnClick: EventCallback.Factory.Create(this, InviteAsync), HeadLabel: Localizer["Teachers.Key.Invite"]),
-        new DockPageAction(Localizer["Teachers.Key.Find"], "search", Create: true, Href: MyTeachersRoutes.Seek, HeadLabel: Localizer["Teachers.Key.Find"]),
+        new DockPageAction(Localizer["Teachers.Key.Find"], "search", Create: true, Href: MyTeachersRoutes.Seek, HeadLabel: Localizer["Teachers.Key.Find"]) { CompactIcon = "compass" },
     ];
 
     private async Task LoadNearbyAsync()

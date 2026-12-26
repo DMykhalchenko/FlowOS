@@ -619,6 +619,9 @@
   <data name="Messages.NewMessage" xml:space="preserve">
     <value>New message</value>
   </data>
+  <data name="Messages.NewShort" xml:space="preserve">
+    <value>New</value>
+  </data>
   <data name="MyNotifications.MarkAllRead" xml:space="preserve">
     <value>Mark all read</value>
   </data>
@@ -6919,5 +6922,8 @@ Open FlowOS to book it or to say it does not suit you.</value>
   </data>
   <data name="SpaceOwnerDelete.AdminSince" xml:space="preserve">
     <value>administrator · since {0}</value>
+  </data>
+  <data name="Panel.MoreActions" xml:space="preserve">
+    <value>More actions</value>
   </data>
 </root>

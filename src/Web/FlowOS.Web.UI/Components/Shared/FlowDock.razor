@@ -106,11 +106,21 @@
             @* D52-K5 (boards DockActions*): the fourth key «Дії» — only on a screen that handed the dock page actions, and only below 768 px (the stylesheet hides it from there). It is pressed in and shows ✕ while its column is up. *@
             @* D52-K5b: the slot is always in the DOM — a page without actions leaves it invisible (opacity only, same width), so the dock never changes from three slots to four and the nav keys never move. *@
                 <div class="@("dk-wrap dk-wrap--actions" + (HasActionsKey ? null : " dk-wrap--idle"))" aria-hidden="@(HasActionsKey ? null : "true")">
-                    <button type="button" class="dk-key dk-key--actions @(ActionsOpen ? "is-on" : "")" aria-haspopup="menu" aria-expanded="@(ActionsOpen ? "true" : "false")" aria-label="@ActionsKeyName"
-                            aria-controls="dock-actions" disabled="@(IsLocked || MenuOpen || !HasActionsKey)" tabindex="@(HasActionsKey ? null : "-1")" @onclick="ToggleActions">
+                    @* D52-K22 (boards DockPrimary*): with the flag on the same slot holds the screen's primary action — a tap runs it, there is no column. A screen with none leaves the slot empty. *@
+                    <button type="button" class="dk-key dk-key--actions @(ActionsOpen && PrimaryKey is null ? "is-on" : "") @(PrimaryKey is { Create: true } ? "dk-key--create" : "")" aria-haspopup="@(PrimaryKey is null ? "menu" : null)"
+                            aria-expanded="@(PrimaryKey is null ? (ActionsOpen ? "true" : "false") : null)" aria-label="@(PrimaryKey?.CompactName ?? ActionsKeyName)"
+                            aria-controls="@(PrimaryKey is null ? "dock-actions" : null)" disabled="@(IsLocked || MenuOpen || !HasActionsKey || PrimaryKey?.Disabled == true)" tabindex="@(HasActionsKey ? null : "-1")" @onclick="TapFourthKeyAsync">
                         <div class="dk-inner">
-                            <span class="dk-circle">@(ActionsOpen ? Glyph(InFilter && !FilterOnly ? BackGlyph : CloseGlyph) : Glyph(FilterOnly ? FilterGlyph : SlidersGlyph))@if (FilterOn){<span class="dk-dot" aria-hidden="true"></span>}</span>
-                            <span>@(InFilter && !FilterOnly ? Localizer["Nav.ActionsBack"] : FilterOnly ? Localizer["Nav.ActionsFilter"] : Localizer["Panel.Actions"])</span>
+                            @if (PrimaryKey is { } primary)
+                            {
+                                <span class="dk-circle"><FlowIcon Name="@primary.CompactGlyph" Size="22" Decorative="true" /></span>
+                                <span>@primary.CompactText</span>
+                            }
+                            else
+                            {
+                                <span class="dk-circle">@(ActionsOpen ? Glyph(InFilter && !FilterOnly ? BackGlyph : CloseGlyph) : Glyph(FilterOnly ? FilterGlyph : SlidersGlyph))@if (FilterOn){<span class="dk-dot" aria-hidden="true"></span>}</span>
+                                <span>@(InFilter && !FilterOnly ? Localizer["Nav.ActionsBack"] : FilterOnly ? Localizer["Nav.ActionsFilter"] : Localizer["Panel.Actions"])</span>
+                            }
                         </div>
                     </button>
                 </div>
@@ -468,7 +478,8 @@ else if (_warmMenu)
 
     private bool FilterOn => ColumnFilter?.Categories.Any(c => c.IsNarrowed) == true;
 
-    private bool HasActionsKey => Actions.Current is { } current && (!Chips || current.Actions.Count > 0) && !Dock.ContextActive;
+    private DockPageAction? PrimaryKey => Chips && !Dock.ContextActive ? Actions.Current?.Actions.FirstOrDefault(a => a.IsPrimary) : null;
+    private bool HasActionsKey => !Dock.ContextActive && (Chips ? PrimaryKey is not null : Actions.Current is not null);
     private bool ActionsOpen => _actionsOpen && (HasActionsKey || _chipSearch) && !IsLocked && !MenuOpen;
     private bool InFilter => _inFilter && Actions.Current?.Filter is not null;
 
@@ -484,6 +495,14 @@ else if (_warmMenu)
         _actionsOpen = _inFilter = _chipSearch = _focusSearch = true;
         _facet = search.Id;
         _ = InvokeAsync(StateHasChanged);
+    }
+
+    private async Task TapFourthKeyAsync()
+    {
+        if (PrimaryKey is { } primary)
+            await RunActionAsync(primary);
+        else
+            ToggleActions();
     }
 
     private void ToggleActions()

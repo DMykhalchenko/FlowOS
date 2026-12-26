@@ -17,6 +17,9 @@
     .mtv-title { font-size: 30px; }
 }
 
+/* D52-K22: the text key of the title line (44 px) stands on the title's middle (26 px). */
+.mtv-head-row ::deep .fhc { margin-block: -9px; }
+
 .mtv-head { display: flex; justify-content: space-between; padding: 10px 0 6px; border-bottom: 1.5px solid var(--sumi-3); font-size: 12px; font-weight: 700; color: var(--sumi); }
 .mtv-head span:last-child { font-weight: 400; color: var(--sumi-3); }
 
