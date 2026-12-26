@@ -709,6 +709,21 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         Assert.Contains("FlowOS", (string)call.Arguments[2]!);
     }
 
+    // D52-K22 (board DockPrimaryTeachers): «Мої» has no filter on a phone; only «Поруч», whose filter the dock can open, draws the chip row.
+    [Theory]
+    [InlineData("mine", 0)]
+    [InlineData("nearby", 1)]
+    public void TheChipRow_IsDrawnOnlyOnTheSegmentTheDockFilters(string tab, int rows)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDockPrimaryAction));
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар")], []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=" + tab);
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() => Assert.Equal(rows, cut.FindAll(".ff-phone").Count));
+    }
+
     [Fact]
     public void TheCard_WithoutASlug_DisablesTheKeysThatNeedThePublicPage_ButKeepsWrite()
     {

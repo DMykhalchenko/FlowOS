@@ -56,7 +56,7 @@
         }
     </div>
 </div>
-@if (Chips && Categories.Count > 0)
+@if (Chips && PhoneRow && Categories.Count > 0)
 {
     <div class="ff-phone">
         @if (Categories.FirstOrDefault(c => c.Kind == FilterCategoryKind.Search) is { } search)
@@ -171,6 +171,9 @@ else if (Chips && Categories.FirstOrDefault(c => c.Id == _sheetId) is { } opened
 
     /// <summary>The categories this cell can be narrowed by, in pill order.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<FilterCategory> Categories { get; set; } = [];
+
+    /// <summary>D52-K22: false where the screen's board draws no filter below 1024 px («Мої викладачі»: «Мої» and «Обрані»).</summary>
+    [Parameter] public bool PhoneRow { get; set; } = true;
 
     /// <summary>A choice was made: the category and its new keys (empty = back to the default).</summary>
     [Parameter] public EventCallback<FilterChange> OnChange { get; set; }
