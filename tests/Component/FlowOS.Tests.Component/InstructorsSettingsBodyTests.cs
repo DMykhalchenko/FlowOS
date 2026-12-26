@@ -50,6 +50,20 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
     private static List<string> Groups(IRenderedComponent<InstructorsSettingsBody> cut) =>
         cut.FindAll(".ld-eyebrow").Select(e => System.Text.RegularExpressions.Regex.Replace(e.QuerySelector("span")!.TextContent, @" · \d+$", string.Empty)).ToList();
 
+    // #13557 — board Leaders: the owner's row opens with the role.
+    [Fact]
+    public void TheOwnersRow_SaysSo_BeforeTheClasses()
+    {
+        Returns(Leader("Анна", future: 2) with { IsOwner = true }, Leader("Борис", future: 1));
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ld-row").Count));
+        var captions = cut.FindAll(".ld-row .ld-caption").Select(c => c.TextContent.Trim()).ToList();
+        Assert.StartsWith("owner · ", captions[0]);
+        Assert.DoesNotContain("owner", captions[1]);
+    }
+
     // D39-S7: «Знайти заміну» is offered only while the leader has classes ahead; both keys open the removal sheet.
     [Fact]
     public void ALeaderRow_SwipesToRemoval_AndOffersAReplacementOnlyWithClassesAhead()
