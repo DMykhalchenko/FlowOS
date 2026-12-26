@@ -274,7 +274,7 @@ internal static partial class SocialCardRenderer
         using var reader = new StreamReader(stream);
         var svg = reader.ReadToEnd();
 
-        var all = new SKPath { FillType = SKPathFillType.EvenOdd };
+        using var all = new SKPathBuilder { FillType = SKPathFillType.EvenOdd };
         foreach (Match m in Regex.Matches(svg, @"<path[^>]*\sd=""([^""]+)"""))
         {
             using var part = SKPath.ParseSvgPathData(m.Groups[1].Value);
@@ -282,6 +282,6 @@ internal static partial class SocialCardRenderer
                 all.AddPath(part);
         }
 
-        return all;
+        return all.Detach();
     }
 }
