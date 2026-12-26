@@ -877,7 +877,8 @@ public static class AccountEndpoints
         // PUBLIC (the /practitioners directory, /p/{slug}). Refused here, before either facet is
         // touched, rather than left to PractitionerProfile's own guard: that would rename the student
         // facet and then throw on the practitioner one, leaving the two facets disagreeing.
-        if (DisplayNameLooksLikeEmailPattern.IsMatch(name))
+        // Word by word: the pattern admits no space, so an address beside a surname would pass the joined name.
+        if (name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Any(DisplayNameLooksLikeEmailPattern.IsMatch))
             return Results.Redirect($"{Gate}&error=display_name_looks_like_email");
 
         var actorId = PlatformActorId.From(user.Id);

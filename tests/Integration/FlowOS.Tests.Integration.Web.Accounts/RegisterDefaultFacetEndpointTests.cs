@@ -195,6 +195,15 @@ public sealed class RegisterDefaultFacetEndpointTests(RegisterFacetWebFactory fa
         using var client = NewClient();
         await WalkTheDoorAsync(client, Phone);
 
+        // #5737 — the name is public once a teacher facet exists, so an address is refused in either field.
+        foreach (var (first, last) in new[] { ("someone@example.com", "Коваль"), ("Олена", "someone@example.com") })
+        {
+            var refused = await client.PostAsync("/account/complete-profile", new FormUrlEncodedContent(
+                [new KeyValuePair<string, string>("DisplayName", first), new("LastName", last)]));
+
+            Assert.Contains("error=display_name_looks_like_email", refused.Headers.Location?.OriginalString);
+        }
+
         var gate = await client.PostAsync("/account/complete-profile", new FormUrlEncodedContent(
         [
             new KeyValuePair<string, string>("DisplayName", " Олена "),
