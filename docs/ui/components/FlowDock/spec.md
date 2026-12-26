@@ -23,6 +23,10 @@
 
 The floating bottom pill — the shell's single nav/action surface. A `FlowPlate` sibling in the ratified [FlowButton](../FlowButton/spec.md) key language (flat cells, boundary = panel boundary, panel-through press). Reads its mode from the injected `ShellDockState`, not parameters.
 
+## Phone: the screen's primary action (D52-K22, #13531 — drawn, not built)
+
+Boards `docs/ui/redesign/canvas/DockPrimary*`. The fourth slot holds the screen's primary action — the create action, or the consumer's main task («Знайти», «Шукаю») — with its own glyph and one word; it replaces the «Дії» key and its column. One or two other actions are text buttons in the title's line; three or more sit behind «⋯». The slot stays empty where there is no action (D52-K5b geometry). The sections below describe the code as it stands until the K22 layers land.
+
 ## API
 
 | Parameter | Type | Default | Purpose |
