@@ -89,6 +89,8 @@ The category is **«Ведучі»** (the board header; D23 §2). The card grid,
 
 **Teacher (D23-L5):** a person with an account is **not edited** by the host — the sheet shows the name and «Веде» read-only and only «Прибрати з простору» (ends the `StudioCollaboration`, the same order for future classes).
 
+**Swipe** (phone, D39-S7, #13544): a leader row swipes to «Знайти заміну» (only with classes ahead) and «Прибрати»; both open the removal sheet. The same keys are reachable by the row's «Дії» button (D39-R2), drawn only under keyboard focus.
+
 **Removal** (`LeaderRemove`, D23-L4/K5): «Прибрати {Name}?» · «Зникне зі списку ведучих і з вибору в занятті». Rows: «Майбутні заняття — N · потрібна заміна», «Минулі заняття — лишаються в історії», «Телефон — буде видалено». While N > 0 the main button is «Замінити на N заняттях»: it opens the choice of a replacement among the **instructors** (a teacher is asked, not assigned — `RequestSubstitution`, #7428) and calls `ReplaceLeader` for each future class (a class the replacement cannot take is reported, not skipped silently). When N = 0 the main button is «Прибрати» → `ArchiveStudioInstructor`. A person asks to be forgotten in the history → `AnonymiseStudioInstructor` (the operator path today; no button on the board).
 
 **States:** loading `FlowSkeleton`; empty group — the group is omitted (the add row stays); error `FlowErrorState` with retry; sheet saving/validation per the sheet law (component-canon §6a). 390 px is the board; at ≥ 1024 px the list is the same column inside the settings pane and the sheet opens as the side sheet (`DeskSettings`).
