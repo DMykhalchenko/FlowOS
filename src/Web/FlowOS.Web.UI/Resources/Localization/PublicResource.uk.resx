@@ -3065,6 +3065,9 @@
   <data name="Detail.PayWay.By" xml:space="preserve">
     <value>до {0}</value>
   </data>
+  <data name="Detail.Booked.AutoCancel" xml:space="preserve">
+    <value>Заняття відбудеться, якщо запишуться щонайменше {0}. Інакше у {1} о {2} скасуємо його, а оплату повернемо.</value>
+  </data>
   <data name="Detail.Booked.PayBySub" xml:space="preserve">
     <value>інакше місце звільниться для черги</value>
   </data>

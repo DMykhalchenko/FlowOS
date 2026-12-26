@@ -3062,6 +3062,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.PayWay.By" xml:space="preserve">
     <value>by {0}</value>
   </data>
+  <data name="Detail.Booked.AutoCancel" xml:space="preserve">
+    <value>The class goes ahead if at least {0} people book. Otherwise we cancel it on {1} at {2} and refund the payment.</value>
+  </data>
   <data name="Detail.Booked.PayBySub" xml:space="preserve">
     <value>otherwise the place goes to the queue</value>
   </data>
