@@ -25,7 +25,7 @@ The floating bottom pill — the shell's single nav/action surface. A `FlowPlate
 
 ## Phone: the screen's primary action (D52-K22, #13531 — drawn, not built)
 
-Boards `docs/ui/redesign/canvas/DockPrimary*`. The fourth slot holds the screen's primary action — the create action, or the consumer's main task («Знайти», «Шукаю») — with its own glyph and one word; it replaces the «Дії» key and its column. One or two other actions are labelled round keys by the screen title; three or more sit behind «⋯». The slot stays empty where there is no action (D52-K5b geometry). The sections below describe the code as it stands until the K22 layers land.
+Boards `docs/ui/redesign/canvas/DockPrimary*`. The fourth slot holds the screen's primary action — the create action, or the consumer's main task («Знайти», «Шукаю») — with its own glyph and one word; it replaces the «Дії» key and its column. One or two other actions are text buttons in the title's line; three or more sit behind «⋯». The slot stays empty where there is no action (D52-K5b geometry). The sections below describe the code as it stands until the K22 layers land.
 
 ## API
 
