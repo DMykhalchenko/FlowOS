@@ -485,7 +485,7 @@ Platform sheets a text key inside the body. A person learns one gesture per shee
 
 | Form factor | Closes by | Never |
 |---|---|---|
-| **Phone (< 600px, bottom sheet)** | **swipe-down** (≥ 60px, started on the handle/head, or on content whose every scroller under the finger is at its top, and nothing scrolled during the gesture — D52-K18; a scroll never closes) **and a tap on the scrim outside the sheet** (Escape too, for a keyboard) | a ×, a header close button, a body «Закрити»/«Скасувати» text key, **a dock «Закрити» key** |
+| **Phone (< 600px, bottom sheet)** | **swipe-down** (≥ 60px, started on the handle/head, or on content whose every scroller under the finger is at its top, and nothing scrolled during the gesture — D52-K18; a scroll never closes. The sheet follows the finger 1 : 1 and its scrim fades with it; let go past the line or thrown down it closes, else it goes back in 200 ms — D41-V3, #13548) **and a tap on the scrim outside the sheet** (Escape too, for a keyboard) | a ×, a header close button, a body «Закрити»/«Скасувати» text key, **a dock «Закрити» key** |
 | **From 600px (a centred dialog that remains — a confirm, a picker; no swipe)** | **a click on the backdrop** and **Escape** | a ×, a header close button, a dock «Закрити» key |
 
 - **No dock «Закрити» key (owner ruling 2026-10-02, reversing the first cut of #6831).** A phone has the
