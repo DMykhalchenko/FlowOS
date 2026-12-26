@@ -46,7 +46,7 @@ CLI `flowos` вам **не** потрібен. Це інструмент мей�
 потребують контейнера:
 
 ```powershell
-dotnet test FlowOS.sln --filter "Category!=RequiresContainer&Category!=RequiresE2E&Category!=RequiresDocker"
+dotnet test --solution FlowOS.sln --filter "Category!=RequiresContainer&Category!=RequiresE2E&Category!=RequiresDocker" --ignore-exit-code 8
 ```
 
 Тести, яким потрібен запущений контейнер (`Category=RequiresContainer`), запускає

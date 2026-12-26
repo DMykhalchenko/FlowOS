@@ -398,8 +398,8 @@ jobs:
           name: test-results-trx
           # A run that collects coverage writes its TRX next to the coverage files (dev.ps1 Invoke-Test).
           path: |
-            artifacts/test-results/*.trx
-            artifacts/coverage/*.trx
+            artifacts/test-results/**/*.trx
+            artifacts/coverage/**/*.trx
           if-no-files-found: ignore
           retention-days: 3
           overwrite: true
@@ -415,6 +415,6 @@ jobs:
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
         with:
           token: ${{ github.event_name == 'push' && secrets.CODECOV_TOKEN || '' }}
-          files: artifacts/coverage/**/coverage.cobertura.xml
+          files: artifacts/coverage/**/coverage.cobertura*.xml
           disable_search: true
           fail_ci_if_error: false

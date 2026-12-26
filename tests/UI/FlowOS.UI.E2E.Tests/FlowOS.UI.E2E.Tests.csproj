@@ -24,18 +24,9 @@
     <PackageReference Include="Bogus" />
     <PackageReference Include="Npgsql" />
     <PackageReference Include="Deque.AxeCore.Playwright" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Microsoft.Playwright" />
     <PackageReference Include="SixLabors.ImageSharp" />
-    <PackageReference Include="xunit.v3.mtp-off" />
-    <PackageReference Include="xunit.runner.visualstudio">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
-    <PackageReference Include="coverlet.collector">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
+    <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
     <!-- The help centre's article format and capture manifest (D52-H3, #9893) are compiled into this project from the Web sources, not copied: the capture run reads the articles with the page's own parser

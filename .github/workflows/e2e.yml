@@ -113,7 +113,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          dump=$(find artifacts/e2e-results -name '*hangdump.dmp' 2>/dev/null | head -1)
+          dump=$(find artifacts/e2e-results -name '*hang*.dmp' 2>/dev/null | head -1)
           if [ -z "$dump" ]; then echo "No hang dump: the test host ended by itself."; exit 0; fi
           dotnet tool install --global dotnet-dump --version 10.0.745401 >/dev/null
           "$HOME/.dotnet/tools/dotnet-dump" analyze "$dump" -c "clrstack -all" -c "dumpasync" -c "exit" > artifacts/e2e-results/hang-stacks.txt 2>&1 || true

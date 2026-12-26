@@ -8641,10 +8641,11 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     public void BookedClass_Today_HasNoDateLine_AndTheDeskLineSaysToday_AndSaveAsIsAWallet()
     {
         var id = Guid.NewGuid();
-        // Upcoming is "now + 7 days" taken once, so this is a class a minute ahead without a new wall-clock read. Within the last minute of the studio's day that class is already
+        // Upcoming is "now + 7 days" taken once, so this is a class half an hour ahead without a new wall-clock read; a minute ahead had already started when a
+        // long test run reached this test. Within the last half hour of the studio's day that class is already
         // tomorrow's and the rule under test (the date line is for a day that is not today) says so by itself; the test then has nothing to assert about «today» and stops.
         var now = Upcoming.AddDays(-7);
-        var start = now.AddMinutes(1);
+        var start = now.AddMinutes(30);
         var studioTime = StudioClock;
         if (studioTime.ToDisplay(start).Date != studioTime.ToDisplay(now).Date)
             return;
