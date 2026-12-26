@@ -1,7 +1,7 @@
 {
   "window": "2026-W52",
-  "commit": "62376a94af986c7fae2f6a484d920d5a44c45112",
-  "capturedAt": "2026-12-25T18:40:58.947723+00:00",
+  "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22",
+  "capturedAt": "2026-12-26T08:16:09.3364272+00:00",
   "shots": [
     {
       "slug": "accept-payment",
@@ -12,12 +12,12 @@
       "imageWidth": 780,
       "imageHeight": 780,
       "marker": {
-        "x": 129,
+        "x": 119,
         "y": 213,
-        "width": 147,
+        "width": 167,
         "height": 59
       },
-      "commit": "4b4b8141f82c"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "accept-payment",
@@ -28,12 +28,12 @@
       "imageWidth": 780,
       "imageHeight": 780,
       "marker": {
-        "x": 129,
+        "x": 119,
         "y": 213,
-        "width": 147,
+        "width": 167,
         "height": 59
       },
-      "commit": "4b4b8141f82c"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "accept-payment",
@@ -44,12 +44,12 @@
       "imageWidth": 780,
       "imageHeight": 780,
       "marker": {
-        "x": 290,
+        "x": 280,
         "y": 108,
-        "width": 202,
+        "width": 221,
         "height": 92
       },
-      "commit": "4b4b8141f82c"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "accept-payment",
@@ -60,12 +60,12 @@
       "imageWidth": 780,
       "imageHeight": 780,
       "marker": {
-        "x": 290,
+        "x": 280,
         "y": 108,
-        "width": 202,
+        "width": 221,
         "height": 92
       },
-      "commit": "4b4b8141f82c"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "accept-payment",
@@ -81,7 +81,7 @@
         "width": 104,
         "height": 104
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "accept-payment",
@@ -97,7 +97,7 @@
         "width": 104,
         "height": 104
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "accept-payment",
@@ -113,7 +113,7 @@
         "width": 128,
         "height": 96
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "accept-payment",
@@ -129,7 +129,7 @@
         "width": 128,
         "height": 96
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "accept-payment",
@@ -145,7 +145,7 @@
         "width": 636,
         "height": 368
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "accept-payment",
@@ -161,7 +161,7 @@
         "width": 636,
         "height": 368
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "accept-payment",
@@ -177,7 +177,7 @@
         "width": 424,
         "height": 184
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "accept-payment",
@@ -193,7 +193,7 @@
         "width": 424,
         "height": 184
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "accept-payment",
@@ -209,7 +209,7 @@
         "width": 233,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "accept-payment",
@@ -225,7 +225,7 @@
         "width": 233,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "accept-payment",
@@ -241,7 +241,7 @@
         "width": 315,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "accept-payment",
@@ -257,7 +257,7 @@
         "width": 315,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "become-a-teacher",
@@ -273,7 +273,7 @@
         "width": 652,
         "height": 146
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "become-a-teacher",
@@ -289,7 +289,7 @@
         "width": 652,
         "height": 146
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "become-a-teacher",
@@ -305,7 +305,7 @@
         "width": 404,
         "height": 73
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "become-a-teacher",
@@ -321,7 +321,7 @@
         "width": 404,
         "height": 73
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "become-a-teacher",
@@ -337,7 +337,7 @@
         "width": 700,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "become-a-teacher",
@@ -353,7 +353,23 @@
         "width": 700,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "become-a-teacher",
+      "step": 2,
+      "width": 1440,
+      "theme": "dark",
+      "file": "become-a-teacher/2-1440-dark.jpg",
+      "imageWidth": 494,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 112,
+        "width": 462,
+        "height": 56
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "become-a-teacher",
@@ -369,7 +385,23 @@
         "width": 462,
         "height": 56
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "become-a-teacher",
+      "step": 3,
+      "width": 390,
+      "theme": "dark",
+      "file": "become-a-teacher/3-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 272,
+        "y": 584,
+        "width": 236,
+        "height": 132
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "become-a-teacher",
@@ -385,7 +417,7 @@
         "width": 236,
         "height": 132
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-class",
@@ -401,7 +433,7 @@
         "width": 126,
         "height": 64
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-class",
@@ -417,7 +449,7 @@
         "width": 126,
         "height": 64
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-class",
@@ -433,7 +465,7 @@
         "width": 176,
         "height": 228
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-class",
@@ -449,7 +481,7 @@
         "width": 176,
         "height": 228
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-class",
@@ -465,7 +497,7 @@
         "width": 700,
         "height": 338
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-class",
@@ -481,7 +513,7 @@
         "width": 700,
         "height": 338
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-class",
@@ -497,7 +529,7 @@
         "width": 390,
         "height": 169
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-class",
@@ -513,7 +545,7 @@
         "width": 390,
         "height": 169
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-class",
@@ -529,7 +561,7 @@
         "width": 700,
         "height": 108
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-class",
@@ -545,7 +577,7 @@
         "width": 700,
         "height": 108
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-class",
@@ -561,7 +593,7 @@
         "width": 390,
         "height": 52
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-class",
@@ -577,7 +609,7 @@
         "width": 390,
         "height": 52
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-client",
@@ -593,7 +625,7 @@
         "width": 700,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-client",
@@ -609,7 +641,7 @@
         "width": 700,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-client",
@@ -625,7 +657,23 @@
         "width": 647,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "book-a-client",
+      "step": 1,
+      "width": 1440,
+      "theme": "light",
+      "file": "book-a-client/1-1440-light.jpg",
+      "imageWidth": 680,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 105,
+        "width": 647,
+        "height": 44
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-client",
@@ -641,7 +689,7 @@
         "width": 700,
         "height": 101
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-client",
@@ -657,7 +705,7 @@
         "width": 700,
         "height": 101
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-client",
@@ -673,7 +721,7 @@
         "width": 760,
         "height": 50
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-client",
@@ -689,7 +737,7 @@
         "width": 760,
         "height": 50
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-client",
@@ -705,7 +753,7 @@
         "width": 236,
         "height": 132
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-client",
@@ -721,7 +769,7 @@
         "width": 236,
         "height": 132
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-client",
@@ -737,7 +785,7 @@
         "width": 192,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "book-a-client",
@@ -753,7 +801,7 @@
         "width": 192,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "browse-class-catalogue",
@@ -769,7 +817,7 @@
         "width": 224,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "browse-class-catalogue",
@@ -785,7 +833,7 @@
         "width": 224,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "browse-class-catalogue",
@@ -801,7 +849,7 @@
         "width": 224,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "browse-class-catalogue",
@@ -817,7 +865,39 @@
         "width": 224,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "browse-class-catalogue",
+      "step": 2,
+      "width": 390,
+      "theme": "dark",
+      "file": "browse-class-catalogue/2-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 272,
+        "y": 345,
+        "width": 156,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "browse-class-catalogue",
+      "step": 2,
+      "width": 390,
+      "theme": "light",
+      "file": "browse-class-catalogue/2-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 272,
+        "y": 345,
+        "width": 156,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "browse-class-catalogue",
@@ -833,7 +913,7 @@
         "width": 156,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "browse-class-catalogue",
@@ -849,7 +929,7 @@
         "width": 156,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "browse-class-catalogue",
@@ -862,10 +942,10 @@
       "marker": {
         "x": 222,
         "y": 372,
-        "width": 235,
+        "width": 226,
         "height": 35
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "browse-class-catalogue",
@@ -878,10 +958,10 @@
       "marker": {
         "x": 222,
         "y": 372,
-        "width": 235,
+        "width": 226,
         "height": 35
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "browse-class-catalogue",
@@ -892,12 +972,12 @@
       "imageWidth": 780,
       "imageHeight": 780,
       "marker": {
-        "x": 257,
+        "x": 283,
         "y": 372,
-        "width": 264,
+        "width": 215,
         "height": 35
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "browse-class-catalogue",
@@ -908,12 +988,12 @@
       "imageWidth": 780,
       "imageHeight": 780,
       "marker": {
-        "x": 257,
+        "x": 283,
         "y": 372,
-        "width": 264,
+        "width": 215,
         "height": 35
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "cancel-or-move-booking",
@@ -924,12 +1004,12 @@
       "imageWidth": 780,
       "imageHeight": 780,
       "marker": {
-        "x": 443,
+        "x": 549,
         "y": 346,
         "width": 106,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "cancel-or-move-booking",
@@ -940,12 +1020,12 @@
       "imageWidth": 780,
       "imageHeight": 780,
       "marker": {
-        "x": 443,
+        "x": 549,
         "y": 346,
         "width": 106,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "cancel-or-move-booking",
@@ -957,11 +1037,11 @@
       "imageHeight": 780,
       "marker": {
         "x": 209,
-        "y": 280,
+        "y": 272,
         "width": 362,
-        "height": 221
+        "height": 236
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "cancel-or-move-booking",
@@ -973,11 +1053,75 @@
       "imageHeight": 780,
       "marker": {
         "x": 209,
-        "y": 280,
+        "y": 272,
         "width": 362,
-        "height": 221
+        "height": 236
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "cancel-or-move-booking",
+      "step": 2,
+      "width": 390,
+      "theme": "dark",
+      "file": "cancel-or-move-booking/2-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 339,
+        "width": 716,
+        "height": 104
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "cancel-or-move-booking",
+      "step": 2,
+      "width": 390,
+      "theme": "light",
+      "file": "cancel-or-move-booking/2-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 339,
+        "width": 716,
+        "height": 104
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "cancel-or-move-booking",
+      "step": 3,
+      "width": 390,
+      "theme": "dark",
+      "file": "cancel-or-move-booking/3-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 40,
+        "y": 370,
+        "width": 700,
+        "height": 41
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "cancel-or-move-booking",
+      "step": 3,
+      "width": 390,
+      "theme": "light",
+      "file": "cancel-or-move-booking/3-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 40,
+        "y": 370,
+        "width": 700,
+        "height": 41
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "connect-telegram",
@@ -993,7 +1137,7 @@
         "width": 716,
         "height": 100
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "connect-telegram",
@@ -1009,7 +1153,7 @@
         "width": 716,
         "height": 100
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "connect-telegram",
@@ -1025,7 +1169,7 @@
         "width": 682,
         "height": 50
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "connect-telegram",
@@ -1041,7 +1185,7 @@
         "width": 682,
         "height": 50
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "connect-telegram",
@@ -1057,7 +1201,7 @@
         "width": 212,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "connect-telegram",
@@ -1073,7 +1217,7 @@
         "width": 212,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "connect-telegram",
@@ -1089,7 +1233,7 @@
         "width": 212,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "connect-telegram",
@@ -1105,7 +1249,7 @@
         "width": 212,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "connect-telegram",
@@ -1121,7 +1265,23 @@
         "width": 716,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "connect-telegram",
+      "step": 3,
+      "width": 390,
+      "theme": "light",
+      "file": "connect-telegram/3-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 346,
+        "width": 716,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "connect-telegram",
@@ -1137,7 +1297,7 @@
         "width": 382,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "connect-telegram",
@@ -1153,7 +1313,7 @@
         "width": 382,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "connect-telegram",
@@ -1169,7 +1329,7 @@
         "width": 236,
         "height": 132
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "connect-telegram",
@@ -1185,7 +1345,7 @@
         "width": 236,
         "height": 132
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "connect-telegram",
@@ -1201,7 +1361,7 @@
         "width": 239,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "connect-telegram",
@@ -1217,7 +1377,7 @@
         "width": 239,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-class",
@@ -1233,7 +1393,7 @@
         "width": 350,
         "height": 570
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-class",
@@ -1249,7 +1409,7 @@
         "width": 350,
         "height": 570
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-class",
@@ -1265,7 +1425,7 @@
         "width": 542,
         "height": 546
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-class",
@@ -1281,7 +1441,7 @@
         "width": 542,
         "height": 546
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-class",
@@ -1297,7 +1457,7 @@
         "width": 700,
         "height": 640
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-class",
@@ -1313,7 +1473,7 @@
         "width": 700,
         "height": 640
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-class",
@@ -1329,7 +1489,7 @@
         "width": 542,
         "height": 280
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-class",
@@ -1345,7 +1505,7 @@
         "width": 542,
         "height": 280
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-class",
@@ -1361,7 +1521,7 @@
         "width": 700,
         "height": 506
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-class",
@@ -1377,7 +1537,7 @@
         "width": 700,
         "height": 506
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-class",
@@ -1393,7 +1553,7 @@
         "width": 542,
         "height": 253
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-class",
@@ -1409,7 +1569,7 @@
         "width": 542,
         "height": 253
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-class",
@@ -1425,7 +1585,7 @@
         "width": 350,
         "height": 487
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-class",
@@ -1441,7 +1601,7 @@
         "width": 350,
         "height": 487
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-class",
@@ -1457,7 +1617,7 @@
         "width": 542,
         "height": 470
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-class",
@@ -1473,7 +1633,7 @@
         "width": 542,
         "height": 470
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-series",
@@ -1489,7 +1649,7 @@
         "width": 72,
         "height": 72
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-series",
@@ -1505,7 +1665,7 @@
         "width": 72,
         "height": 72
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-series",
@@ -1521,7 +1681,7 @@
         "width": 128,
         "height": 96
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-series",
@@ -1537,7 +1697,7 @@
         "width": 128,
         "height": 96
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-series",
@@ -1553,7 +1713,7 @@
         "width": 700,
         "height": 72
       },
-      "commit": "4b4b8141f82c"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-series",
@@ -1569,7 +1729,7 @@
         "width": 700,
         "height": 72
       },
-      "commit": "4b4b8141f82c"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-series",
@@ -1581,11 +1741,11 @@
       "imageHeight": 390,
       "marker": {
         "x": 16,
-        "y": 116,
+        "y": 131,
         "width": 542,
         "height": 36
       },
-      "commit": "4b4b8141f82c"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-series",
@@ -1597,11 +1757,11 @@
       "imageHeight": 390,
       "marker": {
         "x": 16,
-        "y": 116,
+        "y": 131,
         "width": 542,
         "height": 36
       },
-      "commit": "4b4b8141f82c"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-series",
@@ -1610,14 +1770,14 @@
       "theme": "dark",
       "file": "create-series/3-390-dark.jpg",
       "imageWidth": 780,
-      "imageHeight": 796,
+      "imageHeight": 780,
       "marker": {
         "x": 40,
-        "y": 33,
+        "y": 71,
         "width": 700,
-        "height": 732
+        "height": 640
       },
-      "commit": "4b4b8141f82c"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-series",
@@ -1626,14 +1786,14 @@
       "theme": "light",
       "file": "create-series/3-390-light.jpg",
       "imageWidth": 780,
-      "imageHeight": 796,
+      "imageHeight": 780,
       "marker": {
         "x": 40,
-        "y": 33,
+        "y": 71,
         "width": 700,
-        "height": 732
+        "height": 640
       },
-      "commit": "4b4b8141f82c"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-series",
@@ -1645,11 +1805,11 @@
       "imageHeight": 390,
       "marker": {
         "x": 16,
-        "y": 37,
+        "y": 55,
         "width": 542,
-        "height": 318
+        "height": 280
       },
-      "commit": "4b4b8141f82c"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-series",
@@ -1661,11 +1821,11 @@
       "imageHeight": 390,
       "marker": {
         "x": 16,
-        "y": 37,
+        "y": 55,
         "width": 542,
-        "height": 318
+        "height": 280
       },
-      "commit": "4b4b8141f82c"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-series",
@@ -1681,7 +1841,7 @@
         "width": 236,
         "height": 132
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-series",
@@ -1697,7 +1857,7 @@
         "width": 236,
         "height": 132
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-series",
@@ -1713,7 +1873,7 @@
         "width": 192,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "create-series",
@@ -1729,7 +1889,71 @@
         "width": 192,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "demand-nearby",
+      "step": 1,
+      "width": 390,
+      "theme": "dark",
+      "file": "demand-nearby/1-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 317,
+        "width": 716,
+        "height": 114
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "demand-nearby",
+      "step": 1,
+      "width": 390,
+      "theme": "light",
+      "file": "demand-nearby/1-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 317,
+        "width": 716,
+        "height": 114
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "demand-nearby",
+      "step": 1,
+      "width": 1440,
+      "theme": "dark",
+      "file": "demand-nearby/1-1440-dark.jpg",
+      "imageWidth": 776,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 130,
+        "width": 744,
+        "height": 57
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "demand-nearby",
+      "step": 1,
+      "width": 1440,
+      "theme": "light",
+      "file": "demand-nearby/1-1440-light.jpg",
+      "imageWidth": 776,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 130,
+        "width": 744,
+        "height": 57
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "download-my-data",
@@ -1745,7 +1969,7 @@
         "width": 716,
         "height": 120
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "download-my-data",
@@ -1761,7 +1985,23 @@
         "width": 716,
         "height": 120
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "download-my-data",
+      "step": 1,
+      "width": 1440,
+      "theme": "dark",
+      "file": "download-my-data/1-1440-dark.jpg",
+      "imageWidth": 480,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 165,
+        "width": 448,
+        "height": 60
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "download-my-data",
@@ -1777,7 +2017,7 @@
         "width": 448,
         "height": 60
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "download-my-data",
@@ -1793,7 +2033,7 @@
         "width": 716,
         "height": 120
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "download-my-data",
@@ -1809,7 +2049,7 @@
         "width": 716,
         "height": 120
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "download-my-data",
@@ -1825,7 +2065,7 @@
         "width": 448,
         "height": 60
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "download-my-data",
@@ -1841,7 +2081,7 @@
         "width": 448,
         "height": 60
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "export-google-contacts",
@@ -1857,7 +2097,7 @@
         "width": 636,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "export-google-contacts",
@@ -1873,7 +2113,7 @@
         "width": 636,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "export-google-contacts",
@@ -1889,7 +2129,7 @@
         "width": 424,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "export-google-contacts",
@@ -1905,7 +2145,71 @@
         "width": 424,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "export-google-contacts",
+      "step": 2,
+      "width": 390,
+      "theme": "dark",
+      "file": "export-google-contacts/2-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 390,
+        "y": 345,
+        "width": 318,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "export-google-contacts",
+      "step": 2,
+      "width": 390,
+      "theme": "light",
+      "file": "export-google-contacts/2-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 390,
+        "y": 345,
+        "width": 318,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "export-google-contacts",
+      "step": 2,
+      "width": 1440,
+      "theme": "dark",
+      "file": "export-google-contacts/2-1440-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 212,
+        "y": 347,
+        "width": 424,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "export-google-contacts",
+      "step": 2,
+      "width": 1440,
+      "theme": "light",
+      "file": "export-google-contacts/2-1440-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 212,
+        "y": 347,
+        "width": 424,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "export-google-contacts",
@@ -1921,7 +2225,7 @@
         "width": 318,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "export-google-contacts",
@@ -1937,7 +2241,7 @@
         "width": 318,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "export-google-contacts",
@@ -1953,7 +2257,7 @@
         "width": 424,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "export-google-contacts",
@@ -1969,7 +2273,7 @@
         "width": 424,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "export-google-contacts",
@@ -1985,7 +2289,7 @@
         "width": 636,
         "height": 490
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "export-google-contacts",
@@ -2001,7 +2305,7 @@
         "width": 636,
         "height": 490
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "export-google-contacts",
@@ -2017,7 +2321,23 @@
         "width": 424,
         "height": 245
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "export-google-contacts",
+      "step": 4,
+      "width": 1440,
+      "theme": "light",
+      "file": "export-google-contacts/4-1440-light.jpg",
+      "imageWidth": 456,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 72,
+        "width": 424,
+        "height": 245
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-hall",
@@ -2033,7 +2353,7 @@
         "width": 387,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-hall",
@@ -2049,7 +2369,23 @@
         "width": 387,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "find-hall",
+      "step": 1,
+      "width": 1440,
+      "theme": "dark",
+      "file": "find-hall/1-1440-dark.jpg",
+      "imageWidth": 721,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 98,
+        "width": 688,
+        "height": 56
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-hall",
@@ -2065,7 +2401,7 @@
         "width": 688,
         "height": 56
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-hall",
@@ -2081,7 +2417,23 @@
         "width": 297,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "find-hall",
+      "step": 2,
+      "width": 390,
+      "theme": "light",
+      "file": "find-hall/2-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 451,
+        "y": 225,
+        "width": 297,
+        "height": 112
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-hall",
@@ -2097,7 +2449,7 @@
         "width": 530,
         "height": 56
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-hall",
@@ -2113,7 +2465,7 @@
         "width": 530,
         "height": 56
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-hall",
@@ -2129,7 +2481,7 @@
         "width": 716,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-hall",
@@ -2145,7 +2497,7 @@
         "width": 716,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-hall",
@@ -2161,7 +2513,23 @@
         "width": 1234,
         "height": 56
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "find-hall",
+      "step": 3,
+      "width": 1440,
+      "theme": "light",
+      "file": "find-hall/3-1440-light.jpg",
+      "imageWidth": 1266,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 154,
+        "width": 1234,
+        "height": 56
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-hall",
@@ -2177,7 +2545,7 @@
         "width": 716,
         "height": 136
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-hall",
@@ -2193,7 +2561,7 @@
         "width": 716,
         "height": 136
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-hall",
@@ -2209,7 +2577,7 @@
         "width": 1218,
         "height": 68
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-hall",
@@ -2225,7 +2593,7 @@
         "width": 1218,
         "height": 68
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-your-page-in-search",
@@ -2241,7 +2609,7 @@
         "width": 716,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-your-page-in-search",
@@ -2257,7 +2625,7 @@
         "width": 716,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-your-page-in-search",
@@ -2273,7 +2641,7 @@
         "width": 404,
         "height": 56
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-your-page-in-search",
@@ -2289,7 +2657,23 @@
         "width": 404,
         "height": 56
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "find-your-page-in-search",
+      "step": 2,
+      "width": 390,
+      "theme": "dark",
+      "file": "find-your-page-in-search/2-390-dark.jpg",
+      "imageWidth": 390,
+      "imageHeight": 777,
+      "marker": {
+        "x": 16,
+        "y": 17,
+        "width": 358,
+        "height": 744
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-your-page-in-search",
@@ -2305,7 +2689,7 @@
         "width": 358,
         "height": 744
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-your-page-in-search",
@@ -2321,7 +2705,23 @@
         "width": 382,
         "height": 598
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "find-your-page-in-search",
+      "step": 2,
+      "width": 1440,
+      "theme": "light",
+      "file": "find-your-page-in-search/2-1440-light.jpg",
+      "imageWidth": 414,
+      "imageHeight": 630,
+      "marker": {
+        "x": 16,
+        "y": 16,
+        "width": 382,
+        "height": 598
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-your-page-in-search",
@@ -2337,7 +2737,23 @@
         "width": 124,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "find-your-page-in-search",
+      "step": 3,
+      "width": 390,
+      "theme": "light",
+      "file": "find-your-page-in-search/3-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 580,
+        "y": 345,
+        "width": 124,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-your-page-in-search",
@@ -2353,7 +2769,7 @@
         "width": 124,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "find-your-page-in-search",
@@ -2369,7 +2785,7 @@
         "width": 124,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "gift-membership",
@@ -2385,7 +2801,7 @@
         "width": 153,
         "height": 72
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "gift-membership",
@@ -2401,7 +2817,7 @@
         "width": 153,
         "height": 72
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "gift-membership",
@@ -2417,7 +2833,7 @@
         "width": 153,
         "height": 72
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "gift-membership",
@@ -2433,7 +2849,7 @@
         "width": 153,
         "height": 72
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "gift-membership",
@@ -2449,7 +2865,7 @@
         "width": 684,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "gift-membership",
@@ -2465,7 +2881,7 @@
         "width": 684,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "gift-membership",
@@ -2481,7 +2897,7 @@
         "width": 372,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "gift-membership",
@@ -2497,7 +2913,7 @@
         "width": 372,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "gift-membership",
@@ -2513,7 +2929,7 @@
         "width": 684,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "gift-membership",
@@ -2529,7 +2945,7 @@
         "width": 684,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "gift-membership",
@@ -2545,7 +2961,7 @@
         "width": 512,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "gift-membership",
@@ -2561,7 +2977,7 @@
         "width": 512,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "gift-membership",
@@ -2577,7 +2993,7 @@
         "width": 716,
         "height": 124
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "gift-membership",
@@ -2593,7 +3009,7 @@
         "width": 716,
         "height": 124
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "gift-membership",
@@ -2609,7 +3025,7 @@
         "width": 736,
         "height": 62
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "gift-membership",
@@ -2625,7 +3041,7 @@
         "width": 736,
         "height": 62
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "invite-student",
@@ -2641,7 +3057,7 @@
         "width": 300,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "invite-student",
@@ -2657,7 +3073,7 @@
         "width": 300,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "invite-student",
@@ -2673,7 +3089,7 @@
         "width": 300,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "invite-student",
@@ -2689,7 +3105,7 @@
         "width": 300,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "invite-student",
@@ -2705,7 +3121,7 @@
         "width": 636,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "invite-student",
@@ -2721,7 +3137,7 @@
         "width": 636,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "invite-student",
@@ -2737,7 +3153,7 @@
         "width": 424,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "invite-student",
@@ -2753,7 +3169,7 @@
         "width": 424,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "invite-student",
@@ -2796,12 +3212,12 @@
       "imageWidth": 780,
       "imageHeight": 780,
       "marker": {
-        "x": 548,
+        "x": 233,
         "y": 568,
-        "width": 152,
+        "width": 315,
         "height": 144
       },
-      "commit": "4b4b8141f82c"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "invite-student",
@@ -2812,12 +3228,12 @@
       "imageWidth": 780,
       "imageHeight": 780,
       "marker": {
-        "x": 548,
+        "x": 233,
         "y": 568,
-        "width": 152,
+        "width": 315,
         "height": 144
       },
-      "commit": "4b4b8141f82c"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "learning-plans",
@@ -2833,7 +3249,7 @@
         "width": 131,
         "height": 135
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "learning-plans",
@@ -2849,7 +3265,7 @@
         "width": 131,
         "height": 135
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "learning-plans",
@@ -2860,12 +3276,12 @@
       "imageWidth": 780,
       "imageHeight": 780,
       "marker": {
-        "x": 581,
+        "x": 325,
         "y": 68,
         "width": 131,
         "height": 135
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "learning-plans",
@@ -2876,12 +3292,12 @@
       "imageWidth": 780,
       "imageHeight": 780,
       "marker": {
-        "x": 581,
+        "x": 325,
         "y": 68,
         "width": 131,
         "height": 135
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "learning-plans",
@@ -2897,7 +3313,7 @@
         "width": 700,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "learning-plans",
@@ -2913,7 +3329,7 @@
         "width": 700,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "learning-plans",
@@ -2929,7 +3345,7 @@
         "width": 760,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "learning-plans",
@@ -2945,7 +3361,7 @@
         "width": 760,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "learning-plans",
@@ -2961,7 +3377,7 @@
         "width": 700,
         "height": 36
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "learning-plans",
@@ -2977,7 +3393,7 @@
         "width": 700,
         "height": 36
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "learning-plans",
@@ -2993,7 +3409,7 @@
         "width": 760,
         "height": 18
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "learning-plans",
@@ -3009,7 +3425,7 @@
         "width": 760,
         "height": 18
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "manage-students",
@@ -3025,7 +3441,7 @@
         "width": 88,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "manage-students",
@@ -3041,7 +3457,7 @@
         "width": 88,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "manage-students",
@@ -3057,7 +3473,7 @@
         "width": 302,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "manage-students",
@@ -3073,7 +3489,7 @@
         "width": 302,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "manage-students",
@@ -3089,7 +3505,7 @@
         "width": 408,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "manage-students",
@@ -3105,7 +3521,7 @@
         "width": 408,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "manage-students",
@@ -3121,7 +3537,7 @@
         "width": 636,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "manage-students",
@@ -3137,7 +3553,7 @@
         "width": 636,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "manage-students",
@@ -3153,7 +3569,7 @@
         "width": 424,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "manage-students",
@@ -3169,7 +3585,7 @@
         "width": 424,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "manage-studio-apps",
@@ -3185,7 +3601,7 @@
         "width": 716,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "manage-studio-apps",
@@ -3201,7 +3617,7 @@
         "width": 716,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "manage-studio-apps",
@@ -3217,7 +3633,7 @@
         "width": 448,
         "height": 56
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "manage-studio-apps",
@@ -3233,7 +3649,7 @@
         "width": 448,
         "height": 56
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "mark-who-came",
@@ -3249,7 +3665,7 @@
         "width": 390,
         "height": 776
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "mark-who-came",
@@ -3265,7 +3681,7 @@
         "width": 390,
         "height": 776
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "mark-who-came",
@@ -3281,7 +3697,7 @@
         "width": 1324,
         "height": 900
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "mark-who-came",
@@ -3297,7 +3713,7 @@
         "width": 1324,
         "height": 900
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "mark-who-came",
@@ -3313,7 +3729,7 @@
         "width": 390,
         "height": 776
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "mark-who-came",
@@ -3329,7 +3745,23 @@
         "width": 390,
         "height": 776
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "mark-who-came",
+      "step": 2,
+      "width": 1440,
+      "theme": "dark",
+      "file": "mark-who-came/2-1440-dark.jpg",
+      "imageWidth": 1356,
+      "imageHeight": 900,
+      "marker": {
+        "x": 32,
+        "y": 0,
+        "width": 1324,
+        "height": 900
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "mark-who-came",
@@ -3345,7 +3777,7 @@
         "width": 1324,
         "height": 900
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "mark-who-came",
@@ -3361,7 +3793,23 @@
         "width": 390,
         "height": 776
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "mark-who-came",
+      "step": 3,
+      "width": 390,
+      "theme": "light",
+      "file": "mark-who-came/3-390-light.jpg",
+      "imageWidth": 390,
+      "imageHeight": 808,
+      "marker": {
+        "x": 0,
+        "y": 32,
+        "width": 390,
+        "height": 776
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "mark-who-came",
@@ -3377,7 +3825,7 @@
         "width": 1324,
         "height": 900
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "mark-who-came",
@@ -3393,7 +3841,7 @@
         "width": 1324,
         "height": 900
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-memberships",
@@ -3409,7 +3857,7 @@
         "width": 340,
         "height": 184
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-memberships",
@@ -3425,7 +3873,7 @@
         "width": 340,
         "height": 184
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-memberships",
@@ -3441,7 +3889,23 @@
         "width": 460,
         "height": 184
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "my-memberships",
+      "step": 1,
+      "width": 1440,
+      "theme": "light",
+      "file": "my-memberships/1-1440-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 160,
+        "y": 332,
+        "width": 460,
+        "height": 184
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-memberships",
@@ -3457,7 +3921,7 @@
         "width": 716,
         "height": 208
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-memberships",
@@ -3473,7 +3937,7 @@
         "width": 716,
         "height": 208
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-memberships",
@@ -3489,7 +3953,7 @@
         "width": 1266,
         "height": 84
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-memberships",
@@ -3505,7 +3969,7 @@
         "width": 1266,
         "height": 84
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-memberships",
@@ -3516,12 +3980,12 @@
       "imageWidth": 780,
       "imageHeight": 780,
       "marker": {
-        "x": 190,
+        "x": 191,
         "y": 374,
         "width": 213,
         "height": 34
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-memberships",
@@ -3537,7 +4001,7 @@
         "width": 213,
         "height": 34
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-memberships",
@@ -3553,7 +4017,23 @@
         "width": 213,
         "height": 34
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "my-memberships",
+      "step": 3,
+      "width": 1440,
+      "theme": "light",
+      "file": "my-memberships/3-1440-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 284,
+        "y": 320,
+        "width": 213,
+        "height": 34
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-payments",
@@ -3569,7 +4049,7 @@
         "width": 716,
         "height": 583
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-payments",
@@ -3585,7 +4065,7 @@
         "width": 716,
         "height": 583
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-payments",
@@ -3601,7 +4081,7 @@
         "width": 736,
         "height": 302
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-payments",
@@ -3617,7 +4097,7 @@
         "width": 736,
         "height": 302
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-payments",
@@ -3633,7 +4113,7 @@
         "width": 716,
         "height": 124
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-payments",
@@ -3649,7 +4129,7 @@
         "width": 716,
         "height": 124
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-payments",
@@ -3665,7 +4145,7 @@
         "width": 736,
         "height": 62
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-payments",
@@ -3681,7 +4161,7 @@
         "width": 736,
         "height": 62
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-payments",
@@ -3697,7 +4177,23 @@
         "width": 716,
         "height": 548
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "my-payments",
+      "step": 3,
+      "width": 390,
+      "theme": "light",
+      "file": "my-payments/3-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 184,
+        "width": 716,
+        "height": 548
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-payments",
@@ -3713,7 +4209,7 @@
         "width": 462,
         "height": 276
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-payments",
@@ -3729,7 +4225,7 @@
         "width": 462,
         "height": 276
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-teachers",
@@ -3745,7 +4241,23 @@
         "width": 716,
         "height": 124
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "my-teachers",
+      "step": 2,
+      "width": 390,
+      "theme": "light",
+      "file": "my-teachers/2-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 327,
+        "width": 716,
+        "height": 124
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-teachers",
@@ -3761,7 +4273,7 @@
         "width": 1248,
         "height": 62
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "my-teachers",
@@ -3777,7 +4289,7 @@
         "width": 1248,
         "height": 62
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "offline-schedule",
@@ -3793,7 +4305,7 @@
         "width": 716,
         "height": 322
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "offline-schedule",
@@ -3809,7 +4321,7 @@
         "width": 716,
         "height": 322
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "offline-schedule",
@@ -3825,7 +4337,7 @@
         "width": 448,
         "height": 142
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "offline-schedule",
@@ -3841,7 +4353,7 @@
         "width": 448,
         "height": 142
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "offline-schedule",
@@ -3857,7 +4369,7 @@
         "width": 112,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "offline-schedule",
@@ -3873,7 +4385,7 @@
         "width": 112,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "offline-schedule",
@@ -3889,7 +4401,7 @@
         "width": 112,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "offline-schedule",
@@ -3905,7 +4417,7 @@
         "width": 112,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "offline-schedule",
@@ -3921,7 +4433,7 @@
         "width": 580,
         "height": 32
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "offline-schedule",
@@ -3937,7 +4449,7 @@
         "width": 580,
         "height": 32
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "offline-schedule",
@@ -3953,7 +4465,7 @@
         "width": 380,
         "height": 16
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "offline-schedule",
@@ -3969,7 +4481,7 @@
         "width": 380,
         "height": 16
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "open-a-space",
@@ -3985,7 +4497,7 @@
         "width": 652,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "open-a-space",
@@ -4001,7 +4513,7 @@
         "width": 652,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "open-a-space",
@@ -4017,7 +4529,7 @@
         "width": 404,
         "height": 72
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "open-a-space",
@@ -4033,7 +4545,23 @@
         "width": 404,
         "height": 72
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "open-a-space",
+      "step": 2,
+      "width": 390,
+      "theme": "dark",
+      "file": "open-a-space/2-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 40,
+        "y": 342,
+        "width": 700,
+        "height": 96
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "open-a-space",
@@ -4049,7 +4577,7 @@
         "width": 700,
         "height": 96
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "open-a-space",
@@ -4065,7 +4593,7 @@
         "width": 640,
         "height": 48
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "open-a-space",
@@ -4081,7 +4609,7 @@
         "width": 640,
         "height": 48
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "open-a-space",
@@ -4097,7 +4625,7 @@
         "width": 233,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "open-a-space",
@@ -4113,7 +4641,7 @@
         "width": 233,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "open-a-space",
@@ -4129,7 +4657,7 @@
         "width": 427,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "open-a-space",
@@ -4145,7 +4673,23 @@
         "width": 427,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 1,
+      "width": 390,
+      "theme": "dark",
+      "file": "pay-by-link/1-390-dark.jpg",
+      "imageWidth": 390,
+      "imageHeight": 497,
+      "marker": {
+        "x": 0,
+        "y": 16,
+        "width": 390,
+        "height": 464
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pay-by-link",
@@ -4161,7 +4705,7 @@
         "width": 390,
         "height": 464
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pay-by-link",
@@ -4177,7 +4721,7 @@
         "width": 420,
         "height": 464
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pay-by-link",
@@ -4193,7 +4737,7 @@
         "width": 420,
         "height": 464
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pay-by-link",
@@ -4209,7 +4753,7 @@
         "width": 684,
         "height": 40
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pay-by-link",
@@ -4225,7 +4769,7 @@
         "width": 684,
         "height": 40
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pay-by-link",
@@ -4241,7 +4785,7 @@
         "width": 372,
         "height": 20
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pay-by-link",
@@ -4257,7 +4801,7 @@
         "width": 372,
         "height": 20
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pay-by-link",
@@ -4273,7 +4817,7 @@
         "width": 253,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pay-by-link",
@@ -4289,7 +4833,7 @@
         "width": 253,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pay-by-link",
@@ -4305,7 +4849,7 @@
         "width": 253,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pay-by-link",
@@ -4321,7 +4865,7 @@
         "width": 253,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pay-by-link",
@@ -4337,7 +4881,23 @@
         "width": 257,
         "height": 104
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 4,
+      "width": 390,
+      "theme": "light",
+      "file": "pay-by-link/4-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 48,
+        "y": 339,
+        "width": 257,
+        "height": 104
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pay-by-link",
@@ -4353,7 +4913,7 @@
         "width": 257,
         "height": 104
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pay-by-link",
@@ -4369,7 +4929,23 @@
         "width": 257,
         "height": 104
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "plan-terms",
+      "step": 1,
+      "width": 390,
+      "theme": "dark",
+      "file": "plan-terms/1-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 40,
+        "y": 273,
+        "width": 700,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "plan-terms",
@@ -4385,7 +4961,7 @@
         "width": 700,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "plan-terms",
@@ -4401,7 +4977,7 @@
         "width": 698,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "plan-terms",
@@ -4417,7 +4993,7 @@
         "width": 698,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "plan-terms",
@@ -4433,7 +5009,7 @@
         "width": 700,
         "height": 212
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "plan-terms",
@@ -4449,7 +5025,7 @@
         "width": 700,
         "height": 212
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "plan-terms",
@@ -4465,7 +5041,7 @@
         "width": 698,
         "height": 106
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "plan-terms",
@@ -4481,7 +5057,23 @@
         "width": 698,
         "height": 106
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "plan-terms",
+      "step": 3,
+      "width": 390,
+      "theme": "dark",
+      "file": "plan-terms/3-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 40,
+        "y": 345,
+        "width": 700,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "plan-terms",
@@ -4497,7 +5089,7 @@
         "width": 700,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "plan-terms",
@@ -4513,7 +5105,151 @@
         "width": 698,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "plan-terms",
+      "step": 3,
+      "width": 1440,
+      "theme": "light",
+      "file": "plan-terms/3-1440-light.jpg",
+      "imageWidth": 730,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 173,
+        "width": 698,
+        "height": 44
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "pro-limits",
+      "step": 1,
+      "width": 390,
+      "theme": "dark",
+      "file": "pro-limits/1-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 333,
+        "width": 716,
+        "height": 116
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "pro-limits",
+      "step": 1,
+      "width": 390,
+      "theme": "light",
+      "file": "pro-limits/1-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 333,
+        "width": 716,
+        "height": 116
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "pro-limits",
+      "step": 1,
+      "width": 1440,
+      "theme": "dark",
+      "file": "pro-limits/1-1440-dark.jpg",
+      "imageWidth": 640,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 148,
+        "width": 608,
+        "height": 58
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "pro-limits",
+      "step": 1,
+      "width": 1440,
+      "theme": "light",
+      "file": "pro-limits/1-1440-light.jpg",
+      "imageWidth": 640,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 148,
+        "width": 608,
+        "height": 58
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "pro-limits",
+      "step": 2,
+      "width": 390,
+      "theme": "dark",
+      "file": "pro-limits/2-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 310,
+        "width": 716,
+        "height": 158
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "pro-limits",
+      "step": 2,
+      "width": 390,
+      "theme": "light",
+      "file": "pro-limits/2-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 310,
+        "width": 716,
+        "height": 158
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "pro-limits",
+      "step": 2,
+      "width": 1440,
+      "theme": "dark",
+      "file": "pro-limits/2-1440-dark.jpg",
+      "imageWidth": 640,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 156,
+        "width": 608,
+        "height": 79
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "pro-limits",
+      "step": 2,
+      "width": 1440,
+      "theme": "light",
+      "file": "pro-limits/2-1440-light.jpg",
+      "imageWidth": 640,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 156,
+        "width": 608,
+        "height": 79
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pro-limits",
@@ -4529,7 +5265,7 @@
         "width": 716,
         "height": 114
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pro-limits",
@@ -4545,7 +5281,7 @@
         "width": 716,
         "height": 114
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pro-limits",
@@ -4561,7 +5297,7 @@
         "width": 608,
         "height": 57
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pro-limits",
@@ -4577,7 +5313,7 @@
         "width": 608,
         "height": 57
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pro-limits",
@@ -4593,7 +5329,7 @@
         "width": 716,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pro-limits",
@@ -4609,7 +5345,7 @@
         "width": 716,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pro-limits",
@@ -4625,7 +5361,7 @@
         "width": 608,
         "height": 56
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "pro-limits",
@@ -4641,7 +5377,23 @@
         "width": 608,
         "height": 56
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "profile-checklist",
+      "step": 1,
+      "width": 390,
+      "theme": "dark",
+      "file": "profile-checklist/1-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 76,
+        "y": 359,
+        "width": 628,
+        "height": 63
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "profile-checklist",
@@ -4657,7 +5409,7 @@
         "width": 628,
         "height": 63
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "profile-checklist",
@@ -4673,7 +5425,7 @@
         "width": 382,
         "height": 32
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "profile-checklist",
@@ -4689,7 +5441,7 @@
         "width": 382,
         "height": 32
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "profile-checklist",
@@ -4705,7 +5457,7 @@
         "width": 628,
         "height": 653
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "profile-checklist",
@@ -4721,7 +5473,23 @@
         "width": 628,
         "height": 653
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "profile-checklist",
+      "step": 2,
+      "width": 1440,
+      "theme": "dark",
+      "file": "profile-checklist/2-1440-dark.jpg",
+      "imageWidth": 414,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 37,
+        "width": 382,
+        "height": 315
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "profile-checklist",
@@ -4737,7 +5505,71 @@
         "width": 382,
         "height": 315
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "profile-checklist",
+      "step": 3,
+      "width": 390,
+      "theme": "dark",
+      "file": "profile-checklist/3-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 578,
+        "y": 346,
+        "width": 126,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "profile-checklist",
+      "step": 3,
+      "width": 390,
+      "theme": "light",
+      "file": "profile-checklist/3-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 578,
+        "y": 346,
+        "width": 126,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "profile-checklist",
+      "step": 3,
+      "width": 1440,
+      "theme": "dark",
+      "file": "profile-checklist/3-1440-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 572,
+        "y": 309,
+        "width": 126,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "profile-checklist",
+      "step": 3,
+      "width": 1440,
+      "theme": "light",
+      "file": "profile-checklist/3-1440-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 572,
+        "y": 309,
+        "width": 126,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -4753,7 +5585,7 @@
         "width": 104,
         "height": 104
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -4769,7 +5601,7 @@
         "width": 104,
         "height": 104
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -4785,7 +5617,7 @@
         "width": 128,
         "height": 96
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -4801,7 +5633,7 @@
         "width": 128,
         "height": 96
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -4817,7 +5649,7 @@
         "width": 112,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -4833,7 +5665,7 @@
         "width": 112,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -4849,7 +5681,7 @@
         "width": 112,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -4865,7 +5697,7 @@
         "width": 112,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -4881,7 +5713,7 @@
         "width": 716,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -4897,7 +5729,7 @@
         "width": 716,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -4913,7 +5745,7 @@
         "width": 1250,
         "height": 56
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -4929,7 +5761,7 @@
         "width": 1250,
         "height": 56
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -4945,7 +5777,7 @@
         "width": 342,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -4961,7 +5793,7 @@
         "width": 342,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -4977,7 +5809,7 @@
         "width": 366,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -4993,7 +5825,7 @@
         "width": 366,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -5009,7 +5841,7 @@
         "width": 342,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -5025,7 +5857,7 @@
         "width": 342,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -5041,7 +5873,7 @@
         "width": 366,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -5057,7 +5889,7 @@
         "width": 366,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -5073,7 +5905,7 @@
         "width": 236,
         "height": 132
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -5089,7 +5921,7 @@
         "width": 236,
         "height": 132
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -5105,7 +5937,7 @@
         "width": 255,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "rent-your-hall",
@@ -5121,7 +5953,23 @@
         "width": 255,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "seek-a-class",
+      "step": 1,
+      "width": 390,
+      "theme": "dark",
+      "file": "seek-a-class/1-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 40,
+        "y": 260,
+        "width": 700,
+        "height": 260
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "seek-a-class",
@@ -5137,7 +5985,7 @@
         "width": 700,
         "height": 260
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "seek-a-class",
@@ -5153,7 +6001,7 @@
         "width": 560,
         "height": 84
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "seek-a-class",
@@ -5169,7 +6017,7 @@
         "width": 560,
         "height": 84
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "seek-a-class",
@@ -5185,7 +6033,7 @@
         "width": 700,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "seek-a-class",
@@ -5201,7 +6049,7 @@
         "width": 700,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "seek-a-class",
@@ -5217,7 +6065,7 @@
         "width": 560,
         "height": 56
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "seek-a-class",
@@ -5233,7 +6081,7 @@
         "width": 560,
         "height": 56
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "seek-a-class",
@@ -5249,7 +6097,7 @@
         "width": 217,
         "height": 53
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "seek-a-class",
@@ -5265,7 +6113,7 @@
         "width": 217,
         "height": 53
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "seek-a-class",
@@ -5281,7 +6129,7 @@
         "width": 271,
         "height": 60
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "seek-a-class",
@@ -5297,7 +6145,23 @@
         "width": 271,
         "height": 60
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "seek-a-class",
+      "step": 4,
+      "width": 390,
+      "theme": "dark",
+      "file": "seek-a-class/4-390-dark.jpg",
+      "imageWidth": 390,
+      "imageHeight": 477,
+      "marker": {
+        "x": 0,
+        "y": 16,
+        "width": 390,
+        "height": 445
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "seek-a-class",
@@ -5313,7 +6177,7 @@
         "width": 390,
         "height": 445
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "seek-a-class",
@@ -5329,7 +6193,7 @@
         "width": 1440,
         "height": 483
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "seek-a-class",
@@ -5345,7 +6209,455 @@
         "width": 1440,
         "height": 483
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "seek-a-hall",
+      "step": 1,
+      "width": 390,
+      "theme": "dark",
+      "file": "seek-a-hall/1-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 286,
+        "width": 716,
+        "height": 208
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "seek-a-hall",
+      "step": 1,
+      "width": 390,
+      "theme": "light",
+      "file": "seek-a-hall/1-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 286,
+        "width": 716,
+        "height": 208
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "seek-a-hall",
+      "step": 1,
+      "width": 1440,
+      "theme": "dark",
+      "file": "seek-a-hall/1-1440-dark.jpg",
+      "imageWidth": 1250,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 153,
+        "width": 1218,
+        "height": 85
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "seek-a-hall",
+      "step": 1,
+      "width": 1440,
+      "theme": "light",
+      "file": "seek-a-hall/1-1440-light.jpg",
+      "imageWidth": 1250,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 153,
+        "width": 1218,
+        "height": 85
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "seek-a-hall",
+      "step": 2,
+      "width": 390,
+      "theme": "dark",
+      "file": "seek-a-hall/2-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 286,
+        "width": 716,
+        "height": 208
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "seek-a-hall",
+      "step": 2,
+      "width": 390,
+      "theme": "light",
+      "file": "seek-a-hall/2-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 286,
+        "width": 716,
+        "height": 208
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "seek-a-hall",
+      "step": 2,
+      "width": 1440,
+      "theme": "dark",
+      "file": "seek-a-hall/2-1440-dark.jpg",
+      "imageWidth": 1250,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 153,
+        "width": 1218,
+        "height": 85
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "seek-a-hall",
+      "step": 2,
+      "width": 1440,
+      "theme": "light",
+      "file": "seek-a-hall/2-1440-light.jpg",
+      "imageWidth": 1250,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 153,
+        "width": 1218,
+        "height": 85
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "seek-a-hall",
+      "step": 3,
+      "width": 390,
+      "theme": "dark",
+      "file": "seek-a-hall/3-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 286,
+        "width": 716,
+        "height": 208
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "seek-a-hall",
+      "step": 3,
+      "width": 390,
+      "theme": "light",
+      "file": "seek-a-hall/3-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 286,
+        "width": 716,
+        "height": 208
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "seek-a-hall",
+      "step": 3,
+      "width": 1440,
+      "theme": "dark",
+      "file": "seek-a-hall/3-1440-dark.jpg",
+      "imageWidth": 1250,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 153,
+        "width": 1218,
+        "height": 85
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "seek-a-hall",
+      "step": 3,
+      "width": 1440,
+      "theme": "light",
+      "file": "seek-a-hall/3-1440-light.jpg",
+      "imageWidth": 1250,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 153,
+        "width": 1218,
+        "height": 85
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-gift-membership",
+      "step": 1,
+      "width": 390,
+      "theme": "dark",
+      "file": "sell-gift-membership/1-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 628,
+        "y": 345,
+        "width": 112,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-gift-membership",
+      "step": 1,
+      "width": 390,
+      "theme": "light",
+      "file": "sell-gift-membership/1-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 628,
+        "y": 345,
+        "width": 112,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-gift-membership",
+      "step": 1,
+      "width": 1440,
+      "theme": "dark",
+      "file": "sell-gift-membership/1-1440-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 334,
+        "y": 346,
+        "width": 112,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-gift-membership",
+      "step": 1,
+      "width": 1440,
+      "theme": "light",
+      "file": "sell-gift-membership/1-1440-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 334,
+        "y": 346,
+        "width": 112,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-gift-membership",
+      "step": 2,
+      "width": 390,
+      "theme": "dark",
+      "file": "sell-gift-membership/2-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 119,
+        "y": 213,
+        "width": 167,
+        "height": 59
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-gift-membership",
+      "step": 2,
+      "width": 390,
+      "theme": "light",
+      "file": "sell-gift-membership/2-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 119,
+        "y": 213,
+        "width": 167,
+        "height": 59
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-gift-membership",
+      "step": 2,
+      "width": 1440,
+      "theme": "dark",
+      "file": "sell-gift-membership/2-1440-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 280,
+        "y": 108,
+        "width": 221,
+        "height": 92
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-gift-membership",
+      "step": 2,
+      "width": 1440,
+      "theme": "light",
+      "file": "sell-gift-membership/2-1440-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 280,
+        "y": 108,
+        "width": 221,
+        "height": 92
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-gift-membership",
+      "step": 3,
+      "width": 390,
+      "theme": "dark",
+      "file": "sell-gift-membership/3-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 443,
+        "y": 213,
+        "width": 226,
+        "height": 59
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-gift-membership",
+      "step": 3,
+      "width": 390,
+      "theme": "light",
+      "file": "sell-gift-membership/3-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 443,
+        "y": 213,
+        "width": 226,
+        "height": 59
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-gift-membership",
+      "step": 3,
+      "width": 1440,
+      "theme": "dark",
+      "file": "sell-gift-membership/3-1440-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 236,
+        "y": 108,
+        "width": 310,
+        "height": 92
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-gift-membership",
+      "step": 3,
+      "width": 1440,
+      "theme": "light",
+      "file": "sell-gift-membership/3-1440-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 236,
+        "y": 108,
+        "width": 310,
+        "height": 92
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-gift-membership",
+      "step": 4,
+      "width": 390,
+      "theme": "dark",
+      "file": "sell-gift-membership/4-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 119,
+        "y": 213,
+        "width": 167,
+        "height": 59
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-gift-membership",
+      "step": 4,
+      "width": 390,
+      "theme": "light",
+      "file": "sell-gift-membership/4-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 119,
+        "y": 213,
+        "width": 167,
+        "height": 59
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-gift-membership",
+      "step": 4,
+      "width": 1440,
+      "theme": "dark",
+      "file": "sell-gift-membership/4-1440-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 280,
+        "y": 108,
+        "width": 221,
+        "height": 92
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-gift-membership",
+      "step": 4,
+      "width": 1440,
+      "theme": "light",
+      "file": "sell-gift-membership/4-1440-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 280,
+        "y": 108,
+        "width": 221,
+        "height": 92
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-in-shop",
@@ -5361,7 +6673,7 @@
         "width": 700,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-in-shop",
@@ -5377,7 +6689,7 @@
         "width": 700,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-in-shop",
@@ -5393,7 +6705,7 @@
         "width": 760,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-in-shop",
@@ -5409,7 +6721,7 @@
         "width": 760,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-in-shop",
@@ -5425,7 +6737,7 @@
         "width": 317,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-in-shop",
@@ -5441,7 +6753,7 @@
         "width": 317,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-in-shop",
@@ -5457,7 +6769,7 @@
         "width": 727,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-in-shop",
@@ -5473,7 +6785,7 @@
         "width": 727,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-membership",
@@ -5521,7 +6833,7 @@
         "width": 128,
         "height": 96
       },
-      "commit": "4b4b8141f82c"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-membership",
@@ -5537,7 +6849,7 @@
         "width": 128,
         "height": 96
       },
-      "commit": "4b4b8141f82c"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-membership",
@@ -5553,7 +6865,7 @@
         "width": 700,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-membership",
@@ -5569,7 +6881,7 @@
         "width": 700,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-membership",
@@ -5585,7 +6897,7 @@
         "width": 687,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-membership",
@@ -5601,7 +6913,23 @@
         "width": 687,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-membership",
+      "step": 3,
+      "width": 390,
+      "theme": "dark",
+      "file": "sell-membership/3-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 40,
+        "y": 333,
+        "width": 700,
+        "height": 112
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-membership",
@@ -5617,7 +6945,23 @@
         "width": 700,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sell-membership",
+      "step": 3,
+      "width": 1440,
+      "theme": "dark",
+      "file": "sell-membership/3-1440-dark.jpg",
+      "imageWidth": 488,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 167,
+        "width": 456,
+        "height": 56
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-membership",
@@ -5633,7 +6977,7 @@
         "width": 456,
         "height": 56
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-membership",
@@ -5649,7 +6993,7 @@
         "width": 233,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-membership",
@@ -5665,7 +7009,7 @@
         "width": 233,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-membership",
@@ -5681,7 +7025,7 @@
         "width": 315,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-membership",
@@ -5697,7 +7041,7 @@
         "width": 315,
         "height": 144
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-teacher-abonement",
@@ -5713,7 +7057,7 @@
         "width": 354,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sell-teacher-abonement",
@@ -5729,7 +7073,7 @@
         "width": 354,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sign-in-ways",
@@ -5745,7 +7089,7 @@
         "width": 684,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sign-in-ways",
@@ -5761,7 +7105,7 @@
         "width": 684,
         "height": 112
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sign-in-ways",
@@ -5777,7 +7121,7 @@
         "width": 684,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sign-in-ways",
@@ -5793,7 +7137,7 @@
         "width": 684,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "sign-in-ways",
@@ -5809,7 +7153,23 @@
         "width": 716,
         "height": 362
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "sign-in-ways",
+      "step": 3,
+      "width": 390,
+      "theme": "light",
+      "file": "sign-in-ways/3-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 245,
+        "width": 716,
+        "height": 362
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-pages",
@@ -5825,7 +7185,7 @@
         "width": 716,
         "height": 114
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-pages",
@@ -5841,7 +7201,7 @@
         "width": 716,
         "height": 114
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-pages",
@@ -5857,7 +7217,7 @@
         "width": 760,
         "height": 57
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-pages",
@@ -5873,7 +7233,7 @@
         "width": 760,
         "height": 57
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-pages",
@@ -5889,7 +7249,7 @@
         "width": 700,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-pages",
@@ -5905,7 +7265,7 @@
         "width": 700,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-pages",
@@ -5921,7 +7281,7 @@
         "width": 698,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-pages",
@@ -5937,7 +7297,7 @@
         "width": 698,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-pages",
@@ -5946,14 +7306,14 @@
       "theme": "dark",
       "file": "space-pages/3-390-dark.jpg",
       "imageWidth": 390,
-      "imageHeight": 470,
+      "imageHeight": 491,
       "marker": {
         "x": 20,
         "y": 16,
         "width": 350,
-        "height": 438
+        "height": 459
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-pages",
@@ -5962,14 +7322,14 @@
       "theme": "light",
       "file": "space-pages/3-390-light.jpg",
       "imageWidth": 390,
-      "imageHeight": 470,
+      "imageHeight": 491,
       "marker": {
         "x": 20,
         "y": 16,
         "width": 350,
-        "height": 438
+        "height": 459
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-pages",
@@ -5985,7 +7345,7 @@
         "width": 698,
         "height": 438
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-pages",
@@ -6001,7 +7361,7 @@
         "width": 698,
         "height": 438
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-teachers",
@@ -6017,7 +7377,7 @@
         "width": 160,
         "height": 31
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-teachers",
@@ -6033,7 +7393,7 @@
         "width": 160,
         "height": 31
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-teachers",
@@ -6049,7 +7409,7 @@
         "width": 160,
         "height": 31
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-teachers",
@@ -6065,7 +7425,7 @@
         "width": 160,
         "height": 31
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-teachers",
@@ -6081,7 +7441,7 @@
         "width": 636,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-teachers",
@@ -6097,7 +7457,7 @@
         "width": 636,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-teachers",
@@ -6113,7 +7473,23 @@
         "width": 424,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "space-teachers",
+      "step": 2,
+      "width": 1440,
+      "theme": "light",
+      "file": "space-teachers/2-1440-light.jpg",
+      "imageWidth": 456,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 116,
+        "width": 424,
+        "height": 44
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-teachers",
@@ -6129,7 +7505,7 @@
         "width": 116,
         "height": 31
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-teachers",
@@ -6145,7 +7521,7 @@
         "width": 116,
         "height": 31
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-teachers",
@@ -6161,7 +7537,7 @@
         "width": 116,
         "height": 31
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "space-teachers",
@@ -6177,7 +7553,7 @@
         "width": 116,
         "height": 31
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "student-contacts",
@@ -6193,7 +7569,7 @@
         "width": 716,
         "height": 96
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "student-contacts",
@@ -6209,7 +7585,7 @@
         "width": 716,
         "height": 96
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "student-contacts",
@@ -6225,7 +7601,7 @@
         "width": 448,
         "height": 48
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "student-contacts",
@@ -6241,7 +7617,7 @@
         "width": 448,
         "height": 48
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "student-contacts",
@@ -6257,7 +7633,7 @@
         "width": 112,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "student-contacts",
@@ -6273,7 +7649,7 @@
         "width": 112,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "student-contacts",
@@ -6289,7 +7665,7 @@
         "width": 112,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "student-contacts",
@@ -6305,7 +7681,23 @@
         "width": 112,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "student-contacts",
+      "step": 3,
+      "width": 390,
+      "theme": "dark",
+      "file": "student-contacts/3-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 636,
+        "y": 347,
+        "width": 112,
+        "height": 88
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "student-contacts",
@@ -6321,7 +7713,7 @@
         "width": 112,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "student-contacts",
@@ -6337,7 +7729,7 @@
         "width": 112,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "student-contacts",
@@ -6353,7 +7745,7 @@
         "width": 112,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "teacher-pages",
@@ -6369,7 +7761,7 @@
         "width": 716,
         "height": 114
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "teacher-pages",
@@ -6385,7 +7777,23 @@
         "width": 716,
         "height": 114
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "teacher-pages",
+      "step": 1,
+      "width": 1440,
+      "theme": "dark",
+      "file": "teacher-pages/1-1440-dark.jpg",
+      "imageWidth": 792,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 101,
+        "width": 760,
+        "height": 57
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "teacher-pages",
@@ -6401,7 +7809,7 @@
         "width": 760,
         "height": 57
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "teacher-pages",
@@ -6417,7 +7825,7 @@
         "width": 700,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "teacher-pages",
@@ -6433,7 +7841,7 @@
         "width": 700,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "teacher-pages",
@@ -6449,7 +7857,7 @@
         "width": 698,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "teacher-pages",
@@ -6465,7 +7873,7 @@
         "width": 698,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "teacher-pages",
@@ -6474,14 +7882,14 @@
       "theme": "dark",
       "file": "teacher-pages/3-390-dark.jpg",
       "imageWidth": 390,
-      "imageHeight": 453,
+      "imageHeight": 474,
       "marker": {
         "x": 20,
         "y": 16,
         "width": 350,
-        "height": 421
+        "height": 442
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "teacher-pages",
@@ -6490,14 +7898,14 @@
       "theme": "light",
       "file": "teacher-pages/3-390-light.jpg",
       "imageWidth": 390,
-      "imageHeight": 453,
+      "imageHeight": 474,
       "marker": {
         "x": 20,
         "y": 16,
         "width": 350,
-        "height": 421
+        "height": 442
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "teacher-pages",
@@ -6513,7 +7921,7 @@
         "width": 698,
         "height": 421
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "teacher-pages",
@@ -6529,7 +7937,7 @@
         "width": 698,
         "height": 421
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "write-a-message",
@@ -6545,7 +7953,7 @@
         "width": 88,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "write-a-message",
@@ -6561,7 +7969,7 @@
         "width": 88,
         "height": 88
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "write-a-message",
@@ -6577,7 +7985,7 @@
         "width": 620,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "write-a-message",
@@ -6593,7 +8001,23 @@
         "width": 620,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "write-a-message",
+      "step": 2,
+      "width": 1440,
+      "theme": "dark",
+      "file": "write-a-message/2-1440-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 72,
+        "y": 216,
+        "width": 636,
+        "height": 44
+      },
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "write-a-message",
@@ -6609,7 +8033,7 @@
         "width": 636,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "write-a-message",
@@ -6625,7 +8049,7 @@
         "width": 620,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "write-a-message",
@@ -6641,7 +8065,7 @@
         "width": 620,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "write-a-message",
@@ -6657,7 +8081,7 @@
         "width": 636,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     },
     {
       "slug": "write-a-message",
@@ -6673,7 +8097,7 @@
         "width": 636,
         "height": 44
       },
-      "commit": "62376a94af986c7fae2f6a484d920d5a44c45112"
+      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
     }
   ]
 }
