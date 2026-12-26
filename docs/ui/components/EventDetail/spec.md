@@ -641,3 +641,7 @@ Owner ruling, 2026-10-02. The host's two bulk actions are named for what they cr
 ## The student's note on the booked sheet (#7789)
 
 A booked student of a space sees «Нотатка» (text or «немає», «Змінити» / «Додати») before «Веде»; the key opens the edit sheet (500 characters, «Бачить лише викладач», empty text clears). No section for a booking held by the account (no studio, a rented hall). Full rules: `docs/ui/pages/s/[Slug]/book/[SlotId]/spec.md`.
+
+## Auto-cancel notice (#13513)
+
+Boards `EventStudentBookedAutoCancel`, `EventStudentUnpaidAutoCancel`. A booked student of a priced class with «cancel if too few book», while the check is ahead and the release flag is on, reads how many are needed and when it is decided: under the pay-by line when the booking owes, in a quiet box under the date when it does not.

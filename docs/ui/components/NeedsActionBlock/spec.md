@@ -102,3 +102,7 @@ The row is a link to the checklist the role card opens, with `from=actual`: `/se
 
 «Картки для Pro немає / додати до 14 січня · Тариф»: an amber ring with the card glyph, the title (15px, 600, never cut), the day under it, and the pill «Тариф», which opens the space's subscription (`/admin/settings?active=subscription`, board `TariffNoCard`). Shown to a space's owner and administrators (the Host facet) while the card on record can no longer be charged and Pro has not ended yet (`Subscription.EndsForLackOfCardAt`). It is read, not stored (`ProCardMissingRowClient`, once after the first render), counts in the title's number, and goes by itself when a new card is added or Pro ends. A subscription that never had a card (a trial before buying, a grant), a scheduled cancellation and a full comp draw nothing.
 
+
+## Pay-by of an unpaid booking (#13513)
+
+Board `ActualHostUnpaidLater`: a pay-by on another studio day names the weekday before the time.
