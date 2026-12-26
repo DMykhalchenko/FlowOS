@@ -1098,10 +1098,7 @@
 
     private IReadOnlyList<TItem> Visible(IReadOnlyList<TItem> items)
     {
-        // #7193 — a Creator (teacher/host) calendar is that role's own projection: a followed teacher's or studio's
-        // event is a student-role event and never belongs on it, whatever the loader handed over. The loader is
-        // the first line (it no longer adds them); this is the second, so a host that passes a wider loader still
-        // cannot show a Creator someone else's schedule.
+        // Followed classes are not a person's own: a teacher's or host's calendar shows them only when asked for, whatever a wider loader hands over (the loader itself never adds them).
         // The one exception is the followed classes (22m, «Обрані викладачі» / «Обрані простори»): the viewer asked for them with the filter, so they show on any calendar, whatever else the viewer is.
         if (Role == CalendarRole.Creator)
             items = [.. items.Where(i => i.CalendarSource == CalendarEventSource.Own || i.CalendarRole == CalendarEventRole.Following)];
