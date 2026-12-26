@@ -33,6 +33,17 @@ public sealed class FlowHeadActionsTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AFullTextWithoutTheWrittenWord_IsPrefixedByIt_SoTheKeyCanBeNamedAsItReads()
+    {
+        var cut = Render<FlowHeadActions>(p => p.Add(x => x.Actions,
+        [
+            new DockPageAction("Додати учня", "person_add", OnClick: EventCallback.Factory.Create(this, () => { }), HeadLabel: "Учень"),
+        ]));
+
+        Assert.Equal("Учень: Додати учня", cut.Find(".fha-cell").GetAttribute("aria-label"));
+    }
+
+    [Fact]
     public void WithoutActions_NothingIsDrawn()
     {
         var cut = Render<FlowHeadActions>(p => p.Add(x => x.Actions, []));

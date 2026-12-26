@@ -221,6 +221,18 @@
     color: var(--sumi);
 }
 
+/* #13513 (board EventStudentBookedAutoCancel). */
+.esv-autocancel {
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--sumi) 5%, transparent);
+    border: 1px solid var(--line);
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--sumi-2);
+}
+
 .esv-unpaid-sub {
     display: block;
     margin-top: 2px;

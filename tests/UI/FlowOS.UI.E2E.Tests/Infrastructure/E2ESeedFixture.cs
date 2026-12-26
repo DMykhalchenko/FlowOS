@@ -119,7 +119,7 @@ public sealed class E2ESeedFixture : IAsyncLifetime
             var firstName = faker.Name.FirstName();
             var lastName = faker.Name.LastName();
             // Use a domain that won't collide with real registrations
-            var email = $"e2e.{id:N[..8]}@seed.test";
+            var email = $"e2e.{id.ToString("N")[..8]}@seed.test";
 
             await using var cmd = conn.CreateCommand();
             cmd.CommandText = """
@@ -186,9 +186,9 @@ public sealed class E2ESeedFixture : IAsyncLifetime
             cmd.CommandText = """
                 INSERT INTO scheduling.schedule_slots
                     (id, tenant_id, title, capacity, status, start_utc, end_utc, instructor_id, recurrence_group_id,
-                     owner_id, owner_kind)
+                     owner_id, owner_kind, organizer_id, organizer_kind, payment_timing, trial_kind)
                 VALUES (@id, @tenantId, @title, 15, 1, @start, @end, @instructorId, NULL,
-                        @tenantId, 'Studio')
+                        @tenantId, 'Studio', @tenantId, 'OwnSpace', 'OnSite', 'None')
                 ON CONFLICT DO NOTHING
                 """;
             cmd.Parameters.AddWithValue("id", id);

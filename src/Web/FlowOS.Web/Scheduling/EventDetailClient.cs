@@ -168,7 +168,9 @@ public sealed class EventDetailClient : IEventDetailClient
                 MeetingProvider: detail.MeetingProvider,
                 Confidential: detail.Confidential,
                 RentedPlace: await PlannedRentedPlaceAsync(sp, detail, slotId, cancellationToken).ConfigureAwait(false),
-            Disciplines: ClassDisciplines(detail));
+            Disciplines: ClassDisciplines(detail),
+                AutoCancelMin: detail.MinBookings?.MinBookings,
+                AutoCancelCheckUtc: detail.MinBookings?.CheckAtUtc(detail.StartUtc));
         }
 
         var tenantId = RequireTenantId(detail);
@@ -233,7 +235,9 @@ public sealed class EventDetailClient : IEventDetailClient
             Confidential: detail.Confidential,
             RentedOwnerActorId: detail.Owner.Kind == SlotOwnerKind.Practitioner ? detail.Owner.Id : null,
             RentedPlace: detail.Owner.Kind == SlotOwnerKind.Practitioner ? RentedPlaceName.Join(detail.HallName, tenant?.Name) : null,
-            Disciplines: ClassDisciplines(detail));
+            Disciplines: ClassDisciplines(detail),
+            AutoCancelMin: detail.MinBookings?.MinBookings,
+            AutoCancelCheckUtc: detail.MinBookings?.CheckAtUtc(detail.StartUtc));
     }
 
     // #11695 — a draft that plans a rented hall carries no studio yet; the planned hall is read only for such a draft.

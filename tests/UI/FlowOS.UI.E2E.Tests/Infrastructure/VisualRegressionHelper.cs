@@ -19,7 +19,7 @@ public static class VisualRegressionHelper
     {
         var fileName = $"{name}-{profile}-{theme}.png".ToLowerInvariant();
         var baselinePath = Path.Combine(BaselinesDir, fileName);
-        var screenshot = await page.ScreenshotAsync(new() { FullPage = false });
+        var screenshot = await page.ScreenshotAsync(new() { FullPage = false, Animations = ScreenshotAnimations.Disabled });
 
         if (UpdateSnapshots)
         {

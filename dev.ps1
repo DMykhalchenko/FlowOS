@@ -1550,6 +1550,23 @@ function Invoke-E2ETest {
         if (-not $env:FLOWOS_E2E_EMAIL) { $env:FLOWOS_E2E_EMAIL = "flow.kyiv@demo.flowos.ua" }
         if (-not $env:FLOWOS_E2E_PASSWORD) { $env:FLOWOS_E2E_PASSWORD = "Demo!Studio#2026" }
 
+        # #13519 — the seeded and slot tests run against this same stack: its database is published by compose.yaml, and the slot is
+        # one its demo seed wrote. Left alone when the caller already set them.
+        if (-not $env:FLOWOS_E2E_DB_CONNECTION_STRING) {
+            $env:FLOWOS_E2E_DB_CONNECTION_STRING = "Host=localhost;Port=5432;Database=flowos;Username=flowos;Password=flowos_dev"
+        }
+        if (-not $env:FLOWOS_E2E_TEST_SLOT_ID) {
+            $files = $stack.Files
+            $query = "select t.slug, s.id from scheduling.schedule_slots s join platform.tenants t on t.id = s.tenant_id where s.status = 1 and s.start_utc > now() + interval '1 day' order by s.start_utc limit 1"
+            $row = @(& $stack.Command @files exec -T db psql -U flowos -d flowos -At -F "|" -c $query) | Where-Object { $_ -match '\|' } | Select-Object -First 1
+            if ($row) {
+                $env:FLOWOS_E2E_TEST_SLUG, $env:FLOWOS_E2E_TEST_SLOT_ID = $row.Trim().Split('|')
+            }
+            else {
+                Write-Warning "No open class in the demo seed - the slot tests will be skipped."
+            }
+        }
+
         $e2eResults = Join-Path "artifacts" "e2e-results"
         if (-not (Test-Path -LiteralPath $e2eResults)) { New-Item -ItemType Directory -Path $e2eResults -Force | Out-Null }
         Get-ChildItem -LiteralPath $e2eResults -Filter "*.trx" -File -Recurse -ErrorAction SilentlyContinue | Remove-Item -Force
@@ -1568,6 +1585,7 @@ function Invoke-E2ETest {
             & dotnet @dotnetArgs
             $exit = $LASTEXITCODE
             Write-TrxReport -Directory $e2eResults
+            Write-TrxSkipReasons -Directory $e2eResults
             if ($exit -ne 0) { throw "E2E tests failed." }
             # The suite SKIPS what it cannot run (#3390), and a skip is not a failure to xUnit: a run that executed nothing
             # must say so instead of reading as green.

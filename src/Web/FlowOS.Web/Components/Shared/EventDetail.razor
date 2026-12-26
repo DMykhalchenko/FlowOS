@@ -299,7 +299,8 @@
                               StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
                               StateEyebrow="@($"{Localizer[UnpaidBannerShown || OnSiteBannerShown ? "Detail.YouAreBooked" : "Detail.Booked.Booked"].Value} · {BookedWhen}")" StateIsBooked="@(!UnpaidBannerShown && !OnSiteBannerShown)"
                               OnSiteLine="@(OnSiteBannerShown ? OnSiteBannerText : null)"
-                              UnpaidLine="@(UnpaidBannerShown ? UnpaidBannerText : null)" UnpaidSub="@(UnpaidBannerShown && _paymentState?.PayByUtc is not null ? Localizer["Detail.Booked.PayBySub"].Value : null)"
+                              UnpaidLine="@(UnpaidBannerShown ? UnpaidBannerText : null)" UnpaidSub="@(UnpaidBannerShown ? AutoCancelLine ?? (_paymentState?.PayByUtc is not null ? Localizer["Detail.Booked.PayBySub"].Value : null) : null)"
+                              AutoCancelLine="@(UnpaidBannerShown ? null : AutoCancelLine)"
                               AlarmLine="@(BookedInAlarm ? Localizer["Detail.Booked.AlarmLine"].Value : null)" AlarmRouteHref="@BookedShelterRouteHref" AlarmRouteLabel="@Localizer["Detail.Booked.AlarmRoute"].Value"
                               SeriesLinkLabel="@(SeriesLinkShown ? Localizer["Detail.SeriesAllDates"].Value : null)" OnSeriesDates="OpenSeriesDates"
                               SpaceName="@_model.StudioName" HallName="@_model.HallName" Address="@BookedAddress" RouteHref="@BookedRouteHref" Conditions="@_model.ConditionBadges"
@@ -5283,6 +5284,21 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             var culture = System.Globalization.CultureInfo.CurrentCulture;
             var sum = FlowOS.Web.Feed.ClassMoneyText.Sum(PayDueKopecks, culture);
             return string.Format(culture, Localizer[_myBookingIsTrial ? "Detail.Booked.PayOnSiteFirst" : "Detail.Booked.PayOnSite"].Value, sum);
+        }
+    }
+
+    // #13513 (boards EventStudentBookedAutoCancel, EventStudentUnpaidAutoCancel): a paid class that may still be cancelled for too few bookings says when that is decided.
+    private string? AutoCancelLine
+    {
+        get
+        {
+            if (_model is not { AutoCancelMin: { } min, AutoCancelCheckUtc: { } check, PriceKopecks: > 0 } || IsCancelledClass || check <= StudioTime.UtcNow
+                || !ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingMinBookingsCancel))
+                return null;
+
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            var local = StudioTime.ToDisplay(check);
+            return string.Format(culture, Localizer["Detail.Booked.AutoCancel"].Value, min, local.ToString("ddd", culture), local.ToString("HH:mm", culture));
         }
     }
 

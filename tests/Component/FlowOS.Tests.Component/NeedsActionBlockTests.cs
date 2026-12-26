@@ -22,6 +22,8 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
     private IRenderedComponent<NeedsActionBlock> RenderBlock(IReadOnlyList<ActionItemRow> rows, EventCallback<ActionItemRow>? onOpen = null)
     {
         Services.AddSingleton<TimeProvider>(new FixedClock(Now));
+        // #13513: the caption names the day of a pay-by that is not today, so the studio's «today» is the rows' day too.
+        Services.AddSingleton(new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), new FixedClock(Now)));
         return Render<NeedsActionBlock>(p =>
         {
             p.Add(x => x.Rows, rows);
@@ -319,6 +321,15 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Equal("Хатха для початківців", cut.Find(".na-name").TextContent);
         Assert.Equal("Ірина Ш. · not paid, by\u00a017:00", cut.Find(".na-caption").TextContent);
         Assert.Equal("Remind", cut.Find(".na-pill").TextContent);
+    }
+
+    // #13513 (board ActualHostUnpaidLater): a pay-by on another day names it.
+    [Fact]
+    public void AnUnpaidBooking_DueOnAnotherDay_NamesTheDayBeforeTheTime()
+    {
+        var row = Row(ActionItemType.PaymentAwaiting, "Хатха", startsAt: Now.AddDays(3), deadline: Now.AddDays(1), slotId: Guid.NewGuid()) with { PayerName = "Ірина Ш." };
+
+        Assert.Equal("Ірина Ш. · not paid, by\u00a0Tue 15:00", RenderBlock([row]).Find(".na-caption").TextContent);
     }
 
     // Board ActualRent (#11654): the row is ONE line — the time and the title «Ірина К. · оренда» — with no second line under it.
