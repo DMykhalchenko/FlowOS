@@ -262,16 +262,28 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Change the number or start over</value>
   </data>
   <data name="NewAccount.Title" xml:space="preserve">
-    <value>Almost there</value>
+    <value>What should we call you?</value>
   </data>
   <data name="NewAccount.Lede" xml:space="preserve">
-    <value>Tell us what to call you.</value>
+    <value>Teachers and spaces you book with see your name.</value>
   </data>
-  <data name="NewAccount.RecoveryEmail" xml:space="preserve">
-    <value>Email for recovery (optional)</value>
+  <data name="NewAccount.FirstName" xml:space="preserve">
+    <value>First name</value>
   </data>
-  <data name="NewAccount.RecoveryEmailHint" xml:space="preserve">
-    <value>If you ever lose access to this phone number, an address is the way back in.</value>
+  <data name="NewAccount.LastName" xml:space="preserve">
+    <value>Last name · optional</value>
+  </data>
+  <data name="NewAccount.PhoneConfirmed" xml:space="preserve">
+    <value>confirmed ✓</value>
+  </data>
+  <data name="NewAccount.Consent" xml:space="preserve">
+    <value>By continuing you agree to the {0} and the {1}.</value>
+  </data>
+  <data name="NewAccount.ConsentTerms" xml:space="preserve">
+    <value>FlowOS terms</value>
+  </data>
+  <data name="NewAccount.ConsentPrivacy" xml:space="preserve">
+    <value>privacy policy</value>
   </data>
   <data name="NewAccount.Error.NameRequired" xml:space="preserve">
     <value>Please enter a name.</value>

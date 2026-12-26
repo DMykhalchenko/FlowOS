@@ -20,6 +20,7 @@
 @inject FlowOS.Web.Settings.ISpaceSettingsFactsClient SpaceFactsClient
 @inject FlowOS.Web.Security.ISpaceOwnerGuard SpaceOwner
 @inject IStudentClient StudentClient
+@inject FlowOS.Web.Account.IAccountIdentityReader Identities
 @inject IPractitionerClient PractitionerClient
 @inject ITeacherVisibilityClient TeacherVisibilityClient
 @inject FlowOS.Web.Profile.IStudentProfileChecklistClient StudentChecklistClient
@@ -157,7 +158,7 @@ else
         case SettingsTree.Profile:
             @if (id == _gateCategory && _gateKind == GateKind.NewAccount)
             {
-                <NewAccountGateBody Error="@Error" />
+                <NewAccountGateBody Error="@Error" PhoneMasked="@_gatePhone" />
             }
             else
             {
@@ -526,13 +527,19 @@ else
 
     // The gates, in the order MainLayout applies them: the account key first (it names itself through
     // ShellGateState), then the new-account name, then disciplines for the ACTIVE facet.
+    private string? _gatePhone;
+
     private async Task<(GateKind Kind, string? Category)> ResolveGateAsync(ClaimsPrincipal user, AppFacet facet, TenantId? tenantId)
     {
         if (ShellGate.HardGateActive && ShellGate.HardGateCategory == SettingsTree.Security)
             return (GateKind.AccountKey, SettingsTree.Security);
 
         if (string.Equals(Gate, "new-account", StringComparison.OrdinalIgnoreCase))
+        {
+            var proved = ResolveActorId(user) is { } newcomer ? (await Identities.ReadAsync(newcomer, CancellationToken.None))?.ConfirmedPhone : null;
+            _gatePhone = proved is null ? null : FlowOS.Web.Presentation.PhoneMask.Of(proved);
             return (GateKind.NewAccount, SettingsTree.Profile);
+        }
 
         var disciplines = SettingsTree.DisciplinesFor(facet);
         var unmet = facet switch

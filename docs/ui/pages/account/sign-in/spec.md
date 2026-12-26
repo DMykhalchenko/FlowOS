@@ -63,7 +63,7 @@ That is DEC-116 applied to the surface rather than a new idea: phone is the acco
 >
 > **DEC-156 (drafted 2026-10-02, #6882) — the door shows its ways.** Everything this page says about the reserve authenticators living "behind the dock's «інші способи» sheet" is **amended**: they are flat rows on the door, under the number field, the passkey first and primary (see *The ways in, in the open*). The phone number is still the only thing that mints an account key (DEC-116) and the door still never launches the passkey ceremony itself (DEC-130 ruling 3). Prose below that names the sheet's list, the grid key or the sheet's row order describes the pre-DEC-156 door until the implementing PR rewrites it.
 
-Everything a phone-registered account still lacks — its **name** (required; otherwise a person is named after their phone number, the defect #5205 fixed for the email address) and an **email for recovery** (optional) — is collected by a settings gate AFTER the code, then the disciplines gate. The door asks for one thing because identity is one thing.
+Everything a phone-registered account still lacks — its **name** (the first name required, the surname not; otherwise a person is named after their phone number, the defect #5205 fixed for the email address) — is collected AFTER the code by the name step (board `SignUpName`, D32-A6), then the disciplines gate. That step also shows the proved number as «підтверджено ✓» and says that continuing accepts the terms and the privacy policy. **No e-mail is asked there** (#13550); a recovery address is added from «Безпека». The door asks for one thing because identity is one thing.
 
 ## Component inventory
 

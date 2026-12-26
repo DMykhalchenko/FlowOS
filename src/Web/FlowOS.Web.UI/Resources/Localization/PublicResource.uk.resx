@@ -232,16 +232,28 @@
     <value>Змінити номер або почати спочатку</value>
   </data>
   <data name="NewAccount.Title" xml:space="preserve">
-    <value>Майже готово</value>
+    <value>Як до вас звертатися?</value>
   </data>
   <data name="NewAccount.Lede" xml:space="preserve">
-    <value>Скажіть, як до вас звертатися.</value>
+    <value>Імʼя бачать викладачі й простори, куди ви записуєтесь.</value>
   </data>
-  <data name="NewAccount.RecoveryEmail" xml:space="preserve">
-    <value>Email для відновлення (необов’язково)</value>
+  <data name="NewAccount.FirstName" xml:space="preserve">
+    <value>Імʼя</value>
   </data>
-  <data name="NewAccount.RecoveryEmailHint" xml:space="preserve">
-    <value>Якщо ви колись втратите доступ до цього номера, за цією адресою ви зможете відновити доступ.</value>
+  <data name="NewAccount.LastName" xml:space="preserve">
+    <value>Прізвище · необовʼязково</value>
+  </data>
+  <data name="NewAccount.PhoneConfirmed" xml:space="preserve">
+    <value>підтверджено ✓</value>
+  </data>
+  <data name="NewAccount.Consent" xml:space="preserve">
+    <value>Продовжуючи, ви погоджуєтесь з {0} і {1}.</value>
+  </data>
+  <data name="NewAccount.ConsentTerms" xml:space="preserve">
+    <value>умовами FlowOS</value>
+  </data>
+  <data name="NewAccount.ConsentPrivacy" xml:space="preserve">
+    <value>політикою приватності</value>
   </data>
   <data name="NewAccount.Error.NameRequired" xml:space="preserve">
     <value>Введіть ім’я.</value>

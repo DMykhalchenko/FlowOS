@@ -188,40 +188,39 @@ public sealed class RegisterDefaultFacetEndpointTests(RegisterFacetWebFactory fa
         Assert.DoesNotContain("not-a-phone", location);
     }
 
-    // #3665's loop, moved to the door that now collects the address. DEC-121 took email off the door,
-    // so the recovery address is typed at the profile gate — and an address nobody ever sends a token
-    // to can never be confirmed, which would make the recovery it is offered for not work. This proves
-    // the whole loop: a token IS generated at the gate, IS handed to the mailer, and following the link
-    // the mailer would have sent actually flips EmailConfirmed.
+    // #13550 — the gate asks for the name alone: the surname joins it, and an address posted by an old page is ignored.
     [Fact]
-    public async Task TheProfileGate_GeneratesAConfirmationToken_AndTheLinkItWouldMailActuallyConfirms()
+    public async Task TheProfileGate_JoinsTheSurname_AndTakesNoEmail()
     {
         using var client = NewClient();
         await WalkTheDoorAsync(client, Phone);
 
+        // #5737 — the name is public once a teacher facet exists, so an address is refused in either field.
+        foreach (var (first, last) in new[] { ("someone@example.com", "Коваль"), ("Олена", "someone@example.com") })
+        {
+            var refused = await client.PostAsync("/account/complete-profile", new FormUrlEncodedContent(
+                [new KeyValuePair<string, string>("DisplayName", first), new("LastName", last)]));
+
+            Assert.Contains("error=display_name_looks_like_email", refused.Headers.Location?.OriginalString);
+        }
+
         var gate = await client.PostAsync("/account/complete-profile", new FormUrlEncodedContent(
         [
-            new KeyValuePair<string, string>("DisplayName", "New Comer"),
+            new KeyValuePair<string, string>("DisplayName", " Олена "),
+            new("LastName", "Коваль"),
             new("Email", Email),
         ]));
 
         Assert.Equal("/me/settings/disciplines", gate.Headers.Location?.OriginalString);
-
-        var mailer = (RecordingEmailConfirmationMailer)_factory.Services.GetRequiredService<IEmailConfirmationMailer>();
-        var call = Assert.Single(mailer.Calls);
-        Assert.Equal(Email, call.Email);
+        Assert.Empty(((RecordingEmailConfirmationMailer)_factory.Services.GetRequiredService<IEmailConfirmationMailer>()).Calls);
 
         using var scope = _factory.Services.CreateScope();
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
-        var user = await userManager.FindByNameAsync(Phone);
+        var user = await scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>().FindByNameAsync(Phone);
         Assert.NotNull(user);
-        Assert.Equal(Email, user!.Email);
-        Assert.False(user.EmailConfirmed);
-        Assert.Equal(user.Id.ToString(), call.UserId);
-
-        var confirmed = await userManager.ConfirmEmailAsync(user, call.Token);
-        Assert.True(confirmed.Succeeded);
-        Assert.True((await userManager.FindByNameAsync(Phone))!.EmailConfirmed);
+        Assert.Null(user!.Email);
+        var profile = await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Student.IStudentClient>()
+            .GetOwnProfileAsync(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(user.Id), CancellationToken.None);
+        Assert.Equal("Олена Коваль", profile?.DisplayName);
     }
 
     // #5205 review (Tesseract) — `display_name` is `character varying(200) NOT NULL` and nothing
