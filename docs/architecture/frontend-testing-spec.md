@@ -155,21 +155,14 @@ Custom 44 × 44 CSS-pixel assertion covers `button`, `a[href]`, `input`, `select
 
 ### `VisualRegressionTests`
 
-Baselines stored in `tests/UI/FlowOS.UI.E2E.Tests/baselines/` as `{name}-{profile}-{theme}.png`.
+Pixel comparison of the public pages only (#13519, owner's choice of a small set): signed-in pages are reviewed against the boards.
 
 | Page | Route | Profiles | Themes | Baselines |
 |------|-------|----------|--------|-----------|
-| landing | `/` | Desktop, IPhone15 | Light, Dark | 4 |
-| sign-in | `/account/sign-in` | Desktop, IPhone15 | Light, Dark | 4 |
-| dashboard | `/dashboard` | Desktop, IPhone15 | Light, Dark | 4 |
-| client-list | `/admin/crm` | Desktop, IPhone15 | Light, Dark | 4 |
-| create-slot | `/admin/schedule/new` | Desktop, IPhone15 | Light, Dark | 4 |
+| landing | `/` | Desktop, DesktopWide, IPhone11, IPhone15, IPad | Light, Dark | 10 |
+| sign-in | `/account/sign-in` | the same five | Light, Dark | 10 |
 
-**Total: 20 baselines.**
-
-First-run behaviour: if the baseline file is absent, the screenshot is saved and the test passes. Subsequent runs compare file size (heuristic: > 5% difference fails). Regenerate with `FLOWOS_E2E_UPDATE_SNAPSHOTS=1`.
-
-**Status:** ✅ Infrastructure done — baselines are generated on first authenticated CI run. Commit them after the first `matrix` job passes.
+Baselines live in `tests/UI/FlowOS.UI.E2E.Tests/baselines/` as `{name}-{profile}-{theme}.png` and are captured on the runner: run `e2e.yml` with `update_snapshots`, download the `baselines` artifact, commit it. A missing baseline is a skipped test, never a pass; more than 2% changed pixels fails.
 
 ## Lighthouse CI — `lighthouserc.js`
 

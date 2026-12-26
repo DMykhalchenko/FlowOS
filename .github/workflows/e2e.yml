@@ -20,6 +20,12 @@ name: E2E tests
     # Sunday 03:30 UTC — off the hours the daily PR traffic and the nightly (01:30) use the same runners.
     - cron: "30 3 * * 0"
   workflow_dispatch:
+    inputs:
+      update_snapshots:
+        # #13519 — baselines are captured on the runner that compares them (fonts differ between machines); the run uploads them as `baselines` to be committed.
+        description: Capture the screenshot baselines instead of comparing them
+        type: boolean
+        default: false
 
 concurrency:
   group: e2e-${{ github.ref }}
@@ -104,6 +110,7 @@ jobs:
         shell: pwsh
         env:
           FLOWOS_E2E_TRACE_DIR: ${{ github.workspace }}/artifacts/e2e-traces
+          FLOWOS_E2E_UPDATE_SNAPSHOTS: ${{ inputs.update_snapshots && '1' || '' }}
         run: ./dev.ps1 e2e -Configuration Release
 
       # #11452 — a run that blame-hang aborted leaves a hang dump, and a dump nobody can open here names nothing. Read it on the
@@ -130,6 +137,15 @@ jobs:
           retention-days: 14
           overwrite: true
 
+      - name: Upload captured baselines
+        if: always() && inputs.update_snapshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: baselines
+          path: tests/UI/FlowOS.UI.E2E.Tests/baselines/*.png
+          if-no-files-found: error
+          retention-days: 3
+
       - name: Upload E2E results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -141,6 +157,7 @@ jobs:
             artifacts/e2e-results
             !artifacts/e2e-results/**/*.dmp
             artifacts/e2e-traces
+            tests/UI/FlowOS.UI.E2E.Tests/baselines/diffs
             artifacts/e2e-web.log
           if-no-files-found: ignore
           retention-days: 3
