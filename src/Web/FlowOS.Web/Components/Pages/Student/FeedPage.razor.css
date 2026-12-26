@@ -752,6 +752,16 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     padding-left: 16px;
 }
 
+/* #13582 — below 1024 the text keys share the title's line (boards DockPrimaryActual360, DockPrimaryActual320): 32px after the title, so both fit at 360; wrapped, they stand at the right. */
+@media (max-width: 1023px) {
+    .me-feed-head:has(.fhc) .me-feed-head-main .me-feed-title {
+        padding-right: 0;
+    }
+
+    .me-feed-head-acts:has(.fhc) {
+        margin: 7px 0 0 auto;
+    }
+}
 
 /* D52-K22 (board DockPrimaryActualEmpty): the filled key of the empty «Актуальне», below 1024. */
 .fd-empty-seek {
