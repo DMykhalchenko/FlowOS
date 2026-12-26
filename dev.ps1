@@ -1025,7 +1025,7 @@ function Get-ContainerRuntime {
 # Microsoft.Testing.Platform (#11845, global.json "test.runner"): the reports, the coverage and the limits of a solution test run.
 # A module where the filter matches nothing exits 8, which is normal for a category filter; a run that matched nothing anywhere
 # still fails. The merged TRX of artifact post-processing is off: it sits beside the per-module files and every test would count twice.
-function Get-TestReportArgs {
+function Get-TestReportArgument {
     param([Parameter(Mandatory = $true)][string]$Directory, [switch]$CollectCoverage)
 
     $testArgs = @("--report-trx", "--results-directory", $Directory, "--results-directory-layout", "per-module", "--no-artifact-post-processing",
@@ -1056,7 +1056,7 @@ function Invoke-Test {
         New-Item -ItemType Directory -Path $trxDirectory -Force | Out-Null
     }
 
-    $coverageArgs = Get-TestReportArgs -Directory $trxDirectory -CollectCoverage:$CollectCoverage
+    $coverageArgs = Get-TestReportArgument -Directory $trxDirectory -CollectCoverage:$CollectCoverage
 
     $noBuildArg = if ($NoBuild) { @("--no-build") } else { @() }
     $stepName = if ($CollectCoverage) { "Test+Coverage ($Configuration)" } else { "Test ($Configuration)" }
@@ -1119,7 +1119,7 @@ function Invoke-ContainerTest {
         if (-not (Test-Path -LiteralPath $coverageResultsDir)) {
             New-Item -ItemType Directory -Path $coverageResultsDir -Force | Out-Null
         }
-        $dotnetArgs += Get-TestReportArgs -Directory $coverageResultsDir -CollectCoverage
+        $dotnetArgs += Get-TestReportArgument -Directory $coverageResultsDir -CollectCoverage
     }
     else {
         $dotnetArgs += @("--ignore-exit-code", "8", "--minimum-expected-tests", "1")
