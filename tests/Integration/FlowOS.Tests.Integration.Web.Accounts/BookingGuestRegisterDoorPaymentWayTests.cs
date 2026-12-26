@@ -26,6 +26,7 @@ using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Tests.TestKit;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Telegram;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -154,6 +155,12 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime
 
         var consent = Assert.Single(await BookingsAsync()).Consent!;
         Assert.Equal((inForce.Terms, inForce.Policy, FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage), (consent.TermsVersion, consent.PolicyVersion, consent.Channel));
+        // #13580 — the account this door created records the same editions.
+        await using (var platform = new PlatformDbContext(_world.OptionsFor<PlatformDbContext>()))
+        {
+            var account = await platform.Users.SingleAsync(u => u.UserName == key.Value);
+            Assert.Equal((inForce.Terms, inForce.Policy), (account.AcceptedTermsVersion, account.AcceptedPolicyVersion));
+        }
     }
 
     // «Перше заняття · безкоштовно», the guest has never been to this discipline: the right holds, so the class is booked AS a trial — and a usable

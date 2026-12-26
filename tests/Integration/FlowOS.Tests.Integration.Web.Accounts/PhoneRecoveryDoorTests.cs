@@ -586,6 +586,9 @@ public sealed class PhoneRecoveryWebFactory : WebApplicationFactory<Program>
 
         builder.ConfigureTestServices(services =>
         {
+            // This host has no ContentHub database; the resolver over it is covered by the booking door tests.
+            services.RemoveAll<FlowOS.Web.Booking.IPlatformConsentResolver>();
+            services.AddSingleton<FlowOS.Web.Booking.IPlatformConsentResolver, EditionsInForce>();
             var inMemoryProvider = new ServiceCollection()
                 .AddEntityFrameworkInMemoryDatabase()
                 .BuildServiceProvider();
