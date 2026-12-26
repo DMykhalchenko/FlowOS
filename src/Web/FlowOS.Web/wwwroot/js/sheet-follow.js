@@ -109,7 +109,8 @@
         var speed = first ? (y - first.y) / Math.max(1, Date.now() - first.at) : 0;
         if (!releaseCloses(Math.max(0, dy), speed)) {
             paint(d.sheet, d.height, 0, BACK_MS);
-            window.setTimeout(function () { if (!drag) clear(d.sheet); }, BACK_MS);
+            // A second touch may have started in the meantime: the styles stay only while that one is moving this sheet.
+            window.setTimeout(function () { if (!drag || drag.sheet !== d.sheet || !drag.following) clear(d.sheet); }, BACK_MS);
             return true;
         }
         d.leaving = true;
