@@ -17,7 +17,7 @@
 
 Below 1024 px the filter is one row under the screen title: «Пошук», two or three main facets, «Ще» for the rest, «Скинути» pinned while narrowed. A lit chip names its value; a tap opens the sheet of values with the dock above it (D13-L1). The row scrolls away with the list. It replaces the facet column over the dock. Boards `docs/ui/redesign/canvas/DockPrimary*`.
 
-As built: with the flag on the row stands where `FlowFilter` is placed (the feed, the calendar, «Мої викладачі»), the first two facets that are not the search stand in it, the value sheets draw chips with a check (not the segment), and the dock keeps its «Фільтр» row only with the flag off.
+As built: with the flag on the row stands where `FlowFilter` is placed (the feed, the calendar, «Мої викладачі» on «Поруч» only — `PhoneRow="false"` on «Мої» and «Обрані», whose boards draw no filter), the first two facets that are not the search stand in it, the value sheets draw chips with a check (not the segment), and the dock keeps its «Фільтр» row only with the flag off.
 
 ## What it is
 

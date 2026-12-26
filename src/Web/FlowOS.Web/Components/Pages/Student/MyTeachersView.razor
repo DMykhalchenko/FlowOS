@@ -81,7 +81,7 @@
         }
         else
         {
-            <FlowFilter Categories="FilterCategoriesNow" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" />
+            <FlowFilter Categories="FilterCategoriesNow" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" PhoneRow="Tab == TabNearby" />
 
             @if (Tab == TabMine)
             {

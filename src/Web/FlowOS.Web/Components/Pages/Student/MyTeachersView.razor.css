@@ -3,6 +3,9 @@
 
 .mtv { padding: 0 16px; }
 
+/* D52-K22: the chip row stands inside the view's own page margin. */
+.mtv ::deep .ff-phone { padding-inline: 0; }
+
 @media (min-width: 768px) {
     .mtv { padding: 26px 40px 0; }
 }
