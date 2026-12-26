@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Media;
 using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Platform.Application.Access;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Profile;
@@ -88,7 +89,18 @@ public sealed class StudioInstructorClient : IStudioInstructorClient
             return leaders;
 
         var faces = await scope.ServiceProvider.GetRequiredService<IPersonAvatarClient>().GetManyAsync(actors, cancellationToken).ConfigureAwait(false);
-        return [.. leaders.Select(l => l.LinkedActorId is { } actor && faces.TryGetValue(actor, out var face) ? l with { AvatarUrl = $"/media/{face}" } : l)];
+
+        var ownership = scope.ServiceProvider.GetRequiredService<ISpaceOwnership>();
+        var owners = new HashSet<Guid>();
+        foreach (var actor in actors)
+        {
+            if (await ownership.IsOwnerAsync(actor, tenantId, cancellationToken).ConfigureAwait(false))
+                owners.Add(actor.Value);
+        }
+
+        return [.. leaders.Select(l => l.LinkedActorId is not { } actor
+            ? l
+            : l with { AvatarUrl = faces.TryGetValue(actor, out var face) ? $"/media/{face}" : l.AvatarUrl, IsOwner = owners.Contains(actor) })];
     }
 
     public async Task DeleteAsync(TenantId tenantId, Guid instructorId, CancellationToken cancellationToken)
