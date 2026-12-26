@@ -6926,4 +6926,34 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Panel.MoreActions" xml:space="preserve">
     <value>More actions</value>
   </data>
+  <data name="Notifications.Type.PrivacyDeletionSpaceReminder" xml:space="preserve">
+    <value>A request to delete an account</value>
+  </data>
+  <data name="Notifications.Body.PrivacyDeletionSpaceReminder" xml:space="preserve">
+    <value>{0}. Check for unsettled payments and tell FlowOS support. Due {1}.</value>
+  </data>
+  <data name="Email.privacy.deletion_space_reminder.Subject" xml:space="preserve">
+    <value>A request to delete an account</value>
+  </data>
+  <data name="Email.privacy.deletion_space_reminder.Body" xml:space="preserve">
+    <value>A person asks to delete their account. Check whether anything with them is still unsettled, and tell FlowOS support.</value>
+  </data>
+  <data name="Email.privacy.deletion_space_reminder.Eyebrow" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Email.privacy.deletion_space_reminder.Cta" xml:space="preserve">
+    <value>Write to support</value>
+  </data>
+  <data name="Email.privacy.deletion_space_reminder.Footer.Reason" xml:space="preserve">
+    <value>Letters about data are always sent.</value>
+  </data>
+  <data name="Email.Fact.Person" xml:space="preserve">
+    <value>Person</value>
+  </data>
+  <data name="Email.Fact.SpaceName" xml:space="preserve">
+    <value>Space</value>
+  </data>
+  <data name="Email.Fact.Term" xml:space="preserve">
+    <value>Due</value>
+  </data>
 </root>

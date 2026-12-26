@@ -18,7 +18,7 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226174810_AddUserAcceptedDocuments";
+    public override string LastMigrationId => "20261226204345_AddPrivacySpacesReminded";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1327,6 +1327,10 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)")
                     .HasColumnName("resolved_by");
+
+                b.Property<DateTimeOffset?>("SpacesRemindedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("spaces_reminded_at_utc");
 
                 b.Property<string>("Status")
                     .IsRequired()

@@ -192,6 +192,8 @@ internal sealed class EmailLetterComposer : IEmailLetterComposer
                 : null;
             footerAction = new EmailLetterLink(Localized("Email.seek.match.Close"), baseUrl + FlowOS.Web.Relationships.SeekRoutes.MyRequestsPath);
         }
+        if (templateKey == PrivacyNotificationTemplateKeys.DeletionSpaceReminder)
+            eyebrow = Localized($"Email.{templateKey}.Eyebrow");
         var cta = ResolveCallToAction(templateKey, mood, parameters, baseUrl, absoluteLink, callToActionText);
 
         return EmailLetterRenderer.Render(new EmailLetterContent(

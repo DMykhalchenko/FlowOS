@@ -79,6 +79,24 @@ public sealed class PrivacyRequestAdminClient : IPrivacyRequestAdminClient
         }
     }
 
+    public async Task<PrivacyRequestResult> RemindSpacesAsync(
+        Guid requestId, string operatorName, string? note, OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<RemindPrivacySpacesHandler>();
+        try
+        {
+            await handler
+                .HandleAsync(new RemindPrivacySpacesCommand(new PrivacyRequestId(requestId), @operator, operatorName, note), cancellationToken)
+                .ConfigureAwait(false);
+            return PrivacyRequestResult.Ok();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return PrivacyRequestResult.Fail(ex.Message);
+        }
+    }
+
     public async Task<int> CountSpacesOfAccountAsync(Guid accountId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();

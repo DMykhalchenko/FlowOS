@@ -54,8 +54,12 @@ public static class PrivacyNotificationTemplateKeys
     public const string CorrectionPendingReminder = "privacy.correction_pending_reminder";
     public const string CorrectionOverdueEscalation = "privacy.correction_overdue_escalation";
 
+    // #13553 — «Нагадати простору»: to the owners and administrators of every space of the account, pressed by the operator.
+    public const string DeletionSpaceReminder = "privacy.deletion_space_reminder";
+
     public static readonly IReadOnlyList<string> All =
     [
+        DeletionSpaceReminder,
         ExportRequested,
         DeletionRequested,
         ExportCompleted,

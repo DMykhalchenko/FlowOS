@@ -289,6 +289,22 @@
     outline-offset: var(--focus-ring-offset);
 }
 
+/* Board PlatformPrivacyReminded: the reminder stands beside the erasure key. */
+.pq-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.pq-keys ::deep .pq-remind {
+    min-height: 44px;
+}
+
+/* Takes its own line, so «Опрацювати» does not stand beside the sentence. */
+.pq-held {
+    flex-basis: 100%;
+}
+
 .pq-key:disabled {
     cursor: default;
     color: var(--sumi-3);

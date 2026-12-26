@@ -67,6 +67,7 @@ public static class OperatorAuditActions
     public const string PrivacyStepConfirmed = "platform.privacy.step_confirmed";
     public const string PrivacyStepFound = "platform.privacy.step_found";
     public const string PrivacyStepSpacesNotified = "platform.privacy.step_spaces_notified";
+    public const string PrivacySpacesReminded = "platform.privacy.spaces_reminded";
     public const string PrivacyStepExecuted = "platform.privacy.step_executed";
 
     public const string ConversionLeadsAnswer = "platform.conversion_leads.answer";

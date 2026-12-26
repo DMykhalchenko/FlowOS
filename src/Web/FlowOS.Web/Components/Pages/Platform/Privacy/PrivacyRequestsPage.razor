@@ -18,6 +18,7 @@
 @inject FlowOS.Web.Account.IAccountIdentityReader Identities
 @inject ILogger<PrivacyRequestsPage> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject TimeProvider Clock
 
 @* The operator's end of a GDPR request (spec: docs/ui/pages/platform/privacy-requests/spec.md).
    A work queue, pending OLDEST first — this list is driven by a deadline, so the row closest to
@@ -211,6 +212,10 @@
                                                     {
                                                         <span class="pq-step-meta">@step.Actor · @StudioTime.ToDisplay(step.AtUtc).ToString("d MMM HH:mm", CultureInfo.CurrentUICulture)</span>
                                                     }
+                                                    @if (kind == PrivacyRequestStepKind.SpacesNotified && !done && row.SpacesRemindedAtUtc is { } reminded)
+                                                    {
+                                                        <span class="pq-step-meta">@RemindedLine(reminded)</span>
+                                                    }
                                                     @if (!done && StepAvailable(row, kind))
                                                     {
                                                         @if (kind == PrivacyRequestStepKind.SpacesNotified)
@@ -281,10 +286,22 @@
                             <Actions>
                                 @if (open && IsDeletion(row) && _resolvingId != row.Id)
                                 {
-                                    <button type="button" class="pq-key pq-key-primary pq-key-danger" disabled="@(_isMutating || !StepsAllDone(row))"
-                                            @onclick="@(() => AdvanceAsync(row, PrivacyRequestStepKind.Executed))">
-                                        @(StepsAllDone(row) ? Localizer["PrivacyQueue.Execute"] : Localizer["PrivacyQueue.ExecuteAfterSteps"])
-                                    </button>
+                                    var held = CanRemind(row) && HeldToday(row);
+                                    <div class="pq-keys">
+                                        @if (CanRemind(row))
+                                        {
+                                            <FlowButton Style="FlowButtonStyle.Secondary" Class="pq-remind" Disabled="@(_isMutating || held)"
+                                                        Click="@(() => RemindAsync(row))" Text="@Localizer["PrivacyQueue.Remind"]" />
+                                        }
+                                        <button type="button" class="pq-key pq-key-primary pq-key-danger" disabled="@(_isMutating || !StepsAllDone(row))"
+                                                @onclick="@(() => AdvanceAsync(row, PrivacyRequestStepKind.Executed))">
+                                            @(StepsAllDone(row) ? Localizer["PrivacyQueue.Execute"] : Localizer["PrivacyQueue.ExecuteAfterSteps"])
+                                        </button>
+                                    </div>
+                                    @if (held)
+                                    {
+                                        <p class="pq-note pq-held" role="status">@Localizer["PrivacyQueue.RemindHeld"]</p>
+                                    }
                                 }
                                 @if (open && _resolvingId != row.Id)
                                 {
@@ -590,6 +607,49 @@
         _ when step is not null => string.Format(CultureInfo.CurrentCulture, Localizer["PrivacyQueue.StepSpacesCount"], step.Done, step.Total),
         _ => Localizer["PrivacyQueue.StepSpaces"],
     };
+
+    // #13553 — the key stands from «Знайдено» until the spaces step is complete.
+    private static bool CanRemind(PrivacyRequestQueueItem row) =>
+        IsDeletion(row) && StepDone(row, PrivacyRequestStepKind.Found) && !StepDone(row, PrivacyRequestStepKind.SpacesNotified);
+
+    private bool HeldToday(PrivacyRequestQueueItem row) =>
+        FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequest.RemindedOnSameDay(row.SpacesRemindedAtUtc, Clock.GetUtcNow());
+
+    private string RemindedLine(DateTimeOffset reminded) =>
+        FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequest.RemindedOnSameDay(reminded, Clock.GetUtcNow())
+            ? Localizer["PrivacyQueue.RemindedToday"]
+            : string.Format(CultureInfo.CurrentCulture, Localizer["PrivacyQueue.RemindedOn"], StudioTime.ToDisplay(reminded).ToString("d MMMM", CultureInfo.CurrentUICulture));
+
+    private async Task RemindAsync(PrivacyRequestQueueItem row)
+    {
+        if (_isMutating || !await StepReasonGivenAsync(row.Id)) return;
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            var result = await PrivacyAdmin.RemindSpacesAsync(row.Id, _operator, StepReason(row.Id), _operatorContext, CancellationToken.None);
+            if (result.Success)
+            {
+                _stepReason = null;
+                _stepTriedId = null;
+                await LoadAsync();
+            }
+            else
+            {
+                _message = MapError(result.ErrorCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reminding the spaces about privacy request {RequestId} failed", row.Id);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
 
     private async Task AdvanceAsync(PrivacyRequestQueueItem row, PrivacyRequestStepKind kind)
     {

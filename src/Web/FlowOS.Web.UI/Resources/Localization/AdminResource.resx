@@ -6452,6 +6452,9 @@
   <data name="Audit.Action.platform.privacy.step_spaces_notified" xml:space="preserve">
     <value>Spaces notified (privacy request)</value>
   </data>
+  <data name="Audit.Action.platform.privacy.spaces_reminded" xml:space="preserve">
+    <value>Spaces reminded of a deletion request (privacy request)</value>
+  </data>
   <data name="Audit.Action.platform.privacy.step_executed" xml:space="preserve">
     <value>Account deletion executed (privacy request)</value>
   </data>
@@ -13312,5 +13315,20 @@
   </data>
   <data name="Audit.Action.platform.practitioners.write" xml:space="preserve">
     <value>Letter to a teacher</value>
+  </data>
+  <data name="PrivacyQueue.Remind" xml:space="preserve">
+    <value>Remind the spaces</value>
+  </data>
+  <data name="PrivacyQueue.RemindHeld" xml:space="preserve">
+    <value>Reminded today · again tomorrow</value>
+  </data>
+  <data name="PrivacyQueue.RemindedToday" xml:space="preserve">
+    <value>reminded today · owners and administrators of the spaces</value>
+  </data>
+  <data name="PrivacyQueue.RemindedOn" xml:space="preserve">
+    <value>reminded {0} · owners and administrators of the spaces</value>
+  </data>
+  <data name="PrivacyQueue.ErrReminderHeld" xml:space="preserve">
+    <value>Already reminded today. Again tomorrow.</value>
   </data>
 </root>
