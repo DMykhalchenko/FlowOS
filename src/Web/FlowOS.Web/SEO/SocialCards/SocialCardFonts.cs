@@ -10,7 +10,7 @@ namespace FlowOS.Web.SEO.SocialCards;
 /// Golos Text for everything else, both SIL OFL, pinned to one google/fonts commit (see the README beside the files). No network, no system font.
 /// </summary>
 /// <remarks>
-/// Both files are variable fonts. SkiaSharp 3.119 has no call to set a variation axis, but Skia's FreeType backend takes a NAMED INSTANCE from the high word of the face index
+/// Both files are variable fonts. SkiaSharp has no call here that sets a variation axis (checked on 3.119; not re-checked on 4), but Skia's FreeType backend takes a NAMED INSTANCE from the high word of the face index
 /// (instance n → <c>n &lt;&lt; 16</c>; 0 is the default instance), and the reported weight and the measured width follow it — pinned by <c>SocialCardFontsTests</c>.
 /// </remarks>
 internal static class SocialCardFonts
