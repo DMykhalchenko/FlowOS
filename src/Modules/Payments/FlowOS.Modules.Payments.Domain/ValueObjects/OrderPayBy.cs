@@ -11,6 +11,8 @@ namespace FlowOS.Modules.Payments.Domain.ValueObjects;
 //     its deadline at a moment that is already past, so it falls back to the class start.
 //   It is a ceiling, not a promise: an online attempt that lapses earlier still ends the action through
 //   PaymentExpired. The attempt's own lapse is NOT folded in, because no attempt exists yet when the obligation arises.
+//   * The class has an auto-cancel rule (D52-B1) and its check is still ahead → the CHECK moment (owner 2026-12-25, #13513): pay before the class is
+//     either called off or confirmed, not for a class that may already be gone. A booking made after the check keeps the rule above.
 //   * Optional / Off → no deadline. An unpaid booking is a legal state there (pay at the studio), so a
 //     «pay by» line would invent an obligation the studio never imposed.
 //   * Nothing owed (free, membership visit, trial) or a class that has already started → no deadline.
@@ -23,10 +25,14 @@ public static class OrderPayBy
         PaymentTimingPolicy policy,
         long amountDueKopecks,
         DateTimeOffset classStartUtc,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        DateTimeOffset? autoCancelCheckUtc = null)
     {
         if (policy != PaymentTimingPolicy.Required || amountDueKopecks <= 0 || classStartUtc <= now)
             return null;
+
+        if (autoCancelCheckUtc is { } check && check > now)
+            return check;
 
         var beforeStart = classStartUtc - ReleaseLeadTime;
         return beforeStart > now ? beforeStart : classStartUtc;

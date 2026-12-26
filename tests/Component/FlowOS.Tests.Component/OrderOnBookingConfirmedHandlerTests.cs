@@ -683,6 +683,19 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         Assert.Equal(BookingPaymentOrderId.For(_bookingId), created.SubjectRef);
     }
 
+    // #13513 — the class may be called off 3 h before its start, so the student is told to pay before that check.
+    [Fact]
+    public async Task RequiredPolicy_ClassWithAnAutoCancelRule_PayByIsTheCheckMoment()
+    {
+        var orders = OrderRepository();
+        var slot = PricedSlot(25000)!;
+        slot.SetMinBookingsRule(new MinBookingsRule(3, 3));
+
+        await Handler(orders, slot, timingPolicy: PaymentTimingPolicy.Required).HandleAsync(Message(), CancellationToken.None);
+
+        Assert.Equal(slot.ScheduledRange.StartUtc.AddHours(-3), Assert.Single(Captured(orders).DomainEvents.OfType<PaymentsOrderCreated>()).PayByUtc);
+    }
+
     // #11745 — the deadline follows the teacher's own timing for her class, the hall's when she set none.
     [Theory]
     [InlineData(PaymentTimingPolicy.Required, PaymentTimingPolicy.Off, true)]
