@@ -261,12 +261,12 @@
     display: block;
 }
 
+/* The name above, what is on the shelf under it (boards SwipeShop, DeskShop). */
 .shp-product-body {
     flex: 1;
     min-width: 0;
     display: flex;
-    align-items: baseline;
-    gap: 8px;
+    flex-direction: column;
 }
 
 .shp-product-name {
@@ -276,8 +276,12 @@
     text-overflow: ellipsis;
 }
 
+.shp-stock {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
 .shp-low {
-    flex-shrink: 0;
     font-size: 12px;
     font-weight: 700;
     color: var(--key-rose);
@@ -313,5 +317,10 @@
 
     .shp-product--open {
         display: flex;
+    }
+
+    .shp-stock,
+    .shp-low {
+        font-size: 13px;
     }
 }

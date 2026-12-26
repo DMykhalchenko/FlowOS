@@ -72,6 +72,25 @@ public sealed class ShopProductListPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".shp-product--link .shp-low"));
     }
 
+    // #13549 (boards SwipeShop, DeskShop): the phone row says whether the good is on the shelf, the desktop row how many are.
+    [Theory]
+    [InlineData(8, true, false, "in stock", "8 in stock")]
+    [InlineData(8, false, false, "out of stock", "out of stock")]
+    [InlineData(0, true, false, "out of stock", "out of stock")]
+    [InlineData(2, false, true, "out of stock", "out of stock")]
+    [InlineData(2, true, true, "2 left", "2 left")]
+    public void ARow_SaysWhatIsOnTheShelf(int stock, bool available, bool low, string phone, string desktop)
+    {
+        _shop.GetAllProductsAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns([new ProductDto(Guid.NewGuid(), "Блок", "Інвентар", 35_000, stock, available, null, IsLowStock: low)]);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-product]")));
+        Assert.Equal(phone, cut.Find(".shp-product--link .shp-product-body span:last-child").TextContent.Trim());
+        Assert.Equal(desktop, cut.Find(".shp-product--open .shp-product-body span:last-child").TextContent.Trim());
+    }
+
     [Fact]
     public void BelowTheLimit_TheCounterStandsBesideAdd_AndThereIsNoCard()
     {

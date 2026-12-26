@@ -13,7 +13,7 @@
 One screen: the space link, the title «Магазин», then
 
 1. **«Нові замовлення · N»** — orders still to hand over (status Confirmed / Pending), oldest first. A row: number, buyer, what was bought, the pay line («оплачено · N ₴» in the take colour / «оплата при видачі · N ₴»), key **«Видати»**.
-2. **«Товари» · «+ Додати»** — the whole catalogue (low stock first, then by name). A row: image or a placeholder, name, red «залишилось N» (`ProductDto.IsLowStock`, from the product's low-stock threshold, #7334), price. A row opens the edit form.
+2. **«Товари» · «+ Додати»** — the whole catalogue (low stock first, then by name). A row: image or a placeholder, name, under it what is on the shelf, price. The line under the name: «немає в наявності» for a good taken off sale or with none left; red «залишилось N» when low (`ProductDto.IsLowStock`, from the product's low-stock threshold, #7334); else «є в наявності» below 1024 px (board SwipeShop) and «N в наявності» from 1024 px (board DeskShop). The board's «без обмеження» has no data behind it yet. A row opens the edit form.
 
 ### Without Pro (D52-X66, behind `Release.Platform.ProLimits`)
 
