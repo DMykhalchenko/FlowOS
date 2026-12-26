@@ -183,9 +183,9 @@ internal static class StandCatalog
             [MockupsScenario.Slug, MockupsScenario.EmptySlug],
             [], [MockupsScenario.HostEmail[(MockupsScenario.HostEmail.IndexOf('@') + 1)..]]),
         new("stand-help-capture", StandRole.Stand,
-            "What the help centre's capture run needs on top of the studios it reads: the rules row of the studio of host-first-day and a hall the studio of host-collaborations offers for rent. It adds rows to those two spaces and owns none of its own.",
+            "What the help centre's capture run needs on top of the studios it reads: the rules row of the studio of host-first-day and a hall the studio of host-collaborations offers for rent. It adds rows to those two spaces, the demand near them and the three students who ask for it.",
             ["demo-help-articles"],
-            [], [], []),
+            [], ["help.seek1@demo.flowos.ua", "help.seek2@demo.flowos.ua", "help.seek3@demo.flowos.ua"], []),
     ];
 
     // FlowOS#11048, layer 6 (D10) — the stands and the seed profile each boots with: the demo stand runs `demo`, staging runs `reference` (#3667). The catalogue does not keep a second list of «what the demo stand holds»:
