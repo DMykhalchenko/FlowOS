@@ -24,6 +24,7 @@ internal static class OperatorErrorKeys
         ["platform.audit_reason_required"] = "PrivacyQueue.ErrReasonRequired",
         ["privacy.steps_incomplete"] = "PrivacyQueue.ErrStepsIncomplete",
         ["privacy.step_already_done"] = "PrivacyQueue.ErrAlreadyResolved",
+        ["privacy.reminder_already_sent_today"] = "PrivacyQueue.ErrReminderHeld",
         ["privacy.step_count_invalid"] = "PrivacyQueue.ErrStepCount",
         ["privacy.step_count_regressed"] = "PrivacyQueue.ErrStepCount",
         ["privacy.rejection_reason_required"] = "PrivacyQueue.ErrReasonRequired",

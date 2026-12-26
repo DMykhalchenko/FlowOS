@@ -6899,4 +6899,34 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Panel.MoreActions" xml:space="preserve">
     <value>Ще дії</value>
   </data>
+  <data name="Notifications.Type.PrivacyDeletionSpaceReminder" xml:space="preserve">
+    <value>Запит на видалення облікового запису</value>
+  </data>
+  <data name="Notifications.Body.PrivacyDeletionSpaceReminder" xml:space="preserve">
+    <value>{0}. Перевірте незакриті розрахунки і повідомте підтримку FlowOS. Строк — {1}.</value>
+  </data>
+  <data name="Email.privacy.deletion_space_reminder.Subject" xml:space="preserve">
+    <value>Запит на видалення</value>
+  </data>
+  <data name="Email.privacy.deletion_space_reminder.Body" xml:space="preserve">
+    <value>Людина просить видалити обліковий запис. Перевірте, чи є незакриті розрахунки з нею, і повідомте підтримку FlowOS.</value>
+  </data>
+  <data name="Email.privacy.deletion_space_reminder.Eyebrow" xml:space="preserve">
+    <value>Дані</value>
+  </data>
+  <data name="Email.privacy.deletion_space_reminder.Cta" xml:space="preserve">
+    <value>Написати в підтримку</value>
+  </data>
+  <data name="Email.privacy.deletion_space_reminder.Footer.Reason" xml:space="preserve">
+    <value>Листи про дані надсилаємо завжди.</value>
+  </data>
+  <data name="Email.Fact.Person" xml:space="preserve">
+    <value>Людина</value>
+  </data>
+  <data name="Email.Fact.SpaceName" xml:space="preserve">
+    <value>Простір</value>
+  </data>
+  <data name="Email.Fact.Term" xml:space="preserve">
+    <value>Строк</value>
+  </data>
 </root>

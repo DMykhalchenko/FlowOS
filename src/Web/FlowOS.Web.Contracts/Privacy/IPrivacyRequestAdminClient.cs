@@ -35,4 +35,8 @@ public interface IPrivacyRequestAdminClient
 
     /// <summary>In how many spaces the account is a client — the «M» of «простори повідомлено N з M».</summary>
     Task<int> CountSpacesOfAccountAsync(Guid accountId, CancellationToken cancellationToken);
+
+    /// <summary>«Нагадати простору» (#13553): once a day.</summary>
+    Task<PrivacyRequestResult> RemindSpacesAsync(
+        Guid requestId, string operatorName, string? note, OperatorContext @operator, CancellationToken cancellationToken);
 }

@@ -98,6 +98,8 @@ internal static class EmailLetterMoodMap
         // #4619 — a link good for seven days and five uses is ВІКНО by definition, and the mood matters
         // beyond the palette: ЗВЕРШЕНО forbids a call to action, and this letter is the call to action.
         [PrivacyNotificationTemplateKeys.ExportReady] = EmailLetterMood.Window,
+        // #13553 (board PlatformPrivacyReminderLetter) — the letter's point is the answer to support, inside the term.
+        [PrivacyNotificationTemplateKeys.DeletionSpaceReminder] = EmailLetterMood.Window,
         ["telegram.waitlist.promoted"] = EmailLetterMood.Window,
         ["attendance.class.closed"] = EmailLetterMood.Window,
         ["attendance.participant_added_after_close"] = EmailLetterMood.Settled,
@@ -189,6 +191,7 @@ internal static class EmailLetterMoodMap
         ["payment.payer_received"] = [new("Item"), new("When"), new("Where"), new("Price", Kind: EmailLetterFactKind.Numeric), new("Number", Kind: EmailLetterFactKind.Numeric)],
 
         // Board SeekMatchEmail: up to three classes as rows of one table.
+        [PrivacyNotificationTemplateKeys.DeletionSpaceReminder] = [new("Person"), new("SpaceName"), new("Term")],
         [SeekMatchNotificationHandler.TemplateKey] =
         [
             new("SeekClass1"), new("SeekWhen1"), new("SeekWhere1"), new("SeekPlaces1"),

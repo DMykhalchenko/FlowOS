@@ -457,6 +457,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // #4621 — null on every pre-existing row, and correct for them: a request that has never been
             // escalated is exactly what the escalation sweep is looking for, whatever its age. No backfill.
             b.Property(r => r.EscalatedAtUtc).HasColumnName("escalated_at_utc");
+            b.Property(r => r.SpacesRemindedAtUtc).HasColumnName("spaces_reminded_at_utc");
             b.Ignore(r => r.DomainEvents);
 
             // DEC-303 (#7556) — the steps of the request, one jsonb document. Null/empty on every pre-existing row, which is the right

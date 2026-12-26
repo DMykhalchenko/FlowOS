@@ -30,3 +30,10 @@ public sealed record PrivacyRequestRejected(
     string ResolvedBy,
     string Reason,
     DateTimeOffset ResolvedAtUtc);
+
+/// <summary>The operator reminded the spaces of the account about its deletion request (#13553).</summary>
+public sealed record PrivacySpacesReminded(
+    PlatformActorId ActorId,
+    PrivacyRequestId RequestId,
+    DateTimeOffset RequestedAtUtc,
+    DateTimeOffset OccurredAtUtc);

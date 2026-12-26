@@ -24,7 +24,7 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
 
     private static readonly Dictionary<string, int> RecordedRowCounts = new(StringComparer.Ordinal)
     {
-        ["PrivacyRequest"] = 9,
+        ["PrivacyRequest"] = 10,
         ["SubscriptionAction"] = 21,
         ["FeedbackQueue"] = 12,
         ["SupportInbox"] = 12,
@@ -37,6 +37,7 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
         { "PrivacyRequest", "platform.audit_reason_required", "PrivacyQueue.ErrReasonRequired" },
         { "PrivacyRequest", "privacy.steps_incomplete", "PrivacyQueue.ErrStepsIncomplete" },
         { "PrivacyRequest", "privacy.step_already_done", "PrivacyQueue.ErrAlreadyResolved" },
+        { "PrivacyRequest", "privacy.reminder_already_sent_today", "PrivacyQueue.ErrReminderHeld" },
         { "PrivacyRequest", "privacy.step_count_invalid", "PrivacyQueue.ErrStepCount" },
         { "PrivacyRequest", "privacy.step_count_regressed", "PrivacyQueue.ErrStepCount" },
         { "PrivacyRequest", "privacy.rejection_reason_required", "PrivacyQueue.ErrReasonRequired" },

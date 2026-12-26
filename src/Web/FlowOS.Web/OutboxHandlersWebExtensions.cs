@@ -911,6 +911,7 @@ public static class OutboxHandlersWebExtensions
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionSuspensionLiftedNotificationHandler>();
 
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.TenantSuspendedNotificationHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacySpacesRemindedNotificationHandler>();
 
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionCancellationScheduledNotificationHandler>();
 

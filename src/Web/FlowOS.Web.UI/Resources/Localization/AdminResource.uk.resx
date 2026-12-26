@@ -6452,6 +6452,9 @@
   <data name="Audit.Action.platform.privacy.step_spaces_notified" xml:space="preserve">
     <value>Простори повідомлено (запит щодо приватності)</value>
   </data>
+  <data name="Audit.Action.platform.privacy.spaces_reminded" xml:space="preserve">
+    <value>Просторам нагадано про запит на видалення (запит щодо приватності)</value>
+  </data>
   <data name="Audit.Action.platform.privacy.step_executed" xml:space="preserve">
     <value>Видалення облікового запису виконано (запит щодо приватності)</value>
   </data>
@@ -13312,5 +13315,20 @@
   </data>
   <data name="Audit.Action.platform.practitioners.write" xml:space="preserve">
     <value>Лист викладачу</value>
+  </data>
+  <data name="PrivacyQueue.Remind" xml:space="preserve">
+    <value>Нагадати простору</value>
+  </data>
+  <data name="PrivacyQueue.RemindHeld" xml:space="preserve">
+    <value>Нагадали сьогодні · знову можна завтра</value>
+  </data>
+  <data name="PrivacyQueue.RemindedToday" xml:space="preserve">
+    <value>нагадали сьогодні · власникам і адміністраторам просторів</value>
+  </data>
+  <data name="PrivacyQueue.RemindedOn" xml:space="preserve">
+    <value>нагадали {0} · власникам і адміністраторам просторів</value>
+  </data>
+  <data name="PrivacyQueue.ErrReminderHeld" xml:space="preserve">
+    <value>Сьогодні вже нагадували. Знову можна завтра.</value>
   </data>
 </root>

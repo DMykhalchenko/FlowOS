@@ -283,6 +283,15 @@ who gets in touch. Both directions travel by outbox consumer, and they are not s
   deadline, and a reminder that gave up before the obligation did would fall silent exactly when it
   matters most.
 
+## «Нагадати простору» (#13553)
+
+Boards `PlatformPrivacy`, `PlatformPrivacyReminded`, `PlatformPrivacyReminderLetter`. The key stands on an open deletion from «Знайдено» until the spaces step is complete, and takes the reason like every step (DEC-306).
+
+- It sends a letter and a notification to the owners and administrators of every space of the account. The person is not written to.
+- Once a day, by the Kyiv calendar: after a press the key is held, with «Нагадали сьогодні · знову можна завтра». The spaces step shows when the reminder went.
+- A space confirms nothing; «N з M» stays the operator's.
+- After a reminder the person cannot withdraw the request (DEC-326: the spaces have been told).
+
 ## Discrepancies / backlog
 
 - **No erasure, by design** (**#3878**). The erase-vs-anonymise ruling per module is the blocking

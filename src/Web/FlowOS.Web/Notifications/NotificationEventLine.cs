@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
+using System.Globalization;
 using FlowOS.Web.Components.Pages.Notifications;
 using FlowOS.Web.Localization;
 using Microsoft.Extensions.Localization;
@@ -66,6 +68,13 @@ internal static class NotificationEventLine
     {
         if (templateKey == PaymentRefundOverpaidNotificationHandler.TemplateKey)
             return Of(templateKey, parameters, shared) is { } line ? $"{line.Who} {line.What}." : null;
+
+        if (templateKey == PrivacyNotificationTemplateKeys.DeletionSpaceReminder)
+        {
+            return Param(parameters, "Person") is { } person && Param(parameters, "Term") is { } term
+                ? string.Format(CultureInfo.CurrentCulture, shared["Notifications.Body.PrivacyDeletionSpaceReminder"].Value, person, term)
+                : null;
+        }
 
         if (templateKey != "payment.host_received")
             return null;

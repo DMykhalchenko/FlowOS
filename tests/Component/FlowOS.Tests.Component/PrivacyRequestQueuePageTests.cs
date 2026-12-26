@@ -522,6 +522,48 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void RemindingTheSpaces_AsksForTheReason_ThenSendsIt()
+    {
+        var row = DeletionWithSteps("Confirmed", "Found");
+        _client.Queue = [row];
+        var cut = RenderQueue();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.pq-remind")));
+
+        cut.Find("button.pq-remind").Click();
+        Assert.Empty(_client.Reminders);
+
+        cut.Find(".pq-reason-in").Input("the reason for the audit");
+        cut.Find("button.pq-remind").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal([(row.Id, "the reason for the audit")], _client.Reminders));
+    }
+
+    [Fact]
+    public void ARemindedDeletion_HoldsTheKeyUntilTomorrow_AndSaysSo()
+    {
+        _client.Queue = [DeletionWithSteps("Confirmed", "Found") with { SpacesRemindedAtUtc = TimeProvider.System.GetUtcNow() }];
+
+        var cut = RenderQueue();
+
+        cut.WaitForAssertion(() => Assert.True(cut.Find("button.pq-remind").HasAttribute("disabled")));
+        Assert.Contains("Reminded today · again tomorrow", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("reminded today · owners and administrators", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Confirmed")]
+    [InlineData("Confirmed", "Found", "SpacesNotified")]
+    public void TheReminderKey_StandsOnlyBetweenFoundAndTheSpacesStep(params string[] done)
+    {
+        _client.Queue = [DeletionWithSteps(done)];
+
+        var cut = RenderQueue();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pq-step")));
+        Assert.Empty(cut.FindAll("button.pq-remind"));
+    }
+
+    [Fact]
     public void TheResolveFormOfADeletion_HasNoCompleteKey_OnlyRefusal()
     {
         _client.Queue = [DeletionWithSteps()];
@@ -536,6 +578,15 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
 
     private sealed class FakePrivacyRequestAdminClient : IPrivacyRequestAdminClient
     {
+        public List<(Guid RequestId, string? Note)> Reminders { get; } = [];
+
+        public Task<PrivacyRequestResult> RemindSpacesAsync(
+            Guid requestId, string operatorName, string? note, OperatorContext @operator, CancellationToken cancellationToken)
+        {
+            Reminders.Add((requestId, note));
+            return Task.FromResult(PrivacyRequestResult.Ok());
+        }
+
         public IReadOnlyList<PrivacyRequestQueueItem> Queue { get; set; } = [];
         public int QueueCalls { get; private set; }
         public IReadOnlyList<DataExportPackageOperatorItem> Packages { get; set; } = [];

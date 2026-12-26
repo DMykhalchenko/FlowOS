@@ -340,6 +340,8 @@ public static class NotificationTaxonomy
 
         // DEC-339 item 3 (#7628) — the operator suspended the space: its bookings stop, so the owner must not miss it by having muted pings. Transactional, like the Pro notices above.
         [TenantNotificationTemplateKeys.Suspended] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        // #13553 — the reminder about a person's deletion request: a data-law term runs, so it cannot be switched off.
+        [PrivacyNotificationTemplateKeys.DeletionSpaceReminder] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
     };
 
     // The notification types the product sends today (the registered set) — for tests and admin surfaces.

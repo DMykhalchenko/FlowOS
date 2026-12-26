@@ -228,6 +228,7 @@ public static class PlatformInfrastructureExtensions
         // #3855 — the idempotent variant the Meta data-deletion callback needs (Meta retries).
         services.AddScoped<EnsureAccountDeletionRequestedHandler>();
         services.AddScoped<AdvancePrivacyRequestStepHandler>();
+        services.AddScoped<RemindPrivacySpacesHandler>();
         services.AddScoped<EraseDeletedAccountHandler>();
         services.AddScoped<ErasePersonBillingMethodsHandler>();
         services.AddScoped<CancelMyPrivacyRequestHandler>();

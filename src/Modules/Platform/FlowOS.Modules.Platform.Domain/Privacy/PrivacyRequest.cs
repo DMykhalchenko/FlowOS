@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Events;
+using FlowOS.Modules.Platform.Domain.Tenants;
 
 namespace FlowOS.Modules.Platform.Domain.Privacy;
 
@@ -47,6 +48,9 @@ public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
     // re-attempt the escalation on every window for the rest of the request's life. Null means "not
     // escalated yet", which is the correct value for every existing row.
     public DateTimeOffset? EscalatedAtUtc { get; private set; }
+
+    // #13553 — when the spaces of the account were last reminded of this deletion request by the operator.
+    public DateTimeOffset? SpacesRemindedAtUtc { get; private set; }
 
     private readonly List<PrivacyRequestStep> _steps = [];
 
@@ -161,6 +165,30 @@ public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
     }
 
     /// <summary>
+    /// The operator reminds the spaces of the account that the person asked to be deleted (#13553). Once a day, by the Kyiv calendar:
+    /// every press is a letter to every owner and administrator.
+    /// </summary>
+    public void RemindSpaces(string actor, DateTimeOffset now)
+    {
+        RequireOpenDeletion(actor);
+        RequireDone(PrivacyRequestStepKind.Found);
+        if (RemindedOnSameDay(SpacesRemindedAtUtc, now))
+            throw new InvalidOperationException("privacy.reminder_already_sent_today");
+
+        SpacesRemindedAtUtc = now;
+        _domainEvents.Add(new PrivacySpacesReminded(ActorId, Id, RequestedAtUtc, now));
+    }
+
+    public static bool RemindedOnSameDay(DateTimeOffset? remindedAtUtc, DateTimeOffset now)
+    {
+        if (remindedAtUtc is not { } reminded)
+            return false;
+
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(Tenant.DefaultTimeZoneId);
+        return TimeZoneInfo.ConvertTime(reminded, zone).Date >= TimeZoneInfo.ConvertTime(now, zone).Date;
+    }
+
+    /// <summary>
     /// The person withdraws their own account-deletion request, and only before the spaces are told (DEC-326): once the first space
     /// has been notified the request is no longer theirs alone to take back.
     /// </summary>
@@ -172,7 +200,7 @@ public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
         if (Status is not PrivacyRequestStatus.Requested)
             throw new InvalidOperationException("privacy.request_already_resolved");
 
-        if (StepOf(PrivacyRequestStepKind.SpacesNotified) is not null)
+        if (StepOf(PrivacyRequestStepKind.SpacesNotified) is not null || SpacesRemindedAtUtc is not null)
             throw new InvalidOperationException("privacy.cancel_after_spaces_notified");
 
         Status = PrivacyRequestStatus.Cancelled;
