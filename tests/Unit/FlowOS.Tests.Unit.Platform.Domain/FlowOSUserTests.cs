@@ -836,4 +836,18 @@ public sealed class FlowOSUserTests
         Assert.Equal(4242, FlowOSUser.CreateTelegramKeyedUser(4242).TelegramKeyId);
         Assert.Null(FlowOSUser.CreateEmailKeyedUser("anna@example.com").TelegramKeyId);
     }
+
+    // #13571 — the acceptance of the registration is kept; a second pass of the name step does not rewrite it.
+    [Fact]
+    public void AcceptPlatformDocuments_KeepsTheFirstAcceptance()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "nina@example.com");
+        var at = new DateTimeOffset(2026, 12, 26, 10, 0, 0, TimeSpan.Zero);
+
+        user.AcceptPlatformDocuments(3, 2, at);
+        user.AcceptPlatformDocuments(4, 4, at.AddDays(1));
+
+        Assert.Equal((3, 2, at), (user.AcceptedTermsVersion, user.AcceptedPolicyVersion, user.DocumentsAcceptedAtUtc));
+    }
+
 }

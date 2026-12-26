@@ -851,6 +851,8 @@ public static class AccountEndpoints
         UserManager<FlowOSUser> userManager,
         FlowOS.Web.Practitioner.IPractitionerClient practitionerClient,
         FlowOS.Web.Student.IStudentClient studentClient,
+        FlowOS.Web.Booking.IPlatformConsentResolver consentResolver,
+        TimeProvider clock,
         [Microsoft.AspNetCore.Mvc.FromForm] CompleteProfileRequest request,
         CancellationToken ct)
     {
@@ -888,6 +890,16 @@ public static class AccountEndpoints
 
         if (!updatedAny)
             return Results.Redirect($"{Gate}&error=no_profile");
+
+        // D32-A6 (#13571) — the step says continuing is the consent; nothing is recorded while either document has no published edition.
+        if (user.DocumentsAcceptedAtUtc is null
+            && await consentResolver.ResolveAsync(FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.SignIn, clock.GetUtcNow(), ct).ConfigureAwait(false) is { } consent)
+        {
+            user.AcceptPlatformDocuments(consent.TermsVersion, consent.PolicyVersion, consent.AtUtc);
+            var saved = await userManager.UpdateAsync(user).ConfigureAwait(false);
+            if (!saved.Succeeded)
+                return Results.Redirect($"{Gate}&error=no_profile");
+        }
 
         // #6673 — the gate continues where the door's intent points (teach → /activate, host → /onboarding/host),
         // otherwise to disciplines as before. Both of those pages grant only by their own POST.

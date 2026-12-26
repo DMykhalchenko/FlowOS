@@ -203,6 +203,12 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // #8764 — when «Що нового» was last opened; the account screen counts the changelog entries after it.
             b.Property(u => u.WhatsNewViewedAt)
              .HasColumnName("whats_new_viewed_at");
+            b.Property(u => u.AcceptedTermsVersion)
+             .HasColumnName("accepted_terms_version");
+            b.Property(u => u.AcceptedPolicyVersion)
+             .HasColumnName("accepted_policy_version");
+            b.Property(u => u.DocumentsAcceptedAtUtc)
+             .HasColumnName("documents_accepted_at");
             // DEC-432 / D52-X63k — the way the account was created with (Google / Facebook for an e-mail key). Stored as the NAME, so the
             // enum's order never relabels a row.
             b.Property(u => u.SignedUpWith)

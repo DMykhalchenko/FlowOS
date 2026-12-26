@@ -86,6 +86,12 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     // birth; null for every account born before it, whose primary way is read from what it holds (SignInWaysReader.PrimaryOf).
     public SignInWay? SignedUpWith { get; private set; }
 
+    // D32-A6 (#13571) — continuing past the name step of a new account accepts both platform documents. The door it was done through is the account's
+    // own (SignedUpWith, or what its key says). Null for an account that never passed the step or passed it while a document had no published edition.
+    public int? AcceptedTermsVersion { get; private set; }
+    public int? AcceptedPolicyVersion { get; private set; }
+    public DateTimeOffset? DocumentsAcceptedAtUtc { get; private set; }
+
     // #5423 — THIS ACCOUNT IS NOT A PERSON. Null for everyone real, which is almost every row; a
     // non-empty reason means the platform itself operates this account (the E2E harness, an operator
     // login, the mailbox behind a public address).
@@ -436,6 +442,19 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     public void DismissPasskeyOffer(DateTimeOffset until) => PasskeyOfferDismissedUntil = until;
 
     public void MarkWhatsNewViewed(DateTimeOffset at) => WhatsNewViewedAt = at;
+
+    // The first acceptance stays: it is the record of the registration, and a later pass of the same step must not rewrite it.
+    public void AcceptPlatformDocuments(int termsVersion, int policyVersion, DateTimeOffset at)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(termsVersion, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(policyVersion, 1);
+        if (DocumentsAcceptedAtUtc is not null)
+            return;
+
+        AcceptedTermsVersion = termsVersion;
+        AcceptedPolicyVersion = policyVersion;
+        DocumentsAcceptedAtUtc = at;
+    }
 
     // #5975, action A / DEC-137 §4 — the survivor takes the retired account's email only when it has none
     // of its own; a survivor that already carries an email keeps it, and the retired one is simply dropped
