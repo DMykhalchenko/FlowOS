@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Account;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -60,6 +64,30 @@ public sealed class GiftReturnPhoneDoorTests(RegisterFacetWebFactory factory) : 
         // Spent: it routes one new account once.
         var again = await PassTheNameGateAsync(client);
         Assert.Equal("/me/settings/disciplines", again.Headers.Location?.OriginalString);
+    }
+
+    // #13571 — D32-A6: continuing past the name step records the published versions, once.
+    [Fact]
+    public async Task PassingTheNameGate_RecordsTheDocumentsAccepted()
+    {
+        using var client = NewClient();
+        await WalkTheDoorAsync(client, "/me/payments");
+        Assert.Null((await TheAccountAsync()).DocumentsAcceptedAtUtc);
+
+        await PassTheNameGateAsync(client);
+        var first = await TheAccountAsync();
+        Assert.Equal((3, 2), (first.AcceptedTermsVersion, first.AcceptedPolicyVersion));
+        Assert.NotNull(first.DocumentsAcceptedAtUtc);
+
+        await PassTheNameGateAsync(client, "Another Name");
+        Assert.Equal(first.DocumentsAcceptedAtUtc, (await TheAccountAsync()).DocumentsAcceptedAtUtc);
+    }
+
+    private async Task<FlowOSUser> TheAccountAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        return Assert.Single(await users.Users.AsNoTracking().Where(u => u.UserName!.Contains(Phone.TrimStart('+'))).ToListAsync());
     }
 
     [Fact]

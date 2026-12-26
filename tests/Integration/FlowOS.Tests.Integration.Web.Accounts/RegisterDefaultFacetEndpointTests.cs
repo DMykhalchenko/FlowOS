@@ -341,6 +341,9 @@ public sealed class RegisterFacetWebFactory : WebApplicationFactory<Program>
 
             // #3665 — a singleton recording fake in place of the real (unconfigured, in this test host)
             // SMTP-backed mailer, so the confirmation-email assertion doesn't depend on Email:Host.
+            // This host has no ContentHub database; the resolver over it is covered by the booking door tests.
+            services.RemoveAll<FlowOS.Web.Booking.IPlatformConsentResolver>();
+            services.AddSingleton<FlowOS.Web.Booking.IPlatformConsentResolver, EditionsInForce>();
             services.RemoveAll<IEmailConfirmationMailer>();
             services.AddSingleton<IEmailConfirmationMailer, RecordingEmailConfirmationMailer>();
         });
@@ -370,4 +373,12 @@ public sealed class RegisterFacetWebFactory : WebApplicationFactory<Program>
         if (disposing && Directory.Exists(_keyRoot))
             Directory.Delete(_keyRoot, recursive: true);
     }
+}
+
+// Stands for published editions 3 (terms) and 2 (privacy), so a test can tell them apart.
+internal sealed class EditionsInForce : FlowOS.Web.Booking.IPlatformConsentResolver
+{
+    public Task<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord?> ResolveAsync(
+        FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel channel, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => Task.FromResult<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord?>(new(3, 2, nowUtc, channel));
 }
