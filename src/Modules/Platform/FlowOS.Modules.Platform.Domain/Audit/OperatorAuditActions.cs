@@ -41,6 +41,9 @@ public static class OperatorAuditActions
     // #12075 — the exit from a suspension (Suspended → Draft).
     public const string PractitionersReinstate = "platform.practitioners.reinstate";
 
+    // #13552, DEC-425 — an operator wrote to a teacher in their thread «Підтримка FlowOS»; the reason is the entry's.
+    public const string PractitionersWrite = "platform.practitioners.write";
+
     // #12136 — an operator deleted a person-scoped media file no stored row named; one entry per file, the person as subject.
     public const string MediaOrphansDelete = "platform.media.orphans_delete";
     public const string PractitionersCatalogueHide = "platform.practitioners.catalogue_hide";
