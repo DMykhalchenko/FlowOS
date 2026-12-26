@@ -64,6 +64,12 @@
         </button>
     }
 
+    @if (IsBooked && !string.IsNullOrWhiteSpace(AutoCancelLine))
+    {
+        @* #13513 (board EventStudentBookedAutoCancel): the quiet box after «Усі дати» — nothing is owed, only the condition is said. *@
+        <p class="esv-autocancel" data-testid="esv-autocancel">@AutoCancelLine</p>
+    }
+
     @if (IsBooked && !string.IsNullOrWhiteSpace(UnpaidLine))
     {
         @* #10828 layer 7e (board EventStudentUnpaid, #10175): a booking that still owes payment draws the ochre block «Оплатіть до чт 15:00 · 300 ₴» right under the date. *@
@@ -363,6 +369,8 @@
     [Parameter] public string? UnpaidLine { get; set; }
 
     [Parameter] public string? UnpaidSub { get; set; }
+
+    [Parameter] public string? AutoCancelLine { get; set; }
 
     // «Ви записані · оплата на місці, 300 ₴» of a booking the space takes the money for at the place; null when the money is not handed over there.
     [Parameter] public string? OnSiteLine { get; set; }

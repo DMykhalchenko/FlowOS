@@ -11,7 +11,9 @@
         {
             var a = action;
             var text = a.HeadLabel ?? a.Label;
-            var name = a.AriaLabel ?? a.Label;
+            var full = a.AriaLabel ?? a.Label;
+            // WCAG 2.5.3: voice control presses a key by the word written on it, so the name has to contain it («Учень» is not inside «Додати учня»).
+            var name = full.Contains(text, StringComparison.CurrentCultureIgnoreCase) ? full : $"{text}: {full}";
             @if (a.Href is { } href)
             {
                 <a class="@(a.Create ? "fha-cell fha-cell--create" : "fha-cell")" href="@href" aria-label="@name">

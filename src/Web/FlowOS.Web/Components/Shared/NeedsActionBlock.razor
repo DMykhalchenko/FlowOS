@@ -465,9 +465,18 @@
         var left = row is { OrderAmountKopecks: not null, OwedKopecks: > 0 } ? AdminMoneyDisplay.FormatCompact(row.OwedKopecks.Value) : null;
         var state = row.Item.DeadlineUtc is { } deadline
             ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared[left is null ? "Actual.Actions.UnpaidUntil" : "Actual.Actions.PartlyUntil"].Value,
-                left is null ? [StudioTime.ToDisplay(deadline).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture)] : [left, StudioTime.ToDisplay(deadline).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture)])
+                left is null ? [DeadlineText(deadline)] : [left, DeadlineText(deadline)])
             : left is null ? Shared["Actual.Actions.Unpaid"].Value : string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Actions.Partly"].Value, left);
         return string.IsNullOrWhiteSpace(row.PayerName) ? state : $"{row.PayerName} · {state}";
+    }
+
+    // #13513 (board ActualHostUnpaidLater): a pay-by that is not today names its day, as the class page does.
+    private string DeadlineText(DateTimeOffset deadline)
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var local = StudioTime.ToDisplay(deadline);
+        var time = local.ToString("HH:mm", culture);
+        return local.Date == StudioTime.Today ? time : $"{local.ToString("ddd", culture)} {time}";
     }
 
     // #10559 (board DeskActualAlarmUnended): «Простір Дихання · тривога з 15:50» — the start is the space's alarm start, read where the sweeper reads it (#10636); a row that has none says the space alone.

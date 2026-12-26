@@ -262,6 +262,38 @@ function Get-FailureLocation {
 # Prints the totals and the slowest assemblies of a test run, reports the counts to the step that is
 # running, and adds the slowest assemblies to the GitHub step summary. Call it from INSIDE the test
 # step, after the run and before any throw, so a failing run reports its counts too.
+# #13519 - why tests were skipped, counted by reason: a suite that skips two thirds of itself reads as green unless the run says why.
+# xunit writes a skip's reason into the result's StdOut.
+function Write-TrxSkipReasons {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Directory
+    )
+
+    $reasons = foreach ($file in Get-ChildItem -LiteralPath $Directory -Filter "*.trx" -File -Recurse -ErrorAction SilentlyContinue) {
+        try { $xml = [xml](Get-Content -LiteralPath $file.FullName -Raw) }
+        catch {
+            Write-Host "  [tests] $($file.Name) is unreadable - its skip reasons are missing." -ForegroundColor Yellow
+            continue
+        }
+        foreach ($result in $xml.SelectNodes("//*[local-name()='UnitTestResult' and @outcome='NotExecuted']")) {
+            $reason = $result.SelectSingleNode("*[local-name()='Output']/*[local-name()='StdOut']")
+            if ($reason) { $reason.InnerText.Trim() } else { "(no reason given)" }
+        }
+    }
+    $groups = @($reasons | Group-Object | Sort-Object Count -Descending)
+    if ($groups.Count -eq 0) { return }
+
+    Write-Host "  [tests] skipped, by reason:"
+    foreach ($group in $groups) { Write-Host ("    {0,4}  {1}" -f $group.Count, $group.Name) }
+
+    if ($env:GITHUB_STEP_SUMMARY) {
+        $lines = @("### Skipped tests by reason", "", "| Count | Reason |", "|---|---|")
+        foreach ($group in $groups) { $lines += "| $($group.Count) | $(ConvertTo-MarkdownCell $group.Name 240) |" }
+        Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value ($lines + "")
+    }
+}
+
 function Write-TrxReport {
     param(
         [Parameter(Mandatory = $true)]
