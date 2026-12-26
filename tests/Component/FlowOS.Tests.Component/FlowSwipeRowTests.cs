@@ -11,6 +11,14 @@ public sealed class FlowSwipeRowTests : FlowOSTestContext
     private IRenderedComponent<FlowSwipeRow> Render(params FlowSwipeKey[] keys) =>
         Render<FlowSwipeRow>(p => p.Add(x => x.Keys, keys).AddChildContent("<span class=\"face\">row</span>"));
 
+    // D39-R2: without the gesture the keys are closed and hidden, so the row carries its own way to them.
+    [Fact]
+    public void ARowWithKeys_HasTheActionsButton_AndAPlainRowDoesNot()
+    {
+        Assert.Equal("Actions", Render(Key("Прочитано")).Find("button[data-fsr-more]").TextContent.Trim());
+        Assert.Empty(Render().FindAll("button[data-fsr-more]"));
+    }
+
     [Fact]
     public void WithoutKeys_ItIsAPlainRow()
     {

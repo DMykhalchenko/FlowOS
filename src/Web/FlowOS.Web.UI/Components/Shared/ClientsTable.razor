@@ -94,20 +94,22 @@
             {
                 var c = item;
                 var noAccount = c.Client.LinkedActorId is null;
-                <button type="button" class="@("cp-row cp-open" + (c.Client.Id == CreatedId ? " cp-row--created" : string.Empty))" @onclick="@(() => OnOpen.InvokeAsync(c))">
-                    <span class="@("cp-av" + (noAccount ? " cp-av--none" : string.Empty))" aria-hidden="true">@if (!string.IsNullOrEmpty(c.FaceRef)) {<img class="cp-photo" src="@($"/media/{c.FaceRef}")" alt="" loading="lazy" />} else {@Initials(c.DisplayName)}</span>
-                    <span class="cp-who"><span class="cp-name">@c.DisplayName</span>@if (noAccount){<span class="cp-tag">@Localizer["Feed.ClientsInvite"]</span>}else if (c.Segment == ClientSegment.New){<span class="cp-tag">@Localizer["Feed.ClientsNewState"]</span>}</span>
-                    @if (c.Membership is { } membership)
-                    {
-                        var ending = membership.EndsSoon;
-                        <span class="@("cp-mark" + (ending ? " cp-mark--warn" : string.Empty))" role="img" aria-label="@Localizer[ending ? "Feed.ClientsMarkMembershipEnding" : "Feed.ClientsMarkMembership"]">@Localizer["Feed.ClientsMarkMembershipGlyph"]</span>
-                    }
-                    @if (c.Awaiting is not null)
-                    {
-                        <span class="cp-mark cp-mark--warn" role="img" aria-label="@Localizer["Feed.ClientsMarkAwaiting"]">₴</span>
-                    }
-                    <span class="cp-last">@(c.Visits is { } visits ? AgoText(visits.LastVisitUtc) : string.Empty)</span>
-                </button>
+                <FlowSwipeRow Keys="SwipeKeysOf(c)">
+                    <button type="button" class="@("cp-row cp-open" + (c.Client.Id == CreatedId ? " cp-row--created" : string.Empty))" @onclick="@(() => OnOpen.InvokeAsync(c))">
+                        <span class="@("cp-av" + (noAccount ? " cp-av--none" : string.Empty))" aria-hidden="true">@if (!string.IsNullOrEmpty(c.FaceRef)) {<img class="cp-photo" src="@($"/media/{c.FaceRef}")" alt="" loading="lazy" />} else {@Initials(c.DisplayName)}</span>
+                        <span class="cp-who"><span class="cp-name">@c.DisplayName</span>@if (noAccount){<span class="cp-tag">@Localizer["Feed.ClientsInvite"]</span>}else if (c.Segment == ClientSegment.New){<span class="cp-tag">@Localizer["Feed.ClientsNewState"]</span>}</span>
+                        @if (c.Membership is { } membership)
+                        {
+                            var ending = membership.EndsSoon;
+                            <span class="@("cp-mark" + (ending ? " cp-mark--warn" : string.Empty))" role="img" aria-label="@Localizer[ending ? "Feed.ClientsMarkMembershipEnding" : "Feed.ClientsMarkMembership"]">@Localizer["Feed.ClientsMarkMembershipGlyph"]</span>
+                        }
+                        @if (c.Awaiting is not null)
+                        {
+                            <span class="cp-mark cp-mark--warn" role="img" aria-label="@Localizer["Feed.ClientsMarkAwaiting"]">₴</span>
+                        }
+                        <span class="cp-last">@(c.Visits is { } visits ? AgoText(visits.LastVisitUtc) : string.Empty)</span>
+                    </button>
+                </FlowSwipeRow>
             }
         </section>
     }
@@ -210,5 +212,11 @@
             : null;
 
     // The first letters of the first two words, as the space's monogram.
+    // D39-S4: «Написати» by swipe, only for a person with an account (D24-K3) and only where the caller can open a chat.
+    private IReadOnlyList<FlowSwipeKey> SwipeKeysOf(ClientFeedItem item) =>
+        OnMessage.HasDelegate && item.Client.LinkedActorId is not null
+            ? [new FlowSwipeKey(Localizer["Feed.ClientsWrite"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => OnMessage.InvokeAsync(item)))]
+            : [];
+
     private static string Initials(string name) => ShellSpaceNameState.Monogram(name);
 }

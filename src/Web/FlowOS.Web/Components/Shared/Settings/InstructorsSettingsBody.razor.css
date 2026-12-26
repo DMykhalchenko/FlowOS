@@ -196,3 +196,15 @@
         margin: 0;
     }
 }
+
+/* D39-S7: the swipe wrapper takes the row, the face keeps the row's own line. */
+.ld-row ::deep .fsr {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.ld-row ::deep .fsr-face {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}

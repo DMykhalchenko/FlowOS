@@ -86,11 +86,30 @@ export function attach(root) {
     // Pressing a key closes the row; the button's own click still reaches .NET.
     const keyClick = () => close(root);
 
+    // D39-R2: «Дії» opens the row without the gesture and hands the focus to the first key; Escape closes it and gives the focus back.
+    const more = root.querySelector(':scope > [data-fsr-more]');
+    const moreClick = () => {
+        if (openRow && openRow !== root) close(openRow);
+        width = keys.getBoundingClientRect().width || keys.scrollWidth;
+        face.style.transform = `translateX(${-width}px)`;
+        root.setAttribute('data-open', '');
+        openRow = root;
+        keys.querySelector('button')?.focus();
+    };
+    const escape = e => {
+        if (e.key !== 'Escape' || !root.hasAttribute('data-open')) return;
+        e.stopPropagation();
+        close(root);
+        more?.focus();
+    };
+
     root.addEventListener('touchstart', start, { passive: true });
     root.addEventListener('touchmove', move, { passive: false });
     root.addEventListener('touchend', end);
     root.addEventListener('touchcancel', end);
     keys.addEventListener('click', keyClick);
+    more?.addEventListener('click', moreClick);
+    root.addEventListener('keydown', escape);
     if (++rows === 1) document.addEventListener('click', outside, true);
 
     bound.set(root, () => {
@@ -99,6 +118,8 @@ export function attach(root) {
         root.removeEventListener('touchend', end);
         root.removeEventListener('touchcancel', end);
         keys.removeEventListener('click', keyClick);
+        more?.removeEventListener('click', moreClick);
+        root.removeEventListener('keydown', escape);
         if (--rows === 0) document.removeEventListener('click', outside, true);
         if (openRow === root) openRow = null;
     });

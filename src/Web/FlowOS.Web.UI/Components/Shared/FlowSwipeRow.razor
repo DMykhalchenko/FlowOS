@@ -29,6 +29,11 @@
         </div>
     }
     <div class="fsr-face">@ChildContent</div>
+    @if (_keys.Count > 0)
+    {
+        @* D39-R2: the same keys without the gesture. Seen by a screen reader always and by the eye only under keyboard focus; js/flow-swipe-row.js opens the row on it. *@
+        <button type="button" class="fsr-more" data-fsr-more>@Shared["Swipe.Actions"]</button>
+    }
 </div>
 
 @code {

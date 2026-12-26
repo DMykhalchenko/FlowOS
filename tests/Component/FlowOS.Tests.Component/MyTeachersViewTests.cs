@@ -53,6 +53,23 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
             JSInterop.SetupModule($"./js/{module}.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
     }
 
+    // D39-S5: the swipe lands on the same confirmation the card opens (W14-04).
+    [Fact]
+    public void ATeacherRow_SwipesToTheRemovalConfirmation()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар", next: null)], []);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/me/teachers?tab=mine");
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() => Assert.Equal("Remove", cut.Find(".mtv-table .fsr-key").TextContent.Trim()));
+        cut.Find(".mtv-table .fsr-key").Click();
+
+        Assert.Contains($"teacher={Maria.Value}", nav.Uri);
+        Assert.Contains("sees=1", nav.Uri);
+        Assert.Contains("remove=1", nav.Uri);
+    }
+
     [Fact]
     public void NoTeachersAndNoSpaces_OpensOnNearby_AndATapOnMineShowsTheEmptyBlock()
     {
