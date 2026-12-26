@@ -55,7 +55,7 @@
             }
             @if (Row.Item.DeadlineUtc is { } deadline)
             {
-                <div class="ubs-row"><dt>@Shared["UnpaidBooking.PayBy"]</dt><dd>@StudioTime.ToDisplay(deadline).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture)</dd></div>
+                <div class="ubs-row"><dt>@Shared["UnpaidBooking.PayBy"]</dt><dd>@PayByText(deadline)</dd></div>
             }
             <div class="ubs-row"><dt>@Shared["UnpaidBooking.Reminders"]</dt><dd>@Shared["UnpaidBooking.RemindersRule"]</dd></div>
         </dl>
@@ -103,6 +103,13 @@
         var culture = System.Globalization.CultureInfo.CurrentCulture;
         var day = local.Date == StudioTime.Today ? Shared["MyStudents.Today"].Value : local.ToString("ddd, d MMM", culture);
         return $"{day} · {local.ToString("HH:mm", culture)}";
+    }
+
+    // #13521 (board ActualHostUnpaidSheetLater) — the feed row's rule: today is the bare time, another day carries its weekday.
+    private string PayByText(DateTimeOffset deadline)
+    {
+        var local = StudioTime.ToDisplay(deadline);
+        return local.ToString(local.Date == StudioTime.Today ? "HH:mm" : "ddd HH:mm", System.Globalization.CultureInfo.CurrentCulture);
     }
 
     private void RefreshDock()
