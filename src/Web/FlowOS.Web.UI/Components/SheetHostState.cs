@@ -24,6 +24,9 @@ public sealed class SheetHostState
     /// <summary>#10944 — some sheet is up. A phone shows the dock under an open sheet only when a dock context (the sheet's own keys) has taken the app navigation's place (ShellDockState.ContextActive); otherwise FlowDock hides it.</summary>
     public bool AnyOpen => _entries.Count > 0;
 
+    /// <summary>D52-K22 — some sheet is up that does not keep the app navigation: a phone filter's value sheet keeps the dock above it (D13-L1).</summary>
+    public bool AnyBareOpen => _entries.Any(e => !e.KeepsDock);
+
     public event Action? Changed;
 
     public void Attach()
@@ -56,4 +59,4 @@ public sealed class SheetHostState
     }
 }
 
-public sealed record SheetEntry(Guid Id, RenderFragment Content, string Label, string? LabelledBy, string? CssClass, Func<Task> OnClose, Func<Task>? OnOpened, bool HidesDock = false);
+public sealed record SheetEntry(Guid Id, RenderFragment Content, string Label, string? LabelledBy, string? CssClass, Func<Task> OnClose, Func<Task>? OnOpened, bool HidesDock = false, bool KeepsDock = false);

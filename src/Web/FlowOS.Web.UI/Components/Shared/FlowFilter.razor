@@ -4,6 +4,8 @@
    here: the dock's «Фільтр» / «Дії» column owns the phone (D52-K5, K5a) and the screen registers the same categories with
    ShellActionsState. It owns no data — a surface hands it categories and reads the choice back. *@
 @inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
+@inject FlowOS.Web.Components.ShellActionsState Actions
 
 <div class="ff ff--dock" @onkeydown="OnKeyDown">
     <div class="ff-row" role="group" aria-label="@Localizer["Filter.Fab"]">
@@ -13,37 +15,37 @@
         }
         @for (var i = 0; i < Categories.Count; i++)
         {
-            var category = Categories[i];
-            var id = category.Id;
+            var facet = Categories[i];
+            var id = facet.Id;
             var open = _popId == id;
             <div class="@(i >= 3 && i >= Categories.Count - 2 ? "ff-slot ff-slot--end" : "ff-slot")">
-                <button type="button" class="@(category.IsNarrowed ? "ff-pill ff-lit" : "ff-pill")" data-category="@id" disabled="@(category.Unavailable is not null)" aria-label="@CategoryName(category)"
+                <button type="button" class="@(facet.IsNarrowed ? "ff-pill ff-lit" : "ff-pill")" data-category="@id" disabled="@(facet.Unavailable is not null)" aria-label="@CategoryName(facet)"
                         aria-haspopup="dialog" aria-expanded="@(open ? "true" : "false")" @onclick="@(() => TogglePopover(id))" @ref="_pills[id]">
-                    @if (category.Kind == FilterCategoryKind.Search)
+                    @if (facet.Kind == FilterCategoryKind.Search)
                     {
                         <FlowIcon Name="search" Size="16" Decorative="true" />
                     }
-                    <span class="ff-pill-l">@category.Label</span>
-                    @if (PlaqueValueOf(category) is { Length: > 0 } pillValue)
+                    <span class="ff-pill-l">@facet.Label</span>
+                    @if (PlaqueValueOf(facet) is { Length: > 0 } pillValue)
                     {
                         <span class="ff-pill-v" aria-hidden="true">· @pillValue</span>
                     }
                 </button>
                 @if (open)
                 {
-                    <section class="ff-pop" role="dialog" aria-label="@category.Label">
+                    <section class="ff-pop" role="dialog" aria-label="@facet.Label">
                         <div class="ff-card-head">
-                            <h2 class="ff-card-title">@category.Label</h2>
-                            @if (category.IsNarrowed && category.Kind != FilterCategoryKind.Search)
+                            <h2 class="ff-card-title">@facet.Label</h2>
+                            @if (facet.IsNarrowed && facet.Kind != FilterCategoryKind.Search)
                             {
                                 <ResetLink Class="ff-pop-all" OnClick="@(() => ApplyAsync(id, []))">@Localizer["Filter.AllValue"]</ResetLink>
                             }
                             else
                             {
-                                <span class="ff-card-hint">@CardHint(category)</span>
+                                <span class="ff-card-hint">@CardHint(facet)</span>
                             }
                         </div>
-                        @CardBody(category)
+                        @CardBody(facet)
                     </section>
                 }
             </div>
@@ -54,10 +56,68 @@
         }
     </div>
 </div>
+@if (Chips && Categories.Count > 0)
+{
+    <div class="ff-phone">
+        @if (Categories.FirstOrDefault(c => c.Kind == FilterCategoryKind.Search) is { } search)
+        {
+            <button type="button" class="@(search.IsNarrowed ? "ff-chip-key ff-chip-find ff-lit" : "ff-chip-key ff-chip-find")" data-category="@search.Id" disabled="@(search.Unavailable is not null)"
+                    aria-label="@CategoryName(search)" @onclick="Actions.OpenSearch">
+                <FlowIcon Name="search" Size="17" Decorative="true" />
+            </button>
+            <span class="ff-chip-rule" aria-hidden="true"></span>
+        }
+        <div class="ff-chipline" role="group" aria-label="@Localizer["Filter.Fab"]">
+            @foreach (var facet in MainChips)
+            {
+                var id = facet.Id;
+                <button type="button" class="@(facet.IsNarrowed ? "ff-chip-key ff-lit" : "ff-chip-key")" data-category="@id" disabled="@(facet.Unavailable is not null)" aria-label="@CategoryName(facet)"
+                        aria-haspopup="dialog" aria-expanded="@(_sheetId == id ? "true" : "false")" @onclick="@(() => _sheetId = id)">@ChipText(facet)</button>
+            }
+            @if (MoreChips.Count > 0)
+            {
+                var chosen = MoreChips.Count(c => c.IsNarrowed);
+                <button type="button" class="@(chosen > 0 ? "ff-chip-key ff-chip-more ff-lit" : "ff-chip-key ff-chip-more")" aria-haspopup="dialog" aria-expanded="@(_sheetId == MoreId ? "true" : "false")"
+                        aria-label="@(chosen > 0 ? string.Format(Localizer["Filter.MoreSelected"].Value, chosen) : Localizer["Filter.More"].Value)" @onclick="@(() => _sheetId = MoreId)">@(chosen > 0 ? $"{Localizer["Filter.More"].Value} · {chosen}" : Localizer["Filter.More"].Value)</button>
+            }
+        </div>
+        @if (Narrowed > 0 && OnReset.HasDelegate)
+        {
+            <button type="button" class="ff-chip-reset" @onclick="OnReset">@Localizer["Filter.Reset"]</button>
+        }
+    </div>
+}
+@if (Chips && _sheetId == MoreId)
+{
+    <FlowSheet Label="@Localizer["Filter.More"].Value" OnClose="CloseSheet" KeepsDock="true">
+        <h2 class="ff-card-title">@Localizer["Filter.More"]</h2>
+        @foreach (var category in MoreChips)
+        {
+            var id = category.Id;
+            <button type="button" class="ff-more-row" data-category="@id" disabled="@(category.Unavailable is not null)" aria-label="@CategoryName(category)" @onclick="@(() => _sheetId = id)">
+                <span class="ff-more-l">@category.Label</span>
+                <span class="ff-more-v">@MoreValue(category) ›</span>
+            </button>
+        }
+    </FlowSheet>
+}
+else if (Chips && Categories.FirstOrDefault(c => c.Id == _sheetId) is { } opened)
+{
+    <FlowSheet Label="@opened.Label" OnClose="CloseSheet" KeepsDock="true">
+        <div class="ff-card-head">
+            <h2 class="ff-card-title">@opened.Label</h2>
+            @if (opened.IsNarrowed)
+            {
+                <ResetLink Class="ff-pop-all" OnClick="@(() => ApplyAsync(opened.Id, []))">@Localizer["Filter.AllValue"]</ResetLink>
+            }
+        </div>
+        @CardBody(opened, asChips: true)
+    </FlowSheet>
+}
 
 @code {
     // The popover body under a pill (chips, board DeskSpace).
-    private RenderFragment CardBody(FilterCategory card) => __builder =>
+    private RenderFragment CardBody(FilterCategory card, bool asChips = false) => __builder =>
     {
         @if (card.Kind == FilterCategoryKind.Search)
         {
@@ -70,7 +130,7 @@
             <a class="ff-card-link" href="/practitioners">@Localizer["Filter.SearchCatalogue"]</a>
             <p class="ff-card-help">@Localizer["Filter.SearchHelp"]</p>
         }
-        else if (card.Kind == FilterCategoryKind.Single && card.DefaultKey is not null && card.Options.Count <= SegmentMaxOptions)
+        else if (!asChips && card.Kind == FilterCategoryKind.Single && card.DefaultKey is not null && card.Options.Count <= SegmentMaxOptions)
         {
             @* Board FeedCard: a short single choice with an always-on default («Період»: Сьогодні · Тиждень · Усе) is the underlined segment (D13-W5, 2–4 options), not a list. *@
             <div class="ff-seg-wrap">
@@ -122,6 +182,26 @@
     [Parameter] public EventCallback OnReset { get; set; }
 
     private string? _popId;
+    private string? _sheetId;
+
+    // D52-K22: below 1024 the row shows the first two facets and keeps the rest behind «Ще»; two facets or fewer all stand in the row.
+    private const string MoreId = "more";
+    private const int ChipsInRow = 2;
+
+    private bool Chips => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDockPrimaryAction);
+    private IReadOnlyList<FilterCategory> Facets => [.. Categories.Where(c => c.Kind != FilterCategoryKind.Search)];
+    private IReadOnlyList<FilterCategory> MainChips => [.. Facets.Take(ChipsInRow)];
+    private IReadOnlyList<FilterCategory> MoreChips => [.. Facets.Skip(ChipsInRow)];
+
+    // At rest the chip names the facet; narrowed it names the value. A count alone («2») says nothing, so several values keep the name in front of it.
+    private static string ChipText(FilterCategory c) =>
+        !c.IsNarrowed ? c.Label
+        : c.Kind == FilterCategoryKind.Multi && c.Selected.Count > 1 ? FilterCategories.PlaqueText(c)
+        : c.ValueText;
+
+    private string MoreValue(FilterCategory c) => c.Unavailable ?? (c.IsNarrowed ? c.ValueText : c.DefaultLabel ?? Localizer["Filter.AllValue"].Value);
+
+    private void CloseSheet() => _sheetId = null;
     private readonly Dictionary<string, ElementReference> _pills = [];
 
     private int Narrowed => Categories.Count(c => c.IsNarrowed);
@@ -193,5 +273,7 @@
             return;
         if (_popId == id)
             await ClosePopover();
+        if (_sheetId == id)
+            CloseSheet();
     }
 }

@@ -25,6 +25,11 @@ public sealed class ShellActionsState
 
     public DockPageActions? Current { get; private set; }
 
+    /// <summary>The filter row's «Пошук» chip asks the dock for its search field, which stands above the keyboard (D52-K22, board DockPrimarySearch).</summary>
+    public event Action? SearchRequested;
+
+    public void OpenSearch() => SearchRequested?.Invoke();
+
     /// <summary>Registers (or replaces) the screen's actions. A call with the same owner and signature changes nothing and raises nothing, so a screen may call it on every render.</summary>
     public void Set(object owner, string signature, DockPageActions actions)
     {
