@@ -3923,17 +3923,26 @@
   <data name="Install.IosAcknowledge" xml:space="preserve">
     <value>Зрозуміло</value>
   </data>
-  <data name="PasskeyPrompt.RegionLabel" xml:space="preserve">
-    <value>Додати ключ доступу</value>
+  <data name="PasskeyPrompt.Title" xml:space="preserve">
+    <value>Наступного разу — без коду</value>
+  </data>
+  <data name="PasskeyPrompt.AddedTitle" xml:space="preserve">
+    <value>Готово. Ключ доступу додано</value>
+  </data>
+  <data name="PasskeyPrompt.AddedText" xml:space="preserve">
+    <value>Наступного разу увійдете за Face ID.</value>
+  </data>
+  <data name="PasskeyPrompt.Continue" xml:space="preserve">
+    <value>Продовжити</value>
   </data>
   <data name="PasskeyPrompt.NoticeText" xml:space="preserve">
-    <value>Додайте ключ доступу — увійдете без пароля, швидше й безпечніше.</value>
+    <value>Додайте ключ доступу: вхід за Face ID або відбитком на цьому пристрої. Номер залишається запасним способом.</value>
   </data>
   <data name="PasskeyPrompt.Accept" xml:space="preserve">
     <value>Додати ключ доступу</value>
   </data>
   <data name="PasskeyPrompt.Dismiss" xml:space="preserve">
-    <value>Не зараз</value>
+    <value>Пізніше</value>
   </data>
   <data name="Legal.Privacy.Title" xml:space="preserve">
     <value>Політика приватності</value>

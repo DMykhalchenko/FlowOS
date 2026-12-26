@@ -22,7 +22,6 @@ src/Web/FlowOS.Web.UI/Components/Shared/FlowQrCode.razor.css	2
 src/Web/FlowOS.Web.UI/Components/Shared/FlowTextarea.razor.css	1
 src/Web/FlowOS.Web.UI/Components/Shared/FlowUpload.razor.css	3
 src/Web/FlowOS.Web/Components/Shared/Gallery.razor.css	11
-src/Web/FlowOS.Web.UI/Components/Shared/PasskeyPrompt.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/PlaceSuggestField.razor.css	1
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/BookingWidgetSettings.razor.css	2
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/NewAccountGateBody.razor.css	2
