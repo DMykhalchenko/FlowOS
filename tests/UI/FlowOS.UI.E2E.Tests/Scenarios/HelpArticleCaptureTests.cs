@@ -135,6 +135,31 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
         }
     }
 
+    // A list arrives over the circuit, not over a request «network idle» sees, and some draw no skeleton meanwhile: wait until the document stops changing (10 s at most).
+    private static Task SettledAsync(IPage page) => page.EvaluateAsync(
+        """
+        () => new Promise(resolve => {
+            const done = () => { observer.disconnect(); clearTimeout(quiet); clearTimeout(cap); resolve(); };
+            let quiet = setTimeout(done, 2000);
+            const cap = setTimeout(done, 10000);
+            const observer = new MutationObserver(() => { clearTimeout(quiet); quiet = setTimeout(done, 2000); });
+            observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+        })
+        """);
+
+    private static async Task<bool> FinishedLoadingAsync(IPage page)
+    {
+        try
+        {
+            await page.Locator("[aria-busy='true']").Locator("visible=true").First.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 15_000 });
+            return true;
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
+    }
+
     private async Task<IBrowserContext> NewContextAsync(int width, int height, Theme theme, HelpRole role, string? standEmail, System.Net.Cookie? sessionCookie = null)
     {
         // Chromium for both widths: the help pictures are the same screen at two widths, and Chromium is the engine every host here can launch.
@@ -194,6 +219,7 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
         if (down is not null)
             return new(Outage: $"{label}: {down} on {path}");
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await SettledAsync(page);
 
         if (step.Do is not null)
         {
@@ -216,6 +242,11 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
             return Missed($"{label}: selector {step.Selector} is not on {path} ({inDom} in the DOM, none visible)");
         }
 
+        // The control can be drawn while the list beside it is still a skeleton: that picture is blank around the marker. A screen that never finishes loading is a finding.
+        if (!await FinishedLoadingAsync(page))
+            return Missed($"{label}: {path} is still loading (aria-busy) and was not photographed");
+
+        await SettledAsync(page);
         await target.ScrollIntoViewIfNeededAsync();
         var rect = await target.BoundingBoxAsync();
         if (rect is null)
@@ -235,6 +266,8 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
             Scale = scale == Scale ? ScreenshotScale.Device : ScreenshotScale.Css,
             Type = ScreenshotType.Jpeg,
             Quality = 82,
+            // An entrance animation is not the screen: without this a panel is photographed in its first, empty frame.
+            Animations = ScreenshotAnimations.Disabled,
             Clip = new() { X = (float)clip.X, Y = (float)clip.Y, Width = (float)clip.Width, Height = (float)clip.Height },
         });
 
