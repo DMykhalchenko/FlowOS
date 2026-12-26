@@ -354,6 +354,41 @@ public sealed class DefaultActiveFeedStoreMergeTests
         Assert.False(DefaultActiveFeedStore.IsCalendarEventRole(FeedRole.Practitioners));
     }
 
+    // #13540 (DEC-395, D52-N1, D13-N5; replaces the per-role projection of #7193): a space owner or a teacher sees what they run AND their own bookings elsewhere, each row with its own role.
+    [Fact]
+    public async Task TheActualOfACreator_HoldsWhatTheyRun_AndTheirOwnBookingsElsewhere()
+    {
+        var mine = Class("Own space", bookingId: null);
+        var taught = Class("Taught elsewhere", bookingId: null);
+        var booked = Class("Booked elsewhere", bookingId: Guid.NewGuid());
+
+        var actual = await DefaultActiveFeedStore.CreatorActualAsync(
+            host: () => Rows(mine), teaching: () => Rows(taught), personal: () => Rows(booked, taught), enrich: Task.FromResult);
+        var stamped = DefaultActiveFeedStore.WithRole(actual, FeedRole.Student).Cast<FeedEventItemDto>().ToDictionary(i => i.SlotId, i => i.Role);
+
+        Assert.Equal(3, actual.Count);
+        Assert.Equal(CalendarEventRole.OwnSpace, stamped[mine.SlotId]);
+        Assert.Equal(CalendarEventRole.Teaching, stamped[taught.SlotId]);
+        Assert.Equal(CalendarEventRole.Attending, stamped[booked.SlotId]);
+    }
+
+    [Fact]
+    public async Task AClassTheCreatorRunsAndAlsoBooked_ShowsOnce_AsTheOneTheyRun()
+    {
+        var run = Class("Own space", bookingId: null);
+        var bookedTwin = run with { BookingId = Guid.NewGuid() };
+
+        var actual = await DefaultActiveFeedStore.CreatorActualAsync(
+            host: () => Rows(run), teaching: () => Rows(), personal: () => Rows(bookedTwin), enrich: Task.FromResult);
+
+        Assert.Null(Assert.Single(actual).BookingId);
+    }
+
+    private static FeedEventItemDto Class(string title, Guid? bookingId) =>
+        new(Guid.NewGuid(), title, Now.AddDays(1), Now.AddDays(1).AddHours(1), "Studio", "Olena", BookingId: bookingId);
+
+    private static Task<IReadOnlyList<IEventFeedItem>> Rows(params IEventFeedItem[] items) => Task.FromResult<IReadOnlyList<IEventFeedItem>>(items);
+
     private static TestItem Item(Guid id, string title, DateTimeOffset start, string? instructor, int capacity, Guid? bookingId, int? place = null)
         => new(id, title, start, start.AddHours(1), "Studio", instructor, capacity, bookingId) { Place = place };
 

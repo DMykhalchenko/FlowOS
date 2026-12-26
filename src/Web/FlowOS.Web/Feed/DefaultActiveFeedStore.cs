@@ -199,13 +199,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     {
         var seen = new HashSet<Guid>();
         var all = new List<IEventFeedItem>();
-        // The "actual" group's descriptor Role is always FeedRole.Student (FeedGroupPolicy.Resolve) even
-        // when ActualLoader below resolved its loader to the Teacher/Host commitments source — the two
-        // are different things (identity vs. resolved content). Resolve the real facet once so the
-        // student-only stripping below only fires when the group's content genuinely IS the tracked-merge
-        // ActualAsync source (#2321 — a prior version checked group.Role instead, which is always Student
-        // for this group's *identity* and silently discarded the teacher's/host's own commitments every
-        // time, since TeacherCommitmentFeedSource/HostCommitmentFeedSource have no tracked content to strip).
         var actualFacet = ResolveActualFacet(roles, tenantId.HasValue);
         foreach (var group in await GetGroupsAsync(actorId, tenantId, roles).ConfigureAwait(false))
         {
@@ -224,19 +217,13 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             // slots of #5943, until #8308.)
             var loader = group.Id == FeedGroupPolicy.ActualId ? ActualLoader(actorId, tenantId, actualFacet) : group.Loader;
             // Guard each contributing feed so one failing source doesn't blank the whole calendar.
-            // Use the resolved actualFacet (not group.Role) for the "actual" group: group.Role is always
-            // FeedRole.Student for that id's descriptor identity, but the bound loader may be Teacher/Host
-            // commitments — the tag must reflect what's actually loading (#2321).
-            var tag = group.Id == FeedGroupPolicy.ActualId ? actualFacet : group.Role;
+            // «Актуальне» stamps the rows of what the person runs itself (CreatorActualAsync), so here it is tagged as the person's own group: a booked row becomes «Відвідую», the rest keep their stamp.
+            var tag = group.Id == FeedGroupPolicy.ActualId ? FeedRole.Student : group.Role;
             foreach (var item in WithRole(await SafeLoadAsync($"calendar:{tag}", () => loader(from, to)).ConfigureAwait(false), tag))
                 if (seen.Add(item.Id))
                     all.Add(item);
         }
 
-        // Each role sees its own projection (#7193, owner ruling 2026-10-08): a Teacher or Host calendar holds
-        // only what that role runs, never the account's student-role events. #7143 had added the student
-        // bookings to the Teacher/Host calendar on the reading that the calendar is one grid across every
-        // facet; that reading is withdrawn, so «Актуальне»'s facet-scoped loader is the whole answer.
         return all;
     }
 
@@ -457,20 +444,35 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             .ConfigureAwait(false);
     }
 
-    // Picks «Актуальне»'s content for the active facet (#2100). Host → the studio's own events; Teacher
-    // → the teacher's own led classes; otherwise the student's own bookings ∪ tracked. The caller
-    // pre-resolves actualFacet via ResolveActualFacet. Practitioner-facet
-    // sources are guarded so a failure degrades to empty rather than blanking the surface (SafeLoadAsync).
+    // «Актуальне» and the calendar hold everything the person has (#13540: DEC-395, D52-N1, D13-N5; this replaces the per-role projection of #7193): their space's events, the classes they teach and their own
+    // bookings elsewhere. A person with neither creator role gets the personal leg alone. The role the caller resolved says only whether there is a space leg to read. Practitioner-side sources are
+    // guarded so a failure degrades to empty rather than blanking the surface (SafeLoadAsync).
     private Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> ActualLoader(
         PlatformActorId actorId, TenantId? tenantId, FeedRole actualFacet)
-        => actualFacet switch
-        {
-            // #8163 — the host's and the teacher's commitments are the same classes the schedule cells list, so the class row says the same for them: the booked count (and the queue) is
-            // filled here as it is in those cells. Without it the row of a class in «Актуальне» and in the calendar had no «5/12», no «Повно».
-            FeedRole.Host => async (from, to) => await EnrichForClassRowAsync(DropEnded(from, await SafeLoadAsync("actual:host-commitments", () => _hostCommitments.GetAsync(tenantId!.Value, from, to)).ConfigureAwait(false))).ConfigureAwait(false),
-            FeedRole.Teacher => async (from, to) => await EnrichForClassRowAsync(DropEnded(from, await SafeLoadAsync("actual:teacher-commitments", () => _teacherCommitments.GetAsync(actorId, from, to)).ConfigureAwait(false))).ConfigureAwait(false),
-            _ => async (from, to) => DropEnded(from, await ActualAsync(actorId, tenantId, from, to).ConfigureAwait(false)),
-        };
+        => actualFacet == FeedRole.Student
+            ? async (from, to) => DropEnded(from, await ActualAsync(actorId, tenantId, from, to).ConfigureAwait(false))
+            : async (from, to) => DropEnded(from, await CreatorActualAsync(
+                host: () => actualFacet == FeedRole.Host
+                    ? SafeLoadAsync("actual:host-commitments", () => _hostCommitments.GetAsync(tenantId!.Value, from, to))
+                    : Task.FromResult<IReadOnlyList<IEventFeedItem>>([]),
+                teaching: () => SafeLoadAsync("actual:teacher-commitments", () => _teacherCommitments.GetAsync(actorId, from, to)),
+                personal: () => ActualAsync(actorId, tenantId, from, to),
+                // #8163 — the class rows of «Актуальне» say what the schedule cells say: the booked count and the queue.
+                enrich: EnrichForClassRowAsync).ConfigureAwait(false));
+
+    // What the person runs comes first, so a class they also booked shows once, as theirs; the queue mark is read for those rows only.
+    internal static async Task<IReadOnlyList<IEventFeedItem>> CreatorActualAsync(
+        Func<Task<IReadOnlyList<IEventFeedItem>>> host,
+        Func<Task<IReadOnlyList<IEventFeedItem>>> teaching,
+        Func<Task<IReadOnlyList<IEventFeedItem>>> personal,
+        Func<IReadOnlyList<IEventFeedItem>, Task<IReadOnlyList<IEventFeedItem>>> enrich)
+    {
+        var space = WithRole(await host().ConfigureAwait(false), FeedRole.Host).ToList();
+        var taught = WithRole(await teaching().ConfigureAwait(false), FeedRole.Teacher).ToList();
+        var run = await enrich(MergeOwnedSlots(space, taught)).ConfigureAwait(false);
+        var own = await personal().ConfigureAwait(false);
+        return [.. run.Concat(own).DistinctBy(i => (i.Kind, i.Id))];
+    }
 
     // #6833 — the feed's window opens ActualInProgressLookback back so a class running now is loaded; this drops
     // what has already ended. A pending-reflection row is exempt: it is an open action, not an event record,
