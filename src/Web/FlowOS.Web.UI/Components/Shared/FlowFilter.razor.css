@@ -277,12 +277,14 @@
 @property --ff-fade-start {
     syntax: "<length>";
     inherits: false;
+    /* stylelint-disable-next-line length-zero-no-unit -- an @property "<length>" initial value needs its unit */
     initial-value: 0px;
 }
 
 @property --ff-fade-end {
     syntax: "<length>";
     inherits: false;
+    /* stylelint-disable-next-line length-zero-no-unit -- an @property "<length>" initial value needs its unit */
     initial-value: 0px;
 }
 
@@ -307,7 +309,7 @@
 }
 
 @keyframes ff-fade {
-    from {
+    0% {
         --ff-fade-start: 0px;
         --ff-fade-end: 36px;
     }
@@ -318,7 +320,7 @@
         --ff-fade-end: 36px;
     }
 
-    to {
+    100% {
         --ff-fade-start: 36px;
         --ff-fade-end: 0px;
     }
