@@ -1,5 +1,9 @@
 namespace FlowOS.UI.E2E.Tests.Scenarios;
 
+/// <summary>
+/// Pixel comparison of the public pages only: the landing page and sign-in, which every visitor meets and no seeded data changes (#13519).
+/// Signed-in pages are reviewed against the boards. Baselines are captured on the runner: e2e.yml with <c>update_snapshots</c>.
+/// </summary>
 [Trait("Category", "RequiresE2E")]
 public sealed class VisualRegressionTests : IClassFixture<PlaywrightFixture>
 {
@@ -32,51 +36,6 @@ public sealed class VisualRegressionTests : IClassFixture<PlaywrightFixture>
     public async Task PublicPage_MatchesBaseline(string path, string name, BrowserProfile profile, Theme theme)
     {
         await using var context = await _pw.BrowserFor(profile).NewContextAsync(BrowserProfiles.ForProfile(profile, theme));
-        await TraceHelper.RunAsync(context, name, profile, async () =>
-        {
-            var page = await context.NewPageAsync();
-            await page.GotoAsync($"{_pw.BaseUrl}{path}");
-            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-            await VisualRegressionHelper.AssertMatchesBaselineAsync(page, name, profile, theme);
-        });
-    }
-
-    // Authenticated pages — 3 pages × 5 profiles × 2 themes = 30 baselines
-    [Theory]
-    [InlineData("/admin/crm", "client-list", BrowserProfile.Desktop, Theme.Light)]
-    [InlineData("/admin/crm", "client-list", BrowserProfile.Desktop, Theme.Dark)]
-    [InlineData("/admin/crm", "client-list", BrowserProfile.DesktopWide, Theme.Light)]
-    [InlineData("/admin/crm", "client-list", BrowserProfile.DesktopWide, Theme.Dark)]
-    [InlineData("/admin/crm", "client-list", BrowserProfile.IPhone11, Theme.Light)]
-    [InlineData("/admin/crm", "client-list", BrowserProfile.IPhone11, Theme.Dark)]
-    [InlineData("/admin/crm", "client-list", BrowserProfile.IPhone15, Theme.Light)]
-    [InlineData("/admin/crm", "client-list", BrowserProfile.IPhone15, Theme.Dark)]
-    [InlineData("/admin/crm", "client-list", BrowserProfile.IPad, Theme.Light)]
-    [InlineData("/admin/crm", "client-list", BrowserProfile.IPad, Theme.Dark)]
-    [InlineData("/admin/schedule/new", "create-slot", BrowserProfile.Desktop, Theme.Light)]
-    [InlineData("/admin/schedule/new", "create-slot", BrowserProfile.Desktop, Theme.Dark)]
-    [InlineData("/admin/schedule/new", "create-slot", BrowserProfile.DesktopWide, Theme.Light)]
-    [InlineData("/admin/schedule/new", "create-slot", BrowserProfile.DesktopWide, Theme.Dark)]
-    [InlineData("/admin/schedule/new", "create-slot", BrowserProfile.IPhone11, Theme.Light)]
-    [InlineData("/admin/schedule/new", "create-slot", BrowserProfile.IPhone11, Theme.Dark)]
-    [InlineData("/admin/schedule/new", "create-slot", BrowserProfile.IPhone15, Theme.Light)]
-    [InlineData("/admin/schedule/new", "create-slot", BrowserProfile.IPhone15, Theme.Dark)]
-    [InlineData("/admin/schedule/new", "create-slot", BrowserProfile.IPad, Theme.Light)]
-    [InlineData("/admin/schedule/new", "create-slot", BrowserProfile.IPad, Theme.Dark)]
-    [InlineData("/practitioner/calendar", "host-cal", BrowserProfile.Desktop, Theme.Light)]
-    [InlineData("/practitioner/calendar", "host-cal", BrowserProfile.Desktop, Theme.Dark)]
-    [InlineData("/practitioner/calendar", "host-cal", BrowserProfile.DesktopWide, Theme.Light)]
-    [InlineData("/practitioner/calendar", "host-cal", BrowserProfile.DesktopWide, Theme.Dark)]
-    [InlineData("/practitioner/calendar", "host-cal", BrowserProfile.IPhone11, Theme.Light)]
-    [InlineData("/practitioner/calendar", "host-cal", BrowserProfile.IPhone11, Theme.Dark)]
-    [InlineData("/practitioner/calendar", "host-cal", BrowserProfile.IPhone15, Theme.Light)]
-    [InlineData("/practitioner/calendar", "host-cal", BrowserProfile.IPhone15, Theme.Dark)]
-    [InlineData("/practitioner/calendar", "host-cal", BrowserProfile.IPad, Theme.Light)]
-    [InlineData("/practitioner/calendar", "host-cal", BrowserProfile.IPad, Theme.Dark)]
-    public async Task AuthenticatedPage_MatchesBaseline(string path, string name, BrowserProfile profile, Theme theme)
-    {
-        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, theme);
-
         await TraceHelper.RunAsync(context, name, profile, async () =>
         {
             var page = await context.NewPageAsync();
