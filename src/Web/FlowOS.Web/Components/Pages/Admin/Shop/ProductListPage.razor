@@ -97,10 +97,10 @@
             @* Board SwipeShop (D39-S6, #7602): one key, «Немає в наявності» / «Є в наявності»; a swipe is only an accelerator, the same switch is on the edit form (D15-W1). *@
             <FlowSwipeRow Keys="ProductSwipeKeys(product)">
                 <a class="shp-product shp-product--link" href="@($"/admin/shop/products/{p.Id}/edit")" data-testid="shop-product">
-                    @ProductRow(p)
+                    @ProductRow(p, false)
                 </a>
                 <button type="button" class="shp-product shp-product--open @(_selectedProduct?.Id == p.Id ? "shp-product--on" : string.Empty)" aria-haspopup="dialog" data-testid="shop-product-open" @onclick="() => SelectProduct(product)">
-                    @ProductRow(p)
+                    @ProductRow(p, true)
                 </button>
             </FlowSwipeRow>
         }
@@ -249,7 +249,8 @@
         _open = null;
     }
 
-    private RenderFragment ProductRow(ProductDto p) => @<text>
+    // Boards SwipeShop (the phone row, the link) and DeskShop (from 1024 px, the button): the phone says whether the good is on the shelf, the desktop how many are.
+    private RenderFragment ProductRow(ProductDto p, bool counted) => @<text>
         <span class="shp-thumb" aria-hidden="true">
             @if (p.ImageRef is { Length: > 0 } imageRef)
             {
@@ -258,9 +259,17 @@
         </span>
         <span class="shp-product-body">
             <span class="shp-product-name">@p.Name</span>
-            @if (p.IsLowStock)
+            @if (!p.IsAvailable || p.StockCount == 0)
+            {
+                <span class="shp-stock">@Localizer["Shop.Page.OutOfStock"]</span>
+            }
+            else if (p.IsLowStock)
             {
                 <span class="shp-low">@Localizer["Shop.Page.LowLeft", p.StockCount]</span>
+            }
+            else
+            {
+                <span class="shp-stock">@(counted ? Localizer["Shop.Page.StockCount", p.StockCount] : Localizer["Shop.Page.InStock"])</span>
             }
         </span>
         <span class="shp-price">@PublicPriceDisplay.Format(p.PriceKopecks)</span>

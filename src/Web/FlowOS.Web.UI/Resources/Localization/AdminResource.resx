@@ -10580,6 +10580,15 @@
   <data name="Shop.Page.LowLeft" xml:space="preserve">
     <value>{0} left</value>
   </data>
+  <data name="Shop.Page.InStock" xml:space="preserve">
+    <value>in stock</value>
+  </data>
+  <data name="Shop.Page.OutOfStock" xml:space="preserve">
+    <value>out of stock</value>
+  </data>
+  <data name="Shop.Page.StockCount" xml:space="preserve">
+    <value>{0} in stock</value>
+  </data>
   <data name="Shop.Page.IssueFailed" xml:space="preserve">
     <value>The order could not be handed over. Try again.</value>
   </data>

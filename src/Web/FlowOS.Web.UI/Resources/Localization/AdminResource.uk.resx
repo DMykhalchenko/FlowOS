@@ -10580,6 +10580,15 @@
   <data name="Shop.Page.LowLeft" xml:space="preserve">
     <value>залишилось {0}</value>
   </data>
+  <data name="Shop.Page.InStock" xml:space="preserve">
+    <value>є в наявності</value>
+  </data>
+  <data name="Shop.Page.OutOfStock" xml:space="preserve">
+    <value>немає в наявності</value>
+  </data>
+  <data name="Shop.Page.StockCount" xml:space="preserve">
+    <value>{0} в наявності</value>
+  </data>
   <data name="Shop.Page.IssueFailed" xml:space="preserve">
     <value>Не вдалося видати замовлення. Спробуйте ще раз.</value>
   </data>
