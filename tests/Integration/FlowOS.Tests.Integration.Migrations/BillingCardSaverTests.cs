@@ -53,6 +53,11 @@ public sealed class BillingCardSaverTests(SharedPostgresContainer postgres) : IA
 
         await using (var ctx = Context())
         {
+            // The users are written through today's model, which is ahead of this schema (#13571):
+            // its later columns are there for the seeding only, so the migration can add them itself.
+            await ctx.Database.ExecuteSqlRawAsync(
+                """ALTER TABLE public."AspNetUsers" ADD accepted_terms_version integer, ADD accepted_policy_version integer, ADD documents_accepted_at timestamptz""");
+
             // An owner row wins over the space's Hosts.
             await ctx.Database.ExecuteSqlAsync(
                 $"INSERT INTO platform.space_members (id, tenant_id, actor_id, role, status, created_at_utc, joined_at_utc) VALUES ({Guid.NewGuid()}, {named.Value}, {owner}, 'Owner', 'Active', {Now}, {Now})");
@@ -72,6 +77,9 @@ public sealed class BillingCardSaverTests(SharedPostgresContainer postgres) : IA
                 await ctx.Database.ExecuteSqlAsync(
                     $"INSERT INTO platform.billing_payment_methods (id, subject_kind, subject_id, provider, token, token_hash, card_brand, card_last4, status, saved_at) VALUES ({Guid.NewGuid()}, {kind}, {subject}, 0, 'tok', 'hash', 'Visa', '4242', 0, {Now})");
             }
+
+            await ctx.Database.ExecuteSqlRawAsync(
+                """ALTER TABLE public."AspNetUsers" DROP accepted_terms_version, DROP accepted_policy_version, DROP documents_accepted_at""");
         }
 
         await using (var ctx = Context())
