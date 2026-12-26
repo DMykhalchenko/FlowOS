@@ -54,6 +54,15 @@ public sealed class PublicSheetFollowScriptTests
     }
 
     [Fact]
+    public void ATapRightAfterAShortPull_LeavesNoStylesBehind()
+    {
+        var e = Load();
+        e.Execute("drag(onBody, 40, true); release(40); window.flowosSheetFollow.start(owner, sheet, '.head', onBody, 0, 0, true); run(); release(0)");
+
+        Assert.Equal("", e.Evaluate("sheet.style.transform").AsString());
+    }
+
+    [Fact]
     public void LetGoPastTheLine_ItCloses_AndDropsItsStyles()
     {
         var e = Load();

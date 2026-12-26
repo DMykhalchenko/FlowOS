@@ -71,6 +71,21 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
     }
 
     // #13497 (boards PublicProfile, DeskPublic, owner 2026-12-25) — without a photo the page shows the camera alone: the caption was a drawing note.
+    // #13555 (D39-G3) — the photos of /p are flipped with a swipe on the hero, as on a space page.
+    [Fact]
+    public void ASwipeOnTheHero_FlipsThePhoto()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood") with { GalleryRefs = ["one.jpg", "two.jpg"] };
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pub-hero-dot").Count));
+
+        cut.Find(".pub-hero-screen").TouchStart(new Microsoft.AspNetCore.Components.Web.TouchEventArgs { Touches = [new() { ClientX = 200, ClientY = 300 }] });
+        cut.Find(".pub-hero-screen").TouchEnd(new Microsoft.AspNetCore.Components.Web.TouchEventArgs { ChangedTouches = [new() { ClientX = 80, ClientY = 310 }] });
+
+        Assert.StartsWith("/media/two.jpg", cut.Find("img.pub-hero-photo").GetAttribute("src"));
+    }
+
     [Fact]
     public void WithoutAPhoto_TheHeroAndTheDesktopFrameShowTheIconAlone()
     {
