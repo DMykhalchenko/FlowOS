@@ -15,7 +15,6 @@ public sealed class ReleaseFlagEnvironmentTests
     // owner's word adds an entry.
     private static readonly IReadOnlyDictionary<string, string> NotYetOnAtStaging = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Release.Shell.DockPrimaryAction"] = "#13531: only the filter chip row is built; the dock's primary action comes in layer 2, and the owner's ruling is one change seen once (D52-K22).",
     };
 
     // Production runs a flag only on the owner's word; the allowlist is that word, written down. Add a name here in the PR that turns it on.

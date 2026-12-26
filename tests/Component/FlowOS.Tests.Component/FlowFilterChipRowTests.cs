@@ -87,18 +87,19 @@ public sealed class FlowFilterChipRowTests : FlowOSTestContext
     }
 
     [Fact]
-    public void WithTheFlagOn_TheDockColumnOffersNoFilter_AndTheSearchChipOpensItsField()
+    public void WithTheFlagOn_TheDockKeyRunsThePrimaryAction_AndTheSearchChipOpensItsField()
     {
         var state = Services.GetRequiredService<ShellActionsState>();
         var filter = new DockFilter([Search(), Period("week")], EventCallback.Factory.Create<FilterChange>(this, c => _changes.Add(c)));
-        state.Set(this, "s", new DockPageActions([new DockPageAction("Записати платіж", "plus", Create: true)], filter));
+        var ran = 0;
+        state.Set(this, "s", new DockPageActions([new DockPageAction("Записати платіж", "plus", Create: true, OnClick: EventCallback.Factory.Create(this, () => ran++))], filter));
         var dock = Render<FlowDock>();
         var row = RenderRow(Search(), Period("week"));
 
         dock.Find(".dk-key--actions").Click();
-        Assert.Equal(["Записати платіж"], dock.FindAll(".dka-plaque").Select(p => p.TextContent));
+        Assert.Equal(1, ran);
+        Assert.Empty(dock.FindAll(".dka"));
         Assert.Empty(dock.FindAll(".dk-dot"));
-        dock.Find(".dk-key--actions").Click();
 
         row.Find(".ff-chip-find").Click();
         Assert.Single(dock.FindAll(".dka--typing .dka-field"));

@@ -236,6 +236,17 @@
 
 /* Disabled under a hard gate or while a sheet is up (#6916): dimmed like the contextual keys' own
    disabled state (.dk-act:disabled), so a key that does nothing does not read as live. */
+/* D52-K22: a key that creates is written in green, as its round key from 1024 px is. */
+.dk-key--create,
+.dk-key--create .dk-circle {
+    color: var(--take-ink);
+}
+
+.dk-key--create .dk-circle ::deep svg {
+    stroke: currentColor;
+    color: inherit;
+}
+
 .dk-key--menu:disabled,
 .dk-key--actions:disabled {
     cursor: default;

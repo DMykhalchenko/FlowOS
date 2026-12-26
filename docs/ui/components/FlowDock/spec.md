@@ -23,9 +23,19 @@
 
 The floating bottom pill — the shell's single nav/action surface. A `FlowPlate` sibling in the ratified [FlowButton](../FlowButton/spec.md) key language (flat cells, boundary = panel boundary, panel-through press). Reads its mode from the injected `ShellDockState`, not parameters.
 
-## Phone: the screen's primary action (D52-K22, #13531 — drawn, not built)
+## Phone: the screen's primary action (D52-K22, #13531 — built behind `Release.Shell.DockPrimaryAction`)
 
-Boards `docs/ui/redesign/canvas/DockPrimary*`. The fourth slot holds the screen's primary action — the create action, or the consumer's main task («Знайти», «Шукаю») — with its own glyph and one word; it replaces the «Дії» key and its column. One or two other actions are text buttons in the title's line; three or more sit behind «⋯». The slot stays empty where there is no action (D52-K5b geometry). The sections below describe the code as it stands until the K22 layers land.
+Boards `docs/ui/redesign/canvas/DockPrimary*`. The fourth slot holds the screen's primary action — the create action, or the consumer's main task («Знайти», «Шукаю») — with its own glyph and one word; it replaces the «Дії» key and its column. One or two other actions are text buttons in the title's line; three or more sit behind «⋯». The slot stays empty where there is no action (D52-K5b geometry). 
+
+With the flag on, below 1024 px:
+
+- the fourth key is the first `DockPageAction` with `IsPrimary` (`Create`, or `Primary`); a tap runs it, there is no column; a create action is written in green;
+- `CompactLabel` / `CompactIcon` give the word and glyph below 1024 px (`megaphone` «Шукаю», `compass` «Знайти»); an empty `CompactIcon` leaves the word alone;
+- the other actions are drawn by `FlowHeadActions` in the screen's title line: one or two as text keys, three and more behind «⋯»; a disabled one stays in place, pale;
+- on an empty «Актуальне» the second task «Шукаю заняття» is a key in the empty state;
+- the filter is the chip row under the title (`FlowFilter`).
+
+With the flag off the sections below describe the dock. From 1024 px nothing changes either way.
 
 ## API
 

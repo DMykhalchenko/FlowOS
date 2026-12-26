@@ -5,7 +5,7 @@ role: space
 section: Гроші
 route: /me/feed?group=payments
 minutes: 2
-updated: 2026-12-09
+updated: 2026-12-26
 state: host-debts-and-refunds
 related: [pay-by-link, sell-membership, create-class]
 steps:
@@ -14,20 +14,19 @@ steps:
     selector: ".fgb-tab:has-text('Оплати')"
     route: /me/feed?group=payments
   - title: Торкніться «Записати платіж»
-    text: "Для готівки, терміналу чи переказу, який ви вже отримали. На телефоні ключ у кнопці «Дії»."
-    selector: ".dka-key--create, .fha-cell--create"
+    text: "Для готівки, терміналу чи переказу, який ви вже отримали. На телефоні це права нижня клавіша («Платіж», у старішому вигляді — в кнопці «Дії»)."
+    selector: ".dk-key--create, .fha-cell--create"
     route: /me/feed?group=payments
-    do: "?click .dk-key--actions"
   - title: Оберіть спосіб, клієнта й суму
     text: "«Готівка», «Термінал» або «Онлайн». Клієнта можна не вказувати, якщо платіж за подію. Якщо простір не приймає готівку (Налаштування → Оплата → «Готівка»), цей спосіб недоступний."
     selector: ".rps-methods"
     route: /me/feed?group=payments
-    do: "?click .dk-key--actions ;; click .dka-key--create, .fha-cell--create"
+    do: "click .dk-key--create, .fha-cell--create"
   - title: Торкніться «Зафіксувати»
     text: "Платіж потрапить у список і до обліку. Щоб послати клієнтові посилання на оплату, є окремий ключ «Надіслати посилання»."
     selector: "button.ar-key--main[aria-label='Зафіксувати']"
     route: /me/feed?group=payments
-    do: "?click .dk-key--actions ;; click .dka-key--create, .fha-cell--create"
+    do: "click .dk-key--create, .fha-cell--create"
 ---
 
 ## Коли заплатили лише частину

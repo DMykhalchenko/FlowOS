@@ -2777,7 +2777,7 @@ html.lp-menu-open { overflow: hidden; }
     initial-value: 0;
 }
 
-:is(.ar-key, .dk-key, .fha-cell, .dka-key, .flow-stepper__key, .seg-item, .flow-switch, .flow-well, .flow-round-key, .flow-price-key) {
+:is(.ar-key, .dk-key, .fha-cell, .fhc-key, .dka-key, .flow-stepper__key, .seg-item, .flow-switch, .flow-well, .flow-round-key, .flow-price-key) {
     --flow-press: 1;
 }
 
