@@ -131,6 +131,7 @@ public static class PublicVenuelessGuestRegisterEndpoints
             user = FlowOSUser.CreatePlatformUser(confirmedPhone, null, AttributionCookie.Resolve(ctx));
             user.PhoneNumberConfirmed = true; // the code just verified above proved it; there is no other way to reach this line
 
+            await user.AcceptDocumentsInForceAsync(consentResolver, clock, cancellationToken);
             var createResult = await userManager.CreateAsync(user);
             if (!createResult.Succeeded)
                 return Results.Redirect(GuestFormUrl(request, "create_failed"));

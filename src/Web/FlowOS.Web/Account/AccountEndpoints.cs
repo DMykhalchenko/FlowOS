@@ -759,6 +759,7 @@ public static class AccountEndpoints
 
         // No password and no email — both are RESERVE authenticators under DEC-116, added later from
         // settings, and neither is a thing to ask for at a door whose subject is the number.
+        await user.AcceptDocumentsInForceAsync(ctx.RequestServices, ctx.RequestAborted);
         var result = await userManager.CreateAsync(user);
         if (!result.Succeeded)
         {
@@ -2444,6 +2445,7 @@ public static class AccountEndpoints
         CancellationToken ct)
     {
         var newUser = FlowOSUser.CreateEmailKeyedUser(email, AttributionCookie.Resolve(ctx), SignInWaysReader.WayOf(info.LoginProvider));
+        await newUser.AcceptDocumentsInForceAsync(ctx.RequestServices, ct);
         var createResult = await userManager.CreateAsync(newUser);
         if (!createResult.Succeeded)
             return Results.Redirect(BuildSignInUrl(returnUrl, failureCode));
@@ -3087,6 +3089,7 @@ public static class AccountEndpoints
         // and PhoneNumberConfirmed on the Telegram-bound doors).
         newUser.PhoneNumberConfirmed = true;
 
+        await newUser.AcceptDocumentsInForceAsync(ctx.RequestServices, cancellationToken);
         var createResult = await userManager.CreateAsync(newUser);
         if (!createResult.Succeeded)
             return Results.Redirect(CompletePhoneSignupCodeStepUrl(request.Email, request.ReturnUrl, "create_failed"));

@@ -182,6 +182,7 @@ public static class PublicBookingGuestRegisterEndpoints
             if (email is not null)
                 user.EmailConfirmed = false; // #4787's own gate — an escape via verified phone, not a free email confirm.
 
+            await user.AcceptDocumentsInForceAsync(consentResolver, timeProvider, cancellationToken);
             var createResult = await userManager.CreateAsync(user);
             if (!createResult.Succeeded)
                 return Results.Redirect(GuestFormUrl(request, "create_failed"));

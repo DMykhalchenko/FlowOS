@@ -150,6 +150,7 @@ public sealed class TelegramBirthByIdTests : IClassFixture<TelegramBirthByIdTest
         var user = await FindByKeyAsync(_fixture.FlagOn, telegramUserId);
         Assert.NotNull(user);
         Assert.Equal(AccountKeyKind.Telegram, user!.KeyKind);
+        Assert.Equal((3, 2), (user.AcceptedTermsVersion, user.AcceptedPolicyVersion));
         var binding = await _fixture.Inner.Bindings.FindActiveByTelegramUserIdAsync(telegramUserId, CancellationToken.None);
         Assert.Equal(user.Id, binding?.ActorId.Value);
     }

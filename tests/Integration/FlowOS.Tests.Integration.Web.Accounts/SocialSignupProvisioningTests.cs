@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -939,6 +940,7 @@ public sealed class SocialSignupProvisioningTests(SocialSignupWebFactory factory
         // only creates the account once the SMS code has verified this exact number.
         Assert.Equal(expectedPhone, user.PhoneNumber);
         Assert.True(user.PhoneNumberConfirmed);
+        Assert.Equal((3, 2), (user.AcceptedTermsVersion, user.AcceptedPolicyVersion));
 
         var profiles = scope.ServiceProvider.GetRequiredService<IStudentProfileRepository>();
         var profile = await profiles.FindByActorAsync(PlatformActorId.From(user.Id), CancellationToken.None);
@@ -989,6 +991,9 @@ public sealed class SocialSignupWebFactory : WebApplicationFactory<Program>
 
         builder.ConfigureTestServices(services =>
         {
+            // This host has no ContentHub database; the resolver over it is covered by the booking door tests.
+            services.RemoveAll<FlowOS.Web.Booking.IPlatformConsentResolver>();
+            services.AddSingleton<FlowOS.Web.Booking.IPlatformConsentResolver, EditionsInForce>();
             services.AddDataProtection()
                 .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(_keyRoot, "dp-keys")))
                 .SetApplicationName("FlowOS");

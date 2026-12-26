@@ -66,21 +66,41 @@ public sealed class GiftReturnPhoneDoorTests(RegisterFacetWebFactory factory) : 
         Assert.Equal("/me/settings/disciplines", again.Headers.Location?.OriginalString);
     }
 
-    // #13571 — D32-A6: continuing past the name step records the published versions, once.
+    // #13580 — the account records the published versions when it is created; passing the name step keeps that record.
     [Fact]
-    public async Task PassingTheNameGate_RecordsTheDocumentsAccepted()
+    public async Task ANewPhoneAccount_RecordsTheDocumentsAccepted_WhenItIsCreated()
     {
         using var client = NewClient();
         await WalkTheDoorAsync(client, "/me/payments");
-        Assert.Null((await TheAccountAsync()).DocumentsAcceptedAtUtc);
+
+        var born = await TheAccountAsync();
+        Assert.Equal((3, 2), (born.AcceptedTermsVersion, born.AcceptedPolicyVersion));
+        Assert.NotNull(born.DocumentsAcceptedAtUtc);
 
         await PassTheNameGateAsync(client);
-        var first = await TheAccountAsync();
-        Assert.Equal((3, 2), (first.AcceptedTermsVersion, first.AcceptedPolicyVersion));
-        Assert.NotNull(first.DocumentsAcceptedAtUtc);
+        Assert.Equal(born.DocumentsAcceptedAtUtc, (await TheAccountAsync()).DocumentsAcceptedAtUtc);
+    }
 
-        await PassTheNameGateAsync(client, "Another Name");
-        Assert.Equal(first.DocumentsAcceptedAtUtc, (await TheAccountAsync()).DocumentsAcceptedAtUtc);
+    // #13571 — an account born while no edition was published records them at the name step.
+    [Fact]
+    public async Task AnAccountBornWithNoPublishedEdition_RecordsThemAtTheNameGate()
+    {
+        var editions = (EditionsInForce)_factory.Services.GetRequiredService<FlowOS.Web.Booking.IPlatformConsentResolver>();
+        using var client = NewClient();
+        try
+        {
+            editions.Published = false;
+            await WalkTheDoorAsync(client, "/me/payments");
+            Assert.Null((await TheAccountAsync()).DocumentsAcceptedAtUtc);
+        }
+        finally
+        {
+            editions.Published = true;
+        }
+
+        await PassTheNameGateAsync(client);
+        var after = await TheAccountAsync();
+        Assert.Equal((3, 2), (after.AcceptedTermsVersion, after.AcceptedPolicyVersion));
     }
 
     private async Task<FlowOSUser> TheAccountAsync()

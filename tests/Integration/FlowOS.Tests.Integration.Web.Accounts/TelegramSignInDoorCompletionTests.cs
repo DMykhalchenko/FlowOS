@@ -401,6 +401,7 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
             .FindByNameAsync(AccountPhoneKey.Create(phone).Value);
         Assert.NotNull(created);
         Assert.Null(created!.TenantId);
+        Assert.Equal((3, 2), (created.AcceptedTermsVersion, created.AcceptedPolicyVersion));
     }
 
     /// #5397 — the deliberately narrow half. An account that already verifies with a DIFFERENT Telegram
@@ -642,6 +643,9 @@ public sealed class TelegramSignInDoorWebFactory : WebApplicationFactory<Program
 
         builder.ConfigureTestServices(services =>
         {
+            // This host has no ContentHub database; the resolver over it is covered by the booking door tests.
+            services.RemoveAll<FlowOS.Web.Booking.IPlatformConsentResolver>();
+            services.AddSingleton<FlowOS.Web.Booking.IPlatformConsentResolver, EditionsInForce>();
             var inMemoryProvider = new ServiceCollection()
                 .AddEntityFrameworkInMemoryDatabase()
                 .BuildServiceProvider();

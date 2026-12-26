@@ -61,6 +61,7 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
     private readonly RoleManager<FlowOSRole> _roleManager;
     private readonly ActivateStudentFacetHandler _activateStudent;
     private readonly TimeProvider _clock;
+    private readonly FlowOS.Web.Booking.IPlatformConsentResolver _consent;
     private readonly ILogger<TelegramSignInRegistration> _logger;
     private readonly FlowOS.Web.Conversations.FounderWelcome _welcome;
     private readonly string _placeholderName;
@@ -72,6 +73,7 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         RoleManager<FlowOSRole> roleManager,
         ActivateStudentFacetHandler activateStudent,
         TimeProvider clock,
+        FlowOS.Web.Booking.IPlatformConsentResolver consent,
         ILogger<TelegramSignInRegistration> logger,
         FlowOS.Web.Conversations.FounderWelcome welcome,
         IStringLocalizerFactory localizers)
@@ -84,6 +86,7 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         _roleManager = roleManager;
         _activateStudent = activateStudent;
         _clock = clock;
+        _consent = consent;
         _logger = logger;
         _welcome = welcome;
     }
@@ -194,6 +197,7 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         var user = FlowOSUser.CreatePlatformUser(phoneKey);
         user.PhoneNumberConfirmed = true;
 
+        await user.AcceptDocumentsInForceAsync(_consent, _clock, cancellationToken).ConfigureAwait(false);
         var created = await _userManager.CreateAsync(user).ConfigureAwait(false);
         if (!created.Succeeded)
         {
@@ -268,6 +272,7 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         }
 
         var user = FlowOSUser.CreateTelegramKeyedUser(telegramUserId);
+        await user.AcceptDocumentsInForceAsync(_consent, _clock, cancellationToken).ConfigureAwait(false);
         var created = await _userManager.CreateAsync(user).ConfigureAwait(false);
         if (!created.Succeeded)
         {

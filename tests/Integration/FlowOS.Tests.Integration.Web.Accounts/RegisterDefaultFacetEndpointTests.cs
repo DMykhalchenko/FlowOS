@@ -374,11 +374,3 @@ public sealed class RegisterFacetWebFactory : WebApplicationFactory<Program>
             Directory.Delete(_keyRoot, recursive: true);
     }
 }
-
-// Stands for published editions 3 (terms) and 2 (privacy), so a test can tell them apart.
-internal sealed class EditionsInForce : FlowOS.Web.Booking.IPlatformConsentResolver
-{
-    public Task<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord?> ResolveAsync(
-        FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel channel, DateTimeOffset nowUtc, CancellationToken cancellationToken)
-        => Task.FromResult<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord?>(new(3, 2, nowUtc, channel));
-}
