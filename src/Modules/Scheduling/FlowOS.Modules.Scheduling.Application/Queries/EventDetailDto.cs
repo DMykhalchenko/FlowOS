@@ -59,4 +59,6 @@ public sealed record EventDetailDto(
     // without a link. A NAME only: the link itself never leaves the guarded OnlineJoinClient (DEC-163 item 4).
     string? MeetingProvider = null,
     // #7673 — the leader's confidentiality switch; the route of a booking asks it (ActorSlotBooker.IsActorRouteInHall).
-    bool Confidential = false);
+    bool Confidential = false,
+    // #13513 — the class's «cancel if too few book» rule; null = none. The class page tells a booked student when the check is.
+    FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? MinBookings = null);

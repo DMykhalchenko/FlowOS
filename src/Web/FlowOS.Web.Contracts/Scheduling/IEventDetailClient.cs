@@ -127,7 +127,10 @@ public sealed record EventDetailViewModel(
     // #11698 — «hall · space» of the hall the owner's class rents: the one it is held in, or the one her draft plans (#11695); null on every other class.
     string? RentedPlace = null,
     // D52-X85 (#7669): the class's two discipline slugs, in the parts' order; null for a class of one.
-    IReadOnlyList<string>? Disciplines = null)
+    IReadOnlyList<string>? Disciplines = null,
+    // #13513 — «cancel if too few book»: how many are needed and the moment of the check; both null when the class has no rule.
+    int? AutoCancelMin = null,
+    DateTimeOffset? AutoCancelCheckUtc = null)
 {
     public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 
