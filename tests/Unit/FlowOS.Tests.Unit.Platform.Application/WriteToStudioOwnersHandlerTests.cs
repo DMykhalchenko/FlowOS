@@ -98,6 +98,29 @@ public sealed class WriteToStudioOwnersHandlerTests
         Assert.DoesNotContain("send", _log);
     }
 
+    // #13552 — «Написати викладачу» keeps the same order: the entry first, then the message into the person's thread.
+    [Fact]
+    public async Task AWriteToATeacher_RecordsTheEntry_ThenSendsToThePerson_AndAShortReasonSendsNothing()
+    {
+        var teacher = Guid.NewGuid();
+        var handler = new WriteToPractitionerHandler(new OperatorAuditTrail(_audit), _audit, _messenger);
+        _messenger.SendToPersonAsync(Arg.Any<PlatformActorId>(), Arg.Any<PlatformActorId>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                _log.Add("send");
+                return Task.FromResult(_conversation);
+            });
+
+        Assert.Equal("tenant.reason_required", await KeyOfAsync(() => handler.HandleAsync(new WriteToPractitionerCommand(Operator, teacher, "Привіт", "коротко"), default)));
+        Assert.Empty(_log);
+
+        Assert.Equal(_conversation, await handler.HandleAsync(new WriteToPractitionerCommand(Operator, teacher, "Привіт", Reason), default));
+        Assert.Equal(["save", "send"], _log);
+        var entry = Assert.Single(_audit.Entries);
+        Assert.Equal((OperatorAuditActions.PractitionersWrite, OperatorAuditSubjectKind.Practitioner, (Guid?)teacher), (entry.Action, entry.SubjectKind, (Guid?)entry.SubjectId));
+        await _messenger.Received(1).SendToPersonAsync(Operator.Actor, PlatformActorId.From(teacher), "Привіт", Arg.Any<CancellationToken>());
+    }
+
     private sealed class FakeAudit(List<string> log) : IOperatorAuditRepository
     {
         public List<OperatorAuditEntry> Entries { get; } = [];

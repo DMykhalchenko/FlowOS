@@ -113,6 +113,49 @@ public sealed class PractitionersAdminClient : IPractitionersAdminClient
         }
     }
 
+    public async Task<PractitionersResult<Guid>> WriteAsync(Guid actorId, string text, string reason, string operatorId, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(operatorId, out var actor))
+            return PractitionersResult<Guid>.Fail(ErrorNoOperator);
+
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var context = new OperatorContext(PlatformActorId.From(actor), System.Diagnostics.Activity.Current?.TraceId.ToString());
+            var conversation = await scope.ServiceProvider.GetRequiredService<WriteToPractitionerHandler>()
+                .HandleAsync(new WriteToPractitionerCommand(context, actorId, text, reason), cancellationToken).ConfigureAwait(false);
+            return PractitionersResult<Guid>.Success(conversation);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return PractitionersResult<Guid>.Fail(ex.Message);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Writing to a practitioner failed");
+            return PractitionersResult<Guid>.Fail(ErrorChangeFailed);
+        }
+    }
+
+    // Null when the operator's profile has no first name, or it cannot be read: the sheet then says «Підтримка FlowOS» alone.
+    public async Task<string?> GetOperatorFirstNameAsync(string operatorId, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(operatorId, out var actor))
+            return null;
+
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.ISupportOperatorNameReader>()
+                .ReadFirstNameAsync(PlatformActorId.From(actor), cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Reading the operator's first name failed");
+            return null;
+        }
+    }
+
     // A refusal the domain or handler names (a dot-namespaced key) reaches the page as that key, so it can say
     // WHICH refusal it was; anything else is the generic failure and is logged, never shown as done.
     private async Task<PractitionersResult<bool>> ChangeAsync(

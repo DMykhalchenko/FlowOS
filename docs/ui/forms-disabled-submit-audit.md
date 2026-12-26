@@ -58,7 +58,7 @@ The audit of every `disabled="@…"` and `Disabled="@…"` in `src/Web/**/*.razo
 | `Pages/Platform/Privacy/PrivacyRequestsPage.razor:303` | `(_isMutating \|\| string.IsNullOrWhiteSpace(_note))` | 2/4 | always active; the missing or invalid field gets its error and the focus |
 | `Pages/Platform/Roles/PlatformRolesPage.razor:167` | `(_busy \|\| string.IsNullOrWhiteSpace(_reason))` | 2/4 | always active; the missing or invalid field gets its error and the focus |
 | `Pages/Platform/Studios/StudioStatusSheet.razor:52` | `(!CanConfirm)` | 2/4 | always active; the missing or invalid field gets its error and the focus |
-| `Pages/Platform/Studios/StudioWriteSheet.razor:49` | `(!CanSend)` | 2/4 | always active; the missing or invalid field gets its error and the focus |
+| `Pages/Platform/OperatorWriteSheet.razor:49` | `(!CanSend)` | 2/4 | always active; the missing or invalid field gets its error and the focus |
 | `Pages/Platform/Users/AccountControlSheet.razor:72` | `(!CanConfirm)` | 2/4 | always active; the missing or invalid field gets its error and the focus |
 | `Pages/Platform/Users/MergeAccountsSheet.razor:40` | `(!CanConfirm)` | 2/4 | always active; the missing or invalid field gets its error and the focus |
 | `Pages/Platform/Users/ReleaseEmptyDuplicateSheet.razor:43` | `(!CanConfirm)` | 2/4 | always active; the missing or invalid field gets its error and the focus |
@@ -277,7 +277,7 @@ Sites whose whole expression is a busy, saving, loading or mutating state. The c
 | `Pages/Platform/Privacy/PrivacyRequestsPage.razor` | 6 |
 | `Pages/Platform/Roles/PlatformRolesPage.razor` | 6 |
 | `Pages/Platform/Studios/StudioStatusSheet.razor` | 2 |
-| `Pages/Platform/Studios/StudioWriteSheet.razor` | 3 |
+| `Pages/Platform/OperatorWriteSheet.razor` | 3 |
 | `Pages/Platform/Studios/StudiosPage.razor` | 5 |
 | `Pages/Platform/Users/AccountControlSheet.razor` | 2 |
 | `Pages/Platform/Users/MergeAccountsSheet.razor` | 1 |

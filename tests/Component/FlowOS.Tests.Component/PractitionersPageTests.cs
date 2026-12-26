@@ -29,6 +29,51 @@ public sealed class PractitionersPageTests : FlowOSTestContext
     {
         Services.AddSingleton<IPractitionersAdminClient>(_client);
         Services.AddSingleton<IPlatformAdminGate>(new Gate(allowed: true));
+        Services.AddSingleton<FlowOS.Web.Security.IPlatformRoleGate>(_roles);
+    }
+
+    private readonly Roles _roles = new();
+
+    // #13552 (D37-T1, DEC-425) — the key beside the hide key; the reason and the message reach the client as typed.
+    [Fact]
+    public void AnOperator_WritesToTheTeacher_WithAReason()
+    {
+        _client.Page = Page(Item("Андрій", PractitionerStatus.Active));
+        var cut = Render();
+
+        cut.WaitForElement("button.pd-write").Click();
+        cut.Find("#sw-reason").Input("Фото не його, просимо замінити");
+        cut.Find("#sw-text").Input("Добрий день!");
+        cut.Find("button.sw-primary").Click();
+
+        var sent = Assert.Single(_client.Written);
+        Assert.Equal(("Добрий день!", "Фото не його, просимо замінити"), (sent.Text, sent.Reason));
+        Assert.Equal(_client.Page.Items[0].ActorId, sent.ActorId);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("#sw-reason")));
+    }
+
+    [Fact]
+    public void WithoutTheOperatorRole_OrForADeletedProfile_ThereIsNoWriteKey()
+    {
+        _client.Page = Page(Item("Андрій", PractitionerStatus.Active), Item("Був", PractitionerStatus.Deleted));
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.pd-write")));
+
+        _roles.Operator = false;
+        var support = Render();
+        support.WaitForAssertion(() => Assert.Equal(2, support.FindAll("a.pd-row").Count));
+        Assert.Empty(support.FindAll("button.pd-write"));
+    }
+
+    private sealed class Roles : FlowOS.Web.Security.IPlatformRoleGate
+    {
+        public bool Operator { get; set; } = true;
+
+        public Task<bool> IsAtLeastSupportAsync(System.Security.Claims.ClaimsPrincipal user) => Task.FromResult(true);
+
+        public Task<bool> IsAtLeastOperatorAsync(System.Security.Claims.ClaimsPrincipal user) => Task.FromResult(Operator);
+
+        public Task<bool> IsAtLeastAdminAsync(System.Security.Claims.ClaimsPrincipal user) => Task.FromResult(false);
     }
 
     [Fact]
@@ -370,6 +415,16 @@ public sealed class PractitionersPageTests : FlowOSTestContext
             Changes.Add((actorId, reason, false));
             return Task.FromResult(Change);
         }
+
+        public List<(Guid ActorId, string Text, string Reason)> Written { get; } = [];
+
+        public Task<PractitionersResult<Guid>> WriteAsync(Guid actorId, string text, string reason, string operatorId, CancellationToken cancellationToken)
+        {
+            Written.Add((actorId, text, reason));
+            return Task.FromResult(PractitionersResult<Guid>.Success(Guid.NewGuid()));
+        }
+
+        public Task<string?> GetOperatorFirstNameAsync(string operatorId, CancellationToken cancellationToken) => Task.FromResult<string?>("Данило");
 
         public List<(Guid ProfileId, string Discipline, string Reason)> TakeDowns { get; } = [];
 

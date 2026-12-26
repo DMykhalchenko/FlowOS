@@ -19,6 +19,9 @@ public sealed record StudioLeaderDto(
     IReadOnlyList<string> Disciplines)
 {
     public bool IsTeacher => LinkedActorId.HasValue;
+
+    /// <summary>The space's owner (DEC-257), filled by the host: ownership is Platform's to answer.</summary>
+    public bool IsOwner { get; init; }
 }
 
 public sealed class GetStudioLeadersHandler

@@ -14,11 +14,12 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IPractitionersAdminClient PractitionersAdmin
 @inject IPlatformAdminGate PlatformAdmin
+@inject IPlatformRoleGate Roles
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<PractitionersPage> Logger
 
 @* Practitioner directory (spec: docs/ui/pages/platform/practitioners/spec.md, #5980) with one action, the catalogue hide
-   (#6043, DEC-139). Grouped by status, not filtered. DEC-139 §5 retired Suspend() (#12185): the hide goes
+   (#6043, DEC-139), and «Написати викладачу» into their thread «Підтримка FlowOS» (#13552, DEC-425). Grouped by status, not filtered. DEC-139 §5 retired Suspend() (#12185): the hide goes
    through the hiding layer and never touches the profile. No dock. Not a feed cell — PlatformAdmin is authorization,
    not a facet (DEC-075). *@
 
@@ -121,6 +122,13 @@
                                 OnConfirm="ConfirmTakeDownAsync" OnCancel="CancelTakeDown" />
 }
 
+@if (_writeTarget is { } writeTo)
+{
+    <OperatorWriteSheet Title="@Localizer["PractDir.Write.Title"]" Recipient="@writeTo.DisplayName" ToValue="@writeTo.DisplayName"
+                        ToNote="@Localizer["PractDir.Write.ToNote"]" Note="@Localizer["PractDir.Write.Note"]" MessageMissing="@Localizer["PractDir.Write.MessageMissing"]"
+                        SenderFirstName="@_senderFirstName" Busy="_isChanging" Error="@_changeError" OnConfirm="ConfirmWriteAsync" OnCancel="CancelWrite" />
+}
+
 @if (_target is { } target)
 {
     <CatalogueHideSheet Hide="_targetHides" Practitioner="target" Busy="_isChanging" Error="@_changeError"
@@ -150,6 +158,10 @@
     private string? _done;
     private PractitionerListItem? _takeTarget;
     private OperatorOwnDiscipline? _takeName;
+    // «Написати викладачу» is an operator's action, as «Написати власнику» is: a support or read-only role does not see the key.
+    private bool _canWrite;
+    private PractitionerListItem? _writeTarget;
+    private string? _senderFirstName;
 
     protected override async Task OnInitializedAsync()
     {
@@ -162,7 +174,11 @@
         }
 
         if (AuthenticationStateTask is not null)
-            _operator = (await AuthenticationStateTask).User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        {
+            var user = (await AuthenticationStateTask).User;
+            _operator = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+            _canWrite = await Roles.IsAtLeastOperatorAsync(user);
+        }
     }
 
     // Data is read here and NOT in OnInitializedAsync: the page is prerendered, so that method runs twice
@@ -240,6 +256,55 @@
         _done = null;
         _targetHides = !_hidden.Contains(practitioner.ActorId);
         _target = practitioner;
+    }
+
+    private async Task OpenWriteAsync(PractitionerListItem practitioner)
+    {
+        _changeError = null;
+        _done = null;
+        _senderFirstName = await PractitionersAdmin.GetOperatorFirstNameAsync(_operator, CancellationToken.None);
+        _writeTarget = practitioner;
+    }
+
+    private void CancelWrite()
+    {
+        _writeTarget = null;
+        _changeError = null;
+    }
+
+    private async Task ConfirmWriteAsync((string Reason, string Text) input)
+    {
+        if (_writeTarget is not { } target || _isChanging)
+            return;
+
+        _changeError = null;
+        _isChanging = true;
+        try
+        {
+            // Asked again at send time: the role can be taken away while the sheet is open.
+            if (!await Roles.IsAtLeastOperatorAsync((await (AuthenticationStateTask ?? Task.FromResult(new AuthenticationState(new ClaimsPrincipal())))).User))
+            {
+                _writeTarget = null;
+                _canWrite = false;
+                return;
+            }
+
+            var result = await PractitionersAdmin.WriteAsync(target.ActorId, input.Text, input.Reason, _operator, CancellationToken.None);
+            if (result.Ok)
+            {
+                _done = string.Format(CultureInfo.CurrentCulture, Localizer["PractDir.Write.Done"].Value, target.DisplayName);
+                _writeTarget = null;
+            }
+            else
+            {
+                _changeError = result.Error is { } key && DomainErrorLocalizer.TryLocalize(key, out var words) ? words : Localizer["PractDir.Write.Failed"].Value;
+                Logger.LogWarning("Writing to a practitioner failed: {Error}", result.Error);
+            }
+        }
+        finally
+        {
+            _isChanging = false;
+        }
     }
 
     private void OpenTakeDown(PractitionerListItem practitioner, OperatorOwnDiscipline discipline)
@@ -405,6 +470,12 @@
                         <button type="button" class="pd-key pd-act" disabled="@_isBusy" @onclick="() => OpenChange(practitioner)">
                             @Localizer[_hidden.Contains(practitioner.ActorId) ? "PractDir.RestoreKey" : "PractDir.HideKey"]
                         </button>
+                        @if (_canWrite && practitioner.Status != PractitionerStatus.Deleted)
+                        {
+                            <button type="button" class="pd-key pd-write" disabled="@_isBusy" @onclick="() => OpenWriteAsync(practitioner)">
+                                @Localizer["PractDir.Write.Key"]
+                            </button>
+                        }
                         @if (practitioner.OwnDisciplines is { Count: > 0 } own)
                         {
                             @* D49-D7a — the teacher's own disciplines, each with its take-down key; a sibling of the row link, never inside it. *@

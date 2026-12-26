@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Access;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Web.Profile;
@@ -16,8 +17,10 @@ public sealed class StudioInstructorClientLeadersTests
 {
     private static readonly TenantId Studio = TenantId.New();
 
-    private static StudioInstructorClient ClientFor(IReadOnlyList<StudioInstructor> roster, IReadOnlyDictionary<Guid, string> faces)
+    private static StudioInstructorClient ClientFor(IReadOnlyList<StudioInstructor> roster, IReadOnlyDictionary<Guid, string> faces, PlatformActorId? owner = null)
     {
+        var ownership = Substitute.For<ISpaceOwnership>();
+        ownership.IsOwnerAsync(Arg.Any<PlatformActorId>(), Studio, Arg.Any<CancellationToken>()).Returns(call => Task.FromResult(call.Arg<PlatformActorId>().Equals(owner)));
         var instructors = Substitute.For<IStudioInstructorRepository>();
         instructors.GetByTenantAsync(Studio, Arg.Any<CancellationToken>()).Returns(Task.FromResult(roster));
         var slots = Substitute.For<IScheduleSlotRepository>();
@@ -30,6 +33,7 @@ public sealed class StudioInstructorClientLeadersTests
         services.AddSingleton(instructors);
         services.AddSingleton(slots);
         services.AddSingleton(avatars);
+        services.AddSingleton(ownership);
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<GetStudioLeadersHandler>();
         return new StudioInstructorClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
@@ -65,6 +69,20 @@ public sealed class StudioInstructorClientLeadersTests
 
         Assert.Equal("/media/row-photo", leaders.Single(l => l.DisplayName == "Інна").AvatarUrl);
         Assert.Equal("/media/face-2", leaders.Single(l => l.DisplayName == "Олена").AvatarUrl);
+    }
+
+    // #13557 — «Ведучі» says which teacher owns the space.
+    [Fact]
+    public async Task GetLeaders_MarksTheSpaceOwnerAndNoOneElse()
+    {
+        var owner = PlatformActorId.New();
+        var client = ClientFor(
+            [Teacher("Олена", owner), Teacher("Марія", PlatformActorId.New()), StudioInstructor.Create(Studio, "Інна", null)],
+            new Dictionary<Guid, string>(), owner);
+
+        var leaders = await client.GetLeadersAsync(Studio, CancellationToken.None);
+
+        Assert.Equal("Олена", Assert.Single(leaders, l => l.IsOwner).DisplayName);
     }
 
     [Fact]

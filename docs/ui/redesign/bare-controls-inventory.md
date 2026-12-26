@@ -60,7 +60,7 @@ Total at the time of writing: 879 buttons, 126 inputs, 16 textareas in 265 files
 | `src/Web/FlowOS.Web/Components/Pages/Platform/Roles/PlatformRolesPage.razor` | 5 | 1 | 1 | search 1 | FlowButton, FlowInput, FlowTextarea |
 | `src/Web/FlowOS.Web/Components/Pages/Platform/Studios/StudioDetailPage.razor` | 12 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Platform/Studios/StudioStatusSheet.razor` | 1 | 2 | 0 | text 2 | FlowButton, FlowInput |
-| `src/Web/FlowOS.Web/Components/Pages/Platform/Studios/StudioWriteSheet.razor` | 2 | 1 | 1 | text 1 | FlowButton, FlowInput, FlowTextarea |
+| `src/Web/FlowOS.Web/Components/Pages/Platform/OperatorWriteSheet.razor` | 2 | 1 | 1 | text 1 | FlowButton, FlowInput, FlowTextarea |
 | `src/Web/FlowOS.Web/Components/Pages/Platform/Studios/StudiosPage.razor` | 4 | 1 | 0 | search 1 | FlowButton, FlowInput |
 | `src/Web/FlowOS.Web/Components/Pages/Platform/Users/AccountControlSheet.razor` | 1 | 1 | 0 | text 1 | FlowButton, FlowInput |
 | `src/Web/FlowOS.Web/Components/Pages/Platform/Users/MergeAccountsSheet.razor` | 1 | 1 | 0 | text 1 | FlowButton, FlowInput |

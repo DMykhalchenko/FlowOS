@@ -3898,7 +3898,11 @@
     // The cards whose title is a sentence about the cell, not a verb: it becomes the empty message and its key is the plain move.
     private static readonly HashSet<string> PhraseCards = ["FeedAssist.Favorites.QuietTitle", "FeedAssist.Practitioners.EmptyTitle"];
 
-    private string EmptyAssistMessage => EmptyAssist?.Cards.FirstOrDefault(c => PhraseCards.Contains(c.TitleKey))?.Title ?? Localizer["Feed.Empty"].Value;
+    private string EmptyAssistMessage => EmptyAssist?.Cards.FirstOrDefault(c => PhraseCards.Contains(c.TitleKey))?.Title
+        ?? Localizer[IsScheduleCell ? "Feed.ScheduleEmpty" : "Feed.Empty"].Value;
+
+    // «Розклад» of a space (Host) or of a teacher is not a feed, so its empty state does not speak of one (board SpaceEmpty, #13554).
+    private bool IsScheduleCell => _active is { Role: FeedRole.Host or FeedRole.Teacher, Id: FeedGroupPolicy.StudioId or FeedGroupPolicy.ScheduleId };
 
     // The short head label under a round key, by the card's title key — one word, like «Заняття» and «Знайти» (D52-K9).
     private string AssistHeadLabel(FeedAssistCardView card) => card.TitleKey switch

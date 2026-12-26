@@ -118,6 +118,17 @@
     justify-content: center;
 }
 
+/* #13575 — below 1024 the cell's text keys stand in a row of their own under the tabs: the page's 16 px at the right, and the head grows to hold it. */
+@media (max-width: 1023px) {
+    .me-space-head:has(.fhc) {
+        height: auto;
+    }
+
+    .me-space-head ::deep .fhc {
+        padding-right: 16px;
+    }
+}
+
 @media (min-width: 1024px) {
     .me-space-head {
         position: static;
