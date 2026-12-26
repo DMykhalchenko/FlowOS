@@ -146,7 +146,8 @@ public sealed partial class StandCatalogTests
             foreach (System.Text.RegularExpressions.Match m in EmailLiteral().Matches(text))
             {
                 var email = m.Groups[1].Value;
-                if (!declared.Contains(email) && !StandCatalog.ContactsNotAccounts.Contains(email) && !domains.Any(d => email.EndsWith("@" + d, StringComparison.OrdinalIgnoreCase)))
+                if (!declared.Contains(email) && !StandCatalog.ContactsNotAccounts.Contains(email)
+                    && !StandCatalog.AccountsAResetKeeps.Contains(email) && !domains.Any(d => email.EndsWith("@" + d, StringComparison.OrdinalIgnoreCase)))
                     offenders.Add($"{Path.GetFileName(file)}: {email}");
             }
         }
@@ -157,6 +158,12 @@ public sealed partial class StandCatalogTests
         {
             Assert.DoesNotContain(contact, declared);
             Assert.True(written.Any(t => t.Contains("\"" + contact + "\"", StringComparison.OrdinalIgnoreCase)), $"{contact} is listed as a non-account but no scenario writes it");
+        }
+
+        foreach (var kept in StandCatalog.AccountsAResetKeeps)
+        {
+            Assert.DoesNotContain(kept, declared);
+            Assert.True(written.Any(t => t.Contains("\"" + kept + "\"", StringComparison.OrdinalIgnoreCase)), $"{kept} is listed as kept by a reset but no scenario writes it");
         }
 
         Assert.True(offenders.Count == 0, "e-mails written in scenarios that no state owns: " + string.Join("; ", offenders.Distinct()));

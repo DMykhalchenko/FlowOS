@@ -25,6 +25,15 @@ internal static class StandCatalog
         "invite.revoked@demo.flowos.ua",
     };
 
+    // Accounts a scenario makes that a reset KEEPS on purpose, so no state declares them. The scenario must then run again beside them: it finds each by its e-mail instead of creating it, and repeats only
+    // what a reset takes away (the link to a studio that was made anew). Archiving them instead would add three more open «Шукаю» requests to the demand on every reset.
+    public static readonly IReadOnlySet<string> AccountsAResetKeeps = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "help.seek1@demo.flowos.ua",
+        "help.seek2@demo.flowos.ua",
+        "help.seek3@demo.flowos.ua",
+    };
+
     // Scenarios a state names that no seed profile selects, so a boot never runs them. Empty: a name here must say why, and the guard holds the list true.
     public static readonly IReadOnlySet<string> InNoProfile = new HashSet<string>(StringComparer.Ordinal);
 
@@ -183,9 +192,9 @@ internal static class StandCatalog
             [MockupsScenario.Slug, MockupsScenario.EmptySlug],
             [], [MockupsScenario.HostEmail[(MockupsScenario.HostEmail.IndexOf('@') + 1)..]]),
         new("stand-help-capture", StandRole.Stand,
-            "What the help centre's capture run needs on top of the studios it reads: the rules row of the studio of host-first-day and a hall the studio of host-collaborations offers for rent. It adds rows to those two spaces, the demand near them and the three students who ask for it.",
+            "What the help centre's capture run needs on top of the studios it reads: the rules row of the studio of host-first-day and a hall the studio of host-collaborations offers for rent. It adds rows to those two spaces, the demand near them and the three students who ask for it. A reset keeps those students and links them to the studio that stands then.",
             ["demo-help-articles"],
-            [], ["help.seek1@demo.flowos.ua", "help.seek2@demo.flowos.ua", "help.seek3@demo.flowos.ua"], []),
+            [], [], []),
     ];
 
     // FlowOS#11048, layer 6 (D10) — the stands and the seed profile each boots with: the demo stand runs `demo`, staging runs `reference` (#3667). The catalogue does not keep a second list of «what the demo stand holds»:
