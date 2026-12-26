@@ -147,6 +147,22 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
         })
         """);
 
+    // The pictures are shown to the users of production and live in a repository that will be public: a link the page builds from its own address must not name the stand.
+    private static Task MaskStandHostAsync(IPage page, string standHost) => page.EvaluateAsync(
+        """
+        host => {
+            const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            while (texts.nextNode()) {
+                const node = texts.currentNode;
+                if (node.nodeValue.includes(host)) node.nodeValue = node.nodeValue.replaceAll(host, 'flowos.in.ua');
+            }
+            for (const field of document.querySelectorAll('input, textarea')) {
+                if (field.value.includes(host)) field.value = field.value.replaceAll(host, 'flowos.in.ua');
+            }
+        }
+        """,
+        standHost);
+
     private static async Task<bool> FinishedLoadingAsync(IPage page)
     {
         try
@@ -247,6 +263,7 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
             return Missed($"{label}: {path} is still loading (aria-busy) and was not photographed");
 
         await SettledAsync(page);
+        await MaskStandHostAsync(page, new Uri(_pw.BaseUrl).Authority);
         await target.ScrollIntoViewIfNeededAsync();
         var rect = await target.BoundingBoxAsync();
         if (rect is null)

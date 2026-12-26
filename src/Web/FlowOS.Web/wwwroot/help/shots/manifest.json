@@ -1,7 +1,7 @@
 {
   "window": "2026-W52",
   "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22",
-  "capturedAt": "2026-12-26T08:02:20.1532057+00:00",
+  "capturedAt": "2026-12-26T08:16:09.3364272+00:00",
   "shots": [
     {
       "slug": "accept-payment",
@@ -3180,12 +3180,12 @@
       "imageWidth": 780,
       "imageHeight": 780,
       "marker": {
-        "x": 273,
+        "x": 588,
         "y": 584,
-        "width": 233,
+        "width": 152,
         "height": 144
       },
-      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+      "commit": "4b4b8141f82c"
     },
     {
       "slug": "invite-student",
@@ -3196,12 +3196,12 @@
       "imageWidth": 780,
       "imageHeight": 780,
       "marker": {
-        "x": 273,
+        "x": 588,
         "y": 584,
-        "width": 233,
+        "width": 152,
         "height": 144
       },
-      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+      "commit": "4b4b8141f82c"
     },
     {
       "slug": "invite-student",
@@ -6801,7 +6801,7 @@
         "width": 160,
         "height": 156
       },
-      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+      "commit": "4b4b8141f82c"
     },
     {
       "slug": "sell-membership",
@@ -6817,7 +6817,7 @@
         "width": 160,
         "height": 156
       },
-      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+      "commit": "4b4b8141f82c"
     },
     {
       "slug": "sell-membership",
