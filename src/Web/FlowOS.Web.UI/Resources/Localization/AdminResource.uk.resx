@@ -13286,4 +13286,28 @@
   <data name="PlatformApps.Reject" xml:space="preserve">
     <value>Відхилити</value>
   </data>
+  <data name="PractDir.Write.Key" xml:space="preserve">
+    <value>Написати викладачу</value>
+  </data>
+  <data name="PractDir.Write.Title" xml:space="preserve">
+    <value>Написати викладачу</value>
+  </data>
+  <data name="PractDir.Write.ToNote" xml:space="preserve">
+    <value>особиста розмова «Підтримка FlowOS»</value>
+  </data>
+  <data name="PractDir.Write.Note" xml:space="preserve">
+    <value>Повідомлення піде в «Повідомлення» викладача, і на нього можна буде відповісти. Причину бачить лише Аудит.</value>
+  </data>
+  <data name="PractDir.Write.MessageMissing" xml:space="preserve">
+    <value>Повідомлення порожнє: напишіть, що має прочитати викладач.</value>
+  </data>
+  <data name="PractDir.Write.Done" xml:space="preserve">
+    <value>Повідомлення для {0} надіслано.</value>
+  </data>
+  <data name="PractDir.Write.Failed" xml:space="preserve">
+    <value>Не вдалося надіслати. Спробуйте ще раз.</value>
+  </data>
+  <data name="Audit.Action.platform.practitioners.write" xml:space="preserve">
+    <value>Лист викладачу</value>
+  </data>
 </root>

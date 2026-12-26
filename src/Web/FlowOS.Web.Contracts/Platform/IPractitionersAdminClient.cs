@@ -40,4 +40,9 @@ public interface IPractitionersAdminClient
     // D49-D7a — takes ONE own discipline off the teacher's /p, with a reason (≥10 characters). The operator audit entry is written from the
     // event the aggregate raises (ADR-0022), so a take-down that did not commit leaves no entry.
     Task<PractitionersResult<bool>> TakeDownOwnDisciplineAsync(Guid profileId, string disciplineName, string reason, string operatorId, CancellationToken cancellationToken);
+
+    /// <summary>«Написати викладачу» (#13552): a message into the teacher's thread «Підтримка FlowOS»; the reason goes to the Audit only.</summary>
+    Task<PractitionersResult<Guid>> WriteAsync(Guid actorId, string text, string reason, string operatorId, CancellationToken cancellationToken);
+
+    Task<string?> GetOperatorFirstNameAsync(string operatorId, CancellationToken cancellationToken);
 }

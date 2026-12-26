@@ -21,4 +21,12 @@ public sealed class OperatorSupportMessenger : IOperatorSupportMessenger
             .ConfigureAwait(false);
         return sent.ConversationId.Value;
     }
+
+    public async Task<Guid> SendToPersonAsync(PlatformActorId @operator, PlatformActorId person, string? text, CancellationToken cancellationToken)
+    {
+        var sent = await _send
+            .HandleAsync(new SendAsPlatformCommand(@operator, ConversationParty.Person(person), text), cancellationToken)
+            .ConfigureAwait(false);
+        return sent.ConversationId.Value;
+    }
 }

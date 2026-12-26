@@ -3,14 +3,14 @@
 @using FlowOS.Modules.Platform.Domain.Tenants
 @inject IStringLocalizer<AdminResource> Localizer
 
-@* «Написати власнику · простір» (board PlatformSpacesWrite, D52-X40, DEC-425): the operator writes to the studio's owners and administrators in the space's
-   thread «Підтримка FlowOS». Who it goes to and from whom are read-only lines (the operator is shown by first name only — the space never sees a surname or a
+@* «Написати власнику · простір» and «Написати викладачу» (boards PlatformSpacesWrite, PlatformTeachersWrite, D52-X40, DEC-425): the operator writes into the
+   thread «Підтримка FlowOS» of a space or a teacher. Who it goes to and from whom are read-only lines (the operator is shown by first name only — the space never sees a surname or a
    contact); the REASON is required and goes to the Audit only, the MESSAGE is what the space reads. The sheet is FlowSheet's shell: a bottom sheet on a phone and
    the right-hand panel from 1024 px (D52-D1; the board PlatformSpacesWrite draws a panel, not a window). It does not submit on Enter and the primary is never pre-focused. *@
 
 <FlowSheet CssClass="sw" LabelledBy="sw-title" OnClose="DismissAsync" OnOpened="OpenedAsync">
-    <h2 id="sw-title" class="sw-title">@Localizer["Studios.Write.Title"]</h2>
-    <p class="sw-space">@StudioName</p>
+    <h2 id="sw-title" class="sw-title">@Title</h2>
+    <p class="sw-space">@Recipient</p>
 
     @if (Error is not null)
     {
@@ -18,8 +18,8 @@
     }
 
     <p class="sw-lbl">@Localizer["Studios.Write.To"]</p>
-    <p class="sw-line">@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Write.ToValue"].Value, StudioName)</p>
-    <p class="sw-hint">@Localizer["Studios.Write.ToNote"]</p>
+    <p class="sw-line">@ToValue</p>
+    <p class="sw-hint">@ToNote</p>
 
     <p class="sw-lbl">@Localizer["Studios.Write.From"]</p>
     <p class="sw-line">@(string.IsNullOrWhiteSpace(SenderFirstName) ? Localizer["Studios.Write.Platform"].Value : string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Write.FromValue"].Value, SenderFirstName))</p>
@@ -44,9 +44,9 @@
     </div>
     @if (TextInvalid)
     {
-        <p class="sw-err">@Localizer["Studios.Write.MessageMissing"]</p>
+        <p class="sw-err">@MessageMissing</p>
     }
-    <p class="sw-hint">@Localizer["Studios.Write.Note"]</p>
+    <p class="sw-hint">@Note</p>
 
     <div class="sw-keys">
         <button type="button" class="sw-key" disabled="@Busy" @onclick="DismissAsync">@Localizer["Studios.Write.Cancel"]</button>
@@ -67,7 +67,22 @@
     private string _text = string.Empty;
 
     [Parameter, EditorRequired]
-    public string StudioName { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Recipient { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string ToValue { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string ToNote { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Note { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string MessageMissing { get; set; } = string.Empty;
 
     /// <summary>The operator's first name as the space will read it; null when their profile has none, and the platform's name stands alone.</summary>
     [Parameter]
