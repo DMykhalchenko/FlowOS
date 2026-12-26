@@ -23,6 +23,7 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @inject ShellDockState Dock
 @inject ShellActionsState Actions
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject SheetHostState Sheets
 @implements IDisposable
 
@@ -180,7 +181,7 @@
                             <button type="button" role="menuitem" class="@(run.Create ? "dka-key dka-key--create" : "dka-key")" aria-label="@run.Label" disabled="@run.Disabled" @onclick="@(() => RunActionAsync(run))">@if (run.Icon is "plus" or "link"){@Glyph(GlyphFor(run.Icon))}else{<FlowIcon Name="@run.Icon" Size="22" Decorative="true" />}</button>
                         </div>
                     }
-                    @if (page.Filter is not null)
+                    @if (ColumnFilter is not null)
                     {
                         <div class="dka-row">
                             <span class="dka-plaque">@Localizer["Nav.ActionsFilter"]</span>
@@ -205,7 +206,7 @@ else if (_warmMenu)
 @code {
     // #10944 (owner 19.11, D52-K1, component-canon §4d): an open sheet hides the app navigation on a phone — the dock there is either a context's own keys (a sheet's, entered with Enter or EnterOver) or nothing. The class is CSS-only
     // (max-width 599px, where a sheet is a bottom sheet); from 600 px the sheet is a dialog or a side panel and the dock keeps its place.
-    private bool UnderBareSheet => Sheets.AnyOpen && !Dock.ContextActive;
+    private bool UnderBareSheet => Sheets.AnyBareOpen && !Dock.ContextActive;
 
     // Hard-gate lock (component-canon §4a, page-canon §5): the three keys are non-navigable and the
     // dock dims with a lock glyph until the mandatory gate is satisfied. A contextual (settings) dock
@@ -244,6 +245,7 @@ else if (_warmMenu)
         _actionsPath = PathOf(Nav.Uri);
         Dock.Changed += OnDockChanged;
         Actions.Changed += OnDockChanged;
+        Actions.SearchRequested += OnSearchRequested;
         // The active key is derived from the current URL; without this the dock never re-renders on
         // SPA navigation and the highlight goes stale (e.g. stays on «Стрічка» after moving to the calendar).
         Nav.LocationChanged += OnLocationChanged;
@@ -422,6 +424,7 @@ else if (_warmMenu)
     {
         Dock.Changed -= OnDockChanged;
         Actions.Changed -= OnDockChanged;
+        Actions.SearchRequested -= OnSearchRequested;
         Nav.LocationChanged -= OnLocationChanged;
         Sheets.Changed -= OnDockChanged;
     }
@@ -449,7 +452,12 @@ else if (_warmMenu)
     private const int FacetRowMax = 3;
 
     // K5a (2): a screen with a filter and no actions has «Фільтр» as its fourth key; a tap opens the facets at once and the key shows ✕, not «‹ Назад».
-    private bool FilterOnly => Actions.Current is { Actions.Count: 0, Filter: not null };
+    private bool FilterOnly => ColumnFilter is not null && Actions.Current is { Actions.Count: 0 };
+
+    // D52-K22: with the flag on, the filter is the chip row under the title; the column offers no «Фільтр» and the key wears no dot. The search field is still the dock's.
+    private bool Chips => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDockPrimaryAction);
+    private DockFilter? ColumnFilter => Chips ? null : Actions.Current?.Filter;
+    private bool _chipSearch;
 
     // K5a (8): the dot on the key while at least one facet is off its default.
     // The dot is drawn only, so it gets words: the key keeps its visible name and says the filter is on («Дії, фільтр увімкнено», «Фільтр, увімкнено»); no dot, no aria-label — the visible text is the name.
@@ -458,15 +466,25 @@ else if (_warmMenu)
         : FilterOnly ? Localizer["Nav.FilterKeyOn"].Value
         : Localizer["Nav.ActionsKeyFilterOn"].Value;
 
-    private bool FilterOn => Actions.Current?.Filter?.Categories.Any(c => c.IsNarrowed) == true;
+    private bool FilterOn => ColumnFilter?.Categories.Any(c => c.IsNarrowed) == true;
 
-    private bool HasActionsKey => Actions.Current is not null && !Dock.ContextActive;
-    private bool ActionsOpen => _actionsOpen && HasActionsKey && !IsLocked && !MenuOpen;
+    private bool HasActionsKey => Actions.Current is { } current && (!Chips || current.Actions.Count > 0) && !Dock.ContextActive;
+    private bool ActionsOpen => _actionsOpen && (HasActionsKey || _chipSearch) && !IsLocked && !MenuOpen;
     private bool InFilter => _inFilter && Actions.Current?.Filter is not null;
 
     // D52-K5c (boards DockActionsSearchKeyboard): while the «Пошук» field is open the keyboard is up, so the dock and the other facet rows are not drawn — one search bar stands above the keyboard.
     private bool Typing => ActionsOpen && InFilter && _facet is { } facet
         && Actions.Current!.Filter!.Categories.Any(c => c.Id == facet && c.Kind == FilterCategoryKind.Search);
+
+    private void OnSearchRequested()
+    {
+        var search = Actions.Current?.Filter?.Categories.FirstOrDefault(c => c.Kind == FilterCategoryKind.Search && c.Unavailable is null);
+        if (search is null || Dock.ContextActive)
+            return;
+        _actionsOpen = _inFilter = _chipSearch = _focusSearch = true;
+        _facet = search.Id;
+        _ = InvokeAsync(StateHasChanged);
+    }
 
     private void ToggleActions()
     {
@@ -493,6 +511,7 @@ else if (_warmMenu)
 
     private void CloseActions()
     {
+        _chipSearch = false;
         _actionsOpen = false;
         _inFilter = false;
         _facet = null;
@@ -522,6 +541,13 @@ else if (_warmMenu)
 
     private void ToggleFacet(string id)
     {
+        // A search opened from the chip row has no facet column to fold back into.
+        if (_chipSearch)
+        {
+            CloseActions();
+            return;
+        }
+
         _facet = _facet == id ? null : id;
         _focusSearch = _facet is not null && Actions.Current?.Filter?.Categories.FirstOrDefault(c => c.Id == id)?.Kind == FilterCategoryKind.Search;
         _focusCol = !_focusSearch;

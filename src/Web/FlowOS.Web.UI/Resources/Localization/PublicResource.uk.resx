@@ -11899,4 +11899,6 @@
   </data>
   <data name="Guides.HelpQuestion" xml:space="preserve"><value>Як користуватися FlowOS?</value></data>
   <data name="Help.GuidesQuestion" xml:space="preserve"><value>Де займатися й з чого почати?</value></data>
+  <data name="Filter.More" xml:space="preserve"><value>Ще</value></data>
+  <data name="Filter.MoreSelected" xml:space="preserve"><value>Ще · вибрано {0}</value></data>
 </root>

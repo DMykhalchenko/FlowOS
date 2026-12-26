@@ -36,6 +36,9 @@
     /// <summary>A picker sheet (D47: a choice from a list, a time) is modal: the page's dock is not shown while it is up — its «Скасувати · Готово» are in the sheet's own head.</summary>
     [Parameter] public bool HidesDock { get; set; }
 
+    /// <summary>D52-K22: the phone shows the app navigation above this sheet too (a filter's values, D13-L1), instead of hiding it as under any other bare sheet (#10944).</summary>
+    [Parameter] public bool KeepsDock { get; set; }
+
     /// <summary>Full-viewport instead of a sheet/dialog — only for a surface whose content must be legible at
     /// arm's length (the presentation overlay, component-canon §4c). Closes by the same §4d means.</summary>
     [Parameter] public bool Full { get; set; }
@@ -52,7 +55,7 @@
     protected override void OnParametersSet()
     {
         if (Host.HasHost)
-            Host.Upsert(new SheetEntry(_id, ChildContent ?? (_ => { }), Label, LabelledBy, PanelClass, CloseAsync, OnOpened, HidesDock));
+            Host.Upsert(new SheetEntry(_id, ChildContent ?? (_ => { }), Label, LabelledBy, PanelClass, CloseAsync, OnOpened, HidesDock, KeepsDock));
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();

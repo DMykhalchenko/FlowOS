@@ -974,6 +974,11 @@
     .fcal-shell--phone .fcal-pstate-bar--title { width: 60%; }
 }
 
+/* D52-K22: the chip row stands inside the calendar's own page margin. */
+.fcal-filter-row ::deep .ff-phone {
+    padding-inline: 0;
+}
+
 /* C6c (#8201) — the phone filter is FlowFilter's FAB (board FeedFan, D13-F1): the row that is display:none below 768 is shown so the filter's own
    phone half (the fixed FAB, the fan, the card) is drawn. The row's pills are hidden by FlowFilter's own rule below 768. */
 @media (max-width: 767.98px) {
