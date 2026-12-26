@@ -47,6 +47,23 @@ public sealed class UnpaidBookingSheetTests : FlowOSTestContext
             .Add(x => x.OnDismissed, EventCallback.Factory.Create(this, () => _dismissed++)));
     }
 
+    // #13521 (board ActualHostUnpaidSheetLater): a pay-by on another day names the day, as the feed row does; today it stays the bare time.
+    [Theory]
+    [InlineData(1, "15:00")]
+    [InlineData(27, "пт 17:00")]
+    public void PayBy_NamesTheDay_OnlyWhenItIsNotToday(int hoursAhead, string expected)
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("uk-UA");
+        Services.AddSingleton(new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), new FixedClock(Now)));
+        _row = _row with { Item = _row.Item with { DeadlineUtc = Now.AddHours(hoursAhead) } };
+
+        var cut = RenderSheet();
+
+        System.Globalization.CultureInfo.CurrentCulture = culture;
+        Assert.Equal(expected, cut.FindAll(".ubs-row")[3].QuerySelector("dd")!.TextContent);
+    }
+
     private string[] DockLabels() => [.. Services.GetRequiredService<ShellDockState>().Current!.Keys!.Select(k => k.Label)];
 
     private DockKey DockKeyOf(string label) => Services.GetRequiredService<ShellDockState>().Current!.Keys!.Single(k => k.Label == label);
