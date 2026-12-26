@@ -192,22 +192,4 @@ public sealed class RegistrationIntentPhoneDoorTests(RegisterFacetWebFactory fac
 
         Assert.Equal("/me/settings/disciplines", gate.Headers.Location?.OriginalString);
     }
-
-    // The gate adds a recovery email, which refreshes the sign-in; that refresh must not spend the intent the
-    // gate is about to route by.
-    [Fact]
-    public async Task TheNameGate_WithAnEmail_StillRoutesByTheIntent()
-    {
-        using var client = NewClient();
-        await OpenTheDoorAsync(client, "host");
-        await WalkTheDoorAsync(client);
-
-        var gate = await client.PostAsync("/account/complete-profile", new FormUrlEncodedContent(
-        [
-            new KeyValuePair<string, string>("DisplayName", "New Comer"),
-            new KeyValuePair<string, string>("Email", "intent-6673@flowos.local"),
-        ]));
-
-        Assert.Equal("/onboarding/host", gate.Headers.Location?.OriginalString);
-    }
 }

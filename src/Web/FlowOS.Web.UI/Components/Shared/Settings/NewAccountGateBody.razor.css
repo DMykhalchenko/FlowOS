@@ -18,14 +18,13 @@
     font-size: var(--text-xl);
     color: var(--sumi);
     margin: 0;
-    text-align: center;
 }
 
 .gate-lede {
     margin: 0;
-    font-size: 13px;
-    color: var(--sumi-3);
-    text-align: center;
+    font-size: var(--text-md);
+    line-height: 1.45;
+    color: var(--sumi-2);
 }
 
 .gate-error {
@@ -44,9 +43,37 @@
     gap: 18px;
 }
 
-.gate-hint {
-    margin: -6px 0 0;
-    font-size: 11px;
-    color: var(--sumi-3);
+/* The proved number: one line between two rules, «підтверджено ✓» at its end (board SignUpName). */
+.gate-phone {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    margin: 0;
+    border-top: 1px solid var(--line-row);
+    border-bottom: 1px solid var(--line-row);
+    font-size: 15px;
+}
+
+.gate-phone span:first-child {
+    flex: 1;
+}
+
+.gate-phone-ok {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--take-ink);
+}
+
+.gate-consent {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.gate-consent ::deep a {
+    color: inherit;
+    text-decoration: underline;
 }
 

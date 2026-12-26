@@ -5,7 +5,7 @@ namespace FlowOS.Tests.Architecture;
 
 /// <summary>
 /// #5407 — users were silently signed out roughly 30 minutes after completing their profile.
-/// HandleCompleteProfile calls SetEmailAsync, which bumps the Identity SecurityStamp exactly like
+/// HandleCompleteProfile then called SetEmailAsync (it asks for no e-mail since #13550), which bumps the Identity SecurityStamp exactly like
 /// SetUserNameAsync/ChangePasswordAsync/UpdateSecurityStampAsync do everywhere else in this file, but
 /// never called SignInManager.RefreshSignInAsync afterward — so the still-live cookie's stamp went
 /// stale and SecurityStampValidator's next periodic check signed the person out. The same bug shape
@@ -31,7 +31,6 @@ public sealed class IdentityStampBumpIsFollowedByRefreshSignInTests
     // stamp-bumping member, but the caller holds no session yet — nothing to refresh — so they are
     // deliberately not in this list.)
     [Theory]
-    [InlineData("HandleCompleteProfile")]
     [InlineData("HandleChangePassword")]
     // #8379 — the write moved out of HandleChangeEmail into the helper both of its doors (password, SMS code) end in.
     [InlineData("ApplyEmailChangeAsync")]

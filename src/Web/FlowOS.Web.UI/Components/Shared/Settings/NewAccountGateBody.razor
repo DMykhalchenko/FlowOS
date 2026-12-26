@@ -1,4 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Text.Encodings.Web
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Components
 @using FlowOS.Web.Localization
@@ -8,12 +9,9 @@
 @inject IJSRuntime Js
 @implements IDisposable
 
-@* #5236 / DEC-121 (its SMS-only ruling 2 is DEC-122's) — the gate the door stopped asking for. Hosted as the «Профіль» category of /settings under
-   ?gate=new-account since #6951 (it was /me/settings/profile); the page holds ShellGateState for it. A phone-registered account arrives here with
-   a verified number and nothing else, so this asks for the two things worth asking once: the name
-   (required — until it is given the person is named after their own phone number) and an email for
-   recovery (optional — a reserve authenticator is worth offering at the one moment it is cheap to give
-   and never worth blocking on). Then the disciplines gate, as before. *@
+@* #5236 — the name step of a new account (board SignUpName, D32-A6). Hosted as the «Профіль» category of /settings under ?gate=new-account since #6951;
+   the page holds ShellGateState for it. It asks only for the name (the first is required — until it is given the person is named after their own phone
+   number — the surname is not), shows the number the door has just proved, and asks for no e-mail (#13550). Then the disciplines gate, as before. *@
 
 <div class="gate-view">
     <h1 class="gate-title">@Localizer["NewAccount.Title"]</h1>
@@ -25,25 +23,31 @@
     }
 
     <form id="np" method="post" action="/account/complete-profile" class="gate-fields">
-        <FlowLineField Label="@Localizer["Register.FullName"]"
+        <FlowLineField Label="@Localizer["NewAccount.FirstName"]"
                        Name="DisplayName"
                        Type="text"
-                       Autocomplete="name"
+                       Autocomplete="given-name"
                        Required="true"
                        autofocus="autofocus"
                        MaxLength="@ProfileDisplayName.MaxLength" />
 
-        <FlowLineField Label="@Localizer["NewAccount.RecoveryEmail"]"
-                       Name="Email"
-                       Type="email"
-                       Autocomplete="email" />
-
-        <p class="gate-hint">@Localizer["NewAccount.RecoveryEmailHint"]</p>
+        <FlowLineField Label="@Localizer["NewAccount.LastName"]"
+                       Name="LastName"
+                       Type="text"
+                       Autocomplete="family-name"
+                       MaxLength="@ProfileDisplayName.MaxLength" />
     </form>
 
-    @* DEC-391 — signing up is the acceptance: teachers the person books with see the account's phone and e-mail unless it is switched off in «Безпека».
-       One sentence, no checkbox (board SignUpName). *@
-    <p class="gate-hint gate-teachers" data-notice="teachers-see">@Localizer["NewAccount.TeachersSee"]</p>
+    @if (PhoneMasked is not null)
+    {
+        <p class="gate-phone" data-testid="gate-phone">
+            <span>@PhoneMasked</span>
+            <span class="gate-phone-ok">@Localizer["NewAccount.PhoneConfirmed"]</span>
+        </p>
+    }
+
+    @* D32-A6 — continuing is the consent; DEC-391 — signing up is the acceptance of what a teacher sees. One paragraph, no checkbox (board SignUpName). *@
+    <p class="gate-consent">@Consent <span data-notice="teachers-see">@Localizer["NewAccount.TeachersSee"]</span></p>
 
     @* The confirm key is NOT drawn here. It is entered into the shell dock (ShellDockState), which is
        the same dock the disciplines gate uses — drawing a second fixed dock puts it on top of the nav
@@ -55,6 +59,13 @@
     // The gate endpoint's own refusal code (`?error=`), read off the query by the settings page — a query
     // parameter only binds on a routable component, and this body is hosted inside /settings now (#6951).
     [Parameter] public string? Error { get; set; }
+    // The confirmed number, already masked by the page; null when the account has none.
+    [Parameter] public string? PhoneMasked { get; set; }
+
+    // The two links are markup of ours; the labels are encoded, the sentence is the resource's.
+    private MarkupString Consent => new(Localizer["NewAccount.Consent",
+        $"<a href=\"/terms\">{HtmlEncoder.Default.Encode(Localizer["NewAccount.ConsentTerms"].Value)}</a>",
+        $"<a href=\"/privacy\">{HtmlEncoder.Default.Encode(Localizer["NewAccount.ConsentPrivacy"].Value)}</a>"].Value);
 
     protected override void OnInitialized()
     {
@@ -88,8 +99,6 @@
         "display_name_required"         => Localizer["NewAccount.Error.NameRequired"].Value,
         "display_name_too_long"         => Localizer["SignIn.Error.DisplayNameTooLong"].Value,
         "display_name_looks_like_email" => Localizer["SignIn.Error.DisplayNameLooksLikeEmail"].Value,
-        "email_taken"                   => Localizer["SignIn.Error.EmailTaken"].Value,
-        "email_invalid"                 => Localizer["SignIn.Error.EmailInvalid"].Value,
         "no_profile"                    => Localizer["NewAccount.Error.NoProfile"].Value,
         _                               => null,
     };

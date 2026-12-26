@@ -839,28 +839,18 @@ public static class AccountEndpoints
     }
 
     /// <summary>
-    /// #5236 / DEC-121 — the new-account gate: the name, and optionally an email for recovery.
+    /// #5236 — the new-account gate: the name (board SignUpName, D32-A6).
     /// </summary>
     /// <remarks>
-    /// The name is REQUIRED and the email is not, which is the ruling exactly: a person who registered
-    /// by phone is currently named after their phone number (the placeholder
-    /// <c>HandlePhoneDoorConfirm</c> sets), and being named after a machine-readable key is the defect
-    /// #5205 fixed for the email address. A recovery address is a reserve authenticator under DEC-116 —
-    /// worth offering at the first moment it is cheap to give, never worth blocking on.
-    ///
-    /// Email is set WITHOUT a confirmation here on purpose: an unconfirmed address cannot sign anyone
-    /// in (`HandleLogin` and #5191's external-login refusal both check `EmailConfirmed`), so an address
-    /// typed here is a claim about where a letter should go, not a credential. The confirmation letter
-    /// is the existing `/account/resend-confirmation` path from settings.
+    /// The first name is REQUIRED, the surname is not: a person who registered by phone is currently named after their phone number (the placeholder
+    /// <c>HandlePhoneDoorConfirm</c> sets), and being named after a machine-readable key is the defect #5205 fixed for the email address. No e-mail is
+    /// asked here (#13550); a recovery address is added from «Безпека».
     /// </remarks>
     private static async Task<IResult> HandleCompleteProfile(
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
-        SignInManager<FlowOSUser> signInManager,
         FlowOS.Web.Practitioner.IPractitionerClient practitionerClient,
         FlowOS.Web.Student.IStudentClient studentClient,
-        IEmailConfirmationMailer confirmationMailer,
-        IConfiguration configuration,
         [Microsoft.AspNetCore.Mvc.FromForm] CompleteProfileRequest request,
         CancellationToken ct)
     {
@@ -868,8 +858,7 @@ public static class AccountEndpoints
         if (user is null)
             return Results.Redirect("/account/sign-in");
 
-        // #6673 — the gate refreshes the sign-in when an email is added; that refresh must not spend the intent
-        // this gate exists to route by, including on a refusal the person will retry.
+        // #6673 — a refusal the person will retry must not spend the intent this gate exists to route by.
         RegistrationIntentCookie.MarkNewAccount(ctx);
 
         const string Gate = "/settings?active=profile&gate=new-account";
@@ -877,48 +866,24 @@ public static class AccountEndpoints
         if (string.IsNullOrWhiteSpace(request.DisplayName))
             return Results.Redirect($"{Gate}&error=display_name_required");
 
-        if (request.DisplayName.Trim().Length > DisplayNameMaxLength)
+        var name = string.IsNullOrWhiteSpace(request.LastName)
+            ? request.DisplayName.Trim()
+            : $"{request.DisplayName.Trim()} {request.LastName.Trim()}";
+
+        if (name.Length > DisplayNameMaxLength)
             return Results.Redirect($"{Gate}&error=display_name_too_long");
 
         // #5737 — DisplayName lands on the practitioner facet too when one exists, and that copy is
         // PUBLIC (the /practitioners directory, /p/{slug}). Refused here, before either facet is
         // touched, rather than left to PractitionerProfile's own guard: that would rename the student
         // facet and then throw on the practitioner one, leaving the two facets disagreeing.
-        if (DisplayNameLooksLikeEmailPattern.IsMatch(request.DisplayName.Trim()))
+        if (DisplayNameLooksLikeEmailPattern.IsMatch(name))
             return Results.Redirect($"{Gate}&error=display_name_looks_like_email");
-
-        var email = request.Email?.Trim();
-        if (!string.IsNullOrWhiteSpace(email))
-        {
-            // Refused before the rename, not after: a half-applied gate that renamed the person and
-            // then rejected their address would send them back to a form that no longer says why.
-            if (await userManager.FindByEmailAsync(email) is { } other && other.Id != user.Id)
-                return Results.Redirect($"{Gate}&error=email_taken");
-
-            var emailResult = await userManager.SetEmailAsync(user, email);
-            if (!emailResult.Succeeded)
-                return Results.Redirect($"{Gate}&error={ClassifyRegistrationFailure(emailResult)}");
-
-            // SetEmailAsync bumps the SecurityStamp (same as HandleChangeEmail/HandleChangePassword),
-            // so the cookie minted at sign-in — moments earlier, for a phone-door registration — no
-            // longer matches it. Without this, the person is silently signed out at the next periodic
-            // SecurityStampValidator check (#5407: found as the cause of unexplained forced sign-outs).
-            await signInManager.RefreshSignInAsync(user);
-
-            // #3665's loop, applied to the door that now collects the address. An address nobody ever
-            // sends a token to can never be confirmed, and an UNCONFIRMED address signs nobody in
-            // (HandleLogin, and #5191's external-login refusal) — so without this the recovery email
-            // offered here would be recovery that does not work. A failed or unconfigured send must not
-            // fail the gate: the account is real and the name is what this screen is actually for.
-            var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
-            await confirmationMailer.SendAsync(
-                email, user.Id.ToString(), token, ResolveAccountBaseUrl(ctx.Request, configuration), ct);
-        }
 
         var actorId = PlatformActorId.From(user.Id);
         var updatedAny = await RenameFacetsAsync(
-            () => practitionerClient.SetDisplayNameAsync(actorId, request.DisplayName, ct),
-            () => studentClient.SetDisplayNameAsync(actorId, request.DisplayName, ct)).ConfigureAwait(false);
+            () => practitionerClient.SetDisplayNameAsync(actorId, name, ct),
+            () => studentClient.SetDisplayNameAsync(actorId, name, ct)).ConfigureAwait(false);
 
         if (!updatedAny)
             return Results.Redirect($"{Gate}&error=no_profile");
@@ -3597,7 +3562,7 @@ internal sealed class PhoneDoorConfirmRequest
 internal sealed class CompleteProfileRequest
 {
     public string? DisplayName { get; set; }
-    public string? Email { get; set; }
+    public string? LastName { get; set; }
 }
 internal sealed record ForgotPasswordPhoneRequest(string? PhoneNumber);
 internal sealed record ForgotPasswordPhoneConfirmRequest(string? PhoneNumber, string? Code);
