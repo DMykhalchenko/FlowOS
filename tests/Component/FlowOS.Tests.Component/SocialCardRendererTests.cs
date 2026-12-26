@@ -77,9 +77,10 @@ public sealed class SocialCardRendererTests
     {
         // The typefaces are cached for the process and shared: a test never disposes one.
         var typeface = SocialCardFonts.Sans(weight);
+        using var font = new SKFont(typeface);
 
         Assert.Equal(weight, typeface.FontStyle.Weight);
-        Assert.True(typeface.ContainsGlyph('П') && typeface.ContainsGlyph('ї') && typeface.ContainsGlyph('H') && typeface.ContainsGlyph('₴'));
+        Assert.True(font.ContainsGlyph('П') && font.ContainsGlyph('ї') && font.ContainsGlyph('H') && font.ContainsGlyph('₴'));
     }
 
     [Theory]
@@ -90,9 +91,10 @@ public sealed class SocialCardRendererTests
     public void Cormorant_ReportsTheWeightAsked_AndCoversCyrillicAndLatin(int weight)
     {
         var typeface = SocialCardFonts.Display(weight);
+        using var font = new SKFont(typeface);
 
         Assert.Equal(weight, typeface.FontStyle.Weight);
-        Assert.True(typeface.ContainsGlyph('Я') && typeface.ContainsGlyph('є') && typeface.ContainsGlyph('Q'));
+        Assert.True(font.ContainsGlyph('Я') && font.ContainsGlyph('є') && font.ContainsGlyph('Q'));
     }
 
     // A heavier instance is a different drawing, not the default one under another name: its text measures wider and puts more ink on the same area.
