@@ -152,3 +152,7 @@ A teacher adds their own discipline themselves and it is on `/p` at once (post-m
 - **The take-down.** «Зняти» opens the **same side panel** (desktop) with the kicker «Зняти власну дисципліну · D49-D7a»: the discipline · **«Що станеться»** (it leaves `/p`; the teacher gets a message with the reason) · **«Чого ні»** (the other disciplines, ★, years and certificates stay; the teacher cannot restore this one, only add another) · **«Причина»** (required, ≥10 characters, goes to the Audit). The primary «Зняти дисципліну» is disabled until the reason is long enough; «Скасувати» returns to the panel.
 - **What it does.** `TakeDownOwnDisciplineAsync` → the aggregate removes the discipline and raises `OwnDisciplineTakenDown` with the reason; one operator audit entry with the reason is written in the same step. Permission: `PlatformAdmin`, as the hide.
 - **Not here.** No «Поскаржитись» on `/p` (the general «Звʼязок» exists); no restore.
+
+## «Написати викладачу» (#13552, DEC-425, D37-T1)
+
+Board: [`PlatformTeachersWrite`](../../../redesign/canvas/PlatformTeachersWrite.html). The same sheet as «Написати власнику» of a space: who it goes to and from whom are read-only lines; **«Причина»** (required, goes to the Audit only) and **«Повідомлення»** (what the teacher reads). The message goes into the teacher's own thread «Підтримка FlowOS». The key stands beside the hide key of the teacher; while the page draws rows without the side panel of `PlatformTeachers`, it stands in the row.
