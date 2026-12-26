@@ -104,22 +104,24 @@
                     @foreach (var teacher in teachers)
                     {
                         <li>
-                            <button type="button" class="mtv-row @(TeacherParam == teacher.ActorId.Value ? "mtv-row--on" : null)" data-teacher="@teacher.ActorId.Value" aria-current="@(TeacherParam == teacher.ActorId.Value ? "true" : null)" @onclick="() => Open(teacher.ActorId)">
-                                @Face(teacher.DisplayName, teacher.AvatarUrl, false, false)
-                                <span class="mtv-main">
-                                    <span class="mtv-name">@teacher.DisplayName</span>
-                                    @if (SubLine(teacher) is { Length: > 0 } subLine)
+                            <FlowSwipeRow Keys="SwipeKeysOf(teacher.ActorId)">
+                                <button type="button" class="mtv-row @(TeacherParam == teacher.ActorId.Value ? "mtv-row--on" : null)" data-teacher="@teacher.ActorId.Value" aria-current="@(TeacherParam == teacher.ActorId.Value ? "true" : null)" @onclick="() => Open(teacher.ActorId)">
+                                    @Face(teacher.DisplayName, teacher.AvatarUrl, false, false)
+                                    <span class="mtv-main">
+                                        <span class="mtv-name">@teacher.DisplayName</span>
+                                        @if (SubLine(teacher) is { Length: > 0 } subLine)
+                                        {
+                                            <span class="mtv-sub mtv-sub--rows">@subLine</span>
+                                        }
+                                    </span>
+                                    <span class="mtv-col">@(teacher.Disciplines is { Count: > 0 } disc ? string.Join(" · ", disc) : null)</span>
+                                    <span class="mtv-col">@PlaceOf(teacher)</span>
+                                    @if (teacher.NextClassUtc is { } next)
                                     {
-                                        <span class="mtv-sub mtv-sub--rows">@subLine</span>
+                                        <span class="mtv-when" data-testid="my-teachers-next">@When(next)</span>
                                     }
-                                </span>
-                                <span class="mtv-col">@(teacher.Disciplines is { Count: > 0 } disc ? string.Join(" · ", disc) : null)</span>
-                                <span class="mtv-col">@PlaceOf(teacher)</span>
-                                @if (teacher.NextClassUtc is { } next)
-                                {
-                                    <span class="mtv-when" data-testid="my-teachers-next">@When(next)</span>
-                                }
-                            </button>
+                                </button>
+                            </FlowSwipeRow>
                         </li>
                     }
                     @foreach (var space in spaces)
@@ -915,6 +917,11 @@
 
     private void OpenSees() =>
         Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["sees"] = "1", ["remove"] = null }));
+
+    // D39-S5 (board SwipeTeachers): «Прибрати» on the row lands on the same one-way confirmation the card opens (W14-04).
+    private IReadOnlyList<FlowSwipeKey> SwipeKeysOf(PlatformActorId teacher) =>
+        [new FlowSwipeKey(Shared["Swipe.Remove"], FlowSwipeTone.Destructive, EventCallback.Factory.Create(this, () =>
+            Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["teacher"] = teacher.Value, ["space"] = null, ["person"] = null, ["sees"] = "1", ["remove"] = "1" }))))];
 
     private void OpenRemove() =>
         Nav.NavigateTo(Nav.GetUriWithQueryParameter("remove", "1"));

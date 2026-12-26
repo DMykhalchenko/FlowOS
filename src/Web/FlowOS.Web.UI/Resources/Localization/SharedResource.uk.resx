@@ -4643,6 +4643,12 @@ Email: {Email}
   <data name="UnpaidBooking.Dismiss" xml:space="preserve">
     <value>Прибрати</value>
   </data>
+  <data name="Swipe.Remove" xml:space="preserve">
+    <value>Прибрати</value>
+  </data>
+  <data name="Swipe.FindReplacement" xml:space="preserve">
+    <value>Знайти заміну</value>
+  </data>
   <data name="Swipe.Refund" xml:space="preserve">
     <value>Повернути</value>
   </data>

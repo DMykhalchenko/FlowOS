@@ -50,6 +50,24 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
     private static List<string> Groups(IRenderedComponent<InstructorsSettingsBody> cut) =>
         cut.FindAll(".ld-eyebrow").Select(e => System.Text.RegularExpressions.Regex.Replace(e.QuerySelector("span")!.TextContent, @" · \d+$", string.Empty)).ToList();
 
+    // D39-S7: «Знайти заміну» is offered only while the leader has classes ahead; both keys open the removal sheet.
+    [Fact]
+    public void ALeaderRow_SwipesToRemoval_AndOffersAReplacementOnlyWithClassesAhead()
+    {
+        Returns(Leader("Анна", future: 2), Leader("Борис"));
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ld-row").Count));
+        var rows = cut.FindAll(".ld-row").ToList();
+        Assert.Equal(["Find replacement", "Remove"], rows[0].QuerySelectorAll(".fsr-key").Select(k => k.TextContent.Trim()));
+        Assert.Equal(["Remove"], rows[1].QuerySelectorAll(".fsr-key").Select(k => k.TextContent.Trim()));
+
+        rows[1].QuerySelector(".fsr-key")!.Click();
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find(".lr-sheet")));
+    }
+
     [Fact]
     public void EmptyRoster_DrawsBothSectionHeadersWithTheirActions_AndNoEmptyLine()
     {

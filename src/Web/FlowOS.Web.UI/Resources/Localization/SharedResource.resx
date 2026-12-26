@@ -4670,6 +4670,12 @@ Submitted: {SubmittedAt}</value>
   <data name="UnpaidBooking.Dismiss" xml:space="preserve">
     <value>Clear</value>
   </data>
+  <data name="Swipe.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Swipe.FindReplacement" xml:space="preserve">
+    <value>Find replacement</value>
+  </data>
   <data name="Swipe.Refund" xml:space="preserve">
     <value>Refund</value>
   </data>

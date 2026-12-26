@@ -603,6 +603,20 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
     private static ClientFeedItem Item(ClientDto client, ClientVisitSummary? visits, ClientSegment? segment) =>
         new(client, $"{client.FirstName} {client.LastName}", "Активний", Visits: visits, Segment: segment);
 
+    // D39-S4: the row swipes to «Написати» — only for a person with an account.
+    [Fact]
+    public void APhoneRow_SwipesToWrite_OnlyForAPersonWithAnAccount()
+    {
+        var person = Guid.NewGuid();
+        var cut = RenderFeed([Item(Client("Дарія", "Коваль") with { LinkedActorId = person }, null, null), Item(Client("Без", "Акаунта"), null, null)]);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cp .fsr").Count));
+        var key = Assert.Single(cut.FindAll(".cp .fsr-key"));
+        key.Click();
+
+        cut.WaitForAssertion(() => Assert.EndsWith($"/me/messages/c/new?with={person}&as={TenantGuid}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal));
+    }
+
     // #5239 / #7450 slice 3 — the FlowPlate «Написати» key exists only for a client WITH an account (D24-K3) and takes the host to a new
     // conversation with THAT person, written for THIS studio. The manual send sheet it used to open is gone.
     [Fact]

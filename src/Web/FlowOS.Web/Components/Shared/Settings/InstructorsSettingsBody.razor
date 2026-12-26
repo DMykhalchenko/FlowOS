@@ -12,6 +12,7 @@
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Profile
 @using FlowOS.Web.Scheduling
+@inject IStringLocalizer<SharedResource> Shared
 @inject IStudioInstructorClient Instructors
 @inject IInstructorInvitationClient Invitations
 @inject ILeaderInviteClient LeaderInvites
@@ -194,6 +195,20 @@ else
 
     private void StartRemove() => _removing = true;
 
+    // D39-S7: both keys lead to the removal sheet (W10-02b), which offers the replacement while the leader has classes ahead.
+    private IReadOnlyList<FlowSwipeKey> SwipeKeysOf(StudioLeaderDto leader)
+    {
+        var open = EventCallback.Factory.Create(this, () =>
+        {
+            OpenLeader(leader);
+            StartRemove();
+        });
+        var remove = new FlowSwipeKey(Shared["Swipe.Remove"], FlowSwipeTone.Destructive, open);
+        return leader.FutureClasses > 0
+            ? [new FlowSwipeKey(Shared["Swipe.FindReplacement"], FlowSwipeTone.Positive, open), remove]
+            : [remove];
+    }
+
     private void CloseSheet()
     {
         _sheetOpen = false;
@@ -254,28 +269,30 @@ else
                 {
                     var pending = !leader.IsTeacher && _pending.Contains(leader.Id);
                     <li class="@(leader.Id == CreatedId ? "ld-row ld-row--created" : "ld-row")">
-                        <button type="button" class="ld-main" name="leader-open" @onclick="() => OpenLeader(leader)">
-                            @if (leader.AvatarUrl is not null)
+                        <FlowSwipeRow Keys="SwipeKeysOf(leader)">
+                            <button type="button" class="ld-main" name="leader-open" @onclick="() => OpenLeader(leader)">
+                                @if (leader.AvatarUrl is not null)
+                                {
+                                    <img class="ld-avatar" src="@leader.AvatarUrl" alt="" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <span class="@(leader.IsTeacher ? "ld-avatar" : "ld-avatar ld-avatar--dashed")" aria-hidden="true">@Initials(leader.DisplayName)</span>
+                                }
+                                <span class="ld-body">
+                                    <span class="ld-name">@leader.DisplayName</span>
+                                    <span class="ld-caption">@Caption(leader, pending)</span>
+                                </span>
+                            </button>
+                            @if (pending)
                             {
-                                <img class="ld-avatar" src="@leader.AvatarUrl" alt="" loading="lazy" />
+                                <span class="ld-state">@Admin["Settings.Leaders.InvitationPending"]</span>
                             }
-                            else
+                            else if (!leader.IsTeacher)
                             {
-                                <span class="@(leader.IsTeacher ? "ld-avatar" : "ld-avatar ld-avatar--dashed")" aria-hidden="true">@Initials(leader.DisplayName)</span>
+                                <button type="button" class="ld-pill" name="leader-invite-row" @onclick="() => OpenLeader(leader)">@Admin["Settings.Leaders.Invite"]</button>
                             }
-                            <span class="ld-body">
-                                <span class="ld-name">@leader.DisplayName</span>
-                                <span class="ld-caption">@Caption(leader, pending)</span>
-                            </span>
-                        </button>
-                        @if (pending)
-                        {
-                            <span class="ld-state">@Admin["Settings.Leaders.InvitationPending"]</span>
-                        }
-                        else if (!leader.IsTeacher)
-                        {
-                            <button type="button" class="ld-pill" name="leader-invite-row" @onclick="() => OpenLeader(leader)">@Admin["Settings.Leaders.Invite"]</button>
-                        }
+                        </FlowSwipeRow>
                     </li>
                 }
                 @* A teacher invited from «+ Запросити викладача»: the row waits for the answer; its card withdraws the invitation. *@
