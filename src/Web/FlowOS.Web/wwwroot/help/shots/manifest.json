@@ -1,7 +1,7 @@
 {
   "window": "2026-W52",
-  "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22",
-  "capturedAt": "2026-12-26T08:16:09.3364272+00:00",
+  "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232",
+  "capturedAt": "2026-12-26T10:04:36.2762519+00:00",
   "shots": [
     {
       "slug": "accept-payment",
@@ -258,6 +258,198 @@
         "height": 144
       },
       "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "answer-a-space-request",
+      "step": 1,
+      "width": 390,
+      "theme": "dark",
+      "file": "answer-a-space-request/1-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 40,
+        "y": 59,
+        "width": 700,
+        "height": 661
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "answer-a-space-request",
+      "step": 1,
+      "width": 390,
+      "theme": "light",
+      "file": "answer-a-space-request/1-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 40,
+        "y": 59,
+        "width": 700,
+        "height": 661
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "answer-a-space-request",
+      "step": 1,
+      "width": 1440,
+      "theme": "dark",
+      "file": "answer-a-space-request/1-1440-dark.jpg",
+      "imageWidth": 990,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 103,
+        "width": 958,
+        "height": 184
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "answer-a-space-request",
+      "step": 1,
+      "width": 1440,
+      "theme": "light",
+      "file": "answer-a-space-request/1-1440-light.jpg",
+      "imageWidth": 990,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 103,
+        "width": 958,
+        "height": 184
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "answer-a-space-request",
+      "step": 2,
+      "width": 390,
+      "theme": "dark",
+      "file": "answer-a-space-request/2-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 334,
+        "width": 716,
+        "height": 112
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "answer-a-space-request",
+      "step": 2,
+      "width": 390,
+      "theme": "light",
+      "file": "answer-a-space-request/2-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 334,
+        "width": 716,
+        "height": 112
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "answer-a-space-request",
+      "step": 2,
+      "width": 1440,
+      "theme": "dark",
+      "file": "answer-a-space-request/2-1440-dark.jpg",
+      "imageWidth": 1234,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 167,
+        "width": 1202,
+        "height": 56
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "answer-a-space-request",
+      "step": 2,
+      "width": 1440,
+      "theme": "light",
+      "file": "answer-a-space-request/2-1440-light.jpg",
+      "imageWidth": 1234,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 167,
+        "width": 1202,
+        "height": 56
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "answer-a-space-request",
+      "step": 3,
+      "width": 390,
+      "theme": "dark",
+      "file": "answer-a-space-request/3-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 36,
+        "y": 584,
+        "width": 236,
+        "height": 132
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "answer-a-space-request",
+      "step": 3,
+      "width": 390,
+      "theme": "light",
+      "file": "answer-a-space-request/3-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 36,
+        "y": 584,
+        "width": 236,
+        "height": 132
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "answer-a-space-request",
+      "step": 3,
+      "width": 1440,
+      "theme": "dark",
+      "file": "answer-a-space-request/3-1440-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 262,
+        "y": 570,
+        "width": 255,
+        "height": 144
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "answer-a-space-request",
+      "step": 3,
+      "width": 1440,
+      "theme": "light",
+      "file": "answer-a-space-request/3-1440-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 262,
+        "y": 570,
+        "width": 255,
+        "height": 144
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
     },
     {
       "slug": "become-a-teacher",
@@ -1905,7 +2097,7 @@
         "width": 716,
         "height": 114
       },
-      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
     },
     {
       "slug": "demand-nearby",
@@ -1921,7 +2113,7 @@
         "width": 716,
         "height": 114
       },
-      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
     },
     {
       "slug": "demand-nearby",
@@ -1937,7 +2129,7 @@
         "width": 744,
         "height": 57
       },
-      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
     },
     {
       "slug": "demand-nearby",
@@ -1953,7 +2145,135 @@
         "width": 744,
         "height": 57
       },
-      "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "demand-nearby",
+      "step": 2,
+      "width": 390,
+      "theme": "dark",
+      "file": "demand-nearby/2-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 355,
+        "width": 716,
+        "height": 68
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "demand-nearby",
+      "step": 2,
+      "width": 390,
+      "theme": "light",
+      "file": "demand-nearby/2-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 355,
+        "width": 716,
+        "height": 68
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "demand-nearby",
+      "step": 2,
+      "width": 1440,
+      "theme": "dark",
+      "file": "demand-nearby/2-1440-dark.jpg",
+      "imageWidth": 776,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 178,
+        "width": 744,
+        "height": 34
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "demand-nearby",
+      "step": 2,
+      "width": 1440,
+      "theme": "light",
+      "file": "demand-nearby/2-1440-light.jpg",
+      "imageWidth": 776,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 178,
+        "width": 744,
+        "height": 34
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "demand-nearby",
+      "step": 3,
+      "width": 390,
+      "theme": "dark",
+      "file": "demand-nearby/3-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 564,
+        "y": 355,
+        "width": 184,
+        "height": 68
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "demand-nearby",
+      "step": 3,
+      "width": 390,
+      "theme": "light",
+      "file": "demand-nearby/3-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 564,
+        "y": 355,
+        "width": 184,
+        "height": 68
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "demand-nearby",
+      "step": 3,
+      "width": 1440,
+      "theme": "dark",
+      "file": "demand-nearby/3-1440-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 298,
+        "y": 357,
+        "width": 184,
+        "height": 68
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "demand-nearby",
+      "step": 3,
+      "width": 1440,
+      "theme": "light",
+      "file": "demand-nearby/3-1440-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 298,
+        "y": 357,
+        "width": 184,
+        "height": 68
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
     },
     {
       "slug": "download-my-data",
@@ -6402,6 +6722,262 @@
         "height": 85
       },
       "commit": "ec086e55f5b803b3e8b4b16a1f7e9b0a1ce46b22"
+    },
+    {
+      "slug": "seek-a-teacher",
+      "step": 1,
+      "width": 390,
+      "theme": "dark",
+      "file": "seek-a-teacher/1-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 326,
+        "width": 395,
+        "height": 128
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "seek-a-teacher",
+      "step": 1,
+      "width": 390,
+      "theme": "light",
+      "file": "seek-a-teacher/1-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 326,
+        "width": 395,
+        "height": 128
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "seek-a-teacher",
+      "step": 1,
+      "width": 1440,
+      "theme": "dark",
+      "file": "seek-a-teacher/1-1440-dark.jpg",
+      "imageWidth": 738,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 163,
+        "width": 706,
+        "height": 64
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "seek-a-teacher",
+      "step": 1,
+      "width": 1440,
+      "theme": "light",
+      "file": "seek-a-teacher/1-1440-light.jpg",
+      "imageWidth": 738,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 163,
+        "width": 706,
+        "height": 64
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "seek-a-teacher",
+      "step": 2,
+      "width": 390,
+      "theme": "dark",
+      "file": "seek-a-teacher/2-390-dark.jpg",
+      "imageWidth": 390,
+      "imageHeight": 698,
+      "marker": {
+        "x": 16,
+        "y": 16,
+        "width": 358,
+        "height": 666
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "seek-a-teacher",
+      "step": 2,
+      "width": 390,
+      "theme": "light",
+      "file": "seek-a-teacher/2-390-light.jpg",
+      "imageWidth": 390,
+      "imageHeight": 698,
+      "marker": {
+        "x": 16,
+        "y": 16,
+        "width": 358,
+        "height": 666
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "seek-a-teacher",
+      "step": 2,
+      "width": 1440,
+      "theme": "dark",
+      "file": "seek-a-teacher/2-1440-dark.jpg",
+      "imageWidth": 414,
+      "imageHeight": 698,
+      "marker": {
+        "x": 16,
+        "y": 16,
+        "width": 382,
+        "height": 666
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "seek-a-teacher",
+      "step": 2,
+      "width": 1440,
+      "theme": "light",
+      "file": "seek-a-teacher/2-1440-light.jpg",
+      "imageWidth": 414,
+      "imageHeight": 698,
+      "marker": {
+        "x": 16,
+        "y": 16,
+        "width": 382,
+        "height": 666
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "seek-a-teacher",
+      "step": 3,
+      "width": 390,
+      "theme": "dark",
+      "file": "seek-a-teacher/3-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 241,
+        "width": 716,
+        "height": 297
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "seek-a-teacher",
+      "step": 3,
+      "width": 390,
+      "theme": "light",
+      "file": "seek-a-teacher/3-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 241,
+        "width": 716,
+        "height": 297
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "seek-a-teacher",
+      "step": 3,
+      "width": 1440,
+      "theme": "dark",
+      "file": "seek-a-teacher/3-1440-dark.jpg",
+      "imageWidth": 1266,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 121,
+        "width": 1234,
+        "height": 148
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "seek-a-teacher",
+      "step": 3,
+      "width": 1440,
+      "theme": "light",
+      "file": "seek-a-teacher/3-1440-light.jpg",
+      "imageWidth": 1266,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 121,
+        "width": 1234,
+        "height": 148
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "seek-a-teacher",
+      "step": 4,
+      "width": 390,
+      "theme": "dark",
+      "file": "seek-a-teacher/4-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 174,
+        "y": 374,
+        "width": 145,
+        "height": 31
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "seek-a-teacher",
+      "step": 4,
+      "width": 390,
+      "theme": "light",
+      "file": "seek-a-teacher/4-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 174,
+        "y": 374,
+        "width": 145,
+        "height": 31
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "seek-a-teacher",
+      "step": 4,
+      "width": 1440,
+      "theme": "dark",
+      "file": "seek-a-teacher/4-1440-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 318,
+        "y": 375,
+        "width": 145,
+        "height": 31
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
+    },
+    {
+      "slug": "seek-a-teacher",
+      "step": 4,
+      "width": 1440,
+      "theme": "light",
+      "file": "seek-a-teacher/4-1440-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 318,
+        "y": 375,
+        "width": 145,
+        "height": 31
+      },
+      "commit": "e3a1f2ecd24a390e6ad23714d839b205b9854232"
     },
     {
       "slug": "sell-gift-membership",
