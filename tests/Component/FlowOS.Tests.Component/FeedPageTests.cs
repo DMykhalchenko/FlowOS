@@ -947,6 +947,46 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("button.asr"));
     }
 
+    // #13554 — «Розклад» is not a feed: its empty cell says the schedule is empty (board SpaceEmpty), for the space and for the teacher.
+    [Theory]
+    [InlineData(FeedGroupPolicy.StudioId, FeedRole.Host, AppFacet.Host)]
+    [InlineData(FeedGroupPolicy.ScheduleId, FeedRole.Teacher, AppFacet.Teacher)]
+    public void EmptySchedule_SaysTheScheduleIsEmpty(string groupId, FeedRole role, AppFacet facet)
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new EmptyScheduleFeedStore(groupId, role));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        ViewAs(facet);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(ClaimTypes.Role, facet == AppFacet.Host ? FlowOSRoles.Host : FlowOSRoles.Teacher),
+        ], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Equal("The schedule is empty", cut.Find(".fd-empty-msg").TextContent.Trim()));
+    }
+
+    private sealed class EmptyScheduleFeedStore(string groupId, FeedRole role) : IActiveFeedStore
+    {
+        private static readonly Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> Empty =
+            (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId) => Empty;
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) => Empty;
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([new FeedGroup(groupId, "Feed.GroupSchedule", AllowsCreate: true, role, Empty)]);
+    }
+
     // #6551 — /admin/schedule/new resolves the tenant from the claims and refuses an account with none, so a
     // studio-less teacher's create row must go to the venue-less form or it is a 403 on every tap.
     [Fact]
