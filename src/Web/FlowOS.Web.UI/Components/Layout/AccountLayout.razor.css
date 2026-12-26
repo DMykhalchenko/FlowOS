@@ -186,3 +186,50 @@
             right: 20px;
         }
     }
+
+    /* #13523 (boards TabletSignIn, TabletSignInLandscape): the desktop's two columns need 1053 px, so below that the card left the screen.
+       Order matters: both blocks override the 768 px one above. */
+    @media (min-width: 768px) and (max-width: 1023.98px) {
+        .account-shell {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            /* `safe`: a form taller than the window starts at its top instead of being centred out of reach. */
+            justify-content: safe center;
+            gap: 36px;
+            padding: 24px 24px max(24px, calc(var(--consent-h, 0px) + var(--consent-floor, 12px) + 12px));
+        }
+
+        .account-panel {
+            flex-shrink: 0;
+            align-items: center;
+            padding: 0;
+            text-align: center;
+        }
+
+        .account-panel-title {
+            margin-top: 24px;
+            font-size: 36px;
+        }
+
+        .account-card {
+            flex-shrink: 0;
+            width: 100%;
+            max-width: 440px;
+            margin-right: 0;
+        }
+    }
+
+    @media (min-width: 1024px) and (max-width: 1365.98px) {
+        .account-shell {
+            grid-template-columns: 1fr 480px;
+        }
+
+        .account-panel {
+            padding: 0 48px;
+        }
+
+        .account-card {
+            margin-right: 40px;
+        }
+    }
