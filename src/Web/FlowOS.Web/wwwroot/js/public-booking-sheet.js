@@ -88,22 +88,34 @@
         var t = e.touches[0];
         armed = !!sheet && !!t && sheet.scrollTop <= 0 && !e.target.closest('[data-no-swipe]');
         if (t) { x0 = t.clientX; y0 = t.clientY; }
+        var follow = window.flowosSheetFollow;
+        if (follow && sheet && t && !e.target.closest('[data-no-swipe]')) follow.start(owner, sheet, '.bk-sheet-grip, .bk-sheet-title, .bk-sheet-sub', e.target, x0, y0, armed);
     }, { passive: true });
 
     document.addEventListener('touchmove', function (e) {
-        if (!armed) return;
         var t = e.touches[0];
         if (!t) return;
         var dx = t.clientX - x0, dy = t.clientY - y0;
-        if (dy > 0 && Math.abs(dy) > Math.abs(dx) && e.cancelable) e.preventDefault();
+        if (armed && dy > 0 && Math.abs(dy) > Math.abs(dx) && e.cancelable) e.preventDefault();
+        if (window.flowosSheetFollow && touchSheet(e.target) && window.flowosSheetFollow.move(owner, t.clientX, t.clientY)) return;
+        if (!armed) return;
         if (dy >= CLOSE_SWIPE && Math.abs(dy) > Math.abs(dx)) {
             armed = false;
             dismiss();
         }
     }, { passive: false });
 
-    document.addEventListener('touchend', function () { armed = false; }, { passive: true });
-    document.addEventListener('touchcancel', function () { armed = false; }, { passive: true });
+    var owner = { close: function () { dismiss(); }, isOpen: function () { return !!document.querySelector('.bk-sheet-page .bk-sheet'); } };
+
+    document.addEventListener('touchend', function (e) {
+        armed = false;
+        var t = e.changedTouches[0];
+        if (window.flowosSheetFollow && t) window.flowosSheetFollow.end(owner, t.clientX, t.clientY);
+    }, { passive: true });
+    document.addEventListener('touchcancel', function () {
+        armed = false;
+        if (window.flowosSheetFollow) window.flowosSheetFollow.cancel(owner);
+    }, { passive: true });
 
     window.addEventListener('popstate', function () { ownsEntry = false; });
 

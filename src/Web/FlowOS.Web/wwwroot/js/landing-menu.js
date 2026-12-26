@@ -49,6 +49,8 @@
         if (!l || !isOpen()) return;
         l.setAttribute('data-open', 'false');
         l.setAttribute('inert', '');
+        var panel = l.querySelector('.lp-menu-sheet[data-full]');
+        if (panel) panel.removeAttribute('data-full');
         document.documentElement.classList.remove('lp-menu-open');
         setToggle(false);
         if (returnFocus) { var t = toggle(); if (t) t.focus({ preventScroll: true }); }
@@ -100,8 +102,24 @@
     document.addEventListener('touchstart', function (e) {
         var sheet = e.target.closest ? e.target.closest('.lp-menu-sheet') : null;
         startY = sheet && sheet.scrollTop === 0 && e.touches.length === 1 ? e.touches[0].clientY : null;
+        var follow = window.flowosSheetFollow;
+        if (follow && sheet && e.touches.length === 1) follow.start(owner, sheet, '.lp-menu-handle', e.target, e.touches[0].clientX, e.touches[0].clientY, startY !== null);
+    }, { passive: true });
+    var owner = { close: function () { close(true); }, isOpen: function () { return isOpen(); } };
+    document.addEventListener('touchmove', function (e) {
+        var follow = window.flowosSheetFollow;
+        if (!follow || !isOpen() || e.touches.length !== 1) return;
+        var y = e.touches[0].clientY;
+        if (startY !== null && y > startY && e.cancelable) e.preventDefault();
+        follow.move(owner, e.touches[0].clientX, y);
+    }, { passive: false });
+    document.addEventListener('touchcancel', function () {
+        startY = null;
+        if (window.flowosSheetFollow) window.flowosSheetFollow.cancel(owner);
     }, { passive: true });
     document.addEventListener('touchend', function (e) {
+        var t = e.changedTouches[0];
+        if (window.flowosSheetFollow && isOpen() && window.flowosSheetFollow.end(owner, t.clientX, t.clientY)) { startY = null; return; }
         if (startY === null || !isOpen()) { startY = null; return; }
         var dy = e.changedTouches[0].clientY - startY;
         startY = null;

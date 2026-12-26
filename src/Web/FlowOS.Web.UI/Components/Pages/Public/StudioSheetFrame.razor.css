@@ -214,3 +214,13 @@
         background: var(--sticky-face, var(--sheet-top));
     }
 }
+
+/* #13556 (D39-G2, board MotionSheetFull): a pull up on the handle of a sheet whose content overflows raises it to the full screen (sheet-follow.js sets data-full). Phone only. */
+@media (max-width: 47.99rem) {
+    .shs[data-full] {
+        --shs-top: 0px;
+        padding-top: calc(10px + env(safe-area-inset-top));
+        border-top: 0;
+        border-radius: 0;
+    }
+}
