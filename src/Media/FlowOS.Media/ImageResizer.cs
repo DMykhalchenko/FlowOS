@@ -65,7 +65,7 @@ internal static class ImageResizer
         var target = new SKBitmap(swap ? source.Height : source.Width, swap ? source.Width : source.Height);
         using var canvas = new SKCanvas(target);
         canvas.Concat(OriginMatrix(origin, source.Width, source.Height));
-        canvas.DrawBitmap(source, 0, 0);
+        canvas.DrawBitmap(source, 0, 0, SKSamplingOptions.Default);
         return target;
     }
 

@@ -25,7 +25,7 @@ Downloaded **2026-11-24** from <https://github.com/google/fonts>, pinned to the 
 
 ## The weights (owner's condition 3)
 
-Both fonts are variable (`[wght]`). SkiaSharp 3.119 has no call that sets a variation axis, but Skia's FreeType backend takes a **named instance** from the high word of the face index, and the weight
+Both fonts are variable (`[wght]`). SkiaSharp 3.119 had no call that sets a variation axis (not re-checked on 4), but Skia's FreeType backend takes a **named instance** from the high word of the face index, and the weight
 and the measured width follow it (a heavier instance is wider and puts more ink on the same text — `SocialCardRendererTests.TheHeavierInstance_IsWider_AndDarker_ThanTheLighterOne`). So no static cuts are needed:
 
 | Font | Named instances used (face index `n << 16`) |
