@@ -13,6 +13,10 @@
 | **Decisions** | D13-F1…F6, D13-A5, D13-L4, D13-L7, D13-N5; D12-A2, B1…B7, B12, C3; DEC-184/185/188/200 |
 | **Status** | spec-done (S0, #8114); owner answers recorded in DEC-370. **S1 (#8115) built it on the studio's «Розклад» (`studio`), phone only, with «Пошук» and «Дисципліна»** — the deviations are listed under *S1 as built* |
 
+## Phone: a chip row (D52-K22, #13531 — drawn, not built)
+
+Below 1024 px the filter is one row under the screen title: «Пошук», two or three main facets, «Ще» for the rest, «Скинути» pinned while narrowed. A lit chip names its value; a tap opens the sheet of values with the dock above it (D13-L1). The row scrolls away with the list. It replaces the facet column over the dock. Boards `docs/ui/redesign/canvas/DockPrimary*`.
+
 ## What it is
 
 The one narrowing control of the app. It owns **no data**: a surface hands it a list of categories (what can be narrowed on this cell) and receives back the chosen values; the surface keeps the query. That is the only way ten different surfaces (the feed, the calendar, the public catalogue, «Учні», …) can share it.
