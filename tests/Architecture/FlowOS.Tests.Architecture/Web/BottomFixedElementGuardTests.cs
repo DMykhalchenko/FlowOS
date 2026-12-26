@@ -54,7 +54,6 @@ public sealed class BottomFixedElementGuardTests
 
         ["Components/Shared/CookieConsent.razor.css|.cc"] = Kind.Banner,
         ["Components/Shared/InstallPrompt.razor.css|.ip"] = Kind.Banner,
-        ["Components/Shared/PasskeyPrompt.razor.css|.pp"] = Kind.Banner,
         ["Components/Shared/FlowNotices.razor.css|.fn-toast"] = Kind.Banner,
 
         ["Components/Pages/Public/BookingPage.razor.css|.bk-sheet"] = Kind.OtherLayout,

@@ -33,8 +33,17 @@ public sealed class PasskeyPromptTests : FlowOSTestContext
     // (a returning visitor, or CookieConsent already resolved earlier this circuit) — matching what
     // shipped broken until caught live (#5619): a NOT-yet-decided consent must withhold the reveal, and
     // that is asserted separately by ConsentNotYetDecided_WithholdsTheBanner below.
-    private void SetConsentDecided(bool decided) =>
+    private void SetConsentDecided(bool decided)
+    {
+        SetDeviceCan(true);
         JSInterop.Setup<bool>("flowosPasskeyPrompt.isConsentDecided").SetResult(decided);
+    }
+
+    private void SetDeviceCan(bool can)
+    {
+        JSInterop.Setup<bool>("flowosPasskeyPrompt.deviceCanHoldPasskey").SetResult(can);
+        JSInterop.SetupVoid("flowosPasskeyPrompt.onAdded", _ => true).SetVoidResult();
+    }
 
     [Fact]
     public void GateSaysOffer_ConsentDecided_RendersTheBanner()
@@ -45,7 +54,7 @@ public sealed class PasskeyPromptTests : FlowOSTestContext
         var cut = Render<PasskeyPrompt>(p => p.AddCascadingValue(AuthenticatedState()));
 
         var section = cut.Find("section.pp");
-        Assert.Equal("region", section.GetAttribute("role"));
+        Assert.Equal("dialog", section.GetAttribute("role"));
     }
 
     [Fact]
@@ -69,6 +78,7 @@ public sealed class PasskeyPromptTests : FlowOSTestContext
     public void WhenTheConsentQuestionCannotBeAsked_TheBannerIsWithheldAndNothingThrows(bool circuitGone)
     {
         UseClient(new FakePasskeyPromptClient(shouldOffer: true));
+        SetDeviceCan(true);
         Exception failure = circuitGone ? new Microsoft.JSInterop.JSDisconnectedException("circuit already gone") : new Microsoft.JSInterop.JSException("flowosPasskeyPrompt is not defined");
         JSInterop.Setup<bool>("flowosPasskeyPrompt.isConsentDecided").SetException(failure);
 
@@ -120,7 +130,7 @@ public sealed class PasskeyPromptTests : FlowOSTestContext
         cut.Instance.OnConsentDecided();
 
         var section = cut.Find("section.pp");
-        Assert.Equal("region", section.GetAttribute("role"));
+        Assert.Equal("dialog", section.GetAttribute("role"));
     }
 
     [Fact]
@@ -138,19 +148,41 @@ public sealed class PasskeyPromptTests : FlowOSTestContext
         Assert.Contains("pp-key-ghost", dismiss.ClassList);
     }
 
+    // The ceremony is passkey.js's: the key carries its trigger, so it starts inside the tap, and stays on the offer.
     [Fact]
-    public void Accept_NavigatesToSecuritySettings()
+    public void Accept_IsThePasskeyScriptsRegisterTrigger_AndSuccessSaysDone()
     {
         UseClient(new FakePasskeyPromptClient(shouldOffer: true));
         SetConsentDecided(true);
 
         var cut = Render<PasskeyPrompt>(p => p.AddCascadingValue(AuthenticatedState()));
-        var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
+        var add = cut.Find(".pp-key-primary");
+        Assert.Equal("register", add.GetAttribute("data-passkey"));
+        Assert.True(add.HasAttribute("data-passkey-stay"));
 
+        cut.Instance.OnPasskeyAdded();
+
+        cut.WaitForAssertion(() => Assert.Equal("Done. Passkey added", cut.Find(".pp-title").TextContent));
+        Assert.Empty(cut.FindAll(".pp-key-ghost"));
         cut.Find(".pp-key-primary").Click();
-
-        Assert.EndsWith("/settings?active=security", nav.Uri);
+        Assert.Empty(cut.FindAll("section.pp"));
     }
+
+    // D52-A1 — a device with no built-in authenticator is offered nothing, and consent is not even asked about.
+    [Fact]
+    public void ADeviceThatCannotHoldAPasskey_IsOfferedNothing()
+    {
+        UseClient(new FakePasskeyPromptClient(shouldOffer: true));
+        SetDeviceCan(false);
+
+        var cut = Render<PasskeyPrompt>(p => p.AddCascadingValue(AuthenticatedState()));
+
+        Assert.Empty(cut.FindAll("section.pp"));
+    }
+
+    // D52-A1 — «Пізніше» holds for 30 days.
+    [Fact]
+    public void Later_HoldsForThirtyDays() => Assert.Equal(TimeSpan.FromDays(30), PasskeyPromptClient.DismissalFloor);
 
     // The dismissal floor is server-side, not a client-only hide (component-canon §15's one deliberate
     // divergence from InstallPrompt's localStorage) — this proves the click reaches the client.
