@@ -2,27 +2,29 @@
 @using FlowOS.Web.Account
 @inject IPasskeyPromptClient PromptClient
 @inject IStringLocalizer<PublicResource> L
-@inject NavigationManager Nav
 @inject IJSRuntime JS
 @implements IDisposable
 
-@* Passkey offer (docs/ui/components/PasskeyPrompt/spec.md, component-canon §15, #5619). Mounted only
-   in FeedPage (`/me/feed`) — every sign-in door lands there, so "first screen after sign-in" and "this
-   route" are the same claim. The account-side gate (zero passkeys, no active dismissal) resolves
-   server-side in OnInitializedAsync; the REVEAL additionally waits for CookieConsent's decided state
-   (wwwroot/js/passkey-prompt.js) — caught live: both are bottom-anchored banners in the identical
-   rectangle, and on a brand-new account's very first screen consent is undecided by definition, so the
-   offer rendered correctly and sat buried behind the consent notice (CookieConsent's z-index is above
-   this component's). Same fix InstallPrompt already needed for the same reason. *@
-@if (_shouldOffer && _consentDecided)
+@* Passkey offer (boards PasskeyOffer / PasskeyAdded, D52-A1; docs/ui/components/PasskeyPrompt/spec.md, component-canon §15). Mounted only in
+   FeedPage (`/me/feed`) — every sign-in door lands there. On a phone it is a screen of its own, from 768 px a corner card. The server gate (no
+   passkey, no active «Пізніше») resolves in OnInitializedAsync; the reveal also waits for CookieConsent's decided state (it sits above this) and
+   for a built-in authenticator — without one there is nothing to offer (wwwroot/js/passkey-prompt.js). The ceremony itself stays passkey.js's:
+   the key carries `data-passkey="register"`, so it starts inside the tap, and `data-passkey-stay` asks for an event instead of a reload. *@
+@if (_shouldOffer && _consentDecided && _deviceCan)
 {
-    <section class="pp" role="region" aria-label="@L["PasskeyPrompt.RegionLabel"]">
-        <div class="pp-body">
-            <p class="pp-copy">@L["PasskeyPrompt.NoticeText"]</p>
-            <div class="pp-keys">
-                <button type="button" class="pp-key pp-key-primary" @onclick="Accept">@L["PasskeyPrompt.Accept"]</button>
+    <section class="pp" role="dialog" aria-modal="true" aria-labelledby="pp-title">
+        <div class="pp-top"><FlowWordmark Size="FlowWordmarkSize.Nav" /></div>
+        <span class="pp-icon" aria-hidden="true"><FlowIcon Name="@(_added ? "check" : "key")" Size="40" /></span>
+        <h2 id="pp-title" class="pp-title">@L[_added ? "PasskeyPrompt.AddedTitle" : "PasskeyPrompt.Title"]</h2>
+        <p class="pp-copy">@L[_added ? "PasskeyPrompt.AddedText" : "PasskeyPrompt.NoticeText"]</p>
+        <div class="pp-keys">
+            @* One key for both states: passkey.js's trigger until the key exists, then «Продовжити». *@
+            <button type="button" class="pp-key pp-key-primary" @key="_added" data-passkey="@(_added ? null : "register")"
+                    data-passkey-stay="@(!_added)" @onclick="Close">@L[_added ? "PasskeyPrompt.Continue" : "PasskeyPrompt.Accept"]</button>
+            @if (!_added)
+            {
                 <button type="button" class="pp-key pp-key-ghost" @onclick="DismissAsync" disabled="@_dismissing">@L["PasskeyPrompt.Dismiss"]</button>
-            </div>
+            }
         </div>
     </section>
 }
@@ -34,6 +36,8 @@
     private Guid? _userId;
     private bool _shouldOffer;
     private bool _consentDecided;
+    private bool _deviceCan;
+    private bool _added;
     private bool _dismissing;
     private DotNetObjectReference<PasskeyPrompt>? _selfReference;
 
@@ -59,6 +63,13 @@
 
         try
         {
+            _deviceCan = await JS.InvokeAsync<bool>("flowosPasskeyPrompt.deviceCanHoldPasskey");
+            if (!_deviceCan)
+                return;
+
+            _selfReference = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("flowosPasskeyPrompt.onAdded", _selfReference);
+
             _consentDecided = await JS.InvokeAsync<bool>("flowosPasskeyPrompt.isConsentDecided");
             if (_consentDecided)
             {
@@ -66,7 +77,6 @@
                 return;
             }
 
-            _selfReference = DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("flowosPasskeyPrompt.onConsentChanged", _selfReference);
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
@@ -82,7 +92,19 @@
         InvokeAsync(StateHasChanged);
     }
 
-    private void Accept() => Nav.NavigateTo("/settings?active=security");
+    [JSInvokable]
+    public void OnPasskeyAdded()
+    {
+        _added = true;
+        InvokeAsync(StateHasChanged);
+    }
+
+    // The tap that adds a key is passkey.js's to handle; only «Продовжити» closes here.
+    private void Close()
+    {
+        if (_added)
+            _shouldOffer = false;
+    }
 
     private async Task DismissAsync()
     {

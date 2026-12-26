@@ -1,52 +1,61 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* PasskeyPrompt — bottom-anchored passkey offer banner (component-canon §15, #5619).
-   Tokens flip with [data-theme] globally, so light/dark need no per-rule overrides. No solid-fill
-   card shadows (TRC-UI-LIGHTNESS-001): depth is tone + hairline. CSP: scoped file, no inline styles.
-   Only ever mounted on /me/feed, which always renders FlowDock — so the --bottom-bar-h offset applies
-   unconditionally, same as InstallPrompt.
-   Findability (#5992, owner ruling: emphasis only — placement and #5619's unobtrusive/dismissible/
-   bottom-anchored law are unchanged). The banner was reading as one more feed row: --paper-1 is only
-   one tone step above the feed's own --paper, and .pp-copy sat in secondary ink. Raised to --paper-2
-   (the same "lifted by tone, never a border or shadow" treatment component-canon §6's calendar
-   "today" cell already uses) plus the sanctioned §0 "raised → faint glow on the line" allowance —
-   this element is already raised (fixed, elevated z-index), so a faint --take-glow on its own line is
-   the same law FeedNowMarker's lit line already applies, not a new one. */
-
+/* PasskeyPrompt — boards PasskeyOffer / PasskeyAdded (D52-A1, component-canon §15). A screen of its own on a phone: the shell and the dock are
+   under it. From 768 px, where no board draws it, it keeps the corner card (#4972) without the wordmark and the mark.
+   Tokens flip with [data-theme]; CSP: scoped file, no inline styles. */
 .pp {
     position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(var(--bottom-bar-h) + 8px);
-    z-index: 38; /* one below InstallPrompt's 39 — not expected to coincide in practice (InstallPrompt
-                    needs >=2 in-app navigations before it is even eligible; this banner's entire
-                    premise is the earliest possible screen), ordered defensively regardless. */
-    max-width: 560px;
-    margin-inline: auto;
-    padding: 14px 16px;
-    background: var(--paper-2);
-    border: 1px solid var(--line-1);
-    border-radius: var(--r-md);
-    box-shadow: 0 0 10px var(--take-glow, rgba(88,115,58, .18));
-}
-
-/* Same #4972-shaped placement change as InstallPrompt §13: a quiet corner card near the header at
-   the desktop breakpoint, not a redesign — same content, same keys. */
-@media (min-width: 768px) {
-    .pp {
-        left: auto;
-        right: 16px;
-        bottom: auto;
-        top: calc(54px + env(safe-area-inset-top, 0px) + 16px);
-        width: min(360px, calc(100vw - 32px));
-        margin-inline: 0;
-    }
-}
-
-.pp-body {
+    inset: 0;
+    z-index: 38; /* above the dock (31), below InstallPrompt (39) and CookieConsent (40) */
     display: flex;
+    flex-direction: column;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 24px calc(30px + env(safe-area-inset-bottom, 0px));
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: var(--paper);
+}
+
+.pp-top {
+    display: flex;
+    justify-content: flex-end;
     align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
+    min-height: 48px;
+}
+
+.pp-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 96px;
+    height: 96px;
+    margin-top: 40px;
+    border-radius: 48px;
+    background: var(--take-lo);
+    color: var(--take-ink);
+}
+
+.pp-title {
+    margin: 22px 0 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 32px;
+    line-height: 1.08;
+    color: var(--sumi);
+}
+
+.pp-copy {
+    margin: 10px 0 0;
+    font-size: var(--text-md);
+    line-height: 1.5;
+    color: var(--sumi-2);
+}
+
+.pp-keys {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 16px;
 }
 
 /* Single sanctioned entrance; nothing animates at rest. */
@@ -61,28 +70,14 @@
     to   { transform: translateY(0);    opacity: 1; }
 }
 
-.pp-copy {
-    flex: 1 1 180px;
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--sumi);
-}
-
-.pp-keys {
-    display: flex;
-    flex: none;
-    gap: 10px;
-}
-
 .pp-key {
-    min-height: 44px;
+    min-height: 48px;
     padding: 11px 16px;
     font: 600 14px var(--sans);
     color: var(--sumi);
     background: var(--paper-2);
     border: 1px solid var(--line-1);
-    border-radius: var(--r-sm);
+    border-radius: 28px;
     cursor: pointer;
 }
 
@@ -95,7 +90,7 @@
 
 /* Primary = add a passkey. The one lit key. */
 .pp-key-primary {
-    min-height: 48px;
+    min-height: 56px;
     color: var(--take-glass-ink);
     background: var(--take-glass);
     -webkit-backdrop-filter: var(--take-glass-blur);
@@ -106,7 +101,7 @@
     .pp-key-primary:hover { background: var(--take-glass-hover); }
 }
 
-/* Ghost = «Не зараз». Equal-prominence dismissal, no dark pattern. */
+/* Ghost = «Пізніше». Equal-prominence dismissal, no dark pattern. */
 .pp-key-ghost {
     padding-inline: 8px;
     color: var(--sumi-2);
@@ -115,4 +110,27 @@
 }
 @media (hover: hover) {
     .pp-key-ghost:hover { background: transparent; color: var(--sumi); }
+}
+
+@media (min-width: 768px) {
+    .pp {
+        inset: auto;
+        right: 16px;
+        top: calc(54px + env(safe-area-inset-top, 0px) + 16px);
+        width: min(360px, calc(100vw - 32px));
+        padding: 16px;
+        border: 1px solid var(--line-1);
+        border-radius: var(--r-md);
+        background: var(--paper-2);
+    }
+
+    .pp-top,
+    .pp-icon {
+        display: none;
+    }
+
+    .pp-title {
+        margin: 0;
+        font-size: var(--text-xl);
+    }
 }

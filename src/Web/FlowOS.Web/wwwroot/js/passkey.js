@@ -283,7 +283,11 @@
                 trigger.removeAttribute('data-busy');
                 // The list of registered passkeys is server-rendered, so a reload is what shows the new
                 // row. Nothing to reconcile client-side, and nothing to get out of step.
-                if (ok) { rememberPasskey(); w.location.reload(); }
+                if (!ok) return;
+                rememberPasskey();
+                // The sign-in offer stays on screen and says «Готово» (PasskeyPrompt); a reload would drop it.
+                if (trigger.hasAttribute('data-passkey-stay')) w.dispatchEvent(new CustomEvent('flowos:passkey-added'));
+                else w.location.reload();
             }).catch(function () {
                 trigger.removeAttribute('data-busy');
             });
