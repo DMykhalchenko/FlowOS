@@ -224,7 +224,8 @@ public sealed class VenuesPageTests : FlowOSTestContext
 
     // #13168 — a refusal is a sentence on the screen, never its code.
     [Theory]
-    [InlineData("schedule.hall_not_found", "Something went wrong. Please try again.")]
+    [InlineData("schedule.hall_not_found", "Room not found. Refresh the page.")]
+    [InlineData("schedule.no_text_for_this_code", "Something went wrong. Please try again.")]
     [InlineData("schedule.slot_not_found", "Schedule slot not found.")]
     public async Task ARefusedSave_SaysASentence_NeverTheCode(string code, string said)
     {
@@ -252,7 +253,7 @@ public sealed class VenuesPageTests : FlowOSTestContext
         var hall = Hall("Terrace");
         _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>()).Returns([hall]);
         _client.DeleteHallAsync(_tenant, hall.Id, Arg.Any<CancellationToken>())
-            .ThrowsAsync(new InvalidOperationException("schedule.hall_not_found"));
+            .ThrowsAsync(new InvalidOperationException("schedule.no_text_for_this_code"));
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ven-card")));
         cut.Find("button[aria-label='Delete Terrace']").Click();
@@ -262,7 +263,7 @@ public sealed class VenuesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal("Something went wrong. Please try again.", cut.Find("[role=alert]").TextContent.Trim()));
         Assert.DoesNotContain("schedule.", cut.Markup);
-        Assert.Contains(_log.Records, r => r.Message.Contains("schedule.hall_not_found", StringComparison.Ordinal));
+        Assert.Contains(_log.Records, r => r.Message.Contains("schedule.no_text_for_this_code", StringComparison.Ordinal));
     }
 
     private static Task Private(IRenderedComponent<VenuesPage> cut, string method) =>
