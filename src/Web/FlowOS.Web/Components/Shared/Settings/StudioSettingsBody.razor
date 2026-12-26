@@ -76,6 +76,11 @@
         }
 
         @* #7444, DEC-259 / D52-P4 (board SpacePage) — the preview of the «Записатися» key and the accent that paints it; each colour saves itself (#2648). *@
+        @* D52-K22: «Переглянути» is not the screen's primary action, so below 1024 it stands at the top of the page, not in the dock. *@
+        @if (PublicUrl is { } viewUrl)
+        {
+            <FlowHeadActions CompactOnly="true" Actions="ViewActions(viewUrl)" Label="@Shared["Panel.Actions"]" />
+        }
         <SpaceAccentBlock Name="@_settings.Name" Locality="@_settings.AddressLocality" AccentHex="@_settings.AccentHex" OnPick="OnAccentPickedAsync">
             <AfterPreview>
                 @* D52-V2 (#9982, board SpacePage): «Видимість у пошуку · N з 8 ›» straight under the preview, above «Профіль» — the terracotta count while an item is open, green at 8 з 8; it opens the sheet. The views
@@ -663,8 +668,10 @@
             return;
 
         DockActions.Set(this, "space-view:" + _publicSlug,
-            new DockPageActions([new DockPageAction(Localizer["StudioSettings.ViewKey"].Value, "chevron-right", Href: url)]));
+            new DockPageActions(ViewActions(url)));
     }
+
+    private IReadOnlyList<DockPageAction> ViewActions(string url) => [new DockPageAction(Localizer["StudioSettings.ViewKey"].Value, "chevron-right", Href: url) { CompactIcon = string.Empty }];
 
     public async ValueTask DisposeAsync()
     {

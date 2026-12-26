@@ -746,7 +746,7 @@
     private IReadOnlyList<DockPageAction> PageActionList() => CanCreateFromHeader
         ? [new DockPageAction(Localizer["Calendar.Action.Create"], "plus", Create: true, OnClick: EventCallback.Factory.Create(this, OpenCreateToday), HeadLabel: Localizer["Calendar.Action.CreateShort"])]
         : SeekKeyOn
-            ? [new DockPageAction(Localizer["Feed.SeekRequest"], "search", Href: SeekRequestHref, HeadLabel: Localizer["Feed.HeadSeek"])]
+            ? [new DockPageAction(Localizer["Feed.SeekRequest"], "search", Href: SeekRequestHref, HeadLabel: Localizer["Feed.HeadSeek"]) { Primary = true, CompactIcon = "megaphone" }]
             : [];
 
     // #13128 (boards CalendarActionsStudent, DeskCalWeekEmptyRequest, DeskCalMonthRequest): the student's request is a key of the same list, as on «Актуальне» — the dock's «Дії» below 1024 px,

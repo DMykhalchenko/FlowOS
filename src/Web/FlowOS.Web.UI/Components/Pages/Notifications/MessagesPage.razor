@@ -156,7 +156,7 @@
     {
         if (_canStartChat && IsIdle)
             DockActions.Set(this, "new-message", new DockPageActions([new DockPageAction(Localizer["Messages.NewMessage"], "edit", Create: true, Href: "/me/messages/c/new",
-                HeadLabel: Localizer["Messages.NewMessage"], AriaLabel: Localizer["NewChat.Open"])]));
+                HeadLabel: Localizer["Messages.NewMessage"], AriaLabel: Localizer["NewChat.Open"]) { CompactLabel = Localizer["Messages.NewShort"] }]));
         else
             DockActions.Clear(this);
     }

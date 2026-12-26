@@ -25,6 +25,7 @@
 @inject NavigationManager Nav
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject ShellActionsState DockActions
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 <PageTitle>@Localizer["MyNotifications.PageTitle"] — FlowOS</PageTitle>
 
@@ -41,7 +42,8 @@
         <h1 class="mn-title">@Localizer["MyNotifications.Title"]</h1>
         @* #4760 — the predicate is "something is still unread", not "the list is non-empty". Marking all read leaves every row in place and changes only a dot, so a button that stayed lit afterwards
            was the page's loudest statement that nothing had happened — its disappearance is the confirmation. *@
-        @if (HasUnread)
+        @* D52-K22: with the flag on the title line's text key is this one, pale while there is nothing to read. *@
+        @if (HasUnread && !ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDockPrimaryAction))
         {
             <button class="mn-mark-all" @onclick="MarkAllReadAsync" disabled="@_isMarkingRead">
                 @Localizer["MyNotifications.MarkAllRead"]
@@ -236,7 +238,7 @@
     private IReadOnlyList<DockPageAction> MarkReadActions =>
     [
         new(Localizer["MyNotifications.MarkAllRead.Short"], "check", OnClick: EventCallback.Factory.Create(this, MarkAllReadAsync), HeadLabel: Localizer["MyNotifications.MarkAllRead.Head"],
-            AriaLabel: Localizer["MyNotifications.MarkAllRead"], Disabled: !HasUnread || _isMarkingRead),
+            AriaLabel: Localizer["MyNotifications.MarkAllRead"], Disabled: !HasUnread || _isMarkingRead) { CompactLabel = Localizer["MyNotifications.MarkAllRead.Short"], CompactIcon = string.Empty },
     ];
 
     protected override void OnAfterRender(bool firstRender) =>

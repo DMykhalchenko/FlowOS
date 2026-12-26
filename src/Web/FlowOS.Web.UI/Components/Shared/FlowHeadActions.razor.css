@@ -74,3 +74,119 @@
 .fha-cell:disabled .fha-key { background: transparent; box-shadow: none; border: var(--disabled-border); }
 .fha-cell:disabled .fha-key,
 .fha-cell:disabled .fha-label { color: var(--sumi-3); }
+
+/* D52-K22 (boards DockPrimary*): below 1024 the other actions of the screen in its title line. */
+.fhc {
+    display: flex;
+    justify-content: flex-end;
+    gap: 16px;
+    margin-left: auto;
+    position: relative;
+}
+
+@media (min-width: 1024px) {
+    .fhc {
+        display: none;
+    }
+}
+
+.fhc-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--take-ink);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* D41: never faded — an action that is not available yet stays in its place as pale text. */
+.fhc-text:disabled {
+    color: var(--sumi-3);
+    cursor: default;
+}
+
+.fhc-more,
+.fhc-key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border: 0;
+    border-radius: 50%;
+    background: var(--key-face-fill);
+    box-shadow: var(--glyph-raise);
+    color: var(--sumi);
+}
+
+.fhc-more {
+    padding: 0;
+    position: relative;
+    z-index: 28;
+    cursor: pointer;
+}
+
+.fhc-more--open {
+    box-shadow: var(--glyph-sunk);
+    color: var(--take-ink);
+}
+
+.fhc-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 27;
+    background: color-mix(in srgb, var(--paper) 80%, transparent);
+}
+
+.fhc-menu {
+    position: absolute;
+    top: 58px;
+    right: 0;
+    z-index: 28;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.fhc-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: var(--sans);
+    cursor: pointer;
+}
+
+.fhc-plaque {
+    display: flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--line-1);
+    border-radius: 14px;
+    background: var(--paper);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--sumi);
+    white-space: nowrap;
+}
+
+.fhc-text:focus-visible,
+.fhc-more:focus-visible,
+.fhc-row:focus-visible .fhc-key {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

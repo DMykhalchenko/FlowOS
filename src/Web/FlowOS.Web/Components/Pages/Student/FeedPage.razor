@@ -152,7 +152,7 @@
             @if (DockPageActionList() is { Count: > 0 } headActions)
             {
                 <div class="me-feed-head-acts">
-                    <FlowHeadActions Actions="headActions" Label="@Shared["Panel.Actions"]" />
+                    <FlowHeadActions Actions="headActions" Label="@Shared["Panel.Actions"]" Compact="EmptySeek is null" />
                 </div>
             }
         </header>
@@ -354,6 +354,11 @@
             {
                 <div class="fd-empty">
                     <p class="fd-empty-msg">@EmptyAssistMessage</p>
+                    @* D52-K22 (board DockPrimaryActualEmpty): on the empty «Актуальне» the second task is a key in the empty state itself. *@
+                    @if (EmptySeek is { Href: { } seekHref } seek)
+                    {
+                        <a class="fd-empty-seek" href="@seekHref"><FlowIcon Name="@seek.CompactGlyph" Size="17" Decorative="true" />@seek.Label</a>
+                    }
                 </div>
             }
         }
@@ -3829,14 +3834,14 @@
         var actions = new List<DockPageAction>();
         if (CanCreateClassFromActual)
             actions.Add(new DockPageAction(Localizer["FeedAssist.Create.Title"], "plus", Create: true, Href: EventCreateRoute.Studio, HeadLabel: Localizer["Feed.HeadCreate"]));
-        actions.Add(new DockPageAction(Localizer["Feed.FindClasses"], "compass", Href: DockPageActionTargets.Catalogue, HeadLabel: Localizer["Feed.HeadFind"]));
+        actions.Add(new DockPageAction(Localizer["Feed.FindClasses"], "compass", Href: DockPageActionTargets.Catalogue, HeadLabel: Localizer["Feed.HeadFind"]) { Primary = !CanCreateClassFromActual });
         if (_actualFacet == FeedRole.Host)
             actions.Add(new DockPageAction(Localizer["Feed.InviteTeacher"], "person_add", Href: FlowOS.Web.Settings.SettingsDeepLinks.LeadersInviteRoute, HeadLabel: Localizer["Feed.HeadInvite"]));
         // #13127 (boards ActualActionsStudent / Teacher / Space and the Desk* heads): the key of the facet's own request, after «Знайти» — ink, never the green create key.
         if (_actorId is not null && StudentSeekOn)
-            actions.Add(new DockPageAction(Localizer["Feed.SeekRequest"], "search", Href: SeekHref(SeekRequestKey), HeadLabel: Localizer["Feed.HeadSeek"]));
+            actions.Add(new DockPageAction(Localizer["Feed.SeekRequest"], "search", Href: SeekHref(SeekRequestKey), HeadLabel: Localizer["Feed.HeadSeek"]) { CompactIcon = "megaphone" });
         else if (_actorId is not null && HallSeekOn)
-            actions.Add(new DockPageAction(Localizer["Feed.SeekHall"], "search", Href: SeekHref(SeekHallKey), HeadLabel: Localizer["Feed.SeekHall"]));
+            actions.Add(new DockPageAction(Localizer["Feed.SeekHall"], "search", Href: SeekHref(SeekHallKey), HeadLabel: Localizer["Feed.SeekHall"]) { CompactIcon = "megaphone" });
         else if (_actualFacet == FeedRole.Host)
             actions.Add(new DockPageAction(Localizer["Feed.Demand"], "search", Href: "/admin/demand", HeadLabel: Localizer["Feed.Demand"]));
 
@@ -3847,6 +3852,14 @@
         // «find a space» card a second «Знайти» (owner 07.11 20:07).
         return actions;
     }
+
+    // Only where the request is all the title line would hold: with more, hiding the line would lose the others.
+    private DockPageAction? EmptySeek =>
+        ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDockPrimaryAction)
+        && _activeId == FeedGroupPolicy.ActualId && _actorId is not null && _feedState == FeedState.Loaded && ShowsEmptyAssist && !_firstLaunch
+        && ActualPageActions() is [{ IsPrimary: true }, { CompactIcon: "megaphone" } seek]
+            ? seek
+            : null;
 
     // The screen's page actions for the dock's «Дії» column and the head keys: «Оплати» and «Актуальне» have them (boards DockActions*, DeskFeedHeadActions, DeskKeyStyleActual); every other cell has none yet, so it
     // registers its filter alone (K5a 2: the fourth key is «Фільтр»).
