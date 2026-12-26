@@ -431,3 +431,12 @@
 @media (min-width: 1024px) and (hover: hover) {
     .lp-footer-row .lp-link:hover { color: var(--take-ink); }
 }
+
+/* #13556 (D39-G2, board MotionSheetFull): a pull up on the handle of a sheet whose content overflows raises it to the full screen (sheet-follow.js sets data-full). Phone only. */
+@media (max-width: 767px) {
+    .lp-menu-sheet[data-full] {
+        height: 100%;
+        border-top: 0;
+        border-radius: 0;
+    }
+}

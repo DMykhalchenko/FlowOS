@@ -53,6 +53,8 @@
             var on = layer.getAttribute('data-sheet') === id;
             layer.setAttribute('data-open', on ? 'true' : 'false');
             if (on) layer.removeAttribute('inert'); else layer.setAttribute('inert', '');
+            var panel = on ? null : layer.querySelector('.shs[data-full]');
+            if (panel) panel.removeAttribute('data-full');
         });
         var now = layerFor(id);
         if (now && !wasOpen) {
@@ -212,6 +214,8 @@
         var t = e.touches[0];
         armed = !!sheet && !!t && sheet.scrollTop <= 0;
         if (t) { x0 = t.clientX; y0 = t.clientY; lastY = t.clientY; }
+        var follow = window.flowosSheetFollow;
+        if (follow && sheet && t) follow.start(owner, sheet, '.shs-head', e.target, x0, y0, armed);
     }, { passive: true });
 
     document.addEventListener('touchmove', function (e) {
@@ -231,6 +235,7 @@
         var atBottom = sheet.scrollTop + sheet.clientHeight >= sheet.scrollHeight - 1;
         if (e.cancelable && ((atTop && movingDown) || (atBottom && !movingDown))) e.preventDefault();
 
+        if (window.flowosSheetFollow && window.flowosSheetFollow.move(owner, t.clientX, t.clientY)) return;
         if (!armed) return;
         var dx = t.clientX - x0, dy = t.clientY - y0;
         if (dy >= CLOSE_SWIPE && Math.abs(dy) > Math.abs(dx)) {
@@ -239,8 +244,17 @@
         }
     }, { passive: false });
 
-    document.addEventListener('touchend', function () { armed = false; }, { passive: true });
-    document.addEventListener('touchcancel', function () { armed = false; }, { passive: true });
+    var owner = { close: function () { close(); }, isOpen: function () { return !!openLayer(); } };
+
+    document.addEventListener('touchend', function (e) {
+        armed = false;
+        var t = e.changedTouches[0];
+        if (window.flowosSheetFollow && t) window.flowosSheetFollow.end(owner, t.clientX, t.clientY);
+    }, { passive: true });
+    document.addEventListener('touchcancel', function () {
+        armed = false;
+        if (window.flowosSheetFollow) window.flowosSheetFollow.cancel(owner);
+    }, { passive: true });
 
     var dayLayer = null, dx0 = 0, dy0 = 0;
 

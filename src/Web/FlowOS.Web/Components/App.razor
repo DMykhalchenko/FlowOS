@@ -185,6 +185,8 @@
         @* #8471 — the phone sheets over /s/{Slug}: open, close, swipe-down, Escape, the day strip and the back button, in place.
            Delegated and inert on any page without a `.shs-layer`; plain script, not a Blazor module, so it works where the
            circuit never comes up (Instagram's in-app browser) — there the same links are a full page load. *@
+        @* #13556 — follow-the-finger and the pull-up to full screen for the three public sheets below; they work without it. *@
+        <script src="js/sheet-follow.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         <script src="js/studio-sheets.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         @* #7688 — the phone menu of the public bar: ☰ → sheet with the six section links, in place. Delegated and inert on any page without a
            `[data-lp-menu]`; plain script for the same reason as the one above. *@

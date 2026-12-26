@@ -65,6 +65,7 @@ schedule-days | module | yes | D52-X99 — the strip of days over the schedule i
 seek-intent | module | yes | #12147 (D52-X63g) — the sign of a TAP behind a guest's «Надіслати запит» on a «Шукаю» form. The tap opens the 
 share | module | web-only | navigator.share with a clipboard fallback; the shell shares natively
 sheet-focus | module | yes | Modal sheet focus management — D41-F3 / DEC-333 (#7613), component-canon §17. Everything here is LOCAL: the
+sheet-follow | host | - | #13556 — the three public sheets follow the finger and are raised by their handle (D41-V3, D52-K18, D39-G2); plain script, static SSR.
 sheet-swipe | module | yes | Sheet swipe-to-close — component-canon §4d (#6831), first built for the launcher (#6368). The
 sign-in-resend | host | - | D32-A5 — the code step's «Надіслати ще раз»: ticks the remaining seconds down and opens the key.
 skip-link | host | - | #5468 — LandingLayout's skip-to-content link moves FOCUS, not just the scroll position.

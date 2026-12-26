@@ -941,3 +941,14 @@
         outline: var(--focus-ring);
         outline-offset: var(--focus-ring-offset);
     }
+
+/* #13556 (D39-G2, board MotionSheetFull): a pull up on the handle of a sheet whose content overflows raises it to the full screen (sheet-follow.js sets data-full). Phone only. */
+@media (max-width: 767px) {
+    .bk-sheet[data-full] {
+        height: 100%;
+        max-height: none;
+        padding-top: calc(10px + env(safe-area-inset-top));
+        border-top: 0;
+        border-radius: 0;
+    }
+}
