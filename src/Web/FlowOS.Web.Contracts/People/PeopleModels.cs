@@ -126,6 +126,11 @@ public sealed record PeoplePageDto(IReadOnlyList<PersonRowDto> Rows, int Total, 
 // Board DeskMyStudents, «Оплати вам»: the last payment a student made to this teacher.
 public sealed record StudentLastPayment(long Kopecks, DateTimeOffset AtUtc);
 
+// Board MyStudentVisits (#13592): one class of the teacher's own that this student had a seat in, and how it went.
+public enum StudentVisitOutcome { Came, Missed, Cancelled }
+
+public sealed record StudentVisit(Guid SlotId, DateTimeOffset StartUtc, string Title, string? Place, bool Online, StudentVisitOutcome Outcome);
+
 // DEC-392: «Наступне» on the card of a teacher's student.
 public sealed record StudentNextClass(DateTimeOffset StartUtc, string Title, Guid? SlotId = null, string? Place = null, bool Online = false);
 

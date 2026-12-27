@@ -113,6 +113,75 @@ public sealed class PeopleClient : IPeopleClient
         })];
     }
 
+    // Missed and cancelled classes are looked for this far back.
+    private static readonly TimeSpan VisitsLookBack = TimeSpan.FromDays(3 * 365);
+
+    // What the student's own cancel writes: «student_cancelled» from the class sheet and the cancel link, «client_request» from Telegram. Anything else is the space's, the teacher's or the system's doing.
+    private static readonly string[] OwnCancellationCodes = ["student_cancelled", "client_request"];
+
+    public async Task<IReadOnlyList<StudentVisit>> GetTeacherStudentVisitsAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        // «прийшла» is the same rows the card counts: the pair's acts (DEC-097).
+        var occurrences = sp.GetRequiredService<IActOccurrenceRepository>();
+        var acts = await sp.GetRequiredService<ITeacherClientRepository>().ListActOccurrencesAsync(teacherId, studentId, cancellationToken).ConfigureAwait(false);
+        var outcomes = (await occurrences.FindSlotsOfAsync(acts, cancellationToken).ConfigureAwait(false))
+            .Values
+            .Distinct()
+            .ToDictionary(id => id, _ => StudentVisitOutcome.Came);
+
+        // Missed and cancelled are looked for only in the teacher's own classes — owned, or led inside a studio (#6294) — so nothing of another teacher's book is shown.
+        var roster = await sp.GetRequiredService<IStudioInstructorRepository>().GetByLinkedActorIdsAsync([teacherId], cancellationToken).ConfigureAwait(false);
+        var scheduling = sp.GetRequiredService<IScheduleSlotRepository>();
+        var slots = (await scheduling.GetOwnedOrLedInWindowAsync(teacherId, [.. roster.Select(i => i.Id)], now - VisitsLookBack, now, cancellationToken).ConfigureAwait(false))
+            .Where(s => s.Status != ScheduleSlotStatus.Draft)
+            .ToDictionary(s => s.Id.Value);
+
+        // An attended class outside that window (older, or led as a substitute) is still a visit and is read on its own.
+        foreach (var id in outcomes.Keys.Where(id => !slots.ContainsKey(id)).ToList())
+        {
+            if (await scheduling.FindByIdAsync(new ScheduleSlotId(id), cancellationToken).ConfigureAwait(false) is { } slot)
+                slots[id] = slot;
+            else
+                outcomes.Remove(id);
+        }
+
+        if (slots.Count == 0)
+            return [];
+
+        var subject = FlowOS.Modules.Attendance.Domain.ValueObjects.TrustSubjectRef.From(studentId);
+        var clientIds = (await sp.GetRequiredService<IClientRepository>().GetByLinkedActorAcrossTenantsAsync(studentId, cancellationToken).ConfigureAwait(false))
+            .Select(c => c.Id.Value)
+            .ToHashSet();
+        var mine = (await sp.GetRequiredService<IBookingRepository>()
+                .GetBySlotIdsAsync([.. slots.Keys.Select(id => new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(id))], cancellationToken).ConfigureAwait(false))
+            .Where(b => b.Subject.Kind == FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.PlatformActor ? b.Subject.Id == studentId.Value : clientIds.Contains(b.Subject.Id))
+            .GroupBy(b => b.SlotId.Value);
+
+        foreach (var seat in mine.Where(g => !outcomes.ContainsKey(g.Key)))
+        {
+            var slot = slots[seat.Key];
+            if (seat.Any(b => b.Status == BookingStatus.Confirmed))
+            {
+                var occurrence = await occurrences.FindBySlotAsync(new FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId(seat.Key), BookingRouteSelector.For(slot).TenantOfPlace, cancellationToken).ConfigureAwait(false);
+                if (occurrence?.Parts.Any(p => p.Subject == subject && p.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.NotFulfilled) == true)
+                    outcomes[seat.Key] = StudentVisitOutcome.Missed;
+            }
+            // «скасувала» is the student's own cancellation of a seat they held: not a cancelled class, a move, a payment that ran out or the space's decision.
+            else if (slot.Status != ScheduleSlotStatus.Cancelled && seat.Any(b => b.ConfirmedAtUtc is not null && OwnCancellationCodes.Contains(b.CancellationReasonCode)))
+            {
+                outcomes[seat.Key] = StudentVisitOutcome.Cancelled;
+            }
+        }
+
+        return [.. outcomes
+            .Select(o => (Slot: slots[o.Key], Outcome: o.Value))
+            .OrderByDescending(o => o.Slot.ScheduledRange.StartUtc)
+            .Select(o => new StudentVisit(o.Slot.Id.Value, o.Slot.ScheduledRange.StartUtc, o.Slot.Title, o.Slot.Location, o.Slot.Format == ClassFormat.Online, o.Outcome))];
+    }
+
     private async Task<PeoplePageDto> GetPageAsync(
         PlatformActorId actorId, PeopleQuery query,
         Func<IServiceProvider, PlatformActorId, CancellationToken, Task<IReadOnlyList<PersonRowDto>>> load,
