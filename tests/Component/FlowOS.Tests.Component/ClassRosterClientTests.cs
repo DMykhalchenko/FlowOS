@@ -5,6 +5,8 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.BuildingBlocks.Domain.Attribution;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
@@ -21,6 +23,7 @@ using FlowOS.Web.Booking;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
+using AttendanceClientId = FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId;
 using MembershipClientId = FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipClientId;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
@@ -56,7 +59,8 @@ public sealed class ClassRosterClientTests
 
     private static Fixture Setup(
         IReadOnlyList<ScheduleSlot>? annasOtherSlots = null, TenantId? slotTenant = null, bool olhaCancelled = false,
-        bool annaPaidInCash = false, bool olhaOnMembership = false, bool teacherIsHost = false, long? annaOwesUnpaid = null, bool routeByOwner = false, bool slotInHall = false, Membership? olhasMembership = null, bool olhaPaysAtStudio = false)
+        bool annaPaidInCash = false, bool olhaOnMembership = false, bool teacherIsHost = false, long? annaOwesUnpaid = null, bool routeByOwner = false, bool slotInHall = false, Membership? olhasMembership = null, bool olhaPaysAtStudio = false,
+        Func<Client, Guid, IReadOnlyList<StudentVisitRef>>? annasVisits = null, IReadOnlyList<ScheduleSlot>? attendedSlots = null)
     {
         var teacher = PlatformActorId.New();
         var host = PlatformActorId.New();
@@ -101,7 +105,7 @@ public sealed class ClassRosterClientTests
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.FindByIdAsync(slot.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<ScheduleSlot?>(slot));
         slots.GetByIdsAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<ScheduleSlotId>>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<ScheduleSlot>>((annasOtherSlots ?? []).ToList()));
+            .Returns(Task.FromResult<IReadOnlyList<ScheduleSlot>>((annasOtherSlots ?? []).Concat(attendedSlots ?? []).ToList()));
 
         var clients = Substitute.For<IClientRepository>();
         clients.GetByIdsAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<CrmClientId>>(), Arg.Any<CancellationToken>())
@@ -156,6 +160,11 @@ public sealed class ClassRosterClientTests
         services.AddScoped<GetClassRosterHandler>();
         services.AddScoped<GetSlotStudentNotesHandler>();
         services.AddScoped<IsActorSlotInstructorHandler>();
+        var occurrences = Substitute.For<IActOccurrenceRepository>();
+        occurrences.ListStudentVisitsInTenantAsync(slot.TenantId!.Value, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(annasVisits?.Invoke(anna, slot.Id.Value) ?? []));
+        services.AddSingleton(occurrences);
+        services.AddScoped<GetStudentVisitsInTenantQueryHandler>();
         var provider = services.BuildServiceProvider();
 
         return new Fixture
@@ -443,6 +452,46 @@ public sealed class ClassRosterClientTests
         var earlierButFuture = ScheduleSlot.Create(
             Studio, "Hatha", new TimeRange(Now.AddHours(5), Now.AddHours(6)), 10, "Hatha", hallId: null);
         var f = Setup(annasOtherSlots: [earlierButFuture]);
+
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
+
+        Assert.True(view!.Rows.Single(r => r.ClientId == f.Anna.Id.Value).FirstTime);
+    }
+
+    // #7330 — a visit is what Attendance recorded, under either of the two subjects a person has (DEC-057): a walk-in who never booked is not new.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FirstTime_IsFalse_WhenAnEarlierClassWasAttendedWithoutABooking(bool underTheAccount)
+    {
+        var past = PastSlot(Now.AddDays(-3));
+        var account = PlatformActorId.New();
+        var f = Setup(
+            attendedSlots: [past],
+            annasVisits: (anna, _) =>
+            {
+                if (underTheAccount)
+                    anna.Link(account);
+                return [new StudentVisitRef(underTheAccount ? TrustSubjectRef.From(account) : TrustSubjectRef.From(Studio, new AttendanceClientId(anna.Id.Value)), past.Id.Value)];
+            });
+
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
+
+        Assert.False(view!.Rows.Single(r => r.ClientId == f.Anna.Id.Value).FirstTime);
+        Assert.True(view.Rows.Single(r => r.ClientId == f.Olha.Id.Value).FirstTime);
+    }
+
+    [Fact]
+    public async Task FirstTime_StaysTrue_WhenTheOnlyVisitIsThisClassOrALaterOne()
+    {
+        var later = ScheduleSlot.Create(Studio, "Hatha", new TimeRange(Now.AddDays(5), Now.AddDays(5).AddHours(1)), 10, "Hatha", hallId: null);
+        var f = Setup(
+            attendedSlots: [later],
+            annasVisits: (anna, thisSlot) =>
+            [
+                new StudentVisitRef(TrustSubjectRef.From(Studio, new AttendanceClientId(anna.Id.Value)), thisSlot),
+                new StudentVisitRef(TrustSubjectRef.From(Studio, new AttendanceClientId(anna.Id.Value)), later.Id.Value),
+            ]);
 
         var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
 

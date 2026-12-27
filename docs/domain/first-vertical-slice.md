@@ -426,7 +426,7 @@ Events in this slice with their producing context and primary consumers.
 
 **Commands:** `OpenActOccurrence`, `RecordStudentPresent`, `RecordPartNotFulfilled`, `MarkAllPresent`, `SealActOccurrence`
 
-**Queries:** `GetActOccurrence`, `FindOccurrenceBySlot`, `GetStudentMarkOnSlot`, `GetStudentVisitsInTenant`
+**Queries:** `GetActOccurrence`, `FindOccurrenceBySlot`, `GetStudentMarkOnSlot`, `GetStudentVisitsInTenant` (also the roster's «вперше», together with the client's earlier bookings, #7330)
 
 
 ### Memberships
