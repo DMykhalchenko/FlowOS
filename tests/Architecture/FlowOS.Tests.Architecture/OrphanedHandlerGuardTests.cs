@@ -87,6 +87,9 @@ public sealed class OrphanedHandlerGuardTests
     // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
+        // #7371 (DEC-234/273): the personal countdown threshold, layer 1 of the stack. The caller is the row «Показувати відлік за» in Профіль → Сповіщення and the countdown strip's read of it, layer 2 of the same issue (its board is drawn first) — these leave this list when wired.
+        ["GetCountdownPreferenceHandler"] = "#7371 layer 2 — the countdown strip reads it",
+        ["SetCountdownPreferenceHandler"] = "#7371 layer 2 — the settings row writes it",
         // #9266 (DEC-417): a teacher's own packages, layer 3 of the stack. The commands are the application half of «створити план /
         // продати / списати візит»; their callers are the package form and the redemption path on a studio-less class (the
         // StudioLessOccurrence flag, #7393), which are the later layers of this same issue — they leave this list when wired.

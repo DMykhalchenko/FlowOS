@@ -374,6 +374,7 @@ public static class DomainErrorLocalizer
         // #8687 (AUD-NOTI-008) — Notifications keys thrown as literals; one contiguous block.
         [DomainErrorCodes.Notification.PreferenceUpdateDenied] = "Це обов’язкове сповіщення, вимкнути його не можна.",
         [DomainErrorCodes.Notification.QuietHoursUnknownPassThrough] = "Невідомий вид сповіщень для пропуску в тихі години.",
+        [DomainErrorCodes.Notification.CountdownUnknownThreshold] = "Такого порогу відліку немає.",
         [DomainErrorCodes.Notification.QuietHoursEmptyWindow] = "Початок і кінець тихих годин однакові. Вкажіть різний час.",
         [DomainErrorCodes.Notification.OperatorReasonRequired] = "Вкажіть причину. Дія піде в Аудит.",
         [DomainErrorCodes.Notification.NotFailed] = "Це сповіщення вже не в стані збою: його доставлено, відкинуто або ще надсилаємо.",
@@ -1246,6 +1247,7 @@ public static class DomainErrorLocalizer
         // #8687 (AUD-NOTI-008) — Notifications keys thrown as literals; one contiguous block.
         [DomainErrorCodes.Notification.PreferenceUpdateDenied] = "This notification is mandatory — it cannot be turned off.",
         [DomainErrorCodes.Notification.QuietHoursUnknownPassThrough] = "That is not a kind of notification that can pass the quiet hours.",
+        [DomainErrorCodes.Notification.CountdownUnknownThreshold] = "There is no such countdown threshold.",
         [DomainErrorCodes.Notification.QuietHoursEmptyWindow] = "Quiet hours start and end at the same time, so the window is empty.",
         [DomainErrorCodes.Notification.OperatorReasonRequired] = "Give a reason — the action goes to the audit log.",
         [DomainErrorCodes.Notification.NotFailed] = "This notification is no longer failed: it was delivered, discarded, or is still being sent.",

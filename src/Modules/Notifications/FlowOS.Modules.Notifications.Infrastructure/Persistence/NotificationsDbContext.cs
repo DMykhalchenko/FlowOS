@@ -25,6 +25,7 @@ public sealed class NotificationsDbContext : DbContext
     public DbSet<DevicePushToken> DevicePushTokens => Set<DevicePushToken>();
     public DbSet<WalletPass> WalletPasses => Set<WalletPass>();
     public DbSet<PlatformQuietHours> QuietHours => Set<PlatformQuietHours>();
+    public DbSet<PlatformCountdownPreference> CountdownPreferences => Set<PlatformCountdownPreference>();
     public DbSet<PlatformDigestPreference> DigestPreferences => Set<PlatformDigestPreference>();
     public DbSet<PlatformHiddenBanner> HiddenBanners => Set<PlatformHiddenBanner>();
     public DbSet<TenantNotificationDefaults> TenantNotificationDefaults => Set<TenantNotificationDefaults>();
@@ -331,6 +332,18 @@ public sealed class NotificationsDbContext : DbContext
             // DEC-267 — a flags number (QuietHoursPassThrough, append-only); 0 = nothing passes.
             b.Property(q => q.PassThrough).HasColumnName("pass_through").HasDefaultValue(QuietHoursPassThrough.None);
             b.Ignore(q => q.DomainEvents);
+        });
+
+        // #7371 — a person's countdown threshold. Tenant-agnostic (IPlatformOwned), keyed by the actor; the number is the lead in minutes.
+        builder.Entity<PlatformCountdownPreference>(b =>
+        {
+            b.ToTable("platform_countdown_preferences", "notifications");
+            b.HasKey(p => p.ActorId);
+            b.Property(p => p.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(p => p.Threshold).HasColumnName("threshold_minutes");
+            b.Ignore(p => p.DomainEvents);
         });
 
         // #2862 — a person's digest cadence. Tenant-agnostic (IPlatformOwned), keyed by the actor.
