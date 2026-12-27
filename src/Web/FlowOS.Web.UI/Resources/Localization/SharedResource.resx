@@ -3980,15 +3980,6 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.D.PlanProgress" xml:space="preserve">
     <value>{0} of {1}</value>
   </data>
-  <data name="Menu.D.AllAboutSpace" xml:space="preserve">
-    <value>Everything about the space</value>
-  </data>
-  <data name="Menu.D.AllAboutTeaching" xml:space="preserve">
-    <value>Everything about teaching</value>
-  </data>
-  <data name="Menu.D.AllAboutLearning" xml:space="preserve">
-    <value>Everything about learning</value>
-  </data>
   <data name="Menu.D.CreateClass" xml:space="preserve">
     <value>Create a class</value>
   </data>
@@ -3997,9 +3988,6 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Menu.D.RentRequests" xml:space="preserve">
     <value>Rental requests</value>
-  </data>
-  <data name="Menu.D.Waiting" xml:space="preserve">
-    <value>{0} waiting</value>
   </data>
   <data name="Menu.D.OwnerLetsHalls" xml:space="preserve">
     <value>owner · lets its halls</value>
@@ -4024,9 +4012,6 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Menu.D.GroupHalls" xml:space="preserve">
     <value>Halls</value>
-  </data>
-  <data name="Menu.D.SpaceSettings" xml:space="preserve">
-    <value>Space settings</value>
   </data>
   <data name="Menu.D.ScheduleImport" xml:space="preserve">
     <value>Import a schedule</value>
@@ -5401,9 +5386,6 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="InterfaceSettings.Note" xml:space="preserve">
     <value>Kept in your profile and applies on all your devices.</value>
-  </data>
-  <data name="Menu.D.TileVenues" xml:space="preserve">
-    <value>Venues</value>
   </data>
   <data name="Notifications.Row.Booked" xml:space="preserve">
     <value>signed up</value>

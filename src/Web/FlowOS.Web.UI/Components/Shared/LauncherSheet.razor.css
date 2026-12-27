@@ -636,6 +636,18 @@
         display: flex;
     }
 
+    /* D52-N20: two columns of rows in the panel, and the row of places stays put while they scroll. */
+    .dp .dp-ar-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dp .dp-row {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--key-face);
+    }
+
     .dp--me .dp-places,
     .dp--me .dp-search {
         display: block;
@@ -656,9 +668,10 @@
 }
 
 .dp-pl {
-    flex: 1 1 0;
+    /* Each label takes the width its word needs, so none is cut on a 360 px screen. */
+    flex: 1 1 auto;
     min-width: 0;
-    max-width: 72px;
+    max-width: 80px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -669,6 +682,13 @@
     font: inherit;
     color: var(--sumi-2);
     cursor: pointer;
+}
+
+.dp-row-sep {
+    flex: 0 0 1px;
+    height: 26px;
+    margin: 11px 5px 0;
+    background: color-mix(in srgb, var(--sumi) 13%, transparent);
 }
 
 .dp-pl-mark {
@@ -822,18 +842,16 @@
     color: var(--rose-ink);
 }
 
-.dp-pills {
+.dp-foot {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 10px 0 0;
+    margin: 14px 0 0;
 }
 
 .dp-pill {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    height: 40px;
+    height: 44px;
     padding: 0 14px 0 10px;
     box-sizing: border-box;
     border-radius: 20px;
@@ -856,40 +874,8 @@
     outline-offset: var(--focus-ring-offset);
 }
 
-/* D52-N19 (#11746, boards MenuPlacesTeach360, MenuPlacesStudentOdd360) — on a phone the pills of a place stand in two equal columns at every width, so the places
-   look alike: a long label wraps, and an odd last pill or tile takes the whole row. The panel from 768 px keeps the pills as wide as their words. */
+/* D52-N19: an odd last tile of «Навчання» takes the whole row. */
 @media (max-width: 767.98px) {
-    .dp-pills {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-    }
-
-    .dp-pill {
-        height: auto;
-        min-height: 44px;
-        padding: 4px 10px;
-        border-radius: 22px;
-        line-height: 1.2;
-        text-align: left;
-    }
-
-    .dp-pill:last-child:nth-child(odd) {
-        grid-column: span 2;
-        justify-content: center;
-    }
-
-    /* D52-X29b (#11658) — «Налаштування» of «Навчання» is a pill only from 768 px; on a phone it is the row of «Усе про навчання». The pill before it is then the last
-       one drawn, and an odd one takes the whole row like any other. */
-    .dp-pill--desk {
-        display: none;
-    }
-
-    .dp-pill:has(+ .dp-pill--desk:last-child):nth-child(odd) {
-        grid-column: span 2;
-        justify-content: center;
-    }
-
     .dp-tiles > .dp-tile:last-child:nth-child(odd of .dp-tile:not(.dp-tile--wide):not(.dp-tile--lead)) {
         grid-column: span 2;
     }
@@ -1011,24 +997,17 @@
     color: var(--sumi);
 }
 
-.dp-place-h--eyebrow {
+/* The space's name stands with the viewer's role beside it, on one baseline (board MenuPlacesSpace). */
+.dp-h.dp-place-h {
     display: block;
-    min-height: 0;
-    margin: 14px 2px 10px;
-    padding: 0;
-    font-family: var(--sans);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    line-height: 1.3;
-    color: var(--sumi-2);
+    margin: 0;
+    padding: 2px 2px 8px;
+    line-height: 1.2;
 }
 
-.dp-place-h--eyebrow .dp-space-role {
-    margin: 0;
-    font: inherit;
-    color: inherit;
+.dp-place-h .dp-space-role {
+    font-family: var(--sans);
+    font-size: 12.5px;
 }
 
 .dp-more-plans {
@@ -1045,55 +1024,56 @@
 
 /* ── D52-N13 / #9343 layer 4 — «Усе про …», the second level of one place (boards MenuPlacesSpaceAll, light and dark): «‹» and the place's name over the groups Розклад / Люди / Гроші / Вміст as plain rows,
    a count only on an action, «Налаштування …» last. ───── */
-.dp-all-head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 4px 0 6px;
+/* D52-N20 (#12982, boards MenuPlacesSpace, DeskMenuPlacesSpace): the groups of one place in one list — a head that opens and closes its group, 44 px rows, one column on a phone and two in the panel. */
+.dp-g-h {
+    margin: 0;
 }
 
-.dp-all-back {
-    display: inline-grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
+.dp-g:first-of-type {
+    padding-top: 6px;
+}
+
+.dp-g-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 36px;
     padding: 0;
     border: 0;
-    border-radius: 50%;
     background: transparent;
-    color: var(--sumi);
+    font-family: var(--sans);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    text-align: left;
+    color: var(--sumi-2);
+}
+
+.dp-g-btn {
     cursor: pointer;
 }
 
-.dp-all-id {
-    display: flex;
-    flex-direction: column;
+.dp-g-btn ::deep svg {
+    margin-left: auto;
 }
 
-.dp-all-name {
-    font-family: var(--display);
-    font-size: 22px;
-    font-weight: 600;
-    line-height: 1.1;
-}
-
-.dp-all-sub {
+.dp-g-n {
     font-size: 12.5px;
-    color: var(--sumi-2);
+    letter-spacing: 0;
+    color: var(--rose-ink);
 }
 
-.dp-all-h {
-    margin: 14px 0 2px;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: var(--sumi-2);
+.dp-g-btn:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .dp-ar-list {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 12px;
 }
 
 .dp-ar {
@@ -1101,14 +1081,14 @@
     align-items: center;
     gap: 10px;
     min-height: 44px;
-    padding: 0 4px;
+    padding: 0;
     box-sizing: border-box;
     border: 0;
-    border-bottom: 1px solid var(--glass-border);
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 8%, transparent);
     background: transparent;
     color: var(--sumi);
     font: inherit;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
     text-align: left;
     text-decoration: none;
@@ -1126,17 +1106,43 @@
     color: var(--rose-ink);
 }
 
-.dp-ar--settings {
-    margin: 10px 0 0;
-    border-bottom: 0;
+@media (hover: hover) {
+    .dp-ar:hover {
+        background: color-mix(in srgb, var(--sumi) 5%, transparent);
+    }
 }
 
-.dp-ar-list--nested {
-    padding: 0 0 0 28px;
+/* D52-N20: below the panel's width the sheet is what scrolls, and the grab, the search field and the row of places stay put over the list. An answer of the search field may be taller than the screen, so then nothing sticks. */
+@media (max-width: 1023.98px) {
+    .ls-sheet--menu .ls-grab {
+        position: sticky;
+        top: 0;
+        z-index: 4;
+    }
+
+    .dp-search {
+        position: sticky;
+        top: -8px;
+        z-index: 3;
+        margin-top: -16px;
+        padding-top: 20px;
+        background: var(--key-face);
+    }
+
+    .dp-row {
+        position: sticky;
+        top: 56px;
+        z-index: 2;
+        background: var(--key-face);
+    }
+
+    .dp:has(.ms-panel) .dp-search,
+    .dp:has(.ms-panel) .dp-row {
+        position: static;
+    }
 }
 
-.dp-ar:focus-visible,
-.dp-all-back:focus-visible {
+.dp-ar:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
