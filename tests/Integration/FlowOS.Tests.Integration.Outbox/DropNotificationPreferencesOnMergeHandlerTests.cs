@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.Aggregates;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -52,7 +53,8 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests : IClassFixtu
                 new PlatformNotificationPreferenceRepository(write),
                 new QuietHoursRepository(write),
                 new DigestPreferenceRepository(write),
-                new HiddenBannerRepository(write));
+                new HiddenBannerRepository(write),
+                new CountdownPreferenceRepository(write));
             await handler.HandleAsync(
                 new DropNotificationPreferencesOnMergeCommand(survivorActorId.Value, retiredActorId.Value), CancellationToken.None);
         }
@@ -78,7 +80,9 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests : IClassFixtu
             db.PlatformNotificationPreferences.Add(PlatformNotificationPreference.Create(
                 survivorActorId, "booking.confirmed", NotificationChannel.Email, isEnabled: false, isMandatory: false));
             db.QuietHours.Add(PlatformQuietHours.Create(retiredActorId, isEnabled: true, new TimeOnly(22, 0), new TimeOnly(7, 0), "UTC"));
+            db.CountdownPreferences.Add(PlatformCountdownPreference.Create(retiredActorId, CountdownThreshold.Minutes15));
             db.QuietHours.Add(PlatformQuietHours.Create(survivorActorId, isEnabled: false, new TimeOnly(23, 0), new TimeOnly(6, 0), "UTC"));
+            db.CountdownPreferences.Add(PlatformCountdownPreference.Create(survivorActorId, CountdownThreshold.Minutes15));
             db.DigestPreferences.Add(PlatformDigestPreference.Create(retiredActorId, DigestCadence.Daily));
             db.DigestPreferences.Add(PlatformDigestPreference.Create(survivorActorId, DigestCadence.Off));
             await db.SaveChangesAsync();
@@ -91,7 +95,8 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests : IClassFixtu
                 new PlatformNotificationPreferenceRepository(write),
                 new QuietHoursRepository(write),
                 new DigestPreferenceRepository(write),
-                new HiddenBannerRepository(write));
+                new HiddenBannerRepository(write),
+                new CountdownPreferenceRepository(write));
             await handler.HandleAsync(
                 new DropNotificationPreferencesOnMergeCommand(survivorActorId.Value, retiredActorId.Value), CancellationToken.None);
         }
@@ -100,7 +105,9 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests : IClassFixtu
         Assert.False(await read.PlatformNotificationPreferences.AnyAsync(p => p.ActorId == retiredActorId));
         Assert.True(await read.PlatformNotificationPreferences.AnyAsync(p => p.ActorId == survivorActorId && !p.IsEnabled));
         Assert.Null(await read.QuietHours.FirstOrDefaultAsync(q => q.ActorId == retiredActorId));
+        Assert.Null(await read.CountdownPreferences.FirstOrDefaultAsync(p => p.ActorId == retiredActorId));
         Assert.NotNull(await read.QuietHours.FirstOrDefaultAsync(q => q.ActorId == survivorActorId));
+        Assert.NotNull(await read.CountdownPreferences.FirstOrDefaultAsync(p => p.ActorId == survivorActorId));
         Assert.Null(await read.DigestPreferences.FirstOrDefaultAsync(p => p.ActorId == retiredActorId));
         Assert.NotNull(await read.DigestPreferences.FirstOrDefaultAsync(p => p.ActorId == survivorActorId));
     }
@@ -121,6 +128,7 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests : IClassFixtu
             db.PlatformNotificationPreferences.Add(PlatformNotificationPreference.Create(
                 retiredActorId, "booking.confirmed", NotificationChannel.Email, isEnabled: true, isMandatory: false));
             db.QuietHours.Add(PlatformQuietHours.Create(retiredActorId, isEnabled: true, new TimeOnly(22, 0), new TimeOnly(7, 0), "UTC"));
+            db.CountdownPreferences.Add(PlatformCountdownPreference.Create(retiredActorId, CountdownThreshold.Minutes15));
             db.DigestPreferences.Add(PlatformDigestPreference.Create(retiredActorId, DigestCadence.Daily));
             await db.SaveChangesAsync();
         }
@@ -134,7 +142,8 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests : IClassFixtu
                 new PlatformNotificationPreferenceRepository(firstCall),
                 new QuietHoursRepository(firstCall),
                 new DigestPreferenceRepository(firstCall),
-                new HiddenBannerRepository(firstCall));
+                new HiddenBannerRepository(firstCall),
+                new CountdownPreferenceRepository(firstCall));
             await handler.HandleAsync(command, CancellationToken.None);
         }
 
@@ -145,7 +154,8 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests : IClassFixtu
                 new PlatformNotificationPreferenceRepository(secondCall),
                 new QuietHoursRepository(secondCall),
                 new DigestPreferenceRepository(secondCall),
-                new HiddenBannerRepository(secondCall));
+                new HiddenBannerRepository(secondCall),
+                new CountdownPreferenceRepository(secondCall));
             // No exception on the redelivery — everything on the retired side is already gone.
             await handler.HandleAsync(command, CancellationToken.None);
         }
@@ -154,6 +164,7 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests : IClassFixtu
         Assert.False(await read.NotificationPreferences.AnyAsync(p => p.RecipientId == $"actor:{retiredActorId}"));
         Assert.False(await read.PlatformNotificationPreferences.AnyAsync(p => p.ActorId == retiredActorId));
         Assert.Null(await read.QuietHours.FirstOrDefaultAsync(q => q.ActorId == retiredActorId));
+        Assert.Null(await read.CountdownPreferences.FirstOrDefaultAsync(p => p.ActorId == retiredActorId));
         Assert.Null(await read.DigestPreferences.FirstOrDefaultAsync(p => p.ActorId == retiredActorId));
     }
 }

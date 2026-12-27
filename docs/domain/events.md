@@ -1219,6 +1219,15 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Tenant Requirements: platform-scoped: carries an actor, never a TenantId
 - Idempotency Considerations: last write wins
 
+### PlatformCountdownPreferenceUpdated
+- Classification: Domain Event
+- Description: A person changed their countdown threshold.
+- Producer Context: Notifications
+- Consumer Contexts: none registered (the outbox marks it handled with no subscriber)
+- Required Data: ActorId, Threshold
+- Tenant Requirements: platform-scoped: carries an actor, never a TenantId
+- Idempotency Considerations: last write wins
+
 ### PlatformDigestPreferenceUpdated
 - Classification: Domain Event
 - Description: A person changed the cadence of their digest.

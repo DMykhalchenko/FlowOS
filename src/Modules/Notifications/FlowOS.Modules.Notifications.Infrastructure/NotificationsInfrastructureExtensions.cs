@@ -44,6 +44,7 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<RemoveDevicePushTokenHandler>();
         services.AddScoped<SendDevicePushHandler>();
         services.AddScoped<IQuietHoursRepository, QuietHoursRepository>();
+        services.AddScoped<ICountdownPreferenceRepository, CountdownPreferenceRepository>();
         services.AddScoped<IWalletPassRepository, WalletPassRepository>();
         services.AddScoped<IDigestPreferenceRepository, DigestPreferenceRepository>();
         services.AddScoped<IHiddenBannerRepository, HiddenBannerRepository>();
@@ -77,6 +78,8 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<GetUnreadNotificationRefsByRecipientQueryHandler>();
         services.AddScoped<MarkNotificationsReadByIdsForRecipientHandler>();
         services.AddScoped<SetQuietHoursHandler>();
+        services.AddScoped<SetCountdownPreferenceHandler>();
+        services.AddScoped<GetCountdownPreferenceHandler>();
         services.AddScoped<SetQuietHoursExceptionsHandler>();
         services.AddScoped<SetDigestCadenceHandler>();
         services.AddScoped<HideBannerHandler>();
@@ -95,6 +98,7 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<IEmptinessProbe, PlatformHiddenBannerEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PlatformNotificationPreferenceEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PlatformQuietHoursEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, PlatformCountdownPreferenceEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PushSubscriptionEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, DevicePushTokenEmptinessProbe>();
 

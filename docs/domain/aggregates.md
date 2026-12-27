@@ -581,6 +581,12 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 
 ---
 
+### Aggregate: PlatformCountdownPreference
+- Scope: `IPlatformOwned`, keyed by the person — no `TenantId` (DEC-234)
+- One value: how long before a class «Актуальне» starts the countdown — off, 15, 30 or 60 minutes; 60 when unset (DEC-273). A display setting: it moves no action and no reminder
+- Commands: set the threshold (writing the held value changes nothing)
+- Events: PlatformCountdownPreferenceUpdated
+
 ## Conversations
 
 Scope: **no marker** — a conversation has a person on one side and a person or a space on the other (ADR-0025, DEC-262 item 9, DEC-360). A space reads it by participant, never by a global query.

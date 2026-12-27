@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Notifications.Domain.Aggregates;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
@@ -31,7 +32,7 @@ public sealed class ErasePersonNotificationsHandlerTests : IClassFixture<OutboxF
     private static ErasePersonNotificationsHandler HandlerOn(NotificationsDbContext db) =>
         new(new NotificationErasureStore(db), new ActionItemRepository(db), new PushSubscriptionRepository(db), new DevicePushTokenRepository(db),
             new NotificationPreferenceRepository(db), new PlatformNotificationPreferenceRepository(db),
-            new QuietHoursRepository(db), new DigestPreferenceRepository(db), new HiddenBannerRepository(db));
+            new QuietHoursRepository(db), new DigestPreferenceRepository(db), new HiddenBannerRepository(db), new CountdownPreferenceRepository(db));
 
     private static Task EraseAsync(NotificationsDbContext db, PlatformActorId person) =>
         HandlerOn(db).HandleAsync(new ErasePersonNotificationsCommand(person), CancellationToken.None);
@@ -124,8 +125,10 @@ public sealed class ErasePersonNotificationsHandlerTests : IClassFixture<OutboxF
             seed.NotificationPreferences.Add(NotificationPreference.Create(tenantB, $"actor:{erased}", "booking.confirmed", NotificationChannel.Email, true, false));
             seed.PlatformNotificationPreferences.Add(PlatformNotificationPreference.Create(erased, "booking.confirmed", NotificationChannel.Email, true, false));
             seed.QuietHours.Add(PlatformQuietHours.Create(erased, true, new TimeOnly(22, 0), new TimeOnly(7, 0), "UTC"));
+            seed.CountdownPreferences.Add(PlatformCountdownPreference.Create(erased, CountdownThreshold.Off));
             seed.DigestPreferences.Add(PlatformDigestPreference.Create(erased, DigestCadence.Daily));
             seed.QuietHours.Add(PlatformQuietHours.Create(other, true, new TimeOnly(22, 0), new TimeOnly(7, 0), "UTC"));
+            seed.CountdownPreferences.Add(PlatformCountdownPreference.Create(other, CountdownThreshold.Off));
             await seed.SaveChangesAsync();
         }
 
@@ -142,8 +145,10 @@ public sealed class ErasePersonNotificationsHandlerTests : IClassFixture<OutboxF
         Assert.False(await read.NotificationPreferences.AnyAsync(p => p.RecipientId == $"actor:{erased}"));
         Assert.False(await read.PlatformNotificationPreferences.AnyAsync(p => p.ActorId == erased));
         Assert.Null(await read.QuietHours.FirstOrDefaultAsync(q => q.ActorId == erased));
+        Assert.Null(await read.CountdownPreferences.FirstOrDefaultAsync(p => p.ActorId == erased));
         Assert.Null(await read.DigestPreferences.FirstOrDefaultAsync(d => d.ActorId == erased));
         Assert.NotNull(await read.QuietHours.FirstOrDefaultAsync(q => q.ActorId == other));
+        Assert.NotNull(await read.CountdownPreferences.FirstOrDefaultAsync(p => p.ActorId == other));
     }
 
     [Fact]

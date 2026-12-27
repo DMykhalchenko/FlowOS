@@ -444,6 +444,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Notification.RetryContentGone] = Names.General,
         [DomainErrorCodes.Notification.RetryPending] = Names.General,
         [DomainErrorCodes.Notification.QuietHoursUnknownPassThrough] = Names.General,
+        [DomainErrorCodes.Notification.CountdownUnknownThreshold] = Names.General,
         [DomainErrorCodes.Notification.QuietHoursInvalidTimeZone] = Names.General,
         [DomainErrorCodes.Notification.TenantIdNotApplicableForStudioLessRequest] = Names.General,
         [DomainErrorCodes.Notification.EmailMailboxRejected] = Names.General,

@@ -28,6 +28,7 @@ public sealed class ErasePersonNotificationsHandlerTests
     private readonly IQuietHoursRepository _quiet = Substitute.For<IQuietHoursRepository>();
     private readonly IDigestPreferenceRepository _digest = Substitute.For<IDigestPreferenceRepository>();
     private readonly IHiddenBannerRepository _hidden = Substitute.For<IHiddenBannerRepository>();
+    private readonly ICountdownPreferenceRepository _countdown = Substitute.For<ICountdownPreferenceRepository>();
     private readonly ErasePersonNotificationsHandler _handler;
 
     public ErasePersonNotificationsHandlerTests()
@@ -39,7 +40,7 @@ public sealed class ErasePersonNotificationsHandlerTests
         _tenantPrefs.GetByRecipientAcrossTenantsAsync(PersonRef, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<NotificationPreference>)[]);
         _platformPrefs.GetByActorAsync(Person, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<PlatformNotificationPreference>)[]);
         _hidden.GetByActorAsync(Person, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<PlatformHiddenBanner>)[]);
-        _handler = new ErasePersonNotificationsHandler(_notifications, _items, _push, _deviceTokens, _tenantPrefs, _platformPrefs, _quiet, _digest, _hidden);
+        _handler = new ErasePersonNotificationsHandler(_notifications, _items, _push, _deviceTokens, _tenantPrefs, _platformPrefs, _quiet, _digest, _hidden, _countdown);
     }
 
     private Task RunAsync() => _handler.HandleAsync(new ErasePersonNotificationsCommand(Person), CancellationToken.None);

@@ -366,7 +366,7 @@ Queries:
 - MarkNotificationSent
 - MarkNotificationFailed
 - MarkNotificationUndeliverable — no address on the channel; terminal (INV-NTF-003)
-- DispatchByUrgency, SetNotificationPreference, SetPlatformNotificationPreference, SetQuietHours, SetQuietHoursExceptions, SetDigestCadence, SetTenantNotificationDefaults, SetTenantDefaultQuietHours, SubscribePush
+- DispatchByUrgency, SetNotificationPreference, SetPlatformNotificationPreference, SetQuietHours, SetQuietHoursExceptions, SetDigestCadence, SetCountdownPreference, SetTenantNotificationDefaults, SetTenantDefaultQuietHours, SubscribePush
 - CreateActionItem, ResolveActionItems, DismissActionItem, ExpireDueActionItems
 - MarkNotificationsRead (all variants by recipient or by ids), HideBanner
 - ErasePersonNotifications, ScrubClientSubjectNotifications, PurgeExpiredNotifications, MoveNotificationRecordsOnMerge, MoveNotificationRecordsOnClientsMerged, DropNotificationPreferencesOnMerge
@@ -374,7 +374,7 @@ Queries:
 
 ### Queries
 - GetNotificationsByRecipient — excludes hidden rows
-- GetPendingNotifications, GetUnreadNotificationCount (and by recipient), GetUnreadNotificationRefsByRecipient, GetNotificationPreferences
+- GetPendingNotifications, GetUnreadNotificationCount (and by recipient), GetUnreadNotificationRefsByRecipient, GetNotificationPreferences, GetCountdownPreference
 - GetOpenActions, GetClosedActions
 - ListFailedNotificationsForOperator — the operator's failed-notifications reader (there is no `GetFailedNotifications`)
 
