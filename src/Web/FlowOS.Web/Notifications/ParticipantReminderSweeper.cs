@@ -55,8 +55,8 @@ internal sealed class ParticipantReminderSweeper
     internal static readonly TimeSpan Stage24hOffset = TimeSpan.FromHours(24);
     internal static readonly TimeSpan Stage2hOffset = TimeSpan.FromHours(2);
 
-    // D52-X25 (owner 2026-11-24): the leader of a class is pushed once, class «Зараз». The countdown is a constant of 15 minutes until the person's own countdown (DEC-234, not built)
-    // exists. The window runs from NOW to twice that: a class is first seen by the tick that finds it starting within 30 minutes, so on time the push comes 15 to 30 minutes ahead,
+    // D52-X25 (owner 2026-11-24): the leader of a class is pushed once, class «Зараз». The countdown is a constant of 15 minutes; whether it follows the person's own
+    // countdown (#7371) is the owner's call (#13642). The window runs from NOW to twice that: a class is first seen by the tick that finds it starting within 30 minutes, so on time the push comes 15 to 30 minutes ahead,
     // and a tick that runs late still catches a class that started to fall in the gap between two windows (a window one tick wide would skip it, and nobody would know a reminder was
     // owed — the reason the stages above are wider than the tick too, #5624). The correlation key below keeps the overlap from sending twice.
     internal static readonly TimeSpan LeaderLeadTime = TimeSpan.FromMinutes(15);

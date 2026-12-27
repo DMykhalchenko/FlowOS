@@ -6965,4 +6965,19 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Email.Fact.Term" xml:space="preserve">
     <value>Строк</value>
   </data>
+  <data name="Notifications.Countdown.Label" xml:space="preserve">
+    <value>Показувати відлік за</value>
+  </data>
+  <data name="Notifications.Countdown.15" xml:space="preserve">
+    <value>15 хв</value>
+  </data>
+  <data name="Notifications.Countdown.30" xml:space="preserve">
+    <value>30 хв</value>
+  </data>
+  <data name="Notifications.Countdown.60" xml:space="preserve">
+    <value>1 год</value>
+  </data>
+  <data name="Notifications.Countdown.Off" xml:space="preserve">
+    <value>Не показувати</value>
+  </data>
 </root>

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Scheduling;
@@ -8,14 +9,12 @@ namespace FlowOS.Web.Feed;
 // Which class the two banners at the top of «Актуальне» speak about, decided apart from the page (#8762, boards ActualSoon / ActualAlarm, DEC-266, DEC-273).
 public static class ActualBannerPolicy
 {
-    public const int SoonThresholdMinutes = 60;
-
-    // The student's next booked class that begins within the threshold. A class in an alarm is the alarm card's, not a countdown's; a cancelled, draft or moved-pending one is not
+    // The student's next booked class that begins within the person's threshold (#7371, DEC-273; «off» gives none). A class in an alarm is the alarm card's, not a countdown's; a cancelled, draft or moved-pending one is not
     // a class the student is about to attend.
-    public static FeedEventItemDto? Soon(IEnumerable<IFeedItem> items, DateTimeOffset now, IReadOnlySet<Guid> hiddenSlots) =>
+    public static FeedEventItemDto? Soon(IEnumerable<IFeedItem> items, DateTimeOffset now, IReadOnlySet<Guid> hiddenSlots, CountdownThreshold threshold) =>
         items.OfType<FeedEventItemDto>()
             .Where(i => i.BookingId is not null && !i.Cancelled && !i.Draft && !i.InAlarm && !i.MovedPending && !hiddenSlots.Contains(i.SlotId)
-                        && i.StartUtc > now && i.StartUtc - now <= TimeSpan.FromMinutes(SoonThresholdMinutes))
+                        && i.StartUtc > now && i.StartUtc - now <= TimeSpan.FromMinutes((int)threshold))
             .OrderBy(i => i.StartUtc)
             .FirstOrDefault();
 
