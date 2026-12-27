@@ -39,7 +39,9 @@
                 }
                 else if (c.Membership is { } membership)
                 {
-                    <span class="ct-sub">@Localizer["Feed.ClientsMembershipUntil", membership.PlanName, UntilDate(membership.ValidUntil)]</span>
+                    <span class="ct-sub">@(membership.RemainingVisits is { } left
+                        ? Localizer["Feed.ClientsMembershipLeft", membership.PlanName, left]
+                        : Localizer["Feed.ClientsMembershipUntil", membership.PlanName, UntilDate(membership.ValidUntil)])</span>
                 }
                 else if (ShowMembership)
                 {
