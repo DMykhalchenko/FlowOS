@@ -4490,6 +4490,12 @@ Submitted: {SubmittedAt}</value>
   <data name="MyStudents.ColStudent" xml:space="preserve">
     <value>Student</value>
   </data>
+  <data name="MyStudents.FilterWhere" xml:space="preserve">
+    <value>Where</value>
+  </data>
+  <data name="MyStudents.FilterWhereAll" xml:space="preserve">
+    <value>anywhere</value>
+  </data>
   <data name="MyStudents.ColWhere" xml:space="preserve">
     <value>Where</value>
   </data>

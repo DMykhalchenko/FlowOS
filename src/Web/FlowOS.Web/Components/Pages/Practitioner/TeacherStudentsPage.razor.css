@@ -211,11 +211,25 @@
         color: var(--sumi-2);
     }
 
+    .ts-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+        margin-top: 14px;
+    }
+
+    /* The shared pill row brings its own band (margin, padding, line); here its pills stand in one row with the flags (board DeskMyStudents). */
+    .ts-filters ::deep .ff-row {
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
     .ts-flags {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
-        margin-top: 14px;
     }
 
     .ts-flag {

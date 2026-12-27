@@ -123,9 +123,13 @@
             @booked
             <p class="ts-order">@Shared["MyStudents.Order"]<span class="ts-order-n">@Visible.Count</span></p>
             @* From 1024 px the rows are a table (board DeskMyStudents): Учень · Де ходить · Останнє · Відв. *@
+            @* Board DeskMyStudents: from 1024 px «Пошук» and «Де» stand in one row with the two flags (#13593). The phone board draws neither. *@
+            <div class="ts-filters">
+            <FlowFilter Categories="Filters" OnChange="OnFilterChange" OnReset="ResetFilters" PhoneRow="false" />
             <div class="ts-flags">
                 <button type="button" class="ts-flag" aria-pressed="@(_flag == ContactFlag ? "true" : "false")" @onclick="() => ToggleFlag(ContactFlag)" data-testid="my-students-flag-contact">@Shared["MyStudents.FlagContact"] <span class="ts-flag-n">@_students.Count(r => r.ContactShared)</span></button>
                 <button type="button" class="ts-flag" aria-pressed="@(_flag == AwaitingFlag ? "true" : "false")" @onclick="() => ToggleFlag(AwaitingFlag)" data-testid="my-students-flag-awaiting">@Shared["MyStudents.FlagAwaiting"] <span class="ts-flag-n">@_students.Count(r => r.AwaitingPayment)</span></button>
+            </div>
             </div>
             </div>
             <div class="ts-cols" aria-hidden="true">
@@ -279,6 +283,8 @@ else
     private IReadOnlyList<PersonRowDto> Visible =>
         [.. TeacherStudentSegments.Narrow(_students, _view, Now)
             .Where(r => _flag switch { ContactFlag => r.ContactShared, AwaitingFlag => r.AwaitingPayment, _ => true })
+            .Where(r => _query.Length == 0 || NameOf(r).Contains(_query, StringComparison.CurrentCultureIgnoreCase))
+            .Where(r => _where is null || SourceOnly(r) == _where)
             .OrderByDescending(r => r.LastActAt ?? DateTimeOffset.MinValue)];
 
     // The two filters of the desktop table (board DeskMyStudents): who shared a contact, and who owes. Pressing the open one returns to the whole list.
@@ -287,6 +293,40 @@ else
     private string? _flag;
 
     private void ToggleFlag(string flag) => _flag = _flag == flag ? null : flag;
+
+    private const string SearchFilter = "q";
+    private const string WhereFilter = "where";
+    private const string WhereAll = "all";
+    private string _query = string.Empty;
+    private string? _where;
+
+    // «Де» offers only the places the list actually has, as the column «Де ходить» names them.
+    private IReadOnlyList<FilterCategory> Filters =>
+    [
+        new(SearchFilter, Localizer["Filter.Category.Search"].Value, "search", FilterCategoryKind.Search, [], _query.Length > 0 ? [_query] : []),
+        new(WhereFilter, Shared["MyStudents.FilterWhere"].Value, "feed", FilterCategoryKind.Single,
+            [
+                new(WhereAll, Shared["MyStudents.FilterWhereAll"].Value),
+                .. _students.Select(SourceOnly).OfType<string>().Distinct().Order(StringComparer.CurrentCulture).Select(place => new FilterOption(place, place)),
+            ],
+            _where is null ? [] : [_where],
+            DefaultKey: WhereAll),
+    ];
+
+    private void OnFilterChange(FilterChange change)
+    {
+        var value = change.Values.Count == 0 ? null : change.Values[0];
+        if (change.CategoryId == SearchFilter)
+            _query = value ?? string.Empty;
+        else
+            _where = value;
+    }
+
+    private void ResetFilters()
+    {
+        _query = string.Empty;
+        _where = null;
+    }
 
     private IReadOnlyList<FlowFeedTab> Tabs =>
     [
