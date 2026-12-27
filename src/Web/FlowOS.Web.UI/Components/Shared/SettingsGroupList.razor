@@ -28,6 +28,33 @@
         <h1 class="sgl-title flow-list-head">@Title</h1>
     }
     <div class="sgl-scroll flow-list-scroll">
+    @if (Groups.Any(g => g.IsCard))
+    {
+        @* #13632 (boards SettingsPlaceSpace, SettingsPlaceTeach, DeskSettingsPlace*): a card per group — an icon, the label and one second line per row. *@
+        <div class="sgl-cards">
+            @foreach (var group in Groups)
+            {
+                <section class="sgl-group">
+                    <h2 class="sgl-group-name">@group.Heading</h2>
+                    <div class="sgl-card">
+                        @foreach (var row in group.Rows)
+                        {
+                            if (row.Action is { } cardAction)
+                            {
+                                <button type="button" class="sgl-item" data-testid="@("sgl-action-" + cardAction)" @onclick="() => OnRowAction.InvokeAsync(cardAction)">@CardRow(row)</button>
+                            }
+                            else
+                            {
+                                <a class="sgl-item @(row.IsActive ? "is-active" : null)" href="@row.Href" aria-current="@(row.IsActive ? "page" : null)">@CardRow(row)</a>
+                            }
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+    }
+    else
+    {
     @foreach (var group in Groups)
     {
         @if (!string.IsNullOrEmpty(group.Heading))
@@ -43,56 +70,43 @@
                     <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
                 </span>
             }
-            else if (row.Action is { } action)
-            {
-                @* D52-V2a (board SettingsPlaceTeach): a row that opens a sheet of the page — «Видимість у пошуку · 4 з 6 ›». *@
-                <button type="button" class="sgl-row sgl-row--action" data-testid="@("sgl-action-" + action)" @onclick="() => OnRowAction.InvokeAsync(action)">
-                    <span class="sgl-text">
-                        <span class="sgl-label">@row.Label</span>
-                        @if (row.Sub is { } sub)
-                        {
-                            <span class="sgl-subline">@sub</span>
-                        }
-                    </span>
-                    @if (row.Value is { } value)
-                    {
-                        <span class="@(row.ValueIsOpen ? "sgl-value sgl-value--open" : "sgl-value")">@value</span>
-                    }
-                    <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
-                </button>
-            }
             else
             {
                 <a class="sgl-row @(row.IsActive ? "is-active" : null)" href="@row.Href" aria-current="@(row.IsActive ? "page" : null)">
                     <span class="sgl-label">@row.Label</span>
-                    @if (row.PreviewRefs is { Count: > 0 } preview)
-                    {
-                        @* D52-P9 (boards SettingsPlaceTeach, DeskSettingsPlaceTeach): the first photos of the collection and how many there are, before the chevron. *@
-                        <span class="sgl-preview" aria-hidden="true">
-                            @foreach (var photoRef in preview.Take(3))
-                            {
-                                <img class="sgl-preview-img" src="/media/@photoRef" alt="" loading="lazy" />
-                            }
-                        </span>
-                    }
-                    @if (row.Count is { } count)
-                    {
-                        <span class="sgl-count">@count</span>
-                    }
-                    @if (row.Value is { } state)
-                    {
-                        @* D23-T2 (boards SettingsPlaceSpace, DeskSettingsPlaceSpace): the short state of a settings row — «4», «2 зали», «не підключено» (terracotta, it asks for an action). *@
-                        <span class="@(row.ValueIsOpen ? "sgl-state sgl-state--open" : "sgl-state")">@state</span>
-                    }
                     <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
                 </a>
             }
         }
     }
+    }
     </div>
 </nav>
 
 @code {
+    private RenderFragment CardRow(SettingsRowView row) => @<text>
+        <span class="sgl-plate" aria-hidden="true"><FlowIcon Name="@(row.Icon ?? "more")" Size="18" Decorative="true" /></span>
+        <span class="sgl-line">
+            <span class="sgl-text">
+                <span class="sgl-name">@row.Label</span>
+                @if (row.Value is not null || row.Sub is not null)
+                {
+                    <span class="sgl-state-line">@if (row.Value is { } value){<span class="@(row.ValueIsOpen ? "sgl-state--open" : null)">@value</span>}@if (row.Value is not null && row.Sub is not null){<text> · </text>}@row.Sub</span>
+                }
+            </span>
+            @if (row.PreviewRefs is { Count: > 0 } preview)
+            {
+                <span class="sgl-preview" aria-hidden="true">
+                    @foreach (var photoRef in preview.Take(3))
+                    {
+                        <img class="sgl-preview-img" src="/media/@photoRef" alt="" loading="lazy" />
+                    }
+                </span>
+            }
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+        </span>
+    </text>;
+
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
     [Parameter, EditorRequired] public IReadOnlyList<SettingsGroupView> Groups { get; set; } = [];
 

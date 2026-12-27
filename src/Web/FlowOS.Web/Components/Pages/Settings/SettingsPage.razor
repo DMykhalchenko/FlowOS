@@ -18,6 +18,7 @@
 @inject ICollaborationClient CollaborationClient
 @inject IStudioSettingsClient StudioSettings
 @inject FlowOS.Web.Settings.ISpaceSettingsFactsClient SpaceFactsClient
+@inject FlowOS.Web.Settings.ITeacherSettingsFactsClient TeacherFactsClient
 @inject FlowOS.Web.Security.ISpaceOwnerGuard SpaceOwner
 @inject IStudentClient StudentClient
 @inject FlowOS.Web.Account.IAccountIdentityReader Identities
@@ -66,7 +67,7 @@ else
         <p class="stg-outcome flow-list-head flow-inline-message @(_outcomeIsError ? "flow-inline-message-error" : "flow-inline-message-success")"
            role="@(_outcomeIsError ? "alert" : "status")">@_outcome</p>
     }
-    <div class="settings-surface flow-list-page @(_listOnly ? "is-list" : null)">
+    <div class="settings-surface flow-list-page @(_listOnly ? "is-list" : null) @(HasCards ? "is-cards" : null)">
         <FlowMasterDetail DetailOpen="true">
             <Master>
                 <SettingsGroupList Title="@ListTitle" Groups="_groups" OnRowAction="OnRowAction" BackHref="@(_place is null ? null : FacetRoutes.Feed + "?menu=1")" BackLabel="@Shared["Menu.D.Back"]" Subtitle="@(_place is null ? null : Localizer["Settings.Title"].Value.ToLower(System.Globalization.CultureInfo.CurrentUICulture))" Mark="@PlaceMark" SquareMark="@(_place == SettingsPlace.Space)" />
@@ -90,7 +91,7 @@ else
                             <a class="stg-back flow-list-head" href="@BackHref"><span aria-hidden="true">‹ </span>@BackLabel</a>
                         }
                     }
-                    @if (_gateCategory is null && ActiveHead is var (eyebrow, title))
+                    @if (!(_listOnly && HasCards) && _gateCategory is null && ActiveHead is var (eyebrow, title))
                     {
                         @* #10828 layer 3c-3 (owner 11.12, D52-X79; board DeskSettingsProfile): from 768 px the right panel opens with the section's own head — its group over its name — and the «?» key at the right end of that row from 1024 px. *@
                         <div class="stg-head">
@@ -105,9 +106,13 @@ else
                         </div>
                     }
                     <div class="stg-body flow-list-scroll" role="region" aria-label="@Localizer["Settings.PageTitle"]">
-                        @foreach (var id in _activeIds)
+                        @* #13632 — a place's cards with no category chosen show no body at any width (boards DeskSettingsPlace*). *@
+                        @if (!(_listOnly && HasCards))
                         {
-                            @CategoryBody(id)
+                            @foreach (var id in _activeIds)
+                            {
+                                @CategoryBody(id)
+                            }
                         }
                     </div>
                 </div>
@@ -339,6 +344,9 @@ else
 
     private Guid? _teacherActorId;
     private SpaceSettingsFacts? _spaceFacts;
+    private TeacherSettingsFacts? _teacherFacts;
+    private PlatformActorId? _factsActorId;
+    private bool HasCards => _place is { } placed && SettingsList.Cards(placed).Count > 0;
     private bool _instagramSheetOpen;
     private string? _instagramOutcome;
     private string? _instagramReason;
@@ -389,7 +397,7 @@ else
         : RowHead;
 
     private (string Eyebrow, string Title)? RowHead =>
-        _groups.SelectMany(g => g.Rows.Where(r => r.IsActive).Select(r => (g.Heading, r.Label))).Cast<(string, string)?>().FirstOrDefault()
+        _groups.SelectMany(g => g.Rows.Where(r => r.IsActive).Select(r => (HasCards ? ListTitle : g.Heading, r.Label))).Cast<(string, string)?>().FirstOrDefault()
         // Telegram and Messenger are the channels block of «Інтеграції», not sections of their own: the head names the body that is drawn (#8318).
         ?? (SettingsTree.Find(_activeIds is [SettingsTree.Integrations] ? SettingsTree.Integrations : _active) is { } node
             ? (_place is null ? SectionHeading(node.Section) : string.Empty,
@@ -436,6 +444,7 @@ else
         if (!_disposed)
         {
             Apply();
+            await LoadTeacherFactsAsync();
             await OpenRequestedAsync();
         }
     }
@@ -500,6 +509,8 @@ else
             return;
 
         _spaceFacts = spaceFacts;
+        _teacherFacts = null;
+        _factsActorId = ResolveActorId(user);
 
         _facet = facet;
         _tenantId = tenantId;
@@ -513,7 +524,23 @@ else
         _initialized = true;
         Apply();
         ResolveMessengerOutcome();
+        await LoadTeacherFactsAsync();
         await OpenRequestedAsync();
+    }
+
+    // Read only for the teaching place, the one list that shows them; the page may arrive there from another list without resolving again.
+    private async Task LoadTeacherFactsAsync()
+    {
+        if (_place != SettingsPlace.Teach || _teacherFacts is not null || _factsActorId is not { } teacher)
+            return;
+
+        var facts = await TeacherFactsClient.GetAsync(teacher, _context.IsIndependentTeacher, Nav.BaseUri, CancellationToken.None);
+        if (_disposed)
+            return;
+
+        _teacherFacts = facts;
+        Apply();
+        StateHasChanged();
     }
 
     private static AppFacet FacetFor(string? requestedActive, bool holdsTeacher, bool holdsHost, bool hasSpace)
@@ -654,24 +681,32 @@ else
             : rows.FirstOrDefault(r => SettingsList.VisibleCategories(r, _context).Contains(_active, StringComparer.OrdinalIgnoreCase));
         _activeIds = _gateCategory is not null ? [_active] : openRow is { } row ? SettingsList.VisibleCategories(row, _context) : SettingsList.Stack(_active, _context);
 
-        // A place's list is ONE group without an eyebrow: its mark and name above it are the heading.
-        if (_place is not null)
+        // A place's rows: its categories in the list's order, with the rows of «Викладання» that are a sheet or another route.
+        if (_place is { } shown)
         {
-            var placeRows = rows.SelectMany(r => PlaceRowViews(r, openRow == r));
-            // D52-P9: the first row of «Викладання» is the gallery — the first photos and how many there are; it opens the editor.
-            if (_place == SettingsPlace.Teach)
-                placeRows = placeRows.Prepend(new SettingsRowView(Localizer["Settings.List.TeachGallery"].Value, GalleryRoute, IsActive: false, IsLocked: false, PreviewRefs: _galleryRefs, Count: _galleryRefs.Count > 0 ? _galleryRefs.Count : null));
+            var placeRows = rows.SelectMany(r => PlaceRowViews(r, !_listOnly && openRow == r)).ToList();
+            // D52-P9: the gallery — the first photos and how many there are; it opens the editor.
+            if (shown == SettingsPlace.Teach)
+                placeRows.Insert(0, (SettingsList.Gallery, new SettingsRowView(Localizer["Settings.List.TeachGallery"].Value, GalleryRoute, IsActive: false, IsLocked: false, PreviewRefs: _galleryRefs, Sub: _galleryRefs.Count > 0 ? FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Admin, "Settings.State.Photos", _galleryRefs.Count) : null)));
             // D52-V2a: under the gallery, «Видимість у пошуку · 4 з 6 ›» with the new bookings of four weeks — it opens the sheet.
-            if (_place == SettingsPlace.Teach && _teacherVisibility is { } visibility)
+            if (shown == SettingsPlace.Teach && _teacherVisibility is { } visibility)
             {
-                var visibilityRow = new SettingsRowView(
+                placeRows.Insert(1, (SettingsList.Visibility, new SettingsRowView(
                     Admin["Visibility.Heading"].Value, "#", IsActive: false, IsLocked: false,
                     Sub: visibility.NewBookings is { } newBookings ? FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Admin, "Visibility.NewBookingsCaption", newBookings.Total) : null,
                     Value: string.Format(System.Globalization.CultureInfo.CurrentCulture, Admin["Visibility.Count"].Value, visibility.Checklist.DoneCount, visibility.Checklist.Total),
-                    ValueIsOpen: !visibility.Checklist.IsComplete, Action: VisibilityAction);
-                placeRows = placeRows.Take(1).Append(visibilityRow).Concat(placeRows.Skip(1));
+                    ValueIsOpen: !visibility.Checklist.IsComplete, Action: VisibilityAction)));
             }
-            _groups = [new SettingsGroupView(string.Empty, [.. placeRows])];
+
+            var cards = SettingsList.Cards(shown);
+            _groups = cards.Count == 0
+                ? [new SettingsGroupView(string.Empty, [.. placeRows.Select(r => r.View)])]
+                : [.. cards
+                    .Select(card => new SettingsGroupView(
+                        Localizer[card.LabelKey].Value,
+                        [.. card.Rows.SelectMany(slot => placeRows.Where(r => r.RowId == slot.RowId).Select(r => r.View with { Icon = slot.Icon }))],
+                        IsCard: true))
+                    .Where(g => g.Rows.Count > 0)];
             return;
         }
 
@@ -765,18 +800,49 @@ else
     }
 
     // Meta v2 L1 (#10243, board SettingsPlaceTeach): «Instagram» follows «Google Календар» in «Викладання»; it opens its sheet (TeachInstagram*), not a category.
-    private IEnumerable<SettingsRowView> PlaceRowViews(SettingsListRow row, bool active)
+    private IEnumerable<(string RowId, SettingsRowView View)> PlaceRowViews(SettingsListRow row, bool active)
     {
-        var (state, open) = _place == SettingsPlace.Space ? SpaceRowState(row.Id) : (null, false);
-        yield return new SettingsRowView(Localizer[row.LabelKey].Value, RowHref(row), IsActive: active, IsLocked: false, Value: state, ValueIsOpen: open);
+        var (state, open) = _place switch
+        {
+            SettingsPlace.Space => SpaceRowState(row.Id),
+            SettingsPlace.Teach => (TeachRowState(row.Id), false),
+            _ => (null, false),
+        };
+        yield return (row.Id, new SettingsRowView(Localizer[row.LabelKey].Value, RowHref(row), IsActive: active, IsLocked: false, Value: state, ValueIsOpen: open));
         if (_place == SettingsPlace.Teach && row.Id == "google-calendar" && _teacherActorId is not null)
-            yield return new SettingsRowView(Admin["Settings.List.TeachInstagram"].Value, "#", IsActive: false, IsLocked: false, Action: InstagramAction);
+            yield return (SettingsList.Instagram, new SettingsRowView(Admin["Settings.List.TeachInstagram"].Value, "#", IsActive: false, IsLocked: false, Action: InstagramAction, Value: Connection(_teacherFacts?.InstagramConnected)));
         // Zoom Z1 (#10373, boards SettingsPlaceTeach, DeskSettingsPlaceTeach): «Zoom» follows «Instagram»; it opens its sheet (TeachZoom*), and exists only with the release flag on.
         if (_place == SettingsPlace.Teach && row.Id == "google-calendar" && _teacherActorId is not null && ZoomClient.IsEnabled)
-            yield return new SettingsRowView(Admin["Settings.List.TeachZoom"].Value, "#", IsActive: false, IsLocked: false, Action: ZoomAction);
+            yield return (SettingsList.Zoom, new SettingsRowView(Admin["Settings.List.TeachZoom"].Value, "#", IsActive: false, IsLocked: false, Action: ZoomAction, Value: Connection(_teacherFacts?.ZoomConnected)));
     }
 
-    // The state on the right of a «Простір» row (D23-T2, boards SettingsPlaceSpace): a fact the system measured, or nothing. «Оплата · не підключено» is the one that asks for action, so it is drawn terracotta.
+    private string? Connection(bool? connected) => connected switch
+    {
+        true => Admin["Settings.State.PaymentsOn"].Value,
+        false => Admin["Settings.State.PaymentsOff"].Value,
+        _ => null,
+    };
+
+    // The second line of a «Викладання» card row (#13632, board SettingsPlaceTeach): a measured state, or what is inside.
+    private string? TeachRowState(string rowId) => rowId switch
+    {
+        "teach-disciplines" => Admin["Settings.Hint.TeachDisciplines"].Value,
+        "public-feed" => _teacherFacts?.FeedOn switch
+        {
+            true => Admin["Settings.State.FeedOn"].Value,
+            false => Admin["Settings.State.FeedOff"].Value,
+            _ => null,
+        },
+        "teacher-bookings" => Admin["Settings.Hint.TeacherBookings"].Value,
+        "teacher-people" => Admin["Settings.Hint.TeacherPeople"].Value,
+        "teacher-notifications" => Admin["Settings.Hint.TeacherNotifications"].Value,
+        "teacher-payments" => Admin["Settings.Hint.TeacherPayments"].Value,
+        "teacher-subscription" => SpaceTariffState(_teacherFacts?.Tariff),
+        "google-calendar" => Connection(_teacherFacts?.CalendarConnected),
+        _ => null,
+    };
+
+    // The state of a «Простір» row (D23-T2, boards SettingsPlaceSpace): a fact the system measured, or nothing. «Оплата · не підключено» is the one that asks for action, so it is drawn terracotta.
     private (string? Text, bool Open) SpaceRowState(string rowId)
     {
         if (_spaceFacts is not { } facts)
@@ -786,10 +852,10 @@ else
         return rowId switch
         {
             "space-profile" => (facts.Slug is { Length: > 0 } slug ? "/s/" + slug : null, false),
-            "space-disciplines" => (facts.Disciplines?.ToString(System.Globalization.CultureInfo.CurrentCulture), false),
+            "space-disciplines" => (Format("Settings.State.Disciplines", facts.Disciplines), false),
             "space-bookings" => (facts.CancellationHours is { } hours ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Admin["Settings.State.Cancellation"].Value, hours) : null, false),
             "membership-plans" => (Format("Settings.State.Plans", facts.MembershipPlans), false),
-            "facilitators" => (facts.Leaders?.ToString(System.Globalization.CultureInfo.CurrentCulture), false),
+            "facilitators" => (Format("Settings.State.Leaders", facts.Leaders), false),
             "shop" => (facts.ShopIsPro == false ? Admin["Settings.State.ShopPro"].Value : null, false),
             "space-payments" => facts.PaymentsConnected switch
             {

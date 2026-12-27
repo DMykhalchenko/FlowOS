@@ -93,12 +93,12 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
 
         var cut = RenderPage(uri: "/settings?place=teach");
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
-        var first = cut.FindAll(".sgl-row")[0];
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-item")));
+        var first = cut.FindAll(".sgl-item")[0];
         Assert.Equal("/practitioner/profile/edit?active=gallery&from=settings", first.GetAttribute("href"));
         Assert.Equal(["/media/a", "/media/b", "/media/c"], first.QuerySelectorAll(".sgl-preview-img").Select(i => i.GetAttribute("src")!).ToArray());
-        Assert.Equal("5", first.QuerySelector(".sgl-count")!.TextContent);
-        Assert.Empty(cut.FindAll(".sgl-row").Skip(1).SelectMany(r => r.QuerySelectorAll(".sgl-preview")));   // only the gallery row carries a preview
+        Assert.Equal("5 photos", first.QuerySelector(".sgl-state-line")!.TextContent);
+        Assert.Empty(cut.FindAll(".sgl-item").Skip(1).SelectMany(r => r.QuerySelectorAll(".sgl-preview")));   // only the gallery row carries a preview
     }
 
     // Zoom Z1 (#10373, boards SettingsPlaceTeach, DeskSettingsPlaceTeach): the row «Zoom» follows «Instagram» in «Викладання», and exists only with Release.Integrations.Zoom on.
@@ -110,8 +110,8 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
 
         var cut = RenderPage(uri: "/settings?place=teach");
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
-        var labels = cut.FindAll(".sgl-row").Select(r => r.TextContent.Trim()).ToList();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-item")));
+        var labels = cut.FindAll(".sgl-name").Select(r => r.TextContent).ToList();
         var instagram = labels.FindIndex(l => l.StartsWith("Instagram", StringComparison.Ordinal));
         Assert.True(instagram >= 0, "the Instagram row is the positive half of this check: " + string.Join(" | ", labels));
         Assert.StartsWith("Zoom", labels[instagram + 1], StringComparison.Ordinal);
@@ -123,8 +123,8 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
 
         var cut = RenderPage(uri: "/settings?place=teach");
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
-        var labels = cut.FindAll(".sgl-row").Select(r => r.TextContent.Trim()).ToList();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-item")));
+        var labels = cut.FindAll(".sgl-name").Select(r => r.TextContent).ToList();
         Assert.Contains(labels, l => l.StartsWith("Instagram", StringComparison.Ordinal));
         Assert.DoesNotContain(labels, l => l.StartsWith("Zoom", StringComparison.Ordinal));
     }
@@ -154,13 +154,13 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         var cut = RenderPage(uri: "/settings?place=teach");
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=sgl-action-visibility]")));
-        var rows = cut.FindAll(".sgl-row");
+        var rows = cut.FindAll(".sgl-item");
         Assert.Equal("/practitioner/profile/edit?active=gallery&from=settings", rows[0].GetAttribute("href"));
         Assert.Equal("sgl-action-visibility", rows[1].GetAttribute("data-testid"));
-        Assert.Contains("4", rows[1].QuerySelector(".sgl-value")!.TextContent);
-        Assert.Contains("6", rows[1].QuerySelector(".sgl-value")!.TextContent);
-        Assert.NotNull(rows[1].QuerySelector(".sgl-value--open"));
-        Assert.Contains("7", rows[1].QuerySelector(".sgl-subline")!.TextContent);
+        Assert.Contains("4", rows[1].QuerySelector(".sgl-state-line")!.TextContent);
+        Assert.Contains("6", rows[1].QuerySelector(".sgl-state-line")!.TextContent);
+        Assert.NotNull(rows[1].QuerySelector(".sgl-state--open"));
+        Assert.Contains("7", rows[1].QuerySelector(".sgl-state-line")!.TextContent);
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
 
         var cut = RenderPage(uri: "/settings?place=teach");
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-item")));
         Assert.Empty(cut.FindAll("[data-testid=sgl-action-visibility]"));
     }
 
@@ -300,11 +300,11 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     {
         var cut = RenderPage(uri: "/settings?place=teach");
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
-        var first = cut.FindAll(".sgl-row")[0];
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-item")));
+        var first = cut.FindAll(".sgl-item")[0];
         Assert.Equal("/practitioner/profile/edit?active=gallery&from=settings", first.GetAttribute("href"));
         Assert.Empty(first.QuerySelectorAll(".sgl-preview"));
-        Assert.Empty(first.QuerySelectorAll(".sgl-count"));
+        Assert.Empty(first.QuerySelectorAll(".sgl-state-line"));
     }
 
     [Fact]
@@ -323,6 +323,23 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
 
     // #2184 — Платіжна система/Підписка are gated to independent practitioners; the unified tree shows them as two
     // categories, «Налаштування платежів» and «Підписка і тарифи» (teacher-payments / teacher-subscription).
+    // #13632 (board SettingsPlaceTeach): the second line of a card is a measured state — and nothing where nothing was read.
+    [Fact]
+    public void TeachPlace_TheCardsSayWhatIsConnected_AndNothingWhereNothingWasRead()
+    {
+        var facts = NSubstitute.Substitute.For<FlowOS.Web.Settings.ITeacherSettingsFactsClient>();
+        facts.GetAsync(default, default, default!, default).ReturnsForAnyArgs(new FlowOS.Web.Settings.TeacherSettingsFacts(CalendarConnected: true, FeedOn: false));
+        Services.AddSingleton(facts);
+
+        var cut = RenderPage(uri: "/settings?place=teach");
+
+        cut.WaitForAssertion(() => Assert.Equal(["Page", "Classes", "Money", "Connections"], cut.FindAll(".sgl-group-name").Select(h => h.TextContent).ToArray()));
+        string? StateOf(string name) => cut.FindAll(".sgl-item").Single(i => i.QuerySelector(".sgl-name")!.TextContent == name).QuerySelector(".sgl-state-line")?.TextContent;
+        Assert.Equal("connected", StateOf("Google Calendar"));
+        Assert.Null(StateOf("Instagram"));   // not read: the row claims nothing
+        Assert.Equal("what you teach", StateOf("Directions"));
+    }
+
     [Fact]
     public void Independent_ShowsThePaymentsAndSubscriptionCategories()
     {
@@ -330,7 +347,7 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var rows = cut.FindAll(".sgl-row").Select(r => r.TextContent.Trim()).ToList();
+            var rows = cut.FindAll(".sgl-name").Select(r => r.TextContent).ToList();
             Assert.Contains("Payouts", rows);
             Assert.Contains("Plan", rows);
         });
@@ -344,7 +361,7 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         var cut = RenderPage(uri: "/settings?place=teach");
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")));
-        var rows = cut.FindAll(".sgl-row").Select(r => r.TextContent.Trim()).ToList();
+        var rows = cut.FindAll(".sgl-name").Select(r => r.TextContent).ToList();
         Assert.DoesNotContain("Payouts", rows);
         Assert.DoesNotContain("Plan", rows);
         Assert.Contains("Google Calendar", rows);

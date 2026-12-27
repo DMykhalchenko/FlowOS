@@ -11,6 +11,10 @@ public sealed record SettingsListRow(
     IReadOnlyList<string> CategoryIds,
     string? Route = null);
 
+public sealed record SettingsCardRow(string RowId, string Icon);
+
+public sealed record SettingsCardGroup(string LabelKey, IReadOnlyList<SettingsCardRow> Rows);
+
 // The list the boards draw (Settings, DeskSettings; #8354, #9134): only «Акаунт» is left. The role groups «Учень», «Викладач» and «Простір · Синтез» are buttons of the
 // «Меню» blocks (LauncherSheet), so a category of theirs has no row and keeps its `?active=<id>`; their rows serve the places (`/settings?place=…`).
 public static class SettingsList
@@ -74,6 +78,37 @@ public static class SettingsList
     [
         new("disciplines", SettingsSection.Student, "Disciplines.SectionDisciplines", [SettingsTree.Disciplines]),
     ];
+
+    // The rows of the teaching list that are not categories of the tree: a sheet or another route.
+    public const string Gallery = "gallery";
+    public const string Visibility = "visibility";
+    public const string Instagram = "instagram";
+    public const string Zoom = "zoom";
+
+    // #13632 (boards SettingsPlaceSpace, SettingsPlaceTeach, DeskSettingsPlace*): the cards of a place, in the order they are drawn. A row a person does not have is left out, and a card with no row is not drawn.
+    private static readonly SettingsCardGroup[] SpaceCards =
+    [
+        new("Settings.Group.Space", [new("space-profile", "building"), new("space-disciplines", "discipline-tag"), new("space-access", "key")]),
+        new("Settings.Group.Classes", [new("space-bookings", "schedule"), new("facilitators", "clients"), new("space-notification-defaults", "bell")]),
+        new("Settings.Group.Money", [new("membership-plans", "membership"), new("shop", "shop"), new("space-payments", "card"), new("space-subscription", "receipt")]),
+        new("Settings.Group.Connections", [new("space-integrations", "plug")]),
+    ];
+
+    private static readonly SettingsCardGroup[] TeachCards =
+    [
+        new("Settings.Group.Page", [new(Gallery, "image"), new(Visibility, "search"), new("teach-disciplines", "discipline-tag"), new("public-feed", "rss")]),
+        new("Settings.Group.Classes", [new("teacher-bookings", "schedule"), new("teacher-people", "clients"), new("teacher-notifications", "bell")]),
+        new("Settings.Group.Money", [new("teacher-payments", "wallet-out"), new("teacher-subscription", "receipt")]),
+        new("Settings.Group.Connections", [new("google-calendar", "calendar"), new(Instagram, "instagram"), new(Zoom, "online")]),
+    ];
+
+    // Empty for «Навчання»: its board keeps the flat list.
+    public static IReadOnlyList<SettingsCardGroup> Cards(SettingsPlace place) => place switch
+    {
+        SettingsPlace.Space => SpaceCards,
+        SettingsPlace.Teach => TeachCards,
+        _ => [],
+    };
 
     public static IReadOnlyList<SettingsListRow> PlaceRows(SettingsPlace place) => place switch
     {

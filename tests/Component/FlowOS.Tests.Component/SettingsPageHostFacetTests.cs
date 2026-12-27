@@ -400,9 +400,10 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-head")), Liveness);
         Assert.Equal("/me/feed?menu=1", cut.Find(".sgl-back").GetAttribute("href"));
-        Assert.Equal(11, cut.FindAll(".sgl-row").Count);
-        Assert.All(cut.FindAll(".sgl-row").Select(a => a.GetAttribute("href")!), href => Assert.StartsWith("/settings?place=space&active=", href));
-        Assert.Empty(cut.FindAll(".sgl-heading"));                                       // the mark and the name above the list are its heading — no «Акаунт» group
+        Assert.Equal(11, cut.FindAll(".sgl-item").Count);
+        Assert.All(cut.FindAll(".sgl-item").Select(a => a.GetAttribute("href")!), href => Assert.StartsWith("/settings?place=space&active=", href));
+        Assert.Equal(["Space", "Classes", "Money", "Connections"], cut.FindAll(".sgl-group-name").Select(h => h.TextContent).ToArray());   // #13632: one card per group
+        Assert.Empty(cut.FindAll(".stg-head"));                                           // no category chosen — no body (board DeskSettingsPlaceSpace)
     }
 
     [Fact]
@@ -412,9 +413,9 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         var cut = RenderPage(uri: "/settings?place=space");
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-head")), Liveness);
-        Assert.Equal(9, cut.FindAll(".sgl-row").Count);
-        Assert.DoesNotContain(cut.FindAll(".sgl-row"), a => a.GetAttribute("href")!.EndsWith("=space-payments") || a.GetAttribute("href")!.EndsWith("=space-subscription"));
-        Assert.Contains(cut.FindAll(".sgl-row"), a => a.GetAttribute("href")!.EndsWith("=space-access"));
+        Assert.Equal(9, cut.FindAll(".sgl-item").Count);
+        Assert.DoesNotContain(cut.FindAll(".sgl-item"), a => a.GetAttribute("href")!.EndsWith("=space-payments") || a.GetAttribute("href")!.EndsWith("=space-subscription"));
+        Assert.Contains(cut.FindAll(".sgl-item"), a => a.GetAttribute("href")!.EndsWith("=space-access"));
     }
 
     [Fact]
@@ -426,9 +427,9 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         var cut = RenderPage(uri: "/settings?place=space");
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-head")), Liveness);
-        var states = cut.FindAll(".sgl-state");
+        var states = cut.FindAll(".sgl-state-line");
         Assert.Contains(states, s => s.TextContent == "/s/dykhannia");
-        Assert.Contains(states, s => s.TextContent == "4");
+        Assert.Contains(states, s => s.TextContent == "4 disciplines");
         Assert.Single(cut.FindAll(".sgl-state--open"));
         Assert.Equal(4, states.Count);   // slug, disciplines, «не підключено», and the constant «типові» of the notifications row
     }
@@ -438,9 +439,10 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
     {
         var cut = RenderPage(uri: "/settings?place=space&active=space-profile");
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row.is-active")), Liveness);
-        Assert.Equal("/settings?place=space&active=space-profile", cut.Find(".sgl-row.is-active").GetAttribute("href"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-item.is-active")), Liveness);
+        Assert.Equal("/settings?place=space&active=space-profile", cut.Find(".sgl-item.is-active").GetAttribute("href"));
         Assert.Equal("/settings?place=space", cut.Find(".stg-back").GetAttribute("href"));    // «‹ Назад» on a phone goes back to the place's list, not past it
+        Assert.Equal(cut.Find(".sgl-title").TextContent, cut.Find(".stg-eyebrow").TextContent);   // the panel is headed by the space, not by the card (board DeskSettingsPlaceSpaceOpen)
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(
