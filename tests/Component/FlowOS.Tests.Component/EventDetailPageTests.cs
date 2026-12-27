@@ -3969,6 +3969,29 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(asPage ? ["Back"] : [], dock.AllKeys().Select(k => k.Label).ToArray()));
     }
 
+    // #13600 (board EventStudentBookedPast) — the booked person keeps «Написати» once the class has begun; whoever holds no booking has none.
+    [Theory]
+    [InlineData("ongoing", true)]
+    [InlineData("past", true)]
+    [InlineData("past", false)]
+    public void ClosedView_OffersWrite_OnlyToTheBookedPerson(string when, bool booked)
+    {
+        var end = when == "past" ? StartedClass.AddHours(1) : Upcoming.AddHours(1);
+        var id = Guid.NewGuid();
+        var space = Guid.NewGuid();
+        var model = new EventDetailViewModel(id, "Ранкова Hatha", StartedClass, end, "My Studio", space, "Олена", null, 8, 4, "BookingOpen", null, null) with { InstructorActorId = Guid.NewGuid() };
+        UseClient(model, booked ? Guid.NewGuid() : null);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id)));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=esv-state]")));
+        cut.WaitForAssertion(() => Assert.Equal(
+            booked ? [$"/me/messages/c/new?space={space}"] : [],
+            cut.FindAll("[data-testid=esv-write]").Select(a => a.GetAttribute("href")).ToArray()));
+    }
+
     // The same class as a SHEET (opened over the feed or the calendar): it closes by swipe or scrim, so the note stands alone where the keys were — no key at all, «Назад» included (D52-E2).
     [Fact]
     public void BookingGate_Closed_InASheet_LeavesTheNoteAsTheOnlyThingInTheDock()
