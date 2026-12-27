@@ -62,6 +62,7 @@ public sealed class MyMembershipsPageTests : FlowOSTestContext
             var text = Text(cut);
             Assert.Contains("Active", text);
             Assert.Equal(3, cut.FindAll(".mm-row").Count);
+            Assert.Equal(3, cut.FindAll(".mm-row .mm-chev svg").Count);
             Assert.Contains("5 of 8", text);
             Assert.Contains("unlimited", text);
             Assert.Contains("Простір Дихання · until 12 December", text);

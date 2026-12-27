@@ -85,6 +85,8 @@ The category is **«Ведучі»** (the board header; D23 §2). The card grid,
 3. At the bottom «+ Додати інструктора» (name, optional phone) → the new instructor appears in the list with the state «Створено» (`LeadersCreated`).
 4. Archived instructors are not listed. Order inside a group: alphabetical.
 
+**Head** (boards `Leaders`, `DeskLeaders`): the space's name in small capitals above «Ведучі», without a monogram (`SpacePlate Plain`, #13599).
+
 **Sheet of an instructor** (`LeaderSheet`): «Імʼя» and «Телефон» (editable, `UpdateStudioInstructor`, «Зберегти» in the dock); «Веде» read-only (disciplines · N занять); «Показувати на сторінці» (off by default, `ShowOnPublicPage`, DEC-238 item 9); «Запросити до FlowOS» (SMS to the phone, a copyable link as the fallback without an SMS key — D23-K6); «Прибрати з простору» in red.
 
 **Teacher (D23-L5):** a person with an account is **not edited** by the host — the sheet shows the name and «Веде» read-only and only «Прибрати з простору» (ends the `StudioCollaboration`, the same order for future classes).

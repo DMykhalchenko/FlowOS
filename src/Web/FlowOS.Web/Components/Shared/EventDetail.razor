@@ -248,6 +248,7 @@
                           FirstPriceKopecks="@TrialPriceKopecks()"
                           IsOnline="@_model.IsOnline" IsHybrid="@_model.IsHybrid"
                           TeacherName="@(_what is null ? string.Empty : _who)"
+                          WriteHref="@(ClosedViewShown && _myBookingId is not null ? BookedWriteHref : null)"
                           TeacherAvatarRef="@_model.TeacherAvatarRef"
                           TeacherProfileSlug="@_model.InstructorProfileSlug"
                           Address="@FollowerAddress" RouteHref="@FollowerRouteHref"

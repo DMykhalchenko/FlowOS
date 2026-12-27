@@ -21,7 +21,13 @@
 
 @{ RenderFragment list = @<div class="instructors-settings-body">
     <div class="ld-head">
-        <h1 class="ld-title">@Public["Settings.List.Facilitators"]</h1>
+        <div>
+            @if (Tenant is { } space)
+            {
+                <SpacePlate Tenant="space" Plain="true" />
+            }
+            <h1 class="ld-title">@Public["Settings.List.Facilitators"]</h1>
+        </div>
     </div>
     @if (Loading)
     {
