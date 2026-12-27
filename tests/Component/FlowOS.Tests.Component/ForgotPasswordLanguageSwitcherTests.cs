@@ -36,6 +36,22 @@ public sealed class ForgotPasswordLanguageSwitcherTests : FlowOSTestContext
         Assert.Equal(["uk", "en"], cultures);
     }
 
+    // #13601 — boards ForgotPassword / DeskForgotPassword: the entry step says in words where it leads back to.
+    [Theory]
+    [InlineData("/account/forgot-password", true)]
+    [InlineData("/account/forgot-password?method=phone", true)]
+    [InlineData("/account/forgot-password?Sent=true", false)]
+    [InlineData("/account/forgot-password?method=phone&phase=code", false)]
+    public void TheEntryStep_OffersTheWayBackToSignIn(string url, bool offered)
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"http://localhost{url}");
+
+        var links = Render<ForgotPasswordPage>().FindAll("a.forgot-return-link");
+
+        Assert.Equal(offered, links.Count == 1);
+        Assert.All(links, l => Assert.Equal("/account/sign-in", l.GetAttribute("href")));
+    }
+
     // The switcher's own form must survive the parse, which it only does outside the email form. Under
     // the defect this element existed as two orphaned submit buttons of form.forgot-fields instead.
     [Fact]

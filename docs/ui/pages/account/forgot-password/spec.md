@@ -9,7 +9,7 @@
 | **Layout** | AccountLayout |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) Discrepancies |
-| **Board** | `canvas/EmailSignIn.html`, `canvas/CheckMail.html`, `canvas/DeskSignIn.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Board** | `canvas/ForgotPassword.html`, `canvas/DeskForgotPassword.html`, `canvas/EmailSignIn.html`, `canvas/CheckMail.html`, `canvas/DeskSignIn.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-UI-AUTH-001 |
 | **Status** | washi-done — widened from "forgot password" to "cannot get in" (DEC-120, #5225) |
 
@@ -29,6 +29,8 @@ The route name is unchanged; the concept is not "forgot password" any more.
   person has neither a password nor an email for the path above. DEC-120 answers it: they prove the
   number again through the SMS reserve channel DEC-117 ratified and #5147 shipped, and are let back into
   the account that number already keys.
+
+**The entry step** says under its form «Повернутися до входу» (boards `ForgotPassword`, `DeskForgotPassword`); the title is DEC-120's «Не можу увійти».
 
 **Why one door and not two** (the alternative that was rejected): a person who has neither a password
 nor an email cannot be expected to know which of two recovery pages is theirs. The door is named after
