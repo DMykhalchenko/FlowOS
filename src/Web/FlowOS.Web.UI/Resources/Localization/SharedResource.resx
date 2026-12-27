@@ -4528,6 +4528,15 @@ Submitted: {SubmittedAt}</value>
   <data name="Nav.TeacherPage" xml:space="preserve">
     <value>Page</value>
   </data>
+  <data name="MyStudents.Studios" xml:space="preserve">
+    <value>In studios</value>
+  </data>
+  <data name="MyStudents.StudiosNote" xml:space="preserve">
+    <value>contacts, payments, notes stay with the studio</value>
+  </data>
+  <data name="MyStudents.StudiosLine" xml:space="preserve">
+    <value>in the list tagged «{0}» after your classes · {1} a week</value>
+  </data>
   <data name="MyStudents.Kicker" xml:space="preserve">
     <value>Teaching</value>
   </data>

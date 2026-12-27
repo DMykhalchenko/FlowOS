@@ -71,6 +71,10 @@ public interface IPeopleClient
     Task<StudentLastPayment?> GetTeacherStudentLastPaymentAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken) =>
         Task.FromResult<StudentLastPayment?>(null);
 
+    /// <summary>#13594 — the studios, not the teacher's own, where they lead classes (the «У студіях» block of «Мої учні»).</summary>
+    Task<IReadOnlyList<TeacherStudio>> GetTeacherStudiosAsync(PlatformActorId teacherId, IReadOnlyCollection<TenantId> ownSpaces, DateTimeOffset now, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<TeacherStudio>>([]);
+
     // Board MyStudentVisits (#13592): the classes this student had with this teacher, newest first — attended, missed (marked) and cancelled by the student. A class with no mark yet is not listed.
     Task<IReadOnlyList<StudentVisit>> GetTeacherStudentVisitsAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<StudentVisit>>([]);
