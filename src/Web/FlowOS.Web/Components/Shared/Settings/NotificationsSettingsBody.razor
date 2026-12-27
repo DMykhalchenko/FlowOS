@@ -28,6 +28,7 @@
 @inject FlowOS.Web.Components.ActiveFacetRoles FacetRoles
 @inject Microsoft.JSInterop.IJSRuntime JS
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
+@inject ICountdownClient CountdownClient
 
 @if (_loading)
 {
@@ -332,6 +333,18 @@ else
 
         @* #7460 layer 2 (board NotifSettingsMore): the fine tuning is not on this screen (D24-N3, DEC-267 item 4) — one row opens the second level, NotifTypes. *@
         <div class="ns-cat">@Shared["Notifications.More.Title"]</div>
+        @if (_countdown is { } countdown)
+        {
+            @* #7371, DEC-273 (boards NotifSettingsMore / NotifCountdown): the person's own threshold of the countdown in «Актуальне». *@
+            <div class="ns-list ns-countdown" data-testid="notif-countdown">
+                <OptionPicker TValue="CountdownThreshold?" Name="countdown" Label="@Shared["Notifications.Countdown.Label"].Value" Options="CountdownOptions"
+                              Value="countdown" ValueChanged="OnCountdownChangedAsync" Mode="PickerMode.Sheet" Clearable="false" SheetSearch="false" />
+                @if (_countdownFailed)
+                {
+                    <p class="ns-gate-hint" role="alert">@Shared["Notifications.SaveFailed"]</p>
+                }
+            </div>
+        }
         <div class="ns-list ns-more" data-testid="notif-types-open">
             <AssistRow Variant="Settings" Icon="bell" Title="@Shared["Notifications.More.Row"].Value" Detail="@Shared["Notifications.More.Hint"].Value"
                        OnClick="() => _typesOpen = true" />
@@ -929,6 +942,19 @@ else
         if (quietHours.Kind == NotificationsAdminResultKind.Success)
             _quietHours = quietHours.Value!;
 
+        // #7371 — the countdown threshold, only where «Актуальне» draws the strip at all.
+        if (ShowsAccountExtras && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedSoonBanner))
+        {
+            try
+            {
+                _countdown = await CountdownClient.GetAsync(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(_actorId), CancellationToken.None);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // No row is better than a row that shows a value nobody read.
+            }
+        }
+
         // #2862 — the person's digest cadence.
         var digest = await NotificationsClient.GetDigestCadenceAsync(_actorId, CancellationToken.None);
         if (digest.Kind == NotificationsAdminResultKind.Success)
@@ -1269,6 +1295,35 @@ else
         finally
         {
             _qhSaving = false;
+        }
+    }
+
+    private CountdownThreshold? _countdown;
+    private bool _countdownFailed;
+
+    private IReadOnlyList<PickerOption<CountdownThreshold?>> CountdownOptions =>
+    [
+        new(CountdownThreshold.Minutes15, Shared["Notifications.Countdown.15"].Value),
+        new(CountdownThreshold.Minutes30, Shared["Notifications.Countdown.30"].Value),
+        new(CountdownThreshold.Minutes60, Shared["Notifications.Countdown.60"].Value),
+        new(CountdownThreshold.Off, Shared["Notifications.Countdown.Off"].Value),
+    ];
+
+    // The picker reads default(TValue) as «nothing chosen», and «off» is zero — hence the nullable.
+    private async Task OnCountdownChangedAsync(CountdownThreshold? picked)
+    {
+        if (picked is not { } threshold)
+            return;
+
+        _countdownFailed = false;
+        try
+        {
+            await CountdownClient.SetAsync(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(_actorId), threshold, CancellationToken.None);
+            _countdown = threshold;
+        }
+        catch (Exception)
+        {
+            _countdownFailed = true;
         }
     }
 

@@ -641,6 +641,7 @@ public abstract class FlowOSTestContext : BunitContext
         // no-op stub so any test rendering FeedPage doesn't need the full Notifications client chain.
         Services.AddScoped<FlowOS.Web.Notifications.INotificationsAdminClient, NullNotificationsAdminClient>();
         Services.AddScoped<FlowOS.Web.Notifications.IHiddenBannerClient, NullHiddenBannerClient>();
+        Services.AddScoped<FlowOS.Web.Notifications.ICountdownClient, DefaultCountdownClient>();
 
         // FeedPage injects IWaitlistClient for the «Черга» join sheet (#2517); same reason.
         Services.AddScoped<FlowOS.Web.Booking.IWaitlistClient, NullWaitlistClient>();
@@ -943,6 +944,15 @@ public abstract class FlowOSTestContext : BunitContext
     private sealed class NeverBookedInstallPromptSignals : FlowOS.Web.Booking.IInstallPromptSignals
     {
         public Task<bool> HasBookedAsync(PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(false);
+    }
+
+    private sealed class DefaultCountdownClient : FlowOS.Web.Notifications.ICountdownClient
+    {
+        public Task<FlowOS.Modules.Notifications.Domain.Taxonomy.CountdownThreshold> GetAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Modules.Notifications.Domain.Taxonomy.CountdownThresholdDefault.Value);
+
+        public Task SetAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, FlowOS.Modules.Notifications.Domain.Taxonomy.CountdownThreshold threshold, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
     }
 
     private sealed class NeverQuietEventSoundQuietHours : FlowOS.Web.Notifications.IEventSoundQuietHours
