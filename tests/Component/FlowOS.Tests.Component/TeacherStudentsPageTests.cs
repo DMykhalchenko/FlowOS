@@ -1,12 +1,13 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Practitioner;
-using FlowOS.BuildingBlocks.Domain.Online;
-using FlowOS.Modules.Scheduling.Application.Queries;
-using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.People;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -151,6 +152,30 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
         Assert.Equal(["Owes One"], cut.FindAll(".ts-name").Select(n => n.TextContent));
 
         cut.Find("[data-testid=my-students-flag-awaiting]").Click();
+        Assert.Equal(3, cut.FindAll("[data-testid=my-student-row]").Count);
+    }
+
+    // #13593 (board DeskMyStudents) — «Пошук» narrows by name, «Де» by the place the column names; «Скинути» brings the list back.
+    [Fact]
+    public async Task SearchAndWhere_NarrowTheList()
+    {
+        var cut = RenderPage([
+            Row("Marta", 90, 1) with { Source = PersonSource.Online },
+            Row("Ivan", 90, 2) with { Source = PersonSource.InPerson },
+            Row("Maria", 90, 3) with { Source = PersonSource.InPerson }]);
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("[data-testid=my-student-row]").Count));
+
+        var filter = cut.FindComponent<FlowFilter>();
+        Assert.False(filter.Instance.PhoneRow);
+        Assert.Equal(["all", "in person", "online"], filter.Instance.Categories.Single(c => c.Id == "where").Options.Select(o => o.Key));
+
+        await cut.InvokeAsync(() => filter.Instance.OnChange.InvokeAsync(new FilterChange("where", ["in person"])));
+        Assert.Equal(["Ivan", "Maria"], cut.FindAll(".ts-name").Select(n => n.TextContent));
+
+        await cut.InvokeAsync(() => filter.Instance.OnChange.InvokeAsync(new FilterChange("q", ["mar"])));
+        Assert.Equal(["Maria"], cut.FindAll(".ts-name").Select(n => n.TextContent));
+
+        await cut.InvokeAsync(() => filter.Instance.OnReset.InvokeAsync());
         Assert.Equal(3, cut.FindAll("[data-testid=my-student-row]").Count);
     }
 

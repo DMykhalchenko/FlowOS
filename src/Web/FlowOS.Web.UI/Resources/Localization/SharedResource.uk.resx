@@ -4463,6 +4463,12 @@ Email: {Email}
   <data name="MyStudents.ColStudent" xml:space="preserve">
     <value>Учень</value>
   </data>
+  <data name="MyStudents.FilterWhere" xml:space="preserve">
+    <value>Де</value>
+  </data>
+  <data name="MyStudents.FilterWhereAll" xml:space="preserve">
+    <value>усюди</value>
+  </data>
   <data name="MyStudents.ColWhere" xml:space="preserve">
     <value>Де ходить</value>
   </data>
