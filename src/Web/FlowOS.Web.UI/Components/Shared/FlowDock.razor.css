@@ -582,7 +582,8 @@ button.dka-plaque {
     }
 
     .dock--four .dk-key {
-        min-width: 80px;
+        /* #13583, board DockPrimaryActual320: below 338 px the four cells share the screen, so none is cut at the edges. */
+        min-width: min(80px, calc(25vw - 4.5px));
     }
 }
 
