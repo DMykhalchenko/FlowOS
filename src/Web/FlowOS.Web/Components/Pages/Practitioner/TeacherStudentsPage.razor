@@ -1,7 +1,9 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/students"
 @attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
+@using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.CRM
 @using FlowOS.Web.People
 @implements IDisposable
@@ -14,6 +16,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ILogger<TeacherStudentsPage> Logger
+@inject FlowOS.Web.Components.ActiveFacetRoles FacetRoles
 
 <PageTitle>@Shared["MyStudents.Title"] — FlowOS</PageTitle>
 
@@ -181,6 +184,24 @@
                         </FlowSwipeRow>
                     </li>
                 }
+                @if (_studios.Count > 0)
+                {
+                    @* D27-T3 (board DeskMyStudents, #13594): the studios where the teacher leads; their people's contacts, payments and notes stay the studio's. The phone board has no such block. *@
+                    <li class="ts-studios" data-testid="my-students-studios">
+                        <p class="ts-studios-head"><span class="ts-studios-title">@Shared["MyStudents.Studios"]</span><span class="ts-studios-note">@Shared["MyStudents.StudiosNote"]</span></p>
+                        @foreach (var studio in _studios)
+                        {
+                            <a class="ts-studio" href="/s/@Uri.EscapeDataString(studio.Slug)" data-testid="my-students-studio">
+                                <span class="ts-studio-mark" aria-hidden="true">@StudioInitial(studio.Name)</span>
+                                <span class="ts-what">
+                                    <span class="ts-name">@studio.Name</span>
+                                    <span class="ts-sub">@string.Format(Shared["MyStudents.StudiosLine"].Value, string.Format(Shared["MyStudents.StudioTag"].Value, studio.Name), studio.PerWeek)</span>
+                                </span>
+                                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+                            </a>
+                        }
+                    </li>
+                }
             </ul>
         }
     }
@@ -224,6 +245,8 @@ else
         _ => null,
     };
 
+    private static string StudioInitial(string name) => name.Trim().TrimStart('«', '"', '\'') is { Length: > 0 } text ? text[..1].ToUpper(CultureInfo.CurrentCulture) : "·";
+
     private const string StudentsTab = "students";
     private const string FollowersTab = "followers";
 
@@ -233,6 +256,7 @@ else
     private string? _teacherName;
     private string? _slug;
     private IReadOnlyList<PersonRowDto> _students = [];
+    private IReadOnlyList<TeacherStudio> _studios = [];
     private IReadOnlyList<PersonRowDto> _followerRows = [];
     private IReadOnlyList<BookedPersonDto> _booked = [];
     private PeopleCountsDto _counts = new(0, 0, 0, 0, 0);
@@ -376,6 +400,21 @@ else
         }
     }
 
+    // A courtesy under the list: a failed read draws no block. A space the person hosts is theirs, not «у студії».
+    private async Task ReadStudiosAsync(PlatformActorId teacher, System.Security.Claims.ClaimsPrincipal user)
+    {
+        var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        IReadOnlyCollection<TenantId> own = await FacetRoles.HoldsAsync(user, FlowOS.Web.Components.AppFacet.Host) && Guid.TryParse(tenant, out var space) ? [new TenantId(space)] : [];
+        try
+        {
+            _studios = await PeopleClient.GetTeacherStudiosAsync(teacher, own, Clock.GetUtcNow(), CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Reading the studios of a teacher failed");
+        }
+    }
+
     private async Task LoadAsync()
     {
         try
@@ -387,6 +426,7 @@ else
             }
 
             await ReadProfileAsync(teacherId);
+            await ReadStudiosAsync(teacherId, (await AuthenticationStateTask!).User);
 
             var students = await PeopleClient.GetTeacherPeopleAsync(teacherId, new PeopleQuery(PeopleRelationFilter.Clients, PeopleStateFilter.All, 0, 500), CancellationToken.None);
             var followers = await PeopleClient.GetTeacherPeopleAsync(teacherId, new PeopleQuery(PeopleRelationFilter.Followers, PeopleStateFilter.All, 0, 500), CancellationToken.None);

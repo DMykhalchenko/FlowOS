@@ -626,3 +626,66 @@
         margin-top: 18px;
     }
 }
+
+/* #13594 (board DeskMyStudents) — «У студіях» under the table; the phone board has no such block. */
+.ts-studios {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .ts-studios {
+        display: block;
+    }
+
+    .ts-studios-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        margin: 0;
+        padding: 22px 0 7px;
+        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    }
+
+    .ts-studios-title {
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .ts-studios-note {
+        font-size: 12px;
+        color: var(--sumi-2);
+    }
+
+    .ts-studio {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 58px;
+        border-bottom: 1px solid var(--line-row);
+        color: var(--sumi);
+        text-decoration: none;
+    }
+
+    .ts-studio .ts-what {
+        flex: 1 1 0;
+    }
+
+    .ts-studio .ts-name {
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    .ts-studio-mark {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--line-row);
+        border-radius: 10px;
+        background: var(--paper-3);
+        font-size: 13px;
+        font-weight: 600;
+    }
+}
