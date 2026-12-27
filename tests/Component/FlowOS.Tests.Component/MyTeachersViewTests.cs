@@ -651,6 +651,27 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
             Assert.Equal("/settings?active=security", cut.Find("[data-fact=sees]").GetAttribute("href"));
     }
 
+    // #13605 (board DeskMyTeachers): the row of a space fills «Де» and «Наступне» as a teacher's does.
+    [Fact]
+    public void ASpaceRowOfMine_SaysItsPlace_AndItsNextClass()
+    {
+        var tenant = Guid.NewGuid();
+        var start = new DateTimeOffset(2031, 3, 4, 18, 0, 0, TimeSpan.Zero);
+        _client.Data = new MyTeachersDto([], [new MySpaceRowDto(tenant, "Простір Дихання", "dyhannia", "Поділ")]);
+        _schedule.GetCatalogScheduleAsync(default!, default).ReturnsForAnyArgs(new CatalogSchedule(new Dictionary<Guid, CatalogSubjectSchedule>(),
+            new Dictionary<Guid, CatalogSubjectSchedule> { [tenant] = new([new CatalogClass(Guid.NewGuid(), "dyhannia", "Простір Дихання", "Віньяса", start, start.AddHours(1), null, 10, 5, null, false, false, null)], false, false, null) }));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=mine");
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            var row = cut.Find("[data-space]");
+            Assert.Contains("Поділ", row.TextContent);
+            Assert.NotEmpty(row.QuerySelectorAll("[data-testid=my-teachers-next]"));
+        });
+    }
+
     [Fact]
     public async Task AFavourite_OpensItsCard_WithPageFavouriteAndBook_AndTheFavouriteKeyTogglesTheMark()
     {

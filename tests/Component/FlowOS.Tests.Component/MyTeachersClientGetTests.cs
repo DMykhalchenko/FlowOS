@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Catalogue;
+using System.Globalization;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -45,6 +47,7 @@ public sealed class MyTeachersClientGetTests
     private readonly List<PlatformActorId> _teachers = [];
     private readonly List<Client> _linked = [];
     private readonly IReleaseFlagGate _release = Substitute.For<IReleaseFlagGate>();
+    private readonly ICityReference _cities = Substitute.For<ICityReference>();
 
     private MyTeachersClient Sut()
     {
@@ -57,6 +60,7 @@ public sealed class MyTeachersClientGetTests
 
         var services = new ServiceCollection();
         services.AddSingleton(_release);
+        services.AddSingleton(_cities);
         services.AddSingleton(_edges).AddSingleton(_profiles).AddSingleton(_practitioners).AddSingleton(_faces)
             .AddSingleton(_clients).AddSingleton(_tenants).AddSingleton(_users).AddSingleton(_people).AddSingleton(_acts).AddSingleton(_plans)
             .AddSingleton<TimeProvider>(new FixedClock(Anchor));
@@ -319,6 +323,37 @@ public sealed class MyTeachersClientGetTests
         // result itself and so could not see that nothing did).
         Assert.Equal(["Простір А", "Простір Б"], spaces.Select(s => s.Name));
         await _tenants.Received(1).FindAsync(studioA, Arg.Any<CancellationToken>());
+    }
+
+    // #13605 (board DeskMyTeachers, «Де»): the district the space names while it is on its city's list, else the city.
+    [Theory]
+    [InlineData("podil", "Поділ")]
+    [InlineData(null, "Київ")]
+    public async Task ASpace_SaysItsDistrict_ElseItsCity(string? district, string expected)
+    {
+        var studio = TenantId.New();
+        var tenant = Tenant.Create(studio, "Простір А", "prostir-a");
+        tenant.ChangeAddress("owner", null, "Київ", null, null, Anchor);
+        tenant.ChangeDistrict("owner", district, Anchor);
+        _tenants.FindAsync(studio, Arg.Any<CancellationToken>()).Returns(tenant);
+        _linked.Add(Client.Create(studio, "Ніна", "Клієнт", "nina@example.com", gdprConsentGiven: true));
+        _cities.TryResolveLocality("Київ", out Arg.Any<City>()).Returns(call =>
+        {
+            call[1] = new City("kyiv", "Київ", "у Києві", []) { Districts = [new District("podil", "Поділ", "на Подолі")] };
+            return true;
+        });
+        var culture = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = new CultureInfo("uk");
+
+        try
+        {
+            var space = Assert.Single((await Sut().GetAsync(Student, CancellationToken.None)).Spaces);
+            Assert.Equal(expected, space.Place);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = culture;
+        }
     }
 
     [Fact]
