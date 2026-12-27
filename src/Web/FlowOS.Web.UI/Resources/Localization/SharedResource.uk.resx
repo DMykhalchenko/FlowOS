@@ -4501,6 +4501,15 @@ Email: {Email}
   <data name="Nav.TeacherPage" xml:space="preserve">
     <value>Сторінка</value>
   </data>
+  <data name="MyStudents.Studios" xml:space="preserve">
+    <value>У студіях</value>
+  </data>
+  <data name="MyStudents.StudiosNote" xml:space="preserve">
+    <value>контакти, оплати, нотатки — у студії</value>
+  </data>
+  <data name="MyStudents.StudiosLine" xml:space="preserve">
+    <value>у списку з тегом «{0}» після ваших занять · {1} на тиждень</value>
+  </data>
   <data name="MyStudents.Kicker" xml:space="preserve">
     <value>Викладання</value>
   </data>

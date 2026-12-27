@@ -59,11 +59,13 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
         Assert.Equal(all, TeacherStudentSegments.Narrow(all, TeacherStudentSegments.All, Now));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(IReadOnlyList<PersonRowDto> students, int followers = 0, IReadOnlyList<BookedPersonDto>? booked = null, IReadOnlyList<PersonRowDto>? followerRows = null, Guid? selected = null)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(IReadOnlyList<PersonRowDto> students, int followers = 0, IReadOnlyList<BookedPersonDto>? booked = null, IReadOnlyList<PersonRowDto>? followerRows = null, Guid? selected = null, IReadOnlyList<TeacherStudio>? studios = null)
     {
         Services.AddSingleton<TimeProvider>(new FixedClock(Now));
         Services.AddSingleton(Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>());
-        Services.AddScoped<IPeopleClient>(_ => new FakePeople(students, followers) { FailingReads = _failingReads, Booked = booked ?? [], FollowerRows = followerRows ?? [] });
+        Services.AddSingleton(Substitute.For<FlowOS.Web.Security.IClientPermissionCheck>());
+        Services.AddScoped<FlowOS.Web.Components.ActiveFacetRoles>();
+        Services.AddScoped<IPeopleClient>(_ => new FakePeople(students, followers) { FailingReads = _failingReads, Booked = booked ?? [], FollowerRows = followerRows ?? [], Studios = studios ?? [] });
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
@@ -259,6 +261,29 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
         });
     }
 
+    // #13594 — board DeskMyStudents, D27-T3: «У студіях» under the list, one row per studio that is not the teacher's own.
+    [Fact]
+    public void TheStudiosWhereTheTeacherLeads_StandUnderTheList()
+    {
+        var cut = RenderPage([Row("Дарина Руденко", 30, 2)], studios: [new TeacherStudio(Guid.NewGuid(), "Тиша", "tysha", 1)]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var studio = cut.Find("[data-testid=my-students-studio]");
+            Assert.Equal("/s/tysha", studio.GetAttribute("href"));
+            Assert.Contains("Тиша", studio.TextContent);
+        });
+    }
+
+    [Fact]
+    public void WithoutSuchAStudio_ThereIsNoBlock()
+    {
+        var cut = RenderPage([Row("Дарина Руденко", 30, 2)]);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-row]")));
+        Assert.Empty(cut.FindAll("[data-testid=my-students-studios]"));
+    }
+
     private static BookedPersonDto Booked(string name, Guid? actor = null) =>
         new(new PlatformActorId(actor ?? Guid.NewGuid()), name, null, Guid.NewGuid(), "Yin", Now.AddDays(2));
 
@@ -339,6 +364,10 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
         public int FailingReads { get; set; }
 
         public IReadOnlyList<BookedPersonDto> Booked { get; set; } = [];
+
+        public IReadOnlyList<TeacherStudio> Studios { get; set; } = [];
+
+        public Task<IReadOnlyList<TeacherStudio>> GetTeacherStudiosAsync(PlatformActorId teacherId, IReadOnlyCollection<TenantId> ownSpaces, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Studios);
 
         public Task<IReadOnlyList<BookedPersonDto>> GetTeacherBookedAsync(PlatformActorId teacherId, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Booked);
 
