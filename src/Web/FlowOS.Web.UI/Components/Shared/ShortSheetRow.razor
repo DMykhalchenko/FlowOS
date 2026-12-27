@@ -15,6 +15,14 @@
         </span>
     </button>
 }
+else if (Href is not null)
+{
+    @* A row that goes somewhere (#13164, board RentRequest «Публічний профіль»): a link, so it can be opened in a new tab. *@
+    <a class="shs-row shs-row--link" href="@Href">
+        <span class="shs-label">@Label</span>
+        <span class="shs-choice-end"><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></span>
+    </a>
+}
 else
 {
     <div class="shs-row">
@@ -36,4 +44,7 @@ else
 
     /// <summary>When set the row is a choice: tapping it opens the list the row names.</summary>
     [Parameter] public EventCallback OnClick { get; set; }
+
+    /// <summary>When set (and <see cref="OnClick"/> is not) the row is a link with no value.</summary>
+    [Parameter] public string? Href { get; set; }
 }

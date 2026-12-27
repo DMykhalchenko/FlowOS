@@ -33,6 +33,7 @@ public sealed class HiddenActorSurfaceGuardTests
         ["src/Web/FlowOS.Web/Components/Pages/Platform/Practitioners/PractitionersPage.razor"] = "the operator page that sets the hide",
         ["src/Modules/Practitioner/FlowOS.Modules.Practitioner.Infrastructure/Persistence/EfTeacherSignupReader.cs"] = "the operator's activation cohorts count every teacher who signed up, hidden ones included, and show sums only, never a profile (#11814)",
         ["src/Web/FlowOS.Web/Leasing/HostLeaseClient.cs"] = "an authenticated studio screen: the host sees the grantee of its own lease, with a link to a profile it already knows",
+        ["src/Web/FlowOS.Web/Leasing/SpaceHallsClient.cs"] = "an authenticated studio screen: the link to the teacher who asked is the direct /p link, asked of GetPublicProfileBySlugHandler, which drops a locked account (#13164)",
     };
 
     // Waiting for its layer of #9975. Shrinks; empty at the last layer — layer 3 (#9975) moved the three public clients onto the projection and decided the lease row below.
