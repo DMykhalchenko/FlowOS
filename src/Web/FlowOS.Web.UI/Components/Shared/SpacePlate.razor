@@ -8,7 +8,9 @@
    through the settings client's own child scope — ADR-0014); until it is read, or if it cannot be, nothing is drawn. *@
 @if (_name is not null)
 {
-    <p class="sp-plate">
+    <p class="sp-plate @(Plain ? "sp-plate--plain" : null)">
+        @if (!Plain)
+        {
         <span class="sp-mono" aria-hidden="true">
             @if (_logoRef is not null)
             {
@@ -18,12 +20,17 @@
             {
                 @ShellSpaceNameState.Monogram(_name)
             }
-        </span><span class="sp-name">@_name</span>
+        </span>
+        }
+        <span class="sp-name">@_name</span>
     </p>
 }
 
 @code {
     [Parameter, EditorRequired] public TenantId Tenant { get; set; }
+
+    // Board Leaders draws the name alone above the title, without the monogram.
+    [Parameter] public bool Plain { get; set; }
 
     private string? _name;
     private string? _logoRef;
