@@ -1,0 +1,108 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.People
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Components.Shared
+@inject IStringLocalizer<SharedResource> Shared
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject IPeopleClient PeopleClient
+@inject TimeProvider Clock
+@inject ILogger<StudentVisitsSheet> Logger
+
+@* «Відвідування» (board MyStudentVisits, #13592): the classes this student had with this teacher, newest first, grouped by month. A list to read: no keys; a row opens its class. From 768 px a sub-step of
+   the card's panel with «‹ Name» on top (D52-D1). *@
+<FlowSheet CssClass="svs" HidesDock="true" Label="@Shared["MyStudentCard.Visits"].Value" OnClose="OnClose">
+    <div class="svs-back">
+        <FlowButton Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Text="@($"‹ {StudentName}")" Click="_ => OnClose.InvokeAsync()" />
+    </div>
+    <h2 class="svs-title">@Shared["MyStudentCard.Visits"]</h2>
+    <p class="svs-sub" data-testid="student-visits-sub">@StudentName · @ProfileMetaFormatter.Plural(Shared, "MyStudentVisits.Together", Total)</p>
+
+    @if (_failed)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="student-visits-error">@Shared["Common.UnexpectedError"]</p>
+    }
+    else if (_visits is null)
+    {
+        <FlowSkeleton Lines="4" />
+    }
+    else if (_visits.Count == 0)
+    {
+        <p class="svs-sub" role="status" data-testid="student-visits-empty">@Shared["MyStudentCard.Never"]</p>
+    }
+    else
+    {
+        @foreach (var month in _visits.GroupBy(v => MonthOf(v)))
+        {
+            <h3 class="svs-month">@month.Key</h3>
+            <ul class="svs-list">
+                @foreach (var visit in month)
+                {
+                    <li>
+                        <a class="svs-row" href="@($"/me/event/{visit.SlotId}")" data-testid="student-visit">
+                            <span class="svs-day">@DayOf(visit)</span>
+                            <span class="svs-what">@What(visit)</span>
+                            <span class="svs-outcome svs-outcome--@visit.Outcome.ToString().ToLowerInvariant()">@Shared[$"MyStudentVisits.{visit.Outcome}"]</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public string StudentName { get; set; } = string.Empty;
+
+    /// <summary>The same count the card's row shows: the classes the two attended together.</summary>
+    [Parameter] public int Total { get; set; }
+
+    [Parameter, EditorRequired] public PlatformActorId TeacherId { get; set; }
+
+    [Parameter, EditorRequired] public PlatformActorId StudentId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private IReadOnlyList<StudentVisit>? _visits;
+    private bool _failed;
+
+    // Read when the sheet is opened, not with the card: most visits to a card never open it.
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _visits = await PeopleClient.GetTeacherStudentVisitsAsync(TeacherId, StudentId, Clock.GetUtcNow(), CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Reading the student's visits failed");
+            _failed = true;
+        }
+    }
+
+    // «Листопад»; a month of another year says the year, so two Novembers do not merge.
+    private string MonthOf(StudentVisit visit)
+    {
+        var day = StudioTime.ToDisplay(visit.StartUtc);
+        var culture = CultureInfo.CurrentCulture;
+        var month = culture.DateTimeFormat.GetMonthName(day.Month);
+        month = char.ToUpper(month[0], culture) + month[1..];
+        return day.Year == StudioTime.Today.Year ? month : $"{month} {day.Year}";
+    }
+
+    private string DayOf(StudentVisit visit)
+    {
+        var day = StudioTime.ToDisplay(visit.StartUtc).Date;
+        var today = StudioTime.Today;
+        return day == today ? Shared["MyStudents.Today"].Value
+            : day == today.AddDays(-1) ? Shared["MyStudents.Yesterday"].Value
+            : day.ToString("ddd, d MMM", CultureInfo.CurrentCulture);
+    }
+
+    private string What(StudentVisit visit)
+    {
+        var where = visit.Online ? Shared["MyStudents.SourceOnline"].Value : visit.Place;
+        return string.IsNullOrWhiteSpace(where) ? visit.Title : $"{visit.Title} · {where}";
+    }
+}

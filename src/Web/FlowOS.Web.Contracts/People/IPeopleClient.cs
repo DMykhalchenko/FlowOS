@@ -71,6 +71,10 @@ public interface IPeopleClient
     Task<StudentLastPayment?> GetTeacherStudentLastPaymentAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken) =>
         Task.FromResult<StudentLastPayment?>(null);
 
+    // Board MyStudentVisits (#13592): the classes this student had with this teacher, newest first — attended, missed (marked) and cancelled by the student. A class with no mark yet is not listed.
+    Task<IReadOnlyList<StudentVisit>> GetTeacherStudentVisitsAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<StudentVisit>>([]);
+
     // DEC-393: the teacher's private note about a person in their list; read and written by the teacher alone. A write for someone who is not in the teacher's list is refused.
     Task<string?> GetTeacherStudentNoteAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken);
 

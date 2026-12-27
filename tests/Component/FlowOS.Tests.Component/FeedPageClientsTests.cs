@@ -300,6 +300,20 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("8 classes · 5 left", cut.Find(".ct-row .ct-sub").TextContent.Trim()));
     }
 
+    // #13596 — board DeskStudents: the space's section row stays on «Учні», with «Учні» current.
+    [Fact]
+    public void TheStudentsCell_DrawsTheSpaceSectionRow_WithItselfCurrent()
+    {
+        var cut = RenderFeed(Client("Дарія", "Коваль"), query: null, segments: true);
+
+        cut.WaitForAssertion(() =>
+        {
+            var row = cut.FindComponent<SpaceSectionNav>();
+            Assert.Equal("clients", row.Instance.Current);
+            Assert.NotEmpty(cut.FindAll("h1.me-feed-title--sectioned"));
+        });
+    }
+
     // The state word, one per row: «Запросити» for no account, else «ending» (a membership within the window), else «new».
     [Fact]
     public void TheStateWord_IsInviteThenEndingThenNew()

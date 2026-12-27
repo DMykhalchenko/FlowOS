@@ -17,6 +17,9 @@ internal sealed class FakeTeacherClientRepository : ITeacherClientRepository
         => Task.FromResult(_acts.Any(a =>
             a.TeacherId == teacherId && a.ClientActorId == clientActorId && a.OccurrenceRef == occurrenceRef));
 
+    public Task<IReadOnlyList<Guid>> ListActOccurrencesAsync(PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Guid>>([.. _acts.Where(a => a.TeacherId == teacherId && a.ClientActorId == clientActorId).Select(a => a.OccurrenceRef)]);
+
     public Task<bool> AnyActAsync(PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken ct)
         => Task.FromResult(_acts.Any(a => a.TeacherId == teacherId && a.ClientActorId == clientActorId));
 
