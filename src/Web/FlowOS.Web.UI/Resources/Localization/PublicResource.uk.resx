@@ -222,8 +222,11 @@
 
 Якщо ви не створювали цей акаунт, просто проігноруйте цей лист.</value>
   </data>
+  <data name="ForgotPassword.BackToSignIn" xml:space="preserve">
+    <value>Повернутися до входу</value>
+  </data>
   <data name="ForgotPassword.Hint" xml:space="preserve">
-    <value>Введіть ваш email, і ми надішлемо посилання для скидання пароля.</value>
+    <value>Надішлемо посилання, щоб задати новий пароль.</value>
   </data>
   <data name="Register.Code" xml:space="preserve">
     <value>Код із повідомлення</value>

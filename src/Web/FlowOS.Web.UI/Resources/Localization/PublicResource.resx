@@ -222,8 +222,11 @@ If it wasn't you, you can ignore this message — your password stays as it is.<
 
 If you didn't create this account, you can ignore this message.</value>
   </data>
+  <data name="ForgotPassword.BackToSignIn" xml:space="preserve">
+    <value>Back to sign in</value>
+  </data>
   <data name="ForgotPassword.Hint" xml:space="preserve">
-    <value>Enter your email and we will send a password reset link.</value>
+    <value>We will send a link to set a new password.</value>
   </data>
   <data name="ForgotPassword.Hint.Phone" xml:space="preserve">
     <value>Enter the phone number your account uses. We will text you a code.</value>
