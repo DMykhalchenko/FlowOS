@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Scheduling;
 
@@ -24,20 +25,28 @@ public sealed class ActualBannerPolicyTests
         var near = Item("Near", Now.AddMinutes(20));
         var far = Item("Far", Now.AddMinutes(40));
 
-        Assert.Same(near, ActualBannerPolicy.Soon([far, near], Now, NoneHidden));
+        Assert.Same(near, ActualBannerPolicy.Soon([far, near], Now, NoneHidden, CountdownThreshold.Minutes60));
     }
 
     [Fact]
     public void Soon_IgnoresBeyondTheThreshold_PastAndUnbooked()
     {
-        Assert.Null(ActualBannerPolicy.Soon([Item("Late", Now.AddMinutes(61)), Item("Past", Now.AddMinutes(-1)), Item("NotBooked", Now.AddMinutes(10), booked: false)], Now, NoneHidden));
+        Assert.Null(ActualBannerPolicy.Soon([Item("Late", Now.AddMinutes(61)), Item("Past", Now.AddMinutes(-1)), Item("NotBooked", Now.AddMinutes(10), booked: false)], Now, NoneHidden, CountdownThreshold.Minutes60));
     }
+
+    [Theory]
+    [InlineData(CountdownThreshold.Off, 1, false)]
+    [InlineData(CountdownThreshold.Minutes15, 16, false)]
+    [InlineData(CountdownThreshold.Minutes15, 15, true)]
+    [InlineData(CountdownThreshold.Minutes30, 30, true)]
+    public void Soon_FollowsThePersonsThreshold(CountdownThreshold threshold, int minutesAhead, bool shown) =>
+        Assert.Equal(shown, ActualBannerPolicy.Soon([Item("X", Now.AddMinutes(minutesAhead))], Now, NoneHidden, threshold) is not null);
 
     [Fact]
     public void Soon_IgnoresCancelledMovedAndAlarmedClasses()
     {
         Assert.Null(ActualBannerPolicy.Soon(
-            [Item("C", Now.AddMinutes(10), cancelled: true), Item("M", Now.AddMinutes(10), movedPending: true), Item("A", Now.AddMinutes(10), inAlarm: true)], Now, NoneHidden));
+            [Item("C", Now.AddMinutes(10), cancelled: true), Item("M", Now.AddMinutes(10), movedPending: true), Item("A", Now.AddMinutes(10), inAlarm: true)], Now, NoneHidden, CountdownThreshold.Minutes60));
     }
 
     [Fact]
@@ -46,7 +55,7 @@ public sealed class ActualBannerPolicyTests
         var hidden = Item("Hidden", Now.AddMinutes(10));
         var next = Item("Next", Now.AddMinutes(30));
 
-        Assert.Same(next, ActualBannerPolicy.Soon([hidden, next], Now, new HashSet<Guid> { hidden.SlotId }));
+        Assert.Same(next, ActualBannerPolicy.Soon([hidden, next], Now, new HashSet<Guid> { hidden.SlotId }, CountdownThreshold.Minutes60));
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
 using System.Security.Claims;
 using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Shared.Settings;
@@ -1762,6 +1763,43 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Could not save", cut.Find("[data-testid=team-chat-setting]").TextContent));
         Assert.Equal("mentions only", cut.Find("[data-testid=team-chat-setting] .seg-on").TextContent.Trim());
+    }
+
+    // #7371, DEC-273 (boards NotifSettingsMore / NotifCountdown) — the person's own countdown threshold.
+    [Fact]
+    public void TheCountdownRow_ShowsThePersonsThreshold_AndAPickSavesIt()
+    {
+        var countdown = new RecordingCountdownClient(CountdownThreshold.Minutes30);
+        Services.AddSingleton<ICountdownClient>(countdown);
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedSoonBanner));
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        var row = cut.Find("[data-testid=notif-countdown]");
+        Assert.Contains("30 min", row.TextContent);
+        row.QuerySelector(".op-sheet-trigger")!.Click();
+
+        Assert.Empty(cut.FindAll(".op-sheet-search"));
+        cut.FindAll(".op-sheet-opt button").First(b => b.TextContent.Contains("Do not show")).Click();
+
+        Assert.Equal(CountdownThreshold.Off, countdown.Saved);
+        Assert.Contains("Do not show", cut.Find("[data-testid=notif-countdown]").TextContent);
+    }
+
+    [Fact]
+    public void WithoutTheStrip_ThereIsNoCountdownRow() =>
+        Assert.Empty(RenderFor(teacher: false, isClient: true).FindAll("[data-testid=notif-countdown]"));
+
+    private sealed class RecordingCountdownClient(CountdownThreshold current) : ICountdownClient
+    {
+        public CountdownThreshold? Saved { get; private set; }
+
+        public Task<CountdownThreshold> GetAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(current);
+
+        public Task SetAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CountdownThreshold threshold, CancellationToken cancellationToken)
+        {
+            Saved = threshold;
+            return Task.CompletedTask;
+        }
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFor(
