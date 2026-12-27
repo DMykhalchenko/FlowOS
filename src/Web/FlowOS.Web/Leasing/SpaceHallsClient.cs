@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Queries;
@@ -116,6 +118,14 @@ public sealed class SpaceHallsClient : ISpaceHallsClient
         var terms = await services.GetRequiredService<IRentalTermsRepository>().ResolveAsync(tenant, request.HallId, cancellationToken).ConfigureAwait(false);
         var profile = await services.GetRequiredService<IPractitionerProfileRepository>().FindByActorAsync(request.RequesterActorId, cancellationToken).ConfigureAwait(false);
 
+        var teacher = request.RequesterActorId;
+        var held = await services.GetRequiredService<GetConductedClassCountQueryHandler>()
+            .HandleAsync(new GetConductedClassCountQuery(TrustSubjectRef.From(teacher)), cancellationToken).ConfigureAwait(false);
+        // The page itself decides whether it answers (suspended, locked account); a slug that looks like a phone is never put in an address.
+        var page = profile is { IsLinkable: true }
+            ? await services.GetRequiredService<GetPublicProfileBySlugHandler>().HandleAsync(new GetPublicProfileBySlugQuery(profile.Slug.Value), cancellationToken).ConfigureAwait(false)
+            : null;
+
         return new HallRequestDetail(
             request.Id.Value,
             halls.FirstOrDefault(h => h.Id.Value == request.HallId)?.Name ?? string.Empty,
@@ -123,7 +133,9 @@ public sealed class SpaceHallsClient : ISpaceHallsClient
             TimeZoneInfo.ConvertTime(request.WindowStartUtc, zone),
             TimeZoneInfo.ConvertTime(request.WindowEndUtc, zone),
             // The same sum the confirmation records (HallRentalConfirmation): the terms' price of this window on the studio's clock.
-            terms is { IsRentable: true } ? terms.PriceOf(request.WindowStartUtc, request.WindowEndUtc, zone) : null);
+            terms is { IsRentable: true } ? terms.PriceOf(request.WindowStartUtc, request.WindowEndUtc, zone) : null,
+            held,
+            page is null ? null : profile!.Slug.Value);
     }
 
     public async Task ConfirmAsync(TenantId tenant, Guid requestId, CancellationToken cancellationToken)

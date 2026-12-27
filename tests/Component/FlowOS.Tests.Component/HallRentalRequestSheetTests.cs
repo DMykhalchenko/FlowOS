@@ -43,6 +43,30 @@ public sealed class HallRentalRequestSheetTests : FlowOSTestContext
         Assert.Equal((new TenantId(Studio), Request), _halls.DetailAskedFor);
     }
 
+    // #13164 (board RentRequest).
+    [Fact]
+    public void ItSaysHowManyClassesTheTeacherHeld_AndLinksTheirPublicPage()
+    {
+        _halls.Detail = _halls.Detail! with { HeldClasses = 48, ProfileSlug = "maria-bondar" };
+
+        var cut = Sheet();
+
+        Assert.Contains("Held on FlowOS", cut.Markup);
+        Assert.Contains("48 classes", cut.Markup);
+        Assert.Equal("/p/maria-bondar", cut.Find("a.shs-row--link").GetAttribute("href"));
+    }
+
+    // Board RentRequestNoHistory: absent is not «0», and a page that does not answer is not linked.
+    [Fact]
+    public void ATeacherWithNoHistoryAndNoPage_GetsNeitherRow()
+    {
+        var cut = Sheet();
+
+        Assert.Contains("525", cut.Markup);
+        Assert.DoesNotContain("Held on FlowOS", cut.Markup);
+        Assert.Empty(cut.FindAll("a.shs-row--link"));
+    }
+
     // From 768 px the shared dock is not drawn: a sheet without its own panel foot has no «Confirm» on desktop (measured at 1440, #11641).
     [Fact]
     public void ItBringsItsOwnPanelFoot_SoTheKeyIsThereOnDesktop()

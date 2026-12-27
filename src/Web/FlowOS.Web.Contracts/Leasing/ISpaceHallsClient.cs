@@ -41,9 +41,12 @@ public sealed record SpaceHallsOverview(IReadOnlyList<DateOnly> Dates, IReadOnly
 public sealed record HallRequestRow(Guid RequestId, Guid HallId, string HallName, string? RequesterName, DateTimeOffset StartLocal, DateTimeOffset EndLocal);
 
 /// <summary>One request as its sheet shows it (board RentRequest, #11641): who asks by their whole name, the hall, the window on the studio's clock and the rent the confirmation would record —
-/// null when the hall no longer has rental terms, which the confirmation itself refuses.</summary>
+/// null when the hall no longer has rental terms, which the confirmation itself refuses.
+/// About the teacher (#13164) only what the world already sees: <see cref="HeldClasses"/> is the person's tally of held classes across FlowOS, the line of their public page, and <see cref="ProfileSlug"/>
+/// is null when that page does not answer.</summary>
 public sealed record HallRequestDetail(
-    Guid RequestId, string HallName, string? RequesterName, DateTimeOffset StartLocal, DateTimeOffset EndLocal, long? PriceKopecks);
+    Guid RequestId, string HallName, string? RequesterName, DateTimeOffset StartLocal, DateTimeOffset EndLocal, long? PriceKopecks,
+    int HeldClasses = 0, string? ProfileSlug = null);
 
 /// <summary>#7360 — the Web seam of «Зали» inside the space's «Розклад». The tenant is the signed-in host's, passed by the caller from the session and never read from a field.</summary>
 public interface ISpaceHallsClient

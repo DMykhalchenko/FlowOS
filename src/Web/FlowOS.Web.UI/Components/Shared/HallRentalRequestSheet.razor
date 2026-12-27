@@ -46,6 +46,15 @@
                 {
                     <ShortSheetRow Label="@Shared["RentalRequest.Rent"].Value" Value="@FoundHallText.Sum(price, CultureInfo.CurrentCulture)" />
                 }
+                @* #13164 — absent is not «0»: a teacher with no held class gets no row (board RentRequestNoHistory). *@
+                @if (request.HeldClasses > 0)
+                {
+                    <ShortSheetRow Label="@Shared["RentalRequest.Held"].Value" Value="@UkrainianPlurals.Plural(Shared, "RentalRequest.HeldCount", request.HeldClasses)" />
+                }
+                @if (request.ProfileSlug is { } slug)
+                {
+                    <ShortSheetRow Label="@Shared["RentalRequest.Profile"].Value" Href="@($"/p/{slug}")" />
+                }
             </ShortSheet>
             @if (_notice is not null)
             {

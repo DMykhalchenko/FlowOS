@@ -6188,6 +6188,21 @@ Email: {Email}
   <data name="RentalRequest.Title" xml:space="preserve">
     <value>Запит на оренду</value>
   </data>
+  <data name="RentalRequest.Held" xml:space="preserve">
+    <value>Проведено на FlowOS</value>
+  </data>
+  <data name="RentalRequest.Profile" xml:space="preserve">
+    <value>Публічний профіль</value>
+  </data>
+  <data name="RentalRequest.HeldCount.One" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="RentalRequest.HeldCount.Few" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="RentalRequest.HeldCount.Many" xml:space="preserve">
+    <value>{0} занять</value>
+  </data>
   <data name="RentalRequest.Rent" xml:space="preserve">
     <value>Оренда</value>
   </data>
