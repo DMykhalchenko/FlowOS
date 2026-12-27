@@ -2,6 +2,8 @@
 using FlowOS.BuildingBlocks.Domain.Privacy;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
@@ -20,6 +22,7 @@ using Microsoft.Extensions.DependencyInjection;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
+using AttendanceClientId = FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId;
 
 namespace FlowOS.Web.Booking;
 
@@ -183,17 +186,33 @@ public sealed class ClassRosterClient : IClassRosterClient
         var faces = await sp.GetRequiredService<FlowOS.Web.Profile.IPersonAvatarClient>()
             .GetManyAsync([.. clients.Values.Where(c => !c.IsErased && c.LinkedActorId is not null).Select(c => c.LinkedActorId!.Value).Distinct()], cancellationToken).ConfigureAwait(false);
 
-        // «вперше» = no other non-cancelled booking of this client in this studio on a class that has ALREADY
-        // started and started earlier than this one. A booking for next week is not a visit, so two future
-        // bookings do not make the earlier of them «not the first» (Tesseract's edge on the design note).
+        // «вперше» = no sign of an earlier class of this client in this studio: neither another non-cancelled booking on a class that has ALREADY started before this one (a booking for next week is
+        // not a visit, so two future bookings do not make the earlier of them «not the first»), nor a visit Attendance recorded (#7330: a walk-in never booked). Both readings, so that a studio
+        // that does not mark attendance keeps the booking answer.
         var thisStart = slot.ScheduledRange.StartUtc;
         var now = _clock.GetUtcNow();
-        var otherIds = roster.Entries.SelectMany(e => e.OtherActiveSlotIds).Distinct().ToList();
+
+        // shortcut: the studio's whole attended history per roster, as the client segments read it (#8286); filter by subject in SQL when a studio's history makes this slow.
+        var visits = (await sp.GetRequiredService<GetStudentVisitsInTenantQueryHandler>()
+                .HandleAsync(new GetStudentVisitsInTenantQuery(tenant), cancellationToken).ConfigureAwait(false))
+            .ToLookup(v => v.Subject, v => v.SlotId);
+        var attendedBy = roster.Entries.Select(e => e.ClientId.Value).Distinct().ToDictionary(id => id, id =>
+        {
+            // A person is recorded under up to two subjects: DEC-057's surrogate of the client id, and the account they are linked to.
+            var attended = visits[TrustSubjectRef.From(tenant, new AttendanceClientId(id))];
+            if (clients.TryGetValue(id, out var c) && c.LinkedActorId is { } actor)
+                attended = attended.Concat(visits[TrustSubjectRef.From(actor)]);
+            return attended.Where(s => s != slotId).ToList();
+        });
+
+        var otherIds = roster.Entries.SelectMany(e => e.OtherActiveSlotIds).Select(id => id.Value)
+            .Concat(attendedBy.Values.SelectMany(s => s))
+            .Distinct().ToList();
         var startedBefore = new HashSet<Guid>();
         if (otherIds.Count > 0)
         {
             var others = await slots
-                .GetByIdsAsync(tenant, otherIds.Select(id => new ScheduleSlotId(id.Value)).ToList(), cancellationToken)
+                .GetByIdsAsync(tenant, otherIds.Select(id => new ScheduleSlotId(id)).ToList(), cancellationToken)
                 .ConfigureAwait(false);
             foreach (var o in others.Where(o => o.ScheduledRange.StartUtc < thisStart && o.ScheduledRange.StartUtc <= now))
                 startedBefore.Add(o.Id.Value);
@@ -256,7 +275,7 @@ public sealed class ClassRosterClient : IClassRosterClient
                 e.BookingId.Value,
                 e.ClientId.Value,
                 NameOf(e.ClientId.Value),
-                !e.OtherActiveSlotIds.Any(o => startedBefore.Contains(o.Value)),
+                !e.OtherActiveSlotIds.Any(o => startedBefore.Contains(o.Value)) && !attendedBy[e.ClientId.Value].Any(startedBefore.Contains),
                 e.Status,
                 notes.GetValueOrDefault(e.BookingId.Value),
                 marks[e.BookingId.Value].Mark,

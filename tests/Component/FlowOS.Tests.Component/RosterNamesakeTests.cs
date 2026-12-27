@@ -511,6 +511,8 @@ public sealed class RosterNamesakeTests : FlowOSTestContext
         services.AddScoped<GetClassRosterHandler>();
         services.AddScoped<GetSlotStudentNotesHandler>();
         services.AddScoped<IsActorSlotInstructorHandler>();
+        services.AddSingleton(Substitute.For<FlowOS.Modules.Attendance.Application.Queries.IActOccurrenceRepository>());
+        services.AddScoped<FlowOS.Modules.Attendance.Application.Queries.GetStudentVisitsInTenantQueryHandler>();
         services.AddSingleton(authority);
         services.AddSingleton(edges);
         services.AddSingleton(profiles);
