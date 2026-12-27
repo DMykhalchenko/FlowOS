@@ -60,4 +60,7 @@ public sealed record MyTeacherAbonementDto(string PlanName, int RemainingVisits,
 
 public sealed record MySpaceRowDto(Guid TenantId, string Name, string? Slug = null);
 
-public sealed record MyTeachersDto(IReadOnlyList<MyTeacherRowDto> Teachers, IReadOnlyList<MySpaceRowDto> Spaces);
+public sealed record MyTeachersDto(IReadOnlyList<MyTeacherRowDto> Teachers, IReadOnlyList<MySpaceRowDto> Spaces, SpacesSeeDto? SpacesSee = null);
+
+/// <summary>D52-V1: what a space the person attends is shown, one switch for every space. Null while «Показувати просторам» is off the release, so nothing is claimed.</summary>
+public sealed record SpacesSeeDto(bool Phone, bool Email);

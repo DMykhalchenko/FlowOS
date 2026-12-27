@@ -116,6 +116,29 @@ public sealed class PeopleClient : IPeopleClient
     // Missed and cancelled classes are looked for this far back.
     private static readonly TimeSpan VisitsLookBack = TimeSpan.FromDays(3 * 365);
 
+    // #13594 — the rhythm of a studio's classes is read over four weeks behind and four ahead.
+    private static readonly TimeSpan StudioWindow = TimeSpan.FromDays(28);
+    private const double StudioWindowWeeks = 8;
+
+    public async Task<IReadOnlyList<TeacherStudio>> GetTeacherStudiosAsync(PlatformActorId teacherId, IReadOnlyCollection<TenantId> ownSpaces, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var classes = await sp.GetRequiredService<GetLeaderClassesQueryHandler>()
+            .HandleAsync(new GetLeaderClassesQuery(teacherId, [.. ownSpaces.Select(s => s.Value)], now - StudioWindow, now + StudioWindow), cancellationToken).ConfigureAwait(false);
+
+        var tenants = sp.GetRequiredService<ITenantRepository>();
+        var studios = new List<TeacherStudio>();
+        foreach (var byTenant in classes.Where(c => c.Place is LeaderClassPlace.Studio && c.TenantId is not null).GroupBy(c => c.TenantId!.Value))
+        {
+            if (await tenants.FindAsync(new TenantId(byTenant.Key), cancellationToken).ConfigureAwait(false) is { } tenant)
+                studios.Add(new TeacherStudio(byTenant.Key, tenant.Name, tenant.Slug, Math.Max(1, (int)Math.Round(byTenant.Count() / StudioWindowWeeks, MidpointRounding.AwayFromZero))));
+        }
+
+        return [.. studios.OrderByDescending(s => s.PerWeek).ThenBy(s => s.Name, StringComparer.CurrentCulture)];
+    }
+
     // What the student's own cancel writes: «student_cancelled» from the class sheet and the cancel link, «client_request» from Telegram. Anything else is the space's, the teacher's or the system's doing.
     private static readonly string[] OwnCancellationCodes = ["student_cancelled", "client_request"];
 

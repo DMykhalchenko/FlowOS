@@ -127,6 +127,9 @@ public sealed record PeoplePageDto(IReadOnlyList<PersonRowDto> Rows, int Total, 
 public sealed record StudentLastPayment(long Kopecks, DateTimeOffset AtUtc);
 
 // Board MyStudentVisits (#13592): one class of the teacher's own that this student had a seat in, and how it went.
+// D27-T3 (board DeskMyStudents, «У студіях», #13594): a studio that is somebody else's where the teacher leads classes. PerWeek is the rhythm of their classes there, at least one.
+public sealed record TeacherStudio(Guid TenantId, string Name, string Slug, int PerWeek);
+
 public enum StudentVisitOutcome { Came, Missed, Cancelled }
 
 public sealed record StudentVisit(Guid SlotId, DateTimeOffset StartUtc, string Title, string? Place, bool Online, StudentVisitOutcome Outcome);

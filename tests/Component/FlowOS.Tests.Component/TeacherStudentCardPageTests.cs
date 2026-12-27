@@ -36,6 +36,8 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         Services.AddScoped<ITeacherInvitationClient>(_ => _invites = new FakeInvites(classes ?? [], invited ?? []));
         Services.AddScoped<FlowOS.Web.Memberships.ITeacherMembershipPlansClient>(_ => _sales);
         Services.AddSingleton(Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>());
+        Services.AddSingleton(Substitute.For<FlowOS.Web.Security.IClientPermissionCheck>());
+        Services.AddScoped<FlowOS.Web.Components.ActiveFacetRoles>();
         Services.AddScoped<IPeopleClient>(_ => _people = new FakePeople(students, phone, next, note, choices ?? []) { LastPayment = paid, FailingReads = _failingReads, Followers = _followers });
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
