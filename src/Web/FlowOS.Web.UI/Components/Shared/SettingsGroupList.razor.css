@@ -140,12 +140,7 @@
     color: var(--sumi-3);
 }
 
-/* D52-P9 (boards SettingsPlaceTeach, DeskSettingsPlaceTeach): the first photos of a collection and how many there are, before the chevron.
-   Thumbs are 28px on a phone (row 56px) and 20px beside the body, as drawn. */
-.sgl-row:has(.sgl-preview) {
-    min-height: 56px;
-}
-
+/* D52-P9 (boards SettingsPlaceTeach, DeskSettingsPlaceTeach): the first photos of the collection before the chevron. */
 .sgl-preview {
     display: inline-flex;
     gap: 4px;
@@ -160,74 +155,111 @@
     background: var(--paper-2);
 }
 
-.sgl-count {
-    flex-shrink: 0;
-    font-size: 13px;
-    color: var(--sumi-3);
-}
-
-/* D52-V2a (board SettingsPlaceTeach): the row that opens a sheet — a button drawn as the list's own row, a second line under the label and a value before the chevron (terracotta while an item is open). */
-.sgl-row--action {
-    width: 100%;
-    padding: 0;
-    border: 0;
-    border-bottom: 1px solid var(--line-row);
-    background: transparent;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-
-.sgl-text {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.sgl-subline {
-    font-size: 13px;
-    color: var(--sumi-2);
-}
-
-.sgl-value {
-    flex-shrink: 0;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--take-ink);
-}
-
-.sgl-value--open { color: var(--rose-ink); }
-
-.sgl-state {
-    flex-shrink: 0;
-    font-size: 13px;
-    color: var(--sumi-3);
-    text-align: right;
-}
-
 .sgl-state--open {
     color: var(--rose-ink);
     font-weight: 600;
 }
 
+/* #13632 (boards SettingsPlaceSpace, SettingsPlaceTeach, DeskSettingsPlace*): the groups of a place as cards — a 34 px plate with the glyph, the label, one second line; the hairline starts at the label. */
+.sgl-group-name {
+    margin: 0;
+    padding: 12px 4px 6px;
+    font: 700 11.5px/1.2 var(--sans);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.sgl-group {
+    break-inside: avoid;
+}
+
+.sgl-card {
+    overflow: hidden;
+    border: 1px solid var(--line-1);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--paper-3) 62%, transparent);
+}
+
+.sgl-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 0 0 0 12px;
+    border: 0;
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.sgl-plate {
+    flex-shrink: 0;
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--sumi) 6%, transparent);
+    color: var(--take-ink);
+}
+
+.sgl-line {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    padding: 6px 12px 6px 0;
+}
+
+.sgl-item + .sgl-item .sgl-line {
+    border-top: 1px solid color-mix(in srgb, var(--sumi) 8%, transparent);
+}
+
+.sgl-line ::deep svg {
+    flex-shrink: 0;
+    color: var(--sumi-3);
+}
+
+.sgl-name {
+    font-size: 15.5px;
+    font-weight: 600;
+}
+
+.sgl-state-line {
+    font-size: 12.5px;
+    color: var(--sumi-2);
+}
+
+@media (hover: hover) {
+    .sgl-item:hover {
+        background: var(--state-hover);
+    }
+}
+
+.sgl-item:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
 @media (min-width: 768px) {
-    .sgl-row:has(.sgl-preview) {
+    .sgl-item.is-active {
+        background: color-mix(in srgb, var(--take-ink) 14%, transparent);
+    }
+
+    .sgl-line {
         min-height: 50px;
     }
+}
 
-    .sgl-preview {
-        gap: 3px;
-    }
-
-    .sgl-preview-img {
-        width: 20px;
-        height: 20px;
-        border-radius: 4px;
-    }
-
-    .sgl-count,
-    .sgl-state {
-        font-size: 12px;
-    }
+/* Two columns of 420 px while no category is open (boards DeskSettingsPlaceSpace, DeskSettingsPlaceTeach): the list is then as wide as the page, so the container decides. */
+.sgl-cards {
+    columns: 420px 2;
+    column-gap: 20px;
+    max-width: 860px;
 }

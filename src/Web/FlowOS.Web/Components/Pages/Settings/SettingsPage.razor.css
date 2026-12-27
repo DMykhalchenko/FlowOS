@@ -47,6 +47,34 @@
     min-height: 0;
 }
 
+/* #13632 (boards DeskSettingsPlaceSpace, DeskSettingsPlaceSpaceOpen): a place's cards take the page while no category is open, and a 320 px column beside the panel once one is. */
+@media (min-width: 768px) {
+    .settings-surface.is-cards ::deep .fmd.fmd-detail-open > .fmd-master {
+        flex: 0 1 352px;
+        min-width: 0;
+    }
+
+    .settings-surface.is-cards.is-list ::deep .fmd.fmd-detail-open > .fmd-master {
+        flex: 1 1 auto;
+    }
+
+    /* With the rail on, an open detail reserves the side panel's room on the row (MainLayout.razor.css); with no category open there is no panel. */
+    .settings-surface.is-cards.is-list ::deep .fmd.fmd-detail-open {
+        padding-right: 0;
+    }
+
+    .settings-surface.is-cards.is-list ::deep .fmd.fmd-detail-open > .fmd-detail {
+        display: none;
+    }
+}
+
+/* The panel beside the 320 px column is 760 px (board DeskSettingsPlaceSpaceOpen), held at the window's right edge like every side panel. */
+@media (min-width: 1366px) {
+    .settings-surface.is-cards:not(.is-list) ::deep .fmd.fmd-detail-open.fmd-detail-open > .fmd-detail {
+        width: min(760px, calc(100vw - 508px));
+    }
+}
+
 /* Narrow, the master-detail is a column and the detail takes what the surface has left. */
 @media (max-width: 767.98px) {
     .settings-surface ::deep .fmd-detail {

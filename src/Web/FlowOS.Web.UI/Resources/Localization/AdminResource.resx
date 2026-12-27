@@ -13337,4 +13337,52 @@
   <data name="Teachers.Card.FootSpace" xml:space="preserve">
     <value>Spaces see only what you have opened.</value>
   </data>
+  <data name="Settings.State.Disciplines.One" xml:space="preserve">
+    <value>{0} discipline</value>
+  </data>
+  <data name="Settings.State.Disciplines.Few" xml:space="preserve">
+    <value>{0} disciplines</value>
+  </data>
+  <data name="Settings.State.Disciplines.Many" xml:space="preserve">
+    <value>{0} disciplines</value>
+  </data>
+  <data name="Settings.State.Leaders.One" xml:space="preserve">
+    <value>{0} leader</value>
+  </data>
+  <data name="Settings.State.Leaders.Few" xml:space="preserve">
+    <value>{0} leaders</value>
+  </data>
+  <data name="Settings.State.Leaders.Many" xml:space="preserve">
+    <value>{0} leaders</value>
+  </data>
+  <data name="Settings.State.Photos.One" xml:space="preserve">
+    <value>{0} photo</value>
+  </data>
+  <data name="Settings.State.Photos.Few" xml:space="preserve">
+    <value>{0} photos</value>
+  </data>
+  <data name="Settings.State.Photos.Many" xml:space="preserve">
+    <value>{0} photos</value>
+  </data>
+  <data name="Settings.State.FeedOn" xml:space="preserve">
+    <value>on</value>
+  </data>
+  <data name="Settings.State.FeedOff" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="Settings.Hint.TeachDisciplines" xml:space="preserve">
+    <value>what you teach</value>
+  </data>
+  <data name="Settings.Hint.TeacherBookings" xml:space="preserve">
+    <value>booking and cancellation rules</value>
+  </data>
+  <data name="Settings.Hint.TeacherPeople" xml:space="preserve">
+    <value>clients and students</value>
+  </data>
+  <data name="Settings.Hint.TeacherNotifications" xml:space="preserve">
+    <value>what we send you</value>
+  </data>
+  <data name="Settings.Hint.TeacherPayments" xml:space="preserve">
+    <value>online and on-site payment, refunds</value>
+  </data>
 </root>

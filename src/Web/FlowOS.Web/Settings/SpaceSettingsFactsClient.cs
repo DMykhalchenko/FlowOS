@@ -63,7 +63,7 @@ public sealed class SpaceSettingsFactsClient : ISpaceSettingsFactsClient
             Tariff: viewerIsOwner ? await ReadAsync(nameof(SpaceSettingsFacts.Tariff), async () => Tariff(await _billing.GetForTenantAsync(tenant, cancellationToken))) : null);
     }
 
-    private static SpaceTariffFact? Tariff(SubscriptionBillingView view) => view.State switch
+    internal static SpaceTariffFact? Tariff(SubscriptionBillingView view) => view.State switch
     {
         SubscriptionViewState.Free => new SpaceTariffFact(SpaceTariffKind.Free, null),
         SubscriptionViewState.Trialing when view.GrantsPro => new SpaceTariffFact(SpaceTariffKind.Trial, view.TrialEndsAt),

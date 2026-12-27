@@ -502,6 +502,7 @@ public abstract class FlowOSTestContext : BunitContext
         NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(memberships.GetMineAsync(default, default), System.Threading.Tasks.Task.FromResult<System.Collections.Generic.IReadOnlyList<FlowOS.Web.Memberships.StudentMembershipView>>([]));
         Services.AddSingleton(memberships);
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Settings.ISpaceSettingsFactsClient>());
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Settings.ITeacherSettingsFactsClient>());
         // LauncherSheet's tiles read their facts (today's class, the next one, plans, rent) through IMenuFactsReader; an empty answer is the default, a test about a tile replaces it.
         var menuFacts = NSubstitute.Substitute.For<FlowOS.Web.Feed.IMenuFactsReader>();
         NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(menuFacts.ReadAsync(default, default, default, default), Task.FromResult(FlowOS.Web.Feed.MenuFacts.Empty));
