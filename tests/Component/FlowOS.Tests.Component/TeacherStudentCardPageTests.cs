@@ -68,6 +68,28 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         Assert.Equal($"/me/messages/c/new?with={student.ActorId.Value}", cut.Find("[data-testid=my-student-card-write]").GetAttribute("href"));
     }
 
+    // #13592, boards MyStudentCard / MyStudentVisits: the row is a key; the sheet lists the classes by month with how each went, and a row opens its class.
+    [Fact]
+    public void TheVisitsRowOpensTheSheet_AndARowThereOpensItsClass()
+    {
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value);
+        var slot = Guid.NewGuid();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-visits]")));
+        _people.Visits = [new(slot, Now.AddDays(-1), "Evening flow", "Bright hall", false, StudentVisitOutcome.Came), new(Guid.NewGuid(), Now.AddDays(-40), "Morning flow", null, true, StudentVisitOutcome.Missed)];
+        Assert.Empty(cut.FindAll("[data-testid=student-visit]"));
+
+        cut.Find("button[data-testid=my-student-card-visits]").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=student-visit]").Count));
+        var first = cut.FindAll("[data-testid=student-visit]")[0];
+        Assert.Equal($"/me/event/{slot}", first.GetAttribute("href"));
+        Assert.Contains("Evening flow · Bright hall", first.TextContent);
+        Assert.Contains("came", first.TextContent);
+        Assert.Contains("missed", cut.FindAll("[data-testid=student-visit]")[1].TextContent);
+        Assert.Contains("24", cut.Find("[data-testid=student-visits-sub]").TextContent);
+    }
+
     [Fact]
     public void WithoutAnOpenChannelThereIsNoWriteDoor()
     {
@@ -729,6 +751,10 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
 
 
         public Task<StudentLastPayment?> GetTeacherStudentLastPaymentAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(LastPayment);
+
+        public IReadOnlyList<StudentVisit> Visits { get; set; } = [];
+
+        public Task<IReadOnlyList<StudentVisit>> GetTeacherStudentVisitsAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Visits);
 
         public string? SavedNote { get; private set; }
 

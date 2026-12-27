@@ -28,6 +28,9 @@ public interface ITeacherClientRepository
     Task<(int Count, DateTimeOffset? LastAt)> GetActSummaryAsync(
         PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken cancellationToken);
 
+    // #13592 — the classes behind the act count: the occurrence of every act of the pair, for the teacher's «Відвідування» of one student.
+    Task<IReadOnlyList<Guid>> ListActOccurrencesAsync(PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken cancellationToken);
+
     Task AddActAsync(TeacherClientAct act, CancellationToken cancellationToken);
 
     Task<TeacherClientProfile?> FindProfileAsync(

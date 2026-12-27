@@ -4718,6 +4718,24 @@ Submitted: {SubmittedAt}</value>
   <data name="MyStudentCard.Visits" xml:space="preserve">
     <value>Visits</value>
   </data>
+  <data name="MyStudentVisits.Came" xml:space="preserve">
+    <value>came</value>
+  </data>
+  <data name="MyStudentVisits.Missed" xml:space="preserve">
+    <value>missed</value>
+  </data>
+  <data name="MyStudentVisits.Cancelled" xml:space="preserve">
+    <value>cancelled</value>
+  </data>
+  <data name="MyStudentVisits.Together.One" xml:space="preserve">
+    <value>{0} class together</value>
+  </data>
+  <data name="MyStudentVisits.Together.Few" xml:space="preserve">
+    <value>{0} classes together</value>
+  </data>
+  <data name="MyStudentVisits.Together.Many" xml:space="preserve">
+    <value>{0} classes together</value>
+  </data>
   <data name="MyStudentCard.VisitsValue" xml:space="preserve">
     <value>{0} · last {1}</value>
   </data>

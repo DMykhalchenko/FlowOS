@@ -4691,6 +4691,24 @@ Email: {Email}
   <data name="MyStudentCard.Visits" xml:space="preserve">
     <value>Відвідування</value>
   </data>
+  <data name="MyStudentVisits.Came" xml:space="preserve">
+    <value>прийшла</value>
+  </data>
+  <data name="MyStudentVisits.Missed" xml:space="preserve">
+    <value>не прийшла</value>
+  </data>
+  <data name="MyStudentVisits.Cancelled" xml:space="preserve">
+    <value>скасувала</value>
+  </data>
+  <data name="MyStudentVisits.Together.One" xml:space="preserve">
+    <value>{0} заняття разом</value>
+  </data>
+  <data name="MyStudentVisits.Together.Few" xml:space="preserve">
+    <value>{0} заняття разом</value>
+  </data>
+  <data name="MyStudentVisits.Together.Many" xml:space="preserve">
+    <value>{0} занять разом</value>
+  </data>
   <data name="MyStudentCard.VisitsValue" xml:space="preserve">
     <value>{0} · останнє {1}</value>
   </data>

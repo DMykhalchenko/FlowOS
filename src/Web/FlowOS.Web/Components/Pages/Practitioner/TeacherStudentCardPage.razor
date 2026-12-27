@@ -118,10 +118,12 @@
             </div>
         }
 
-        <div class="tc-line" data-testid="my-student-card-visits">
+        @* Board MyStudentCard: «Відвідування ›» is a key that opens the sheet of board MyStudentVisits (D52-E15, #13592). *@
+        <button type="button" class="tc-line tc-line--act" @onclick="OpenVisits" data-testid="my-student-card-visits">
             <span class="tc-line-k">@Shared["MyStudentCard.Visits"]</span>
             <span class="tc-line-v">@VisitsText(row)</span>
-        </div>
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+        </button>
 
         @if (_next is { } next)
         {
@@ -226,6 +228,11 @@
 @if (_moreOpen && _follower is { } blocking)
 {
     <StudentMoreSheet Follower="true" StudentName="@NameOf(blocking)" Busy="_moreBusy" Failed="_moreFailed" OnRemove="BlockAsync" OnClose="CloseMore" />
+}
+
+@if (_visitsOpen && _row is { } visiting && _teacher is { } reader)
+{
+    <StudentVisitsSheet TeacherId="reader" StudentId="visiting.ActorId" StudentName="@NameOf(visiting)" Total="visiting.ActCount" OnClose="CloseVisits" />
 }
 
 @if (_inviteOpen && _row is { } inviting)
@@ -409,6 +416,12 @@
             _askBusy = false;
         }
     }
+
+    private bool _visitsOpen;
+
+    private void OpenVisits() => _visitsOpen = true;
+
+    private void CloseVisits() => _visitsOpen = false;
 
     private void CloseMore() => _moreOpen = false;
 

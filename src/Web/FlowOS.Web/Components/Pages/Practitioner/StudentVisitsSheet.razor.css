@@ -1,0 +1,87 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board MyStudentVisits: title, who and how many, month heads, rows of 56px — day 64px, the class, the outcome at the right. */
+.svs-back {
+    display: none;
+}
+
+.svs-title {
+    margin: 0;
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.svs-sub {
+    margin: 2px 0 0;
+    font-size: 15px;
+    color: var(--sumi-2);
+}
+
+.svs-month {
+    margin: 14px 0 4px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sumi-2);
+}
+
+.svs-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.svs-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line-row);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.svs-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.svs-day {
+    width: 76px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.svs-what {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.svs-outcome {
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.svs-outcome--came {
+    color: var(--take-ink);
+}
+
+.svs-outcome--missed {
+    color: var(--key-rose);
+}
+
+.svs-outcome--cancelled {
+    color: var(--sumi-2);
+}
+
+@media (min-width: 768px) {
+    .svs-back {
+        display: block;
+    }
+}
