@@ -407,8 +407,45 @@
 
 /* Board MyStudentsEmpty (phone, #10116): the kicker above the title, two half-width tabs with the count inside the label, the empty title and text at 26 and 15, and the three ways as a column of green numbered discs.
    From 768 px the page keeps its own face (the desktop boards are not drawn for the empty state). */
-.ts-kicker {
+.ts-kicker,
+.ts-kicker-name {
     display: none;
+}
+
+.ts-head-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* #13595 (board DeskMyStudents) — from 768 px: the eyebrow «Викладання · name», and the sections row in the title's place; the heading stays for a screen reader. */
+@media (min-width: 768px) {
+    .ts-kicker {
+        display: flex;
+        gap: 0.35em;
+        margin: 0;
+        font: 700 11px/1.2 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--sumi-2);
+    }
+
+    .ts-kicker-name {
+        display: inline;
+    }
+
+    .ts-head-main .ts-title {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .ts-head-main {
+        margin-bottom: 12px;
+    }
 }
 
 @media (max-width: 767px) {

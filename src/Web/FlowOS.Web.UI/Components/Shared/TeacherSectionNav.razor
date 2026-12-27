@@ -1,0 +1,23 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@inject IStringLocalizer<SharedResource> Shared
+
+@* Boards DeskOverviewTeacher, DeskMyStudents (D27-T1, #13595): the sections of a teacher's own work as one row from 768 px — Огляд · Учні · Виплати · Сторінка. *@
+<SectionRow Items="Items" Current="@Current" Label="@Shared["Nav.TeacherSections"]" TestId="teacher-sections" />
+
+@code {
+    public const string OverviewId = "overview";
+    public const string StudentsId = "students";
+
+    [Parameter, EditorRequired] public string Current { get; set; } = OverviewId;
+
+    /// <summary>The slug of the teacher's public page, which the page already read; without one «Сторінка» leads to «Профіль і вхід», where the profile is made.</summary>
+    [Parameter] public string? Slug { get; set; }
+
+    private IReadOnlyList<SectionRow.Item> Items =>
+    [
+        new(OverviewId, Shared["Rail.Overview"].Value, "/practitioner/overview"),
+        new(StudentsId, Shared["Rail.Students"].Value, "/practitioner/students"),
+        new("payouts", Shared["Menu.Payouts"].Value, "/me/feed?group=payments"),
+        new("page", Shared["Nav.TeacherPage"].Value, string.IsNullOrEmpty(Slug) ? "/settings?active=profile" : $"/p/{Uri.EscapeDataString(Slug)}"),
+    ];
+}

@@ -149,6 +149,15 @@ public sealed class TeacherOverviewPageTests : FlowOSTestContext
 
     private static readonly Guid Space = Guid.NewGuid();
 
+    // #13595 — board DeskOverviewTeacher: the teacher's sections row, «Огляд» current.
+    [Fact]
+    public void ThePage_DrawsTheTeacherSectionRow_WithOverviewCurrent()
+    {
+        var cut = RenderPage(Substitute.For<ITeacherOverviewClient>());
+
+        cut.WaitForAssertion(() => Assert.Equal("/practitioner/overview", cut.Find("[data-testid=teacher-sections] a[aria-current=page]").GetAttribute("href")));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(ITeacherOverviewClient overview, string? studioName = null, int requests = 0)
     {
         Services.AddSingleton(overview);

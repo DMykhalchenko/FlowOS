@@ -6,6 +6,7 @@
 @using FlowOS.Web.People
 @implements IDisposable
 @inject IPeopleClient PeopleClient
+@inject FlowOS.Web.Practitioner.IPractitionerClient Practitioner
 @inject NavigationManager Navigation
 @inject ShellDockState Dock
 @inject TimeProvider Clock
@@ -41,9 +42,13 @@
    </text>;
    @* #9462 (page-canon §2) — the list route keeps its head (title, tabs, numerals, flags) and scrolls its rows. With a card beside it (TeacherStudentCardPage) or under the add sheet the page is not the list's alone and keeps its old behaviour. *@
    RenderFragment list = @<main class="ts @(Beside ? "ts--beside" : null) @(listPage ? "flow-list-page" : null)" role="@(Beside ? "region" : null)" aria-label="@(Beside ? Shared["MyStudents.Title"].Value : null)">
-    <p class="ts-kicker">@Shared["MyStudents.Kicker"]</p>
+    <p class="ts-kicker">@Shared["MyStudents.Kicker"]@if (_teacherName is not null) {<span class="ts-kicker-name">· @_teacherName</span>}</p>
     <div class="ts-head">
-        <h1 class="ts-title">@Shared["MyStudents.Title"]</h1>
+        <div class="ts-head-main">
+            <h1 class="ts-title">@Shared["MyStudents.Title"]</h1>
+            @* Board DeskMyStudents (#13595): from 768 px the teacher's sections row names the screen; it hides itself below that. *@
+            <TeacherSectionNav Current="@TeacherSectionNav.StudentsId" Slug="@_slug" />
+        </div>
         <FlowHelpKey Head="true" />
         @if (_state == LoadState.Loaded && _students.Count > 0)
         {
@@ -225,6 +230,8 @@ else
     private enum LoadState { Loading, Loaded, Failed }
 
     private LoadState _state = LoadState.Loading;
+    private string? _teacherName;
+    private string? _slug;
     private IReadOnlyList<PersonRowDto> _students = [];
     private IReadOnlyList<PersonRowDto> _followerRows = [];
     private IReadOnlyList<BookedPersonDto> _booked = [];
@@ -354,6 +361,21 @@ else
         await LoadAsync();
     }
 
+    // The eyebrow's name and the address of the public page are a courtesy: the list stands without them.
+    private async Task ReadProfileAsync(PlatformActorId teacher)
+    {
+        try
+        {
+            var profile = await Practitioner.GetOwnProfileAsync(teacher, CancellationToken.None);
+            _teacherName = string.IsNullOrWhiteSpace(profile?.DisplayName) ? null : profile.DisplayName;
+            _slug = profile?.Slug;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Reading the teacher's profile for the students page failed");
+        }
+    }
+
     private async Task LoadAsync()
     {
         try
@@ -363,6 +385,8 @@ else
                 _state = LoadState.Failed;
                 return;
             }
+
+            await ReadProfileAsync(teacherId);
 
             var students = await PeopleClient.GetTeacherPeopleAsync(teacherId, new PeopleQuery(PeopleRelationFilter.Clients, PeopleStateFilter.All, 0, 500), CancellationToken.None);
             var followers = await PeopleClient.GetTeacherPeopleAsync(teacherId, new PeopleQuery(PeopleRelationFilter.Followers, PeopleStateFilter.All, 0, 500), CancellationToken.None);
