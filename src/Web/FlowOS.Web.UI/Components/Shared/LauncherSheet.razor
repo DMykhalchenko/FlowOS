@@ -852,7 +852,7 @@ else
         {
             teaching = new MenuAll(
                 [
-                    new(Shared["Menu.D.GroupSchedule"].Value, Of(new MenuRow(Shared["Menu.D.MySchedule"].Value, "/practitioner/schedule"))),
+                    new(Shared["Menu.D.GroupSchedule"].Value, Of(new MenuRow(Shared["Rail.Overview"].Value, "/practitioner/overview"), new MenuRow(Shared["Menu.D.MySchedule"].Value, "/practitioner/schedule"))),
                     new(Shared["Menu.D.GroupPeople"].Value, Of(
                         new(Shared["Menu.MyStudents"].Value, "/practitioner/students"),
                         new(Shared["Menu.D.Collaborations"].Value, "/practitioner/collaborations"),

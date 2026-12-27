@@ -281,7 +281,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-teaching'] button.dp-pill")));
         cut.Find("section[aria-labelledby='dp-h-teaching'] button.dp-pill").Click();
 
-        Assert.Equal(["/practitioner/schedule", "/practitioner/students", "/practitioner/collaborations", "/practitioner/venues", "/practitioner/find-space",
+        Assert.Equal(["/practitioner/overview", "/practitioner/schedule", "/practitioner/students", "/practitioner/collaborations", "/practitioner/venues", "/practitioner/find-space",
             "/me/feed?group=studio-relations&view=leases", "/practitioner/content", "/practitioner/learning-paths"],
             cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray());
         Assert.Equal("/settings?place=teach", cut.Find(".dp-ar--settings").GetAttribute("href"));
