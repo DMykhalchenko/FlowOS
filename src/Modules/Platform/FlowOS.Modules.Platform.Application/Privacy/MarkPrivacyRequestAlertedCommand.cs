@@ -20,18 +20,19 @@ public sealed class MarkPrivacyRequestAlertedHandler
 
     public MarkPrivacyRequestAlertedHandler(IPrivacyRequestRepository repository) => _repository = repository;
 
-    public async Task HandleAsync(MarkPrivacyRequestAlertedCommand command, CancellationToken cancellationToken)
-    {
-        var request = await _repository.FindByIdAsync(command.RequestId, cancellationToken).ConfigureAwait(false);
+    public Task HandleAsync(MarkPrivacyRequestAlertedCommand command, CancellationToken cancellationToken)
+        => PrivacyRequestConflict.RunAsync(async () =>
+        {
+            var request = await _repository.FindByIdAsync(command.RequestId, cancellationToken).ConfigureAwait(false);
 
-        // Nothing to stamp is not an error here, unlike in ResolvePrivacyRequestHandler where a missing
-        // row means an operator acted on something that is gone. This runs from an outbox consumer and a
-        // background sweep, and a row deleted under either of them is a state to leave alone, not to
-        // raise: throwing would jam the outbox row's retries on a request that no longer exists.
-        if (request is null)
-            return;
+            // Nothing to stamp is not an error here, unlike in ResolvePrivacyRequestHandler where a missing
+            // row means an operator acted on something that is gone. This runs from an outbox consumer and a
+            // background sweep, and a row deleted under either of them is a state to leave alone, not to
+            // raise: throwing would jam the outbox row's retries on a request that no longer exists.
+            if (request is null)
+                return;
 
-        request.MarkAdministratorsAlerted(command.AlertedAtUtc);
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-    }
+            request.MarkAdministratorsAlerted(command.AlertedAtUtc);
+            await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        });
 }

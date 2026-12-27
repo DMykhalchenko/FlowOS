@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Domain.Privacy;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
@@ -147,6 +148,16 @@ public sealed class PrivacyRequestRepository : IPrivacyRequestRepository
         return Task.CompletedTask;
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken)
-        => _db.SaveChangesAsync(cancellationToken);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateConcurrencyException ex) when (!ex.IsDatabaseAbort())
+        {
+            _db.ChangeTracker.Clear();
+            throw new InvalidOperationException(PrivacyRequestConflict.Code);
+        }
+    }
 }
