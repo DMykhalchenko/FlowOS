@@ -131,9 +131,14 @@
                                 <span class="mtv-avatar mtv-avatar--space" aria-hidden="true">@Initials(space.Name)</span>
                                 <span class="mtv-main">
                                     <span class="mtv-name">@space.Name</span>
-                                    <span class="mtv-sub mtv-sub--rows">@Localizer["Teachers.SpaceKind"]</span>
+                                    <span class="mtv-sub mtv-sub--rows">@string.Join(" · ", new[] { Localizer["Teachers.SpaceKind"].Value, space.Place }.Where(x => !string.IsNullOrEmpty(x)))</span>
                                 </span>
                                 <span class="mtv-col">@Localizer["Teachers.SpaceKind"]</span>
+                                <span class="mtv-col">@space.Place</span>
+                                @if (NextOfSpace(space.TenantId) is { } spaceNext)
+                                {
+                                    <span class="mtv-when" data-testid="my-teachers-next">@When(spaceNext)</span>
+                                }
                             </button>
                         </li>
                     }
@@ -542,6 +547,7 @@
             _data = _studentId is { } id ? await Client.GetAsync(id, CancellationToken.None) : new MyTeachersDto([], []);
             _followed = _studentId is { } who ? await Followed.GetAsync(who, CancellationToken.None) : [];
             await LoadFacesAsync();
+            await LoadSpaceScheduleAsync();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -550,6 +556,27 @@
         }
 
         _loading = false;
+    }
+
+    // «Наступне» of the spaces of «Мої», one batch; without it the rows stand with the cell empty.
+    private CatalogSchedule? _mineSchedule;
+
+    private DateTimeOffset? NextOfSpace(Guid tenantId) => _mineSchedule?.ByTenant.GetValueOrDefault(tenantId)?.Nearest.FirstOrDefault()?.StartUtc;
+
+    private async Task LoadSpaceScheduleAsync()
+    {
+        _mineSchedule = null;
+        if (_data is not { Spaces.Count: > 0 })
+            return;
+
+        try
+        {
+            _mineSchedule = await Schedule.GetCatalogScheduleAsync(new CatalogScheduleRequest([], [.. _data.Spaces.Select(s => s.TenantId)], Clock.GetUtcNow()), CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The schedule of the person's spaces could not be read");
+        }
     }
 
     private bool IsFavorite(MyTeacherRowDto row) => _followed.Any(f => f.ActorId == row.ActorId);
