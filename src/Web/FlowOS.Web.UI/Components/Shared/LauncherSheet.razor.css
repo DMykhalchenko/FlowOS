@@ -1029,7 +1029,7 @@
     margin: 0;
 }
 
-.dp-g:first-of-type {
+.dp-g:nth-child(1 of .dp-g) {
     padding-top: 6px;
 }
 
