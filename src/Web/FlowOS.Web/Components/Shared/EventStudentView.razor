@@ -168,7 +168,7 @@
         </div>
     }
 
-    @if (IsBooked && !string.IsNullOrWhiteSpace(TeacherName))
+    @if ((IsBooked || !string.IsNullOrEmpty(WriteHref)) && !string.IsNullOrWhiteSpace(TeacherName))
     {
         <h3 class="esv-head">@Localizer["EventStudent.SectionLeads"]</h3>
         <div class="esv-row" data-testid="esv-teacher">
