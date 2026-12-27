@@ -17,3 +17,10 @@ Tabs «Мої · Обрані · Поруч» (`?tab=`), a search, and on «По
 **Card.** The rows «Розклад» (the public page `/p/{slug}`, only when there is one; the classes left this week and the disciplines), «Наступне» (opens the booked class at `/me/event/{id}`), «Відвідування» (no page behind it, plain text), «Абонемент» (opens `/me/memberships` when one is running), «Що бачить»; the heart beside the name adds or takes away «В обране». Four keys — «Написати», «Запит» (the «Шукаю» form to this teacher), «Ще», main «Записатися» (the next class at `/me/event/{id}`, else `/p/{slug}`). «Ще»: «Сторінка викладача» (only with a public page), «Абонементи», «Поділитися», «Закрити контакти». From 1024 px the keys stand in the panel foot (`FlowPanelActions`).
 
 **Page keys.** «Запросити» — the share sheet, or a copied link, with the text and the link of «Почати безкоштовно» in the landing block «Викладачам» (`/account/sign-in?intent=teach`); «Знайти» — the «Шукаю» form. In the head from 1024 px, in the dock's «Дії» below.
+
+## «Що бачить» on a space of «Мої» (#13604, D52-X100, D52-V1)
+
+The card of a space in «Мої» carries «Що бачить»: what the spaces' switches in «Безпека» open (phone, email), the same
+rule a space's client card reads. The row leads to `/settings?active=security`; under it «Простори бачать лише те, що ви
+відкрили.» Without the release flag of the spaces' switch neither is drawn. The board's «ви відкрили <date>» line is not
+drawn: the switch keeps no date the page reads.

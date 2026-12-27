@@ -13334,4 +13334,7 @@
   <data name="PrivacyQueue.ErrReminderHeld" xml:space="preserve">
     <value>Already reminded today. Again tomorrow.</value>
   </data>
+  <data name="Teachers.Card.FootSpace" xml:space="preserve">
+    <value>Spaces see only what you have opened.</value>
+  </data>
 </root>

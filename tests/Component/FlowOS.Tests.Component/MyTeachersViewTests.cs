@@ -633,6 +633,24 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         Assert.EndsWith("/s/dyhannia", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
+    // D52-X100, D52-V1 (boards DeskMyTeachersSpace, MyTeacherCardSpace): a space of «Мої» says what it sees; with the spaces' switch off the release nothing is claimed.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ASpaceOfMine_SaysWhatItSees_OnlyWhenTheSpacesHaveASwitch(bool released)
+    {
+        var tenant = Guid.NewGuid();
+        _client.Data = new MyTeachersDto([], [new MySpaceRowDto(tenant, "Простір Дихання", "dyhannia")], released ? new SpacesSeeDto(Phone: true, Email: false) : null);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=mine&space=" + tenant);
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() => cut.Find("[data-sheet=plain-card][data-kind=space]"));
+        Assert.Equal(released ? 1 : 0, cut.FindAll("[data-sheet=plain-card] [data-fact=sees]").Count);
+        if (released)
+            Assert.Equal("/settings?active=security", cut.Find("[data-fact=sees]").GetAttribute("href"));
+    }
+
     [Fact]
     public async Task AFavourite_OpensItsCard_WithPageFavouriteAndBook_AndTheFavouriteKeyTogglesTheMark()
     {
