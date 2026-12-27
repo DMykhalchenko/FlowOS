@@ -167,6 +167,10 @@
                 else
                 {
                     var nearby = NearbyRows().ToList();
+                    @if (_data is { Teachers.Count: 0, Spaces.Count: 0 })
+                    {
+                        <p class="mtv-hint flow-list-head" data-testid="my-teachers-hint">@Localizer["Teachers.MineEmptyHint"]</p>
+                    }
                     <div class="mtv-head flow-list-head">
                         <span>@(_city is { Length: > 0 } && !_whereAll ? string.Format(Localizer["Teachers.NearbyHeadCity"].Value, _city) : Localizer["Teachers.NearbyHead"].Value)</span>
                         <span data-testid="my-teachers-count">@nearby.Count</span>
@@ -216,40 +220,24 @@
                     }
                 </div>
             </div>
-            @if (plain.Href is not null)
-            {
-                <a class="mtv-fact mtv-fact--key" data-fact="schedule" href="@plain.Href">
-                    <span class="mtv-fact-label">@Localizer["Teachers.Card.Schedule"]</span>
-                    <span class="mtv-fact-body">
-                        <span class="mtv-fact-main">@(_plainSchedule is { ThisWeek: > 0 } week ? ProfileMetaFormatter.Plural(Localizer, "Teachers.Card.Week", week.ThisWeek) : Localizer["Teachers.Card.ScheduleOpen"].Value)</span>
-                        @if (PlainScheduleSub(plain) is { Length: > 0 } scheduleSub)
-                        {
-                            <span class="mtv-fact-sub">@scheduleSub</span>
-                        }
-                    </span>
-                    <FlowIcon Name="chevron-right" Size="16" />
-                </a>
-            }
-            <dl class="mtv-facts">
-                <div class="mtv-fact" data-fact="next">
-                    <dt>@Localizer["Teachers.Card.Next"]</dt>
-                    <dd>
-                        @if (_plainSchedule is null)
-                        {
-                            <FlowSkeleton Lines="1" />
-                        }
-                        else if (_plainSchedule.Nearest.FirstOrDefault() is { } nearest)
-                        {
-                            <span class="mtv-fact-main">@WhenLong(nearest.StartUtc) · @nearest.Title</span>
-                            <span class="mtv-fact-sub">@PlainNextSub(plain, nearest)</span>
-                        }
-                        else
-                        {
-                            <span class="mtv-fact-main mtv-fact-main--none">@Localizer["Teachers.Card.NextNone"]</span>
-                        }
-                    </dd>
-                </div>
-            </dl>
+            <div class="mtv-facts">
+                @if (plain.Href is not null)
+                {
+                    @ScheduleFact(plain.Href, PlainScheduleSub(plain))
+                }
+                @if (_plainSchedule is null)
+                {
+                    <div class="mtv-fact" data-fact="next" aria-busy="true"><span class="mtv-fact-label">@Localizer["Teachers.Card.Next"]</span><span class="mtv-fact-body"><FlowSkeleton Lines="1" /></span></div>
+                }
+                else if (_plainSchedule.Nearest.FirstOrDefault() is { } nearest)
+                {
+                    @Fact("next", Localizer["Teachers.Card.Next"], MyTeachersRoutes.Class(nearest.SlotId), $"{WhenLong(nearest.StartUtc)} · {nearest.Title}", PlainNextSub(plain, nearest))
+                }
+                else
+                {
+                    @Fact("next", Localizer["Teachers.Card.Next"], null, Localizer["Teachers.Card.NextNone"], none: true)
+                }
+            </div>
         </div>
         <SheetDockKeys Keys="PlainKeys(plain)" />
     }
@@ -273,59 +261,47 @@
                         }
                     </div>
                 </div>
-                <dl class="mtv-facts">
-                    <div class="mtv-fact" data-fact="next">
-                        <dt>@Localizer["Teachers.Card.Next"]</dt>
-                        <dd>
-                            @if (row.NextClassUtc is { } nextClass)
-                            {
-                                <span class="mtv-fact-main">@WhenLong(nextClass)@(string.IsNullOrWhiteSpace(row.NextClassTitle) ? null : " · " + row.NextClassTitle)</span>
-                            }
-                            else
-                            {
-                                <span class="mtv-fact-main mtv-fact-main--none">@Localizer["Teachers.Card.NextNone"]</span>
-                            }
-                        </dd>
-                    </div>
-                    @if (_card is null)
+                <div class="mtv-facts">
+                    @if (_card?.Slug is { } slug)
                     {
-                        <div class="mtv-fact" aria-busy="true"><dt></dt><dd><FlowSkeleton Lines="2" /></dd></div>
+                        @ScheduleFact($"/p/{slug}", ScheduleSub(row.Disciplines ?? []))
+                    }
+                    @if (row.NextClassUtc is { } nextClass)
+                    {
+                        @Fact("next", Localizer["Teachers.Card.Next"], row.NextSlotId is { } nextSlot ? MyTeachersRoutes.Class(nextSlot) : null,
+                            WhenLong(nextClass) + (string.IsNullOrWhiteSpace(row.NextClassTitle) ? null : " · " + row.NextClassTitle))
                     }
                     else
                     {
-                        <div class="mtv-fact" data-fact="attended">
-                            <dt>@Localizer["Teachers.Card.Attended"]</dt>
-                            <dd>
-                                @if (_card.AttendedCount > 0)
-                                {
-                                    <span class="mtv-fact-main">@ProfileMetaFormatter.Plural(Shared, "Wizard.When.Count", _card.AttendedCount)</span>
-                                    @if (_card.LastAttendedAt is { } last)
-                                    {
-                                        <span class="mtv-fact-sub">@string.Format(Localizer["Teachers.Card.AttendedLast"].Value, DayOf(last))</span>
-                                    }
-                                }
-                                else
-                                {
-                                    <span class="mtv-fact-main mtv-fact-main--none">@Localizer["Teachers.Card.AttendedNone"]</span>
-                                }
-                            </dd>
-                        </div>
-                        <div class="mtv-fact" data-fact="abonement">
-                            <dt>@Localizer["Teachers.Card.Abonement"]</dt>
-                            <dd>
-                                @if (_card.Abonement is { } abonement)
-                                {
-                                    <span class="mtv-fact-main">@(abonement.IsUnlimited ? Localizer["Teachers.Card.AbonementUnlimited"].Value : string.Format(Localizer["Teachers.Card.AbonementLeft"].Value, abonement.RemainingVisits))</span>
-                                    <span class="mtv-fact-sub">@string.Format(Localizer["Teachers.Card.AbonementUntil"].Value, DayOf(abonement.ValidUntil))</span>
-                                }
-                                else
-                                {
-                                    <span class="mtv-fact-main mtv-fact-main--none">@Localizer["Teachers.Card.AbonementNone"]</span>
-                                }
-                            </dd>
-                        </div>
+                        @Fact("next", Localizer["Teachers.Card.Next"], null, Localizer["Teachers.Card.NextNone"], none: true)
                     }
-                </dl>
+                    @if (_card is null)
+                    {
+                        <div class="mtv-fact" aria-busy="true"><span class="mtv-fact-label"></span><span class="mtv-fact-body"><FlowSkeleton Lines="2" /></span></div>
+                    }
+                    else
+                    {
+                        @if (_card.AttendedCount > 0)
+                        {
+                            @Fact("attended", Localizer["Teachers.Card.Attended"], null, ProfileMetaFormatter.Plural(Shared, "Wizard.When.Count", _card.AttendedCount),
+                                _card.LastAttendedAt is { } last ? string.Format(Localizer["Teachers.Card.AttendedLast"].Value, DayOf(last)) : null)
+                        }
+                        else
+                        {
+                            @Fact("attended", Localizer["Teachers.Card.Attended"], null, Localizer["Teachers.Card.AttendedNone"], none: true)
+                        }
+                        @if (_card.Abonement is { } abonement)
+                        {
+                            @Fact("abonement", Localizer["Teachers.Card.Abonement"], "/me/memberships",
+                                abonement.IsUnlimited ? Localizer["Teachers.Card.AbonementUnlimited"].Value : string.Format(Localizer["Teachers.Card.AbonementLeft"].Value, abonement.RemainingVisits),
+                                string.Format(Localizer["Teachers.Card.AbonementUntil"].Value, DayOf(abonement.ValidUntil)))
+                        }
+                        else
+                        {
+                            @Fact("abonement", Localizer["Teachers.Card.Abonement"], null, Localizer["Teachers.Card.AbonementNone"], none: true)
+                        }
+                    }
+                </div>
                 <button type="button" class="mtv-fact mtv-fact--key" data-fact="sees" data-action="open-sees" @onclick="OpenSees">
                     <span class="mtv-fact-label">@Localizer["Teachers.Card.Sees"]</span>
                     <span class="mtv-fact-body"><span class="mtv-fact-main">@Visibility(row)</span></span>
@@ -474,7 +450,39 @@
     private CatalogSubjectSchedule? _plainSchedule;
 
     // Boards MyTeacherCardPublic / MyTeacherCardSpace (#13436): under the week count stand the directions (a person's also «онлайн»), under the next class its place and whether there is room.
-    private string PlainScheduleSub(PlainSubject plain) => string.Join(" · ", plain.Disciplines.Concat(!plain.IsSpace && _plainSchedule is { HasOnline: true } ? [Localizer["Teachers.Online"].Value] : []));
+    private (Guid Id, bool IsSpace)? ScheduleSubject => Plain is { } plain ? (plain.Id, plain.IsSpace) : Selected is { } row ? (row.ActorId.Value, false) : null;
+
+    private string PlainScheduleSub(PlainSubject plain) => plain.IsSpace ? string.Join(" · ", plain.Disciplines) : ScheduleSub(plain.Disciplines);
+
+    private string ScheduleSub(IReadOnlyList<string> disciplines) => string.Join(" · ", disciplines.Concat(_plainSchedule is { HasOnline: true } ? [Localizer["Teachers.Online"].Value] : []));
+
+    private RenderFragment ScheduleFact(string href, string sub) => Fact("schedule", Localizer["Teachers.Card.Schedule"], href,
+        _plainSchedule is { ThisWeek: > 0 } week ? ProfileMetaFormatter.Plural(Localizer, "Teachers.Card.Week", week.ThisWeek) : Localizer["Teachers.Card.ScheduleOpen"].Value, sub);
+
+    // A row of the card (boards MyTeacherCard, MyTeacherCardSpace): a link with a chevron when there is a page behind it, plain text when not.
+    private RenderFragment Fact(string key, string label, string? href, string main, string? sub = null, bool none = false) => __builder =>
+    {
+        if (href is null)
+        {
+            <div class="mtv-fact" data-fact="@key">@FactBody(label, main, sub, none)</div>
+        }
+        else
+        {
+            <a class="mtv-fact mtv-fact--key" data-fact="@key" href="@href">@FactBody(label, main, sub, none)<FlowIcon Name="chevron-right" Size="16" /></a>
+        }
+    };
+
+    private static RenderFragment FactBody(string label, string main, string? sub, bool none) => __builder =>
+    {
+        <span class="mtv-fact-label">@label</span>
+        <span class="mtv-fact-body">
+            <span class="mtv-fact-main @(none ? "mtv-fact-main--none" : null)">@main</span>
+            @if (!string.IsNullOrEmpty(sub))
+            {
+                <span class="mtv-fact-sub">@sub</span>
+            }
+        </span>
+    };
 
     private string PlainNextSub(PlainSubject plain, CatalogClass next)
     {
@@ -486,29 +494,29 @@
     // The next class of the subject of the plain card, read when it opens (the catalogue's own batch read, one subject).
     private async Task LoadPlainScheduleAsync()
     {
-        if (Plain is not { } plain)
+        if (ScheduleSubject is not { } subject)
         {
             _plainScheduleOf = null;
             _plainSchedule = null;
             return;
         }
 
-        if (_plainScheduleOf == plain.Id)
+        if (_plainScheduleOf == subject.Id)
             return;
 
-        _plainScheduleOf = plain.Id;
+        _plainScheduleOf = subject.Id;
         _plainSchedule = null;
         try
         {
-            var request = new CatalogScheduleRequest(plain.IsSpace ? [] : [plain.Id], plain.IsSpace ? [plain.Id] : [], Clock.GetUtcNow(), WithHallNames: plain.IsSpace);
+            var request = new CatalogScheduleRequest(subject.IsSpace ? [] : [subject.Id], subject.IsSpace ? [subject.Id] : [], Clock.GetUtcNow(), WithHallNames: subject.IsSpace);
             var schedule = await Schedule.GetCatalogScheduleAsync(request, CancellationToken.None);
-            if (_plainScheduleOf == plain.Id)
-                _plainSchedule = (plain.IsSpace ? schedule.ByTenant : schedule.ByActor).GetValueOrDefault(plain.Id) ?? CatalogSubjectSchedule.Empty;
+            if (_plainScheduleOf == subject.Id)
+                _plainSchedule = (subject.IsSpace ? schedule.ByTenant : schedule.ByActor).GetValueOrDefault(subject.Id) ?? CatalogSubjectSchedule.Empty;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.LogWarning(ex, "The next class of a row could not be read");
-            if (_plainScheduleOf == plain.Id)
+            if (_plainScheduleOf == subject.Id)
                 _plainSchedule = CatalogSubjectSchedule.Empty;
         }
     }

@@ -50,6 +50,20 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
     private static List<string> Groups(IRenderedComponent<InstructorsSettingsBody> cut) =>
         cut.FindAll(".ld-eyebrow").Select(e => System.Text.RegularExpressions.Regex.Replace(e.QuerySelector("span")!.TextContent, @" · \d+$", string.Empty)).ToList();
 
+    // #13599 — board Leaders: the space's name above the title.
+    [Fact]
+    public void TheSpacesName_StandsAboveTheTitle()
+    {
+        Returns(Leader("Анна"));
+        Services.GetRequiredService<FlowOS.Web.Admin.IStudioSettingsClient>()
+            .GetAsync(_tenant, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<FlowOS.Web.Admin.StudioSettingsDto?>(new("Простір Дихання", null, null, null, null, "Europe/Kyiv", false, false)));
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".ld-head .sp-plate--plain").TextContent.Trim()));
+    }
+
     // #13557 — board Leaders: the owner's row opens with the role.
     [Fact]
     public void TheOwnersRow_SaysSo_BeforeTheClasses()

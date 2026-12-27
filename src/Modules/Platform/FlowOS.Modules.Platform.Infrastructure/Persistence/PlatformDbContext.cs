@@ -459,6 +459,8 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(r => r.EscalatedAtUtc).HasColumnName("escalated_at_utc");
             b.Property(r => r.SpacesRemindedAtUtc).HasColumnName("spaces_reminded_at_utc");
             b.Ignore(r => r.DomainEvents);
+            // #13591 / ADR-0029 — two writers of one request (two «Нагадати простору» presses, a cancel against a reminder): the loser re-reads.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
 
             // DEC-303 (#7556) — the steps of the request, one jsonb document. Null/empty on every pre-existing row, which is the right
             // reading of a request that predates the steps: none was done.

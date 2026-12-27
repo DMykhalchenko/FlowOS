@@ -14,22 +14,23 @@ public sealed class RemindPrivacySpacesHandler(
     OperatorAuditTrail audit,
     TimeProvider clock)
 {
-    public async Task HandleAsync(RemindPrivacySpacesCommand command, CancellationToken cancellationToken)
-    {
-        var reason = OperatorAuditReason.Require(command.Note);
+    public Task HandleAsync(RemindPrivacySpacesCommand command, CancellationToken cancellationToken)
+        => PrivacyRequestConflict.RunAsync(async () =>
+        {
+            var reason = OperatorAuditReason.Require(command.Note);
 
-        var request = await repository.FindByIdAsync(command.RequestId, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("privacy.request_not_found");
-        request.RemindSpaces(command.OperatorName, clock.GetUtcNow());
+            var request = await repository.FindByIdAsync(command.RequestId, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("privacy.request_not_found");
+            request.RemindSpaces(command.OperatorName, clock.GetUtcNow());
 
-        audit.StageChange(
-            command.Operator,
-            OperatorAuditActions.PrivacySpacesReminded,
-            OperatorAuditSubjectKind.PrivacyRequest,
-            command.RequestId.Value,
-            subjectStudioId: null,
-            reason);
+            audit.StageChange(
+                command.Operator,
+                OperatorAuditActions.PrivacySpacesReminded,
+                OperatorAuditSubjectKind.PrivacyRequest,
+                command.RequestId.Value,
+                subjectStudioId: null,
+                reason);
 
-        await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-    }
+            await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        });
 }

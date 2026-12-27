@@ -42,4 +42,16 @@ public sealed class SpacePlateTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".sp-mono img"));
         Assert.Equal("ПД", cut.Find(".sp-mono").TextContent.Trim());
     }
+
+    // #13599 — board Leaders: the name alone, no monogram.
+    [Fact]
+    public void ThePlainPlate_IsTheNameAlone()
+    {
+        GivenSpace("Простір Дихання", null);
+
+        var cut = Render<SpacePlate>(p => p.Add(c => c.Tenant, new TenantId(Guid.NewGuid())).Add(c => c.Plain, true));
+
+        Assert.Empty(cut.FindAll(".sp-mono"));
+        Assert.Equal("Простір Дихання", cut.Find(".sp-plate--plain").TextContent.Trim());
+    }
 }
