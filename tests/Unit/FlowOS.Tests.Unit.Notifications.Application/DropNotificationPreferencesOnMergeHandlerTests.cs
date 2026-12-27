@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Aggregates;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using NSubstitute;
 using Xunit;
@@ -79,12 +80,16 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests
         var digest = PlatformDigestPreference.Create(retiredActorId, DigestCadence.Daily);
         repos.Digest.FindAsync(retiredActorId, Arg.Any<CancellationToken>()).Returns(digest);
 
+        var countdown = PlatformCountdownPreference.Create(retiredActorId, CountdownThreshold.Off);
+        repos.Countdown.FindAsync(retiredActorId, Arg.Any<CancellationToken>()).Returns(countdown);
+
         await handler.HandleAsync(
             new DropNotificationPreferencesOnMergeCommand(SurvivorAccountId, RetiredAccountId), CancellationToken.None);
 
         await repos.Platform.Received(1).RemoveRangeAsync(platformPreferences, Arg.Any<CancellationToken>());
         await repos.QuietHours.Received(1).RemoveAsync(quietHours, Arg.Any<CancellationToken>());
         await repos.Digest.Received(1).RemoveAsync(digest, Arg.Any<CancellationToken>());
+        await repos.Countdown.Received(1).RemoveAsync(countdown, Arg.Any<CancellationToken>());
         await repos.TenantScoped.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -172,9 +177,10 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests
             Substitute.For<IPlatformNotificationPreferenceRepository>(),
             Substitute.For<IQuietHoursRepository>(),
             Substitute.For<IDigestPreferenceRepository>(),
-            Substitute.For<IHiddenBannerRepository>());
+            Substitute.For<IHiddenBannerRepository>(),
+            Substitute.For<ICountdownPreferenceRepository>());
         var handler = new DropNotificationPreferencesOnMergeHandler(
-            repos.TenantScoped, repos.Platform, repos.QuietHours, repos.Digest, repos.HiddenBanners);
+            repos.TenantScoped, repos.Platform, repos.QuietHours, repos.Digest, repos.HiddenBanners, repos.Countdown);
         return (handler, repos);
     }
 
@@ -186,5 +192,6 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests
         IPlatformNotificationPreferenceRepository Platform,
         IQuietHoursRepository QuietHours,
         IDigestPreferenceRepository Digest,
-        IHiddenBannerRepository HiddenBanners);
+        IHiddenBannerRepository HiddenBanners,
+        ICountdownPreferenceRepository Countdown);
 }

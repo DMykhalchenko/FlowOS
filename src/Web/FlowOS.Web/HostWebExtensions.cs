@@ -416,6 +416,7 @@ public static class HostWebExtensions
         services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
 
         services.AddScoped<FlowOS.Web.Settings.ISpaceSettingsFactsClient, FlowOS.Web.Settings.SpaceSettingsFactsClient>();
+        services.AddScoped<FlowOS.Web.Settings.ITeacherSettingsFactsClient, FlowOS.Web.Settings.TeacherSettingsFactsClient>();
 
         services.AddScoped<FlowOS.Web.Overview.ISpaceOverviewClient, FlowOS.Web.Overview.SpaceOverviewClient>();
 

@@ -11931,4 +11931,19 @@
   <data name="Help.GuidesQuestion" xml:space="preserve"><value>Де займатися й з чого почати?</value></data>
   <data name="Filter.More" xml:space="preserve"><value>Ще</value></data>
   <data name="Filter.MoreSelected" xml:space="preserve"><value>Ще · вибрано {0}</value></data>
+  <data name="Settings.Group.Space" xml:space="preserve">
+    <value>Простір</value>
+  </data>
+  <data name="Settings.Group.Classes" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Settings.Group.Money" xml:space="preserve">
+    <value>Гроші</value>
+  </data>
+  <data name="Settings.Group.Connections" xml:space="preserve">
+    <value>Підключення</value>
+  </data>
+  <data name="Settings.Group.Page" xml:space="preserve">
+    <value>Сторінка</value>
+  </data>
 </root>

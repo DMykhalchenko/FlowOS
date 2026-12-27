@@ -13337,4 +13337,52 @@
   <data name="Teachers.Card.FootSpace" xml:space="preserve">
     <value>Простори бачать лише те, що ви відкрили.</value>
   </data>
+  <data name="Settings.State.Disciplines.One" xml:space="preserve">
+    <value>{0} напрям</value>
+  </data>
+  <data name="Settings.State.Disciplines.Few" xml:space="preserve">
+    <value>{0} напрями</value>
+  </data>
+  <data name="Settings.State.Disciplines.Many" xml:space="preserve">
+    <value>{0} напрямів</value>
+  </data>
+  <data name="Settings.State.Leaders.One" xml:space="preserve">
+    <value>{0} ведучий</value>
+  </data>
+  <data name="Settings.State.Leaders.Few" xml:space="preserve">
+    <value>{0} ведучі</value>
+  </data>
+  <data name="Settings.State.Leaders.Many" xml:space="preserve">
+    <value>{0} ведучих</value>
+  </data>
+  <data name="Settings.State.Photos.One" xml:space="preserve">
+    <value>{0} фото</value>
+  </data>
+  <data name="Settings.State.Photos.Few" xml:space="preserve">
+    <value>{0} фото</value>
+  </data>
+  <data name="Settings.State.Photos.Many" xml:space="preserve">
+    <value>{0} фото</value>
+  </data>
+  <data name="Settings.State.FeedOn" xml:space="preserve">
+    <value>увімкнено</value>
+  </data>
+  <data name="Settings.State.FeedOff" xml:space="preserve">
+    <value>не увімкнено</value>
+  </data>
+  <data name="Settings.Hint.TeachDisciplines" xml:space="preserve">
+    <value>що ви викладаєте</value>
+  </data>
+  <data name="Settings.Hint.TeacherBookings" xml:space="preserve">
+    <value>правила запису і скасування</value>
+  </data>
+  <data name="Settings.Hint.TeacherPeople" xml:space="preserve">
+    <value>клієнти та учні</value>
+  </data>
+  <data name="Settings.Hint.TeacherNotifications" xml:space="preserve">
+    <value>що надсилати вам</value>
+  </data>
+  <data name="Settings.Hint.TeacherPayments" xml:space="preserve">
+    <value>оплата онлайн і на місці, повернення</value>
+  </data>
 </root>

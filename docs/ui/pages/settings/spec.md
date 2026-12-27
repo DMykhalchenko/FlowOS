@@ -4,6 +4,8 @@
 
 > **D52-P9 (owner 2026-11-09, boards `SettingsPlaceTeach`, `DeskSettingsPlaceTeach`, #9865):** the first row of «Налаштування · Викладання» (`?place=teach`) is **«Галерея»** — the first three photos of the teacher's gallery as 28 px thumbnails (20 px from 768), how many there are (no count and no thumbnails for an empty gallery), then the chevron. It is a route row, not a category: it opens the gallery editor (`/practitioner/profile/edit?active=gallery`, the sheet `GalleryEdit*`, a panel from 1024). The first photo is the hero of `/p/{slug}`.
 
+> **#13632 (boards `SettingsPlaceSpace`, `SettingsPlaceTeach`, `DeskSettingsPlace*`):** the lists of «Простір» and «Викладання» are **cards** — one per group (Простір: «Простір», «Заняття», «Гроші», «Підключення»; Викладання: «Сторінка», «Заняття», «Гроші», «Підключення»), each row with an icon, the label and one second line (a measured state, a short description, or nothing when nothing was read). The gallery thumbnails are 28 px at every width and its count is the second line. From 768 px with no category chosen the cards take the page in two columns and no body is shown; with one chosen they are a 320 px column beside the panel (760 px from 1366), headed by the place's name. «Навчання» and the account list are unchanged. Rows and groups: `SettingsList.Cards`.
+
 > **D43 (DEC-340, owner 2026-10-13):** a new section «Поділитися й вбудувати» in «Сторінка» — the link, the QR, the A5 poster (every plan) and the button on a site (Pro); the group «Віджет запису» moves there from «Інтеграції».
 
 > **D27 (DEC-279, owner 2026-10-13):** «Доступи» — the owner and the administrators; a role policy protects the lists.

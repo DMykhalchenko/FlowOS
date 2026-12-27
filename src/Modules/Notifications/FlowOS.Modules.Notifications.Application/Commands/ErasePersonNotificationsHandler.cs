@@ -17,6 +17,7 @@ public sealed class ErasePersonNotificationsHandler
     private readonly IQuietHoursRepository _quietHours;
     private readonly IDigestPreferenceRepository _digestPreferences;
     private readonly IHiddenBannerRepository _hiddenBanners;
+    private readonly ICountdownPreferenceRepository _countdown;
 
     public ErasePersonNotificationsHandler(
         INotificationErasureStore notifications,
@@ -27,7 +28,8 @@ public sealed class ErasePersonNotificationsHandler
         IPlatformNotificationPreferenceRepository platformPreferences,
         IQuietHoursRepository quietHours,
         IDigestPreferenceRepository digestPreferences,
-        IHiddenBannerRepository hiddenBanners)
+        IHiddenBannerRepository hiddenBanners,
+        ICountdownPreferenceRepository countdown)
     {
         _notifications = notifications;
         _actionItems = actionItems;
@@ -38,6 +40,7 @@ public sealed class ErasePersonNotificationsHandler
         _quietHours = quietHours;
         _digestPreferences = digestPreferences;
         _hiddenBanners = hiddenBanners;
+        _countdown = countdown;
     }
 
     // The outbox delivers at least once (ADR-0015). Every read here finds only what is still to do, so a redelivery finds nothing
@@ -95,6 +98,10 @@ public sealed class ErasePersonNotificationsHandler
         var hiddenBanners = await _hiddenBanners.GetByActorAsync(command.ActorId, cancellationToken).ConfigureAwait(false);
         if (hiddenBanners.Count > 0)
             await _hiddenBanners.RemoveRangeAsync(hiddenBanners, cancellationToken).ConfigureAwait(false);
+
+        var countdown = await _countdown.FindAsync(command.ActorId, cancellationToken).ConfigureAwait(false);
+        if (countdown is not null)
+            await _countdown.RemoveAsync(countdown, cancellationToken).ConfigureAwait(false);
 
         // One DbContext per outbox-handler scope: one save flushes every removal above.
         await _actionItems.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

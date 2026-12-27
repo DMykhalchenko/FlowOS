@@ -11925,4 +11925,19 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Help.GuidesQuestion" xml:space="preserve"><value>Where to practise and where to start?</value></data>
   <data name="Filter.More" xml:space="preserve"><value>More</value></data>
   <data name="Filter.MoreSelected" xml:space="preserve"><value>More · {0} selected</value></data>
+  <data name="Settings.Group.Space" xml:space="preserve">
+    <value>Space</value>
+  </data>
+  <data name="Settings.Group.Classes" xml:space="preserve">
+    <value>Classes</value>
+  </data>
+  <data name="Settings.Group.Money" xml:space="preserve">
+    <value>Money</value>
+  </data>
+  <data name="Settings.Group.Connections" xml:space="preserve">
+    <value>Connections</value>
+  </data>
+  <data name="Settings.Group.Page" xml:space="preserve">
+    <value>Page</value>
+  </data>
 </root>
