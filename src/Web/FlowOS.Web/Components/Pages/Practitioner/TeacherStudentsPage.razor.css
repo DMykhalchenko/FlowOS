@@ -581,7 +581,7 @@
 }
 
 @media (min-width: 1024px) {
-    .ts-body > .ts-flags {
+    .ts-body > .ts-filters {
         order: -1;
     }
 
