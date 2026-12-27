@@ -27,6 +27,15 @@ public sealed class EfTeacherClientRepository : ITeacherClientRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<TeacherClientActRef>> ListActsByTeacherAsync(PlatformActorId teacherId, CancellationToken cancellationToken) =>
+        await _db.TeacherClientActs
+            .AsNoTracking()
+            .Where(a => a.TeacherId == teacherId)
+            .OrderBy(a => a.OccurredAtUtc)
+            .Select(a => new TeacherClientActRef(a.ClientActorId, a.OccurrenceRef, a.OccurredAtUtc))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task<bool> AnyActAsync(PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken cancellationToken)
         => _db.TeacherClientActs.AnyAsync(a => a.TeacherId == teacherId && a.ClientActorId == clientActorId, cancellationToken);
 

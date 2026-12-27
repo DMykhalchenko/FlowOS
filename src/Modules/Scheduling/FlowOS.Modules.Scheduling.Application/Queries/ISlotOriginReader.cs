@@ -17,4 +17,4 @@ public interface ISlotOriginReader
 
 // TenantId is the venue (a studio's own class, or the hall a practitioner rents); null for a class with no venue. OwnerKind answers
 // whose class it is (DEC-094).
-public sealed record SlotOrigin(SlotOwnerKind OwnerKind, Guid? TenantId, ClassFormat Format);
+public sealed record SlotOrigin(SlotOwnerKind OwnerKind, Guid? TenantId, ClassFormat Format, DateTimeOffset? StartUtc = null);

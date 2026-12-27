@@ -43,3 +43,5 @@ The teacher's own list of students — the people who come to THEM, whichever st
 ## Teacher section row (#13595)
 
 Board `DeskMyStudents`: from 768 px the row «Огляд · Учні · Виплати · Сторінка» (`TeacherSectionNav`) stands in the head, the current section large, in place of the page title, which stays for a screen reader. Below 768 px there is no row. «Виплати» opens `/me/feed?group=payments`, «Сторінка» the teacher's public page `/p/{slug}` (without one, «Профіль і вхід»).
+
+**The dates (#13617):** «Останнє», the first visit and the segments are dated by the time of the class, not by the moment its attendance was sealed; an act whose class cannot be read keeps its own date.
