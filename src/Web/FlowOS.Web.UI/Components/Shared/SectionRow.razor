@@ -1,0 +1,22 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* One row of the sections of a place (a space — SpaceSectionNav; a teacher — TeacherSectionNav): the current one drawn large, the others as links. Hidden under 768 px, where the page's own heading stands. *@
+<nav class="ssn" aria-label="@Label" data-testid="@TestId">
+    @foreach (var item in Items)
+    {
+        var current = item.Id == Current;
+        <a class="@(current ? "ssn-link ssn-link--current" : "ssn-link")" href="@item.Href" aria-current="@(current ? "page" : null)">@item.Label@if (item.Count is > 0)
+        {<span class="ssn-count" aria-label="@item.Count">@item.Count</span>}</a>
+    }
+</nav>
+
+@code {
+    public sealed record Item(string Id, string Label, string Href, int? Count = null);
+
+    [Parameter, EditorRequired] public IReadOnlyList<Item> Items { get; set; } = [];
+
+    [Parameter, EditorRequired] public string Current { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string TestId { get; set; } = string.Empty;
+}

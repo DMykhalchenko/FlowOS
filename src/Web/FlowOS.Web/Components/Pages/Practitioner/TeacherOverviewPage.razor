@@ -19,8 +19,9 @@
 <PageTitle>@Localizer["Overview.PageTitle"] — FlowOS</PageTitle>
 
 @* Board OverviewTeacher (D25-T1…T4, DEC-269, #7468 layer 2): the same period and numbers as a space's, over every class the teacher leads or owns, whoever organises it. «Де ви ведете» says where the attendance was and
-   whom the class pays; «надійшло» is only what is paid to the teacher; «Запити на заняття» stand where a space has «Попит». No board draws a desktop or an empty state of this page: it keeps the phone column. *@
+   whom the class pays; «надійшло» is only what is paid to the teacher; «Запити на заняття» stand where a space has «Попит». From 768 px the teacher's sections row stands above (board DeskOverviewTeacher, #13595). *@
 <OverviewFrame Eyebrow="@_eyebrow" EyebrowHref="@FacetRoutes.Feed" Period="_period" OnPeriod="ChooseAsync" Loading="_loading">
+    <Nav><TeacherSectionNav Current="@TeacherSectionNav.OverviewId" Slug="@_slug" /></Nav>
     <ChildContent>
         @if (_loading && _overview is null)
         {
@@ -61,6 +62,7 @@
     private bool _loading = true;
     private string? _error;
     private string? _eyebrow;
+    private string? _slug;
     private int? _newRequests;
     private PlatformActorId? _actor;
     private IReadOnlyCollection<TenantId> _ownSpaces = [];
@@ -88,6 +90,7 @@
         try
         {
             var profile = await Practitioner.GetOwnProfileAsync(_actor.Value, CancellationToken.None);
+            _slug = profile?.Slug;
             _eyebrow = string.IsNullOrWhiteSpace(profile?.DisplayName) ? null : string.Format(Localizer["Overview.Teaching"].Value, profile.DisplayName);
         }
         catch (Exception ex)

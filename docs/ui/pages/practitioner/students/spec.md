@@ -39,3 +39,7 @@ The teacher's own list of students — the people who come to THEM, whichever st
 ## The head stays, the rows scroll (#9462, page-canon §2)
 
 «Мої учні» is a list page on the shared mechanism when it is the list alone: the title, the tabs, the numerals, the order line and the flags stay and the rows (or the empty state) scroll. With a student's card beside it (`/practitioner/students/{id}`, ≥1024) or under the add sheet the page keeps its old behaviour — the card route is registered as pending in the list-page register. The page keeps the position it had (18 / 32 px on a phone, 26 / 40 px from 768).
+
+## Teacher section row (#13595)
+
+Board `DeskMyStudents`: from 768 px the row «Огляд · Учні · Виплати · Сторінка» (`TeacherSectionNav`) stands in the head, the current section large, in place of the page title, which stays for a screen reader. Below 768 px there is no row. «Виплати» opens `/me/feed?group=payments`, «Сторінка» the teacher's public page `/p/{slug}` (without one, «Профіль і вхід»).

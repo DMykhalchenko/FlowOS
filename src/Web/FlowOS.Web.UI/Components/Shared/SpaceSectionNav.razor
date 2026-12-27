@@ -9,29 +9,20 @@
 
 @* Board DeskOverview (D25-O1, #7468): the sections of a space as one row on a desktop — Огляд · Оплати · Розклад · Абонементи · Учні · Магазин — the current one drawn large, the others as links. A section the person does not
    hold is not drawn (no dead door), «Оплати» carries the number waiting. The phone has no such row (boards Overview, Demand): it is hidden under 768 px and the page's own heading stands. *@
-<nav class="ssn" aria-label="@Shared["Nav.SpaceSections"]" data-testid="space-sections">
-    @foreach (var item in _items)
-    {
-        var current = item.Id == Current;
-        <a class="@(current ? "ssn-link ssn-link--current" : "ssn-link")" href="@item.Href" aria-current="@(current ? "page" : null)">@item.Label@if (item.Count is > 0)
-        {<span class="ssn-count" aria-label="@item.Count">@item.Count</span>}</a>
-    }
-</nav>
+<SectionRow Items="_items" Current="@Current" Label="@Shared["Nav.SpaceSections"]" TestId="space-sections" />
 
 @code {
-    private sealed record Item(string Id, string Label, string Href, int? Count);
-
     public const string OverviewId = "overview";
 
     [Parameter, EditorRequired] public string Current { get; set; } = OverviewId;
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private IReadOnlyList<Item> _items = [new(OverviewId, string.Empty, "/admin/analytics", null)];
+    private IReadOnlyList<SectionRow.Item> _items = [new(OverviewId, string.Empty, "/admin/analytics")];
 
     protected override async Task OnInitializedAsync()
     {
-        var overview = new Item(OverviewId, Shared["Rail.Overview"].Value, "/admin/analytics", null);
+        var overview = new SectionRow.Item(OverviewId, Shared["Rail.Overview"].Value, "/admin/analytics", null);
         _items = [overview];
 
         var user = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
@@ -48,9 +39,9 @@
             var ids = new[] { FeedGroupPolicy.PaymentsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.ClientsId };
             var counts = await FeedStore.GetRingCountsAsync(actor.Value, new TenantId(space), ids);
 
-            Item? Held(string id, string? label = null) =>
+            SectionRow.Item? Held(string id, string? label = null) =>
                 groups.FirstOrDefault(g => g.Id == id) is { } g
-                    ? new Item(id, label ?? Public[g.LabelKey].Value, $"/me/feed?group={id}", id == FeedGroupPolicy.PaymentsId ? counts.GetValueOrDefault(id) : null)
+                    ? new SectionRow.Item(id, label ?? Public[g.LabelKey].Value, $"/me/feed?group={id}", id == FeedGroupPolicy.PaymentsId ? counts.GetValueOrDefault(id) : null)
                     : null;
 
             _items = [.. new[]
@@ -60,8 +51,8 @@
                 Held(FeedGroupPolicy.StudioId),
                 Held(FeedGroupPolicy.MembershipsId),
                 Held(FeedGroupPolicy.ClientsId, Shared["Rail.Students"].Value),
-                new Item("shop", Shared["Rail.Shop"].Value, "/admin/shop/products", null),
-            }.OfType<Item>()];
+                new SectionRow.Item("shop", Shared["Rail.Shop"].Value, "/admin/shop/products", null),
+            }.OfType<SectionRow.Item>()];
         }
         catch (Exception ex)
         {

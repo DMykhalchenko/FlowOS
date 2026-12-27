@@ -1,3 +1,4 @@
+using NSubstitute;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -61,6 +62,7 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(IReadOnlyList<PersonRowDto> students, int followers = 0, IReadOnlyList<BookedPersonDto>? booked = null, IReadOnlyList<PersonRowDto>? followerRows = null, Guid? selected = null)
     {
         Services.AddSingleton<TimeProvider>(new FixedClock(Now));
+        Services.AddSingleton(Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>());
         Services.AddScoped<IPeopleClient>(_ => new FakePeople(students, followers) { FailingReads = _failingReads, Booked = booked ?? [], FollowerRows = followerRows ?? [] });
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
@@ -241,6 +243,22 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
     }
 
     // Board MyStudentsEmpty (#10116): the kicker stands above the title, the count is part of each tab, and the three ways are the page's own numbered column.
+    // #13595 — board DeskMyStudents: the teacher's sections row, «Учні» current.
+    [Fact]
+    public void ThePage_DrawsTheTeacherSectionRow_WithStudentsCurrent()
+    {
+        var cut = RenderPage([]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var current = cut.Find("[data-testid=teacher-sections] a[aria-current=page]");
+            Assert.Equal("/practitioner/students", current.GetAttribute("href"));
+            Assert.Equal(
+                ["/practitioner/overview", "/practitioner/students", "/me/feed?group=payments", "/settings?active=profile"],
+                cut.FindAll("[data-testid=teacher-sections] a").Select(a => a.GetAttribute("href")));
+        });
+    }
+
     private static BookedPersonDto Booked(string name, Guid? actor = null) =>
         new(new PlatformActorId(actor ?? Guid.NewGuid()), name, null, Guid.NewGuid(), "Yin", Now.AddDays(2));
 
