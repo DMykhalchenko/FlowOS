@@ -345,6 +345,7 @@ else
     private Guid? _teacherActorId;
     private SpaceSettingsFacts? _spaceFacts;
     private TeacherSettingsFacts? _teacherFacts;
+    private PlatformActorId? _factsActorId;
     private bool HasCards => _place is { } placed && SettingsList.Cards(placed).Count > 0;
     private bool _instagramSheetOpen;
     private string? _instagramOutcome;
@@ -443,6 +444,7 @@ else
         if (!_disposed)
         {
             Apply();
+            await LoadTeacherFactsAsync();
             await OpenRequestedAsync();
         }
     }
@@ -502,16 +504,13 @@ else
         if ((holdsHost || facet == AppFacet.Host) && tenantId is { } factsTenant && ResolveActorId(user) is { } factsViewer)
             spaceFacts = await SpaceFactsClient.GetAsync(factsTenant, factsViewer, isSpaceOwner, CancellationToken.None);
 
-        TeacherSettingsFacts? teacherFacts = null;
-        if (holdsTeacher && ResolveActorId(user) is { } factsTeacher)
-            teacherFacts = await TeacherFactsClient.GetAsync(factsTeacher, independent, Nav.BaseUri, CancellationToken.None);
-
         // A newer resolve (the facet resolving while this one was still awaiting) has already committed.
         if (generation != _resolveGeneration)
             return;
 
         _spaceFacts = spaceFacts;
-        _teacherFacts = teacherFacts;
+        _teacherFacts = null;
+        _factsActorId = ResolveActorId(user);
 
         _facet = facet;
         _tenantId = tenantId;
@@ -525,7 +524,23 @@ else
         _initialized = true;
         Apply();
         ResolveMessengerOutcome();
+        await LoadTeacherFactsAsync();
         await OpenRequestedAsync();
+    }
+
+    // Read only for the teaching place, the one list that shows them; the page may arrive there from another list without resolving again.
+    private async Task LoadTeacherFactsAsync()
+    {
+        if (_place != SettingsPlace.Teach || _teacherFacts is not null || _factsActorId is not { } teacher)
+            return;
+
+        var facts = await TeacherFactsClient.GetAsync(teacher, _context.IsIndependentTeacher, Nav.BaseUri, CancellationToken.None);
+        if (_disposed)
+            return;
+
+        _teacherFacts = facts;
+        Apply();
+        StateHasChanged();
     }
 
     private static AppFacet FacetFor(string? requestedActive, bool holdsTeacher, bool holdsHost, bool hasSpace)
