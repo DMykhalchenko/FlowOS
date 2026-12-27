@@ -6,7 +6,7 @@ section: Профіль
 route: /activate
 state: student-new
 minutes: 2
-updated: 2026-12-25
+updated: 2026-12-27
 related: [create-class, teacher-pages]
 steps:
   - title: Оберіть «Стати викладачем»
@@ -20,7 +20,7 @@ steps:
     do: "click button.asr:has-text('Стати викладачем')"
   - title: Підтвердьте
     text: "Торкніться «Стати викладачем» унизу — у вас є сторінка викладача."
-    selector: "button.ar-key:has-text('Стати викладачем')"
+    selector: "button.ar-key:has-text('Стати викладачем'), button.bt-confirm"
     route: /activate
     do: "click button.asr:has-text('Стати викладачем')"
 ---
