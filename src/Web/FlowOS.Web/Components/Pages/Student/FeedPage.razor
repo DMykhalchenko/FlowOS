@@ -146,7 +146,12 @@
                     @* Boards FeedInterest / DeskFeedInterest (#11680), FeedStudiosLeases / FeedStudiosSent, FeedTrust / FeedTrustHistory (#11733): the person's name in small capitals above the title. *@
                     <p class="me-feed-eyebrow">@_headName</p>
                 }
-                <h1 class="me-feed-title">@ScreenTitle</h1>
+                <h1 class="@(SectionRowShown ? "me-feed-title me-feed-title--sectioned" : "me-feed-title")">@ScreenTitle</h1>
+                @if (SectionRowShown)
+                {
+                    @* Board DeskStudents (#13596): from 768 px «Учні» stands in the space's section row, which takes the title's place; the row hides itself below that. *@
+                    <SpaceSectionNav Current="@FeedGroupPolicy.ClientsId" />
+                }
             </div>
             @* D52-K4/K5a (boards DeskKeyStyleActual, DockActions*): the actions of «Актуальне» — «Заняття», «Знайти», «Запросити» — are round keys at the right of the title from 1024 px; below it they stand in the dock's «Дії» column. One list (ActualPageActions) feeds both, so the pills this head had are gone. *@
             @if (DockPageActionList() is { Count: > 0 } headActions)
@@ -1880,6 +1885,8 @@
     private IReadOnlyList<FlowFeedTab> _tabs = [];
 
     // Board DeskSpace draws «Створити заняття» once, as the head's key; board Main draws it as the first row of the cell. The row is the phone's, so it is dropped from 1024 px where the head carries the key.
+    private bool SectionRowShown => _active?.Role == FeedRole.Clients && _tenantId is not null;
+
     private bool SpaceHeadShown => _actorId is not null && _tabs.Count > 0 && SpaceTabs.Count > 1 && SpaceTabs.Any(t => t.Id == _activeId);
 
     // «Створити заняття» in the head of «Актуальне»: the person has a «Розклад» cell (the Host's or the Teacher's) to create into.
