@@ -290,6 +290,16 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         Assert.Equal("Pay as you go", rows.Single(r => r.TextContent.Contains("Леся")).QuerySelector(".ct-sub")!.TextContent.Trim());
     }
 
+    // #13597 — a visit-counted membership says what is left in place of the last day.
+    [Fact]
+    public void TheMembershipLine_OfAVisitCountedOne_SaysWhatIsLeft()
+    {
+        var anna = Client("Анна", "Шевчук") with { LinkedActorId = Guid.NewGuid() };
+        var cut = RenderFeed([Item(anna, new ClientMembershipSummary("8 classes", new DateOnly(2026, 12, 1), EndsSoon: false, RemainingVisits: 5), isNew: false)]);
+
+        cut.WaitForAssertion(() => Assert.Equal("8 classes · 5 left", cut.Find(".ct-row .ct-sub").TextContent.Trim()));
+    }
+
     // The state word, one per row: «Запросити» for no account, else «ending» (a membership within the window), else «new».
     [Fact]
     public void TheStateWord_IsInviteThenEndingThenNew()
