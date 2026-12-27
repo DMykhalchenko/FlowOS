@@ -13334,4 +13334,7 @@
   <data name="PrivacyQueue.ErrReminderHeld" xml:space="preserve">
     <value>Сьогодні вже нагадували. Знову можна завтра.</value>
   </data>
+  <data name="Teachers.Card.FootSpace" xml:space="preserve">
+    <value>Простори бачать лише те, що ви відкрили.</value>
+  </data>
 </root>

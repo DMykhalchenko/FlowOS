@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
@@ -75,10 +76,22 @@ public sealed class MyTeachersClient : IMyTeachersClient
                 spaces.Add(new MySpaceRowDto(tenantId.Value, tenant.Name, tenant.Slug));
         }
 
+        // D52-V1: the same rule a space's client card reads (no profile yet: the phone, as before the switch).
+        SpacesSeeDto? spacesSee = null;
+        if (sp.GetRequiredService<IReleaseFlagGate>().IsEnabled(ReleaseFlags.AccountSpaceContactSharing))
+        {
+            var permission = await sp.GetRequiredService<GetStudentContactForSpaceHandler>()
+                .HandleAsync(new GetStudentContactForSpaceQuery(studentId), cancellationToken).ConfigureAwait(false);
+            spacesSee = new SpacesSeeDto(
+                permission.Phone && !string.IsNullOrEmpty(account?.PhoneNumber),
+                permission.Email && !string.IsNullOrEmpty(account?.Email));
+        }
+
         // #11449 — the repositories return no order: teachers by the name read on the row, spaces by theirs; a teacher with no profile name last.
         return new MyTeachersDto(
             [.. teachers.ByName(t => t.DisplayName, t => t.ActorId.Value)],
-            [.. spaces.ByName(s => s.Name, s => s.TenantId)]);
+            [.. spaces.ByName(s => s.Name, s => s.TenantId)],
+            spacesSee);
     }
 
     public async Task<MyTeacherCardDto> GetCardAsync(PlatformActorId studentId, PlatformActorId teacherId, CancellationToken cancellationToken)

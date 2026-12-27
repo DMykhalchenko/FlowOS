@@ -237,7 +237,15 @@
                 {
                     @Fact("next", Localizer["Teachers.Card.Next"], null, Localizer["Teachers.Card.NextNone"], none: true)
                 }
+                @if (plain is { IsSpace: true, Mine: true } && _data?.SpacesSee is { } seen)
+                {
+                    @Fact("sees", Localizer["Teachers.Card.Sees"], "/settings?active=security", Visibility(seen.Phone, seen.Email))
+                }
             </div>
+            @if (plain is { IsSpace: true, Mine: true } && _data?.SpacesSee is not null)
+            {
+                <p class="mtv-foot">@Localizer["Teachers.Card.FootSpace"]</p>
+            }
         </div>
         <SheetDockKeys Keys="PlainKeys(plain)" />
     }
@@ -970,7 +978,9 @@
 
     private string DayOf(DateTimeOffset utc) => StudioTime.ToDisplay(utc).ToString("d MMM", System.Globalization.CultureInfo.CurrentCulture);
 
-    private string Visibility(MyTeacherRowDto t) => (t.PhoneVisible, t.EmailVisible) switch
+    private string Visibility(MyTeacherRowDto t) => Visibility(t.PhoneVisible, t.EmailVisible);
+
+    private string Visibility(bool phone, bool email) => (phone, email) switch
     {
         (true, true) => Localizer["MyTeachers.Row.Both"],
         (true, false) => Localizer["MyTeachers.Row.Phone"],

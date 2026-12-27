@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
@@ -43,6 +44,7 @@ public sealed class MyTeachersClientGetTests
     private readonly Dictionary<Guid, TeacherStudentEdge> _edgeByTeacher = [];
     private readonly List<PlatformActorId> _teachers = [];
     private readonly List<Client> _linked = [];
+    private readonly IReleaseFlagGate _release = Substitute.For<IReleaseFlagGate>();
 
     private MyTeachersClient Sut()
     {
@@ -54,6 +56,7 @@ public sealed class MyTeachersClientGetTests
         _clients.GetByLinkedActorAcrossTenantsAsync(Student, Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<IReadOnlyList<Client>>(_linked));
 
         var services = new ServiceCollection();
+        services.AddSingleton(_release);
         services.AddSingleton(_edges).AddSingleton(_profiles).AddSingleton(_practitioners).AddSingleton(_faces)
             .AddSingleton(_clients).AddSingleton(_tenants).AddSingleton(_users).AddSingleton(_people).AddSingleton(_acts).AddSingleton(_plans)
             .AddSingleton<TimeProvider>(new FixedClock(Anchor));
@@ -61,6 +64,7 @@ public sealed class MyTeachersClientGetTests
         services.AddScoped<GetTeachersWithOpenChannelForStudentHandler>();
         services.AddScoped<GetStudentProfileHandler>();
         services.AddScoped<GetStudentContactForTeacherHandler>();
+        services.AddScoped<GetStudentContactForSpaceHandler>();
         return new MyTeachersClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
 
@@ -95,6 +99,21 @@ public sealed class MyTeachersClientGetTests
         account.Email = email;
         if (phone is null) account.PhoneNumber = null;
         _users.FindByIdAsync(Student.Value.ToString()).Returns(account);
+    }
+
+    // D52-V1: what a space is shown is the spaces' own switch over the account's contacts; off the release nothing is claimed.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheSpaces_AreShownWhatTheirSwitchShares_AndNothingIsSaidOffTheRelease(bool released)
+    {
+        StudentSharing(phone: true, email: true);
+        Account("+380501112233", "nina@example.com");
+        _release.IsEnabled(ReleaseFlags.AccountSpaceContactSharing).Returns(released);
+
+        var data = await Sut().GetAsync(Student, CancellationToken.None);
+
+        Assert.Equal(released ? new SpacesSeeDto(Phone: true, Email: true) : null, data.SpacesSee);
     }
 
     [Fact]
