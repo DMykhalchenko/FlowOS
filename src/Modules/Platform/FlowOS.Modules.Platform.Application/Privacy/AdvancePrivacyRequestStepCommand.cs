@@ -28,46 +28,47 @@ public sealed class AdvancePrivacyRequestStepHandler(
     OperatorAuditTrail audit,
     TimeProvider clock)
 {
-    public async Task HandleAsync(AdvancePrivacyRequestStepCommand command, CancellationToken cancellationToken)
-    {
-        // DEC-306: every step is done for a reason, asked for before anything changes.
-        var reason = OperatorAuditReason.Require(command.Note);
-
-        var request = await repository.FindByIdAsync(command.RequestId, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("privacy.request_not_found");
-        var now = clock.GetUtcNow();
-
-        string action;
-        switch (command.Step)
+    public Task HandleAsync(AdvancePrivacyRequestStepCommand command, CancellationToken cancellationToken)
+        => PrivacyRequestConflict.RunAsync(async () =>
         {
-            case PrivacyRequestStepKind.Confirmed:
-                request.ConfirmIdentity(command.OperatorName, now);
-                action = OperatorAuditActions.PrivacyStepConfirmed;
-                break;
-            case PrivacyRequestStepKind.Found:
-                request.RecordFound(command.OperatorName, now);
-                action = OperatorAuditActions.PrivacyStepFound;
-                break;
-            case PrivacyRequestStepKind.SpacesNotified:
-                request.RecordSpacesNotified(command.OperatorName, command.Notified, command.Total, now);
-                action = OperatorAuditActions.PrivacyStepSpacesNotified;
-                break;
-            case PrivacyRequestStepKind.Executed:
-                request.ExecuteDeletion(command.OperatorName, reason, now);
-                action = OperatorAuditActions.PrivacyStepExecuted;
-                break;
-            default:
-                throw new InvalidOperationException("privacy.unknown_step");
-        }
+            // DEC-306: every step is done for a reason, asked for before anything changes.
+            var reason = OperatorAuditReason.Require(command.Note);
 
-        audit.StageChange(
-            command.Operator,
-            action,
-            OperatorAuditSubjectKind.PrivacyRequest,
-            command.RequestId.Value,
-            subjectStudioId: null,
-            command.Step == PrivacyRequestStepKind.SpacesNotified ? $"{command.Notified} of {command.Total} · {reason}" : reason);
+            var request = await repository.FindByIdAsync(command.RequestId, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("privacy.request_not_found");
+            var now = clock.GetUtcNow();
 
-        await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-    }
+            string action;
+            switch (command.Step)
+            {
+                case PrivacyRequestStepKind.Confirmed:
+                    request.ConfirmIdentity(command.OperatorName, now);
+                    action = OperatorAuditActions.PrivacyStepConfirmed;
+                    break;
+                case PrivacyRequestStepKind.Found:
+                    request.RecordFound(command.OperatorName, now);
+                    action = OperatorAuditActions.PrivacyStepFound;
+                    break;
+                case PrivacyRequestStepKind.SpacesNotified:
+                    request.RecordSpacesNotified(command.OperatorName, command.Notified, command.Total, now);
+                    action = OperatorAuditActions.PrivacyStepSpacesNotified;
+                    break;
+                case PrivacyRequestStepKind.Executed:
+                    request.ExecuteDeletion(command.OperatorName, reason, now);
+                    action = OperatorAuditActions.PrivacyStepExecuted;
+                    break;
+                default:
+                    throw new InvalidOperationException("privacy.unknown_step");
+            }
+
+            audit.StageChange(
+                command.Operator,
+                action,
+                OperatorAuditSubjectKind.PrivacyRequest,
+                command.RequestId.Value,
+                subjectStudioId: null,
+                command.Step == PrivacyRequestStepKind.SpacesNotified ? $"{command.Notified} of {command.Total} · {reason}" : reason);
+
+            await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        });
 }

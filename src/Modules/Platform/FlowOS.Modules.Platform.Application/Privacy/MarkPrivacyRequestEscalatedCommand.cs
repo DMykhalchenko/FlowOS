@@ -21,15 +21,16 @@ public sealed class MarkPrivacyRequestEscalatedHandler
 
     public MarkPrivacyRequestEscalatedHandler(IPrivacyRequestRepository repository) => _repository = repository;
 
-    public async Task HandleAsync(MarkPrivacyRequestEscalatedCommand command, CancellationToken cancellationToken)
-    {
-        var request = await _repository.FindByIdAsync(command.RequestId, cancellationToken).ConfigureAwait(false);
+    public Task HandleAsync(MarkPrivacyRequestEscalatedCommand command, CancellationToken cancellationToken)
+        => PrivacyRequestConflict.RunAsync(async () =>
+        {
+            var request = await _repository.FindByIdAsync(command.RequestId, cancellationToken).ConfigureAwait(false);
 
-        // A row deleted under the sweep is a state to leave alone, not to raise — same as the alerted twin.
-        if (request is null)
-            return;
+            // A row deleted under the sweep is a state to leave alone, not to raise — same as the alerted twin.
+            if (request is null)
+                return;
 
-        request.MarkEscalated(command.EscalatedAtUtc);
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-    }
+            request.MarkEscalated(command.EscalatedAtUtc);
+            await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        });
 }
