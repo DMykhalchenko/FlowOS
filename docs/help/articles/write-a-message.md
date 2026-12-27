@@ -5,12 +5,12 @@ role: learning
 section: Сповіщення
 route: /me/messages
 minutes: 2
-updated: 2026-12-25
+updated: 2026-12-27
 related: [book-a-class, connect-telegram]
 steps:
   - title: Торкніться конверта
-    text: "Значок «Повідомлення» вгорі екрана."
-    selector: "a.flow-hact[href='/me/messages']"
+    text: "Значок «Повідомлення»: на телефоні вгорі екрана, на компʼютері ліворуч."
+    selector: "a.flow-hact[href='/me/messages'], a.frl-key[href='/me/messages']"
     route: /me/messages
   - title: Ваші розмови
     text: "Тут усі розмови, зокрема «Підтримка FlowOS». Пошук угорі знаходить розмову."
