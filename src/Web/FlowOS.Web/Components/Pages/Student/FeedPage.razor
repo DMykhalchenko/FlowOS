@@ -41,6 +41,7 @@
 @inject IFeedAssistProvider AssistProvider
 @inject ILogger<FeedPage> Logger
 @inject FlowOS.Web.Notifications.IHiddenBannerClient HiddenBanners
+@inject FlowOS.Web.Notifications.ICountdownClient Countdown
 @inject FlowOS.Web.Profile.IProfileReminderClient ProfileReminders
 @inject FlowOS.Web.Payments.IOnlinePaymentLimitReminderClient LimitReminders
 @inject FlowOS.Web.Billing.IProCardMissingRowClient CardMissingRows
@@ -2301,14 +2302,15 @@
     // The slots whose class has an open «mark attendance» item, built once per read — a row asks a set, it does not scan the items on every render.
     private HashSet<Guid> _attendanceSlots = [];
 
-    // #8762 (board ActualSoon, DEC-273) — the student's next booked class when it begins within the threshold (60 minutes, the default of DEC-273 K12). ✕ hides that class
-    // only: the next one brings the strip back.
+    // #8762 (board ActualSoon, DEC-273) — the student's next booked class when it begins within the person's own threshold (#7371). ✕ hides that class only: the next one
+    // brings the strip back. Until the threshold is read there is no strip, so a person who turned it off never sees it flash.
+    private FlowOS.Modules.Notifications.Domain.Taxonomy.CountdownThreshold? _countdown;
     // ✕ is kept on the person (#7477, DEC-273): the strip per class, the alarm card per episode — IHiddenBannerClient, read once after the first render, written at each ✕.
     private readonly HashSet<Guid> _soonHidden = [];
     private readonly HashSet<(Guid SlotId, DateTimeOffset SinceUtc)> _alarmHidden = [];
 
-    private FeedEventItemDto? SoonClass => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedSoonBanner)
-        ? ActualBannerPolicy.Soon(_items, Clock.GetUtcNow(), _soonHidden)
+    private FeedEventItemDto? SoonClass => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedSoonBanner) && _countdown is { } countdown
+        ? ActualBannerPolicy.Soon(_items, Clock.GetUtcNow(), _soonHidden, countdown)
         : null;
 
 
@@ -2506,6 +2508,24 @@
         {
             Logger.LogWarning(ex, "Could not read the closed banners");
         }
+    }
+
+    private async Task LoadCountdownAsync()
+    {
+        if (_actorId is not { } actor)
+            return;
+
+        try
+        {
+            _countdown = await Countdown.GetAsync(actor, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Could not read the countdown threshold");
+            _countdown = FlowOS.Modules.Notifications.Domain.Taxonomy.CountdownThresholdDefault.Value;
+        }
+
+        StateHasChanged();
     }
 
     private int SoonMinutes(FeedEventItemDto soon) => Math.Max(1, (int)Math.Ceiling((soon.StartUtc - Clock.GetUtcNow()).TotalMinutes));
@@ -4004,6 +4024,7 @@
             _ = KeepActionsCurrentAsync();
             await LoadPeriodPreferenceAsync();
             await LoadHiddenBannersAsync();
+            await LoadCountdownAsync();
             await LoadProfileRemindersAsync();
             await LoadLimitRemindersAsync();
             await LoadCardMissingRowAsync();

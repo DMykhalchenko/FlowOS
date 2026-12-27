@@ -6992,4 +6992,19 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Email.Fact.Term" xml:space="preserve">
     <value>Due</value>
   </data>
+  <data name="Notifications.Countdown.Label" xml:space="preserve">
+    <value>Show the countdown from</value>
+  </data>
+  <data name="Notifications.Countdown.15" xml:space="preserve">
+    <value>15 min</value>
+  </data>
+  <data name="Notifications.Countdown.30" xml:space="preserve">
+    <value>30 min</value>
+  </data>
+  <data name="Notifications.Countdown.60" xml:space="preserve">
+    <value>1 h</value>
+  </data>
+  <data name="Notifications.Countdown.Off" xml:space="preserve">
+    <value>Do not show</value>
+  </data>
 </root>

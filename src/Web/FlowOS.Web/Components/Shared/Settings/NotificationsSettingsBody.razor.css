@@ -290,3 +290,39 @@ a.ns-menu-item { text-decoration: none; color: var(--take-ink); }
 .ns-list ::deep .asr {
     padding-inline: 0;
 }
+
+/* #7371 (board NotifSettingsMore): the threshold is a row of «Ще», not a field — the label left, the value and its chevron right, the whole row opens the choice. The trigger is as
+   wide as the row, so the desktop popover (as wide as its anchor) is too; the label lies over it and lets the click through. */
+.ns-countdown ::deep .op-field {
+    position: relative;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.ns-countdown ::deep .op-label {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    font-size: 1rem;
+    color: var(--sumi);
+    pointer-events: none;
+}
+
+.ns-countdown ::deep .op-sheet-trigger {
+    min-height: 56px;
+    justify-content: flex-end;
+    gap: 6px;
+    border: 0;
+    font-size: 0.8125rem;
+    color: var(--sumi-2);
+}
+
+.ns-countdown ::deep .op-sheet-value {
+    flex: 0 0 auto;
+}
+
+.ns-countdown ::deep .op-sheet-trigger svg {
+    transform: rotate(-90deg);
+}
