@@ -5,12 +5,12 @@ role: space
 section: Учні
 route: /admin/crm
 minutes: 2
-updated: 2026-12-25
+updated: 2026-12-27
 related: [invite-student, student-contacts, export-google-contacts]
 steps:
   - title: Відкрийте «Учні»
     text: "Меню → ваш простір → «Учні»: хто ходить, хто новий і хто зник."
-    selector: "button.cs-stat--walking"
+    selector: "button.cs-stat--walking, button.fgb-tab:has-text('Ходять')"
     route: /admin/crm
   - title: Додайте учня
     text: "«Додати учня»: імʼя, за бажанням прізвище."
