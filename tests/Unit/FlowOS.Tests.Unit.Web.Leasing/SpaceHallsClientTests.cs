@@ -1,4 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Practitioner.Application.Hiding;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Queries;
@@ -32,12 +37,15 @@ public sealed class SpaceHallsClientTests
     private readonly ILeasedHostGrantRepository _grants = Substitute.For<ILeasedHostGrantRepository>();
     private readonly IHallRentalRequestRepository _requests = Substitute.For<IHallRentalRequestRepository>();
     private readonly IPractitionerProfileRepository _profiles = Substitute.For<IPractitionerProfileRepository>();
+    private readonly IActOccurrenceRepository _occurrences = Substitute.For<IActOccurrenceRepository>();
+    private readonly IPractitionerHiddenActors _hidden = Substitute.For<IPractitionerHiddenActors>();
     private readonly Tenant _studio = Tenant.Create(TenantId.New(), "Studio", "studio");
 
     public SpaceHallsClientTests()
     {
         _studio.UpdateStudioSettings("test", "вул. Хрещатик, 1", "Київ", null, null, "Europe/Kyiv", GeoCoordinates.Create(50.45, 30.52), Now);
         _tenants.FindAsync(_studio.Id, Arg.Any<CancellationToken>()).Returns(_studio);
+        _hidden.GetAsync(default, default).ReturnsForAnyArgs(new HiddenActorSet(true, []));
         _slots.GetOverlappingAsync(default, default, default, default, default, default, default)
             .ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<ScheduleSlot>>([]));
         _grants.ListForHallAsync(default, default, default, default, default)
@@ -72,6 +80,8 @@ public sealed class SpaceHallsClientTests
         services.AddSingleton(_terms);
         services.AddSingleton(_requests);
         services.AddSingleton(_profiles);
+        services.AddSingleton(new GetConductedClassCountQueryHandler(_occurrences));
+        services.AddSingleton(new GetPublicProfileBySlugHandler(_profiles, _hidden));
         services.AddSingleton<TimeProvider>(new FixedClock(Now));
         services.AddSingleton(new GetHallOccupancyHandler(_halls, _slots, _grants));
         return new SpaceHallsClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
@@ -209,6 +219,61 @@ public sealed class SpaceHallsClientTests
         Assert.Null(await client.PendingRequestAsync(_studio.Id, Guid.NewGuid(), CancellationToken.None));
     }
 
+    // #13164 — before confirming, the studio sees the teacher's held classes and the way to their public page, and nothing else about them.
+    [Fact]
+    public async Task OneRequest_CarriesTheTeachersHeldClasses_AndTheirPublicPage()
+    {
+        var hall = GivenHall("Chamber hall", rentable: true);
+        var maria = TeacherWithAPage("Maria Bondar");
+        var request = Asked(hall, maria, Now.AddDays(2));
+        _requests.FindAsync(_studio.Id, request.Id, Arg.Any<CancellationToken>()).Returns(request);
+        _occurrences.CountConductedBySubjectAsync(TrustSubjectRef.From(maria), Arg.Any<CancellationToken>()).Returns(48);
+
+        var detail = await Client(hall).PendingRequestAsync(_studio.Id, request.Id.Value, CancellationToken.None);
+
+        Assert.NotNull(detail);
+        Assert.Equal((48, "maria-bondar"), (detail.HeldClasses, detail.ProfileSlug));
+    }
+
+    [Fact]
+    public async Task OneRequest_OfATeacherWhosePageDoesNotAnswer_HasNoLink()
+    {
+        var hall = GivenHall("Chamber hall", rentable: true);
+        var maria = TeacherWithAPage("Maria Bondar");
+        var request = Asked(hall, maria, Now.AddDays(2));
+        _requests.FindAsync(_studio.Id, request.Id, Arg.Any<CancellationToken>()).Returns(request);
+        _hidden.GetAsync(default, default).ReturnsForAnyArgs(new HiddenActorSet(true, [maria]));
+
+        var detail = await Client(hall).PendingRequestAsync(_studio.Id, request.Id.Value, CancellationToken.None);
+
+        Assert.NotNull(detail);
+        Assert.Null(detail.ProfileSlug);
+    }
+
+    // Tenant isolation: another studio learns nothing about who asked this one.
+    [Fact]
+    public async Task OneRequest_OfAnotherStudio_IsNotRead_AndNothingAboutTheTeacherIs()
+    {
+        var hall = GivenHall("Chamber hall", rentable: true);
+        var request = Asked(hall, Teacher("Maria Bondar"), Now.AddDays(2));
+        _requests.FindAsync(_studio.Id, request.Id, Arg.Any<CancellationToken>()).Returns(request);
+
+        Assert.Null(await Client(hall).PendingRequestAsync(TenantId.New(), request.Id.Value, CancellationToken.None));
+
+        await _occurrences.DidNotReceiveWithAnyArgs().CountConductedBySubjectAsync(default!, default);
+    }
+
+    private PlatformActorId TeacherWithAPage(string displayName)
+    {
+        var actor = PlatformActorId.New();
+        var profile = PractitionerProfile.Create(actor, displayName);
+        profile.AddDiscipline(new PractitionerDiscipline("Hatha", "Yoga", DisciplineElement.Fire));
+        profile.Activate();
+        _profiles.FindByActorAsync(actor, Arg.Any<CancellationToken>()).Returns(profile);
+        _profiles.FindBySlugAsync(profile.Slug, Arg.Any<CancellationToken>()).Returns(profile);
+        return actor;
+    }
+
     private PlatformActorId Teacher(string displayName)
     {
         var actor = PlatformActorId.New();
@@ -280,6 +345,8 @@ public sealed class SpaceHallsClientTests
         services.AddSingleton(_terms);
         services.AddSingleton(_requests);
         services.AddSingleton(_profiles);
+        services.AddSingleton(new GetConductedClassCountQueryHandler(_occurrences));
+        services.AddSingleton(new GetPublicProfileBySlugHandler(_profiles, _hidden));
         services.AddSingleton<TimeProvider>(new FixedClock(now));
         services.AddSingleton(new GetHallOccupancyHandler(_halls, _slots, _grants));
         return services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
