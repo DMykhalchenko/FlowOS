@@ -11,6 +11,8 @@
 | **Board** | `canvas/WidgetSettings.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | implemented (#7249) |
 
+> **Where it lives (#7634):** Налаштування → «Профіль і сторінка» → «Поділитися й вбудувати» → «Кнопка «Записатися»» (`/settings?place=space&active=space-profile&open=share-button`), no longer in «Інтеграції».
+
 The «Віджет запису» group inside Settings → **Інтеграції** (`?active=integrations`,
 `IntegrationsSettingsBody`, Host). It is where a studio declares the sites its booking widget may appear
 on, picks the button's colour and the order of the first steps, and copies the code to paste. The widget itself is

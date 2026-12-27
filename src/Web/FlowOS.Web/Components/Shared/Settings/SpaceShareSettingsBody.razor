@@ -1,0 +1,145 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #7634 (D43-H1, D52-X66d; boards ShareEmbed, DeskShareEmbed) — «Поділитися й вбудувати»: the public address of the space, its QR, the poster,
+   the way to the button's settings and the link for a map card. Nothing here is behind the plan: the button's own limit is stated in its settings. *@
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Presentation
+@inject IPosterClient Posters
+@inject IPublicOrigin PublicSite
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<SpaceShareSettingsBody> Logger
+@implements IAsyncDisposable
+
+@if (_failed)
+{
+    <FlowErrorState Title="@Localizer["Share.LoadFailed"]" OnRetry="LoadAsync" />
+}
+else if (_model is { } model)
+{
+    <div class="shr" data-testid="space-share">
+        @* From 768 px the panel head of /settings carries the title; on a phone the board draws it here. *@
+        <h2 class="shr-h1">@Localizer["Share.Title"]</h2>
+        <p class="shr-lead">@Localizer["Share.Lead"]</p>
+
+        <h3 class="shr-head">@Localizer["Share.LinkAndQr"]</h3>
+        <div class="shr-qr-row">
+            <div class="shr-qr">
+                <FlowQrCode Code="_code" AriaLabel="@string.Format(Localizer["Share.QrLabel"].Value, ShortLink)" />
+            </div>
+            <div class="shr-qr-text">
+                <span class="shr-link" data-testid="share-short-link">@ShortLink</span>
+                <span class="shr-sub">@Localizer["Share.QrLeads"]</span>
+                <span class="shr-chips">
+                    <a class="shr-chip" href="@SvgHref" download="@($"{model.Slug}-qr.svg")" data-testid="share-svg">SVG</a>
+                    <FlowButton Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Class="shr-chip" Text="PNG" Click="DownloadPngAsync" />
+                    <a class="shr-chip shr-chip--primary" href="/settings/poster" data-testid="share-poster">@Localizer["Share.Poster"]</a>
+                </span>
+            </div>
+        </div>
+        <div class="shr-row">
+            <span class="shr-text"><span class="shr-title">@Localizer["Share.CopyLink"]</span><span class="shr-sub">@Localizer["Share.CopyLinkSub"]</span></span>
+            <FlowButton Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Class="shr-key" Text="@CopyText(EntryPointLinks.Link)" Click="() => CopyAsync(EntryPointLinks.Link)" />
+        </div>
+
+        <h3 class="shr-head">@Localizer["Share.OnYourSite"]</h3>
+        <a class="shr-row" href="@ButtonHref" data-testid="share-button-settings">
+            <span class="shr-text"><span class="shr-title">@Localizer["Share.Button"]</span><span class="shr-sub">@Localizer["Share.ButtonSub"]</span></span>
+            <span class="shr-go">@Localizer["Share.Configure"]</span>
+        </a>
+        <div class="shr-row">
+            <span class="shr-text">
+                <span class="shr-title">@Localizer["Share.DaySchedule"]<span class="shr-pro"><FlowIcon Name="lock" Size="12" Decorative="true" />Pro</span></span>
+                <span class="shr-sub">@Localizer["Share.DayScheduleSub"]</span>
+            </span>
+        </div>
+
+        <h3 class="shr-head">@Localizer["Share.OnMaps"]</h3>
+        <div class="shr-row">
+            <span class="shr-text"><span class="shr-title">@Localizer["Share.MapsLink"]</span><span class="shr-sub">@Localizer["Share.MapsLinkSub"]</span></span>
+            <FlowButton Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Class="shr-key" Text="@CopyText(EntryPointLinks.Maps)" Click="() => CopyAsync(EntryPointLinks.Maps)" />
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>The query values that open this page and, from it, the settings of the button.</summary>
+    public const string ShareOpen = "share";
+    public const string ButtonOpen = "share-button";
+
+    public const string Href = "/settings?place=space&active=space-profile&open=" + ShareOpen;
+    private const string ButtonHref = "/settings?place=space&active=space-profile&open=" + ButtonOpen;
+
+    [Parameter] public TenantId? Tenant { get; set; }
+
+    private PosterSheetModel? _model;
+    private bool _failed;
+    private string _origin = string.Empty;
+    private QrCodeSvg _code = default!;
+    private string? _copied;
+    private IJSObjectReference? _share;
+    private IJSObjectReference? _download;
+
+    private string ShortLink => PosterSheetText.ShortLink(_origin, _model!.Slug);
+
+    private string SvgHref => "data:image/svg+xml;charset=utf-8," + Uri.EscapeDataString(
+        $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {_code.ViewBoxSize} {_code.ViewBoxSize}\" width=\"1024\" height=\"1024\" shape-rendering=\"crispEdges\"><rect width=\"100%\" height=\"100%\" fill=\"#fff\"/><path d=\"{_code.PathData}\" fill=\"#000\"/></svg>");
+
+    protected override async Task OnInitializedAsync()
+    {
+        _origin = PublicSite.Origin(Nav.BaseUri);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _failed = false;
+        if (Tenant is not { } tenant)
+            return;
+
+        try
+        {
+            _model = await Posters.GetAsync(tenant, CancellationToken.None);
+            if (_model is null)
+                _failed = true;
+            else
+                _code = QrCodeSvg.Encode(EntryPointLinks.SpaceLink(_origin, _model.Slug, EntryPointLinks.Qr));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading the share page of the space failed");
+            _failed = true;
+        }
+    }
+
+    private string CopyText(string mark) => _copied == mark ? Localizer["Share.Copied"].Value : Localizer["Share.Copy"].Value;
+
+    private async Task CopyAsync(string mark)
+    {
+        _share ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        if (await OptionalJsModule.InvokeAsync<bool>(_share, Logger, "copyText", EntryPointLinks.SpaceLink(_origin, _model!.Slug, mark)))
+            _copied = mark;
+    }
+
+    private async Task DownloadPngAsync()
+    {
+        _download ??= await OptionalJsModule.ImportAsync(JS, "qr-download", Logger);
+        await OptionalJsModule.InvokeVoidAsync(_download, Logger, "downloadPng", _code.ViewBoxSize, _code.PathData, $"{_model!.Slug}-qr.png");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var module in new[] { _share, _download })
+        {
+            if (module is null)
+                continue;
+            try
+            {
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+}

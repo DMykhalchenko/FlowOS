@@ -1,0 +1,138 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #7634 (boards ShareEmbed, DeskShareEmbed): flat rows under ruled headings. */
+.shr-h1 {
+    margin: 0 0 6px;
+    font: 600 1.75rem/1.15 var(--display);
+}
+
+@media (min-width: 768px) {
+    .shr-h1 {
+        display: none;
+    }
+}
+
+.shr-lead {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--sumi-2);
+}
+
+.shr-head {
+    margin: 16px 0 0;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+.shr-qr-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 12px;
+}
+
+.shr-qr {
+    flex: 0 0 108px;
+}
+
+.shr-qr ::deep .flow-qr {
+    margin: 0;
+}
+
+.shr-qr ::deep .flow-qr-code {
+    width: 108px;
+    height: 108px;
+}
+
+.shr-qr-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.shr-link {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.shr-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.shr-chips .shr-chip,
+.shr-chips ::deep .shr-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: transparent;
+    color: var(--sumi-2);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.shr-chips .shr-chip--primary {
+    border-color: var(--take-ink);
+    background: color-mix(in srgb, var(--take-ink) 14%, transparent);
+    color: var(--take-ink);
+}
+
+.shr-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    border-bottom: 1px solid var(--line);
+    color: inherit;
+    text-decoration: none;
+}
+
+.shr-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.shr-title {
+    font-size: 0.9375rem;
+}
+
+.shr-sub {
+    font-size: 0.75rem;
+    color: var(--sumi-2);
+}
+
+.shr-go,
+.shr-row ::deep .shr-key {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--take-ink);
+    white-space: nowrap;
+}
+
+.shr-row ::deep .shr-key {
+    min-height: 44px;
+}
+
+.shr-pro {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: var(--sumi-2);
+    vertical-align: middle;
+}

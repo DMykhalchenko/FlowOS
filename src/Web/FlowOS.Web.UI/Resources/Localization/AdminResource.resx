@@ -13385,4 +13385,70 @@
   <data name="Settings.Hint.TeacherPayments" xml:space="preserve">
     <value>online and on-site payment, refunds</value>
   </data>
+  <data name="Share.Title" xml:space="preserve">
+    <value>Share and embed</value>
+  </data>
+  <data name="Share.RowSub" xml:space="preserve">
+    <value>Link, QR, poster and a button for your site</value>
+  </data>
+  <data name="Share.Lead" xml:space="preserve">
+    <value>Wherever a person taps, they land on booking at your space.</value>
+  </data>
+  <data name="Share.LinkAndQr" xml:space="preserve">
+    <value>Link and QR</value>
+  </data>
+  <data name="Share.QrLabel" xml:space="preserve">
+    <value>QR code of {0}</value>
+  </data>
+  <data name="Share.QrLeads" xml:space="preserve">
+    <value>The QR leads to this same page</value>
+  </data>
+  <data name="Share.Poster" xml:space="preserve">
+    <value>A5 poster · print</value>
+  </data>
+  <data name="Share.CopyLink" xml:space="preserve">
+    <value>Copy the link</value>
+  </data>
+  <data name="Share.CopyLinkSub" xml:space="preserve">
+    <value>for Instagram, Telegram, a Google card</value>
+  </data>
+  <data name="Share.Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Share.Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="Share.OnYourSite" xml:space="preserve">
+    <value>On your site</value>
+  </data>
+  <data name="Share.Button" xml:space="preserve">
+    <value>The «Book» button</value>
+  </data>
+  <data name="Share.ButtonSub" xml:space="preserve">
+    <value>opens booking over your site. Without Pro — on one site</value>
+  </data>
+  <data name="Share.Configure" xml:space="preserve">
+    <value>Set up</value>
+  </data>
+  <data name="Share.ButtonTitle" xml:space="preserve">
+    <value>Button on your site</value>
+  </data>
+  <data name="Share.DaySchedule" xml:space="preserve">
+    <value>Day-by-day schedule on your page</value>
+  </data>
+  <data name="Share.DayScheduleSub" xml:space="preserve">
+    <value>an embedded schedule without a button — coming soon</value>
+  </data>
+  <data name="Share.OnMaps" xml:space="preserve">
+    <value>On maps and directories</value>
+  </data>
+  <data name="Share.MapsLink" xml:space="preserve">
+    <value>Booking link</value>
+  </data>
+  <data name="Share.MapsLinkSub" xml:space="preserve">
+    <value>paste it into your space's card on Google, Apple or Visicom</value>
+  </data>
+  <data name="Share.LoadFailed" xml:space="preserve">
+    <value>Could not load the link of the space</value>
+  </data>
 </root>
