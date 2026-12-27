@@ -82,6 +82,40 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         });
     }
 
+    // #13606 (board MyTeachersEmpty) — «Поруч» says why «Мої» is empty, and says nothing once somebody is there.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Nearby_SaysWhyMineIsEmpty_OnlyWhenItIs(bool somebody)
+    {
+        if (somebody)
+            _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар")], []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=nearby");
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=my-teachers-count]")));
+        Assert.Equal(somebody ? 0 : 1, cut.FindAll("[data-testid=my-teachers-hint]").Count);
+    }
+
+    // #13603 (board MyTeacherCard) — «Розклад» leads to the public page; «Наступне» and «Абонемент» open what they name.
+    [Fact]
+    public void TheCard_HasASchedule_AndItsRowsOpenWhatTheyName()
+    {
+        var slot = Guid.NewGuid();
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар", next: Far.AddDays(1)) with { NextSlotId = slot }], []);
+        _client.Card = new MyTeacherCardDto(3, Far, new MyTeacherAbonementDto("8 занять", 3, false, Far.AddDays(30)), "mariia");
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/teachers?tab=mine&teacher={Maria.Value}");
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("/p/mariia", cut.Find("[data-fact=schedule]").GetAttribute("href"));
+            Assert.Equal($"/me/event/{slot}", cut.Find("[data-fact=next]").GetAttribute("href"));
+            Assert.Equal("/me/memberships", cut.Find("[data-fact=abonement]").GetAttribute("href"));
+            Assert.Null(cut.Find("[data-fact=attended]").GetAttribute("href"));
+        });
+    }
+
     [Fact]
     public void NoTeachersAndNoSpaces_ShowsTheEmptyState_WithOneAction()
     {

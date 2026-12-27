@@ -12464,6 +12464,9 @@
   <data name="Teachers.Card.Next" xml:space="preserve">
     <value>Next</value>
   </data>
+  <data name="Teachers.MineEmptyHint" xml:space="preserve">
+    <value>Nobody in «Mine» yet. A teacher appears here once you book their class or accept an invitation.</value>
+  </data>
   <data name="Teachers.Card.NextNone" xml:space="preserve">
     <value>No class booked</value>
   </data>
