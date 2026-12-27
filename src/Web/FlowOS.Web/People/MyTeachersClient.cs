@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
@@ -13,6 +14,8 @@ using FlowOS.Web.Memberships;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Profile;
 using FlowOS.Web.Student;
+using System.Globalization;
+using FlowOS.BuildingBlocks.Domain.Catalogue;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -73,7 +76,7 @@ public sealed class MyTeachersClient : IMyTeachersClient
         {
             var tenant = await tenants.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
             if (tenant is not null)
-                spaces.Add(new MySpaceRowDto(tenantId.Value, tenant.Name, tenant.Slug));
+                spaces.Add(new MySpaceRowDto(tenantId.Value, tenant.Name, tenant.Slug, PlaceOf(tenant, sp.GetService<ICityReference>())));
         }
 
         // D52-V1: the same rule a space's client card reads (no profile yet: the phone, as before the switch).
@@ -92,6 +95,15 @@ public sealed class MyTeachersClient : IMyTeachersClient
             [.. teachers.ByName(t => t.DisplayName, t => t.ActorId.Value)],
             [.. spaces.ByName(s => s.Name, s => s.TenantId)],
             spacesSee);
+    }
+
+    // A stored district counts only while it is on the list of the city the address names now.
+    private static string? PlaceOf(Tenant tenant, ICityReference? cities)
+    {
+        if (cities is null || !cities.TryResolveLocality(tenant.AddressLocality, out var city) || !city.TryGetDistrict(tenant.AddressDistrict, out var district))
+            return string.IsNullOrWhiteSpace(tenant.AddressLocality) ? null : tenant.AddressLocality;
+
+        return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk" ? district.NameUk : district.NameEn ?? district.NameUk;
     }
 
     public async Task<MyTeacherCardDto> GetCardAsync(PlatformActorId studentId, PlatformActorId teacherId, CancellationToken cancellationToken)

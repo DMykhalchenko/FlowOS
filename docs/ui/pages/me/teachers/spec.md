@@ -24,3 +24,9 @@ The card of a space in «Мої» carries «Що бачить»: what the spaces
 rule a space's client card reads. The row leads to `/settings?active=security`; under it «Простори бачать лише те, що ви
 відкрили.» Without the release flag of the spaces' switch neither is drawn. The board's «ви відкрили <date>» line is not
 drawn: the switch keeps no date the page reads.
+
+## The row of a space of «Мої» (#13605, board DeskMyTeachers)
+
+«Де» is the space's district (in the reader's language), else its city; «Наступне» the nearest class of its schedule,
+read in one batch for all the spaces of «Мої» and left empty when the read fails or there is no class. On the phone the
+place stands after «простір» in the second line and the class on the right.
