@@ -507,39 +507,71 @@ public sealed class PeopleClient : IPeopleClient
             .GetBlockedByActorAsync(teacherId, cancellationToken).ConfigureAwait(false);
 
         var rows = Compose(clients, students, followers, blocked);
-        rows = await WithSourcesAsync(sp, rows, clients, cancellationToken).ConfigureAwait(false);
+        rows = await WithClassesAsync(sp, teacherId, rows, cancellationToken).ConfigureAwait(false);
         rows = await WithPlansAsync(sp, teacherId, rows, cancellationToken).ConfigureAwait(false);
         rows = await WithContactSharedAsync(sp, teacherId, rows, cancellationToken).ConfigureAwait(false);
         return await WithAwaitingPaymentAsync(sp, teacherId, rows, cancellationToken).ConfigureAwait(false);
     }
 
-    // D27-T2/T3, DEC-278: where a person comes to the teacher is not on the chain row. The occurrence of the latest act says which class it was, the class says whose it is and
-    // where, and the tenant of the venue says its name. A class the teacher rents a hall for is «оренда», not the hall's «студія».
-    private static async Task<IReadOnlyList<PersonRowDto>> WithSourcesAsync(
-        IServiceProvider sp, IReadOnlyList<PersonRowDto> rows, IReadOnlyList<ClientRelationshipSummary> clients, CancellationToken cancellationToken)
+    private const int ClassLookupChunk = 500;
+
+    // D27-T2/T3, DEC-278: where a person comes to the teacher and WHEN are not on the chain row. The occurrence of an act says which class it was; the class says when it is held,
+    // whose it is and where, and the tenant of the venue says its name. A class the teacher rents a hall for is «оренда», not the hall's «студія».
+    // #13617 — the chain dates an act by the seal, so a class marked a day later read as that day's visit; the first and the last visit are the class's own times.
+    private static async Task<IReadOnlyList<PersonRowDto>> WithClassesAsync(
+        IServiceProvider sp, PlatformActorId teacherId, IReadOnlyList<PersonRowDto> rows, CancellationToken cancellationToken)
     {
-        var lastRefs = clients.Where(c => c.LastOccurrenceRef is not null).ToDictionary(c => c.ClientActorId.Value, c => c.LastOccurrenceRef!.Value);
-        if (lastRefs.Count == 0)
+        var acts = await sp.GetRequiredService<ITeacherClientRepository>().ListActsByTeacherAsync(teacherId, cancellationToken).ConfigureAwait(false);
+        if (acts.Count == 0)
             return rows;
 
-        var slotOf = await sp.GetRequiredService<GetOccurrenceSlotsQueryHandler>()
-            .HandleAsync(new GetOccurrenceSlotsQuery([.. lastRefs.Values.Distinct()]), cancellationToken).ConfigureAwait(false);
-        var origins = await sp.GetRequiredService<ISlotOriginReader>()
-            .GetOriginsAsync([.. slotOf.Values.Distinct()], cancellationToken).ConfigureAwait(false);
+        var slotOf = new Dictionary<Guid, Guid>();
+        var origins = new Dictionary<Guid, SlotOrigin>();
+        var slotHandler = sp.GetRequiredService<GetOccurrenceSlotsQueryHandler>();
+        var originReader = sp.GetRequiredService<ISlotOriginReader>();
+        // One chunk at a time: the reads share the scope's contexts (ADR-0014).
+        foreach (var chunk in acts.Select(a => a.OccurrenceRef).Distinct().Chunk(ClassLookupChunk))
+        {
+            foreach (var (occurrence, slot) in await slotHandler.HandleAsync(new GetOccurrenceSlotsQuery(chunk), cancellationToken).ConfigureAwait(false))
+                slotOf[occurrence] = slot;
+        }
+
+        foreach (var chunk in slotOf.Values.Distinct().Chunk(ClassLookupChunk))
+        {
+            foreach (var (slot, origin) in await originReader.GetOriginsAsync(chunk, cancellationToken).ConfigureAwait(false))
+                origins[slot] = origin;
+        }
+
+        var visits = VisitsByClass(acts, slotOf, origins);
         var tenants = sp.GetRequiredService<ITenantRepository>();
         var names = new Dictionary<Guid, string?>();
-        foreach (var tenant in origins.Values.Select(o => o.TenantId).OfType<Guid>().Distinct())
+        foreach (var tenant in visits.Values.Select(v => v.LastClass?.TenantId).OfType<Guid>().Distinct())
             names[tenant] = (await tenants.FindAsync(new TenantId(tenant), cancellationToken).ConfigureAwait(false))?.Name;
 
         return [.. rows.Select(r =>
         {
-            if (!lastRefs.TryGetValue(r.ActorId.Value, out var occurrence) || !slotOf.TryGetValue(occurrence, out var slot) || !origins.TryGetValue(slot, out var origin))
+            if (!visits.TryGetValue(r.ActorId.Value, out var visit))
                 return r;
 
+            var dated = r with { Since = r.Since is { } since && since < visit.First ? since : visit.First, LastActAt = visit.Last };
+            if (visit.LastClass is not { } origin)
+                return dated;
+
             var place = origin.TenantId is { } venue ? names.GetValueOrDefault(venue) : null;
-            return r with { Source = SourceOf(origin), PlaceName = string.IsNullOrWhiteSpace(place) ? null : place };
+            return dated with { Source = SourceOf(origin), PlaceName = string.IsNullOrWhiteSpace(place) ? null : place };
         })];
     }
+
+    // The first and the last visit of each person by the time of the class, and the latest class itself. An act whose class cannot be read keeps its own date.
+    internal static IReadOnlyDictionary<Guid, (DateTimeOffset First, DateTimeOffset Last, SlotOrigin? LastClass)> VisitsByClass(
+        IReadOnlyList<TeacherClientActRef> acts, IReadOnlyDictionary<Guid, Guid> slotOf, IReadOnlyDictionary<Guid, SlotOrigin> origins) =>
+        acts.Select(a =>
+            {
+                var origin = slotOf.TryGetValue(a.OccurrenceRef, out var slot) ? origins.GetValueOrDefault(slot) : null;
+                return (Client: a.ClientActorId.Value, At: origin?.StartUtc ?? a.RecordedAtUtc, Class: origin);
+            })
+            .GroupBy(v => v.Client)
+            .ToDictionary(g => g.Key, g => (g.Min(v => v.At), g.Max(v => v.At), g.MaxBy(v => v.At).Class));
 
     // D27-T6, DEC-276 G1: only the teacher's OWN plan — a plan whose owner is this practitioner and whose subject is the person as a platform actor. A studio's plan the person follows is the studio's data
     // and is not read here. The latest active enrolment decides the numbers.

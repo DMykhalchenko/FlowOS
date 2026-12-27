@@ -20,10 +20,10 @@ public sealed class SlotOriginReader : ISlotOriginReader
         var rows = await _db.ScheduleSlots
             .AsNoTracking()
             .Where(s => wanted.Contains(s.Id))
-            .Select(s => new { s.Id, OwnerKind = s.Owner.Kind, s.TenantId, s.Format })
+            .Select(s => new { s.Id, OwnerKind = s.Owner.Kind, s.TenantId, s.Format, s.ScheduledRange.StartUtc })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return rows.ToDictionary(r => r.Id.Value, r => new SlotOrigin(r.OwnerKind, r.TenantId?.Value, r.Format));
+        return rows.ToDictionary(r => r.Id.Value, r => new SlotOrigin(r.OwnerKind, r.TenantId?.Value, r.Format, r.StartUtc));
     }
 }

@@ -28,6 +28,9 @@ public interface ITeacherClientRepository
     Task<(int Count, DateTimeOffset? LastAt)> GetActSummaryAsync(
         PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken cancellationToken);
 
+    /// <summary>Every act of the teacher: whose it is, the occurrence it came from and when it was recorded — that is the seal, not the class (#13617).</summary>
+    Task<IReadOnlyList<TeacherClientActRef>> ListActsByTeacherAsync(PlatformActorId teacherId, CancellationToken cancellationToken);
+
     // #13592 — the classes behind the act count: the occurrence of every act of the pair, for the teacher's «Відвідування» of one student.
     Task<IReadOnlyList<Guid>> ListActOccurrencesAsync(PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken cancellationToken);
 
@@ -48,3 +51,5 @@ public interface ITeacherClientRepository
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
+
+public sealed record TeacherClientActRef(PlatformActorId ClientActorId, Guid OccurrenceRef, DateTimeOffset RecordedAtUtc);
