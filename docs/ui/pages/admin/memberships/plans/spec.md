@@ -37,6 +37,10 @@
 
 `/admin/memberships/plans/new` (and `…/{id}/edit`) is column 760 plus a live card at its right (`Summary` slot, content `FlowLiveCard`); below 1024 px there is no card. The card's title is the plan's name («Новий вид абонемента» in grey until typed); the rows are **Занять · Термін · Ціна · Доступний для** (visits or «Безліміт»; «N дн.»; «N ₴»; «Групові заняття» / «Групові та індивідуальні заняття» by the «Індивідуальні заняття» switch), «ще не обрано» in grey until entered, updated on every field. The Forbidden state has no card.
 
+## Head of the list
+
+Board `MembershipPlans`: the space's plate (phone only), «‹ МЕНЮ», the title — `MenuPageHead`, the head of «Сторінки» (#13598).
+
 ## Discrepancies / backlog
 
 - Withdrawing a plan does **not** revoke memberships already issued from it (`MembershipPlan.Deactivate`, by design) — the row's status label speaks only to future sale, never to what clients already hold.
