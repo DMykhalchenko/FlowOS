@@ -22,11 +22,12 @@
         <span class="ms-ico" aria-hidden="true"><FlowIcon Name="search" Size="18" /></span>
         @* The DOM owns the value while typing: re-rendering value="@_query" on every keystroke races the in-flight ones over the Blazor Server round trip and drops characters (#1886). *@
         <input class="ms-in" type="search" placeholder="@Shared["Menu.SearchAll"]" aria-label="@Shared["Menu.SearchAll"]" aria-controls="ms-panel"
-               aria-expanded="@(_mode != PanelMode.None ? "true" : "false")" autocomplete="off" enterkeyhint="search"
+               aria-expanded="@(_mode != PanelMode.None && !(_mode == PanelMode.Suggest && PlaceAnswers) ? "true" : "false")" autocomplete="off" enterkeyhint="search"
                @oninput="OnInput" @onkeydown="OnKeyDown" />
     </div>
 
-    @if (_mode != PanelMode.None)
+    @* While the menu answers the typing with its own rows (board MenuPlacesSpaceSearch), the suggestions give way to them; Enter still searches everywhere. *@
+    @if (_mode != PanelMode.None && !(_mode == PanelMode.Suggest && PlaceAnswers))
     {
         <div id="ms-panel" class="ms-panel" aria-live="polite">
             @switch (_mode)
@@ -91,6 +92,12 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    /// <summary>What is typed, for the menu under the field to filter its own rows by; empty once a search everywhere runs.</summary>
+    [Parameter] public EventCallback<string> OnQuery { get; set; }
+
+    /// <summary>The menu under the field shows rows that match what is typed.</summary>
+    [Parameter] public bool PlaceAnswers { get; set; }
+
     private enum PanelMode { None, Suggest, Searching, Results, Failed }
 
     private const int MaxCellSuggestions = 5;
@@ -107,6 +114,7 @@
         _searchCts?.Cancel();
         _query = e.Value?.ToString() ?? string.Empty;
         _mode = string.IsNullOrWhiteSpace(_query) ? PanelMode.None : PanelMode.Suggest;
+        await OnQuery.InvokeAsync(_query);
         await EnsureCellsAsync();
     }
 
@@ -150,6 +158,7 @@
         superseded?.Dispose();
         _searchedFor = _query.Trim();
         _mode = PanelMode.Searching;
+        await OnQuery.InvokeAsync(string.Empty);
         StateHasChanged();
         try
         {

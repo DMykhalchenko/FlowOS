@@ -3953,15 +3953,6 @@ Email: {Email}
   <data name="Menu.D.PlanProgress" xml:space="preserve">
     <value>{0} з {1}</value>
   </data>
-  <data name="Menu.D.AllAboutSpace" xml:space="preserve">
-    <value>Усе про простір</value>
-  </data>
-  <data name="Menu.D.AllAboutTeaching" xml:space="preserve">
-    <value>Усе про викладання</value>
-  </data>
-  <data name="Menu.D.AllAboutLearning" xml:space="preserve">
-    <value>Усе про навчання</value>
-  </data>
   <data name="Menu.D.CreateClass" xml:space="preserve">
     <value>Створити заняття</value>
   </data>
@@ -3970,9 +3961,6 @@ Email: {Email}
   </data>
   <data name="Menu.D.RentRequests" xml:space="preserve">
     <value>Запити на оренду</value>
-  </data>
-  <data name="Menu.D.Waiting" xml:space="preserve">
-    <value>{0} чекають</value>
   </data>
   <data name="Menu.D.OwnerLetsHalls" xml:space="preserve">
     <value>власник · здає зали</value>
@@ -3997,9 +3985,6 @@ Email: {Email}
   </data>
   <data name="Menu.D.GroupHalls" xml:space="preserve">
     <value>Зали</value>
-  </data>
-  <data name="Menu.D.SpaceSettings" xml:space="preserve">
-    <value>Налаштування простору</value>
   </data>
   <data name="Menu.D.ScheduleImport" xml:space="preserve">
     <value>Імпорт розкладу</value>
@@ -5374,9 +5359,6 @@ Email: {Email}
   </data>
   <data name="InterfaceSettings.Note" xml:space="preserve">
     <value>Зберігається в профілі й діє на всіх ваших пристроях.</value>
-  </data>
-  <data name="Menu.D.TileVenues" xml:space="preserve">
-    <value>Майданчики</value>
   </data>
   <data name="Notifications.Row.Booked" xml:space="preserve">
     <value>новий запис</value>
