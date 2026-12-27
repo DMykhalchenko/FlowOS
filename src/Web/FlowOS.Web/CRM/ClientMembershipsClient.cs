@@ -47,7 +47,8 @@ public sealed class ClientMembershipsClient : IClientMembershipsClient
             {
                 // A validity bound is a day LABEL (#3066), compared as the aggregate does — by its date, not shifted into the studio's zone.
                 var until = DateOnly.FromDateTime(kv.Value.ValidUntil.UtcDateTime);
-                return new ClientMembershipSummary(kv.Value.PlanName, until, until <= today.AddDays(EndingWithinDays));
+                return new ClientMembershipSummary(kv.Value.PlanName, until, until <= today.AddDays(EndingWithinDays),
+                    kv.Value.IsUnlimited ? null : kv.Value.RemainingVisits);
             });
     }
 }

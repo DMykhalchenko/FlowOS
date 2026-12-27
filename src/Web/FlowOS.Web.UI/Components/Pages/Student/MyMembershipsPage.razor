@@ -14,8 +14,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 
 @* «Мої абонементи» of a student (D52-X44, #11629, owner 27.11; boards MyMemberships, MyMembershipsEmpty, DeskMyMemberships, DeskMyMembershipsEmpty, merged in #11640): every membership the person holds,
-   in every space — the ones that are still theirs under «Діють» (what is left, till when; «закінчується» in red), then the finished. Entered from the chip of «Меню → Навчання». A row opens nothing yet — the
-   detail is the next layer of #11629 — and a membership that has not begun or is paused stands under «Діють»: the boards draw no group for either. No release flag: the page restores what a student saw until 22.10. *@
+   in every space — the ones that are still theirs under «Діють» (what is left, till when; «закінчується» in red), then the finished. Entered from the chip of «Меню → Навчання». A row opens the panel of that membership (MyMembershipDetail), and a membership that has not begun or is paused stands under «Діють»: the boards draw no group for either. No release flag: the page restores what a student saw until 22.10. *@
 
 <PageTitle>@Localizer["MyMemberships.Title"] — FlowOS</PageTitle>
 <section class="mm flow-list-page" aria-labelledby="mm-title">
@@ -303,5 +302,6 @@
                 @{ var sub = Sub(row); }
                 <span class="mm-sub @(sub.Alert ? "mm-sub--alert" : null)">@sub.Text</span>
             </span>
+            <span class="mm-chev"><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></span>
         </a>;
 }

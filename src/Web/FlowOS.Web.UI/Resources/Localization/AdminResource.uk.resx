@@ -12464,6 +12464,9 @@
   <data name="Teachers.Card.Next" xml:space="preserve">
     <value>Наступне</value>
   </data>
+  <data name="Teachers.MineEmptyHint" xml:space="preserve">
+    <value>У «Мої» поки нікого. Викладач зʼявиться тут, коли ви запишетесь на його заняття або приймете запрошення.</value>
+  </data>
   <data name="Teachers.Card.NextNone" xml:space="preserve">
     <value>Немає запису на заняття</value>
   </data>

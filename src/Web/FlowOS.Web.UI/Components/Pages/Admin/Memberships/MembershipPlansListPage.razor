@@ -2,21 +2,22 @@
 @page "/admin/memberships/plans"
 @layout MainLayout
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared.Settings
 @using FlowOS.Web.Settings
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
+@inject ShellSpaceNameState SpaceName
+@inject ILogger<MembershipPlansListPage> Logger
 
 @* «Види абонементів» of a space — a page of its own (D52-N17, #10946; board MembershipPlans): the kinds with their terms, price and «N активних», «+ Новий вид», and the line that a kind is a template. The plan FORMS
    are their own routes (/admin/memberships/plans/new, /{id}/edit) — a create/edit surface is a form and is not folded (page-canon §6). It is not behind a flag: the settings category it was (#6955) is gone, and
    the old settings link of the kinds leaves for this page. *@
 
 <PageTitle>@Localizer["Feed.MembershipKinds"] — FlowOS</PageTitle>
-@* The head of the board MembershipPlans (#10985): a small «‹ МЕНЮ» line — it raises the «Меню» panel on the feed (D52-N12, as DemandPage and AnalyticsPage do) — and the h1 in the serif. *@
-<header class="mpp-head">
-    <a class="mpp-back" href="@($"{FacetRoutes.Feed}?menu=1")" data-testid="menu-back"><span aria-hidden="true">‹ </span>@Localizer["Membership.Plans.BackMenu"]</a>
-    <h1 class="mpp-title">@Localizer["Feed.MembershipKinds"]</h1>
-</header>
+@* The head of the board MembershipPlans: the space's plate, the «‹ МЕНЮ» line and the h1, shared with «Сторінки» (#13598). *@
+<MenuPageHead Title="@Localizer["Feed.MembershipKinds"].Value" Eyebrow="@_spaceName" EyebrowInitials="@(_spaceName is null ? null : ShellSpaceNameState.Monogram(_spaceName))" />
 <MembershipPlansSettingsBody Tenant="_tenantId" />
 
 @code {
@@ -24,6 +25,7 @@
     private Task<AuthenticationState>? AuthState { get; set; }
 
     private TenantId? _tenantId;
+    private string? _spaceName;
 
     protected override async Task OnInitializedAsync()
     {
@@ -33,5 +35,15 @@
         var user = (await AuthState).User;
         var raw = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
         _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? new TenantId(g) : null;
+
+        if (_tenantId is not { } tenant) return;
+        try
+        {
+            _spaceName = (await SpaceName.GetAsync(tenant, async id => (await StudioSettings.GetAsync(id, CancellationToken.None)) is { } settings ? new SpaceMark(settings.Name, settings.LogoRef) : null))?.Name;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The space's name for the head of the membership kinds could not be read");
+        }
     }
 }
