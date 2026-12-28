@@ -7,11 +7,12 @@
    StudioPlanRows', the same as the 1440 tab (DeskSpacePublicPlans, owner 25.11). *@
 
 <StudioSheetFrame Id="plans" Open="Open" Home="Home" Slug="@Slug" Title="@Localizer["StudioHome.PlansHeading"]" Short="true">
-    <StudioPlanRows Home="Home" Slug="@Slug" />
+    <StudioPlanRows Home="Home" Slug="@Slug" Handoff="Handoff" />
 </StudioSheetFrame>
 
 @code {
     [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
     [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
     [Parameter] public bool Open { get; set; }
+    [Parameter] public bool Handoff { get; set; }
 }

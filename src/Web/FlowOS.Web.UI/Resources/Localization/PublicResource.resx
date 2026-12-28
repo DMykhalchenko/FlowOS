@@ -11940,4 +11940,7 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Settings.Group.Page" xml:space="preserve">
     <value>Page</value>
   </data>
+  <data name="StudioHome.PlansHandoffNote" xml:space="preserve">
+    <value>The class is not booked yet. Choose a membership and book the class again.</value>
+  </data>
 </root>

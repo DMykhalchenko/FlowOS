@@ -49,6 +49,21 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         return Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug));
     }
 
+    // #8043 — the guest who could not book with «Абонемент» lands with both frames' plans open and the line that says nothing is booked.
+    [Theory]
+    [InlineData("?sheet=plans&tab=plans&handoff=1", 2)]
+    [InlineData("?sheet=plans&tab=plans", 0)]
+    public void PlansHandoffNote_IsSaidOnlyAfterTheHandoff(string query, int notes)
+    {
+        var cut = RenderPage(plans: [Plan(Guid.NewGuid())], navigateTo: $"/s/{Slug}{query}");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(2, cut.FindAll(".spl-list").Count);
+            Assert.Equal(notes, cut.FindAll("p.spl-note[role=status]").Count);
+        });
+    }
+
     // <HeadContent> reaches the markup only alongside a <HeadOutlet> (StudioClassesPageTests, #3963).
     private IRenderedComponent<IComponent> RenderPageWithHead(string? telephone = null, string? mapUrl = null, FlowOS.Web.SEO.StudioBusinessFacts? business = null)
     {

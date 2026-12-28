@@ -272,9 +272,9 @@ public static class PublicBookingGuestRegisterEndpoints
                     break; // «Разово»: the membership above covers if present, otherwise pay-per-class.
 
                 case PaymentChoice.Membership:
-                    // No usable plan to draw on → the studio's plans, no booking (owner, 2026-10-18).
+                    // No usable plan to draw on → the studio's plans, no booking (owner, 2026-10-18), with the line that says so (#8043).
                     if (membershipId is null)
-                        return Results.Redirect(StudioHomeUrl(request.Slug));
+                        return Results.Redirect(StudioPlansHandoffUrl(request.Slug));
                     break;
 
                 case PaymentChoice.FirstFree:
@@ -382,6 +382,9 @@ public static class PublicBookingGuestRegisterEndpoints
     // #7408 — «Абонемент» with no usable membership hands off here (the studio's public home lists its plans);
     // no class booking is created (owner, 2026-10-18).
     private static string StudioHomeUrl(string slug) => $"/s/{Uri.EscapeDataString(slug)}";
+
+    // `sheet` opens the plans sheet on a phone and `tab` the plans tab at 1440: both frames of the page are drawn together.
+    private static string StudioPlansHandoffUrl(string slug) => $"{StudioHomeUrl(slug)}?sheet=plans&tab=plans&handoff=1";
 
     private static string GuestFormUrl(BookingGuestRegisterRequest request, string error, int? attemptsLeft = null)
     {

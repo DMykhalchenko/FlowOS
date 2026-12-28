@@ -354,7 +354,7 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime
         var response = await PostRegisterAsync(client, key, fullName: "Ada", code, PaymentChoice.Membership);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal($"/s/{Slug}", response.Headers.Location!.OriginalString);
+        Assert.Equal($"/s/{Slug}?sheet=plans&tab=plans&handoff=1", response.Headers.Location!.OriginalString);
         Assert.Empty(await BookingsAsync());
         Assert.True(SignsTheVisitorIn(response));
     }

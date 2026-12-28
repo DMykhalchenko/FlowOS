@@ -11946,4 +11946,7 @@
   <data name="Settings.Group.Page" xml:space="preserve">
     <value>Сторінка</value>
   </data>
+  <data name="StudioHome.PlansHandoffNote" xml:space="preserve">
+    <value>Заняття ще не заброньоване. Оберіть абонемент і запишіться на заняття ще раз.</value>
+  </data>
 </root>
