@@ -113,7 +113,7 @@ public sealed class ReconcileStuckRefundsHandler
             // rather than confirming a refund on a charge it knows nothing about.
             var isSoleRefundOfEntireCharge = original is not null
                 && RefundLedger.AlreadyRefunded(original, settlements) == 0
-                && attempt.AmountKopecks >= original.AmountKopecks;
+                && attempt.AmountKopecks >= original.ReceivedKopecks;
 
             // #5057 — ASKED ABOUT THE ATTEMPT, not about the charge. This used to pass the original's
             // reference, which names the invoice: monobank returns every cancellation of an invoice in one

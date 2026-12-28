@@ -81,5 +81,5 @@ internal sealed class TeacherPaymentsFeedSource
         view.Description, view.Status, view.CreatedAt,
         view.CompletedAt, FailedAt: null, FailureCode: null,
         view.ClientDisplayName, view.AcceptedAt, view.AcceptedMethod,
-        view.RefundedAt, view.RefundReason, view.RefundOwedAt, view.Kind, view.Provider, view.TenantId, view.ReturnedKopecks);
+        view.RefundedAt, view.RefundReason, view.RefundOwedAt, view.Kind, view.Provider, view.TenantId, view.ReturnedKopecks, RefundDueKopecks: view.RefundDueKopecks);
 }

@@ -111,5 +111,5 @@ internal sealed class PaymentsFeedSource
         view.Description, view.Status, view.CreatedAt,
         view.CompletedAt, view.FailedAt, FailureCode: null,
         view.ClientDisplayName, view.AcceptedAt, view.AcceptedMethod,
-        view.RefundedAt, view.RefundReason, view.RefundOwedAt, view.Kind, view.Provider, ReturnedKopecks: view.ReturnedKopecks);
+        view.RefundedAt, view.RefundReason, view.RefundOwedAt, view.Kind, view.Provider, ReturnedKopecks: view.ReturnedKopecks, RefundDueKopecks: view.RefundDueKopecks);
 }

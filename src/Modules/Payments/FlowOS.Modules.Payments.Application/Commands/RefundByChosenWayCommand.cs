@@ -105,7 +105,7 @@ public sealed class RefundByChosenWayHandler
         if (amount <= 0 || amount > remainder)
             throw new InvalidOperationException("payment.refund_amount_invalid");
 
-        var wholePayment = alreadyRefunded == 0 && amount == original.AmountKopecks;
+        var wholePayment = alreadyRefunded == 0 && amount == original.ReceivedKopecks;
 
         var way = RefundWay.Resolve(chosen, cashAccepted, wholePayment);
 

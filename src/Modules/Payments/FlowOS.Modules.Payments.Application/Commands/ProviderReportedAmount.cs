@@ -28,6 +28,8 @@ public static class ProviderReportedAmount
     // incidents topic. Applied only to a row in a state MarkRefundOwed accepts; on any other it logs only.
     public static void Flag(Payment payment, long? reportedKopecks, DateTimeOffset now, ILogger logger, string providerRef)
     {
+        payment.RecordReportedAmount(reportedKopecks);
+
         if (!Differs(payment.AmountKopecks, reportedKopecks))
             return;
 

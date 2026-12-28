@@ -170,6 +170,28 @@ public sealed class PaymentHandoffScenario
 
     // ── the handoff's steps ──────────────────────────────────────────────────────────────────────────
 
+    // DEC-446 (#8702) — the provider's smaller figure survives the round trip through the database and limits the refund read back from it.
+    [Fact]
+    public async Task CallbackReportingLess_StoresTheSum_AndNoRefundMayExceedIt()
+    {
+        var world = _world;
+        var tenant = TenantId.New();
+        var orderId = "booking-" + Guid.NewGuid();
+
+        await StudentIsHandedToCheckoutAsync(world, tenant, orderId);
+        await LiqPayCallsBackAsync(world, tenant, orderId, status: "success", reportedKopecks: 10000);
+
+        await using var db = new PaymentsDbContext(world.OptionsFor<PaymentsDbContext>());
+        var stored = await new PaymentRepository(db).FindByProviderOrderRefAsync(tenant, orderId, CancellationToken.None);
+
+        Assert.NotNull(stored);
+        Assert.Equal(10000, stored.ReportedAmountKopecks);
+        Assert.Equal(PaymentStatus.RefundOwed, stored.Status);
+        Assert.Equal(10000, stored.RefundDueKopecks);
+        Assert.Throws<InvalidOperationException>(
+            () => Payment.CreateRefundAttempt(tenant, stored.OrderId, stored, PriceKopecks, "refund-1", "host_settled", DateTimeOffset.UnixEpoch));
+    }
+
     private static async Task TheStudioHasConnectedLiqPayAsync(ScenarioWorld world, TenantId tenant)
     {
         await using var db = new PaymentsDbContext(world.OptionsFor<PaymentsDbContext>());
@@ -215,11 +237,11 @@ public sealed class PaymentHandoffScenario
     // The REAL handler and the REAL signature service — a stubbed verifier would prove only that our own
     // stub returns true, which is the shape of test that lets a broken seam ship.
     private static async Task LiqPayCallsBackAsync(
-        ScenarioWorld world, TenantId tenant, string orderId, string status, string? failureCode = null)
+        ScenarioWorld world, TenantId tenant, string orderId, string status, string? failureCode = null, long? reportedKopecks = null)
     {
         await using var db = new PaymentsDbContext(world.OptionsFor<PaymentsDbContext>());
 
-        var data = EncodeCallback(orderId, status);
+        var data = EncodeCallback(orderId, status, reportedKopecks);
         var handler = new ProcessLiqPayCallbackHandler(
             new PaymentRepository(db),
             new OrderRepository(db),
@@ -235,7 +257,7 @@ public sealed class PaymentHandoffScenario
             NullLogger<ProcessLiqPayCallbackHandler>.Instance);
 
         await handler.HandleAsync(new ProcessLiqPayCallbackCommand(
-            tenant, data, Sign(data), orderId, status, failureCode, null, null, null), CancellationToken.None);
+            tenant, data, Sign(data), orderId, status, failureCode, null, null, null, ReportedAmountKopecks: reportedKopecks), CancellationToken.None);
     }
 
     // Exactly the read BookingPage performs when the student lands back (#2982).
@@ -247,9 +269,9 @@ public sealed class PaymentHandoffScenario
             .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenant, orderId), CancellationToken.None);
     }
 
-    private static string EncodeCallback(string orderId, string status)
+    private static string EncodeCallback(string orderId, string status, long? reportedKopecks)
         => Convert.ToBase64String(Encoding.UTF8.GetBytes(
-            JsonSerializer.Serialize(new { order_id = orderId, status })));
+            JsonSerializer.Serialize(new { order_id = orderId, status, amount = reportedKopecks / 100m })));
 
     private static string Sign(string data)
     {
