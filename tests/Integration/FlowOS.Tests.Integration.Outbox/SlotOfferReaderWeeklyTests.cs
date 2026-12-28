@@ -56,5 +56,29 @@ public sealed class SlotOfferReaderWeeklyTests : IClassFixture<OutboxFixture>
         Assert.All(unevenDates, s => Assert.False(offers[s.Id.Value].Weekly));
         Assert.False(offers[single.Id.Value].Weekly);
         Assert.Equal(single.Id.Value, offers[single.Id.Value].Offer);
+        Assert.All(offers.Values, o => Assert.False(o.Confidential));
+    }
+
+    // #13678 — a date of a series and a single class both say when they are confidential.
+    [Fact]
+    public async Task AConfidentialDate_SaysSo_InASeriesAndAlone()
+    {
+        var space = TenantId.New();
+        var inSeries = Date(space, Start, Guid.NewGuid());
+        var alone = Date(space, Start, null);
+        inSeries.SetConfidential(true, leaderOwnsTheData: true, hasBookings: false);
+        alone.SetConfidentialByDefault(true);
+
+        await using (var db = Db())
+        {
+            db.ScheduleSlots.AddRange(inSeries, alone);
+            await db.SaveChangesAsync();
+        }
+
+        await using var read = Db();
+        var offers = await new EfSlotOfferReader(read).GetAsync([inSeries.Id.Value, alone.Id.Value], CancellationToken.None);
+
+        Assert.Equal(2, offers.Count);
+        Assert.All(offers, o => Assert.True(o.Confidential));
     }
 }
