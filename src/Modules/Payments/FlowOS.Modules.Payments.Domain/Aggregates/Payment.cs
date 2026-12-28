@@ -68,13 +68,27 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // D52-X69a (#12188) — how much of this charge is owed back when it is LESS than the whole of it (a class moved to a cheaper one returns the difference); null = the whole charge, as for every other reason.
     public long? RefundOwedKopecks { get; private set; }
 
-    public long RefundDueKopecks => RefundOwedKopecks ?? AmountKopecks;
+    public long RefundDueKopecks => Math.Min(RefundOwedKopecks ?? AmountKopecks, ReceivedKopecks);
+
+    // DEC-446 (#8702) — the sum the provider said it took, kept when it said one; null = it named none, or the row never touched a provider.
+    public long? ReportedAmountKopecks { get; private set; }
+
+    // What can be given back at most: the minted amount, or the provider's smaller figure. A larger figure does not raise it — nothing above the charge is refundable.
+    public long ReceivedKopecks => ReportedAmountKopecks is { } reported && reported < AmountKopecks ? reported : AmountKopecks;
+
+    // The first figure stands: a replayed callback cannot rewrite it, and a zero or negative one is not an amount.
+    [ExemptFromMoneyTransitionCoverage("records what the provider said it took; touches no money state")]
+    public void RecordReportedAmount(long? reportedKopecks)
+    {
+        if (reportedKopecks is > 0)
+            ReportedAmountKopecks ??= reportedKopecks;
+    }
 
     // #12298 — only the cancelled booking turns a difference still owed into the whole charge; any other report on such a row changes nothing.
     public bool IsWidenedBy(string reason) => IsOwedInPart && reason == RefundOwedReason.BookingCancelled;
 
     // #12298 — owed back for the difference only: returning it leaves the rest of the charge paying for the class, so the row is never Refunded as a whole.
-    public bool IsOwedInPart => Status is PaymentStatus.RefundOwed && RefundDueKopecks < AmountKopecks;
+    public bool IsOwedInPart => Status is PaymentStatus.RefundOwed && RefundDueKopecks < ReceivedKopecks;
 
     // D52-X17 / #11261 — when the host kept a late settlement (RefundOwed → Completed through CreditLateSettlement); null for every other row. The marker that makes the credit idempotent.
     public DateTimeOffset? CreditedAt { get; private set; }
@@ -192,7 +206,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         if (originalPayment.Provider is null)
             throw new InvalidOperationException("payment.refund_provider_unknown");
 
-        if (amountKopecks > originalPayment.AmountKopecks)
+        if (amountKopecks > originalPayment.ReceivedKopecks)
             throw new InvalidOperationException("payment.refund_amount_invalid");
 
         var payment = new Payment(PaymentId.New(), tenantId, orderId, providerOrderRef, SettlementKind.Refund,
@@ -229,7 +243,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
             || originalPayment.Status is not (PaymentStatus.Completed or PaymentStatus.Accepted))
             throw new InvalidOperationException("payment.refund_requires_completed");
 
-        if (amountKopecks > originalPayment.AmountKopecks)
+        if (amountKopecks > originalPayment.ReceivedKopecks)
             throw new InvalidOperationException("payment.refund_amount_invalid");
 
         var payment = new Payment(PaymentId.New(), tenantId, orderId, providerOrderRef, SettlementKind.Refund,
@@ -789,7 +803,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     }
 
     // #12367 — the sum a provider says went back is below the charge. Unknown (null) is not partial: only a part that was actually read keeps the row from Refunded.
-    public bool IsPartialProviderReturn(long? returnedKopecks) => returnedKopecks is > 0 and var returned && returned < AmountKopecks;
+    public bool IsPartialProviderReturn(long? returnedKopecks) => returnedKopecks is > 0 and var returned && returned < ReceivedKopecks;
 
     // #5890 — the provider reported `reversed` for a row FlowOS holds as settled: the money already left
     // (a refund or reversal done in the provider's own dashboard), so this is Refunded, not RefundOwed.

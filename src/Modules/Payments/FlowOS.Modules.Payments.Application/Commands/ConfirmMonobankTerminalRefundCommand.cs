@@ -194,11 +194,11 @@ public sealed class ConfirmMonobankTerminalRefundHandler
 
         // #10937 — a refund the bank made after the attempt was closed can land on a charge that a LATER attempt has already refunded: the money has left twice. The ledger
         // records what happened rather than refusing it, and a person is told, because no code can take the second payment back.
-        if (afterClosure && alreadyRefunded + attempt.AmountKopecks > original.AmountKopecks)
+        if (afterClosure && alreadyRefunded + attempt.AmountKopecks > original.ReceivedKopecks)
             _logger.LogError(
                 "T2P refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) was confirmed by the bank after it had been closed as never opened, "
                 + "but the charge is already refunded {AlreadyRefunded} of {Charge} kopecks by other attempts: it was refunded more than once. Reconcile with the bank by hand.",
-                attempt.Id, original.Id, attempt.OrderId, command.TenantId.Value, alreadyRefunded, original.AmountKopecks);
+                attempt.Id, original.Id, attempt.OrderId, command.TenantId.Value, alreadyRefunded, original.ReceivedKopecks);
 
         // DEC-069-A ruling #1, same as SettleRefundHandler.ApplyRefundOutcome: no PartiallyRefunded status —
         // the original row stays RefundOwed until the ledger, recomputed with THIS attempt included, shows

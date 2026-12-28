@@ -153,7 +153,7 @@ public sealed class SettleRefundHandler
         // on the refund path reads it, because a refund request's own answer needs no attribution.
         var reference = new RefundReference(
             order.Payee, original.ProviderOrderRef, original.MonobankInvoiceId?.Value, attempt.ProviderOrderRef,
-            IsSoleRefundOfEntireCharge: alreadyRefunded == 0 && amount >= original.AmountKopecks);
+            IsSoleRefundOfEntireCharge: alreadyRefunded == 0 && amount >= original.ReceivedKopecks);
 
         var result = await refundProvider.RefundAsync(reference, amount, cancellationToken)
             .ConfigureAwait(false);
