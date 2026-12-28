@@ -12911,3 +12911,15 @@ broken one (#4788).
   1. Neither auto-pause of a hidden tab nor pause on deploy is adopted.
 - Consequences: reconsider if pages come to persist their state for another reason.
 - Impacted Docs: this entry.
+
+## DEC-449
+- Title: The host's list reads «Обрали вас», and the public pages carry no follower number (#10471)
+- Status: **DECIDED BY THE OWNER 2026-12-28** (in the session chat), pending the approving review of the board PR.
+- Priority: P3
+- Owner: Danylo
+- Related: #10471, DEC-439, DEC-242, DEC-311, D19-F1
+- Context: DEC-439 left two questions open: the word the host's lists use instead of «Підписники», and whether the follower number that DEC-311 puts on `/p` stays against D19-F1.
+- Decision:
+  1. The host's tab and labels read «Обрали вас»; the block action is «Заблокувати людину». Who sees the list does not change (D19-C8).
+  2. No public follower number: `/p` and the public teacher cards drop it. This amends DEC-311 and D36-P2 in that point.
+- Impacted Docs: boards under `docs/ui/redesign/canvas/`, this entry.
