@@ -13,8 +13,23 @@ public sealed class OrderIssueAndLowStockTests
     private static readonly TenantId Tenant = TenantId.New();
     private static readonly DateTimeOffset Now = new(2026, 11, 17, 10, 0, 0, TimeSpan.Zero);
 
-    private static Order PlacedOrder() => Order.Place(
-        Tenant, new ShopClientId(Guid.NewGuid()), [new OrderLineItem(ProductId.New(), "Килимок", 1, 120_000)], Now);
+    private static Order PlacedOrder()
+    {
+        var order = Order.Place(
+            Tenant, new ShopClientId(Guid.NewGuid()), [new OrderLineItem(ProductId.New(), "Килимок", 1, 120_000)], Now);
+        order.Confirm(Now);
+        return order;
+    }
+
+    [Fact]
+    public void Place_LeavesTheOrderWaitingForItsMoney_AndItCannotBeHandedOver()
+    {
+        var order = Order.Place(
+            Tenant, new ShopClientId(Guid.NewGuid()), [new OrderLineItem(ProductId.New(), "Килимок", 1, 120_000)], Now);
+
+        Assert.Equal(OrderStatus.Pending, order.Status);
+        Assert.Equal("shop.order_not_issuable", Assert.Throws<InvalidOperationException>(() => order.Issue(Now)).Message);
+    }
 
     [Fact]
     public void Issue_MarksConfirmedOrderIssuedAndRaisesTheEvent()

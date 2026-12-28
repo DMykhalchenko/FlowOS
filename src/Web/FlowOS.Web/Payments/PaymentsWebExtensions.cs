@@ -28,6 +28,7 @@ public static class PaymentsWebExtensions
         services.AddScoped<FlowOS.Web.Payments.IClassCheckoutClient, FlowOS.Web.Payments.ClassCheckoutClient>();
 
         // #6488 — lists an admin-picked client's own placed-but-unsettled Shop orders for /admin/payments/checkout.
+        services.AddScoped<FlowOS.Web.Payments.IStudentShopOrderClient, FlowOS.Web.Payments.StudentShopOrderClient>();
         services.AddScoped<FlowOS.Web.Payments.IShopOrderCheckoutClient, FlowOS.Web.Payments.ShopOrderCheckoutClient>();
 
         // #10670 — «Посилання на оплату»: the one place a payment link is made (the sheet; the old page «Нова оплата» is removed in the next layer).

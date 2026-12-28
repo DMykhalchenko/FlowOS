@@ -140,9 +140,14 @@ public sealed class ShopAdminClient : IShopAdminClient
         => InScopeAsync<CancelOrderHandler, OrderDto>(
             h => h.HandleAsync(new CancelOrderCommand(tenantId, new OrderId(orderId)), cancellationToken));
 
-    public Task<OrderDto> IssueOrderAsync(TenantId tenantId, Guid orderId, CancellationToken cancellationToken)
-        => InScopeAsync<IssueOrderHandler, OrderDto>(
-            h => h.HandleAsync(new IssueOrderCommand(tenantId, new OrderId(orderId)), cancellationToken));
+    public async Task<OrderDto> IssueOrderAsync(TenantId tenantId, Guid orderId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        // #9392 — a card taken at the desk a moment ago: the order is paid, its confirmation is still in the outbox.
+        await FlowOS.Web.Payments.ShopOrderPaidConfirmation.ConfirmIfPaidAsync(scope.ServiceProvider, tenantId, orderId, cancellationToken).ConfigureAwait(false);
+        return await scope.ServiceProvider.GetRequiredService<IssueOrderHandler>()
+            .HandleAsync(new IssueOrderCommand(tenantId, new OrderId(orderId)), cancellationToken).ConfigureAwait(false);
+    }
 
     public Task<ProductDto> SetLowStockThresholdAsync(TenantId tenantId, Guid productId, int? threshold, CancellationToken cancellationToken)
         => InScopeAsync<SetLowStockThresholdHandler, ProductDto>(

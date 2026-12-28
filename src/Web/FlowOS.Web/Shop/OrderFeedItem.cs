@@ -6,16 +6,13 @@ namespace FlowOS.Web.Shop;
 
 // Adapts an order to IEventFeedItem for FlowCard rendering in the «Замовлення» cell (#2520).
 //
-// An order IS an event (it was placed at an instant), so it keeps its clock. Today every shop order is Confirmed
-// at birth, so every row is history, below «зараз». IsPending is dormant: it is what a PENDING order — one the
-// operator has yet to settle — would use to sit above «зараз», as in «Оплати», once shop orders are paid for
-// (ADR-0017, its own Feature); no order can be Pending until then.
+// An order IS an event (it was placed at an instant), so it keeps its clock. A placed order waits for its money (#9392, DEC-445): IsPending rows
+// stand in «Чекають оплати».
 public sealed record OrderFeedItem(TenantOrderView Order, string Summary, string StatusLabel, string ClientName, string? FaceRef = null) : IEventFeedItem
 {
     public bool IsPending => Order.Status == nameof(Modules.Shop.Domain.Aggregates.OrderStatus.Pending);
 
-    // An order still to hand over — the shop's own panel opens it (ShopOrderFlow). A Pending one counts, as «Магазин» counts
-    // it: the domain refuses to cancel it, and the panel shows that refusal on its own error rather than hiding the order.
+    // An order not yet closed — the shop's own panel opens it (ShopOrderFlow), a waiting one too: the desk takes the money there.
     public bool IsOpen => Order.Status is nameof(Modules.Shop.Domain.Aggregates.OrderStatus.Confirmed) or nameof(Modules.Shop.Domain.Aggregates.OrderStatus.Pending);
 
     public bool IsIssued => Order.Status == nameof(Modules.Shop.Domain.Aggregates.OrderStatus.Issued);

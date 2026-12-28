@@ -15,6 +15,22 @@
 .mp-debt-what { font-size: 13px; color: var(--sumi-3); }
 .mp-pay { flex: none; display: flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 18px; background: var(--take-pill-bg); border: 1px solid var(--take-pill-line); font-size: 13px; font-weight: 700; color: var(--take-ink); }
 
+/* #9392 (board MyPaymentsOrder) — a shop order that waits for money, above the debts. */
+.mp-order { display: flex; flex-direction: column; margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: var(--paper-2); border: 1px solid var(--line-row); }
+.mp-order-sum { font-size: 15px; font-weight: 600; color: var(--sumi); }
+.mp-order-line { font-size: 13px; color: var(--sumi-3); }
+.mp-order-keys { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.mp-order ::deep .flow-button.mp-order-paybtn, .mp-order ::deep .flow-button.mp-order-drop { flex: none; width: auto; height: 36px; min-height: 36px; padding: 0 16px; border-radius: 18px; font: inherit; font-size: 13px; font-weight: 700; box-shadow: none; }
+.mp-order ::deep .flow-button.mp-order-paybtn { background: var(--take-pill-bg); border: 1px solid var(--take-pill-line); color: var(--take-ink); }
+.mp-order ::deep .flow-button.mp-order-drop { border: 1px solid var(--line-1); background: transparent; color: var(--sumi); }
+.mp-order-error { margin-top: 8px; font-size: 13px; color: var(--rose-ink); }
+
+.mp-cancel { display: flex; flex-direction: column; padding: 4px 0 8px; }
+.mp-cancel-title { margin: 0; font-family: var(--display); font-weight: 600; font-size: 26px; line-height: 1.1; color: var(--sumi); }
+.mp-cancel-text { margin: 8px 0 0; font-size: 15px; line-height: 1.4; color: var(--sumi-2); }
+.mp-cancel ::deep .flow-button.mp-cancel-yes { width: 100%; margin-top: 22px; height: 48px; justify-content: center; border-radius: 24px; border: 1px solid var(--rose-line); background: var(--rose-lo); font: inherit; font-size: 15px; font-weight: 700; color: var(--rose-ink); box-shadow: none; }
+.mp-cancel ::deep .flow-button.mp-cancel-no { width: 100%; margin-top: 8px; height: 48px; justify-content: center; border-radius: 24px; border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 600; color: var(--sumi); box-shadow: none; }
+
 .mp-head { margin: 20px 0 2px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-3); }
 
 .mp-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 0; border: 0; border-bottom: 1px solid var(--line-1); background: none; color: var(--sumi); text-align: left; font: inherit; cursor: pointer; }

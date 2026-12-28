@@ -19,6 +19,9 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     public DateTimeOffset PlacedAt { get; private set; }
     public DateTimeOffset? CancelledAt { get; private set; }
     public DateTimeOffset? IssuedAt { get; private set; }
+
+    /// <summary>How long a placed order waits for its money before it lapses (DEC-445).</summary>
+    public static readonly TimeSpan PaymentWindow = TimeSpan.FromDays(3);
     public IReadOnlyList<OrderLineItem> LineItems => _lineItems.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -36,7 +39,7 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
             Id = OrderId.New(),
             TenantId = tenantId,
             ClientId = clientId,
-            Status = OrderStatus.Confirmed,
+            Status = OrderStatus.Pending,
             PlacedAt = now
         };
         order._lineItems.AddRange(lineItems);

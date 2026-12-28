@@ -27,7 +27,7 @@ public sealed class OrdersFeedSourceTests
 
         Assert.Equal("Yoga mat ×1", item.Title);       // one item names itself
         Assert.Contains("Daria Koval", item.StudioName);
-        Assert.Contains("Pending", item.StudioName);
+        Assert.Contains("Awaiting payment", item.StudioName);
     }
 
     // An order row that says only "Client · ₴900" hides what was bought — so several items are COUNTED on

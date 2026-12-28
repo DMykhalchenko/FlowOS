@@ -1288,7 +1288,7 @@ Note (#8688): `NotificationRequested`, `NotificationSent` and `NotificationFaile
 
 ### OrderConfirmed
 - Classification: Domain Event
-- Description: A shop order that waited for payment was confirmed: nothing is left owing on its Payments order (#9392, ADR-0017).
+- Description: A shop order that waited for payment was confirmed: nothing is left owing on its Payments order (#9392, ADR-0017). An order is placed Pending (DEC-445); one still Pending three days later is cancelled by the hourly `ShopOrderPaymentLapseWorker`, which raises `OrderCancelled`; an order with part of its price already in is left for the space.
 - Producer Context: Shop (`Order.Confirm`, from the `ShopOrderConfirmOn…Handler` settlement consumers and the desk's «Отримати і видати»)
 - Consumer Contexts: none yet
 - Required Data: TenantId, OrderId, OccurredAt

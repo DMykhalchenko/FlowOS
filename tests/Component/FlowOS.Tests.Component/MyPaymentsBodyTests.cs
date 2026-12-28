@@ -2,7 +2,9 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Scheduling;
@@ -22,6 +24,7 @@ public sealed class MyPaymentsBodyTests : FlowOSTestContext
     private static readonly Guid Teacher = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
 
     private readonly FakePaymentHistoryClient _client = new();
+    private readonly FakeShopOrderClient _orders = new();
 
     public MyPaymentsBodyTests()
     {
@@ -30,6 +33,7 @@ public sealed class MyPaymentsBodyTests : FlowOSTestContext
         Services.AddSingleton<TimeProvider>(clock);
         Services.AddSingleton(new StudioTime(new ConfigurationBuilder().Build(), clock));
         Services.AddSingleton<IStudentPaymentHistoryClient>(_client);
+        Services.AddSingleton<IStudentShopOrderClient>(_orders);
         foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
             JSInterop.SetupModule($"./js/{module}.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
     }
@@ -450,6 +454,109 @@ public sealed class MyPaymentsBodyTests : FlowOSTestContext
             LastBefore = beforeMonth;
             return Task.FromResult(beforeMonth is null ? First : Earlier);
         }
+    }
+
+    private sealed class FakeShopOrderClient : IStudentShopOrderClient
+    {
+        public IReadOnlyList<StudentShopOrderDto> Waiting { get; set; } = [];
+        public StudentShopCheckout Checkout { get; set; } = new(null, "payment.provider_not_connected");
+        public string? Refusal { get; set; }
+        public List<Guid> Paid { get; } = [];
+        public List<Guid> Cancelled { get; } = [];
+
+        public Task<IReadOnlyList<StudentShopOrderDto>> GetWaitingAsync(PlatformActorId person, CancellationToken cancellationToken) => Task.FromResult(Waiting);
+
+        public Task<StudentShopCheckout> PayAsync(PlatformActorId person, Guid tenantId, Guid orderId, string baseUrl, CancellationToken cancellationToken)
+        {
+            Paid.Add(orderId);
+            return Task.FromResult(Checkout);
+        }
+
+        public Task<string?> CancelAsync(PlatformActorId person, Guid tenantId, Guid orderId, CancellationToken cancellationToken)
+        {
+            Cancelled.Add(orderId);
+            return Task.FromResult(Refusal);
+        }
+    }
+
+    private static StudentShopOrderDto Order(bool online = true) =>
+        new(Guid.NewGuid(), Space, "Килимок для йоги", "Простір Дихання", 85_000, Now.AddDays(3), online);
+
+    [Fact]
+    public void AWaitingOrder_ShowsItsSumItsDate_AndBothKeys()
+    {
+        _orders.Waiting = [Order()];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var card = cut.Find(".mp-order");
+            Assert.Contains("Order · 850 ₴", card.TextContent);
+            Assert.Contains("Awaiting payment until 23 November", card.TextContent);
+            Assert.NotNull(card.QuerySelector(".mp-act-pay"));
+            Assert.NotNull(card.QuerySelector(".mp-act-cancel"));
+        });
+    }
+
+    [Fact]
+    public void AnOrderOfASpaceWithoutACardRail_IsPaidAtTheSpace_WithNoPayKey()
+    {
+        _orders.Waiting = [Order(online: false)];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Pay at the space by 23 November", cut.Find(".mp-order").TextContent);
+            Assert.Empty(cut.FindAll(".mp-act-pay"));
+        });
+    }
+
+    [Fact]
+    public void Cancelling_AsksFirst_ThenDropsTheCard()
+    {
+        var order = Order();
+        _orders.Waiting = [order];
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => cut.Find(".mp-act-cancel").Click());
+        Assert.Empty(_orders.Cancelled);
+        cut.Find(".mp-cancel-yes").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal([order.OrderId], _orders.Cancelled);
+            Assert.Empty(cut.FindAll(".mp-order"));
+        });
+    }
+
+    [Fact]
+    public void ARefusedCancel_KeepsTheCard_AndSaysSo()
+    {
+        _orders.Waiting = [Order()];
+        _orders.Refusal = "shop.order_not_cancellable";
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => cut.Find(".mp-act-cancel").Click());
+        cut.Find(".mp-cancel-yes").Click();
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find(".mp-order [role='alert']")));
+    }
+
+    [Fact]
+    public void ALiqPayCheckout_PutsItsSignedFormOnTheCard()
+    {
+        var order = Order();
+        _orders.Waiting = [order];
+        _orders.Checkout = new(new OnlineCheckoutResult(PaymentProvider.LiqPay, Guid.NewGuid(), "data", "sign", null), null);
+        JSInterop.SetupModule($"./js/submit-form.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => cut.Find(".mp-act-pay").Click());
+
+        cut.WaitForAssertion(() => Assert.Equal("sign", cut.Find(".mp-order form input[name='signature']").GetAttribute("value")));
+        Assert.Equal([order.OrderId], _orders.Paid);
     }
 
     private sealed class PinnedClock(DateTimeOffset now) : TimeProvider

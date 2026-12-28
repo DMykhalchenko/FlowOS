@@ -29,6 +29,9 @@ file sealed class FakeProductRepository : IProductRepository
 
 file sealed class FakeOrderRepository : IOrderRepository
 {
+    public Task<IReadOnlyList<Order>> GetPendingPlacedBeforeAsync(DateTimeOffset cutoff, int take, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
     private readonly List<Order> _store = [];
     public Task<Order?> FindAsync(OrderId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(o => o.Id == id && o.TenantId == tenantId));
@@ -468,6 +471,8 @@ public sealed class MoveShopOrdersOnClientsMergedHandlerTests
         var orders = new FakeOrderRepository();
         var confirmed = await PlaceAsync(orders, Tenant, Retired);
         var issued = await PlaceAsync(orders, Tenant, Retired);
+        confirmed.Confirm(Now);
+        issued.Confirm(Now);
         issued.Issue(Now);
         var cancelled = await PlaceAsync(orders, Tenant, Retired);
         cancelled.Cancel(Now);
