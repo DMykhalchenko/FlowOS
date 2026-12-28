@@ -1,0 +1,166 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* DEC-451 (#13667) — /m/{Code}, boards MembershipJoin (390) and DeskMembershipJoin (1440): the frame of the gift's page, with the shared membership's card. */
+
+.mj-shell {
+    min-height: 100dvh;
+    max-width: 420px;
+    margin: 0 auto;
+    box-sizing: border-box;
+    padding: 14px 24px max(30px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+}
+
+.mj-top {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: 48px;
+    flex-shrink: 0;
+}
+
+.mj-brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--sumi);
+}
+
+.mj-brand:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.mj-head { margin-top: 8px; }
+
+.mj-eyebrow {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.mj-title {
+    margin: 4px 0 0;
+    font-family: var(--display);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.08;
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.mj-lead,
+.mj-note {
+    margin: 10px 0 0;
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+    overflow-wrap: anywhere;
+}
+
+.mj-note { margin-top: 12px; }
+
+.mj-rows { margin-top: 14px; }
+
+.mj-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-height: 44px;
+    border-bottom: 1px solid var(--line-1);
+    font-family: var(--sans);
+}
+
+.mj-row-label {
+    flex: 1;
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.mj-row-value {
+    font-size: 15px;
+    color: var(--sumi);
+    text-align: right;
+}
+
+.mj-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 16px;
+}
+
+.mj-consent {
+    margin: 0 0 4px;
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.mj-consent a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.mj-key {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 56px;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    border-radius: 28px;
+    background: var(--cta-fill);
+    color: var(--cta-ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 5px 6px 16px var(--take-glow);
+    cursor: pointer;
+}
+
+.mj-key:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.mj-key:disabled {
+    background: var(--sumi-4);
+    box-shadow: none;
+    cursor: default;
+}
+
+.mj-key--quiet {
+    background: transparent;
+    color: var(--sumi);
+    border-color: color-mix(in srgb, var(--sumi) 25%, transparent);
+    box-shadow: none;
+}
+
+/* DeskGiftRedeem: the same page in a 560 px column, 32 px further from the top and the bottom. */
+@media (min-width: 768px) {
+    .mj-shell {
+        max-width: 560px;
+        padding-top: 46px;
+        padding-bottom: 62px;
+    }
+}
+
+.mj-card { margin-top: 18px; padding: 18px; border-radius: 20px; background: linear-gradient(135deg, var(--gift-card-from), var(--gift-card-to)); color: var(--gift-card-ink); font-family: var(--sans); }
+.mj-card-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+.mj-card-title { margin-top: 6px; font-family: var(--display); font-size: 30px; font-weight: 600; line-height: 1.05; overflow-wrap: anywhere; }
+.mj-card-line { margin-top: 4px; font-size: 14px; opacity: .9; }
+.mj-card-note { margin-top: 14px; font-size: 14px; line-height: 1.4; }
+.mj-note--alert { color: var(--rose-ink); }
+
+.mj-join { display: contents; }
+.mj-foot ::deep .flow-button.mj-key { width: 100%; height: 56px; justify-content: center; border: 1px solid transparent; border-radius: 28px; background: var(--cta-fill); color: var(--cta-ink); font-size: 16px; font-weight: 700; box-shadow: 5px 6px 16px var(--take-glow); }

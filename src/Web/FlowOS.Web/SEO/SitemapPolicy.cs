@@ -92,6 +92,9 @@ internal static class SitemapPolicy
             // arrives at by browsing. Same shape exactly — ephemeral (the slot passes), sign-in walled
             // at the point of confirming.
             // #11551 (D52-X39c) — a gift's link is the whole credential: whoever holds it may activate it.
+            // DEC-451 (#13667) — the link into a shared membership: whoever holds it may join it.
+            ["/m/{Code}"] =
+                "A personal bearer link into one shared membership. It lets its holder join, so it is never advertised.",
             ["/gift/{Code}"] =
                 "A personal bearer link to one gift. It activates the gift, so it is never advertised.",
             // #9046 layer 3 — a guest's personal booking link. A bearer secret that can cancel the booking: it must

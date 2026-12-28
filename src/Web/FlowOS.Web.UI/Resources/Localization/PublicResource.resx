@@ -11937,4 +11937,61 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Feed.Orders.Waiting" xml:space="preserve">
     <value>Awaiting payment</value>
   </data>
+  <data name="MyMemberships.Shared.Meta" xml:space="preserve"><value>{0} · shared · until {1}</value></data>
+  <data name="MyMemberships.Shared.MemberSub" xml:space="preserve"><value>{0}’s membership · {1} · until {2}</value></data>
+  <data name="MyMemberships.Shared.Left" xml:space="preserve"><value>shared classes left</value></data>
+  <data name="MyMemberships.Shared.Members" xml:space="preserve"><value>People · {0} of {1}</value></data>
+  <data name="MyMemberships.Shared.Drawn" xml:space="preserve"><value>classes used</value></data>
+  <data name="MyMemberships.Shared.You" xml:space="preserve"><value>You</value></data>
+  <data name="MyMemberships.Shared.Child" xml:space="preserve"><value>{0} · child</value></data>
+  <data name="MyMemberships.Shared.Invite" xml:space="preserve"><value>Invite a person</value></data>
+  <data name="MyMemberships.Shared.OwnerNote" xml:space="preserve"><value>Adults are shown without the dates and names of their classes.</value></data>
+  <data name="MyMemberships.Shared.MyVisits" xml:space="preserve"><value>Classes I used</value></data>
+  <data name="MyMemberships.Shared.MemberNote" xml:space="preserve"><value>Classes are shared: each of your visits uses one. {0} sees only how many.</value></data>
+  <data name="MyMemberships.Shared.Leave" xml:space="preserve"><value>Leave this membership</value></data>
+  <data name="MyMemberships.Shared.Failed" xml:space="preserve"><value>That did not work. Try again.</value></data>
+  <data name="MyMemberships.Invite.Title" xml:space="preserve"><value>Invite to the membership</value></data>
+  <data name="MyMemberships.Invite.Lead" xml:space="preserve"><value>The person opens the link and accepts from their own account. The classes are shared, you pay.</value></data>
+  <data name="MyMemberships.Invite.LinkLabel" xml:space="preserve"><value>Link · works for 7 days</value></data>
+  <data name="MyMemberships.Invite.Copy" xml:space="preserve"><value>Copy the link</value></data>
+  <data name="MyMemberships.Invite.Copied" xml:space="preserve"><value>Copied</value></data>
+  <data name="MyMemberships.Invite.Share" xml:space="preserve"><value>Share</value></data>
+  <data name="MyMemberships.Remove.Title" xml:space="preserve"><value>Remove this person?</value></data>
+  <data name="MyMemberships.Remove.Lead" xml:space="preserve"><value>{0} can no longer use classes from this membership. Classes already used are not returned.</value></data>
+  <data name="MyMemberships.Remove.Confirm" xml:space="preserve"><value>Remove</value></data>
+  <data name="MembershipJoin.PageTitle" xml:space="preserve"><value>Membership invitation</value></data>
+  <data name="MembershipJoin.Eyebrow" xml:space="preserve"><value>Invitation</value></data>
+  <data name="MembershipJoin.Title" xml:space="preserve"><value>{0} invites you to their membership</value></data>
+  <data name="MembershipJoin.Where" xml:space="preserve"><value>{0} · {1}.</value></data>
+  <data name="MembershipJoin.CardEyebrow" xml:space="preserve"><value>Shared · {0}</value></data>
+  <data name="MembershipJoin.CardLeft" xml:space="preserve"><value>{0} of {1} left · until {2}</value></data>
+  <data name="MembershipJoin.CardUnlimited" xml:space="preserve"><value>Unlimited · until {0}</value></data>
+  <data name="MembershipJoin.CardNote" xml:space="preserve"><value>Classes are shared by everyone. {0} pays.</value></data>
+  <data name="MembershipJoin.ValidUntil" xml:space="preserve"><value>Valid until</value></data>
+  <data name="MembershipJoin.Sees" xml:space="preserve"><value>{0} will see</value></data>
+  <data name="MembershipJoin.SeesValue" xml:space="preserve"><value>how many classes you used</value></data>
+  <data name="MembershipJoin.Privacy" xml:space="preserve"><value>{0} does not see the dates and names of your classes. You can leave at any time.</value></data>
+  <data name="MembershipJoin.Consent.Before" xml:space="preserve"><value>By joining you accept the </value></data>
+  <data name="MembershipJoin.Consent.Terms" xml:space="preserve"><value>FlowOS terms</value></data>
+  <data name="MembershipJoin.Consent.Between" xml:space="preserve"><value> and the </value></data>
+  <data name="MembershipJoin.Consent.Rules" xml:space="preserve"><value>space rules</value></data>
+  <data name="MembershipJoin.Join" xml:space="preserve"><value>Join</value></data>
+  <data name="MembershipJoin.SignIn" xml:space="preserve"><value>Sign in and join</value></data>
+  <data name="MembershipJoin.Home" xml:space="preserve"><value>To the home page</value></data>
+  <data name="MembershipJoin.Unknown.Title" xml:space="preserve"><value>Invitation not found</value></data>
+  <data name="MembershipJoin.Unknown.Lead" xml:space="preserve"><value>Check the link or ask for a new one.</value></data>
+  <data name="MembershipJoin.Gone.Title" xml:space="preserve"><value>This link no longer works</value></data>
+  <data name="MembershipJoin.Gone.Lead" xml:space="preserve"><value>It was already used, it expired, or the membership ended. Ask for a new one.</value></data>
+  <data name="MembershipJoin.Full.Title" xml:space="preserve"><value>No free place</value></data>
+  <data name="MembershipJoin.Full.Lead" xml:space="preserve"><value>The membership already has everyone it can take.</value></data>
+  <data name="MembershipJoin.AlreadyOn.Title" xml:space="preserve"><value>You are already on this membership</value></data>
+  <data name="MembershipJoin.AlreadyOn.Lead" xml:space="preserve"><value>It is in “My memberships”.</value></data>
+  <data name="MembershipJoin.Joined.Title" xml:space="preserve"><value>You have joined</value></data>
+  <data name="MembershipJoin.Joined.Lead" xml:space="preserve"><value>Your visits are drawn from the shared classes.</value></data>
+  <data name="MembershipJoin.Blocked.Title" xml:space="preserve"><value>Could not join</value></data>
+  <data name="MembershipJoin.Blocked.Lead" xml:space="preserve"><value>Write to the space: it has to act first.</value></data>
+  <data name="MembershipJoin.Mine" xml:space="preserve"><value>My memberships</value></data>
+  <data name="MembershipJoin.TooMany.Title" xml:space="preserve"><value>Too many attempts</value></data>
+  <data name="MembershipJoin.TooMany.Lead" xml:space="preserve"><value>Try again a little later.</value></data>
+  <data name="MembershipJoin.Failed" xml:space="preserve"><value>That did not work. Try again.</value></data>
 </root>

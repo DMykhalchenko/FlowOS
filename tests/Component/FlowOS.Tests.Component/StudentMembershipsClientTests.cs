@@ -268,4 +268,40 @@ public sealed class StudentMembershipsClientTests
         Assert.Equal(shown, detail.Purchase is not null);
     }
 
+
+    // DEC-451 — the owner reads how many visits each adult drew and never when or to what; a member reads only their own.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASharedMembership_HandsNobodyAnotherAdultsClasses(bool asOwner)
+    {
+        var tenant = TenantId.New();
+        var mine = LinkedClient(tenant, "Йога-простір");
+        var other = Client.CreateLinked(tenant, PlatformActorId.New(), "iryna@example.com");
+        _clients.FindAsync(Arg.Any<FlowOS.Modules.CRM.Domain.ValueObjects.ClientId>(), tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Client?>(other));
+        var me = new MembershipClientId(mine.Id.Value);
+        var them = new MembershipClientId(other.Id.Value);
+        var membership = Membership.Create(tenant, asOwner ? me : them, "Family", 8, LongAgo, new DateTimeOffset(2099, 6, 1, 0, 0, 0, TimeSpan.Zero), seats: 2);
+        membership.AddMember(asOwner ? them : me, isChild: false, LongAgo);
+        var theirs = Guid.NewGuid();
+        membership.TryConsumeVisit(theirs, Guid.NewGuid(), new DateOnly(2026, 1, 5), LongAgo, them);
+        _memberships.FindAsync(membership.Id, tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Membership?>(membership));
+        _teacherMemberships.GetHeldByAsync(Person, Arg.Any<CancellationToken>()).Returns(Task.FromResult(_fromTeachers));
+
+        var detail = await Sut().GetDetailAsync(Person, membership.Id.Value, CancellationToken.None);
+
+        Assert.Empty(detail.Visits);
+        await _occurrences.DidNotReceiveWithAnyArgs().FindSlotsOfPartsAsync(default!, default);
+        Assert.Equal(asOwner, detail.Shared!.IsOwner);
+        if (asOwner)
+        {
+            var adult = detail.Shared.Members.Single(m => !m.IsOwner);
+            Assert.Equal(1, adult.Visits);
+            Assert.Null(adult.Last);
+        }
+        else
+        {
+            Assert.Empty(detail.Shared.Members);
+        }
+    }
 }

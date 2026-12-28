@@ -150,6 +150,8 @@ public sealed class EmptinessProbeRegistryCoverageTests
     // there is no more "not yet probed; follow-up" work outstanding as of #6078.
     private static readonly Dictionary<string, string> Excluded = new(StringComparer.Ordinal)
     {
+        ["FlowOS.Modules.Memberships.Domain.Aggregates.MembershipInvite"] =
+            "#13667 — a seven-day link into a membership: it holds no history of its own; an account merge moves its ids (MoveMembershipsOnMergeCommand).",
         // #12885 — a misconduct report, its answer and its review are records about an APP: a studio administrator or an operator is named as who wrote it (DEC-142), and the developer who answers is covered
         // by the developer account probe above. Excluded on purpose, not deferred.
         ["FlowOS.Modules.DeveloperPlatform.Domain.Misconduct.AppMisconductReport"] = "attribution on a record about an app",

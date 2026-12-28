@@ -182,6 +182,8 @@ public sealed class WaitlistPromotionEligibilityTests
 
         public FakeMemberships(List<Membership> memberships) => _memberships = memberships;
 
+        public Task<IReadOnlyList<Membership>> GetSharedAcrossTenantsAsync(IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Membership>>([]);
+        public void TouchForConcurrency(Membership membership) { }
         public Task<IReadOnlyList<Membership>> GetSharedWithClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<Membership>>(_memberships.Where(m => m.TenantId == tenantId && m.Members.Any(x => x.ClientId == clientId)).ToList());
 

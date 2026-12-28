@@ -68,6 +68,13 @@ public sealed class MembershipRepository : IMembershipRepository
             ? []
             : await _db.Memberships.Where(m => clientIds.Contains(m.ClientId)).OrderBy(m => m.Id).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Membership>> GetSharedAcrossTenantsAsync(IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken cancellationToken)
+        => clientIds.Count == 0
+            ? []
+            : await _db.Memberships.Where(m => m.Members.Any(x => clientIds.Contains(x.ClientId))).OrderBy(m => m.Id).ToListAsync(cancellationToken);
+
+    public void TouchForConcurrency(Membership membership) => _db.Entry(membership).Property(m => m.Status).IsModified = true;
+
     public Task AddAsync(Membership membership, CancellationToken cancellationToken)
     {
         _db.Memberships.Add(membership);

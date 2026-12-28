@@ -33,6 +33,8 @@ public sealed class MembershipConsumeAdapterTests
         public Task<Membership?> FindAsync(MembershipId id, TenantId tenantId, CancellationToken ct)
             => Task.FromResult<Membership?>(membership.Id == id ? membership : null);
 
+        public Task<IReadOnlyList<Membership>> GetSharedAcrossTenantsAsync(IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Membership>>([]);
+        public void TouchForConcurrency(Membership membership) { }
         public Task<IReadOnlyList<Membership>> GetSharedWithClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
             => throw new NotSupportedException();
 

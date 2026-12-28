@@ -11943,4 +11943,61 @@
   <data name="Feed.Orders.Waiting" xml:space="preserve">
     <value>Чекають оплати</value>
   </data>
+  <data name="MyMemberships.Shared.Meta" xml:space="preserve"><value>{0} · спільний · до {1}</value></data>
+  <data name="MyMemberships.Shared.MemberSub" xml:space="preserve"><value>Абонемент · {0} · {1} · до {2}</value></data>
+  <data name="MyMemberships.Shared.Left" xml:space="preserve"><value>спільних занять лишилось</value></data>
+  <data name="MyMemberships.Shared.Members" xml:space="preserve"><value>Учасники · {0} з {1}</value></data>
+  <data name="MyMemberships.Shared.Drawn" xml:space="preserve"><value>списано занять</value></data>
+  <data name="MyMemberships.Shared.You" xml:space="preserve"><value>Ви</value></data>
+  <data name="MyMemberships.Shared.Child" xml:space="preserve"><value>{0} · дитина</value></data>
+  <data name="MyMemberships.Shared.Invite" xml:space="preserve"><value>Запросити людину</value></data>
+  <data name="MyMemberships.Shared.OwnerNote" xml:space="preserve"><value>Дорослих учасників видно без дат і назв занять.</value></data>
+  <data name="MyMemberships.Shared.MyVisits" xml:space="preserve"><value>Мої списання</value></data>
+  <data name="MyMemberships.Shared.MemberNote" xml:space="preserve"><value>Заняття спільні: кожне ваше відвідування списує одне. {0} бачить лише їх кількість.</value></data>
+  <data name="MyMemberships.Shared.Leave" xml:space="preserve"><value>Вийти з абонемента</value></data>
+  <data name="MyMemberships.Shared.Failed" xml:space="preserve"><value>Не вдалося. Спробуйте ще раз.</value></data>
+  <data name="MyMemberships.Invite.Title" xml:space="preserve"><value>Запросити в абонемент</value></data>
+  <data name="MyMemberships.Invite.Lead" xml:space="preserve"><value>Людина відкриє посилання й прийме запрошення зі свого облікового запису. Заняття спільні, оплачуєте ви.</value></data>
+  <data name="MyMemberships.Invite.LinkLabel" xml:space="preserve"><value>Посилання · діє 7 днів</value></data>
+  <data name="MyMemberships.Invite.Copy" xml:space="preserve"><value>Копіювати посилання</value></data>
+  <data name="MyMemberships.Invite.Copied" xml:space="preserve"><value>Скопійовано</value></data>
+  <data name="MyMemberships.Invite.Share" xml:space="preserve"><value>Поділитися</value></data>
+  <data name="MyMemberships.Remove.Title" xml:space="preserve"><value>Прибрати учасника?</value></data>
+  <data name="MyMemberships.Remove.Lead" xml:space="preserve"><value>{0} більше не зможе списувати заняття з цього абонемента. Уже списані заняття не повертаються.</value></data>
+  <data name="MyMemberships.Remove.Confirm" xml:space="preserve"><value>Прибрати</value></data>
+  <data name="MembershipJoin.PageTitle" xml:space="preserve"><value>Запрошення в абонемент</value></data>
+  <data name="MembershipJoin.Eyebrow" xml:space="preserve"><value>Запрошення</value></data>
+  <data name="MembershipJoin.Title" xml:space="preserve"><value>{0} запрошує вас у свій абонемент</value></data>
+  <data name="MembershipJoin.Where" xml:space="preserve"><value>{0} · {1}.</value></data>
+  <data name="MembershipJoin.CardEyebrow" xml:space="preserve"><value>Спільний · {0}</value></data>
+  <data name="MembershipJoin.CardLeft" xml:space="preserve"><value>Лишилось {0} з {1} · до {2}</value></data>
+  <data name="MembershipJoin.CardUnlimited" xml:space="preserve"><value>Безліміт · до {0}</value></data>
+  <data name="MembershipJoin.CardNote" xml:space="preserve"><value>Заняття спільні на всіх учасників. Платить {0}.</value></data>
+  <data name="MembershipJoin.ValidUntil" xml:space="preserve"><value>Дійсний до</value></data>
+  <data name="MembershipJoin.Sees" xml:space="preserve"><value>{0} побачить</value></data>
+  <data name="MembershipJoin.SeesValue" xml:space="preserve"><value>скільки занять ви списали</value></data>
+  <data name="MembershipJoin.Privacy" xml:space="preserve"><value>{0} не бачить дат і назв ваших занять. Вийти можна будь-коли.</value></data>
+  <data name="MembershipJoin.Consent.Before" xml:space="preserve"><value>Приєднуючись, ви погоджуєтесь з </value></data>
+  <data name="MembershipJoin.Consent.Terms" xml:space="preserve"><value>умовами FlowOS</value></data>
+  <data name="MembershipJoin.Consent.Between" xml:space="preserve"><value> і </value></data>
+  <data name="MembershipJoin.Consent.Rules" xml:space="preserve"><value>правилами простору</value></data>
+  <data name="MembershipJoin.Join" xml:space="preserve"><value>Приєднатися</value></data>
+  <data name="MembershipJoin.SignIn" xml:space="preserve"><value>Увійти й приєднатися</value></data>
+  <data name="MembershipJoin.Home" xml:space="preserve"><value>На головну</value></data>
+  <data name="MembershipJoin.Unknown.Title" xml:space="preserve"><value>Запрошення не знайдено</value></data>
+  <data name="MembershipJoin.Unknown.Lead" xml:space="preserve"><value>Перевірте посилання або попросіть нове.</value></data>
+  <data name="MembershipJoin.Gone.Title" xml:space="preserve"><value>Посилання вже не діє</value></data>
+  <data name="MembershipJoin.Gone.Lead" xml:space="preserve"><value>Ним уже скористались, минув його строк або абонемент закінчився. Попросіть нове.</value></data>
+  <data name="MembershipJoin.Full.Title" xml:space="preserve"><value>Вільних місць немає</value></data>
+  <data name="MembershipJoin.Full.Lead" xml:space="preserve"><value>В абонементі вже всі учасники.</value></data>
+  <data name="MembershipJoin.AlreadyOn.Title" xml:space="preserve"><value>Ви вже в цьому абонементі</value></data>
+  <data name="MembershipJoin.AlreadyOn.Lead" xml:space="preserve"><value>Він стоїть у «Моїх абонементах».</value></data>
+  <data name="MembershipJoin.Joined.Title" xml:space="preserve"><value>Ви в абонементі</value></data>
+  <data name="MembershipJoin.Joined.Lead" xml:space="preserve"><value>Відвідування списуватимуться зі спільних занять.</value></data>
+  <data name="MembershipJoin.Blocked.Title" xml:space="preserve"><value>Приєднатися не вдалося</value></data>
+  <data name="MembershipJoin.Blocked.Lead" xml:space="preserve"><value>Напишіть простору: спочатку потрібна його дія.</value></data>
+  <data name="MembershipJoin.Mine" xml:space="preserve"><value>Мої абонементи</value></data>
+  <data name="MembershipJoin.TooMany.Title" xml:space="preserve"><value>Забагато спроб</value></data>
+  <data name="MembershipJoin.TooMany.Lead" xml:space="preserve"><value>Спробуйте трохи пізніше.</value></data>
+  <data name="MembershipJoin.Failed" xml:space="preserve"><value>Не вдалося. Спробуйте ще раз.</value></data>
 </root>

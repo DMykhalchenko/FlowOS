@@ -65,3 +65,21 @@ a.mm-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus
 /* #13060: an empty list opens no panel, so none has a place held for it — the column takes the full width. */
 @media (min-width: 1366px) { .flow-shell--rail .mm:has(.mm-empty) { max-width: none; } }
 @media (min-width: 1024px) and (max-width: 1365.98px) { .flow-shell--rail:has(.fsh-sheet--beside-list) .mm { max-width: min(760px, calc(100vw - 592px)); } }
+
+/* DEC-451 (#13667, boards MyMembershipDetailShared, MyMembershipDetailMember, MembershipInvite, MembershipMemberRemove): the people of a shared membership. */
+.mm-text { margin: 10px 0 0; font-size: 14px; line-height: 1.45; color: var(--sumi-3); }
+.mm-text--alert { color: var(--rose-ink); }
+.mm-members-head { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; padding-bottom: 4px; border-bottom: 1px solid var(--line-1); font-size: 12px; color: var(--sumi-3); }
+.mm-members-head span:first-child { font-weight: 700; }
+.mm-member { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 51px; box-sizing: border-box; padding: 4px 0; border: 0; border-bottom: 1px solid var(--line-1); background: none; font: inherit; font-size: 15px; text-align: left; color: var(--sumi); }
+a.mm-member { text-decoration: none; }
+.mm-member:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.mm-member-count { flex: none; margin-left: auto; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mm-sheet ::deep .flow-button.mm-ghost { width: 100%; min-height: 48px; margin-top: 8px; justify-content: center; border: 0; background: none; box-shadow: none; font-size: 15px; font-weight: 700; color: var(--take-ink); }
+.mm-sheet ::deep .flow-button.mm-ghost--danger { color: var(--rose-ink); }
+.mm-sheet-row--end dd { text-align: right; font-size: 13px; font-weight: 600; }
+.mm-link-box { display: flex; flex-direction: column; margin-top: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line-1); }
+.mm-link-label { font-size: 12px; color: var(--sumi-3); }
+.mm-link-url { font-size: 16px; color: var(--sumi); overflow-wrap: anywhere; }
+.mm-sheet ::deep .flow-button.mm-key { width: 100%; justify-content: center; margin-top: 20px; min-height: 56px; border: 0; border-radius: 28px; background: var(--take); color: var(--paper); font-size: 16px; font-weight: 700; }
+.mm-sheet ::deep .flow-button.mm-key--danger { background: var(--rose-ink); }

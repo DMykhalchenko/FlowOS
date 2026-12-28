@@ -39,7 +39,7 @@ public sealed class MoveMembershipsOnMergeTests(SharedPostgresContainer postgres
     private async Task RunMergeAsync()
     {
         await using var ctx = new MembershipsDbContext(Options());
-        var handler = new MoveMembershipsOnMergeHandler(new TeacherMembershipRepository(ctx), new MembershipGiftRepository(ctx), new MembershipPurchaseRepository(ctx));
+        var handler = new MoveMembershipsOnMergeHandler(new TeacherMembershipRepository(ctx), new MembershipGiftRepository(ctx), new MembershipPurchaseRepository(ctx), new MembershipInviteRepository(ctx));
         await handler.HandleAsync(new MoveMembershipsOnMergeCommand(_survivor.Value, _retired.Value), CancellationToken.None);
     }
 

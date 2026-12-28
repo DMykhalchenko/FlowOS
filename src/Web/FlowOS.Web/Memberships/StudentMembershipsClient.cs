@@ -6,7 +6,9 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -67,8 +69,12 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
         {
             // The membership is asked for in the space of each of the person's own client cards, and only one held by that card is theirs.
             var membership = await repository.FindAsync(id, client.TenantId, cancellationToken).ConfigureAwait(false);
-            if (membership is null || membership.ClientId.Value != client.Id.Value)
+            var mine = new MembershipClientId(client.Id.Value);
+            if (membership is null || !membership.IsUsedBy(mine))
                 continue;
+
+            if (membership.IsShared)
+                return await SharedDetailAsync(sp, membership, mine, cancellationToken).ConfigureAwait(false);
 
             var price = await sp.GetRequiredService<IMembershipPurchaseRepository>()
                 .FindSalePriceKopecksAsync(client.TenantId, id, cancellationToken).ConfigureAwait(false);
@@ -78,6 +84,76 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
         }
 
         return StudentMembershipDetail.Empty;
+    }
+
+    // DEC-451 — the owner reads counts per person (with the last class of their own and of a child); a member reads their own classes and nothing of the others'.
+    private static async Task<StudentMembershipDetail> SharedDetailAsync(IServiceProvider sp, Membership membership, MembershipClientId mine, CancellationToken cancellationToken)
+    {
+        var clients = sp.GetRequiredService<IClientRepository>();
+        async Task<string> NameAsync(MembershipClientId id)
+        {
+            var client = await clients.FindAsync(new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(id.Value), membership.TenantId, cancellationToken).ConfigureAwait(false);
+            return client is null ? string.Empty : $"{client.FirstName} {client.LastName}".Trim();
+        }
+        List<ConsumedVisit> Of(MembershipClientId id) =>
+            [.. membership.ConsumedVisits.Where(v => (v.MemberClientId ?? membership.ClientId.Value) == id.Value)];
+
+        var owner = mine == membership.ClientId;
+        var price = owner
+            ? await sp.GetRequiredService<IMembershipPurchaseRepository>().FindSalePriceKopecksAsync(membership.TenantId, membership.Id, cancellationToken).ConfigureAwait(false)
+            : null;
+        var members = new List<SharedMemberView>();
+        if (owner)
+        {
+            foreach (var (id, isChild) in membership.Members.OrderBy(m => m.AddedAt).Select(m => (m.ClientId, m.IsChild)).Prepend((membership.ClientId, false)))
+            {
+                var drawn = Of(id);
+                var last = id == membership.ClientId || isChild
+                    ? (await VisitsAsync(sp, drawn, cancellationToken).ConfigureAwait(false)).FirstOrDefault()
+                    : null;
+                members.Add(new SharedMemberView(id.Value, await NameAsync(id).ConfigureAwait(false), isChild, id == membership.ClientId, drawn.Count, last));
+            }
+        }
+
+        return new StudentMembershipDetail(
+            owner ? [] : await VisitsAsync(sp, Of(mine), cancellationToken).ConfigureAwait(false),
+            price is > 0 ? new MembershipPurchaseView(membership.PurchasedAt, price.Value) : null,
+            new SharedMembershipView(owner, membership.Seats, owner ? string.Empty : await NameAsync(membership.ClientId).ConfigureAwait(false), members));
+    }
+
+    public async Task<string> CreateInviteAsync(PlatformActorId actorId, Guid membershipId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var (membership, mine) = await OwnCardAsync(sp, actorId, new MembershipId(membershipId), cancellationToken).ConfigureAwait(false);
+        var code = await sp.GetRequiredService<CreateMembershipInviteHandler>()
+            .HandleAsync(new CreateMembershipInviteCommand(membership.TenantId, membership.Id, mine, actorId), cancellationToken).ConfigureAwait(false);
+        return code.Value;
+    }
+
+    public async Task RemoveMemberAsync(PlatformActorId actorId, Guid membershipId, Guid? memberClientId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var (membership, mine) = await OwnCardAsync(sp, actorId, new MembershipId(membershipId), cancellationToken).ConfigureAwait(false);
+        await sp.GetRequiredService<RemoveMembershipMemberHandler>()
+            .HandleAsync(new RemoveMembershipMemberCommand(membership.TenantId, membership.Id, memberClientId is { } other ? new MembershipClientId(other) : mine, mine), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // The membership and which of the person's own client cards is on it; a membership none of them is on answers as if it did not exist.
+    private static async Task<(Membership Membership, MembershipClientId Mine)> OwnCardAsync(IServiceProvider sp, PlatformActorId actorId, MembershipId id, CancellationToken cancellationToken)
+    {
+        var clients = await sp.GetRequiredService<IClientRepository>().GetByLinkedActorAcrossTenantsAsync(actorId, cancellationToken).ConfigureAwait(false);
+        foreach (var client in clients)
+        {
+            var membership = await sp.GetRequiredService<IMembershipRepository>().FindAsync(id, client.TenantId, cancellationToken).ConfigureAwait(false);
+            var mine = new MembershipClientId(client.Id.Value);
+            if (membership is not null && membership.IsUsedBy(mine))
+                return (membership, mine);
+        }
+
+        throw new InvalidOperationException("membership.not_found");
     }
 
     public async Task<BookedMembershipView?> GetBookedAsync(PlatformActorId actorId, Guid bookingId, Guid? tenantId, DateTimeOffset classStartUtc, CancellationToken cancellationToken)
@@ -179,7 +255,8 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
             var m = row.Membership;
             result.Add(new StudentMembershipView(
                 m.Id, row.TenantId, space.Name, m.PlanName, m.RemainingVisits, row.TotalVisits, m.IsUnlimited, m.Status, m.ValidFrom, m.ValidUntil,
-                m.IsValidToday == true, row.IsEnding, m.HasLapsed == true, row.NotStarted, row.IsPaused, row.IsFinished, space.Slug, m.Scope, PlanId: row.SourcePlanId));
+                m.IsValidToday == true, row.IsEnding, m.HasLapsed == true, row.NotStarted, row.IsPaused, row.IsFinished, space.Slug, m.Scope, PlanId: row.SourcePlanId,
+                IsShared: row.IsShared, IsOwner: row.IsOwner));
         }
 
         return result;

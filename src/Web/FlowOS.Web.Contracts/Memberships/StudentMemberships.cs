@@ -32,7 +32,10 @@ public sealed record StudentMembershipView(
     // #13219 — the teacher of a teacher's membership; null for a space's.
     Guid? TeacherId = null,
     // The plan it was bought from, to buy it again; null when it was issued by hand, and for a teacher's (a teacher sells their own).
-    Guid? PlanId = null);
+    Guid? PlanId = null,
+    // DEC-451 (#13667) — a membership several people draw from, and whether this person owns (and pays for) it.
+    bool IsShared = false,
+    bool IsOwner = true);
 
 /// <summary>One class a visit was written off for.</summary>
 public sealed record MembershipVisitView(DateTimeOffset StartUtc, string Title);
@@ -41,7 +44,7 @@ public sealed record MembershipVisitView(DateTimeOffset StartUtc, string Title);
 public sealed record MembershipPurchaseView(DateTimeOffset At, long PriceKopecks);
 
 /// <summary>D52-X44 (#13219) — what the detail of one membership shows beyond its row: the classes it was spent on (newest first) and what it cost, when that is recorded.</summary>
-public sealed record StudentMembershipDetail(IReadOnlyList<MembershipVisitView> Visits, MembershipPurchaseView? Purchase)
+public sealed record StudentMembershipDetail(IReadOnlyList<MembershipVisitView> Visits, MembershipPurchaseView? Purchase, SharedMembershipView? Shared = null)
 {
     public static StudentMembershipDetail Empty { get; } = new([], null);
 }
@@ -53,12 +56,27 @@ public sealed record BookedMembershipView(int LeftAfter, int Total, DateTimeOffs
 public static class MembershipEnding
 {
     public static IReadOnlyList<StudentMembershipView> Of(IReadOnlyList<StudentMembershipView> rows) =>
-        [.. rows.Where(r => r.IsExpiring && !rows.Any(other => other.MembershipId != r.MembershipId && r.PlanId is not null && other.PlanId == r.PlanId
+        [.. rows.Where(r => r.IsExpiring && r.IsOwner && !rows.Any(other => other.MembershipId != r.MembershipId && r.PlanId is not null && other.PlanId == r.PlanId
             && other.TenantId == r.TenantId && !other.IsFinished && !other.IsExpiring))];
 }
 
+/// <summary>
+/// DEC-451 — one person of a shared membership as the OWNER sees them: how many visits they drew. <see cref="Last"/> (date and class) is filled only for the owner themself and for a child;
+/// an adult's classes are never handed to the screen.
+/// </summary>
+public sealed record SharedMemberView(Guid ClientId, string Name, bool IsChild, bool IsOwner, int Visits, MembershipVisitView? Last);
+
+/// <summary>DEC-451 — what a shared membership's panel adds. <see cref="Members"/> is empty for a member, who sees only their own visits.</summary>
+public sealed record SharedMembershipView(bool IsOwner, int Seats, string OwnerName, IReadOnlyList<SharedMemberView> Members);
+
 public interface IStudentMembershipsClient
 {
+    /// <summary>DEC-451 — a link for one person into the person's own shared membership; returns the code.</summary>
+    Task<string> CreateInviteAsync(PlatformActorId actorId, Guid membershipId, CancellationToken cancellationToken);
+
+    /// <summary>DEC-451 — the owner removes <paramref name="memberClientId"/>, or a member (null) leaves.</summary>
+    Task RemoveMemberAsync(PlatformActorId actorId, Guid membershipId, Guid? memberClientId, CancellationToken cancellationToken);
+
     /// <summary>Every membership the person holds in any space, found through the CRM clients linked to their account. The ones that can be used today first.</summary>
     Task<IReadOnlyList<StudentMembershipView>> GetMineAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 

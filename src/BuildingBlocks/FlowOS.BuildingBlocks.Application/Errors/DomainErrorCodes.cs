@@ -648,6 +648,7 @@ public static class DomainErrorCodes
         public const string MemberExists = "membership.member_exists";
         public const string ChildrenNotAllowed = "membership.children_not_allowed";
         public const string MembersFull = "membership.members_full";
+        public const string InviteUnavailable = "membership.invite_unavailable";
         public const string MemberNotFound = "membership.member_not_found";
         public const string NotAMember = "membership.not_a_member";
         public const string PlanFirstVisitStartInvalid = "membership.plan_first_visit_start_invalid";

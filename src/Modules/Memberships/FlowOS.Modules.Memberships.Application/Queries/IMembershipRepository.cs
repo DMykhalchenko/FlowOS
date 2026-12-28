@@ -43,6 +43,10 @@ public interface IMembershipRepository
     // over one id: a singular parameter can only ever answer for one studio, while its name promises all.
     Task<IReadOnlyList<Membership>> GetByClientsAcrossTenantsAsync(IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken cancellationToken);
 
+    // DEC-451 — the memberships any of these client cards shares without owning, in whichever space.
+    Task<IReadOnlyList<Membership>> GetSharedAcrossTenantsAsync(IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken cancellationToken);
+    // Makes the next save check the membership's row version even when only its members changed.
+    void TouchForConcurrency(Membership membership);
     Task AddAsync(Membership membership, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

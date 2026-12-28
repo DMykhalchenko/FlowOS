@@ -120,6 +120,7 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         ["BookingLinkPage.razor"] = "/b/{token} — a guest's personal booking link (#9046): a secret reached only from the confirmation, the calendar file or a forwarded message; never browsed into, noindex",
         ["VenuelessBookingPage.razor"] = "/events/{id}/book — reached only via a shared link, never browsed into; no public profile to hand the visitor onward to (see comment)",
         // #11551 — the boards GiftRedeem* draw no way into the storefront before the activation; after it «Обрати заняття» leads to the space's classes.
+        ["MembershipJoinPage.razor"] = "/m/{code} — a shared membership's bearer link, reached only from the message its owner sent; MembershipJoin draws no way into the storefront",
         ["GiftRedeemPage.razor"] = "/gift/{code} — a gift's bearer link, reached only from a message the buyer sent; never browsed into, noindex",
     };
 

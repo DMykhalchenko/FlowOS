@@ -7,6 +7,12 @@
 @using FlowOS.Web.Memberships
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Feed
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.Web.Presentation
+@implements IAsyncDisposable
+@inject IReleaseFlagGate ReleaseGate
+@inject IJSRuntime JS
+@inject ILogger<MyMembershipsPage> Logger
 @inject IStudentMembershipsClient Memberships
 @inject StudioTime Studio
 @inject NavigationManager Nav
@@ -77,48 +83,55 @@
 @if (Selected is { } selected)
 {
     <FlowSheet OnClose="CloseAsync" Label="@selected.PlanName" CssClass="fsh-sheet--beside-list">
-        <div class="mm-sheet" data-sheet="membership">
-            <h2 class="mm-sheet-title">@selected.PlanName</h2>
-            <p class="mm-sheet-sub">@Localizer["MyMemberships.Detail.Sub", selected.SpaceName, Day(selected.ValidUntil)]</p>
-            <div class="mm-sheet-amount">
-                <span class="mm-sheet-count">@Main(selected)</span>
-                <span class="mm-sheet-left">@LeftLabel(selected)</span>
-                @{ var state = State(selected); }
-                <span class="mm-pill @PillTone(selected, state.Alert)" data-field="state">@state.Text</span>
+        @if (selected.IsShared)
+        {
+            @SharedPanel(selected)
+        }
+        else
+        {
+            <div class="mm-sheet" data-sheet="membership">
+                <h2 class="mm-sheet-title">@selected.PlanName</h2>
+                <p class="mm-sheet-sub">@Localizer["MyMemberships.Detail.Sub", selected.SpaceName, Day(selected.ValidUntil)]</p>
+                <div class="mm-sheet-amount">
+                    <span class="mm-sheet-count">@Main(selected)</span>
+                    <span class="mm-sheet-left">@LeftLabel(selected)</span>
+                    @{ var state = State(selected); }
+                    <span class="mm-pill @PillTone(selected, state.Alert)" data-field="state">@state.Text</span>
+                </div>
+                <dl class="mm-sheet-rows">
+                    <div class="mm-sheet-row"><dt>@Localizer["MyMemberships.Detail.Covers"]</dt><dd data-field="covers">@Covers(selected.Scope)</dd></div>
+                    <div class="mm-sheet-row"><dt>@Localizer["MyMemberships.Detail.Term"]</dt><dd data-field="term">@Term(selected)</dd></div>
+                    @if (_detail.Visits.Count > 0)
+                    {
+                        <div class="mm-sheet-row">
+                            <dt>@Localizer["MyMemberships.Detail.WrittenOff"]</dt>
+                            <dd data-field="visits">
+                                @foreach (var visit in _allVisits ? _detail.Visits : _detail.Visits.Take(VisitsShown))
+                                {
+                                    <span class="mm-visit">@VisitLine(visit)</span>
+                                }
+                                @if (!_allVisits && _detail.Visits.Count > VisitsShown)
+                                {
+                                    <FlowButton Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Class="mm-more" Text="@Localizer["MyMemberships.Detail.More", _detail.Visits.Count - VisitsShown]" Click="@(() => _allVisits = true)" />
+                                }
+                            </dd>
+                        </div>
+                    }
+                </dl>
+                <p class="mm-note">
+                    @if (_detail.Purchase is { } purchase)
+                    {
+                        <span data-field="purchase">@Localizer["MyMemberships.Detail.Bought", PurchaseDay(purchase.At), ClassMoneyText.Sum(purchase.PriceKopecks, CultureInfo.CurrentCulture)]<a class="mm-link" href="/me/payments">@Localizer["MyMemberships.PaymentsNote.Link"]</a>. </span>
+                    }
+                    @Localizer[selected.TeacherId is null ? "MyMemberships.Detail.Ask.Space" : "MyMemberships.Detail.Ask.Teacher"]
+                    <a class="mm-link" data-testid="membership-write" href="@WriteHref(selected)">@Localizer["MyMemberships.Detail.Write"]</a>
+                </p>
+                @if (RenewHref(selected) is { } renew)
+                {
+                    <a class="mm-key" data-testid="membership-renew" href="@renew">@Localizer["MyMemberships.Detail.Renew"]</a>
+                }
             </div>
-            <dl class="mm-sheet-rows">
-                <div class="mm-sheet-row"><dt>@Localizer["MyMemberships.Detail.Covers"]</dt><dd data-field="covers">@Covers(selected.Scope)</dd></div>
-                <div class="mm-sheet-row"><dt>@Localizer["MyMemberships.Detail.Term"]</dt><dd data-field="term">@Term(selected)</dd></div>
-                @if (_detail.Visits.Count > 0)
-                {
-                    <div class="mm-sheet-row">
-                        <dt>@Localizer["MyMemberships.Detail.WrittenOff"]</dt>
-                        <dd data-field="visits">
-                            @foreach (var visit in _allVisits ? _detail.Visits : _detail.Visits.Take(VisitsShown))
-                            {
-                                <span class="mm-visit">@VisitLine(visit)</span>
-                            }
-                            @if (!_allVisits && _detail.Visits.Count > VisitsShown)
-                            {
-                                <FlowButton Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Class="mm-more" Text="@Localizer["MyMemberships.Detail.More", _detail.Visits.Count - VisitsShown]" Click="@(() => _allVisits = true)" />
-                            }
-                        </dd>
-                    </div>
-                }
-            </dl>
-            <p class="mm-note">
-                @if (_detail.Purchase is { } purchase)
-                {
-                    <span data-field="purchase">@Localizer["MyMemberships.Detail.Bought", PurchaseDay(purchase.At), ClassMoneyText.Sum(purchase.PriceKopecks, CultureInfo.CurrentCulture)]<a class="mm-link" href="/me/payments">@Localizer["MyMemberships.PaymentsNote.Link"]</a>. </span>
-                }
-                @Localizer[selected.TeacherId is null ? "MyMemberships.Detail.Ask.Space" : "MyMemberships.Detail.Ask.Teacher"]
-                <a class="mm-link" data-testid="membership-write" href="@WriteHref(selected)">@Localizer["MyMemberships.Detail.Write"]</a>
-            </p>
-            @if (RenewHref(selected) is { } renew)
-            {
-                <a class="mm-key" data-testid="membership-renew" href="@renew">@Localizer["MyMemberships.Detail.Renew"]</a>
-            }
-        </div>
+        }
     </FlowSheet>
 }
 
@@ -183,6 +196,7 @@
         _detailOf = picked;
         _detail = StudentMembershipDetail.Empty;
         _allVisits = false;
+        ResetPanel();
         try
         {
             var detail = await Memberships.GetDetailAsync(person, picked, CancellationToken.None);
@@ -220,7 +234,7 @@
 
     // «Продовжити» is buying the same plan again (owner 19.12, #13219); what has no plan to buy has no key.
     private static string? RenewHref(StudentMembershipView row) =>
-        row.PlanId is { } plan && !string.IsNullOrEmpty(row.SpaceSlug) ? $"/s/{row.SpaceSlug}/buy/{plan}" : null;
+        row.IsOwner && row.PlanId is { } plan && !string.IsNullOrEmpty(row.SpaceSlug) ? $"/s/{row.SpaceSlug}/buy/{plan}" : null;
 
     private static string WriteHref(StudentMembershipView row) =>
         row.TeacherId is { } teacher ? $"/me/messages/c/new?with={teacher}" : $"/me/messages/c/new?space={row.TenantId}";
@@ -260,7 +274,7 @@
     private static string Day(DateTimeOffset value) => value.UtcDateTime.ToString("d MMMM", CultureInfo.CurrentCulture);
 
     private string Meta(StudentMembershipView row) =>
-        string.Format(CultureInfo.CurrentCulture, Localizer["MyMemberships.Meta"].Value, row.SpaceName, Day(row.ValidUntil));
+        string.Format(CultureInfo.CurrentCulture, Localizer[row.IsShared ? "MyMemberships.Shared.Meta" : "MyMemberships.Meta"].Value, row.SpaceName, Day(row.ValidUntil));
 
     // «5 з 8» for a count, «безліміт» for an unlimited one.
     private string Main(StudentMembershipView row) =>
@@ -304,4 +318,193 @@
             </span>
             <span class="mm-chev"><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></span>
         </a>;
+
+    // DEC-451 (#13667) — the panel of a shared membership (boards MyMembershipDetailShared, MyMembershipDetailMember, MembershipInvite, MembershipMemberRemove).
+    private enum SharedStep { Detail, Invite, Remove }
+
+    private SharedStep _step;
+    private SharedMemberView? _removing;
+    private string? _inviteLink;
+    private bool _copied;
+    private bool _busy;
+    private bool _actionFailed;
+    private IJSObjectReference? _share;
+
+    private void ResetPanel()
+    {
+        _step = SharedStep.Detail;
+        _removing = null;
+        _inviteLink = null;
+        _copied = false;
+        _actionFailed = false;
+    }
+
+    private bool CanInvite(StudentMembershipView row, SharedMembershipView shared) =>
+        ReleaseGate.IsEnabled(ReleaseFlags.MembershipsShared) && !row.IsFinished && shared.Members.Count < shared.Seats;
+
+    private async Task RunAsync(Func<PlatformActorId, Task> act)
+    {
+        if (_busy || _person is not { } person)
+            return;
+
+        _busy = true;
+        _actionFailed = false;
+        try
+        {
+            await act(person);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "A shared membership action failed for actor {ActorId}", person.Value);
+            _actionFailed = true;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private Task InviteAsync(Guid membershipId) => RunAsync(async person =>
+    {
+        var code = await Memberships.CreateInviteAsync(person, membershipId, CancellationToken.None);
+        _inviteLink = $"{Nav.BaseUri}m/{code}";
+        _copied = false;
+        _step = SharedStep.Invite;
+    });
+
+    private Task RemoveAsync(Guid membershipId) => RunAsync(async person =>
+    {
+        await Memberships.RemoveMemberAsync(person, membershipId, _removing!.ClientId, CancellationToken.None);
+        _detailOf = null;
+        await LoadDetailAsync();
+    });
+
+    private Task LeaveAsync(Guid membershipId) => RunAsync(async person =>
+    {
+        await Memberships.RemoveMemberAsync(person, membershipId, memberClientId: null, CancellationToken.None);
+        await CloseAsync();
+        await LoadAsync();
+    });
+
+    private async Task CopyAsync()
+    {
+        _share ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        _copied = await OptionalJsModule.InvokeAsync<bool>(_share, Logger, "copyText", _inviteLink!);
+    }
+
+    private async Task ShareAsync(string title)
+    {
+        _share ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        if (await OptionalJsModule.InvokeAsync<string>(_share, Logger, "shareOrCopy", _inviteLink!, title) == "copied")
+            _copied = true;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_share is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(() => _share.DisposeAsync());
+    }
+
+    private string MemberName(SharedMemberView member) =>
+        member.IsOwner ? Localizer["MyMemberships.Shared.You"].Value
+        : member.IsChild ? Localizer["MyMemberships.Shared.Child", member.Name].Value
+        : member.Name;
+
+    private RenderFragment SharedPanel(StudentMembershipView row) => __builder =>
+    {
+        var shared = _detail.Shared;
+        <div class="mm-sheet" data-sheet="membership-shared">
+            @if (shared is null)
+            {
+                <h2 class="mm-sheet-title">@row.PlanName</h2>
+                <p class="mm-muted" aria-busy="true">@Shared["Common.Loading"]</p>
+            }
+            else if (_step == SharedStep.Invite)
+            {
+                <h2 class="mm-sheet-title">@Localizer["MyMemberships.Invite.Title"]</h2>
+                <p class="mm-text">@Localizer["MyMemberships.Invite.Lead"]</p>
+                <div class="mm-link-box">
+                    <span class="mm-link-label">@Localizer["MyMemberships.Invite.LinkLabel"]</span>
+                    <span class="mm-link-url" data-field="invite-link">@_inviteLink!.Replace("https://", string.Empty).Replace("http://", string.Empty)</span>
+                </div>
+                <span data-action="copy-invite"><FlowButton Style="FlowButtonStyle.Ghost" Class="mm-ghost" Text="@Localizer[_copied ? "MyMemberships.Invite.Copied" : "MyMemberships.Invite.Copy"]" Click="CopyAsync" /></span>
+                <span data-action="share-invite"><FlowButton Style="FlowButtonStyle.Primary" Class="mm-key" Text="@Localizer["MyMemberships.Invite.Share"]" Click="@(() => ShareAsync(row.PlanName))" /></span>
+            }
+            else if (_step == SharedStep.Remove && _removing is { } member)
+            {
+                <h2 class="mm-sheet-title">@Localizer["MyMemberships.Remove.Title"]</h2>
+                <p class="mm-text">@Localizer["MyMemberships.Remove.Lead", member.Name]</p>
+                <span data-action="confirm-remove"><FlowButton Style="FlowButtonStyle.Primary" Class="mm-key mm-key--danger" Disabled="@_busy" Text="@Localizer["MyMemberships.Remove.Confirm"]" Click="@(() => RemoveAsync(row.MembershipId))" /></span>
+            }
+            else
+            {
+                <h2 class="mm-sheet-title">@row.PlanName</h2>
+                <p class="mm-sheet-sub">@(shared.IsOwner
+                    ? Localizer["MyMemberships.Detail.Sub", row.SpaceName, Day(row.ValidUntil)]
+                    : Localizer["MyMemberships.Shared.MemberSub", shared.OwnerName, row.SpaceName, Day(row.ValidUntil)])</p>
+                var state = State(row);
+                <div class="mm-sheet-amount">
+                    <span class="mm-sheet-count">@Main(row)</span>
+                    <span class="mm-sheet-left">@(row.IsUnlimited ? string.Empty : Localizer["MyMemberships.Shared.Left"].Value)</span>
+                    <span class="mm-pill @PillTone(row, state.Alert)" data-field="state">@state.Text</span>
+                </div>
+                if (shared.IsOwner)
+                {
+                    <div class="mm-members-head">
+                        <span>@Localizer["MyMemberships.Shared.Members", shared.Members.Count, shared.Seats]</span>
+                        <span>@Localizer["MyMemberships.Shared.Drawn"]</span>
+                    </div>
+                    @foreach (var person in shared.Members)
+                    {
+                        if (person.IsOwner)
+                        {
+                            <div class="mm-member" data-member="@person.ClientId">@MemberLine(person)<span class="mm-member-count">@person.Visits</span></div>
+                        }
+                        else
+                        {
+                            <a class="mm-member" data-member="@person.ClientId" href="@Nav.Uri" @onclick:preventDefault @onclick="() => { _removing = person; _step = SharedStep.Remove; }">@MemberLine(person)<span class="mm-member-count">@person.Visits ›</span></a>
+                        }
+                    }
+                    if (CanInvite(row, shared))
+                    {
+                        <span data-action="invite"><FlowButton Style="FlowButtonStyle.Ghost" Class="mm-ghost" Disabled="@_busy" Text="@Localizer["MyMemberships.Shared.Invite"]" Click="@(() => InviteAsync(row.MembershipId))" /></span>
+                    }
+                    <p class="mm-note">@Localizer["MyMemberships.Shared.OwnerNote"]</p>
+                    if (RenewHref(row) is { } renew)
+                    {
+                        <a class="mm-key" data-testid="membership-renew" href="@renew">@Localizer["MyMemberships.Detail.Renew"]</a>
+                    }
+                }
+                else
+                {
+                    <dl class="mm-sheet-rows">
+                        <div class="mm-sheet-row mm-sheet-row--end"><dt>@Localizer["MyMemberships.Detail.Covers"]</dt><dd data-field="covers">@Covers(row.Scope)</dd></div>
+                    </dl>
+                    if (_detail.Visits.Count > 0)
+                    {
+                        <div class="mm-members-head"><span>@Localizer["MyMemberships.Shared.MyVisits"]</span></div>
+                        @foreach (var visit in _detail.Visits)
+                        {
+                            <div class="mm-member">@VisitLine(visit)</div>
+                        }
+                    }
+                    <p class="mm-note">@Localizer["MyMemberships.Shared.MemberNote", shared.OwnerName.Split(' ')[0]]</p>
+                    <span data-action="leave"><FlowButton Style="FlowButtonStyle.Ghost" Class="mm-ghost mm-ghost--danger" Disabled="@_busy" Text="@Localizer["MyMemberships.Shared.Leave"]" Click="@(() => LeaveAsync(row.MembershipId))" /></span>
+                }
+            }
+            @if (_actionFailed)
+            {
+                <p class="mm-text mm-text--alert" role="alert">@Localizer["MyMemberships.Shared.Failed"]</p>
+            }
+        </div>
+    };
+
+    private RenderFragment MemberLine(SharedMemberView member) =>
+        @<span class="mm-main">
+            <span class="mm-what">@MemberName(member)</span>
+            @if (member.Last is { } last)
+            {
+                <span class="mm-where">@VisitLine(last)</span>
+            }
+        </span>;
 }
