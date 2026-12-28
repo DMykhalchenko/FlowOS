@@ -175,6 +175,8 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(p => p.FirstVisitStartWithinDays).HasColumnName("first_visit_start_within_days");
             // D52-X39 (#11551) — null = the plan is not sold as a gift.
             b.Property(p => p.GiftValidMonths).HasColumnName("gift_valid_months");
+            b.Property(p => p.Seats).HasColumnName("seats").HasDefaultValue(1);
+            b.Property(p => p.AllowsChildren).HasColumnName("allows_children").HasDefaultValue(false);
             // #10850 — the plan's «Умови користування» text, null = none.
             b.Property(p => p.TermsText).HasColumnName("terms_text").HasMaxLength(MembershipPlan.TermsTextMaxLength);
             b.Ignore(p => p.CoversIndividualSessions);
@@ -357,6 +359,8 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(p => p.GiftRecipientName).HasColumnName("gift_recipient_name").HasMaxLength(MembershipGift.RecipientNameMaxLength);
             b.Property(p => p.GiftWish).HasColumnName("gift_wish").HasMaxLength(MembershipGift.WishMaxLength);
             b.Property(p => p.GiftValidMonths).HasColumnName("gift_valid_months");
+            b.Property(p => p.Seats).HasColumnName("seats").HasDefaultValue(1);
+            b.Property(p => p.AllowsChildren).HasColumnName("allows_children").HasDefaultValue(false);
             b.Property(p => p.GiftId)
              .HasConversion(
                  id => id.HasValue ? id.Value.Value : (Guid?)null,

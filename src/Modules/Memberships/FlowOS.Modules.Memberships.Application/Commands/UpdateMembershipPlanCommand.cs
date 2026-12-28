@@ -17,7 +17,8 @@ public sealed record UpdateMembershipPlanCommand(
     PlanPauseAllowanceEdit? PauseAllowance = null,
     PlanFirstVisitStartEdit? FirstVisitStart = null,
     PlanGiftOfferEdit? GiftOffer = null,
-    PlanTermsEdit? Terms = null);
+    PlanTermsEdit? Terms = null,
+    PlanSharingEdit? Sharing = null);
 
 /// <summary>DEC-418 (#10847) — the edit form's say on the pause allowance. Absent (<c>null</c> on the command) means the form does not know the field and the stored allowance stays;
 /// present with <c>Days = null</c> clears it («no rule»), with a number sets it (0 = the plan sells no pause).</summary>
@@ -33,6 +34,9 @@ public sealed record PlanGiftOfferEdit(int? ValidMonths);
 
 /// <summary>#10850 — the edit form's say on the «Умови користування» text. Absent means the form does not draw the field and the stored text stays; present with <c>Text = null</c> (or blank) clears it, with text sets it.</summary>
 public sealed record PlanTermsEdit(string? Text);
+
+/// <summary>DEC-451 — the edit form's say on who uses the membership. Absent means the form does not draw the group and the stored setting stays.</summary>
+public sealed record PlanSharingEdit(int Seats, bool AllowsChildren);
 
 public sealed class UpdateMembershipPlanHandler
 {
@@ -60,6 +64,8 @@ public sealed class UpdateMembershipPlanHandler
             plan.SetGiftOffer(gift.ValidMonths, _clock.GetUtcNow());
         if (command.Terms is { } terms)
             plan.SetTermsText(terms.Text, _clock.GetUtcNow());
+        if (command.Sharing is { } sharing)
+            plan.SetSharing(sharing.Seats, sharing.AllowsChildren, _clock.GetUtcNow());
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return MembershipPlanDto.From(plan);
     }

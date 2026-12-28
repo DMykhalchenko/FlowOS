@@ -361,8 +361,10 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         if (retiredClientId == survivorClientId)
             return;
 
-        foreach (var visit in _consumedVisits.Where(v => v.MemberClientId == retiredClientId.Value))
-            visit.MoveTo(survivorClientId.Value);
+        // The owner's own visits are stored as null, so a member who is (or becomes) the owner leaves them that way.
+        var survivorOwns = ClientId == survivorClientId || ClientId == retiredClientId;
+        foreach (var visit in _consumedVisits.Where(v => v.MemberClientId == retiredClientId.Value || (survivorOwns && v.MemberClientId == survivorClientId.Value)))
+            visit.MoveTo(survivorOwns ? null : survivorClientId.Value);
 
         var retired = _members.FirstOrDefault(m => m.ClientId == retiredClientId);
         if (retired is not null)

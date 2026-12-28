@@ -129,6 +129,12 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
     /// </summary>
     public string? TermsText { get; private set; }
 
+    /// <summary>DEC-451 (#13667) — how many people a membership of this plan is for, the owner included; 1 is a personal one, as every plan stored before this. Copied onto the purchase and the membership like every other term.</summary>
+    public int Seats { get; private set; } = 1;
+
+    /// <summary>DEC-451 — whether the owner of a shared membership may add a child who has no account.</summary>
+    public bool AllowsChildren { get; private set; }
+
     /// <summary>The Individual bit of <see cref="Scope"/> — what the flag this replaced (#7409) meant.</summary>
     public bool CoversIndividualSessions => Scope.HasFlag(PlanScope.Individual);
 
@@ -171,8 +177,11 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         int? pauseDaysAllowed = null,
         int? firstVisitStartWithinDays = null,
         int? giftValidMonths = null,
-        string? termsText = null)
+        string? termsText = null,
+        int seats = 1,
+        bool allowsChildren = false)
     {
+        EnsureSharing(seats, allowsChildren);
         EnsureSellable(name, visitCount, isUnlimited, validityDays, priceKopecks);
         EnsurePause(pauseDaysAllowed);
         EnsureFirstVisitStart(firstVisitStartWithinDays);
@@ -186,6 +195,8 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         plan.FirstVisitStartWithinDays = firstVisitStartWithinDays;
         plan.GiftValidMonths = giftValidMonths;
         plan.TermsText = terms;
+        plan.Seats = seats;
+        plan.AllowsChildren = allowsChildren;
         plan._events.Add(new MembershipPlanCreated(
             tenantId, plan.Id, plan.Name, plan.VisitCount, plan.IsUnlimited,
             plan.ValidityDays, plan.PriceKopecks, DateTimeOffset.UtcNow, plan.CoversIndividualSessions, plan.Scope,
@@ -287,6 +298,26 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         _events.Add(new MembershipPlanUpdated(
             TenantId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, now,
             CoversIndividualSessions, Scope, PauseDaysAllowed, FirstVisitStartWithinDays, GiftValidMonths));
+    }
+
+    /// <summary>DEC-451 — sets whether the plan is for one person or several. Its own method for the reason <see cref="SetPauseAllowance"/> is.</summary>
+    public void SetSharing(int seats, bool allowsChildren, DateTimeOffset now)
+    {
+        EnsureSharing(seats, allowsChildren);
+        if (seats == Seats && allowsChildren == AllowsChildren)
+            return;
+
+        Seats = seats;
+        AllowsChildren = allowsChildren;
+        _events.Add(new MembershipPlanUpdated(
+            TenantId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, now,
+            CoversIndividualSessions, Scope, PauseDaysAllowed, FirstVisitStartWithinDays, GiftValidMonths));
+    }
+
+    private static void EnsureSharing(int seats, bool allowsChildren)
+    {
+        if (seats < 1 || seats > Membership.MaxSeats || (allowsChildren && seats == 1))
+            throw new InvalidOperationException("membership.seats_invalid");
     }
 
     // Plain text: trimmed, a blank value is «no text», at most TermsTextMaxLength characters, no control characters other than a line break or a tab.
