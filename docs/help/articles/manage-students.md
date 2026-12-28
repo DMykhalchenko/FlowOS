@@ -9,7 +9,7 @@ updated: 2026-12-27
 related: [invite-student, student-contacts, export-google-contacts]
 steps:
   - title: Відкрийте «Учні»
-    text: "Меню → ваш простір → «Учні»: хто ходить, хто новий і хто зник."
+    text: "Меню → ваш простір → «Учні» (якщо відкрився список — ще раз «Учні»): хто ходить, хто новий і хто зник."
     selector: "button.cs-stat--walking, button.fgb-tab:has-text('Ходять')"
     route: /admin/crm
   - title: Додайте учня

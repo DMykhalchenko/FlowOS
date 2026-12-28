@@ -835,16 +835,101 @@
 
 .dp-t-n {
     position: absolute;
-    top: 13px;
-    right: 14px;
-    font-size: 13px;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    background: var(--rose-ink);
+    font-size: 11.5px;
     font-weight: 700;
-    color: var(--rose-ink);
+    color: var(--paper);
 }
 
-.dp-foot {
+/* D52-N21 (boards MenuPlacesSpace, MenuPlacesTeach, MenuPlacesSpaceGroup): the glyph on top, the name and its line at the foot; a tile of several pages is a button. */
+.dp-tile--group {
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.dp-t-face {
     display: flex;
-    margin: 14px 0 0;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.dp-t-face .dp-t-sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+}
+
+.dp-pills {
+    display: flex;
+    gap: 10px;
+    margin: 10px 0 6px;
+}
+
+.dp-pills .dp-pill {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 0 10px;
+    border-radius: 22px;
+    text-align: center;
+}
+
+.dp-create {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 48px;
+    margin: 10px 0 0;
+    border: 1px solid var(--take-ink);
+    border-radius: 24px;
+    color: var(--take-ink);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.dp-gear,
+.dp-head ::deep .dp-back {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.dp-gear {
+    margin-left: auto;
+}
+
+.dp-head ::deep .dp-back {
+    width: 32px;
+    min-width: 0;
+    box-shadow: none;
+    color: var(--sumi);
+}
+
+.dp-gear:focus-visible,
+.dp-head ::deep .dp-back:focus-visible,
+.dp-create:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .dp-pill {
@@ -1024,50 +1109,22 @@
 
 /* ── D52-N13 / #9343 layer 4 — «Усе про …», the second level of one place (boards MenuPlacesSpaceAll, light and dark): «‹» and the place's name over the groups Розклад / Люди / Гроші / Вміст as plain rows,
    a count only on an action, «Налаштування …» last. ───── */
-/* D52-N20 (#12982, boards MenuPlacesSpace, DeskMenuPlacesSpace): the groups of one place in one list — a head that opens and closes its group, 44 px rows, one column on a phone and two in the panel. */
+/* The rows of an opened tile and of a search answer (boards MenuPlacesSpaceGroup, MenuPlacesSpaceSearch): 44 px rows. */
 .dp-g-h {
-    margin: 0;
-}
-
-.dp-g:nth-child(1 of .dp-g) {
-    padding-top: 6px;
-}
-
-.dp-g-head {
     display: flex;
     align-items: center;
-    gap: 8px;
-    width: 100%;
     min-height: 36px;
-    padding: 0;
-    border: 0;
-    background: transparent;
+    margin: 0;
     font-family: var(--sans);
     font-size: 11.5px;
     font-weight: 700;
     letter-spacing: .12em;
     text-transform: uppercase;
-    text-align: left;
     color: var(--sumi-2);
 }
 
-.dp-g-btn {
-    cursor: pointer;
-}
-
-.dp-g-btn ::deep svg {
-    margin-left: auto;
-}
-
-.dp-g-n {
-    font-size: 12.5px;
-    letter-spacing: 0;
-    color: var(--rose-ink);
-}
-
-.dp-g-btn:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
+.dp-g:nth-child(1 of .dp-g) {
+    padding-top: 6px;
 }
 
 .dp-ar-list {
@@ -1145,6 +1202,11 @@
 .dp-ar:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
+}
+
+/* Board DeskMenuPlacesSpaceGroup: an opened tile is one column at every width; only a search answer takes two in the panel. */
+.dp-grp--tile .dp-ar-list {
+    grid-template-columns: minmax(0, 1fr);
 }
 
 /* No movement for a person who asked for none — last in the file so it outranks every variant above (the menu's own rule among them). */

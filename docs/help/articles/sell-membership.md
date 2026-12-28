@@ -10,7 +10,7 @@ state: host-membership-consumption
 related: [accept-payment, invite-student]
 steps:
   - title: Торкніться «Новий абонемент»
-    text: "Меню → ваш простір → «Абонементи». Види абонементів (з ціною) спершу створюють у налаштуваннях простору."
+    text: "Меню → ваш простір → «Гроші» → «Абонементи». Види абонементів (з ціною) спершу створюють у налаштуваннях простору."
     selector: ".fha-cell--create, .dk-key--create"
     route: /me/feed?group=memberships
   - title: Оберіть учня

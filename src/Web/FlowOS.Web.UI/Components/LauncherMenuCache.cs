@@ -6,4 +6,7 @@ namespace FlowOS.Web.Components;
 public sealed class LauncherMenuCache
 {
     public object? Snapshot { get; set; }
+
+    // #13537 (D52-N21): the place the person picked in the menu's row stays picked after the sheet closes; a page that belongs to a place still opens that place.
+    public Shared.MenuPlaceKind? PickedPlace { get; set; }
 }

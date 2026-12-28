@@ -98,15 +98,14 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#dp-h-teaching")));
         Assert.Equal("/practitioner/schedule", cut.Find("section[aria-labelledby='dp-h-teaching'] a.dp-tile").GetAttribute("href"));   // the fact card is the one tile
-        Assert.Single(cut.FindAll("section[aria-labelledby='dp-h-teaching'] .dp-tile"));
+        Assert.Equal(["students", "collaborations", "halls", "payouts", "content"], TileKeys(cut));
         var shared = Shared();
-        Assert.Equal([shared["Menu.D.GroupSchedule"].Value, shared["Menu.D.GroupPeople"].Value, shared["Menu.D.GroupHalls"].Value, shared["Menu.D.GroupContent"].Value],
-            cut.FindAll(".dp-g-head span:first-child").Select(h => h.TextContent.Trim()).ToArray());
-        Assert.Equal(["true", "true", "true", "false"], cut.FindAll(".dp-g-btn").Select(b => b.GetAttribute("aria-expanded")));   // «Вміст» starts closed
-        OpenGroups(cut);
+        Assert.Equal([shared["Menu.MyStudents"].Value, shared["Menu.D.TileCollaboration"].Value, shared["Menu.D.GroupHalls"].Value, shared["Menu.D.TilePayouts"].Value, shared["Menu.D.GroupContent"].Value],
+            cut.FindAll("[data-tile] .dp-t-name").Select(h => h.TextContent.Trim()).ToArray());
         Assert.Equal(["/practitioner/overview", "/practitioner/schedule", "/practitioner/students", "/practitioner/collaborations", "/practitioner/venues", "/practitioner/find-space",
-            "/me/feed?group=studio-relations&view=leases", "/practitioner/content", "/practitioner/learning-paths"], RowHrefs(cut));
-        Assert.Equal("/settings?place=teach", cut.Find(".dp-foot a.dp-pill").GetAttribute("href"));
+            "/me/feed?group=studio-relations&view=leases", "/me/feed?group=payments", "/practitioner/content", "/practitioner/learning-paths"], PlaceHrefs(cut));
+        Assert.Equal("/admin/schedule/new", cut.Find("a.dp-create").GetAttribute("href"));
+        Assert.Equal("/settings?place=teach", cut.Find("a.dp-gear").GetAttribute("href"));
         Assert.Empty(cut.FindAll("a.dp-start"));                              // the doors live under «+», not in the place
         cut.FindAll(".dp-row .dp-pl").Last().Click();
         Assert.Equal(["/onboarding/host"], cut.FindAll("a.dp-start").Select(a => a.GetAttribute("href")!).ToArray());   // «Стати викладачем» is not offered to one who teaches
@@ -121,7 +120,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(PersonIn(null, PersonSurface("Марія")));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#dp-h-teaching")));
-        var rows = cut.FindAll("a.dp-ar");
+        cut.Find("[data-tile='halls']").Click();
+        var rows = cut.FindAll("a.dp-ar, .dp-pills a");
         Assert.NotEmpty(rows);
         Assert.All(rows, a =>
         {
@@ -179,7 +179,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
     // Board MenuPlacesSpace: «Гроші» starts closed and its head says how many wait; opened, the number stands on the row of «Оплати».
     [Fact]
-    public void MenuBoard_TheSpaceMoneyGroup_StartsClosedWithTheCount_AndShowsItOnTheRowWhenOpened()
+    public void MenuBoard_TheSpaceMoneyTile_CarriesTheCount_AndShowsItOnTheRowWhenOpened()
     {
         GivenSpaceNamed("Простір Дихання");
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);   // registers its own store — the counted one goes AFTER it, the last registration wins
@@ -187,46 +187,50 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         ViewAs(AppFacet.Host);
         var cut = Render(parameters);
 
-        cut.WaitForAssertion(() => Assert.Equal("2", cut.Find(".dp-g-n").TextContent.Trim()));
-        Assert.Empty(cut.FindAll("a.dp-ar[href='/me/feed?group=payments']"));
-        cut.FindAll(".dp-g-btn").Single(b => b.QuerySelector(".dp-g-n") is not null).Click();
+        cut.WaitForAssertion(() => Assert.Equal("2", cut.Find("[data-tile='money'] .dp-t-n").TextContent.Trim()));
+        Assert.Empty(cut.FindAll("a.dp-ar"));
+        cut.Find("button[data-tile='money']").Click();
 
-        Assert.Empty(cut.FindAll(".dp-g-n"));
         Assert.Equal("2", cut.Find("a.dp-ar[href='/me/feed?group=payments'] .dp-ar-n").TextContent.Trim());
-        Assert.DoesNotContain("/admin/schedule/new", RowHrefs(cut));                               // D52-N14: no «Створити заняття»
     }
 
     // Board MenuPlacesSpace (D52-N20): the space is one list — Розклад / Люди / Гроші / Вміст, then «Налаштування».
     [Fact]
-    public void MenuBoard_ASpace_ShowsItsFourGroupsInOneList()
+    public void MenuBoard_ASpace_ShowsItsTiles_AndAnOpenedTileLeadsBack()
     {
         GivenSpaceNamed("Простір Дихання");
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
         ViewAs(AppFacet.Host);
         var cut = Render(parameters);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a.dp-ar")));
-        Assert.Equal(["true", "true", "false", "false"], cut.FindAll(".dp-g-btn").Select(g => g.GetAttribute("aria-expanded")));   // «Гроші» and «Вміст» start closed
-        OpenGroups(cut);
-
-        var shared = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
-        Assert.Equal([shared["Menu.D.GroupSchedule"].Value, shared["Menu.D.GroupPeople"].Value, shared["Menu.D.GroupMoney"].Value, shared["Menu.D.GroupContent"].Value],
-            cut.FindAll(".dp-g-head span:first-child").Select(h => h.TextContent.Trim()).ToArray());                // Розклад / Люди / Гроші / Вміст
-        var hrefs = RowHrefs(cut);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-tile]")));
+        Assert.Equal(["students", "leaders", "requests", "money", "content", "premises"], TileKeys(cut));
+        Assert.Equal("/admin/schedule/new", cut.Find("a.dp-create").GetAttribute("href"));
+        var hrefs = PlaceHrefs(cut);
         Assert.Contains("/me/feed?group=clients", hrefs);                                                  // #9300: «Учні»
-        Assert.Contains("/practitioner/instructors", hrefs);                                           // «Ведучі» of the space is the page of the boards Leaders* — its own page since #9444 layer 6b, where «+ Запросити викладача» is (#9352)
-        Assert.DoesNotContain("/me/feed?group=collaboration-requests", hrefs);                           // #9444: the row «Співпраця» went into «Ведучі → Запити від викладачів»                                         // not the old roster page
+        Assert.Contains("/practitioner/instructors", hrefs);                                               // «Ведучі», the page of the boards Leaders* (#9444)
+        Assert.DoesNotContain("/me/feed?group=collaboration-requests", hrefs);
         Assert.Contains("/me/feed?group=payments", hrefs);
-        Assert.Contains("/me/feed?group=payments&paylink=true", hrefs);                                      // «Каса» opens the sheet «Посилання на оплату» over «Оплати» (#10670)
+        Assert.Contains("/me/feed?group=payments&paylink=true", hrefs);                                    // «Каса» (#10670)
         Assert.Contains("/admin/schedule/import", hrefs);
         Assert.Contains("/admin/shop/products", hrefs);
         Assert.Contains("/admin/content", hrefs);
         Assert.Contains("/admin/learning-paths", hrefs);
-        Assert.Equal("/settings?place=space", cut.Find(".dp-foot a.dp-pill").GetAttribute("href"));        // «Налаштування простору» is the page narrowed to the space (D52-N9 / D52-N12), not a tree in the menu
+        Assert.Contains("/me/feed?group=studio&view=halls", hrefs);                                        // «Приміщення»
+        Assert.Equal("/settings?place=space", cut.Find("a.dp-gear").GetAttribute("href"));
 
-        cut.FindAll(".dp-row .dp-pl").First().Click();                                                    // another place: its own tiles, nothing of the space
+        cut.Find("button[data-tile='money']").Click();
+        Assert.Equal(Shared()["Menu.D.GroupMoney"].Value, cut.Find("#dp-h-tile").FirstChild!.TextContent.Trim());
+        Assert.Empty(cut.FindAll("[data-tile]"));
+        cut.Find(".dp-back").Click();
+        Assert.Equal(6, cut.FindAll("[data-tile]").Count);
+
+        cut.Find("button[data-tile='money']").Click();
+        cut.FindAll(".dp-row .dp-pl").First().Click();                                                     // another place: its own tiles, nothing of the space
         Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile"));
-        Assert.Empty(cut.FindAll(".dp-g"));
+        Assert.Empty(cut.FindAll("a.dp-ar"));
+        cut.FindAll(".dp-row .dp-pl")[^2].Click();
+        Assert.Equal(6, cut.FindAll("[data-tile]").Count);                                                 // coming back shows the tiles, not the one that was open
     }
 
     // «Нагороди» (D52-X45, #6274): a row after «Ведучі» in «Люди» behind the release flag.
@@ -243,10 +247,11 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         ViewAs(AppFacet.Host);
         var cut = Render(parameters);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a.dp-ar")));
-        var hrefs = RowHrefs(cut);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-tile]")));
+        var hrefs = PlaceHrefs(cut);
+        Assert.Contains("/me/feed?group=clients", hrefs);
         if (flagOn)
-            Assert.Equal(Array.IndexOf(hrefs, "/practitioner/instructors") + 1, Array.IndexOf(hrefs, "/admin/gamification"));
+            Assert.Contains("/admin/gamification", hrefs);
         else
             Assert.DoesNotContain("/admin/gamification", hrefs);
     }
@@ -320,13 +325,12 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         ViewAs(AppFacet.Teacher);
         var cut = Render(PersonIn(null, PersonSurface("Марія")));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a.dp-ar")));
-        OpenGroups(cut);
-        var hrefs = RowHrefs(cut).ToList();
-        var plans = hrefs.IndexOf("/practitioner/learning-paths");
-        Assert.True(plans >= 0);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-tile]")));
+        var hrefs = PlaceHrefs(cut).ToList();
+        var payments = hrefs.IndexOf("/me/feed?group=payments");
+        Assert.True(payments >= 0);
         if (flagOn)
-            Assert.Equal("/practitioner/packages", hrefs[plans + 1]);
+            Assert.Equal("/practitioner/packages", hrefs[payments + 1]);   // «Мої абонементи» stands in the tile «Виплати»
         else
             Assert.DoesNotContain("/practitioner/packages", hrefs);
     }
@@ -347,8 +351,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.FindAll(".dp-row .dp-pl")[1].Click();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#dp-h-teaching")));
         Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-teaching'] .dp-space-role"));        // the person owns a space: no «простору ще немає»
-        OpenGroups(cut);
-        var hrefs = RowHrefs(cut);
+        var hrefs = PlaceHrefs(cut);
         Assert.Contains("/practitioner/learning-paths", hrefs);                                     // the positive half: the group is drawn
         Assert.DoesNotContain("/practitioner/packages", hrefs);
     }
@@ -367,12 +370,11 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         ViewAs(AppFacet.Teacher);
         var cut = Render(PersonIn(null, PersonSurface("Марія")));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a.dp-ar")));
-        var hrefs = RowHrefs(cut).ToList();
-        var collaboration = hrefs.IndexOf("/practitioner/collaborations");
-        Assert.True(collaboration >= 0);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-tile]")));
+        var hrefs = PlaceHrefs(cut);
+        Assert.Contains("/practitioner/collaborations", hrefs);
         if (seekOn)
-            Assert.Equal("/practitioner/demand", hrefs[collaboration + 1]);
+            Assert.Equal("/practitioner/demand", hrefs[^1]);
         else
             Assert.DoesNotContain("/practitioner/demand", hrefs);
     }
@@ -708,7 +710,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Panel_ASpaceOwner_SeesTheSpaceAsOneList_AndOneCreateRow()
+    public void Panel_ASpaceOwner_SeesTheSpaceTiles_AndTheDoorsUnderPlus()
     {
         GivenSpaceNamed("Простір Дихання");
         var cut = Render(PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена Коваль")));
@@ -716,9 +718,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".dp-pl-mark--space + .dp-pl-lb").TextContent.Trim()));
         Assert.Empty(cut.FindAll("a.dp-space-set"));
         Assert.Single(cut.FindAll(".dp-row .dp-row-sep + .dp-pl.is-on"));                      // the space stands after the rule of the row
-        OpenGroups(cut);
-        Assert.Contains("/me/feed?group=payments", RowHrefs(cut));
-        Assert.Equal("/settings?place=space", cut.Find(".dp-foot a.dp-pill").GetAttribute("href"));
+        Assert.Contains("/me/feed?group=payments", PlaceHrefs(cut));
+        Assert.Equal("/settings?place=space", cut.Find("a.dp-gear").GetAttribute("href"));
         Assert.Empty(cut.FindAll("a.dp-start"));
         cut.FindAll(".dp-row .dp-pl").Last().Click();
         Assert.Equal(["/activate", "/onboarding/host"], cut.FindAll("a.dp-start").Select(a => a.GetAttribute("href")!).ToArray());   // under «+»: both doors, the owner does not teach yet
@@ -769,35 +770,36 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         GivenFacts(new(null, null, [], 0, LetsHalls: true, Rents: false, RentalRequests: waiting));
         var cut = Render(PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена")));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a.dp-ar")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-tile='requests']")));
+        Assert.Equal(waiting > 0 ? "2" : null, cut.Find("[data-tile='requests']").QuerySelector(".dp-t-n")?.TextContent.Trim());
+        cut.Find("button[data-tile='requests']").Click();
         var count = cut.Find($"a.dp-ar[href='{href}']").QuerySelector(".dp-ar-n");
         Assert.Equal(waiting > 0 ? waiting.ToString(System.Globalization.CultureInfo.InvariantCulture) : null, count?.TextContent.Trim());
     }
 
     // D52-N20: while a person types, the card gives way to the rows that match, each under its group — a closed group opens for them.
     [Fact]
-    public void Search_ShowsTheMatchingRowsUnderTheirGroup_AndGivesThemBackWhenCleared()
+    public void Search_ShowsTheMatchingRowsUnderTheirTile_AndGivesTheTilesBackWhenCleared()
     {
         GivenSpaceNamed("Простір Дихання");
         ViewAs(AppFacet.Host);
         var cut = Render(TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host));
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a.dp-ar")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-tile]")));
         var shared = Shared();
         var wanted = shared["Menu.D.Checkout"].Value;
 
         cut.Find(".ms-in").Input(wanted.ToUpperInvariant());
 
         Assert.Equal("/me/feed?group=payments&paylink=true", Assert.Single(RowHrefs(cut)));
-        Assert.Equal(shared["Menu.D.GroupMoney"].Value, Assert.Single(cut.FindAll(".dp-g-head")).TextContent.Trim());
-        Assert.Empty(cut.FindAll(".dp-g-btn"));
+        Assert.Equal(shared["Menu.D.GroupMoney"].Value, Assert.Single(cut.FindAll(".dp-g-h")).TextContent.Trim());
+        Assert.Empty(cut.FindAll("[data-tile]"));
         Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-spaces']"));
         Assert.Empty(cut.FindAll(".ms-panel"));                                              // the suggestions give way to the menu's own rows
-        Assert.Single(cut.FindAll(".dp-foot a.dp-pill"));
 
         cut.Find(".ms-in").Input(string.Empty);
 
-        Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-spaces']"));
-        Assert.Equal(["true", "true", "false", "false"], cut.FindAll(".dp-g-btn").Select(g => g.GetAttribute("aria-expanded")));
+        Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-spaces'] [data-tile]"));
+        Assert.Empty(cut.FindAll("a.dp-ar"));
     }
 
     // A closed sheet draws no search field, so the next opening starts with the whole list again.
@@ -806,24 +808,58 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         GivenSpaceNamed("Простір Дихання");
         var cut = Render(TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host));
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a.dp-ar")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-tile]")));
         cut.Find(".ms-in").Input(Shared()["Menu.D.Checkout"].Value);
-        Assert.Empty(cut.FindAll(".dp-g-btn"));
+        Assert.Empty(cut.FindAll("[data-tile]"));
         var sheet = cut.FindComponent<LauncherSheet>();
 
         sheet.Render(p => p.Add(s => s.Warm, true));
         sheet.Render(p => p.Add(s => s.Warm, false));
 
-        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".dp-g-btn").Count));
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll("[data-tile]").Count));
+    }
+
+    // #13537 (D52-N21): the place picked in the row is still picked when the menu is opened again on a page of no place.
+    [Fact]
+    public void ThePickedPlace_StaysPicked_WhenTheMenuIsOpenedAgain()
+    {
+        GivenSpaceNamed("Простір Дихання");
+        ViewAs(AppFacet.Host);
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
+        var first = Render(parameters);
+        first.WaitForAssertion(() => Assert.NotEmpty(first.FindAll("#dp-h-spaces")));
+        first.FindAll(".dp-row .dp-pl").First().Click();
+
+        var second = Render(parameters);
+
+        second.WaitForAssertion(() => Assert.NotEmpty(second.FindAll("#dp-h-learning")));
+        Assert.Empty(second.FindAll("#dp-h-spaces"));
     }
 
     private Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource> Shared() =>
         Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
 
-    private static void OpenGroups<T>(IRenderedComponent<T> cut) where T : Microsoft.AspNetCore.Components.IComponent
+    private static string[] TileKeys<T>(IRenderedComponent<T> cut) where T : Microsoft.AspNetCore.Components.IComponent => [.. cut.FindAll("[data-tile]").Select(t => t.GetAttribute("data-tile")!)];
+
+    // Every page a place leads to: its pills, its one-page tiles and the rows of every tile that opens.
+    private static string[] PlaceHrefs<T>(IRenderedComponent<T> cut) where T : Microsoft.AspNetCore.Components.IComponent
     {
-        while (cut.FindAll(".dp-g-btn[aria-expanded='false']") is [var closed, ..])
-            closed.Click();
+        List<string> hrefs = [.. cut.FindAll(".dp-pills a").Select(a => a.GetAttribute("href")!)];
+        foreach (var key in TileKeys(cut))
+        {
+            var tile = cut.Find($"[data-tile='{key}']");
+            if (tile.GetAttribute("href") is { } only)
+            {
+                hrefs.Add(only);
+                continue;
+            }
+
+            tile.Click();
+            hrefs.AddRange(RowHrefs(cut));
+            cut.Find(".dp-back").Click();
+        }
+
+        return [.. hrefs];
     }
 
     private static string[] RowHrefs<T>(IRenderedComponent<T> cut) where T : Microsoft.AspNetCore.Components.IComponent => [.. cut.FindAll("a.dp-ar").Select(a => a.GetAttribute("href")!)];
@@ -839,6 +875,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal("Вечірня віньяса", cut.Find("section[aria-labelledby='dp-h-teaching'] .dp-tile--wide .dp-t-title").TextContent.Trim()));
         Assert.Matches(@"· .*\d{1,2}:\d{2}", cut.Find(".dp-tile--wide .dp-t-eyebrow").TextContent);
+        Assert.Equal("1", cut.Find("[data-tile='halls'] .dp-t-n").TextContent.Trim());
+        cut.Find("button[data-tile='halls']").Click();
         Assert.Equal("1", cut.Find("a.dp-ar[href$='view=leases'] .dp-ar-n").TextContent.Trim());
     }
 
