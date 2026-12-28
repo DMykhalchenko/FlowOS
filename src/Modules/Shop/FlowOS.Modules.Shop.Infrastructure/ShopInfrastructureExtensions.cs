@@ -37,6 +37,7 @@ public static class ShopInfrastructureExtensions
         services.AddScoped<PlaceOrderHandler>();
         services.AddScoped<CancelOrderHandler>();
         services.AddScoped<IssueOrderHandler>();
+        services.AddScoped<ConfirmOrderHandler>();
         services.AddScoped<SetLowStockThresholdHandler>();
         services.AddScoped<GetTenantProductsQueryHandler>();
         services.AddScoped<GetAllTenantProductsQueryHandler>();

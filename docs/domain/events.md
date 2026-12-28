@@ -1286,6 +1286,15 @@ Note (#8688): `NotificationRequested`, `NotificationSent` and `NotificationFaile
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: cancellation idempotent per order
 
+### OrderConfirmed
+- Classification: Domain Event
+- Description: A shop order that waited for payment was confirmed: nothing is left owing on its Payments order (#9392, ADR-0017).
+- Producer Context: Shop (`Order.Confirm`, from the `ShopOrderConfirmOn…Handler` settlement consumers and the desk's «Отримати і видати»)
+- Consumer Contexts: none yet
+- Required Data: TenantId, OrderId, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: only a `Pending` order moves; a redelivery or a cancelled order raises nothing
+
 ### OrderIssued
 - Classification: Domain Event
 - Description: The goods of a confirmed order were handed to the buyer («Видати», D30-K6, DEC-287). `OrderStatus.Issued = 4`, appended at the end of the persisted enum.

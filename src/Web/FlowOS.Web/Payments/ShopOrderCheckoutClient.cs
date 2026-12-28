@@ -126,6 +126,10 @@ public sealed class ShopOrderCheckoutClient : IShopOrderCheckoutClient
             }
         }
 
+        // #9392 — the desk took the money now; the settlement consumer runs later, and the hand-over cannot wait for it.
+        await sp.GetRequiredService<ConfirmOrderHandler>()
+            .HandleAsync(new ConfirmOrderCommand(tenantId, new ShopOrderId(shopOrderId)), cancellationToken).ConfigureAwait(false);
+
         try
         {
             await sp.GetRequiredService<IssueOrderHandler>()

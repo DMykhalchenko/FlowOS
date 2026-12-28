@@ -45,6 +45,15 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
         return order;
     }
 
+    // #9392 — the money for a waiting order landed. Anything but a Pending order is left as it is: the settlement is delivered at least once,
+    // and money for a cancelled order is the refund handlers' business, never a revival.
+    public void Confirm(DateTimeOffset now)
+    {
+        if (Status != OrderStatus.Pending) return;
+        Status = OrderStatus.Confirmed;
+        _events.Add(new OrderConfirmed(TenantId, Id, now));
+    }
+
     // «Видати» — the goods are handed to the buyer, once. A second call is refused, not ignored: a hand-over repeated
     // by a double tap must not look like a second hand-over (D30-S2, D30-K6). Only a confirmed order can be issued.
     public void Issue(DateTimeOffset now)
@@ -71,7 +80,7 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     public void Cancel(DateTimeOffset now)
     {
         if (Status == OrderStatus.Cancelled) return;
-        if (Status != OrderStatus.Confirmed) throw new InvalidOperationException("shop.order_not_cancellable");
+        if (Status is not (OrderStatus.Pending or OrderStatus.Confirmed)) throw new InvalidOperationException("shop.order_not_cancellable");
         Status = OrderStatus.Cancelled;
         CancelledAt = now;
         _events.Add(new OrderCancelled(TenantId, Id, now));

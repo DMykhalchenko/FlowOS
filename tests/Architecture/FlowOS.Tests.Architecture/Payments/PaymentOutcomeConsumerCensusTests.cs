@@ -467,6 +467,10 @@ public sealed class PaymentOutcomeConsumerCensusTests
         if (handler.StartsWith("WalkIn", StringComparison.Ordinal))
             return WalkIn;
 
+        // #9392 — a waiting shop order is confirmed by the money landing.
+        if (handler.StartsWith("ShopOrderConfirm", StringComparison.Ordinal))
+            return Shop;
+
         // PaymentCompletedOnVoidedOrderHandler and its three siblings react to money landing AFTER their
         // order was already voided — subject-agnostic by construction (they key off the Order, not off
         // which subject-reference convention produced it), which is exactly why #3910 is building a

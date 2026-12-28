@@ -855,6 +855,11 @@ public static class OutboxHandlersWebExtensions
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnPaymentAcceptedHandler>();
 
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnPosChargeCompletedHandler>();
+        // #9392 — a shop order waiting for payment is confirmed by whichever way the money lands.
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.ShopOrderConfirmOnPaymentCompletedHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.ShopOrderConfirmOnMonobankPaymentCompletedHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.ShopOrderConfirmOnPaymentAcceptedHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.ShopOrderConfirmOnPosChargeCompletedHandler>();
 
         // D52-X39d (#11551) — the way back of an unactivated gift: its expiry records the money owed to the buyer, and money actually returned makes the gift Refunded.
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefundOwedOnMembershipGiftExpiredHandler>();

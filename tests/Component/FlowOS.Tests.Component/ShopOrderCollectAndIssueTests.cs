@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
@@ -100,8 +101,60 @@ public sealed class ShopOrderCollectAndIssueTests
         Assert.NotEqual(ShopOrderStatus.Issued, f.ShopOrder.Status);
     }
 
+    [Fact]
+    public async Task AWaitingOrder_PaidAtTheDesk_IsConfirmed_ThenIssued()
+    {
+        var f = new Fixture(paidKopecks: 0);
+        Wait(f.ShopOrder);
+
+        await f.Sut.CollectCashAndIssueAsync(Tenant, f.ShopOrder.Id.Value, CancellationToken.None);
+
+        Assert.Equal(ShopOrderStatus.Issued, f.ShopOrder.Status);
+    }
+
+    [Theory]
+    [InlineData(15000, ShopOrderStatus.Confirmed)]
+    [InlineData(5000, ShopOrderStatus.Pending)]
+    [InlineData(0, ShopOrderStatus.Pending)]
+    public async Task ASettlement_ConfirmsAWaitingOrder_OnlyWhenNothingIsOwed(long paidKopecks, ShopOrderStatus expected)
+    {
+        var f = new Fixture(paidKopecks);
+        Wait(f.ShopOrder);
+
+        await f.SettleAsync(ShopOrderPaymentOrderId.For(f.ShopOrder.Id.Value));
+
+        Assert.Equal(expected, f.ShopOrder.Status);
+    }
+
+    [Fact]
+    public async Task ASettlementOfSomethingElse_TouchesNoOrder()
+    {
+        var f = new Fixture(paidKopecks: 15000);
+        Wait(f.ShopOrder);
+
+        await f.SettleAsync("booking-" + Guid.NewGuid());
+
+        Assert.Equal(ShopOrderStatus.Pending, f.ShopOrder.Status);
+    }
+
+    // Placement still creates Confirmed orders (#9392, layer 2 changes that).
+    private static void Wait(ShopOrder order) =>
+        typeof(ShopOrder).GetProperty(nameof(ShopOrder.Status))!.SetValue(order, ShopOrderStatus.Pending);
+
     private sealed class Fixture
     {
+        private IServiceProvider _provider = null!;
+
+        public Task SettleAsync(string subjectRef)
+        {
+            var scope = _provider.CreateScope().ServiceProvider;
+            var handler = new ShopOrderConfirmOnPaymentAcceptedHandler(
+                scope.GetRequiredService<OrderProvisioner>(), Payments, scope.GetRequiredService<ConfirmOrderHandler>());
+            var payload = System.Text.Json.JsonSerializer.Serialize(new { TenantId = new { Tenant.Value }, OrderId = subjectRef });
+            return handler.HandleAsync(
+                OutboxMessage.For(Tenant, handler.EventType, payload, Stamp), CancellationToken.None);
+        }
+
         public ShopOrder ShopOrder { get; }
         public IPaymentRepository Payments { get; } = Substitute.For<IPaymentRepository>();
         public long SettledKopecks { get; private set; }
@@ -154,7 +207,9 @@ public sealed class ShopOrderCollectAndIssueTests
             services.AddScoped<OrderProvisioner>();
             services.AddScoped<RecordOfflinePaymentHandler>();
             services.AddScoped<IssueOrderHandler>();
+            services.AddScoped<ConfirmOrderHandler>();
             var provider = services.BuildServiceProvider();
+            _provider = provider;
             Sut = new ShopOrderCheckoutClient(provider.GetRequiredService<IServiceScopeFactory>(), TimeProvider.System);
         }
     }
