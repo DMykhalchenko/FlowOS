@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
@@ -20,7 +22,7 @@ public enum MembershipUsageState
     MissedCharged = 2,
 }
 
-public sealed record MembershipUsageRow(Guid SlotId, string Title, DateTimeOffset StartsAt, string? Leader, string? Hall, MembershipUsageState State);
+public sealed record MembershipUsageRow(Guid SlotId, string Title, DateTimeOffset StartsAt, string? Leader, string? Hall, MembershipUsageState State, string? Member = null);
 
 /// <summary>The two groups of the membership sheet (D52-M6, #9907): «Заплановано» soonest first, «Використано» the newest first; <c>Total</c> is the visits of the plan (taken + left), null for an unlimited membership, whose caption counts «K занять».</summary>
 public sealed record MembershipUsage(IReadOnlyList<MembershipUsageRow> Planned, IReadOnlyList<MembershipUsageRow> Used, int? Total);
@@ -49,38 +51,51 @@ internal sealed class MembershipUsageClient(IServiceScopeFactory scopeFactory, T
         var occurrences = sp.GetRequiredService<IActOccurrenceRepository>();
 
         var consumedIds = membership.ConsumedVisits.Select(c => c.AttendanceId).ToList();
-        var states = new Dictionary<Guid, MembershipUsageState>();
+        // A shared membership has one row per person per class (DEC-451); a personal one keys by the class alone.
+        static Guid? ClientOf(FlowOS.Modules.Booking.Domain.Entities.Booking booking) => booking.Subject.Kind == BookingSubjectKind.Client ? booking.Subject.Id : null;
+        Guid? Who(Guid? client) => membership.IsShared ? client ?? membership.ClientId.Value : null;
+        var states = new Dictionary<(Guid Slot, Guid? Member), MembershipUsageState>();
 
-        foreach (var attendanceId in consumedIds)
+        foreach (var visit in membership.ConsumedVisits)
         {
-            var occurrence = await occurrences.FindByPartAsync(new ParticipantPartId(attendanceId), tenantId, cancellationToken).ConfigureAwait(false);
+            var occurrence = await occurrences.FindByPartAsync(new ParticipantPartId(visit.AttendanceId), tenantId, cancellationToken).ConfigureAwait(false);
             if (occurrence is not null)
-                states[occurrence.SlotId.Value] = MembershipUsageState.Attended;
+                states[(occurrence.SlotId.Value, Who(visit.MemberClientId))] = MembershipUsageState.Attended;
         }
 
         var consumedBookings = consumedIds.Count == 0
             ? []
             : await bookings.GetByIdsAsync([.. consumedIds.Select(id => new FlowOS.Modules.Booking.Domain.ValueObjects.BookingId(id))], cancellationToken).ConfigureAwait(false);
         foreach (var booking in consumedBookings.Where(b => b.MembershipId == membershipId))
-            states.TryAdd(booking.SlotId.Value, MembershipUsageState.MissedCharged);
+            states.TryAdd((booking.SlotId.Value, Who(ClientOf(booking))), MembershipUsageState.MissedCharged);
 
         var now = clock.GetUtcNow();
         var planned = (await bookings.GetByMembershipAsync(tenantId, membershipId, cancellationToken).ConfigureAwait(false))
-            .Where(b => b.Status == BookingStatus.Confirmed && !states.ContainsKey(b.SlotId.Value))
-            .Select(b => b.SlotId.Value)
+            .Where(b => b.Status == BookingStatus.Confirmed && !states.ContainsKey((b.SlotId.Value, Who(ClientOf(b)))))
+            .Select(b => (Slot: b.SlotId.Value, Member: Who(ClientOf(b))))
             .Distinct()
             .ToList();
 
         var details = sp.GetRequiredService<GetEventDetailHandler>();
         var plannedRows = new List<MembershipUsageRow>();
-        foreach (var slotId in planned)
+        var names = new Dictionary<Guid, string?>();
+        async Task<string?> FirstNameAsync(Guid? member)
+        {
+            if (member is not { } id)
+                return null;
+            if (!names.TryGetValue(id, out var name))
+                names[id] = name = (await sp.GetRequiredService<IClientRepository>().FindAsync(new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(id), tenantId, cancellationToken).ConfigureAwait(false))?.FirstName;
+            return name;
+        }
+
+        foreach (var (slotId, member) in planned)
             if (await RowAsync(details, slotId, MembershipUsageState.Planned, tenantId, cancellationToken).ConfigureAwait(false) is { } row && row.StartsAt > now)
-                plannedRows.Add(row);
+                plannedRows.Add(row with { Member = await FirstNameAsync(member).ConfigureAwait(false) });
 
         var usedRows = new List<MembershipUsageRow>();
-        foreach (var (slotId, state) in states)
+        foreach (var ((slotId, member), state) in states)
             if (await RowAsync(details, slotId, state, tenantId, cancellationToken).ConfigureAwait(false) is { } row)
-                usedRows.Add(row);
+                usedRows.Add(row with { Member = await FirstNameAsync(member).ConfigureAwait(false) });
 
         return new MembershipUsage(
             [.. plannedRows.OrderBy(r => r.StartsAt)],

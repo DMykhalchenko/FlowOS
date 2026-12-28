@@ -44,8 +44,19 @@ public sealed record TenantGiftView(Guid GiftId, string RecipientName, string? B
 /// <summary>A gift of this space whose money went back to the buyer (D52-X39d, #11551): the day it was paid and the day it was returned. No code, as above.</summary>
 public sealed record TenantReturnedGiftView(Guid GiftId, string RecipientName, string? BuyerName, string PlanName, int VisitCount, bool IsUnlimited, DateTimeOffset PaidAt, DateTimeOffset ReturnedAt);
 
+/// <summary>One person on a shared membership as the space reads it: how many visits they drew (DEC-451).</summary>
+public sealed record SpaceMemberRow(Guid ClientId, string Name, bool IsOwner, bool IsChild, int Visits);
+
+/// <summary>The people of a shared membership; the owner is the first and takes one of the seats.</summary>
+public sealed record SpaceMembershipMembers(int Seats, IReadOnlyList<SpaceMemberRow> Members);
+
 public interface IMembershipAdminClient
 {
+    // #13667 — null when the membership is not the space's, is not shared, or the release flag is off.
+    Task<SpaceMembershipMembers?> GetMembersAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken);
+    Task AddMemberAsync(TenantId tenantId, Guid membershipId, Guid clientId, CancellationToken cancellationToken);
+    Task RemoveMemberAsync(TenantId tenantId, Guid membershipId, Guid clientId, CancellationToken cancellationToken);
+
     // «Подарунки · не активовані» of the «Абонементи» cell, the one that ends soonest first.
     Task<IReadOnlyList<TenantGiftView>> GetUnactivatedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken);
 

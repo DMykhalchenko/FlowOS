@@ -25,6 +25,15 @@
 @implements IDisposable
 
 <div class="mbd-shell">
+    @if (_removing is { } leaving)
+    {
+        @* Board MembershipMemberRemove: the space confirms as the owner does. *@
+        <h2 class="mbd-hero-title">@Localizer["MyMemberships.Remove.Title"]</h2>
+        <p class="mbd-confirm-text">@Localizer["MyMemberships.Remove.Lead", leaving.Name]</p>
+        <span data-action="confirm-remove"><FlowButton Style="FlowButtonStyle.Primary" Class="mbd-confirm-key" Disabled="@_busy" Text="@Localizer["MyMemberships.Remove.Confirm"]" Click="@RemoveAsync" /></span>
+    }
+    else
+    {
     <header class="mbd-hero">
         <h1 class="mbd-hero-title">@Membership.PlanName</h1>
         <p class="mbd-hero-line">@HeroLine</p>
@@ -71,6 +80,40 @@
         </div>
     }
 
+    @* DEC-451, boards MembershipSheetShared / DeskMembershipSheetShared: the people of a shared membership and how many visits each drew. *@
+    @if (_members is { } members)
+    {
+        <section class="mbd-usage" data-group="members" aria-label="@MembersCaption(members)">
+            <h2 class="mbd-usage-cap mbd-members-cap"><span>@MembersCaption(members)</span><span class="mbd-members-drawn">@Localizer["Membership.Members.Drawn"]</span></h2>
+            <ul class="mbd-usage-list">
+                @foreach (var person in members.Members)
+                {
+                    <li class="mbd-usage-row" data-member="@person.ClientId">
+                        @if (person.IsOwner)
+                        {
+                            <div class="mbd-usage-link">@MemberLine(person)<span class="mbd-member-count">@person.Visits</span></div>
+                        }
+                        else
+                        {
+                            <a class="mbd-usage-link" href="@Nav.Uri" @onclick:preventDefault @onclick="() => AskToRemove(person)">@MemberLine(person)<span class="mbd-member-count">@person.Visits ›</span></a>
+                        }
+                    </li>
+                }
+            </ul>
+            @if (members.Members.Count < members.Seats)
+            {
+                if (_adding)
+                {
+                    <FlowClientPicker TenantId="@(new TenantId(TenantId))" Selected="null" SelectedChanged="AddAsync" Label="@Localizer["Membership.Members.Add"].Value" />
+                }
+                else
+                {
+                    <span data-action="add-member"><FlowButton Style="FlowButtonStyle.Ghost" Class="mbd-members-add" Disabled="@_busy" Text="@Localizer["Membership.Members.Add"]" Click="@(() => _adding = true)" /></span>
+                }
+            }
+        </section>
+    }
+
     @* D52-M6 (#9907, boards MembershipSheet / DeskMembershipSheet): under the facts, the classes this membership paid for — «Заплановано» (booked, not yet held) and «Використано» (each class a visit was charged for, newest first); a row opens the class. *@
     @if (_usage is { } usage)
     {
@@ -100,6 +143,7 @@
         }
     }
 
+    }
     @if (_notice is not null)
     {
         <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
@@ -110,7 +154,7 @@
     private RenderFragment UsageRow(MembershipUsageRow row) => @<li class="mbd-usage-row">
         <a class="mbd-usage-link" href="/me/event/@row.SlotId" data-slot="@row.SlotId">
             <span class="mbd-usage-main">
-                <span class="mbd-usage-title">@WhenOf(row) · @row.Title</span>
+                <span class="mbd-usage-title">@WhenOf(row) · @row.Title@(row.Member is { } who ? $" · {who}" : null)</span>
                 @if (UsageSub(row) is { } sub)
                 {
                     <span class="mbd-usage-sub">@sub</span>
@@ -124,7 +168,88 @@
         </a>
     </li>;
 
+    private RenderFragment MemberLine(SpaceMemberRow person) => @<span class="mbd-usage-main">
+        <span class="mbd-usage-title">@(person.Name.Length > 0 ? person.Name : Localizer["Achievement.UnknownClient"].Value)</span>
+        @if (person.IsOwner)
+        {
+            <span class="mbd-usage-sub">@Localizer["Membership.Members.Owner"]</span>
+        }
+        else if (person.IsChild)
+        {
+            <span class="mbd-usage-sub">@Localizer["Membership.Members.Child"]</span>
+        }
+    </span>;
+
+    private string MembersCaption(SpaceMembershipMembers members) =>
+        string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Members.Caption"].Value, members.Members.Count, members.Seats);
+
+    private void AskToRemove(SpaceMemberRow person)
+    {
+        _removing = person;
+        _notice = null;
+        RefreshDock();
+    }
+
+    private Task BackAsync()
+    {
+        _removing = null;
+        RefreshDock();
+        return Task.CompletedTask;
+    }
+
+    private Task AddAsync(FlowOS.Modules.CRM.Application.Queries.ClientDto? client) => client is null
+        ? Task.CompletedTask
+        : ChangeMembersAsync(() => MembershipClient.AddMemberAsync(new TenantId(TenantId), Membership.MembershipId, client.Id, CancellationToken.None));
+
+    private Task RemoveAsync() => _removing is not { } person
+        ? Task.CompletedTask
+        : ChangeMembersAsync(() => MembershipClient.RemoveMemberAsync(new TenantId(TenantId), Membership.MembershipId, person.ClientId, CancellationToken.None));
+
+    private async Task ChangeMembersAsync(Func<Task> change)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _notice = null;
+        try
+        {
+            await change();
+            await LoadMembersAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Changing the members of membership {MembershipId} failed", Membership.MembershipId);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        _adding = false;
+        _removing = null;
+        RefreshDock();
+    }
+
+    private async Task LoadMembersAsync()
+    {
+        try
+        {
+            _members = await MembershipClient.GetMembersAsync(new TenantId(TenantId), Membership.MembershipId, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _members = null;   // a block that cannot be read is absent, never a failed sheet
+            Logger.LogWarning(ex, "The members of membership {MembershipId} could not be read", Membership.MembershipId);
+        }
+    }
+
     private int _dockToken;
+    private SpaceMembershipMembers? _members;
+    private SpaceMemberRow? _removing;
+    private bool _adding;
     [Parameter, EditorRequired] public TenantMembershipView Membership { get; set; } = default!;
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
 
@@ -197,6 +322,9 @@
 
         _usageOf = Membership.MembershipId;
         _usage = null;
+        _removing = null;
+        _adding = false;
+        await LoadMembersAsync();
         try
         {
             _usage = await UsageClient.GetAsync(new TenantId(TenantId), Membership.MembershipId, CancellationToken.None);
@@ -251,6 +379,15 @@
 
     private void RefreshDock()
     {
+        // While the removal is asked, the one key goes back to the sheet.
+        if (_removing is not null)
+        {
+            _dockToken = Dock.Enter(new DockContext(
+                OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+                OnClose: () => { }, CloseLabel: string.Empty, Keys: [DockKey.Exit(Localizer, EventCallback.Factory.Create(this, BackAsync))]));
+            return;
+        }
+
         var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         keys.Add(new DockKey(Shared["Common.Edit"].Value, "edit", EventCallback.Factory.Create(this, EditAsync), Enabled: !_busy));
