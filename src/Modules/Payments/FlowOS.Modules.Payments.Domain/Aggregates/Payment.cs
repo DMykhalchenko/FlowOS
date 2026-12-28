@@ -70,7 +70,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
 
     public long RefundDueKopecks => Math.Min(RefundOwedKopecks ?? AmountKopecks, ReceivedKopecks);
 
-    // DEC-449 (#8702) — the sum the provider said it took, kept when it said one; null = it named none, or the row never touched a provider.
+    // DEC-446 (#8702) — the sum the provider said it took, kept when it said one; null = it named none, or the row never touched a provider.
     public long? ReportedAmountKopecks { get; private set; }
 
     // What can be given back at most: the minted amount, or the provider's smaller figure. A larger figure does not raise it — nothing above the charge is refundable.

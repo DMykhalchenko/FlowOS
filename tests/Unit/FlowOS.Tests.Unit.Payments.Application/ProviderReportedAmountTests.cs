@@ -29,7 +29,7 @@ public sealed class ProviderReportedAmountTests
     public void FromHryvnias_AnAmountPastTheLargest_IsNotReported(string hryvnias) =>
         Assert.Null(ProviderReportedAmount.FromHryvnias(decimal.Parse(hryvnias, System.Globalization.CultureInfo.InvariantCulture)));
 
-    // DEC-449 (#8702) — the figure is kept on the row, and the screens read the sum to return from it.
+    // DEC-446 (#8702) — the figure is kept on the row, and the screens read the sum to return from it.
     [Theory]
     [InlineData(10_000L, PaymentStatus.RefundOwed, 10_000L)]
     [InlineData(35_000L, PaymentStatus.Completed, 35_000L)]

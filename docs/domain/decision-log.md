@@ -12911,17 +12911,3 @@ broken one (#4788).
   1. Neither auto-pause of a hidden tab nor pause on deploy is adopted.
 - Consequences: reconsider if pages come to persist their state for another reason.
 - Impacted Docs: this entry.
-
-## DEC-449
-- Title: Money from a provider — the reported amount is kept, UAH only, sandbox settles nothing by default (#8702)
-- Status: Decided (owner, 2026-12-25, in the session chat).
-- Priority: P3
-- Owner: Danylo
-- Related: #8702, #5889, #10937
-- Context: a provider callback that reported another sum than the minted one was logged and flagged `amount_mismatch`, but the sum itself was dropped, so a refund could be as large as the charge.
-- Decision:
-  1. The amount the provider reported is stored next to the payment, and no refund of that charge exceeds it. A larger figure does not raise the limit above the charge.
-  2. No currency field on `Order` or `Payment`: UAH only.
-  3. A LiqPay `sandbox` status settles nothing unless the environment allows it (the policy `AllowSandboxSuccess`, as built).
-- Consequences: what the order counts as paid is still the minted amount; only refunds are limited. Rows settled before this carry no reported amount and keep the old limit.
-- Impacted Docs: this entry.

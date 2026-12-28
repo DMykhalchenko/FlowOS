@@ -6,7 +6,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.Payments.Domain;
 
-// DEC-449 (#8702) — a refund cannot exceed what the provider said it took.
+// DEC-446 (#8702) — a refund cannot exceed what the provider said it took.
 public sealed class PaymentReportedAmountTests
 {
     private static readonly TenantId Tenant = TenantId.New();

@@ -170,7 +170,7 @@ public sealed class PaymentHandoffScenario
 
     // ── the handoff's steps ──────────────────────────────────────────────────────────────────────────
 
-    // DEC-449 (#8702) — the provider's smaller figure survives the round trip through the database and limits the refund read back from it.
+    // DEC-446 (#8702) — the provider's smaller figure survives the round trip through the database and limits the refund read back from it.
     [Fact]
     public async Task CallbackReportingLess_StoresTheSum_AndNoRefundMayExceedIt()
     {
