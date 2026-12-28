@@ -52,7 +52,7 @@ public sealed class SealedVisitConsumptionAdapterTests
         /// <summary>Memberships whose draw is refused by the unique index — the visit was already drawn (AUD-MEMB-008).</summary>
         public HashSet<Guid> AlreadyDrawn { get; } = [];
 
-        public Task ConsumeVisitAsync(TenantId tenantId, Guid membershipId, Guid attendanceId, Guid bookingId, DateTimeOffset classEndedAt, CancellationToken ct)
+        public Task ConsumeVisitAsync(TenantId tenantId, Guid membershipId, Guid attendanceId, Guid bookingId, Guid? clientId, DateTimeOffset classEndedAt, CancellationToken ct)
         {
             if (Failing.Contains(membershipId))
                 throw new InvalidOperationException("membership.consume_exploded");
@@ -309,7 +309,7 @@ public sealed class SealedVisitConsumptionAdapterTests
     {
         private bool _poisoned;
 
-        public Task ConsumeVisitAsync(TenantId tenantId, Guid membershipId, Guid attendanceId, Guid bookingId, DateTimeOffset classEndedAt, CancellationToken ct)
+        public Task ConsumeVisitAsync(TenantId tenantId, Guid membershipId, Guid attendanceId, Guid bookingId, Guid? clientId, DateTimeOffset classEndedAt, CancellationToken ct)
         {
             if (_poisoned || membershipId == failing)
             {

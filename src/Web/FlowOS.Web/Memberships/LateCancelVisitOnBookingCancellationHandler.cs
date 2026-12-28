@@ -49,7 +49,8 @@ public sealed class LateCancelVisitOnBookingCancellationHandler : IOutboxEventHa
         await _consume.HandleAsync(
                 new ConsumeLateCancelVisitCommand(
                     tenantId, new MembershipId(membershipId), booking.Id.Value,
-                    DateOnly.FromDateTime(_studioTime.ToDisplay(payload.OccurredAtUtc).Date)),
+                    DateOnly.FromDateTime(_studioTime.ToDisplay(payload.OccurredAtUtc).Date),
+                    booking.SubjectKind == BookingSubjectKind.Client ? new MembershipClientId(booking.ClientId.Value) : null),
                 cancellationToken)
             .ConfigureAwait(false);
     }

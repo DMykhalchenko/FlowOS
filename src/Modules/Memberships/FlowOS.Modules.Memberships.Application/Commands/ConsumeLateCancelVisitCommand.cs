@@ -12,7 +12,8 @@ public sealed record ConsumeLateCancelVisitCommand(
     TenantId TenantId,
     MembershipId MembershipId,
     Guid BookingId,
-    DateOnly StudioToday);
+    DateOnly StudioToday,
+    MembershipClientId? VisitorClientId = null);
 
 public sealed class ConsumeLateCancelVisitHandler
 {
@@ -37,12 +38,12 @@ public sealed class ConsumeLateCancelVisitHandler
 
             try
             {
-                var taken = membership.TryConsumeVisit(command.BookingId, command.BookingId, command.StudioToday, _clock.GetUtcNow());
+                var taken = membership.TryConsumeVisit(command.BookingId, command.BookingId, command.StudioToday, _clock.GetUtcNow(), command.VisitorClientId);
                 if (taken)
                     await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                 return taken;
             }
-            catch (InvalidOperationException ex) when (ex.Message is "membership.expired" or "membership.frozen" or "membership.visits_exhausted" or "membership.not_yet_valid")
+            catch (InvalidOperationException ex) when (ex.Message is "membership.expired" or "membership.frozen" or "membership.visits_exhausted" or "membership.not_yet_valid" or "membership.not_a_member")
             {
                 return false;
             }

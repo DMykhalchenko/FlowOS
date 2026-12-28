@@ -18,5 +18,6 @@ public interface IMembershipConsumePort
     /// never the day the draw happens to run: the timeout seal runs 25 hours after the class, so a class held on a
     /// membership's last valid day is always sealed on a later one.
     /// </param>
-    Task ConsumeVisitAsync(TenantId tenantId, Guid membershipId, Guid attendanceId, Guid bookingId, DateTimeOffset classEndedAt, CancellationToken cancellationToken);
+    /// <param name="clientId">DEC-451 — whose attendance it is, when a booking names them; null for a walk-in.</param>
+    Task ConsumeVisitAsync(TenantId tenantId, Guid membershipId, Guid attendanceId, Guid bookingId, Guid? clientId, DateTimeOffset classEndedAt, CancellationToken cancellationToken);
 }
