@@ -22,7 +22,9 @@ public sealed record CreateMembershipPlanCommand(
     int? PauseDaysAllowed = null,
     int? FirstVisitStartWithinDays = null,
     int? GiftValidMonths = null,
-    string? TermsText = null);
+    string? TermsText = null,
+    int Seats = 1,
+    bool AllowsChildren = false);
 
 public sealed class CreateMembershipPlanHandler
 {
@@ -33,7 +35,7 @@ public sealed class CreateMembershipPlanHandler
     {
         var plan = MembershipPlan.Create(
             command.TenantId, command.Name, command.VisitCount,
-            command.IsUnlimited, command.ValidityDays, command.PriceKopecks, command.Scope, command.PauseDaysAllowed, command.FirstVisitStartWithinDays, command.GiftValidMonths, command.TermsText);
+            command.IsUnlimited, command.ValidityDays, command.PriceKopecks, command.Scope, command.PauseDaysAllowed, command.FirstVisitStartWithinDays, command.GiftValidMonths, command.TermsText, command.Seats, command.AllowsChildren);
         await _repository.AddAsync(plan, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return MembershipPlanDto.From(plan);

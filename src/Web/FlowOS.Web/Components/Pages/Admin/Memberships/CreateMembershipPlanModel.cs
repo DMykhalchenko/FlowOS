@@ -25,5 +25,7 @@ internal sealed class CreateMembershipPlanModel
 
     public string? GiftMonthsText { get; set; }
 
+    public string? SeatsText { get; set; }
+
     public string? TermsText { get; set; }
 }

@@ -829,6 +829,24 @@
   <data name="CreateMembershipPlan.PauseHint" xml:space="preserve">
     <value>A pause extends the term by these days. 0 — a membership with no pause.</value>
   </data>
+  <data name="CreateMembershipPlan.Users" xml:space="preserve">
+    <value>Who uses it</value>
+  </data>
+  <data name="CreateMembershipPlan.UsersOne" xml:space="preserve">
+    <value>One person</value>
+  </data>
+  <data name="CreateMembershipPlan.UsersSeveral" xml:space="preserve">
+    <value>Several people</value>
+  </data>
+  <data name="CreateMembershipPlan.Seats" xml:space="preserve">
+    <value>People, the owner included</value>
+  </data>
+  <data name="CreateMembershipPlan.Children" xml:space="preserve">
+    <value>Children with no account</value>
+  </data>
+  <data name="CreateMembershipPlan.SharedHint" xml:space="preserve">
+    <value>Classes are shared: each attendance draws one.</value>
+  </data>
   <data name="CreateMembershipPlan.CreatePlan" xml:space="preserve">
     <value>Create plan</value>
   </data>
@@ -2694,6 +2712,9 @@
   </data>
   <data name="Payments.Record" xml:space="preserve">
     <value>Record payment</value>
+  </data>
+  <data name="Payments.DebtCancelBodyShopOrder" xml:space="preserve">
+    <value>The order is cancelled too and the goods go back to stock. The debt disappears from every list and no money is recorded. It can be cancelled while nothing is paid.</value>
   </data>
   <data name="Payments.DebtCancelBody" xml:space="preserve">
     <value>The debt disappears from every list and no money is recorded. It can be cancelled while nothing is paid.</value>

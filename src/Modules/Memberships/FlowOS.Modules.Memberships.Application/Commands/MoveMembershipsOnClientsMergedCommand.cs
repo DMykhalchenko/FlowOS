@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Memberships.Application.Commands;
@@ -27,14 +28,18 @@ public sealed class MoveMembershipsOnClientsMergedHandler
 
     public async Task<MoveMembershipsOnClientsMergedResult> HandleAsync(MoveMembershipsOnClientsMergedCommand command, CancellationToken cancellationToken)
     {
-        var memberships = await _memberships.GetByClientAsync(command.TenantId, command.RetiredClientId, 0, int.MaxValue, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<Membership> memberships =
+        [
+            .. await _memberships.GetByClientAsync(command.TenantId, command.RetiredClientId, 0, int.MaxValue, cancellationToken).ConfigureAwait(false),
+            .. await _memberships.GetSharedWithClientAsync(command.TenantId, command.RetiredClientId, cancellationToken).ConfigureAwait(false),
+        ];
         var purchases = await _purchases.FindAllByClientAsync(command.TenantId, command.RetiredClientId, cancellationToken).ConfigureAwait(false);
         if (memberships.Count == 0 && purchases.Count == 0)
             return new MoveMembershipsOnClientsMergedResult(0, 0);
 
         var now = _clock.GetUtcNow();
         foreach (var membership in memberships)
-            membership.MoveToClient(command.SurvivorClientId, now);
+            membership.ReplaceClient(command.RetiredClientId, command.SurvivorClientId, now);
         foreach (var purchase in purchases)
             purchase.MoveToClient(command.SurvivorClientId);
 

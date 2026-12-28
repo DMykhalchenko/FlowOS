@@ -386,6 +386,9 @@ public static class OutboxHandlersWebExtensions
         // this was found from.
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefundOwedOnOrderVoidedHandler>();
 
+        // #9392 — the host dismissed the debt of a shop order still waiting for it: the order goes too, and its stock comes back.
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.ShopOrderCancelOnDebtDismissedHandler>();
+
         // #3821 — the mirror of the line above, and the half it cannot cover. That handler sweeps the settlements
         // an order ALREADY had when it was voided; these fire when money lands AFTERWARDS, which nothing re-read.
         // Registered for every settlement event because the window belongs to the ORDER's state, not to how the

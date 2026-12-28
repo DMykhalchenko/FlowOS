@@ -12,6 +12,9 @@ using FlowOS.Web.CRM;
 using FlowOS.Web.Payments;
 using Microsoft.Extensions.DependencyInjection;
 using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
+using IShopOrderRepository = FlowOS.Modules.Shop.Application.Queries.IOrderRepository;
+using ShopOrderId = FlowOS.Modules.Shop.Domain.ValueObjects.OrderId;
+using ShopOrderStatus = FlowOS.Modules.Shop.Domain.Aggregates.OrderStatus;
 
 namespace FlowOS.Web.Practitioner;
 
@@ -91,10 +94,21 @@ public sealed class HostPaymentClient : IHostPaymentClient
             views.Add(new HostDebtView(
                 d.OrderId, d.SubjectRef, d.ClientId, d.Description,
                 d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, clientDisplayName,
-                d.HasSettlementInFlight, ClassEndUtc: classEnds.TryGetValue(d.SubjectRef, out var classEnd) ? classEnd : null, Remindable: d.Remindable));
+                d.HasSettlementInFlight, ClassEndUtc: classEnds.TryGetValue(d.SubjectRef, out var classEnd) ? classEnd : null, Remindable: d.Remindable,
+                ShopOrderWaiting: await IsWaitingShopOrderAsync(scope.ServiceProvider, tenant, d.SubjectRef, cancellationToken).ConfigureAwait(false)));
         }
 
         return views;
+    }
+
+    // #9392 — the same test ShopOrderCancelOnDebtDismissedHandler applies when the debt is dismissed.
+    private static async Task<bool> IsWaitingShopOrderAsync(IServiceProvider services, TenantId tenant, string subjectRef, CancellationToken cancellationToken)
+    {
+        if (!ShopOrderPaymentOrderId.TryParseOrderId(subjectRef, out var shopOrderId))
+            return false;
+
+        var order = await services.GetRequiredService<IShopOrderRepository>().FindAsync(new ShopOrderId(shopOrderId), tenant, cancellationToken).ConfigureAwait(false);
+        return order is { Status: ShopOrderStatus.Pending };
     }
 
     public async Task<IReadOnlyList<HostCreditView>> GetOverSettledAsync(Guid tenantId, CancellationToken cancellationToken)

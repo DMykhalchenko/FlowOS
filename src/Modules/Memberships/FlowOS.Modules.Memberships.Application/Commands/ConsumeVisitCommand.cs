@@ -11,7 +11,8 @@ public sealed record ConsumeVisitCommand(
     MembershipId MembershipId,
     Guid AttendanceId,
     Guid BookingId,
-    DateOnly StudioToday);
+    DateOnly StudioToday,
+    MembershipClientId? VisitorClientId = null);
 
 public sealed class ConsumeVisitHandler
 {
@@ -23,7 +24,7 @@ public sealed class ConsumeVisitHandler
         {
             var membership = await _repository.FindAsync(command.MembershipId, command.TenantId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("membership.not_found");
-            membership.TryConsumeVisit(command.AttendanceId, command.BookingId, command.StudioToday, DateTimeOffset.UtcNow);
+            membership.TryConsumeVisit(command.AttendanceId, command.BookingId, command.StudioToday, DateTimeOffset.UtcNow, command.VisitorClientId);
             await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return MembershipDto.From(membership);
         });

@@ -829,6 +829,24 @@
   <data name="CreateMembershipPlan.PauseHint" xml:space="preserve">
     <value>Пауза продовжує строк на ці дні. 0 — абонемент без паузи.</value>
   </data>
+  <data name="CreateMembershipPlan.Users" xml:space="preserve">
+    <value>Хто користується</value>
+  </data>
+  <data name="CreateMembershipPlan.UsersOne" xml:space="preserve">
+    <value>Одна людина</value>
+  </data>
+  <data name="CreateMembershipPlan.UsersSeveral" xml:space="preserve">
+    <value>Кілька людей</value>
+  </data>
+  <data name="CreateMembershipPlan.Seats" xml:space="preserve">
+    <value>Людей разом із власником</value>
+  </data>
+  <data name="CreateMembershipPlan.Children" xml:space="preserve">
+    <value>Діти без облікового запису</value>
+  </data>
+  <data name="CreateMembershipPlan.SharedHint" xml:space="preserve">
+    <value>Заняття спільні: кожне відвідування списує одне.</value>
+  </data>
   <data name="CreateMembershipPlan.CreatePlan" xml:space="preserve">
     <value>Створити</value>
   </data>
@@ -2694,6 +2712,9 @@
   </data>
   <data name="Payments.Record" xml:space="preserve">
     <value>Зафіксувати платіж</value>
+  </data>
+  <data name="Payments.DebtCancelBodyShopOrder" xml:space="preserve">
+    <value>Замовлення теж скасується, а товар повернеться на склад. Борг зникне з усіх списків, гроші не записуються. Скасувати можна, поки нічого не сплачено.</value>
   </data>
   <data name="Payments.DebtCancelBody" xml:space="preserve">
     <value>Борг зникне з усіх списків, гроші не записуються. Скасувати можна, поки нічого не сплачено.</value>

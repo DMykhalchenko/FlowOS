@@ -21,6 +21,9 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     public const int HolderEndingVisitsThreshold = 2;
     public const int HolderEndingDaysThreshold = 3;
 
+    /// <summary>DEC-451 (#13667) — the most people one membership can serve, the owner included.</summary>
+    public const int MaxSeats = 50;
+
     private readonly List<object> _events = [];
     // #3093 — a LIST of a mapped value type, not a HashSet<Guid>. EF maps this to its own table with a
     // composite key (membership, attendance), so the uniqueness lives in the DATABASE. The HashSet it
@@ -32,6 +35,21 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
 
     /// <summary>#3093 — the attendances that have already drawn a visit. Persisted; see <see cref="ConsumedVisit"/>.</summary>
     public IReadOnlyCollection<ConsumedVisit> ConsumedVisits => _consumedVisits.AsReadOnly();
+
+    private readonly List<MembershipMember> _members = [];
+
+    /// <summary>DEC-451 — the people besides the owner who draw from this membership. The owner (<see cref="ClientId"/>) is never in the list.</summary>
+    public IReadOnlyCollection<MembershipMember> Members => _members.AsReadOnly();
+
+    /// <summary>DEC-451 — how many people the membership serves, the owner included. 1 is a personal one.</summary>
+    public int Seats { get; private set; } = 1;
+
+    /// <summary>DEC-451 — may hold a child without an account (a family plan).</summary>
+    public bool AllowsChildren { get; private set; }
+
+    public bool IsShared => Seats > 1;
+
+    public bool IsUsedBy(MembershipClientId clientId) => ClientId == clientId || _members.Any(m => m.ClientId == clientId);
 
     public MembershipId Id { get; private set; }
     public TenantId TenantId { get; private set; }
@@ -213,7 +231,9 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         Guid? sourceBookingId = null,
         int? pauseDaysAllowed = null,
         DateOnly? termStartLatestOn = null,
-        Guid? sourcePlanId = null)
+        Guid? sourcePlanId = null,
+        int seats = 1,
+        bool allowsChildren = false)
     {
         planName = EnsurePlanName(planName);
         if (pauseDaysAllowed is < 0 or > MembershipPlan.PauseDaysMax)
@@ -236,6 +256,12 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         if (validUntil < validFrom)
             throw new InvalidOperationException("membership.invalid_validity_period");
 
+        if (seats is < 1 or > MaxSeats)
+            throw new InvalidOperationException("membership.seats_invalid");
+
+        if (allowsChildren && seats == 1)
+            throw new InvalidOperationException("membership.seats_invalid");
+
         var initialVisits = isUnlimited ? 0 : visits;
         // #3744 — the parameter is a CLOCK, not a business value, so defaulting it is not the kind of
         // silent default #3642 forbids: every caller means "now", and tests need to fix it to assert an
@@ -246,6 +272,8 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         membership.PauseDaysAllowed = pauseDaysAllowed;
         membership.TermStartLatestOn = termStartLatestOn;
         membership.SourcePlanId = sourcePlanId;
+        membership.Seats = seats;
+        membership.AllowsChildren = allowsChildren;
         membership._events.Add(new MembershipActivated(
             tenantId, membership.Id, clientId, planName, initialVisits, validFrom, validUntil, DateTimeOffset.UtcNow));
         return membership;
@@ -295,6 +323,65 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         var retired = ClientId;
         ClientId = survivorClientId;
         _events.Add(new MembershipMovedOnClientMerge(TenantId, Id, survivorClientId, retired, now));
+    }
+
+    // DEC-451 — the owner or the space adds a person. Who may ask is the application's question; the seats and the child rule are here.
+    public void AddMember(MembershipClientId clientId, bool isChild, DateTimeOffset now)
+    {
+        if (!IsShared)
+            throw new InvalidOperationException("membership.not_shared");
+
+        if (IsUsedBy(clientId))
+            throw new InvalidOperationException("membership.member_exists");
+
+        if (isChild && !AllowsChildren)
+            throw new InvalidOperationException("membership.children_not_allowed");
+
+        if (_members.Count + 1 >= Seats)
+            throw new InvalidOperationException("membership.members_full");
+
+        _members.Add(new MembershipMember(clientId, isChild, now));
+        _events.Add(new MembershipMemberAdded(TenantId, Id, clientId, now));
+    }
+
+    // DEC-451 — visits already drawn are not returned.
+    public void RemoveMember(MembershipClientId clientId, DateTimeOffset now)
+    {
+        var member = _members.FirstOrDefault(m => m.ClientId == clientId)
+            ?? throw new InvalidOperationException("membership.member_not_found");
+
+        _members.Remove(member);
+        _events.Add(new MembershipMemberRemoved(TenantId, Id, clientId, now));
+    }
+
+    // #7486 — the merge of two clients, over everything that names a client here: the owner, a member and the drawn visits. A survivor
+    // who is already on the membership keeps their one seat.
+    public void ReplaceClient(MembershipClientId retiredClientId, MembershipClientId survivorClientId, DateTimeOffset now)
+    {
+        if (retiredClientId == survivorClientId)
+            return;
+
+        // The owner's own visits are stored as null, so a member who is (or becomes) the owner leaves them that way.
+        var survivorOwns = ClientId == survivorClientId || ClientId == retiredClientId;
+        foreach (var visit in _consumedVisits.Where(v => v.MemberClientId == retiredClientId.Value || (survivorOwns && v.MemberClientId == survivorClientId.Value)))
+            visit.MoveTo(survivorOwns ? null : survivorClientId.Value);
+
+        var retired = _members.FirstOrDefault(m => m.ClientId == retiredClientId);
+        if (retired is not null)
+        {
+            _members.Remove(retired);
+            if (!IsUsedBy(survivorClientId))
+                _members.Add(new MembershipMember(survivorClientId, retired.IsChild, retired.AddedAt));
+        }
+
+        if (ClientId != retiredClientId)
+            return;
+
+        var survivor = _members.FirstOrDefault(m => m.ClientId == survivorClientId);
+        if (survivor is not null)
+            _members.Remove(survivor);
+
+        MoveToClient(survivorClientId, now);
     }
 
     // DEC-418 (#10847): a membership with a pause allowance refuses a pause once the allowance is used up or its term is over, and
@@ -380,10 +467,16 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     /// The studio-calendar day the visit is drawn on (#3066). Separate from <paramref name="now"/> on
     /// purpose: expiry is a question about a DAY, while the recorded visit is a genuine MOMENT.
     /// </param>
-    public bool TryConsumeVisit(Guid attendanceId, Guid bookingId, DateOnly studioDate, DateTimeOffset now)
+    /// <param name="visitor">
+    /// DEC-451 — whose attendance draws, when the caller knows. Checked for a shared membership only: a personal one is drawn as before.
+    /// </param>
+    public bool TryConsumeVisit(Guid attendanceId, Guid bookingId, DateOnly studioDate, DateTimeOffset now, MembershipClientId? visitor = null)
     {
         if (_consumedVisits.Any(c => c.AttendanceId == attendanceId))
             return false;
+
+        if (IsShared && visitor is { } person && !IsUsedBy(person))
+            throw new InvalidOperationException("membership.not_a_member");
 
         if (HasLapsedOn(studioDate))
             throw new InvalidOperationException("membership.expired");
@@ -402,7 +495,9 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         if (!IsUnlimited)
             RemainingVisits -= 1;
 
-        _consumedVisits.Add(new ConsumedVisit(attendanceId));
+        // Null is the owner's own visit, and every visit drawn before members existed.
+        var member = IsShared && visitor is { } guest && guest != ClientId ? guest.Value : (Guid?)null;
+        _consumedVisits.Add(new ConsumedVisit(attendanceId, member));
         _events.Add(new VisitConsumed(TenantId, Id, attendanceId, bookingId, RemainingVisits, now));
         FixTermAt(studioDate, now);
         return true;

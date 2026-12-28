@@ -57,6 +57,11 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
     /// <summary>#10850 — the plan's «Умови користування» as the buyer saw them, snapshotted at request time: a later edit of the plan never changes what was agreed.</summary>
     public string? TermsText { get; private set; }
 
+    /// <summary>DEC-451 — snapshot of <see cref="MembershipPlan.Seats"/> and <see cref="MembershipPlan.AllowsChildren"/>.</summary>
+    public int Seats { get; private set; } = 1;
+
+    public bool AllowsChildren { get; private set; }
+
     /// <inheritdoc cref="MembershipPlan.CoversIndividualSessions"/>
     public bool CoversIndividualSessions => Scope.HasFlag(PlanScope.Individual);
 
@@ -159,6 +164,8 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
             PauseDaysAllowed = plan.PauseDaysAllowed,
             FirstVisitStartWithinDays = plan.FirstVisitStartWithinDays,
             TermsText = plan.TermsText,
+            Seats = plan.Seats,
+            AllowsChildren = plan.AllowsChildren,
             Status = MembershipPurchaseStatus.Requested,
             RequestedAt = now,
         };
@@ -333,6 +340,8 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
             scope: Scope,
             pauseDaysAllowed: PauseDaysAllowed,
             termStartLatestOn: termStartLatestOn,
-            sourcePlanId: PlanId.Value);
+            sourcePlanId: PlanId.Value,
+            seats: Seats,
+            allowsChildren: AllowsChildren);
     }
 }

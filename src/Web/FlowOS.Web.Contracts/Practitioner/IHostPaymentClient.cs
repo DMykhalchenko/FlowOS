@@ -36,7 +36,9 @@ public sealed record HostDebtView(
     // #9386 — when the class behind the debt ended; null for a debt that is not a booking's or whose slot is gone. «Старіші за місяць» counts from it.
     DateTimeOffset? ClassEndUtc = null,
     // #9386 — a reminder can be asked for this debt (Order.ReminderRefusal is null). False for a lapsed or expired one: it stays on the list as a debt, without «Нагадати».
-    bool Remindable = true);
+    bool Remindable = true,
+    // #9392 — the debt is a shop order that still waits for this money, so «Скасувати борг» cancels the order too and the sheet says so.
+    bool ShopOrderWaiting = false);
 
 // #4904 — an order that has been settled TWICE, the inverse of HostDebtView. Deliberately NOT a
 // HostDebtView with a negative sign — a credit's next move (give it back / apply elsewhere / keep and

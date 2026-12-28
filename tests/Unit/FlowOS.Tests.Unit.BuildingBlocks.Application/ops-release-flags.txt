@@ -35,6 +35,7 @@ Release.Platform.OperatorPro
 Release.Pwa.OfflineSnapshot
 Release.Memberships.Gift
 Release.Memberships.PlanTerms
+Release.Memberships.Shared
 Release.Memberships.TeacherGift
 Release.Memberships.TeacherSales
 Release.Gamification.OwnerRules

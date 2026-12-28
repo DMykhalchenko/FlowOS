@@ -23,6 +23,8 @@ file sealed class OrderedFakeMembershipRepository : IMembershipRepository
 
     public Task<Membership?> FindAsync(MembershipId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(m => m.Id == id && m.TenantId == tenantId));
+    public Task<IReadOnlyList<Membership>> GetSharedWithClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Membership>>(_store.Where(m => m.TenantId == tenantId && m.Members.Any(x => x.ClientId == clientId)).ToList());
     public Task<IReadOnlyList<Membership>> GetByClientAsync(TenantId tenantId, MembershipClientId clientId, int skip, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Membership>>(
             _store.Where(m => m.TenantId == tenantId && m.ClientId == clientId).Skip(skip).Take(take).ToList());

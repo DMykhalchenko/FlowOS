@@ -47,9 +47,9 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
         => InScopeAsync<GetMembershipForEditHandler, MembershipEditDto?>(
             h => h.HandleAsync(new GetMembershipForEditQuery(tenantId, new MembershipId(membershipId)), cancellationToken));
 
-    public Task<MembershipDto> CreateMembershipAsync(TenantId tenantId, Guid clientId, string planName, int visits, DateTimeOffset validFrom, DateTimeOffset validUntil, bool isUnlimited, CancellationToken cancellationToken, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null, Guid? sourcePlanId = null)
+    public Task<MembershipDto> CreateMembershipAsync(TenantId tenantId, Guid clientId, string planName, int visits, DateTimeOffset validFrom, DateTimeOffset validUntil, bool isUnlimited, CancellationToken cancellationToken, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null, Guid? sourcePlanId = null, int seats = 1, bool allowsChildren = false)
         => InScopeAsync<CreateMembershipHandler, MembershipDto>(
-            h => h.HandleAsync(new CreateMembershipCommand(tenantId, new MembershipClientId(clientId), planName, visits, validFrom, validUntil, isUnlimited, pauseDaysAllowed, firstVisitStartWithinDays, sourcePlanId), cancellationToken));
+            h => h.HandleAsync(new CreateMembershipCommand(tenantId, new MembershipClientId(clientId), planName, visits, validFrom, validUntil, isUnlimited, pauseDaysAllowed, firstVisitStartWithinDays, sourcePlanId, seats, allowsChildren), cancellationToken));
 
     public Task<MembershipDto> UpdateMembershipAsync(TenantId tenantId, Guid membershipId, string planName, int visits, bool isUnlimited, DateTimeOffset validFrom, DateTimeOffset validUntil, CancellationToken cancellationToken)
         => InScopeAsync<UpdateMembershipHandler, MembershipDto>(
@@ -169,13 +169,13 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
         => InScopeAsync<GetActiveMembershipCountsByPlanHandler, IReadOnlyDictionary<Guid, int>>(
             h => h.HandleAsync(new GetActiveMembershipCountsByPlanQuery(tenantId, notBefore), cancellationToken));
 
-    public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken, PlanScope scope = PlanScopes.Default, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null, int? giftValidMonths = null, string? termsText = null)
+    public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken, PlanScope scope = PlanScopes.Default, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null, int? giftValidMonths = null, string? termsText = null, int seats = 1, bool allowsChildren = false)
         => InScopeAsync<CreateMembershipPlanHandler, MembershipPlanDto>(
-            h => h.HandleAsync(new CreateMembershipPlanCommand(tenantId, name, visitCount, isUnlimited, validityDays, priceKopecks, scope, pauseDaysAllowed, firstVisitStartWithinDays, giftValidMonths, termsText), cancellationToken));
+            h => h.HandleAsync(new CreateMembershipPlanCommand(tenantId, name, visitCount, isUnlimited, validityDays, priceKopecks, scope, pauseDaysAllowed, firstVisitStartWithinDays, giftValidMonths, termsText, seats, allowsChildren), cancellationToken));
 
-    public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken, PlanScope scope = PlanScopes.Default, PlanPauseAllowanceEdit? pauseAllowance = null, PlanFirstVisitStartEdit? firstVisitStart = null, PlanGiftOfferEdit? giftOffer = null, PlanTermsEdit? terms = null)
+    public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken, PlanScope scope = PlanScopes.Default, PlanPauseAllowanceEdit? pauseAllowance = null, PlanFirstVisitStartEdit? firstVisitStart = null, PlanGiftOfferEdit? giftOffer = null, PlanTermsEdit? terms = null, PlanSharingEdit? sharing = null)
         => InScopeAsync<UpdateMembershipPlanHandler, MembershipPlanDto>(
-            h => h.HandleAsync(new UpdateMembershipPlanCommand(tenantId, new MembershipPlanId(planId), name, visitCount, isUnlimited, validityDays, priceKopecks, scope, pauseAllowance, firstVisitStart, giftOffer, terms), cancellationToken));
+            h => h.HandleAsync(new UpdateMembershipPlanCommand(tenantId, new MembershipPlanId(planId), name, visitCount, isUnlimited, validityDays, priceKopecks, scope, pauseAllowance, firstVisitStart, giftOffer, terms, sharing), cancellationToken));
 
     public Task<MembershipPlanDto> SetPlanActiveAsync(TenantId tenantId, Guid planId, bool isActive, CancellationToken cancellationToken)
         => InScopeAsync<SetMembershipPlanActiveHandler, MembershipPlanDto>(

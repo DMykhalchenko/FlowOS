@@ -130,7 +130,7 @@
 
 @code {
     // A kind or the typed «Свій варіант», read the same way: the terms the membership is issued with.
-    private sealed record Terms_(string Name, int Visits, bool Unlimited, int Days, long PriceKopecks, int? PauseDays, int? FirstVisitWithinDays);
+    private sealed record Terms_(string Name, int Visits, bool Unlimited, int Days, long PriceKopecks, int? PauseDays, int? FirstVisitWithinDays, int Seats = 1, bool AllowsChildren = false);
 
     [Parameter, EditorRequired] public TenantId TenantId { get; set; }
 
@@ -205,7 +205,7 @@
             }
 
             return _plans.FirstOrDefault(p => p.Id == _planId) is { } plan
-                ? new Terms_(plan.Name, plan.VisitCount, plan.IsUnlimited, plan.ValidityDays, plan.PriceKopecks, plan.PauseDaysAllowed, plan.FirstVisitStartWithinDays)
+                ? new Terms_(plan.Name, plan.VisitCount, plan.IsUnlimited, plan.ValidityDays, plan.PriceKopecks, plan.PauseDaysAllowed, plan.FirstVisitStartWithinDays, plan.Seats, plan.AllowsChildren)
                 : null;
         }
     }
@@ -373,7 +373,9 @@
                 TenantId, client.Id, terms.Name, terms.Visits, from, until, terms.Unlimited, CancellationToken.None,
                 pauseDaysAllowed: terms.PauseDays,
                 firstVisitStartWithinDays: StartsAtFirstVisit ? terms.FirstVisitWithinDays : null,
-                sourcePlanId: _custom ? null : _planId);
+                sourcePlanId: _custom ? null : _planId,
+                seats: terms.Seats,
+                allowsChildren: terms.AllowsChildren);
 
             var name = $"{client.FirstName} {client.LastName}".Trim();
             var amountUah = PaymentOn ? AmountKopecks / 100m : null;
