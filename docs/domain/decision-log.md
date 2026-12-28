@@ -12923,3 +12923,18 @@ broken one (#4788).
   1. The host's tab and labels read «Обрали вас»; the block action is «Заблокувати людину». Who sees the list does not change (D19-C8).
   2. No public follower number: `/p` and the public teacher cards drop it. This amends DEC-311 and D36-P2 in that point.
 - Impacted Docs: boards under `docs/ui/redesign/canvas/`, this entry.
+
+## DEC-450
+- Title: The menu of an owner and a teacher is tiles again, with the row of places kept (D52-N21)
+- Status: Decided (owner, 2026-12-28, in the session chat); the boards are ratified by the owner's approval of their PR.
+- Priority: P3
+- Owner: Danylo
+- Related: #13537, #12982, D52-N20, D52-N21, DEC-443, DEC-395
+- Context: the one list of D52-N20 is long and repeats words. Two drafts were compared: the row of places with tiles, and a header selector with a sheet of places.
+- Decision:
+  1. DEC-443 item 1 stands: the place chips are the switch; no selector.
+  2. DEC-443 item 2 is replaced: each place shows tiles by group, not one scrolling list; the search stays.
+  3. The place picked in the row survives closing the menu: a page of a place wins, on «Актуальне» and «Календар» the last pick does.
+  4. No role changes «Актуальне», «Календар», the rail or a right (DEC-395 stands).
+- Consequences: boards first; then `LauncherSheet`.
+- Impacted Docs: `docs/ui/redesign/decisions-D52-owner-chat.md`, `docs/ui/redesign/board-index.md`, `docs/ui/pages/workspace/spec.md`.
