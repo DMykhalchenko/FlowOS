@@ -263,16 +263,33 @@ public sealed class InkContrastGuardTests
     [InlineData("--cat-accent-ink", "--cat-accent")]
     public void CatalogueInk_ClearsAaOnItsOwnSurfaces(string ink, string surface)
     {
-        // The light values only: in the dark theme every catalogue name is an alias of a washi token.
+        // The light values only (the first declaration in the file is the light one): a catalogue name may be an alias of a washi token (D52-K23), so follow it.
         var light = File.ReadAllText(WebSources.Resolve(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css")));
         string Value(string token)
         {
-            var hex = Regex.Match(light, $@"{token}:\s*(#[0-9a-fA-F]{{3,6}})\s*;").Groups[1].Value;
+            var declared = Regex.Match(light, $@"{token}:\s*(?:var\((?<alias>--[a-z0-9-]+)\)|(?<hex>#[0-9a-fA-F]{{3,6}})|rgba\((?<r>\d+),\s*(?<g>\d+),\s*(?<b>\d+),\s*(?<a>[\d.]+)\))\s*;");
+            if (declared.Groups["alias"].Success)
+                return Value(declared.Groups["alias"].Value);
+            if (declared.Groups["a"].Success)
+                return Over(Value("--cat-surface"), declared);
+            var hex = declared.Groups["hex"].Value;
             Assert.NotEmpty(hex);
             return hex.Length == 4 ? $"#{hex[1]}{hex[1]}{hex[2]}{hex[2]}{hex[3]}{hex[3]}" : hex;
         }
 
         Assert.True(ContrastRatio(Value(ink), Value(surface)) >= AaNormalText, $"{ink} on {surface} is under WCAG AA {AaNormalText}:1.");
+    }
+
+    // A translucent fill is what the eye sees: its colour laid over the card it sits on.
+    private static string Over(string surface, Match rgba)
+    {
+        var alpha = double.Parse(rgba.Groups["a"].Value, CultureInfo.InvariantCulture);
+        return "#" + string.Concat(new[] { "r", "g", "b" }.Select((channel, i) =>
+        {
+            var under = Convert.ToInt32(surface.Substring(1 + (i * 2), 2), 16);
+            var over = int.Parse(rgba.Groups[channel].Value, CultureInfo.InvariantCulture);
+            return ((int)Math.Round(under + ((over - under) * alpha))).ToString("x2", CultureInfo.InvariantCulture);
+        }));
     }
 
     [Fact]

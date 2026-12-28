@@ -3,7 +3,7 @@
 .cc-shell {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 0 16px 80px;
+    padding: 0 20px 80px;
     color: var(--cat-ink);
 }
 
@@ -34,9 +34,50 @@
     color: var(--sumi);
 }
 
+/* D52-K23: the head /practitioners draws — the catalogue's name over the view switch. */
+.cc-catalogue {
+    margin: 12px 4px 0;
+    font: 600 34px/1.1 var(--display);
+}
+
+.cc-switch-wrap {
+    margin: 10px 0 14px;
+}
+
+/* The phone capsule of the directory's switch (board PractitionersPhone): cells as wide as their labels, scrolling when the four do not fit. */
+@media (max-width: 599px) {
+    .cc-switch-wrap ::deep .seg.cc-switch:not(.seg-filled):not(.seg-tabs) {
+        display: grid;
+        grid-auto-columns: auto;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+    }
+
+    .cc-switch-wrap ::deep .seg.cc-switch::-webkit-scrollbar { display: none; }
+
+    .cc-switch-wrap ::deep .seg.cc-switch:not(.seg-filled):not(.seg-tabs) .seg-item {
+        padding-inline: 8px;
+        font-size: 14px;
+    }
+}
+
 .cc-title {
     margin: 10px 0 0;
-    font: 600 36px/1.05 var(--display);
+    font: 600 26px/1.15 var(--display);
+}
+
+.cc-title--hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .cc-opening {
@@ -44,37 +85,6 @@
     font-size: var(--text-md);
     line-height: 1.45;
     color: var(--sumi-2);
-}
-
-.cc-tabs {
-    margin: 0 0 14px;
-}
-
-/* Board ClassCatalogue: the entity tabs are text in a row over a hairline, the chosen one in ink with an ink line under it (D52-C16a). */
-.cc-tabs ::deep .seg-tabs {
-    width: 100%;
-    margin: 0;
-    gap: 22px;
-    border-bottom-color: var(--cat-line);
-}
-
-.cc-tabs ::deep .seg-tabs .seg-item {
-    flex: 0 0 auto;
-    padding: 0;
-    border-bottom: 2.5px solid transparent;
-    font-size: 15px;
-    font-weight: 500;
-    color: var(--cat-muted);
-}
-
-.cc-tabs ::deep .seg-tabs .seg-item.seg-on {
-    border-bottom-color: var(--cat-ink);
-    font-weight: 700;
-    color: var(--cat-ink);
-}
-
-.cc-tabs ::deep .seg-line {
-    display: none;
 }
 
 .cc-day {
@@ -407,8 +417,8 @@
 .cc-filters {
     display: flex;
     gap: 8px;
-    margin: 0 -16px 12px;
-    padding: 0 16px 4px;
+    margin: 0 -20px 12px;
+    padding: 0 20px 4px;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
@@ -578,9 +588,82 @@ button.cc-chip--when {
     display: none;
 }
 
-/* Cards of one row are as tall as the tallest: the lines stay at the top, the keys keep their own height. */
+/* Board ClassCatalogueIndex (D52-K23): a place is a cover with its name and count, its keys under it. */
+.cc-cards--index {
+    gap: 14px;
+}
+
+/* Cards of one row are as tall as the tallest: the keys keep their own height. */
 .cc-cards--index .cc-card {
     align-content: start;
+    gap: 0;
+    padding: 0;
+    border: 1px solid var(--cat-line);
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.cc-hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 150px;
+    padding: 0 20px 14px;
+    background: linear-gradient(var(--cover-3), var(--cover-4));
+    color: var(--cover-ink);
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.cc-hero-img {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* The scrim of the catalogue cards, over the photo. */
+.cc-hero::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(var(--cover-clear) 25%, var(--cover-shade) 100%);
+    pointer-events: none;
+}
+
+/* No photo for the city: the two soft lights of the catalogue cards. */
+.cc-hero--aura::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: radial-gradient(70% 90% at 60% 35%, color-mix(in srgb, var(--cover-earth) 78%, transparent) 0%, transparent 80%),
+        radial-gradient(60% 80% at 95% 25%, color-mix(in srgb, var(--cover-wood) 50%, transparent) 0%, transparent 75%);
+}
+
+.cc-hero .cc-card-name {
+    font-size: 34px;
+    line-height: 1.05;
+}
+
+/* The whole cover opens the city. */
+.cc-hero a.cc-card-name::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.cc-hero .cc-card-line {
+    margin-top: 4px;
+    color: var(--cover-ink);
+}
+
+.cc-cards--index .cc-chips {
+    padding: 14px 20px 16px;
 }
 
 /* Board ClassCatalogueCity: on a phone a direction of the city is one line, its name and its count. */
@@ -667,9 +750,13 @@ button.cc-chip--when {
         overflow-y: visible;
     }
 
-    .cc-title {
+    .cc-catalogue {
         font-size: 48px;
         line-height: 1;
+    }
+
+    .cc-title {
+        font-size: 32px;
     }
 
     .cc-opening {
@@ -678,6 +765,14 @@ button.cc-chip--when {
 
     .cc-cards {
         grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    }
+
+    .cc-cards--index {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cc-hero {
+        height: 170px;
     }
 
     /* Board DeskClassCatalogue (1440): one card of rows — when · class · who and where · price · seats · key. */
@@ -822,6 +917,5 @@ button.cc-chip--when {
     .cc-nothing--direction { padding: 56px 20px; }
 }
 
-/* The boards' one filled button; without the opening line the tabs need their own gap under the heading. */
+/* The boards' one filled button. */
 .cc-nothing--direction .cc-key { border-color: transparent; background: var(--cta-fill); color: var(--cta-ink); }
-.cc-title + .cc-tabs { margin-top: 14px; }
