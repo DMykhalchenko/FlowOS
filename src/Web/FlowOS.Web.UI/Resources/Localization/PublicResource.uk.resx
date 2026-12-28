@@ -11962,6 +11962,9 @@
   <data name="MyMemberships.Invite.Copy" xml:space="preserve"><value>Копіювати посилання</value></data>
   <data name="MyMemberships.Invite.Copied" xml:space="preserve"><value>Скопійовано</value></data>
   <data name="MyMemberships.Invite.Share" xml:space="preserve"><value>Поділитися</value></data>
+  <data name="MyMemberships.Leave.Title" xml:space="preserve"><value>Вийти з абонемента?</value></data>
+  <data name="MyMemberships.Leave.Lead" xml:space="preserve"><value>Записи на заняття залишаться, але з цього абонемента вони не спишуться. Уже списані заняття не повертаються.</value></data>
+  <data name="MyMemberships.Leave.Confirm" xml:space="preserve"><value>Вийти</value></data>
   <data name="MyMemberships.Remove.Title" xml:space="preserve"><value>Прибрати учасника?</value></data>
   <data name="MyMemberships.Remove.Lead" xml:space="preserve"><value>{0} більше не зможе списувати заняття з цього абонемента. Уже списані заняття не повертаються.</value></data>
   <data name="MyMemberships.Remove.Confirm" xml:space="preserve"><value>Прибрати</value></data>
