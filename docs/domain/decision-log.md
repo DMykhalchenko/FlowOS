@@ -12938,3 +12938,22 @@ broken one (#4788).
   4. No role changes «Актуальне», «Календар», the rail or a right (DEC-395 stands).
 - Consequences: boards first; then `LauncherSheet`.
 - Impacted Docs: `docs/ui/redesign/decisions-D52-owner-chat.md`, `docs/ui/redesign/board-index.md`, `docs/ui/pages/workspace/spec.md`.
+
+## DEC-451
+- Title: One membership can serve several people: couple, family, company (D52-X107)
+- Status: Decided (owner, 2026-12-28, in the session chat: «все да»); the boards are ratified by the owner's approval of their PR.
+- Priority: P3
+- Owner: Danylo
+- Related: #13667, DEC-418, DEC-419, D52-X107
+- Context: a membership belongs to one client (`Membership.ClientId`). The owner asked for memberships for couples, families and companies.
+- Decision:
+  1. One model: a membership has an owner and members. Couple, family and company are settings of the plan (how many people, children without an account), not three kinds.
+  2. The visits are shared: each attendance of each person draws one. No personal quotas in the first version. Unlimited is unlimited for each member; the plan limits the number of people.
+  3. The owner pays in full. A refund goes to the owner; a pause stops the whole membership and only the owner or the space sets it.
+  4. The owner sends a link and the person accepts it from their own account. A space may add its own client. The owner and the space may remove a member, a member may leave; drawn visits are not returned.
+  5. A family plan may hold a child without an account; the owner books for the child.
+  6. The owner sees, for an adult member, the number of visits drawn, without dates or names; for a child, every class.
+  7. A company sees totals only, with no names beside attendance. Invoices and acts for a legal entity are a later layer.
+  8. The first version covers the plans of a space only, not a teacher's.
+- Consequences: order of layers: members and shared drawing in the domain; couple and family with their boards; company.
+- Impacted Docs: `docs/ui/redesign/decisions-D52-owner-chat.md`, `docs/ui/redesign/board-index.md`.
