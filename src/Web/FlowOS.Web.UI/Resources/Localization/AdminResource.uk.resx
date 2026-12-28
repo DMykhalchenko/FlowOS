@@ -8022,7 +8022,7 @@
     <value>Учні</value>
   </data>
   <data name="People.Filter.Followers" xml:space="preserve">
-    <value>Підписники</value>
+    <value>Обрали вас</value>
   </data>
   <data name="People.State.All" xml:space="preserve">
     <value>Усі</value>
@@ -8046,10 +8046,10 @@
     <value>Учні з’являються тут, коли приймають ваше запрошення.</value>
   </data>
   <data name="People.Empty.Followers.Title" xml:space="preserve">
-    <value>Поки що на вас ніхто не підписаний</value>
+    <value>Поки вас ніхто не обрав</value>
   </data>
   <data name="People.Empty.Followers.Hint" xml:space="preserve">
-    <value>Підписники з’являться тут, щойно хтось підпишеться на вас.</value>
+    <value>Хто вас обере, з’явиться тут.</value>
   </data>
   <data name="People.Empty.Hidden.Title" xml:space="preserve">
     <value>Немає прихованих клієнтів</value>
@@ -8058,10 +8058,10 @@
     <value>Приховайте клієнта з його меню, щоб список лишався охайним.</value>
   </data>
   <data name="People.Empty.Blocked.Title" xml:space="preserve">
-    <value>Немає заблокованих підписників</value>
+    <value>Немає заблокованих</value>
   </data>
   <data name="People.Empty.Blocked.Hint" xml:space="preserve">
-    <value>Тут з’являються заблоковані підписники. Ваших подій вони не бачать.</value>
+    <value>Тут з’являються ті, кого ви заблокували. Ваших подій вони не бачать.</value>
   </data>
   <data name="People.Error.Title" xml:space="preserve">
     <value>Не вдалося завантажити людей</value>
@@ -8085,7 +8085,7 @@
     <value>Учень</value>
   </data>
   <data name="People.Relation.Follower" xml:space="preserve">
-    <value>Підписник</value>
+    <value>Обрали вас</value>
   </data>
   <data name="People.Detail.Since" xml:space="preserve">
     <value>У вас з {0}</value>
@@ -8115,16 +8115,16 @@
     <value>Знову показувати у списку клієнтів.</value>
   </data>
   <data name="People.Action.BlockFollower" xml:space="preserve">
-    <value>Заблокувати підписника</value>
+    <value>Заблокувати людину</value>
   </data>
   <data name="People.Action.BlockFollower.Hint" xml:space="preserve">
-    <value>Підписник перестає бачити ваші події. Це не закриває доступ до контактів і не торкається клієнтів.</value>
+    <value>Людина перестає бачити ваші події. Це не закриває доступ до контактів і не торкається клієнтів.</value>
   </data>
   <data name="People.Action.UnblockFollower" xml:space="preserve">
     <value>Розблокувати</value>
   </data>
   <data name="People.Action.UnblockFollower.Hint" xml:space="preserve">
-    <value>Підписник знову бачитиме ваші події.</value>
+    <value>Людина знову бачитиме ваші події.</value>
   </data>
   <data name="People.Action.SeverStudent" xml:space="preserve">
     <value>Видалити з учнів</value>
@@ -8133,7 +8133,7 @@
     <value>Прибирає зв’язок з учнем. Історія занять лишається.</value>
   </data>
   <data name="People.Confirm.BlockFollower.Title" xml:space="preserve">
-    <value>Заблокувати підписника?</value>
+    <value>Заблокувати людину?</value>
   </data>
   <data name="People.Confirm.BlockFollower.Body" xml:space="preserve">
     <value>{0} більше не бачитиме ваших подій. Розблокувати можна у фільтрі «Заблоковані».</value>
@@ -8175,7 +8175,7 @@
     <value>Не вдалося виконати дію. Спробуйте ще раз.</value>
   </data>
   <data name="People.Space.FollowersCountOnly" xml:space="preserve">
-    <value>стежать за вашим простором. Простір не блокує підписників, тому тут лише кількість.</value>
+    <value>обрали ваш простір. Простір не блокує людей, тому тут лише кількість.</value>
   </data>
   <data name="People.Ind.Inactive" xml:space="preserve">
     <value>Неактивний</value>
@@ -8208,7 +8208,7 @@
     <value>Заблокувати клієнта</value>
   </data>
   <data name="People.Action.BlockClient.Hint" xml:space="preserve">
-    <value>Клієнта заблоковано у вашій студії. Це не торкається підписників і доступу до контактів.</value>
+    <value>Клієнта заблоковано у вашій студії. Це не торкається списку «Обрали вас» і доступу до контактів.</value>
   </data>
   <data name="People.Action.UnblockClient" xml:space="preserve">
     <value>Розблокувати клієнта</value>

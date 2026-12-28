@@ -4505,13 +4505,13 @@ Email: {Email}
     <value>Учні</value>
   </data>
   <data name="MyStudents.TabFollowers" xml:space="preserve">
-    <value>Підписники</value>
+    <value>Обрали вас</value>
   </data>
   <data name="MyStudents.Followers" xml:space="preserve">
-    <value>Підписники</value>
+    <value>Обрали вас</value>
   </data>
   <data name="MyStudents.FollowersEmpty" xml:space="preserve">
-    <value>Поки ніхто не підписаний</value>
+    <value>Поки вас ніхто не обрав</value>
   </data>
   <data name="MyStudents.EmptyTitle" xml:space="preserve">
     <value>Учнів ще немає</value>
@@ -4887,10 +4887,10 @@ Email: {Email}
     <value>{0} кроків · {1} вже на цьому плані</value>
   </data>
   <data name="MyStudents.FollowerKicker" xml:space="preserve">
-    <value>Підписник</value>
+    <value>Обрали вас</value>
   </data>
   <data name="MyStudents.FollowerSub" xml:space="preserve">
-    <value>підписник</value>
+    <value>обрали вас</value>
   </data>
   <data name="MyStudents.FromFollower" xml:space="preserve">
     <value>Тримає вашу сторінку в обраному</value>
@@ -4899,13 +4899,13 @@ Email: {Email}
     <value>у списку учнів зʼявиться після вашого заняття</value>
   </data>
   <data name="MyStudents.Block" xml:space="preserve">
-    <value>Заблокувати підписника</value>
+    <value>Заблокувати людину</value>
   </data>
   <data name="MyStudents.BlockHint" xml:space="preserve">
     <value>{0} більше не бачитиме ваших подій.</value>
   </data>
   <data name="MyStudents.BlockTitle" xml:space="preserve">
-    <value>Заблокувати підписника?</value>
+    <value>Заблокувати людину?</value>
   </data>
   <data name="MyStudents.BlockText" xml:space="preserve">
     <value>{0} більше не бачитиме ваших подій. Розблокувати можна у фільтрі «Заблоковані».</value>

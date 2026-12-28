@@ -261,7 +261,6 @@ else
                     Sections="HeroSections"
                     Eyebrow="HeroEyebrow"
                     Meta="@(FactsSentence ?? HeroMeta)"
-                    Followers="@HeroFollowers"
                     Held="@HeldLine"
                     BookHref="@NextSession?.BookingHrefOver(Slug)"
                     BookTitle="@Localizer["PractitionerPublic.HeroBook"]"
@@ -765,10 +764,6 @@ else
 
     private string? HeldLine => _conducted > 0 ? ProfileMetaFormatter.Plural(Localizer, "PractitionerPublic.Conducted", _conducted) : null;
 
-    private string? HeroFollowers => Profile is { FollowerCount: > 0 }
-        ? ProfileMetaFormatter.Plural(Localizer, "PractitionerPublic.Followers", Profile.FollowerCount)
-        : null;
-
     // #5495 — the pill names the SOONEST session's time, in the one d MMM, HH:mm string.
     private string HeroBookWhen => NextSession is { } next
         ? Localizer["PractitionerPublic.HeroBookNearest", StudioTime.ToDisplay(next.StartUtc).ToString("d MMM, HH:mm")]
@@ -924,9 +919,9 @@ else
 
     private PublicDeskTab DeskTab(string id, string label) => new($"/p/{Slug}?tab={id}", label, id == SelectedTab);
 
-    // «Віньяса · Скрипка · 9 занять · 128 підписників» — the disciplines and the class count of the phone's meta line, then the followers.
+    // «Віньяса · Скрипка · 9 занять» — the disciplines and the class count of the phone's meta line. No follower number on a public page (DEC-449).
     // D52-V1 (#10025): the head's one sentence replaces this line (the counts are in the tabs); the line stays only for a profile that has nothing to say in a sentence.
-    private string? DeskSubtitle => FactsSentence ?? (string.Join(" · ", new[] { HeroMeta, HeroFollowers }.Where(part => !string.IsNullOrEmpty(part))) is { Length: > 0 } line ? line : null);
+    private string? DeskSubtitle => FactsSentence ?? (HeroMeta is { Length: > 0 } line ? line : null);
 
     // «Віньяса і скрипка, Київ. Найближче заняття: сьогодні, 19:00, Простір Дихання, 300 ₴.» — the same builder as the meta description, with the day in words.
     private string? FactsSentence => Profile is null
