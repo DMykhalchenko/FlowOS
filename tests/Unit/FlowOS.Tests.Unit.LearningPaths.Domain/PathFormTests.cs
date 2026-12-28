@@ -264,15 +264,43 @@ public class PathFormTests
         Assert.Equal("enrollment.path_form_not_hours", Refusal(() => enrollment.RecordHours(Guid.NewGuid(), 60, Now)));
     }
 
+    // DEC-444 (#10465) — an Hours plan is completed by its steps and its goal together, whichever comes second.
+    [Fact]
+    public void HoursPlan_StepsDoneBeforeTheGoal_StaysActive_UntilTheGoalIsReached()
+    {
+        var enrollment = Enrol(Published(PathFormSpec.Hourly(120)));
+        enrollment.MarkStepComplete(enrollment.Progress[0].StepId, Now);
+        enrollment.RecordHours(Guid.NewGuid(), 60, Now);
+        Assert.Equal(EnrollmentStatus.Active, enrollment.Status);
+
+        enrollment.RecordHours(Guid.NewGuid(), 60, Now.AddDays(1));
+
+        Assert.Equal(EnrollmentStatus.Completed, enrollment.Status);
+        Assert.Equal(Now.AddDays(1), enrollment.CompletedAt);
+    }
+
+    [Fact]
+    public void HoursPlan_GoalReachedBeforeTheSteps_CompletesWithTheLastStep()
+    {
+        var enrollment = Enrol(Published(PathFormSpec.Hourly(60)));
+        enrollment.RecordHours(Guid.NewGuid(), 90, Now);
+        Assert.Equal(EnrollmentStatus.Active, enrollment.Status);
+
+        enrollment.MarkStepComplete(enrollment.Progress[0].StepId, Now);
+
+        Assert.Equal(EnrollmentStatus.Completed, enrollment.Status);
+    }
+
     [Fact]
     public void RecordHours_OnACompletedEnrolment_StillCounts()
     {
-        var enrollment = Enrol(Published(PathFormSpec.Hourly(2400)));
+        var enrollment = Enrol(Published(PathFormSpec.Hourly(60)));
         enrollment.MarkStepComplete(enrollment.Progress[0].StepId, Now);
-        Assert.Equal(EnrollmentStatus.Completed, enrollment.Status);
+        enrollment.RecordHours(Guid.NewGuid(), 60, Now);
 
         Assert.True(enrollment.RecordHours(Guid.NewGuid(), 60, Now));
-        Assert.Equal(60, enrollment.HoursMinutes);
+        Assert.Equal(120, enrollment.HoursMinutes);
+        Assert.Single(enrollment.DomainEvents.OfType<FlowOS.Modules.LearningPaths.Domain.Events.EnrollmentCompleted>());
     }
 
     [Fact]

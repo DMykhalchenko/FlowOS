@@ -104,6 +104,7 @@ public sealed class PathFormPersistenceTests(SharedPostgresContainer postgres) :
             var loaded = await read.Enrollments.AsNoTracking().SingleAsync(e => e.Id == enrollment.Id);
             Assert.Equal(150, loaded.HoursMinutes);
             Assert.Equal(PathForm.Hours, loaded.Form);
+            Assert.Equal(2400, loaded.HoursGoalMinutes);
         }
 
         // Two writers each load the enrolment and record the SAME class: the key refuses the second row, the total never doubles.

@@ -125,6 +125,7 @@ public sealed class LearningPathsDbContext : DbContext
             b.Property(e => e.CompletedAt).HasColumnName("completed_at");
             b.Property(e => e.Form).HasColumnName("form").HasConversion<string>().HasMaxLength(32).HasDefaultValue(PathForm.Steps);
             b.Property(e => e.LevelCount).HasColumnName("level_count").HasDefaultValue(0);
+            b.Property(e => e.HoursGoalMinutes).HasColumnName("hours_goal_minutes");
             b.Property(e => e.LevelIndex).HasColumnName("level_index");
             b.Ignore(e => e.HoursMinutes);
             b.Ignore(e => e.DomainEvents);
