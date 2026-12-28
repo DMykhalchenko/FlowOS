@@ -20,6 +20,7 @@ Decision history: two superseding addenda (dragon/ensō concepts voided, then me
 - **Colour:** `--sumi` washi ink via `currentColor`, themed for light/dark with the app's `[data-theme]` toggle. Override via `--logo-color` CSS custom property.
 - **Static** in header, sidebar, auth screens. MAY draw-on once at first load on the landing hero only. Respects `prefers-reduced-motion`.
 - **No kanji.** No separate badge/emblem. No dragon, no S-curve creature, no figurative element. No circle mark, no green square seal. All voided.
+- **One exception (DEC-452, D52-K24):** `FlowWaiterMascot` may turn the three-drop mark and give it a face. The wordmark, the header, the app icon and the loading screen stay static.
 - **Usage:** `<FlowWordmark Size="FlowWordmarkSize.Header" />` (header/auth), `FlowWordmarkSize.Nav` (sidebar), `FlowWordmarkSize.Splash` (landing hero).
 
 ---

@@ -12957,3 +12957,20 @@ broken one (#4788).
   8. The first version covers the plans of a space only, not a teacher's.
 - Consequences: order of layers: members and shared drawing in the domain; couple and family with their boards; company.
 - Impacted Docs: `docs/ui/redesign/decisions-D52-owner-chat.md`, `docs/ui/redesign/board-index.md`.
+
+## DEC-452
+- Title: The three-drop mark may move and take a face in one component, FlowWaiterMascot (D52-K24)
+- Status: Decided (owner, 2026-12-28, in the session chat: «Согласен с рекомендациями, начинай этап 0: DEC и доски»); the boards are ratified by the owner's approval of their PR.
+- Priority: P3
+- Owner: Danylo
+- Related: #13678, D52-K24, D52-K12, D41-V1, D24-P1
+- Context: the canon keeps the mark static and without a creature (`docs/ui/brand-mark-wordmark-and-spinner.md`), forbids animating the logo (`docs/ui/contracts/loading-and-progress-spec.md` §3) and forbids springs (D41-V1). The owner asked for a loader and a tactile character made from the mark, with one hint after a class.
+- Decision:
+  1. The mark may turn, merge into a character and be pressed, in this component only. The logo in the header, the app icon and the loading screen stay static.
+  2. The loader is for a short action that has no skeleton. Skeletons stay, and a busy key keeps its own ring.
+  3. Psychological support, «Після поранень», rehabilitation and first aid always get the calm form: the static mark, no face. An unknown discipline is calm too.
+  4. The second press opens the existing booking sheet. No press of the character books, pays or gives a consent.
+  5. The spring on release is the one of D52-K12; every other transition keeps D41-V1 (300 ms at most). `prefers-reduced-motion` removes the motion.
+  6. The assistant in chat is separate work and waits for a stable `Microsoft.AspNetCore.Components.AI`.
+- Consequences: after the approval the code is delivered in layers behind a default-off release flag; the hint is shown once per class and rests 30 days after it is closed.
+- Impacted Docs: `docs/ui/components/FlowWaiterMascot/spec.md`, `docs/ui/redesign/decisions-D52-owner-chat.md`, `docs/ui/redesign/board-index.md`, `docs/ui/brand-mark-wordmark-and-spinner.md`, `docs/ui/contracts/loading-and-progress-spec.md`.

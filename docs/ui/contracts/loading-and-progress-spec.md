@@ -64,7 +64,7 @@ Composition:
 Dark theme: same, on sumi `--paper` (#181712), seal and indicator in `--take`.
 
 Do NOT:
-- Animate the logo (no spin, pulse, draw-on). It stays still; the indicator carries the motion.
+- Animate the logo (no spin, pulse, draw-on). It stays still; the indicator carries the motion. `FlowWaiterMascot` is the one exception, for a short action without a skeleton, and never on this screen (DEC-452).
 - Use element/discipline colours here — boot is brand context, bamboo-green only.
 - Show multiple spinners or a busy multi-element animation.
 
