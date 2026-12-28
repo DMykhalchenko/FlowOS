@@ -73,12 +73,36 @@ public sealed class ShopConcurrencyTests(SharedPostgresContainer postgres) : IAs
     }
 
     [Fact]
+    public async Task TheLapseSweepReads_OnlyOrdersStillWaitingFromBeforeTheCutoff()
+    {
+        var product = await SeedProductAsync(stock: 5);
+        OrderId waiting, paid;
+        await using (var place = new ShopDbContext(Options()))
+            waiting = new OrderId((await Place(place).HandleAsync(OrderOf(product, 1), CancellationToken.None)).Id);
+        await using (var place = new ShopDbContext(Options()))
+            paid = new OrderId((await Place(place).HandleAsync(OrderOf(product, 1), CancellationToken.None)).Id);
+        await using (var confirm = new ShopDbContext(Options()))
+            await new ConfirmOrderHandler(new OrderRepository(confirm), new FixedClock()).HandleAsync(new ConfirmOrderCommand(Tenant, paid), CancellationToken.None);
+
+        await using var read = new ShopDbContext(Options());
+        var placedAt = (await read.Orders.SingleAsync(o => o.Id == waiting)).PlacedAt;
+        var repository = new OrderRepository(read);
+
+        Assert.Empty(await repository.GetPendingPlacedBeforeAsync(placedAt, 0, 10, CancellationToken.None));
+        var due = await repository.GetPendingPlacedBeforeAsync(placedAt.AddDays(1), 0, 10, CancellationToken.None);
+        Assert.Contains(due, o => o.Id == waiting);
+        Assert.DoesNotContain(due, o => o.Id == paid);
+    }
+
+    [Fact]
     public async Task AnOrderIssuedWhileAnotherHostCancelsIt_TheCancellationIsRefused_AndNoStockComesBack()
     {
         var product = await SeedProductAsync(stock: 5);
         OrderId orderId;
         await using (var place = new ShopDbContext(Options()))
             orderId = new OrderId((await Place(place).HandleAsync(OrderOf(product, 2), CancellationToken.None)).Id);
+        await using (var confirm = new ShopDbContext(Options()))
+            await new ConfirmOrderHandler(new OrderRepository(confirm), new FixedClock()).HandleAsync(new ConfirmOrderCommand(Tenant, orderId), CancellationToken.None);
 
         await using var canceller = new ShopDbContext(Options());
         Assert.Equal(OrderStatus.Confirmed, (await new OrderRepository(canceller).FindAsync(orderId, Tenant, CancellationToken.None))!.Status);

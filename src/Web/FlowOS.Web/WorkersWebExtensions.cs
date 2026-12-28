@@ -93,6 +93,10 @@ public static class WorkersWebExtensions
         services.AddHeartbeatWorker<FlowOS.Web.Memberships.TeacherGiftOrderLapseWorker>(
             "memberships-teacher-gift-order-lapse", FlowOS.Web.Memberships.TeacherGiftOrderLapseWorker.SweepInterval);
 
+        // #9392 (DEC-445) — a shop order nobody paid lapses after three days.
+        services.AddHeartbeatWorker<FlowOS.Web.Payments.ShopOrderPaymentLapseWorker>(
+            "shop-order-payment-lapse", FlowOS.Web.Payments.ShopOrderPaymentLapseWorker.SweepInterval);
+
         services.AddHeartbeatWorker<FlowOS.Web.Memberships.TeacherGiftExpiryWorker>(
             "memberships-teacher-gift-expiry", FlowOS.Web.Memberships.TeacherGiftExpiryWorker.SweepInterval);
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Shop.Application.Queries;
+using FlowOS.Modules.Shop.Domain.Aggregates;
 using FlowOS.Modules.Shop.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Shop.Application.Commands;
@@ -20,6 +21,10 @@ public sealed class CancelOrderHandler
     {
         var order = await _orders.FindAsync(command.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("shop.order_not_found");
+
+        // #9392 — already cancelled: its stock went back with that cancellation. The sweep works from a list it read earlier and can arrive second.
+        if (order.Status == OrderStatus.Cancelled)
+            return OrderDto.From(order);
 
         order.Cancel(DateTimeOffset.UtcNow);
 

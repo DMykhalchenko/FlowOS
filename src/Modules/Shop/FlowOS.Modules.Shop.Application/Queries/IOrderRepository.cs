@@ -16,6 +16,8 @@ public interface IOrderRepository
     Task<IReadOnlyList<Order>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     // #7486 — every order of one client in this tenant, any status: the merge step reads the retired client's rows fresh.
     Task<IReadOnlyList<Order>> GetByClientAsync(TenantId tenantId, ShopClientId clientId, CancellationToken cancellationToken);
+    // #9392 — the orders of every studio still waiting for money that were placed before the cutoff, oldest first: the lapse sweep's batch.
+    Task<IReadOnlyList<Order>> GetPendingPlacedBeforeAsync(DateTimeOffset cutoff, int skip, int take, CancellationToken cancellationToken);
     Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task AddAsync(Order order, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);

@@ -1865,7 +1865,7 @@
     <value>Позиції</value>
   </data>
   <data name="OrderStatus.Pending" xml:space="preserve">
-    <value>Очікує</value>
+    <value>Чекає оплати</value>
   </data>
   <data name="OrderStatus.Confirmed" xml:space="preserve">
     <value>Підтверджено</value>
@@ -11939,5 +11939,8 @@
   </data>
   <data name="StudioHome.PlansHandoffNote" xml:space="preserve">
     <value>Заняття ще не заброньоване. Оберіть абонемент і запишіться на заняття ще раз.</value>
+  </data>
+  <data name="Feed.Orders.Waiting" xml:space="preserve">
+    <value>Чекають оплати</value>
   </data>
 </root>

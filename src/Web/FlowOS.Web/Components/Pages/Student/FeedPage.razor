@@ -826,7 +826,7 @@
             }
             else if (_active?.Role == FeedRole.Orders)
             {
-                @* «Замовлення» (#2520, #7357, boards FeedOrders / DeskFeedOrders): «Нові», «Видані», «Скасовані», each with the count of the rows shown, newest first; an empty group has no head. «Скасувати» lives on the order's own panel, never on the row. *@
+                @* «Замовлення» (#2520, #7357, boards FeedOrders / DeskFeedOrders): «Чекають оплати», «Нові», «Видані», «Скасовані», each with the count of the rows shown, newest first; an empty group has no head. «Скасувати» lives on the order's own panel, never on the row. *@
                 <div class="fd-ct">
                     @{ var rows = Visible.OfType<OrderFeedItem>().ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
@@ -4201,7 +4201,8 @@
     {
         (string TitleKey, IReadOnlyList<OrderFeedItem> Orders)[] groups =
         [
-            ("Feed.Orders.New", [.. rows.Where(o => o.IsOpen)]),
+            ("Feed.Orders.Waiting", [.. rows.Where(o => o.IsPending)]),
+            ("Feed.Orders.New", [.. rows.Where(o => o.IsOpen && !o.IsPending)]),
             ("Feed.Orders.Issued", [.. rows.Where(o => o.IsIssued)]),
             ("Feed.Orders.Cancelled", [.. rows.Where(o => !o.IsOpen && !o.IsIssued)]),
         ];

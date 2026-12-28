@@ -1,16 +1,22 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* «Мої оплати» (#11061, owner 20.11, D52) — the student's own history of what they paid. Boards: MyPayments / MyPaymentsEmpty (list), MyPaymentDetail / MyPaymentDetailRefund (the sheet),
-   DeskMyPayments (1440: the sheet is the panel on the right, FlowSheet does that from 1024 px). Based on «Мої викладачі» (MyTeachersSettingsBody). The sheet is a URL place: ?payment=<id>. *@
+   DeskMyPayments (1440: the sheet is the panel on the right, FlowSheet does that from 1024 px).
+   A shop order that waits for money (#9392): MyPaymentsOrder / MyPaymentsOrderNoCard / MyPaymentsOrderCancel and their Desk boards. Based on «Мої викладачі» (MyTeachersSettingsBody). The sheet is a URL place: ?payment=<id>. *@
 
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Payments.Application.Queries
+@using FlowOS.Modules.Payments.Application.Commands
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Payments
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Web.Profile
 @using FlowOS.Web.Scheduling
 @implements IDisposable
 @inject IStudentPaymentHistoryClient Client
+@inject IStudentShopOrderClient ShopOrders
+@inject IJSRuntime JS
+@inject ILogger<MyPaymentsBody> Logger
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate Releases
 @inject NavigationManager Nav
 @inject StudioTime Studio
@@ -38,6 +44,34 @@
     }
     else
     {
+        @foreach (var order in _orders)
+        {
+            <div class="mp-order" data-order="@order.OrderId">
+                <span class="mp-order-sum">@Localizer["MyPayments.Order", Sum(order.DueKopecks)]</span>
+                <span class="mp-order-line">@order.What · @order.SpaceName</span>
+                <span class="mp-order-line">@Localizer[order.CanPayOnline ? "MyPayments.Order.PayBy" : "MyPayments.Order.PayAtSpaceBy", PayBy(order)]</span>
+                <span class="mp-order-keys">
+                    @if (_checkout is { } checkout && checkout.OrderId == order.OrderId && checkout.Result.LiqPayData is not null)
+                    {
+                        <form id="@CheckoutFormId" method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
+                            <input type="hidden" name="data" value="@checkout.Result.LiqPayData" />
+                            <input type="hidden" name="signature" value="@checkout.Result.LiqPaySignature" />
+                            <FlowButton ButtonType="ButtonType.Submit" Class="mp-order-paybtn" Text="@Localizer["MyPayments.Debt.Pay"].Value" />
+                        </form>
+                    }
+                    else if (order.CanPayOnline)
+                    {
+                        <FlowButton Class="mp-order-paybtn mp-act-pay" Disabled="_orderBusy" Click="() => PayOrderAsync(order)" Text="@Localizer["MyPayments.Debt.Pay"].Value" />
+                    }
+                    <FlowButton Style="FlowButtonStyle.Ghost" Class="mp-order-drop mp-act-cancel" Disabled="_orderBusy" Click="() => AskCancel(order)" Text="@Localizer["MyPayments.Order.Cancel"].Value" />
+                </span>
+                @if (_orderError is { } error && error.OrderId == order.OrderId)
+                {
+                    <span class="mp-order-error" role="alert">@error.Text</span>
+                }
+            </div>
+        }
+
         @foreach (var debt in _debts)
         {
             <a class="mp-debt" href="/me/event/@debt.SlotId" data-debt="@debt.BookingId">
@@ -90,6 +124,18 @@
     <FlowWideAutoSelect Query="payment" FirstId="@(_months.SelectMany(m => m.Rows).FirstOrDefault()?.Id.ToString())" Picked="@(PaymentParam is not null)" />
 }
 
+@if (_cancelling is { } cancelling)
+{
+    <FlowSheet Centered="true" OnClose="KeepOrder" Label="@Localizer["MyPayments.Order.Cancel"].Value">
+        <div class="mp-cancel" data-sheet="cancel-order">
+            <h2 class="mp-cancel-title">@Localizer["MyPayments.Order.CancelTitle"]</h2>
+            <p class="mp-cancel-text">@Localizer["MyPayments.Order.CancelText", cancelling.What, Sum(cancelling.DueKopecks)]</p>
+            <FlowButton Style="FlowButtonStyle.Destructive" Class="mp-cancel-yes" Disabled="_orderBusy" Click="CancelOrderAsync" Text="@Localizer["MyPayments.Order.Cancel"].Value" />
+            <FlowButton Style="FlowButtonStyle.Ghost" Class="mp-cancel-no" Click="KeepOrder" Text="@Localizer["MyPayments.Order.Keep"].Value" />
+        </div>
+    </FlowSheet>
+}
+
 @if (Selected is { } selected)
 {
     <FlowSheet OnClose="CloseAsync" Label="@Title(selected)" CssClass="fsh-sheet--beside-list">
@@ -137,6 +183,13 @@
     private PlatformActorId? _person;
     private readonly List<StudentPaymentMonth> _months = [];
     private IReadOnlyList<StudentDebtRowDto> _debts = [];
+    private const string CheckoutFormId = "mp-order-checkout";
+    private IReadOnlyList<StudentShopOrderDto> _orders = [];
+    private StudentShopOrderDto? _cancelling;
+    private (Guid OrderId, OnlineCheckoutResult Result)? _checkout;
+    private (Guid OrderId, string Text)? _orderError;
+    private bool _orderBusy;
+    private bool _submitCheckout;
     private DateOnly? _earlierBefore;
     private bool _loading = true;
     private bool _failed;
@@ -168,6 +221,7 @@
                 _months.AddRange(page.Months);
                 _debts = page.Debts;
                 _earlierBefore = page.EarlierBefore;
+                _orders = await ShopOrders.GetWaitingAsync(person, CancellationToken.None);
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -196,6 +250,84 @@
         }
 
         _moreBusy = false;
+    }
+
+    private string PayBy(StudentShopOrderDto order) => Studio.ToDisplay(order.PayByUtc).ToString("d MMMM", Culture);
+
+    private async Task PayOrderAsync(StudentShopOrderDto order)
+    {
+        if (_person is not { } person || _orderBusy)
+            return;
+
+        _orderBusy = true;
+        _orderError = null;
+        try
+        {
+            var started = await ShopOrders.PayAsync(person, order.TenantId, order.OrderId, Nav.BaseUri, CancellationToken.None);
+            if (started.Checkout is not { } checkout)
+            {
+                _orderError = (order.OrderId, DomainErrorLocalizer.Localize(started.ErrorCode ?? string.Empty));
+            }
+            else if (checkout.MonobankRedirectUrl is { Length: > 0 } url)
+            {
+                Nav.NavigateTo(url, forceLoad: true);
+            }
+            else
+            {
+                _checkout = (order.OrderId, checkout);
+                _submitCheckout = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Opening the checkout of order {OrderId} failed", order.OrderId);
+            _orderError = (order.OrderId, Localizer["MyPayments.LoadFailed"].Value);
+        }
+
+        _orderBusy = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_submitCheckout)
+            return;
+
+        _submitCheckout = false;
+        var module = await OptionalJsModule.ImportAsync(JS, "submit-form", Logger);
+        await OptionalJsModule.InvokeVoidAsync(module, Logger, "submit", CheckoutFormId);
+    }
+
+    private void AskCancel(StudentShopOrderDto order)
+    {
+        _orderError = null;
+        _cancelling = order;
+    }
+
+    private void KeepOrder() => _cancelling = null;
+
+    private async Task CancelOrderAsync()
+    {
+        if (_person is not { } person || _cancelling is not { } order || _orderBusy)
+            return;
+
+        _orderBusy = true;
+        try
+        {
+            var refused = await ShopOrders.CancelAsync(person, order.TenantId, order.OrderId, CancellationToken.None);
+            _cancelling = null;
+            if (refused is not null)
+                _orderError = (order.OrderId, DomainErrorLocalizer.Localize(refused));
+            else
+                _orders = [.. _orders.Where(o => o.OrderId != order.OrderId)];
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Cancelling order {OrderId} failed", order.OrderId);
+            _cancelling = null;
+            _orderError = (order.OrderId, Localizer["MyPayments.LoadFailed"].Value);
+        }
+
+        _orderBusy = false;
     }
 
     private void Open(StudentPaymentRowDto row) => Nav.NavigateTo(Nav.GetUriWithQueryParameter("payment", row.Id));

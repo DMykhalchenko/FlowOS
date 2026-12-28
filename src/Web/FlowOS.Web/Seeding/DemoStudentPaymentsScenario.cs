@@ -128,6 +128,8 @@ internal sealed class DemoStudentPaymentsScenario : ISeedScenario
 
         // Paid and given back: «повернено».
         var refundedPayment = await CashAsync(refunded).ConfigureAwait(false);
+        // The order is confirmed by its settlement before the money goes back: an order refunded while still waiting would be asking for it again (#9392).
+        await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
         await services.GetRequiredService<RefundPaymentHandler>()
             .HandleAsync(new RefundPaymentCommand(
                 tenantId, ConnectionOwner.Studio(tenantId), refundedPayment, "Повернення: не підійшло", "seed", "pays-refund-1"), cancellationToken)

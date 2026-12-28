@@ -13472,4 +13472,25 @@
   <data name="Share.LoadFailed" xml:space="preserve">
     <value>Не вдалося завантажити посилання простору</value>
   </data>
+  <data name="MyPayments.Order" xml:space="preserve">
+    <value>Замовлення · {0}</value>
+  </data>
+  <data name="MyPayments.Order.PayBy" xml:space="preserve">
+    <value>Чекає оплати до {0}</value>
+  </data>
+  <data name="MyPayments.Order.PayAtSpaceBy" xml:space="preserve">
+    <value>Оплата на місці до {0}</value>
+  </data>
+  <data name="MyPayments.Order.Cancel" xml:space="preserve">
+    <value>Скасувати замовлення</value>
+  </data>
+  <data name="MyPayments.Order.CancelTitle" xml:space="preserve">
+    <value>Скасувати замовлення?</value>
+  </data>
+  <data name="MyPayments.Order.CancelText" xml:space="preserve">
+    <value>{0}, {1}. Замовити знову можна в магазині простору.</value>
+  </data>
+  <data name="MyPayments.Order.Keep" xml:space="preserve">
+    <value>Залишити</value>
+  </data>
 </root>

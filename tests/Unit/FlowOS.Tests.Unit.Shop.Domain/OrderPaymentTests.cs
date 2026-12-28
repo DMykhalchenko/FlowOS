@@ -13,11 +13,8 @@ public sealed class OrderPaymentTests
 
     private static Order WaitingOrder()
     {
-        var order = Order.Place(
+        return Order.Place(
             TenantId.New(), new ShopClientId(Guid.NewGuid()), [new OrderLineItem(ProductId.New(), "Килимок", 1, 120_000)], Now);
-        // Placement still creates Confirmed orders (#9392, layer 2 changes that).
-        typeof(Order).GetProperty(nameof(Order.Status))!.SetValue(order, OrderStatus.Pending);
-        return order;
     }
 
     [Fact]

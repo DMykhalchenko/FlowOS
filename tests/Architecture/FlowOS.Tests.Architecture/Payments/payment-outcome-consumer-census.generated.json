@@ -94,7 +94,7 @@
       "event": "MonobankPaymentFailed",
       "subject": "Shop",
       "status": "justifiedAbsence",
-      "issue": "6088"
+      "issue": "9392"
     },
     {
       "event": "MonobankPaymentFailed",
@@ -142,7 +142,7 @@
       "event": "PaymentAbandonmentLapsed",
       "subject": "Shop",
       "status": "justifiedAbsence",
-      "issue": "6088"
+      "issue": "9392"
     },
     {
       "event": "PaymentAbandonmentLapsed",
@@ -214,7 +214,7 @@
       "event": "PaymentExpired",
       "subject": "Shop",
       "status": "justifiedAbsence",
-      "issue": "6088"
+      "issue": "9392"
     },
     {
       "event": "PaymentExpired",
@@ -237,7 +237,7 @@
       "event": "PaymentFailed",
       "subject": "Shop",
       "status": "justifiedAbsence",
-      "issue": "6088"
+      "issue": "9392"
     },
     {
       "event": "PaymentFailed",
@@ -400,7 +400,7 @@
       "event": "PosChargeFailed",
       "subject": "Shop",
       "status": "justifiedAbsence",
-      "issue": "6088"
+      "issue": "9392"
     },
     {
       "event": "PosChargeFailed",

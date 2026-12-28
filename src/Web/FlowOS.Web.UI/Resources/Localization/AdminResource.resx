@@ -13472,4 +13472,25 @@
   <data name="Share.LoadFailed" xml:space="preserve">
     <value>Could not load the link of the space</value>
   </data>
+  <data name="MyPayments.Order" xml:space="preserve">
+    <value>Order · {0}</value>
+  </data>
+  <data name="MyPayments.Order.PayBy" xml:space="preserve">
+    <value>Awaiting payment until {0}</value>
+  </data>
+  <data name="MyPayments.Order.PayAtSpaceBy" xml:space="preserve">
+    <value>Pay at the space by {0}</value>
+  </data>
+  <data name="MyPayments.Order.Cancel" xml:space="preserve">
+    <value>Cancel order</value>
+  </data>
+  <data name="MyPayments.Order.CancelTitle" xml:space="preserve">
+    <value>Cancel the order?</value>
+  </data>
+  <data name="MyPayments.Order.CancelText" xml:space="preserve">
+    <value>{0}, {1}. You can order again in the space's shop.</value>
+  </data>
+  <data name="MyPayments.Order.Keep" xml:space="preserve">
+    <value>Keep it</value>
+  </data>
 </root>

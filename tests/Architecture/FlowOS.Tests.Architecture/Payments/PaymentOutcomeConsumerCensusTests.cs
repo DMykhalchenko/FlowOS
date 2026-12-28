@@ -130,19 +130,14 @@ public sealed class PaymentOutcomeConsumerCensusTests
         [("PaymentRefundConfirmed", Booking)] = "reversal of an earlier charge, not a subject-funding event",
         [("PaymentRefundConfirmed", Membership)] = "reversal of an earlier charge, not a subject-funding event",
 
-        // #3911 (audit, resolved) → #6088 (the wiring) — a shop order is Confirmed at placement, never
-        // held behind an online payment the way a booking's seat or a membership grant is, so there is no
-        // reservation for these five events to release. Not a grace-window shape either (Booking's grace
-        // entries above): there is nothing pending to give a grace period TO. PaymentCompleted/Accepted/
-        // MonobankPaymentCompleted/PosChargeCompleted are deliberately absent from this block — #6088 gave
-        // Shop a real Payments-module Order via the same OrderProvisioner Booking and Membership use, so
-        // #3910's generic *OnVoidedOrderHandler family now covers those four cells as OrderLevelConsumer,
-        // same as Booking's own ⊙ cells.
-        [("PaymentFailed", Shop)] = "no reservation to release — a shop order is Confirmed at placement, #6088",
-        [("MonobankPaymentFailed", Shop)] = "no reservation to release — a shop order is Confirmed at placement, #6088",
-        [("PosChargeFailed", Shop)] = "no reservation to release — a shop order is Confirmed at placement, #6088",
-        [("PaymentExpired", Shop)] = "no reservation to release — a shop order is Confirmed at placement, #6088",
-        [("PaymentAbandonmentLapsed", Shop)] = "no reservation to release — a shop order is Confirmed at placement, #6088",
+        // #3911 → #6088 → #9392 — a shop order holds its stock while it waits for money, but a failed or expired attempt does not end the wait:
+        // the order lapses on its own clock (ShopOrderPaymentLapseWorker, three days), so these five events have nothing to release. Success is
+        // consumed by the ShopOrderConfirmOn…Handler family; the voided-order cells stay with #3910's generic *OnVoidedOrderHandler family.
+        [("PaymentFailed", Shop)] = "no reservation to release — a waiting shop order lapses on its own after three days, #9392",
+        [("MonobankPaymentFailed", Shop)] = "no reservation to release — a waiting shop order lapses on its own after three days, #9392",
+        [("PosChargeFailed", Shop)] = "no reservation to release — a waiting shop order lapses on its own after three days, #9392",
+        [("PaymentExpired", Shop)] = "no reservation to release — a waiting shop order lapses on its own after three days, #9392",
+        [("PaymentAbandonmentLapsed", Shop)] = "no reservation to release — a waiting shop order lapses on its own after three days, #9392",
 
         // #3913's reasoning, extended to Shop by #6088: PaymentDetail.razor and the other read paths are
         // already subject-agnostic — they read the Payment row/DTO directly and never branch on what

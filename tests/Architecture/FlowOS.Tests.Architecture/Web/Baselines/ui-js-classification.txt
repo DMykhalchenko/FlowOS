@@ -74,6 +74,7 @@ slf-face | module | yes | D52-K6f (#9923) — the head of a list in a sheet or a
 social-links | module | yes | SocialLinks (#7051) — the two things the editor cannot do from Blazor: write to the clipboard and move
 sounds | host | - | D52-X32 (owner 24.11, chosen by ear): the four sounds of an event that arrives while FlowOS is open — «payment
 studio-sheets | host | - | #8471 — the phone sheets over the public studio page (`/s/{Slug}?sheet=sched|plans|cond[&day=…]`).
+submit-form | module | yes | #9392 — submits a signed provider checkout form the circuit has just rendered (LiqPay), so «Оплатити» is one press
 sw-register | host | - | #3839 — registers the app-shell service worker (service-worker.js) and, on the post-logout
 team-mention | module | yes | «@» in the field of the team chat (board ChatTeamMention, #9400 part 4b). Blazor cannot suppress a key conditi
 telegram-signin-waiting | host | - | #5304 — the waiting step's poll. The Telegram door mints a code against THIS browser's cookie, the
