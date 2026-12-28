@@ -51,7 +51,7 @@ public sealed class ResolveUnconfirmedRefundHandler
 
             attempt.ConfirmUnconfirmedRefundByHost(command.ActorId, now);
 
-            if (alreadyRefunded + attempt.AmountKopecks > original.AmountKopecks)
+            if (alreadyRefunded + attempt.AmountKopecks > original.ReceivedKopecks)
                 overRefundedKopecks = alreadyRefunded + attempt.AmountKopecks;
 
             // DEC-069-A ruling #1, as SettleRefundHandler and the terminal confirmation: the charge stays RefundOwed until the ledger, recomputed with THIS attempt included, shows nothing left.
@@ -70,8 +70,8 @@ public sealed class ResolveUnconfirmedRefundHandler
         // #12415 — the host's word stands, but money past the charge itself has no row to be owed on: it is logged for a person to look at.
         if (overRefundedKopecks is { } refunded)
             _logger.LogError(
-                "Refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) takes the refunds of the charge to {RefundedKopecks}, more than the {ChargedKopecks} charged.",
-                attempt.Id, original.Id, attempt.OrderId, command.TenantId.Value, refunded, original.AmountKopecks);
+                "Refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) takes the refunds of the charge to {RefundedKopecks}, more than the {ChargedKopecks} received.",
+                attempt.Id, original.Id, attempt.OrderId, command.TenantId.Value, refunded, original.ReceivedKopecks);
 
         _logger.LogInformation(
             "Unconfirmed refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) resolved by the host {Actor}: {Choice}; attempt {AttemptStatus}, original {OriginalStatus}.",

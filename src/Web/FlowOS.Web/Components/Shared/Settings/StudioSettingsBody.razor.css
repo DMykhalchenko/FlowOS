@@ -580,6 +580,7 @@
 
 /* D52-V2 (#9982, board SpacePage): the count of «Видимість у пошуку» — terracotta while an item is open, green at all of them. */
 .ssb-vis { margin-bottom: 14px; }
+.ssb-vis:has(+ .ssb-share) { margin-bottom: 0; }
 
 .ssb-vis-count { font-weight: 700; color: var(--rose-ink); }
 

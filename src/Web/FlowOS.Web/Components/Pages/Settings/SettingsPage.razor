@@ -152,9 +152,11 @@ else
     // #12637 — the conditions editor is a screen of «Профіль і сторінка»: its way back and its head are its own.
     private bool ConditionsOpen => RequestedOpen == StudioSettingsBody.ConditionsOpen && _activeIds is [SettingsTree.SpaceProfile];
 
-    private string BackHref => ConditionsOpen ? "/settings?active=" + SettingsTree.SpaceProfile : BackToSecurity ? "/settings?active=" + SettingsTree.Security : _place is { } placed ? SettingsPlaces.Href(placed) : FromMenu ? FacetRoutes.Feed + "?menu=1" : "/settings";
+    private bool ShareOpen => RequestedOpen == SpaceShareSettingsBody.ShareOpen && _activeIds is [SettingsTree.SpaceProfile];
+    private bool ButtonOpen => RequestedOpen == SpaceShareSettingsBody.ButtonOpen && _activeIds is [SettingsTree.SpaceProfile];
+    private string BackHref => ButtonOpen ? SpaceShareSettingsBody.Href : ShareOpen ? "/settings?place=space&active=" + SettingsTree.SpaceProfile : ConditionsOpen ? "/settings?active=" + SettingsTree.SpaceProfile : BackToSecurity ? "/settings?active=" + SettingsTree.Security : _place is { } placed ? SettingsPlaces.Href(placed) : FromMenu ? FacetRoutes.Feed + "?menu=1" : "/settings";
 
-    private string BackLabel => ConditionsOpen ? Localizer["Settings.List.SpaceProfile"].Value : BackToSecurity ? Localizer["Disciplines.SectionSecurity"].Value : Localizer["Settings.Title"].Value;
+    private string BackLabel => ButtonOpen ? Admin["Share.Title"].Value : ShareOpen ? Localizer["Settings.List.SpaceProfile"].Value : ConditionsOpen ? Localizer["Settings.List.SpaceProfile"].Value : BackToSecurity ? Localizer["Disciplines.SectionSecurity"].Value : Localizer["Settings.Title"].Value;
 
     // One category's body. A list row that merges several (board «Інтеграції») renders them stacked, in the row's order.
     private RenderFragment CategoryBody(string id) => @<text>
@@ -218,6 +220,12 @@ else
             <SubscriptionSettingsBody />
             break;
 
+        case SettingsTree.SpaceProfile when ShareOpen:
+            <SpaceShareSettingsBody Tenant="_tenantId" />
+            break;
+        case SettingsTree.SpaceProfile when ButtonOpen:
+            <BookingWidgetSettings Tenant="_tenantId" />
+            break;
         case SettingsTree.SpaceProfile when ConditionsOpen:
             @* #12637 — «Що є в приміщенні», opened from a row of the category (board SpaceConditions). *@
             <SpaceConditionsSettingsBody />
@@ -392,7 +400,11 @@ else
 
     // The head of the open section: the list row that is open, under its group's heading; a category with no row of its own
     // (opened from another one, e.g. «Приватність» from «Безпека») is named by its own label, under the heading of its section.
-    private (string Eyebrow, string Title)? ActiveHead => ConditionsOpen
+    private (string Eyebrow, string Title)? ActiveHead => ShareOpen
+        ? (Localizer["Settings.List.SpaceProfile"].Value, Admin["Share.Title"].Value)
+        : ButtonOpen
+        ? (Admin["Share.Title"].Value, Admin["Share.ButtonTitle"].Value)
+        : ConditionsOpen
         ? (Localizer["Settings.List.SpaceProfile"].Value, Admin["Conditions.Title"].Value)
         : RowHead;
 

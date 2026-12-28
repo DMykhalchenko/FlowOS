@@ -13385,4 +13385,70 @@
   <data name="Settings.Hint.TeacherPayments" xml:space="preserve">
     <value>оплата онлайн і на місці, повернення</value>
   </data>
+  <data name="Share.Title" xml:space="preserve">
+    <value>Поділитися й вбудувати</value>
+  </data>
+  <data name="Share.RowSub" xml:space="preserve">
+    <value>Посилання, QR, плакат і кнопка на сайт</value>
+  </data>
+  <data name="Share.Lead" xml:space="preserve">
+    <value>Куди б людина не натиснула — потрапить на запис у вашому просторі.</value>
+  </data>
+  <data name="Share.LinkAndQr" xml:space="preserve">
+    <value>Посилання й QR</value>
+  </data>
+  <data name="Share.QrLabel" xml:space="preserve">
+    <value>QR-код сторінки {0}</value>
+  </data>
+  <data name="Share.QrLeads" xml:space="preserve">
+    <value>QR веде на цю ж сторінку</value>
+  </data>
+  <data name="Share.Poster" xml:space="preserve">
+    <value>Плакат A5 · друк</value>
+  </data>
+  <data name="Share.CopyLink" xml:space="preserve">
+    <value>Скопіювати посилання</value>
+  </data>
+  <data name="Share.CopyLinkSub" xml:space="preserve">
+    <value>для Instagram, Telegram, Google-картки</value>
+  </data>
+  <data name="Share.Copy" xml:space="preserve">
+    <value>Копіювати</value>
+  </data>
+  <data name="Share.Copied" xml:space="preserve">
+    <value>Скопійовано</value>
+  </data>
+  <data name="Share.OnYourSite" xml:space="preserve">
+    <value>На вашому сайті</value>
+  </data>
+  <data name="Share.Button" xml:space="preserve">
+    <value>Кнопка «Записатися»</value>
+  </data>
+  <data name="Share.ButtonSub" xml:space="preserve">
+    <value>відкриває запис поверх вашого сайту. Без Pro — на одному сайті</value>
+  </data>
+  <data name="Share.Configure" xml:space="preserve">
+    <value>Налаштувати</value>
+  </data>
+  <data name="Share.ButtonTitle" xml:space="preserve">
+    <value>Кнопка на сайті</value>
+  </data>
+  <data name="Share.DaySchedule" xml:space="preserve">
+    <value>Розклад по днях на сторінці</value>
+  </data>
+  <data name="Share.DayScheduleSub" xml:space="preserve">
+    <value>вбудований розклад без кнопки — незабаром</value>
+  </data>
+  <data name="Share.OnMaps" xml:space="preserve">
+    <value>На картах і в довідниках</value>
+  </data>
+  <data name="Share.MapsLink" xml:space="preserve">
+    <value>Посилання для запису</value>
+  </data>
+  <data name="Share.MapsLinkSub" xml:space="preserve">
+    <value>вставте в картку простору на Google, Apple чи Visicom</value>
+  </data>
+  <data name="Share.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити посилання простору</value>
+  </data>
 </root>

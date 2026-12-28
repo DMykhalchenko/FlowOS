@@ -253,12 +253,9 @@ else
         }
     }
 
-    @* #7249 — the booking widget's own group, below the provider connections (owner 2026-10-10). *@
     @if (Part == IntegrationsPart.Others)
     {
-        <BookingWidgetSettings Tenant="_tenantId" />
-
-    @* #7380 — plain links with utm_* for the social profiles, below the widget (owner 2026-10-12). *@
+        @* #7380 — plain links with utm_* for the social profiles (owner 2026-10-12). The booking widget's group moved to «Поділитися й вбудувати» (#7634). *@
         <SocialLinksSettings Tenant="_tenantId" />
     }
 }
