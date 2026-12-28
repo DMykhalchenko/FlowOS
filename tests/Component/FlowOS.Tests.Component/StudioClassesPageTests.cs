@@ -806,7 +806,10 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         // a UTC hour that happens to be inside it most of the time is not the same statement.
         var studioNow = StudioNow;
         var nine = studioNow.Date.AddHours(9);
-        var startStudio = nine > studioNow ? nine : studioNow.AddMinutes(2);
+        // In the last two minutes of the day «now + 2 min» is tomorrow (on a Sunday, next week: the CI run of #13643 at 23:59 Kyiv), so it stops at the day's end.
+        var soon = studioNow.AddMinutes(2);
+        var lastOfDay = studioNow.Date.AddDays(1).AddSeconds(-1);
+        var startStudio = nine > studioNow ? nine : soon < lastOfDay ? soon : lastOfDay;
         var start = StudioClock.FromWallClock(startStudio);
         return new(id, $"Class {id.ToString()[..4]}", start, start.AddHours(1), capacity, booked, status, priceKopecks);
     }
