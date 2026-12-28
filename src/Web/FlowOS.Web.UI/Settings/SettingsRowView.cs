@@ -7,4 +7,6 @@ public sealed record SettingsRowView(string Label, string Href, bool IsActive, b
     // BUTTON raising that action instead of a link (it opens a sheet of the page, not another route).
     string? Sub = null, string? Value = null, bool ValueIsOpen = false, string? Action = null,
     // #13632: the glyph of a card row (FlowIcon). On a card the Value and the Sub are one second line under the label.
-    string? Icon = null);
+    string? Icon = null,
+    // #10874: a word of the row's own action («Копіювати») drawn where the chevron stands.
+    string? Key = null);

@@ -13410,7 +13410,7 @@
     <value>Скопіювати посилання</value>
   </data>
   <data name="Share.CopyLinkSub" xml:space="preserve">
-    <value>для Instagram, Telegram, Google-картки</value>
+    <value>для Instagram, Telegram і повідомлень</value>
   </data>
   <data name="Share.Copy" xml:space="preserve">
     <value>Копіювати</value>
@@ -13440,13 +13440,34 @@
     <value>вбудований розклад без кнопки — незабаром</value>
   </data>
   <data name="Share.OnMaps" xml:space="preserve">
-    <value>На картах і в довідниках</value>
+    <value>Карти та соцмережі</value>
+  </data>
+  <data name="Share.Facebook" xml:space="preserve">
+    <value>Facebook · сторінка</value>
+  </data>
+  <data name="Share.FacebookSub" xml:space="preserve">
+    <value>кнопка «Зареєструватися» або «Дізнатися більше»</value>
+  </data>
+  <data name="Share.Instagram" xml:space="preserve">
+    <value>Instagram · біо</value>
+  </data>
+  <data name="Share.InstagramSub" xml:space="preserve">
+    <value>посилання в описі профілю</value>
+  </data>
+  <data name="Share.Visicom" xml:space="preserve">
+    <value>Visicom · довідник</value>
+  </data>
+  <data name="Share.VisicomSub" xml:space="preserve">
+    <value>поле «Сайт» у заявці на місце</value>
+  </data>
+  <data name="Settings.List.TeachBioLink" xml:space="preserve">
+    <value>Посилання для біо</value>
   </data>
   <data name="Share.MapsLink" xml:space="preserve">
-    <value>Посилання для запису</value>
+    <value>Google · картка бізнесу</value>
   </data>
   <data name="Share.MapsLinkSub" xml:space="preserve">
-    <value>вставте в картку простору на Google, Apple чи Visicom</value>
+    <value>поле «Посилання для запису» у профілі</value>
   </data>
   <data name="Share.LoadFailed" xml:space="preserve">
     <value>Не вдалося завантажити посилання простору</value>

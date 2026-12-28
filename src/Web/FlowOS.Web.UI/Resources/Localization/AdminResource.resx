@@ -13410,7 +13410,7 @@
     <value>Copy the link</value>
   </data>
   <data name="Share.CopyLinkSub" xml:space="preserve">
-    <value>for Instagram, Telegram, a Google card</value>
+    <value>for Instagram, Telegram and messages</value>
   </data>
   <data name="Share.Copy" xml:space="preserve">
     <value>Copy</value>
@@ -13440,13 +13440,34 @@
     <value>an embedded schedule without a button — coming soon</value>
   </data>
   <data name="Share.OnMaps" xml:space="preserve">
-    <value>On maps and directories</value>
+    <value>Maps and social networks</value>
+  </data>
+  <data name="Share.Facebook" xml:space="preserve">
+    <value>Facebook · page</value>
+  </data>
+  <data name="Share.FacebookSub" xml:space="preserve">
+    <value>the «Sign up» or «Learn more» button</value>
+  </data>
+  <data name="Share.Instagram" xml:space="preserve">
+    <value>Instagram · bio</value>
+  </data>
+  <data name="Share.InstagramSub" xml:space="preserve">
+    <value>the link in the profile description</value>
+  </data>
+  <data name="Share.Visicom" xml:space="preserve">
+    <value>Visicom · directory</value>
+  </data>
+  <data name="Share.VisicomSub" xml:space="preserve">
+    <value>the «Website» field of the place request</value>
+  </data>
+  <data name="Settings.List.TeachBioLink" xml:space="preserve">
+    <value>Link for your bio</value>
   </data>
   <data name="Share.MapsLink" xml:space="preserve">
-    <value>Booking link</value>
+    <value>Google · business profile</value>
   </data>
   <data name="Share.MapsLinkSub" xml:space="preserve">
-    <value>paste it into your space's card on Google, Apple or Visicom</value>
+    <value>the «Booking link» field of the profile</value>
   </data>
   <data name="Share.LoadFailed" xml:space="preserve">
     <value>Could not load the link of the space</value>

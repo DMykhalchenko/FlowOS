@@ -23,8 +23,10 @@ public sealed class TeacherSettingsFactsClientTests
     private readonly IPublicCalendarFeedClient _feed = Substitute.For<IPublicCalendarFeedClient>();
     private readonly ISubscriptionBillingClient _billing = Substitute.For<ISubscriptionBillingClient>();
 
+    private readonly IPractitionerClient _profiles = Substitute.For<IPractitionerClient>();
+
     private TeacherSettingsFactsClient Client(IZoomClient? zoom = null) =>
-        new(_calendar, _instagram, zoom ?? new FakeZoomClient(), _feed, _billing, NullLogger<TeacherSettingsFactsClient>.Instance);
+        new(_calendar, _instagram, zoom ?? new FakeZoomClient(), _feed, _billing, _profiles, NullLogger<TeacherSettingsFactsClient>.Instance);
 
     [Fact]
     public async Task ReadsEachConnection_AsConnectedOrNot()
