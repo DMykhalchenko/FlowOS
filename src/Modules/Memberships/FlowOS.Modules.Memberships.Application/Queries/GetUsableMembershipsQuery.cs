@@ -36,9 +36,11 @@ public sealed class GetUsableMembershipsQueryHandler
 
     public async Task<IReadOnlyList<MembershipDto>> HandleAsync(GetUsableMembershipsQuery query, CancellationToken cancellationToken)
     {
-        var memberships = await _repository
+        var owned = await _repository
             .GetByClientAsync(query.TenantId, query.ClientId, skip: 0, take: int.MaxValue, cancellationToken)
             .ConfigureAwait(false);
+        var shared = await _repository.GetSharedWithClientAsync(query.TenantId, query.ClientId, cancellationToken).ConfigureAwait(false);
+        var memberships = owned.Concat(shared);
 
         // Validity is asked of the AGGREGATE (IsValidOn), never inferred from the status string: a
         // membership can read "Active" and still be unusable today — outside its window, or exhausted.

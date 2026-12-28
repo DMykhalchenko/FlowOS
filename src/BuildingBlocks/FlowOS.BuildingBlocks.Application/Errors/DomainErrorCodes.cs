@@ -643,6 +643,13 @@ public static class DomainErrorCodes
         public const string PlanDurationInvalid = "membership.plan_duration_invalid";
         public const string PlanPriceInvalid = "membership.plan_price_invalid";
         public const string PlanPauseInvalid = "membership.plan_pause_invalid";
+        public const string SeatsInvalid = "membership.seats_invalid";
+        public const string NotShared = "membership.not_shared";
+        public const string MemberExists = "membership.member_exists";
+        public const string ChildrenNotAllowed = "membership.children_not_allowed";
+        public const string MembersFull = "membership.members_full";
+        public const string MemberNotFound = "membership.member_not_found";
+        public const string NotAMember = "membership.not_a_member";
         public const string PlanFirstVisitStartInvalid = "membership.plan_first_visit_start_invalid";
         public const string PlanGiftMonthsInvalid = "membership.plan_gift_months_invalid";
         public const string PlanTermsInvalid = "membership.plan_terms_invalid";

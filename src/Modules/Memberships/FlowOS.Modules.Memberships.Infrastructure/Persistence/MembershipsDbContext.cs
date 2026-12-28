@@ -93,10 +93,32 @@ public sealed class MembershipsDbContext : DbContext
             // instance. A redelivered event or a retry arrives on a fresh one, so the check it exists for
             // was exactly the check it could not perform; two simultaneous consumptions likewise both
             // passed. Either way someone's paid visit is spent twice, silently.
+            b.Property(m => m.Seats).HasColumnName("seats").HasDefaultValue(1).ValueGeneratedNever();
+            b.Property(m => m.AllowsChildren).HasColumnName("allows_children").HasDefaultValue(false).ValueGeneratedNever();
+            b.Ignore(m => m.IsShared);
+
+            // DEC-451 — the people besides the owner. The surrogate key is store-generated for the reason #3114 gives below.
+            b.OwnsMany(m => m.Members, c =>
+            {
+                c.ToTable("membership_members", "memberships");
+                c.WithOwner().HasForeignKey("membership_id");
+                c.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
+                c.HasKey(x => x.Id);
+                c.Property(x => x.ClientId)
+                 .HasConversion(id => id.Value, raw => new MembershipClientId(raw))
+                 .HasColumnName("client_id");
+                c.Property(x => x.IsChild).HasColumnName("is_child");
+                c.Property(x => x.AddedAt).HasColumnName("added_at");
+                c.HasIndex("membership_id", nameof(MembershipMember.ClientId)).IsUnique().HasDatabaseName("ux_membership_members_person");
+                c.HasIndex(x => x.ClientId).HasDatabaseName("ix_membership_members_client");
+            });
+            b.Navigation(m => m.Members).UsePropertyAccessMode(PropertyAccessMode.Field);
+
             b.OwnsMany(m => m.ConsumedVisits, c =>
             {
                 c.ToTable("membership_consumed_visits", "memberships");
                 c.WithOwner().HasForeignKey("membership_id");
+                c.Property(v => v.MemberClientId).HasColumnName("member_client_id");
                 c.Property(v => v.AttendanceId).HasColumnName("attendance_id");
 
                 // #3114 — the key is a STORE-GENERATED surrogate, not the composite
@@ -227,6 +249,7 @@ public sealed class MembershipsDbContext : DbContext
                 c.WithOwner().HasForeignKey("teacher_membership_id");
                 c.Property(v => v.AttendanceId).HasColumnName("attendance_id");
                 c.Property(v => v.Id).HasColumnName("id").ValueGeneratedOnAdd();
+                c.Ignore(v => v.MemberClientId);
                 c.HasKey(v => v.Id);
                 c.HasIndex(v => v.AttendanceId)
                  .IsUnique()

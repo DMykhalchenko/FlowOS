@@ -102,7 +102,7 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
         // actor -> TrustSubjectRef. An unlinked client has no actor, so no subject, so no entry — they
         // hold no participant part either (DEC-057), and #3120 surfaces them in the roster as explicitly
         // not consumed rather than letting the absence read as "nobody booked".
-        var admittedBy = new Dictionary<TrustSubjectRef, (Guid BookingId, Guid? MembershipId)>();
+        var admittedBy = new Dictionary<TrustSubjectRef, (Guid BookingId, Guid? MembershipId, Guid ClientId)>();
         var unchargeable = new List<Guid>();
         foreach (var booking in bookings)
         {
@@ -147,7 +147,7 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
             // last — a person charged against an arbitrary booking, so possibly the wrong membership, with
             // nothing anywhere saying a choice was made.
             var subject = TrustSubjectRef.From(new PlatformActorId(actorId));
-            if (!admittedBy.TryAdd(subject, (booking.Id, booking.MembershipId)))
+            if (!admittedBy.TryAdd(subject, (booking.Id, booking.MembershipId, booking.ClientId)))
                 _logger.LogWarning(
                     "Sealed occurrence for slot {SlotId}: client {ClientId} has more than one confirmed booking "
                     + "(booking.duplicate_active_booking should have prevented this). Drawing on the first; "
@@ -167,7 +167,7 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
             {
                 // Null is pay-per-class, not a failure (#3096). They attended having paid another way.
                 if (admission.MembershipId is { } membershipId)
-                    await DrawAsync(membershipId, presence.AttendanceId, admission.BookingId).ConfigureAwait(false);
+                    await DrawAsync(membershipId, presence.AttendanceId, admission.BookingId, admission.ClientId).ConfigureAwait(false);
                 continue;
             }
 
@@ -179,7 +179,7 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
             // (#3093/#3114 — idempotency rests on AttendanceId alone).
             if (presence.MembershipId is { } walkInMembershipId)
             {
-                await DrawAsync(walkInMembershipId, presence.AttendanceId, Guid.Empty).ConfigureAwait(false);
+                await DrawAsync(walkInMembershipId, presence.AttendanceId, Guid.Empty, null).ConfigureAwait(false);
                 continue;
             }
 
@@ -203,7 +203,7 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
         //
         // Catching per student turns a silent partial loss into a list someone can act on. It is not a
         // substitute for the outbox (#2544); it is the honest interim.
-        async Task DrawAsync(Guid membershipId, Guid attendanceId, Guid bookingId)
+        async Task DrawAsync(Guid membershipId, Guid attendanceId, Guid bookingId, Guid? clientId)
         {
             try
             {
@@ -211,7 +211,7 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
                 // would save them again with the next student's draw.
                 await using var drawScope = _scopeFactory.CreateAsyncScope();
                 var consume = drawScope.ServiceProvider.GetRequiredService<IMembershipConsumePort>();
-                await consume.ConsumeVisitAsync(tenantId, membershipId, attendanceId, bookingId, classEndedAt, cancellationToken).ConfigureAwait(false);
+                await consume.ConsumeVisitAsync(tenantId, membershipId, attendanceId, bookingId, clientId, classEndedAt, cancellationToken).ConfigureAwait(false);
             }
             // AUD-MEMB-008 — the unique index on (membership, attendance) refused a second draw: a concurrent or repeated
             // draw already took this visit, so nothing is owed and nothing needs repair. Logging it as a failed draw sent a

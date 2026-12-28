@@ -49,8 +49,17 @@ public sealed class ConsumedVisit
 
     public Guid AttendanceId { get; private set; }
 
+    /// <summary>DEC-451 — the member of a shared membership who attended; null for the owner and for a personal membership.</summary>
+    public Guid? MemberClientId { get; private set; }
+
     // Required by EF Core.
     private ConsumedVisit() { }
 
-    internal ConsumedVisit(Guid attendanceId) => AttendanceId = attendanceId;
+    internal ConsumedVisit(Guid attendanceId, Guid? memberClientId = null)
+    {
+        AttendanceId = attendanceId;
+        MemberClientId = memberClientId;
+    }
+
+    internal void MoveTo(Guid memberClientId) => MemberClientId = memberClientId;
 }
