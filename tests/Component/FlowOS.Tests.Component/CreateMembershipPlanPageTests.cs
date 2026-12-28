@@ -775,6 +775,47 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".lf-msg"));
     }
 
+    // #13667 (DEC-451), board PlanNewShared — «Хто користується», behind Release.Memberships.Shared.
+    private void SharedOn() => Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.MembershipsShared));
+
+    [Fact]
+    public void WithoutTheFlag_TheUsersGroupIsNotDrawn()
+    {
+        var cut = RenderCreatePage(Guid.NewGuid());
+
+        Assert.Empty(cut.FindAll("[data-testid=plan-users-group]"));
+    }
+
+    [Fact]
+    public void APlanForSeveralPeople_IsSavedWithItsSeatsAndChildren()
+    {
+        SharedOn();
+        var cut = RenderCreatePage(Guid.NewGuid());
+        FillValid(cut);
+        cut.FindAll("[data-testid=plan-users-group] button").First(b => b.TextContent.Contains("Several people", StringComparison.Ordinal)).Click();
+        cut.Find("input[name=plan-seats]").Change("4");
+        cut.Find("[name=plan-children]").Click();
+
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Equal((4, true), (_client.CreatedSeats, _client.CreatedAllowsChildren)));
+    }
+
+    [Fact]
+    public void SeveralPeople_WithOneSeat_IsRefusedUnderTheField()
+    {
+        SharedOn();
+        var cut = RenderCreatePage(Guid.NewGuid());
+        FillValid(cut);
+        cut.FindAll("[data-testid=plan-users-group] button").First(b => b.TextContent.Contains("Several people", StringComparison.Ordinal)).Click();
+        cut.Find("input[name=plan-seats]").Change("1");
+
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".lf-msg")));
+        Assert.False(_client.CreateCalled);
+    }
+
     private sealed class FakeMembershipAdminClient : IMembershipAdminClient
     {
         public Task<IReadOnlyList<TenantGiftView>> GetUnactivatedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<TenantGiftView>>([]);
@@ -783,6 +824,9 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         public IReadOnlyList<MembershipPlanDto> Plans { get; set; } = [];
 
         public bool CreateCalled { get; private set; }
+        public int CreatedSeats { get; private set; }
+        public bool CreatedAllowsChildren { get; private set; }
+        public PlanSharingEdit? LastUpdateSharing { get; private set; }
         public string? CreateThrows { get; set; }
         public string CreatedName { get; private set; } = string.Empty;
         public int CreatedVisitCount { get; private set; }
@@ -827,7 +871,7 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             return Task.FromResult(Plans);
         }
 
-        public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null, int? giftValidMonths = null, string? termsText = null)
+        public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null, int? giftValidMonths = null, string? termsText = null, int seats = 1, bool allowsChildren = false)
         {
             CreateCalled = true;
             if (CreateThrows is not null)
@@ -839,6 +883,8 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             CreatedFirstVisitWithin = firstVisitStartWithinDays;
             CreatedGiftMonths = giftValidMonths;
             CreatedTermsText = termsText;
+            CreatedSeats = seats;
+            CreatedAllowsChildren = allowsChildren;
             CreatedVisitCount = visitCount;
             CreatedIsUnlimited = isUnlimited;
             CreatedValidityDays = validityDays;
@@ -846,7 +892,7 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             return Task.FromResult(new MembershipPlanDto(Guid.NewGuid(), name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true));
         }
 
-        public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default, PlanPauseAllowanceEdit? pauseAllowance = null, PlanFirstVisitStartEdit? firstVisitStart = null, PlanGiftOfferEdit? giftOffer = null, PlanTermsEdit? terms = null)
+        public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default, PlanPauseAllowanceEdit? pauseAllowance = null, PlanFirstVisitStartEdit? firstVisitStart = null, PlanGiftOfferEdit? giftOffer = null, PlanTermsEdit? terms = null, PlanSharingEdit? sharing = null)
         {
             UpdateCalled = true;
             LastUpdateCoversIndividual = scope.HasFlag(PlanScope.Individual);
@@ -856,6 +902,7 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             LastUpdateFirstVisitStart = firstVisitStart;
             LastUpdateGiftOffer = giftOffer;
             LastUpdateTerms = terms;
+            LastUpdateSharing = sharing;
             LastUpdateVisitCount = visitCount;
             return Task.FromResult(new MembershipPlanDto(planId, name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true));
         }
@@ -869,7 +916,7 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
 
         public Task<PagedResult<MembershipDto>> GetClientMembershipsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
         public Task<MembershipEditDto?> GetMembershipForEditAsync(TenantId tenantId, Guid membershipId, CancellationToken ct) => throw new NotSupportedException();
-        public Task<MembershipDto> CreateMembershipAsync(TenantId tenantId, Guid clientId, string planName, int visits, DateTimeOffset validFrom, DateTimeOffset validUntil, bool isUnlimited, CancellationToken ct, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null, Guid? sourcePlanId = null) => throw new NotSupportedException();
+        public Task<MembershipDto> CreateMembershipAsync(TenantId tenantId, Guid clientId, string planName, int visits, DateTimeOffset validFrom, DateTimeOffset validUntil, bool isUnlimited, CancellationToken ct, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null, Guid? sourcePlanId = null, int seats = 1, bool allowsChildren = false) => throw new NotSupportedException();
         public Task<MembershipDto> UpdateMembershipAsync(TenantId tenantId, Guid membershipId, string planName, int visits, bool isUnlimited, DateTimeOffset validFrom, DateTimeOffset validUntil, CancellationToken ct) => throw new NotSupportedException();
         public Task<MembershipDto> ResumeMembershipAsync(TenantId tenantId, Guid membershipId, CancellationToken ct) => throw new NotSupportedException();
         public Task<MembershipDto> ExtendMembershipAsync(TenantId tenantId, Guid membershipId, DateTimeOffset newValidUntil, CancellationToken ct) => throw new NotSupportedException();
