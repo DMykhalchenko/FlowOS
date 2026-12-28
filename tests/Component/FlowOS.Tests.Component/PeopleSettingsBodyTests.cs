@@ -45,7 +45,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
             var text = Text(cut);
             Assert.Contains("Clients 14", text);
             Assert.Contains("Students 6", text);
-            Assert.Contains("Followers 31", text);
+            Assert.Contains("Chose you 31", text);
         });
 
         // The state counts live behind the filter key (#7154): one control in the slot at a time.
@@ -149,7 +149,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         // while the list held the hidden/blocked people of every relation.
         Assert.Contains("seg-none", relationGroup.ClassList);
 
-        cut.FindAll(".seg-item").First(b => b.TextContent.Contains("Followers")).Click();
+        cut.FindAll(".seg-item").First(b => b.TextContent.Contains("Chose you")).Click();
         cut.WaitForAssertion(() =>
         {
             Assert.Equal(PeopleStateFilter.All, _client.Queries[^1].State);
@@ -194,7 +194,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var sheet = Text(cut);
-            Assert.Contains("Block follower", sheet);
+            Assert.Contains("Block this person", sheet);
             Assert.DoesNotContain("Remove from students", sheet);
             Assert.DoesNotContain("Unblock", sheet);
         });
@@ -232,7 +232,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         cut.Find(".ppl-more").Click();
         cut.WaitForAssertion(() => cut.Find(".ppl-acts button.flow-button").Click());
 
-        cut.WaitForAssertion(() => Assert.Contains("Block this follower?", Text(cut)));
+        cut.WaitForAssertion(() => Assert.Contains("Block this person?", Text(cut)));
         Assert.Empty(_client.Actions);
         Assert.Single(cut.FindAll(".ppl-acts"));
 
@@ -250,11 +250,11 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-more")));
         cut.Find(".ppl-more").Click();
         cut.WaitForAssertion(() => cut.Find(".ppl-acts button.flow-button").Click());
-        cut.WaitForAssertion(() => Assert.Contains("Block this follower?", Text(cut)));
+        cut.WaitForAssertion(() => Assert.Contains("Block this person?", Text(cut)));
 
         cut.FindAll(".ppl-confirm-row button").First().Click();
 
-        cut.WaitForAssertion(() => Assert.DoesNotContain("Block this follower?", Text(cut)));
+        cut.WaitForAssertion(() => Assert.DoesNotContain("Block this person?", Text(cut)));
         Assert.Empty(_client.Actions);
     }
 
@@ -446,7 +446,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
             Assert.Contains("Not linked to an account", text);
             Assert.Contains("Inactive", text);
             Assert.Contains("Clients 3", text);
-            Assert.Contains("Followers 48", text);
+            Assert.Contains("Chose you 48", text);
             Assert.DoesNotContain("Students", text);
             Assert.Empty(cut.FindAll(".ppl-state"));
             Assert.Empty(cut.FindAll(".ppl-links"));

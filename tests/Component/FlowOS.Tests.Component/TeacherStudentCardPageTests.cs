@@ -151,7 +151,7 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         // The panel's foot draws «Ще» alone: «Назад» is the page's own back, and a follower is not invited to a class.
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".tc > .fpa .fpa-key")));
         cut.Find(".tc > .fpa .fpa-key").Click();
-        cut.WaitForAssertion(() => Assert.Equal("Block follower", cut.Find("[data-testid=student-more-remove]").TextContent));
+        cut.WaitForAssertion(() => Assert.Equal("Block this person", cut.Find("[data-testid=student-more-remove]").TextContent));
         cut.Find("[data-testid=student-more-remove]").Click();
         Assert.Null(_people.Executed);
         cut.Find("[data-testid=student-more-confirm]").Click();

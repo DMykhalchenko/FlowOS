@@ -33,7 +33,6 @@ public sealed class PublicPractitionerProfileDtoTests
         Assert.Null(dto.City);
         Assert.Null(dto.PracticeSinceYear);
         Assert.Null(dto.YearsOfPractice(2026));
-        Assert.Equal(0, dto.FollowerCount);
     }
 
     [Fact]

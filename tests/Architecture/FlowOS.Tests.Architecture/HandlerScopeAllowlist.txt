@@ -104,7 +104,6 @@ ResumeCollaborationHandler	person-addressed
 SetPractitionerDisciplinesHandler	person-addressed
 SetSlugHandler	person-addressed
 WithdrawCollaborationHandler	person-addressed
-CountActorFollowersHandler	id-addressed
 PreviewTeacherStudentInvitationHandler	id-addressed
 ScrubLapsedTeacherStudentInvitationsHandler	id-addressed
 ConfirmScheduleImportHandler	id-addressed

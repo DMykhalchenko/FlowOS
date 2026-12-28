@@ -103,10 +103,6 @@
             <a class="pub-hero-about-more" href="@AboutHref">@AboutMoreLabel</a>
         }
         @* D36-P4: the phone carries no numbers in the head; the desktop head shows the count (DeskPublic). *@
-        @if (!string.IsNullOrEmpty(Followers))
-        {
-            <p class="pub-hero-followers">@Followers</p>
-        }
     </div>
 
     @if (FootNote is not null)
@@ -290,8 +286,6 @@
     [Parameter] public IReadOnlyList<string> Eyebrow { get; set; } = [];
 
     [Parameter] public string? Meta { get; set; }
-
-    [Parameter] public string? Followers { get; set; }
 
     [Parameter] public string? Held { get; set; }
 
