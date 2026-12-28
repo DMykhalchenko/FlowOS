@@ -61,5 +61,5 @@ public sealed class ConsumedVisit
         MemberClientId = memberClientId;
     }
 
-    internal void MoveTo(Guid memberClientId) => MemberClientId = memberClientId;
+    internal void MoveTo(Guid? memberClientId) => MemberClientId = memberClientId;
 }

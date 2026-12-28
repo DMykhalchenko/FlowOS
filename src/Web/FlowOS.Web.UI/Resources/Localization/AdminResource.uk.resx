@@ -829,6 +829,24 @@
   <data name="CreateMembershipPlan.PauseHint" xml:space="preserve">
     <value>Пауза продовжує строк на ці дні. 0 — абонемент без паузи.</value>
   </data>
+  <data name="CreateMembershipPlan.Users" xml:space="preserve">
+    <value>Хто користується</value>
+  </data>
+  <data name="CreateMembershipPlan.UsersOne" xml:space="preserve">
+    <value>Одна людина</value>
+  </data>
+  <data name="CreateMembershipPlan.UsersSeveral" xml:space="preserve">
+    <value>Кілька людей</value>
+  </data>
+  <data name="CreateMembershipPlan.Seats" xml:space="preserve">
+    <value>Людей разом із власником</value>
+  </data>
+  <data name="CreateMembershipPlan.Children" xml:space="preserve">
+    <value>Діти без облікового запису</value>
+  </data>
+  <data name="CreateMembershipPlan.SharedHint" xml:space="preserve">
+    <value>Заняття спільні: кожне відвідування списує одне.</value>
+  </data>
   <data name="CreateMembershipPlan.CreatePlan" xml:space="preserve">
     <value>Створити</value>
   </data>

@@ -103,6 +103,36 @@
                                Type="number"
                                @bind-Value="_model.PriceText" />
 
+                @* Board PlanNewShared (#13667, DEC-451): «Хто користується» — one person or several, under the numbers. *@
+                @if (SharedOn)
+                {
+                    <div class="cmp-start" role="group" aria-labelledby="cmp-users-title" data-testid="plan-users-group">
+                        <div class="cmp-scope__head">
+                            <span id="cmp-users-title" class="cmp-scope__title">@Localizer["CreateMembershipPlan.Users"]</span>
+                        </div>
+                        <FlowSegmented AriaLabel="@Localizer["CreateMembershipPlan.Users"]"
+                                       Items="@UsersLabels"
+                                       ActiveIndex="@(_isShared ? 1 : 0)"
+                                       ActiveIndexChanged="OnUsersChanged"
+                                       Filled="true" />
+                        @if (_isShared)
+                        {
+                            <FlowLineField Label="@Localizer["CreateMembershipPlan.Seats"]"
+                                           Name="plan-seats"
+                                           Type="number"
+                                           @bind-Value="_model.SeatsText" />
+                            <div class="cmp-scope__row">
+                                <span class="cmp-scope__label">@Localizer["CreateMembershipPlan.Children"]</span>
+                                <FlowSwitch Checked="_allowsChildren"
+                                            name="plan-children"
+                                            aria-label="@Localizer["CreateMembershipPlan.Children"]"
+                                            OnToggle="() => _allowsChildren = !_allowsChildren" />
+                            </div>
+                            <p class="cmp-pause-hint">@Localizer["CreateMembershipPlan.SharedHint"]</p>
+                        }
+                    </div>
+                }
+
                 <div class="cmp-scope" role="group" aria-labelledby="cmp-scope-title">
                     <div class="cmp-scope__head">
                         <span id="cmp-scope-title" class="cmp-scope__title">@Localizer["CreateMembershipPlan.Scope"]</span>
@@ -259,9 +289,12 @@
     private int? _loadedValidityDays;
     private bool _startsAtFirstVisit;
     private bool _sellsAsGift;
+    private bool _isShared;
+    private bool _allowsChildren;
     private bool _loadedIsActive = true;
 
     private bool GiftSale => ReleaseGate.IsEnabled(ReleaseFlags.MembershipsGift);
+    private bool SharedOn => ReleaseGate.IsEnabled(ReleaseFlags.MembershipsShared);
     private bool PlanTermsOn => ReleaseGate.IsEnabled(ReleaseFlags.MembershipsPlanTerms);
 
     private readonly CreateMembershipPlanModel _model = new();
@@ -294,6 +327,15 @@
     private void ToggleScope(PlanScope area) => _scope ^= area;
     private string[] TermStartLabels => [Localizer["CreateMembershipPlan.TermStartPurchase"], Localizer["CreateMembershipPlan.TermStartFirstVisit"]];
     private void OnTermStartChanged(int index) => _startsAtFirstVisit = index == 1;
+
+    private string[] UsersLabels => [Localizer["CreateMembershipPlan.UsersOne"], Localizer["CreateMembershipPlan.UsersSeveral"]];
+
+    private void OnUsersChanged(int index)
+    {
+        _isShared = index == 1;
+        if (_isShared && string.IsNullOrWhiteSpace(_model.SeatsText))
+            _model.SeatsText = "2";
+    }
 
     private void ToggleGiftSale()
     {
@@ -331,6 +373,10 @@
             _serverErrors.Unmap(DomainErrorFields.Names.Visits);
         else
             _serverErrors.Map(DomainErrorFields.Names.Visits, _model, nameof(CreateMembershipPlanModel.VisitsText));
+        if (SharedOn && _isShared)
+            _serverErrors.Map(DomainErrorFields.Names.Seats, _model, nameof(CreateMembershipPlanModel.SeatsText));
+        else
+            _serverErrors.Unmap(DomainErrorFields.Names.Seats);
         if (GiftSale && _sellsAsGift)
             _serverErrors.Map(DomainErrorFields.Names.GiftMonths, _model, nameof(CreateMembershipPlanModel.GiftMonthsText));
         else
@@ -395,6 +441,9 @@
         _model.PauseDaysText = plan.PauseDaysAllowed?.ToString(CultureInfo.InvariantCulture);
         _startsAtFirstVisit = plan.FirstVisitStartWithinDays is not null;
         _model.FirstVisitWithinText = plan.FirstVisitStartWithinDays?.ToString(CultureInfo.InvariantCulture);
+        _isShared = plan.Seats > 1;
+        _allowsChildren = plan.AllowsChildren;
+        _model.SeatsText = _isShared ? plan.Seats.ToString(CultureInfo.InvariantCulture) : null;
         _sellsAsGift = plan.GiftValidMonths is not null;
         _model.GiftMonthsText = plan.GiftValidMonths?.ToString(CultureInfo.InvariantCulture);
         _model.TermsText = plan.TermsText;
@@ -475,6 +524,15 @@
             firstVisitWithin = parsedWithin;
         }
 
+        var seats = 1;
+        if (SharedOn && _isShared && (!int.TryParse(_model.SeatsText, NumberStyles.None, CultureInfo.InvariantCulture, out seats) || seats < 2 || seats > Membership.MaxSeats))
+        {
+            Reject(DomainErrorCodes.Membership.SeatsInvalid);
+            return;
+        }
+
+        var allowsChildren = SharedOn && _isShared && _allowsChildren;
+
         int? giftMonths = null;
         if (GiftSale && _sellsAsGift)
         {
@@ -510,13 +568,13 @@
             if (IsEdit)
             {
                 await MembershipClient.UpdatePlanAsync(
-                    _tenantId.Value, PlanId, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, new PlanPauseAllowanceEdit(pauseDays), new PlanFirstVisitStartEdit(firstVisitWithin), GiftSale ? new PlanGiftOfferEdit(giftMonths) : null, PlanTermsOn ? new PlanTermsEdit(_model.TermsText) : null);
+                    _tenantId.Value, PlanId, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, new PlanPauseAllowanceEdit(pauseDays), new PlanFirstVisitStartEdit(firstVisitWithin), GiftSale ? new PlanGiftOfferEdit(giftMonths) : null, PlanTermsOn ? new PlanTermsEdit(_model.TermsText) : null, SharedOn ? new PlanSharingEdit(seats, allowsChildren) : null);
                 planId = PlanId;
             }
             else
             {
                 var created = await MembershipClient.CreatePlanAsync(
-                    _tenantId.Value, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, pauseDays, firstVisitWithin, giftMonths, PlanTermsOn ? _model.TermsText : null);
+                    _tenantId.Value, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, pauseDays, firstVisitWithin, giftMonths, PlanTermsOn ? _model.TermsText : null, seats, allowsChildren);
                 planId = created.Id;
             }
 

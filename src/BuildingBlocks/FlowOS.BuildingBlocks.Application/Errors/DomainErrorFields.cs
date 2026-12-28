@@ -49,6 +49,7 @@ public static class DomainErrorFields
         public const string Price = "price";
         public const string Quantity = "quantity";
         public const string Pause = "pause";
+        public const string Seats = "seats";
         public const string FirstVisitStart = "first_visit_start";
         public const string GiftMonths = "gift_months";
         public const string Terms = "terms";
@@ -544,7 +545,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Membership.NotFound] = Names.General,
         [DomainErrorCodes.Membership.DoesNotCoverIndividualSession] = Names.General,
         [DomainErrorCodes.Membership.DoesNotCoverClass] = Names.General,
-        [DomainErrorCodes.Membership.SeatsInvalid] = Names.General,
+        [DomainErrorCodes.Membership.SeatsInvalid] = Names.Seats,
         [DomainErrorCodes.Membership.NotShared] = Names.General,
         [DomainErrorCodes.Membership.MemberExists] = Names.General,
         [DomainErrorCodes.Membership.ChildrenNotAllowed] = Names.General,
