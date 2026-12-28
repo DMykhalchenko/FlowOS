@@ -112,16 +112,7 @@ public sealed class PractitionerClient : IPractitionerClient, IPractitionerDisci
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetPublicProfileBySlugHandler>();
-        var profile = await handler.HandleAsync(new GetPublicProfileBySlugQuery(slug), cancellationToken).ConfigureAwait(false);
-        if (profile is null)
-            return null;
-
-        // #7572 — the followers number of the head of /p. Composed here, in the Web layer, because the
-        // Practitioner module cannot reference Relationships; a count only, no names (INV-PRIV-003).
-        var counts = await scope.ServiceProvider.GetRequiredService<CountActorFollowersHandler>()
-            .HandleAsync(new CountActorFollowersQuery([new PlatformActorId(profile.ActorId)]), cancellationToken)
-            .ConfigureAwait(false);
-        return profile with { FollowerCount = counts.GetValueOrDefault(profile.ActorId) };
+        return await handler.HandleAsync(new GetPublicProfileBySlugQuery(slug), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)

@@ -24,11 +24,8 @@ public sealed record PublicPractitionerProfileDto(
     // #7572 (DEC-311 item 5, D36-K-P1) — the three facts of the public head, which the catalog card shows
     // from the same source (the card is the head of /p, not a second set of fields). City and the year the
     // practitioner began are self-declared and optional; null means "not said", never "unknown".
-    // FollowerCount is a count of FollowEdge without names (INV-PRIV-003) and is composed by the Web layer —
-    // this module does not reference Relationships — so it is 0 until that composition fills it.
     string? City = null,
     int? PracticeSinceYear = null,
-    int FollowerCount = 0,
     // «Для кого» (D49-D6, #9311): catalogue keys of the audiences, as the teacher set them (only the neutral ones can be stored).
     IReadOnlyList<string>? Audiences = null,
     // D52-G1, DEC-424: the cover's point (0…1); the hero and the card crop around it. Trailing-and-defaulted: the centre.

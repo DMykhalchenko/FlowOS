@@ -15,7 +15,7 @@ public sealed class FavoritesVocabularyGuardTests
 {
     private static readonly string Localization = Path.Combine(FindRepoRoot(), "src/Web/FlowOS.Web.UI/Resources/Localization");
 
-    private static readonly Regex Ukrainian = new(@"\b(стеж|слідк|підписат|відписат)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex Ukrainian = new(@"\b(стеж|слідк|підписат|відписат|підписни)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex English = new(@"\bunfollow|\bfollow(s|ed|ing|er|ers)?\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     // key (exact, or a prefix ending in '.') → why it is allowed
@@ -29,10 +29,9 @@ public sealed class FavoritesVocabularyGuardTests
         ["Wizard.Series."] = "«this and the following classes»",
         ["Detail.LeaderAdd.Footnote"] = "«follow its rules»",
 
-        // The host's own count of who added the space or the teacher (D19-C8): the host sees it, the public never does.
-        ["MyStudents."] = "the host's view of who has them in favourites (D19-C8)",
-        ["People."] = "the admin People page: the host's own list of followers and the block action (D19-C8); its boards still say «Підписники» — #10471",
-        ["PractitionerPublic.Followers."] = "the host's count; DEC-311 puts it on /p, D19-F1 forbids a public counter — the owner's call, #10471",
+        // Subscribers of a feed or of an event bus, not people who chose a teacher.
+        ["PublicCalendarFeed.RegenerateWarning"] = "subscribers of an iCal feed",
+        ["Outbox.ErrUnsafe"] = "subscribers of a domain event",
     };
 
     private static bool IsAllowed(string key) => Allowed.Keys.Any(a => a.EndsWith('.') ? key.StartsWith(a, StringComparison.Ordinal) : key == a);
