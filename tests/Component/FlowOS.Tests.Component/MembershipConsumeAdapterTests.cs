@@ -33,6 +33,9 @@ public sealed class MembershipConsumeAdapterTests
         public Task<Membership?> FindAsync(MembershipId id, TenantId tenantId, CancellationToken ct)
             => Task.FromResult<Membership?>(membership.Id == id ? membership : null);
 
+        public Task<IReadOnlyList<Membership>> GetSharedWithClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
+            => throw new NotSupportedException();
+
         public Task<IReadOnlyList<Membership>> GetByClientAsync(TenantId tenantId, MembershipClientId clientId, int skip, int take, CancellationToken ct)
             => throw new NotSupportedException();
 
@@ -74,7 +77,7 @@ public sealed class MembershipConsumeAdapterTests
         var (adapter, membership) = Build();
         var attendanceId = Guid.NewGuid();
 
-        await adapter.ConsumeVisitAsync(Tenant, membership.Id.Value, attendanceId, Guid.NewGuid(), ClassEndedAt, CancellationToken.None);
+        await adapter.ConsumeVisitAsync(Tenant, membership.Id.Value, attendanceId, Guid.NewGuid(), null, ClassEndedAt, CancellationToken.None);
 
         Assert.Equal(4, membership.RemainingVisits);
         Assert.Contains(membership.ConsumedVisits, c => c.AttendanceId == attendanceId);
@@ -87,7 +90,7 @@ public sealed class MembershipConsumeAdapterTests
         var classOnTheNextDay = ClassEndedAt.AddDays(1);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            adapter.ConsumeVisitAsync(Tenant, membership.Id.Value, Guid.NewGuid(), Guid.NewGuid(), classOnTheNextDay, CancellationToken.None));
+            adapter.ConsumeVisitAsync(Tenant, membership.Id.Value, Guid.NewGuid(), Guid.NewGuid(), null, classOnTheNextDay, CancellationToken.None));
 
         Assert.Equal("membership.expired", ex.Message);
         Assert.Equal(5, membership.RemainingVisits);
