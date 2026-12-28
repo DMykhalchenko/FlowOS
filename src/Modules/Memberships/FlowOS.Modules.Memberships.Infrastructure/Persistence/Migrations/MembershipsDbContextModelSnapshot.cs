@@ -17,7 +17,7 @@ partial class MembershipsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228110416_AddSharedMembershipPlanSettings";
+    public override string LastMigrationId => "20261228183231_AddMembershipInvites";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -459,6 +459,61 @@ partial class MembershipsDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_membership_gifts_tenant_state");
 
                 b.ToTable("membership_gifts", "memberships");
+            });
+
+        modelBuilder.Entity("FlowOS.Modules.Memberships.Domain.Aggregates.MembershipInvite", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("AcceptedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("accepted_at");
+
+                b.Property<Guid?>("AcceptedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("accepted_by_actor_id");
+
+                b.Property<string>("Code")
+                    .IsRequired()
+                    .HasMaxLength(22)
+                    .HasColumnType("character varying(22)")
+                    .HasColumnName("code");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<Guid>("InvitedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("invited_by_actor_id");
+
+                b.Property<Guid>("MembershipId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("membership_id");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Code")
+                    .IsUnique()
+                    .HasDatabaseName("ux_membership_invites_code");
+
+                b.ToTable("membership_invites", "memberships");
             });
 
         modelBuilder.Entity("FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPlan", b =>

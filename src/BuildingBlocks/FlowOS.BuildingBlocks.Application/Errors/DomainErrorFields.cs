@@ -550,6 +550,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Membership.MemberExists] = Names.General,
         [DomainErrorCodes.Membership.ChildrenNotAllowed] = Names.General,
         [DomainErrorCodes.Membership.MembersFull] = Names.General,
+        [DomainErrorCodes.Membership.InviteUnavailable] = Names.General,
         [DomainErrorCodes.Membership.MemberNotFound] = Names.General,
         [DomainErrorCodes.Membership.NotAMember] = Names.General,
         [DomainErrorCodes.Membership.PlanScopeInvalid] = Names.General,

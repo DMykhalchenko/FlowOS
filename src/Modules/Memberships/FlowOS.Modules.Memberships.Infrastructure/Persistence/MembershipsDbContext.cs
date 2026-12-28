@@ -22,6 +22,7 @@ public sealed class MembershipsDbContext : DbContext
     public DbSet<MembershipPurchase> MembershipPurchases => Set<MembershipPurchase>();
     public DbSet<MembershipGift> MembershipGifts => Set<MembershipGift>();
     public DbSet<TeacherMembershipGift> TeacherMembershipGifts => Set<TeacherMembershipGift>();
+    public DbSet<MembershipInvite> MembershipInvites => Set<MembershipInvite>();
     public DbSet<MembershipExtensionPayment> MembershipExtensionPayments => Set<MembershipExtensionPayment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -380,6 +381,26 @@ public sealed class MembershipsDbContext : DbContext
         });
 
         // D52-X39 / DEC-426 (#11551) — a gift of a space's plan. The code opens it from any address, so it is unique across every space; one purchase pays for one gift.
+        // DEC-451 (#13667) — the link into a shared membership.
+        builder.Entity<MembershipInvite>(b =>
+        {
+            b.ToTable("membership_invites", "memberships");
+            b.HasKey(i => i.Id);
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.Property(i => i.Id).HasConversion(id => id.Value, raw => new MembershipInviteId(raw)).HasColumnName("id");
+            b.Property(i => i.TenantId).HasConversion(id => id.Value, raw => new TenantId(raw)).HasColumnName("tenant_id");
+            b.Property(i => i.MembershipId).HasConversion(id => id.Value, raw => new MembershipId(raw)).HasColumnName("membership_id");
+            b.Property(i => i.Code).HasConversion(code => code.Value, raw => GiftCode.Parse(raw)).HasColumnName("code").HasMaxLength(GiftCode.Length);
+            b.Property(i => i.InvitedBy).HasConversion(id => id.Value, raw => new PlatformActorId(raw)).HasColumnName("invited_by_actor_id");
+            b.Property(i => i.CreatedAt).HasColumnName("created_at");
+            b.Property(i => i.ExpiresAt).HasColumnName("expires_at");
+            b.Property(i => i.AcceptedBy)
+             .HasConversion(id => id.HasValue ? id.Value.Value : (Guid?)null, raw => raw.HasValue ? new PlatformActorId(raw.Value) : null)
+             .HasColumnName("accepted_by_actor_id");
+            b.Property(i => i.AcceptedAt).HasColumnName("accepted_at");
+            b.HasIndex(i => i.Code).IsUnique().HasDatabaseName("ux_membership_invites_code");
+        });
+
         builder.Entity<MembershipGift>(b =>
         {
             b.ToTable("membership_gifts", "memberships");

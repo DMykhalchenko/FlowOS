@@ -54,6 +54,10 @@ public static class MembershipsInfrastructureExtensions
         services.AddScoped<GetTeacherMembershipPlansHandler>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IMembershipRepository, MembershipRepository>();
+        services.AddScoped<IMembershipInviteRepository, Persistence.MembershipInviteRepository>();
+        services.AddScoped<CreateMembershipInviteHandler>();
+        services.AddScoped<AcceptMembershipInviteHandler>();
+        services.AddScoped<RemoveMembershipMemberHandler>();
         // #3731 — registered in the same commit as its first caller (the admin plan-management client),
         // per #3096's rule. MembershipPlan's commands/queries shipped in #3729 with nothing calling them.
         services.AddScoped<IMembershipPlanRepository, Persistence.MembershipPlanRepository>();

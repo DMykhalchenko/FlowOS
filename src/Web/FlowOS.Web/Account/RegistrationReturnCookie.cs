@@ -20,6 +20,10 @@ internal static class RegistrationReturnCookie
         if (string.IsNullOrEmpty(returnUrl) || returnUrl.Any(char.IsControl))
             return false;
 
+        // DEC-451 (#13667) — /m/{Code}: a person who registered to join a shared membership comes back to the link.
+        if (returnUrl.StartsWith("/m/", StringComparison.Ordinal))
+            return GiftCode.TryParse(returnUrl["/m/".Length..], out var invite) && returnUrl.Length == "/m/".Length + invite.Value.Length;
+
         if (returnUrl.StartsWith(GiftPrefix, StringComparison.Ordinal))
             return GiftCode.TryParse(returnUrl[GiftPrefix.Length..], out var code) && returnUrl.Length == GiftPrefix.Length + code.Value.Length;
 

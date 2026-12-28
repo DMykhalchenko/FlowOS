@@ -241,4 +241,30 @@ public sealed class MyMembershipsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".mm-row")));
         Assert.Empty(cut.FindAll("[data-sheet=membership]"));
     }
+
+    // DEC-451 (boards MyMembershipDetailShared, MyMembershipDetailMember).
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ASharedMembershipsPanel_ShowsTheOwnerThePeople_AndAMemberTheWayOut(bool owner)
+    {
+        var row = Held("Family · 8", "Синтез", 5, 8) with { IsShared = true, IsOwner = owner };
+        Holds(row);
+        IReadOnlyList<SharedMemberView> members = owner
+            ? [new(Guid.NewGuid(), "Olena Koval", false, true, 2, null), new(Guid.NewGuid(), "Iryna Moroz", false, false, 1, null)]
+            : [];
+        _client.GetDetailAsync(Arg.Any<PlatformActorId>(), row.MembershipId, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new StudentMembershipDetail([], null, new SharedMembershipView(owner, 4, owner ? string.Empty : "Olena Koval", members))));
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/memberships?membership={row.MembershipId}");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var text = Text(cut);
+            Assert.Contains("shared classes left", text);
+            Assert.Equal(owner, text.Contains("People · 2 of 4", StringComparison.Ordinal));
+            Assert.Equal(!owner, cut.FindAll("[data-action=leave]").Count == 1);
+        });
+    }
 }

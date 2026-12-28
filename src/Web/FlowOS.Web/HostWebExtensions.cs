@@ -309,6 +309,8 @@ public static class HostWebExtensions
         services.AddScoped<IGiftRedemptionClient, GiftRedemptionClient>();
 
         services.AddSingleton<GiftLinkRateLimiter>();
+        // #13667 — /m/{Code}: joining a shared membership by its link.
+        services.AddScoped<IMembershipInviteClient, MembershipInviteClient>();
 
         services.AddScoped<IPaymentAdminClient, PaymentAdminClient>();
 

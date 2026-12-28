@@ -95,7 +95,7 @@ public interface IGiftRedemptionClient
 public sealed class GiftRedemptionClient : IGiftRedemptionClient
 {
     // Refusals that only the space can lift: its record for this person is blocked, erased, or bound to another account. Pressing again cannot help, so they read as «Зверніться до простору».
-    private static readonly string[] SpaceMustAct = ["crm.client_blocked", "crm.client_already_linked_to_different_actor", "crm.client_erased"];
+    internal static readonly string[] SpaceMustAct = ["crm.client_blocked", "crm.client_already_linked_to_different_actor", "crm.client_erased"];
 
     // ADR-0014: one child scope per operation, never constructor-injected repositories or handlers.
     private readonly IServiceScopeFactory _scopeFactory;

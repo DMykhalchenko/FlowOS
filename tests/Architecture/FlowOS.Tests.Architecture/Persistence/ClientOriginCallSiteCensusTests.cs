@@ -29,6 +29,7 @@ public sealed class ClientOriginCallSiteCensusTests
         ["Telegram/TelegramBookingAdapter.cs"] = ["Booking"],
         // «абонемент» — a membership bought before ever booking.
         ["Memberships/GiftRedemptionClient.cs"] = ["Membership"],
+        ["Memberships/MembershipInviteClient.cs"] = ["Membership"],
         ["Memberships/MembershipPurchaseClient.cs"] = ["Membership"],
         // The one-time backfill of clients that predate the tag.
         ["CRM/ClientOriginBackfillJob.cs"] = ["Booking", "Membership"],
