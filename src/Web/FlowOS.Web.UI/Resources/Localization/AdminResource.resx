@@ -8022,7 +8022,7 @@
     <value>Students</value>
   </data>
   <data name="People.Filter.Followers" xml:space="preserve">
-    <value>Followers</value>
+    <value>Chose you</value>
   </data>
   <data name="People.State.All" xml:space="preserve">
     <value>All</value>
@@ -8046,10 +8046,10 @@
     <value>A student appears once you invite them and they accept.</value>
   </data>
   <data name="People.Empty.Followers.Title" xml:space="preserve">
-    <value>Nobody follows you yet</value>
+    <value>Nobody has chosen you yet</value>
   </data>
   <data name="People.Empty.Followers.Hint" xml:space="preserve">
-    <value>Followers appear here as soon as someone follows you.</value>
+    <value>Whoever chooses you appears here.</value>
   </data>
   <data name="People.Empty.Hidden.Title" xml:space="preserve">
     <value>No hidden clients</value>
@@ -8058,7 +8058,7 @@
     <value>Hide a client from their menu to keep your list tidy.</value>
   </data>
   <data name="People.Empty.Blocked.Title" xml:space="preserve">
-    <value>No blocked followers</value>
+    <value>Nobody is blocked</value>
   </data>
   <data name="People.Empty.Blocked.Hint" xml:space="preserve">
     <value>Someone you block stops seeing your events and is listed here.</value>
@@ -8085,7 +8085,7 @@
     <value>Student</value>
   </data>
   <data name="People.Relation.Follower" xml:space="preserve">
-    <value>Follower</value>
+    <value>Chose you</value>
   </data>
   <data name="People.Detail.Since" xml:space="preserve">
     <value>With you since {0}</value>
@@ -8115,7 +8115,7 @@
     <value>Show in your client list again.</value>
   </data>
   <data name="People.Action.BlockFollower" xml:space="preserve">
-    <value>Block follower</value>
+    <value>Block this person</value>
   </data>
   <data name="People.Action.BlockFollower.Hint" xml:space="preserve">
     <value>They stop seeing your events. This does not close contact access or affect clients.</value>
@@ -8133,7 +8133,7 @@
     <value>Removes the link with this student. Class history stays.</value>
   </data>
   <data name="People.Confirm.BlockFollower.Title" xml:space="preserve">
-    <value>Block this follower?</value>
+    <value>Block this person?</value>
   </data>
   <data name="People.Confirm.BlockFollower.Body" xml:space="preserve">
     <value>{0} will stop seeing your events. You can unblock from «Blocked».</value>
@@ -8175,7 +8175,7 @@
     <value>The action could not be completed. Try again.</value>
   </data>
   <data name="People.Space.FollowersCountOnly" xml:space="preserve">
-    <value>people follow your space. A space cannot block followers, so only the number is shown here.</value>
+    <value>people chose your space. A space cannot block them, so only the number is shown here.</value>
   </data>
   <data name="People.Ind.Inactive" xml:space="preserve">
     <value>Inactive</value>
@@ -8208,7 +8208,7 @@
     <value>Block client</value>
   </data>
   <data name="People.Action.BlockClient.Hint" xml:space="preserve">
-    <value>Blocks this client in your studio. This does not affect followers or contact access.</value>
+    <value>Blocks this client in your studio. This does not affect the «Chose you» list or contact access.</value>
   </data>
   <data name="People.Action.UnblockClient" xml:space="preserve">
     <value>Unblock client</value>

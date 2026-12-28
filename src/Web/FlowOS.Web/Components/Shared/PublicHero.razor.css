@@ -275,20 +275,6 @@
     touch-action: pan-y pinch-zoom;
 }
 
-/* D36-P4 — the phone head carries no numbers; DeskPublic shows the followers. */
-.pub-hero-followers {
-    display: none;
-    margin: 4px 0 0;
-    font-size: 13px;
-    color: color-mix(in srgb, var(--cover-ink) 70%, transparent);
-}
-
-@media (min-width: 768px) {
-    .pub-hero-followers {
-        display: block;
-    }
-}
-
 .pub-hero-actions {
     position: absolute;
     left: 16px;
