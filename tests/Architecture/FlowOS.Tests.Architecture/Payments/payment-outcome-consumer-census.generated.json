@@ -70,8 +70,8 @@
     {
       "event": "MonobankPaymentCompleted",
       "subject": "Shop",
-      "status": "orderLevelConsumer",
-      "consumer": "MonobankPaymentCompletedOnVoidedOrderHandler"
+      "status": "consumer",
+      "consumer": "ShopOrderConfirmOnMonobankPaymentCompletedHandler"
     },
     {
       "event": "MonobankPaymentCompleted",
@@ -165,8 +165,8 @@
     {
       "event": "PaymentAccepted",
       "subject": "Shop",
-      "status": "orderLevelConsumer",
-      "consumer": "PaymentAcceptedOnVoidedOrderHandler"
+      "status": "consumer",
+      "consumer": "ShopOrderConfirmOnPaymentAcceptedHandler"
     },
     {
       "event": "PaymentAccepted",
@@ -189,8 +189,8 @@
     {
       "event": "PaymentCompleted",
       "subject": "Shop",
-      "status": "orderLevelConsumer",
-      "consumer": "PaymentCompletedOnVoidedOrderHandler"
+      "status": "consumer",
+      "consumer": "ShopOrderConfirmOnPaymentCompletedHandler"
     },
     {
       "event": "PaymentCompleted",
@@ -376,8 +376,8 @@
     {
       "event": "PosChargeCompleted",
       "subject": "Shop",
-      "status": "orderLevelConsumer",
-      "consumer": "PosChargeCompletedOnVoidedOrderHandler"
+      "status": "consumer",
+      "consumer": "ShopOrderConfirmOnPosChargeCompletedHandler"
     },
     {
       "event": "PosChargeCompleted",
