@@ -264,6 +264,21 @@ public sealed class ClassCataloguePageTests : FlowOSTestContext
         Assert.Equal(["/classes/kyiv/yoga", "/classes/kyiv/dance"], cut.FindAll("a.cc-chip:not(.cc-chip--calendar)").Select(a => a.GetAttribute("href")));
     }
 
+    // #13668 (D52-K23) — a place of the index is a cover: its photo for the cities that have one and for «Онлайн», the aura for the rest.
+    [Fact]
+    public void TheIndexPage_CoversEachPlace_WithItsPhotoOrTheAura()
+    {
+        Page(new ClassCatalogueTarget(null, null), ClassCataloguePageState.Indexable, 80, 9);
+        Page(new ClassCatalogueTarget("kharkiv", null), ClassCataloguePageState.Indexable, 20, 3);
+        Page(new ClassCatalogueTarget("kyiv", null), ClassCataloguePageState.Indexable, 60, 9);
+        Page(new ClassCatalogueTarget("online", "yoga"), ClassCataloguePageState.Indexable, 5, 2);
+
+        var cut = Render<CataloguePage>();
+
+        Assert.Equal(["/img/catalogue/kyiv.jpg", "/img/catalogue/online.jpg"], cut.FindAll(".cc-hero img").Select(i => i.GetAttribute("src")));
+        Assert.Equal("/classes/kharkiv", cut.Find(".cc-hero--aura a.cc-card-name").GetAttribute("href"));
+    }
+
     [Fact]
     public void AListLongerThanASheet_ShowsSixtyRows_AndTheRestAfterTheButton()
     {

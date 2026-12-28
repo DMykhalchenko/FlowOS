@@ -79,14 +79,17 @@ else
 {
     var target = _resolution.Target;
     <div class="cc-shell">
+        @* D52-K23 — the head of /practitioners: the catalogue's name and the view switch; the page's own crumbs and heading come under them. *@
+        <p class="cc-catalogue">@Localizer["Directory.Heading"]</p>
+        <div class="cc-switch-wrap">
+            <FlowSegmented Items="Tabs" Counts="TabCounts" ActiveIndex="0" ActiveIndexChanged="OpenTab" AriaLabel="@Localizer["Directory.Feed.AriaLabel"]" Class="cc-switch" />
+        </div>
+
+        @if (target.City is not null)
+        {
         <nav class="cc-crumbs" aria-label="@Localizer["Catalogue.Crumbs"]">
             <a href="/practitioners">@Localizer["Catalogue.CrumbCatalogue"]</a>
-            @if (target.City is null)
-            {
-                <span aria-hidden="true">›</span>
-                <span aria-current="page">@Localizer["Catalogue.H1.Root"]</span>
-            }
-            else if (target.City == ICityReference.OnlineSlug)
+            @if (target.City == ICityReference.OnlineSlug)
             {
                 <span aria-hidden="true">›</span>
                 <span>@Localizer["Catalogue.CrumbOnline"]</span>
@@ -116,16 +119,14 @@ else
                 }
             }
         </nav>
+        }
 
-        <h1 class="cc-title">@_text.Heading(target)</h1>
+        @* The index draws no heading of its own under the switch (D52-K23); search engines and screen readers still get it. *@
+        <h1 class="cc-title @(target.City is null ? "cc-title--hidden" : null)">@_text.Heading(target)</h1>
         @if (!EmptyDirection)
         {
             <p class="cc-opening">@_opening</p>
         }
-
-        <div class="cc-tabs">
-            <FlowSegmented Items="Tabs" Counts="TabCounts" Tabs="true" ActiveIndex="0" ActiveIndexChanged="OpenTab" AriaLabel="@Localizer["Directory.Feed.AriaLabel"]" Class="cc-switch" />
-        </div>
 
         @if (target.City is null)
         {
@@ -811,9 +812,12 @@ else
             }
             @if (online.Count > 0)
             {
-                <div class="cc-card">
-                    <span class="cc-card-name">@Localizer["Catalogue.OnlineTitle"]</span>
-                    <span class="cc-card-line">@Localizer["Catalogue.CityLine", _text!.Count("Catalogue.Classes", online.Sum(o => o.Classes))]</span>
+                <div class="cc-card cc-card--place">
+                    <div class="@HeroClass(ICityReference.OnlineSlug)">
+                        @HeroPhoto(ICityReference.OnlineSlug)
+                        <span class="cc-card-name">@Localizer["Catalogue.OnlineTitle"]</span>
+                        <span class="cc-card-line">@Localizer["Catalogue.CityLine", _text!.Count("Catalogue.Classes", online.Sum(o => o.Classes))]</span>
+                    </div>
                     <span class="cc-chips">
                         @foreach (var g in online)
                         {
@@ -829,9 +833,24 @@ else
         </p>
     </text>;
 
-    private RenderFragment IndexCard(string name, int classes, string citySlug, string path) => @<div class="cc-card">
-        <a class="cc-card-name" href="@H(path)">@name</a>
-        <span class="cc-card-line">@Localizer["Catalogue.CityLine", _text!.Count("Catalogue.Classes", classes)]</span>
+    // D52-K23 — the default covers of the index, CC0 / public domain (sources in the decision); a city without one takes the aura of the catalogue cards.
+    private static readonly HashSet<string> PlacesWithPhoto = ["kyiv", "dnipro", "lviv", "odesa", ICityReference.OnlineSlug];
+
+    private static string HeroClass(string slug) => PlacesWithPhoto.Contains(slug) ? "cc-hero" : "cc-hero cc-hero--aura";
+
+    private RenderFragment HeroPhoto(string slug) => @<text>
+        @if (PlacesWithPhoto.Contains(slug))
+        {
+            <img class="cc-hero-img" src="@($"/img/catalogue/{slug}.jpg")" alt="" width="780" height="325" loading="lazy" />
+        }
+    </text>;
+
+    private RenderFragment IndexCard(string name, int classes, string citySlug, string path) => @<div class="cc-card cc-card--place">
+        <div class="@HeroClass(citySlug)">
+            @HeroPhoto(citySlug)
+            <a class="cc-card-name" href="@H(path)">@name</a>
+            <span class="cc-card-line">@Localizer["Catalogue.CityLine", _text!.Count("Catalogue.Classes", classes)]</span>
+        </div>
         <span class="cc-chips">
             <a class="cc-chip cc-chip--calendar" href="@H(path + "?view=" + ClassCatalogueDates.ViewKey(ClassCatalogueView.Week))">@ClassCatalogueIcons.Calendar @Localizer["Catalogue.Cal.Calendar"]</a>
             @foreach (var g in _all.Where(r => r.Target.City == citySlug && r.Target.Group is not null).OrderByDescending(r => r.Classes).ThenBy(r => _text!.GroupName(r.Target.Group!), StringComparer.CurrentCultureIgnoreCase))
