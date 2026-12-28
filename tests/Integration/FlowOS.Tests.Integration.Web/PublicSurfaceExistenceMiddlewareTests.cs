@@ -99,8 +99,7 @@ public sealed class PublicSurfaceWorld : IAsyncLifetime
         // #6793 — the studio front door now lists the teachers who rent its hall, read through
         // LeasingDbContext (StudioPublicHomeClient → leasing query) on the same request path.
         await MigrateAsync(new LeasingDbContext(Options<LeasingDbContext>(connectionString)));
-        // #7572 — the practitioner profile head now shows the followers count, read through
-        // RelationshipsDbContext (CountActorFollowersAsync) on the same request path.
+        // #7572 — the practitioner profile page reads «В обране» from RelationshipsDbContext on the same request path.
         await MigrateAsync(new RelationshipsDbContext(Options<RelationshipsDbContext>(connectionString)));
         // #10243 — same reason: the «Зв'язок» of /p/{slug} reads the teacher's confirmed Instagram via MessengerDbContext.
         await MigrateAsync(new MessengerDbContext(Options<MessengerDbContext>(connectionString)));
