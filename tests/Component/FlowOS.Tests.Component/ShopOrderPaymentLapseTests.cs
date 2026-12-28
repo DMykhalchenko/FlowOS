@@ -41,7 +41,7 @@ public sealed class ShopOrderPaymentLapseTests
     {
         var order = ShopOrder.Place(Tenant, new ShopClientId(Guid.NewGuid()), [new OrderLineItem(ProductId.New(), "Килимок", 1, 85_000)], Now.AddDays(-4));
         _shop.FindAsync(order.Id, Tenant, Arg.Any<CancellationToken>()).Returns(order);
-        _shop.GetPendingPlacedBeforeAsync(Now - ShopOrder.PaymentWindow, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([order]);
+        _shop.GetPendingPlacedBeforeAsync(Now - ShopOrder.PaymentWindow, Arg.Is(0), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([order]);
         return order;
     }
 
@@ -95,6 +95,21 @@ public sealed class ShopOrderPaymentLapseTests
         await SweepAsync();
 
         Assert.Equal(OrderStatus.Cancelled, order.Status);
+    }
+
+    [Fact]
+    public async Task AFullPageOfPartlyPaidOrders_DoesNotKeepNewerOnesFromLapsing()
+    {
+        var newer = Waiting();
+        var partly = Enumerable.Range(0, 200).Select(_ => Waiting()).ToList();
+        partly.ForEach(order => Settle(order, 10_000));
+        _shop.GetPendingPlacedBeforeAsync(Now - ShopOrder.PaymentWindow, Arg.Is(0), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(partly);
+        _shop.GetPendingPlacedBeforeAsync(Now - ShopOrder.PaymentWindow, Arg.Is(200), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([newer]);
+
+        await SweepAsync();
+
+        Assert.Equal(OrderStatus.Cancelled, newer.Status);
+        Assert.All(partly, order => Assert.Equal(OrderStatus.Pending, order.Status));
     }
 
     [Fact]

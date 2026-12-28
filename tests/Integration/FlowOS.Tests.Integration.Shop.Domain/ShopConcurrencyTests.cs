@@ -88,8 +88,8 @@ public sealed class ShopConcurrencyTests(SharedPostgresContainer postgres) : IAs
         var placedAt = (await read.Orders.SingleAsync(o => o.Id == waiting)).PlacedAt;
         var repository = new OrderRepository(read);
 
-        Assert.Empty(await repository.GetPendingPlacedBeforeAsync(placedAt, 10, CancellationToken.None));
-        var due = await repository.GetPendingPlacedBeforeAsync(placedAt.AddDays(1), 10, CancellationToken.None);
+        Assert.Empty(await repository.GetPendingPlacedBeforeAsync(placedAt, 0, 10, CancellationToken.None));
+        var due = await repository.GetPendingPlacedBeforeAsync(placedAt.AddDays(1), 0, 10, CancellationToken.None);
         Assert.Contains(due, o => o.Id == waiting);
         Assert.DoesNotContain(due, o => o.Id == paid);
     }

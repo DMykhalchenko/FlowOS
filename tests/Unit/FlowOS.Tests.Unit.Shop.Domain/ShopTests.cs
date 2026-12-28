@@ -29,7 +29,7 @@ file sealed class FakeProductRepository : IProductRepository
 
 file sealed class FakeOrderRepository : IOrderRepository
 {
-    public Task<IReadOnlyList<Order>> GetPendingPlacedBeforeAsync(DateTimeOffset cutoff, int take, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<Order>> GetPendingPlacedBeforeAsync(DateTimeOffset cutoff, int skip, int take, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
     private readonly List<Order> _store = [];
@@ -393,6 +393,24 @@ public sealed class ShopTests
         await new CancelOrderHandler(orderRepo, productRepo).HandleAsync(
             new CancelOrderCommand(Tenant, new OrderId(placed.Id)),
             CancellationToken.None);
+
+        Assert.Equal(5, product.StockCount);
+    }
+
+    // #9392 — the lapse sweep works from a list read earlier, so it can cancel an order somebody has just cancelled: the stock comes back once.
+    [Fact]
+    public async Task CancelOrderHandler_HandledTwice_ReleasesStockOnce()
+    {
+        var productRepo = new FakeProductRepository();
+        var orderRepo = new FakeOrderRepository();
+        var product = Product.Create(Tenant, "Mat", "E", 50000, 5);
+        await productRepo.AddAsync(product, CancellationToken.None);
+        var placed = await new PlaceOrderHandler(productRepo, orderRepo).HandleAsync(
+            new PlaceOrderCommand(Tenant, Client, [new OrderItemRequest(product.Id.Value, 2)]), CancellationToken.None);
+        var handler = new CancelOrderHandler(orderRepo, productRepo);
+
+        await handler.HandleAsync(new CancelOrderCommand(Tenant, new OrderId(placed.Id)), CancellationToken.None);
+        await handler.HandleAsync(new CancelOrderCommand(Tenant, new OrderId(placed.Id)), CancellationToken.None);
 
         Assert.Equal(5, product.StockCount);
     }

@@ -34,33 +34,48 @@ internal sealed class ShopOrderPaymentLapseWorker : PeriodicWorker
 
     internal async Task SweepAsync(CancellationToken cancellationToken)
     {
+        var cutoff = _timeProvider.GetUtcNow() - Order.PaymentWindow;
+        var left = 0;   // rows that stay waiting: the next page starts past them, so they never crowd out newer ones
         IReadOnlyList<Order> due;
-        await using (var scope = _scopeFactory.CreateAsyncScope())
+        do
         {
-            due = await scope.ServiceProvider.GetRequiredService<IOrderRepository>()
-                .GetPendingPlacedBeforeAsync(_timeProvider.GetUtcNow() - Order.PaymentWindow, BatchSize, cancellationToken).ConfigureAwait(false);
+            await using (var scope = _scopeFactory.CreateAsyncScope())
+            {
+                due = await scope.ServiceProvider.GetRequiredService<IOrderRepository>()
+                    .GetPendingPlacedBeforeAsync(cutoff, left, BatchSize, cancellationToken).ConfigureAwait(false);
+            }
+
+            foreach (var order in due)
+            {
+                if (!await LapseAsync(order, cancellationToken).ConfigureAwait(false))
+                    left++;
+            }
         }
+        while (due.Count == BatchSize);
+    }
 
-        foreach (var order in due)
+    // False when the order is still waiting afterwards.
+    private async Task<bool> LapseAsync(Order order, CancellationToken cancellationToken)
+    {
+        try
         {
-            try
-            {
-                await using var scope = _scopeFactory.CreateAsyncScope();
-                if (await ShopOrderPaidConfirmation.ConfirmIfPaidAsync(scope.ServiceProvider, order.TenantId, order.Id.Value, cancellationToken).ConfigureAwait(false))
-                    continue;
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            if (await ShopOrderPaidConfirmation.ConfirmIfPaidAsync(scope.ServiceProvider, order.TenantId, order.Id.Value, cancellationToken).ConfigureAwait(false))
+                return true;
 
-                // Part of the price is in: the order is not an unpaid one, and whether to give it up is the space's move.
-                if (await ShopOrderPaidConfirmation.HoldsMoneyAsync(scope.ServiceProvider, order.TenantId, order.Id.Value, cancellationToken).ConfigureAwait(false))
-                    continue;
+            // Part of the price is in: the order is not an unpaid one, and whether to give it up is the space's move.
+            if (await ShopOrderPaidConfirmation.HoldsMoneyAsync(scope.ServiceProvider, order.TenantId, order.Id.Value, cancellationToken).ConfigureAwait(false))
+                return false;
 
-                await scope.ServiceProvider.GetRequiredService<CancelOrderHandler>()
-                    .HandleAsync(new CancelOrderCommand(order.TenantId, order.Id), cancellationToken).ConfigureAwait(false);
-            }
-            catch (InvalidOperationException ex)
-            {
-                // Cancelled or handed over while the sweep ran: the next tick reads it again.
-                _logger.LogInformation("ShopOrderPaymentLapse: order {OrderId} left as it is ({Code}).", order.Id.Value, ex.Message);
-            }
+            await scope.ServiceProvider.GetRequiredService<CancelOrderHandler>()
+                .HandleAsync(new CancelOrderCommand(order.TenantId, order.Id), cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Cancelled or handed over while the sweep ran: the next tick reads it again.
+            _logger.LogInformation("ShopOrderPaymentLapse: order {OrderId} left as it is ({Code}).", order.Id.Value, ex.Message);
+            return false;
         }
     }
 }
