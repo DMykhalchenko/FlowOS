@@ -8,7 +8,7 @@
 
 > **D43 (DEC-340, owner 2026-10-13):** a new section «Поділитися й вбудувати» in «Сторінка» — the link, the QR, the A5 poster (every plan) and the button on a site (Pro); the group «Віджет запису» moves there from «Інтеграції».
 >
-> **#10874 (boards ShareEmbed, DeskShareEmbed, SettingsPlaceTeach):** «Карти та соцмережі» has one copyable link per platform (Google, Facebook, Instagram, Visicom; marks `maps`, `facebook`, `instagram`, `visicom`; no Apple — owner 28.12), one per space. Teaching's «Сторінка» ends with «Посилання для біо»: `/p/{slug}`, copied with the mark `instagram`.
+> **#10874 (boards ShareEmbed, DeskShareEmbed, SettingsPlaceTeach):** «Карти та соцмережі» has one copyable link per platform (Google, Facebook, Instagram, Visicom; marks `maps`, `facebook`, `instagram`, `visicom`; no Apple — owner 28.12), one per space. Teaching's «Сторінка» ends with «Посилання для біо»: `/p/{slug}`, copied with the mark `link` (the visit is judged by the site it came from). «Скопійовано» holds two seconds, here and on the share page.
 
 > **D27 (DEC-279, owner 2026-10-13):** «Доступи» — the owner and the administrators; a role policy protects the lists.
 

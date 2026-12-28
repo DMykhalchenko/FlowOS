@@ -739,19 +739,30 @@ else
     private const string BioLinkAction = "bio-link";
 
     private bool _bioLinkCopied;
+    private int _bioLinkCopy;
 
-    // #10874 (board SettingsPlaceTeach): the link a teacher puts in a bio — their own page, marked as coming from there.
+    // #10874 (board SettingsPlaceTeach): the link a teacher puts in a bio — their own page. The mark is `link`, not a network: the row does not say where
+    // the link goes, so the visit is judged by the site it came from (DEC-341). «Скопійовано» holds for two seconds, then the board's word is back.
     private async Task CopyBioLinkAsync()
     {
         if (_teacherFacts?.PageSlug is not { Length: > 0 } slug)
             return;
 
-        var link = FlowOS.Web.Presentation.EntryPointLinks.TeacherLink(PublicSite.Origin(Nav.BaseUri), slug, FlowOS.Web.Presentation.EntryPointLinks.Instagram);
+        var link = FlowOS.Web.Presentation.EntryPointLinks.TeacherLink(PublicSite.Origin(Nav.BaseUri), slug, FlowOS.Web.Presentation.EntryPointLinks.Link);
         var share = await OptionalJsModule.ImportAsync(JS, "share", Logger);
         if (!await OptionalJsModule.InvokeAsync<bool>(share, Logger, "copyText", link))
             return;
 
+        var copy = ++_bioLinkCopy;
         _bioLinkCopied = true;
+        Apply();
+        StateHasChanged();
+
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        if (_disposed || copy != _bioLinkCopy)
+            return;
+
+        _bioLinkCopied = false;
         Apply();
     }
 

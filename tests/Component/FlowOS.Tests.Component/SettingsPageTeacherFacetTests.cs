@@ -358,7 +358,8 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         cut.Find("[data-testid=sgl-action-bio-link]").Click();
 
         cut.WaitForAssertion(() => Assert.Equal("Copied", cut.Find("[data-testid=sgl-action-bio-link] .sgl-copy").TextContent));
-        Assert.Equal("http://localhost/p/olena-koval?utm_source=instagram&utm_medium=flowos", share.Invocations["copyText"].Single().Arguments[0]);
+        Assert.Equal("http://localhost/p/olena-koval?utm_source=link&utm_medium=flowos", share.Invocations["copyText"].Single().Arguments[0]);
+        cut.WaitForAssertion(() => Assert.Equal("Copy", cut.Find("[data-testid=sgl-action-bio-link] .sgl-copy").TextContent), TimeSpan.FromSeconds(5));
     }
 
     [Fact]
