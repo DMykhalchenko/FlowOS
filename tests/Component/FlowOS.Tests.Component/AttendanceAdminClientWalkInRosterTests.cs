@@ -17,6 +17,9 @@ using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Identity;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -68,6 +71,22 @@ public sealed class AttendanceAdminClientWalkInRosterTests
         Assert.DoesNotContain(roster.Rows, r => r.Role == ActRole.Student);
         var unlinked = Assert.Single(roster.UnlinkedStudents);
         Assert.Equal(h.BookingId, unlinked.BookingId);
+    }
+
+    // #13667, DEC-451 — a child on the family's membership has no account and is still a row the conductor can mark: the row's id is the client card, not an «no account» line.
+    [Fact]
+    public async Task ABookedChildOfAFamilyMembership_IsAMarkableRow()
+    {
+        var h = new Harness();
+        var clientId = h.AddClient(linkedActor: null, "Марко", "Коваль");
+        h.AddChildBooking(clientId);
+
+        var roster = await h.Client.GetRosterForSlotAsync(Tenant.Value, h.SlotId, CancellationToken.None);
+
+        var row = Assert.Single(roster.Rows, r => r.Role == ActRole.Student);
+        Assert.Equal(clientId, row.ActorId);
+        Assert.Equal(PartFulfilment.Pending, row.Fulfilment);
+        Assert.Empty(roster.UnlinkedStudents);
     }
 
     // A client linked to an account matches their booking by actor already; the row must now also carry the part (the surface
@@ -239,6 +258,8 @@ public sealed class AttendanceAdminClientWalkInRosterTests
         private readonly TrustSubjectRef _host = TrustSubjectRef.From(PlatformActorId.New());
         private readonly ISpaceAuthority _authority = Substitute.For<ISpaceAuthority>();
 
+        private readonly IMembershipRepository _memberships = Substitute.For<IMembershipRepository>();
+
         public ICrmAdminClient Crm => _crm;
         public ISpaceAuthority Authority => _authority;
         // The space's owner looking at «Хто прийшов»; any other id is a viewer the space's rule does not cover (a teacher with no edge to anyone here).
@@ -269,6 +290,7 @@ public sealed class AttendanceAdminClientWalkInRosterTests
             var services = new ServiceCollection()
                 .AddSingleton(occurrences)
                 .AddSingleton(slots)
+                .AddSingleton(_memberships)
                 .AddSingleton(instructors)
                 .AddSingleton(Substitute.For<IHallRepository>())
                 .AddSingleton(Substitute.For<IStudentClient>())
@@ -320,6 +342,21 @@ public sealed class AttendanceAdminClientWalkInRosterTests
             var booking = Booking.CreateForWalkIn(
                 Tenant, new BookingClientId(clientId), new BookingSlotId(SlotId), tenantSuspended: false, bookerIsSlotInstructor: false,
                 slotStatusIsBookingOpen: true, DateTimeOffset.UtcNow);
+            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
+            BookingId = booking.Id.Value;
+            _bookings.Add(BookingDto.From(booking));
+        }
+
+        public void AddChildBooking(Guid clientId)
+        {
+            var from = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+            var membership = Membership.Create(Tenant, MembershipClientId.New(), "Family", 8, from, from.AddYears(1), purchasedAt: from, seats: 3, allowsChildren: true);
+            membership.AddMember(new MembershipClientId(clientId), isChild: true, from);
+            _memberships.FindAsync(membership.Id, Tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Membership?>(membership));
+
+            var booking = Booking.CreateForWalkIn(
+                Tenant, new BookingClientId(clientId), new BookingSlotId(SlotId), tenantSuspended: false, bookerIsSlotInstructor: false,
+                slotStatusIsBookingOpen: true, from.AddDays(11), membershipId: membership.Id.Value);
             booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
             BookingId = booking.Id.Value;
             _bookings.Add(BookingDto.From(booking));
