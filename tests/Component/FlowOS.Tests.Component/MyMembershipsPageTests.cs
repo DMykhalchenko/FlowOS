@@ -267,4 +267,22 @@ public sealed class MyMembershipsPageTests : FlowOSTestContext
             Assert.Equal(!owner, cut.FindAll("[data-action=leave]").Count == 1);
         });
     }
+
+    // Board MembershipLeave: the key asks first, and only the second one leaves.
+    [Fact]
+    public void LeavingAsksFirst()
+    {
+        var row = Held("Family · 8", "Синтез", 5, 8) with { IsShared = true, IsOwner = false };
+        Holds(row);
+        _client.GetDetailAsync(Arg.Any<PlatformActorId>(), row.MembershipId, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new StudentMembershipDetail([], null, new SharedMembershipView(false, 4, "Olena Koval", []))));
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/memberships?membership={row.MembershipId}");
+        var cut = RenderPage();
+        cut.WaitForElement("[data-action=leave] button").Click();
+
+        _client.DidNotReceiveWithAnyArgs().RemoveMemberAsync(default, default, default, default);
+        cut.WaitForElement("[data-action=confirm-leave] button").Click();
+
+        cut.WaitForAssertion(() => _client.Received(1).RemoveMemberAsync(Arg.Any<PlatformActorId>(), row.MembershipId, null, Arg.Any<CancellationToken>()));
+    }
 }

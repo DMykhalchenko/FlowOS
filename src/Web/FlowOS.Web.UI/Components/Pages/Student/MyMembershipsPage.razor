@@ -320,7 +320,7 @@
         </a>;
 
     // DEC-451 (#13667) — the panel of a shared membership (boards MyMembershipDetailShared, MyMembershipDetailMember, MembershipInvite, MembershipMemberRemove).
-    private enum SharedStep { Detail, Invite, Remove }
+    private enum SharedStep { Detail, Invite, Remove, Leave }
 
     private SharedStep _step;
     private SharedMemberView? _removing;
@@ -430,6 +430,12 @@
                 <span data-action="copy-invite"><FlowButton Style="FlowButtonStyle.Ghost" Class="mm-ghost" Text="@Localizer[_copied ? "MyMemberships.Invite.Copied" : "MyMemberships.Invite.Copy"]" Click="CopyAsync" /></span>
                 <span data-action="share-invite"><FlowButton Style="FlowButtonStyle.Primary" Class="mm-key" Text="@Localizer["MyMemberships.Invite.Share"]" Click="@(() => ShareAsync(row.PlanName))" /></span>
             }
+            else if (_step == SharedStep.Leave)
+            {
+                <h2 class="mm-sheet-title">@Localizer["MyMemberships.Leave.Title"]</h2>
+                <p class="mm-text">@Localizer["MyMemberships.Leave.Lead"]</p>
+                <span data-action="confirm-leave"><FlowButton Style="FlowButtonStyle.Primary" Class="mm-key mm-key--danger" Disabled="@_busy" Text="@Localizer["MyMemberships.Leave.Confirm"]" Click="@(() => LeaveAsync(row.MembershipId))" /></span>
+            }
             else if (_step == SharedStep.Remove && _removing is { } member)
             {
                 <h2 class="mm-sheet-title">@Localizer["MyMemberships.Remove.Title"]</h2>
@@ -489,7 +495,7 @@
                         }
                     }
                     <p class="mm-note">@Localizer["MyMemberships.Shared.MemberNote", shared.OwnerName.Split(' ')[0]]</p>
-                    <span data-action="leave"><FlowButton Style="FlowButtonStyle.Ghost" Class="mm-ghost mm-ghost--danger" Disabled="@_busy" Text="@Localizer["MyMemberships.Shared.Leave"]" Click="@(() => LeaveAsync(row.MembershipId))" /></span>
+                    <span data-action="leave"><FlowButton Style="FlowButtonStyle.Ghost" Class="mm-ghost mm-ghost--danger" Disabled="@_busy" Text="@Localizer["MyMemberships.Shared.Leave"]" Click="@(() => _step = SharedStep.Leave)" /></span>
                 }
             }
             @if (_actionFailed)

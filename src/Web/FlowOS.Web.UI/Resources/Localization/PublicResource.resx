@@ -11956,6 +11956,9 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="MyMemberships.Invite.Copy" xml:space="preserve"><value>Copy the link</value></data>
   <data name="MyMemberships.Invite.Copied" xml:space="preserve"><value>Copied</value></data>
   <data name="MyMemberships.Invite.Share" xml:space="preserve"><value>Share</value></data>
+  <data name="MyMemberships.Leave.Title" xml:space="preserve"><value>Leave this membership?</value></data>
+  <data name="MyMemberships.Leave.Lead" xml:space="preserve"><value>Your class bookings stay, but they will not be drawn from this membership. Classes already drawn are not returned.</value></data>
+  <data name="MyMemberships.Leave.Confirm" xml:space="preserve"><value>Leave</value></data>
   <data name="MyMemberships.Remove.Title" xml:space="preserve"><value>Remove this person?</value></data>
   <data name="MyMemberships.Remove.Lead" xml:space="preserve"><value>{0} can no longer use classes from this membership. Classes already used are not returned.</value></data>
   <data name="MyMemberships.Remove.Confirm" xml:space="preserve"><value>Remove</value></data>
