@@ -53,6 +53,7 @@ public sealed class SpaceShareSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(
             $"http://localhost/s/dykhannia?utm_source={mark}&utm_medium=flowos",
             share.Invocations["copyText"].Single().Arguments[0]));
-        Assert.Equal("Copied", cut.FindAll(".shr-key")[key].TextContent.Trim());
+        cut.WaitForAssertion(() => Assert.Equal("Copied", cut.FindAll(".shr-key")[key].TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Equal("Copy", cut.FindAll(".shr-key")[key].TextContent.Trim()), TimeSpan.FromSeconds(5));
     }
 }

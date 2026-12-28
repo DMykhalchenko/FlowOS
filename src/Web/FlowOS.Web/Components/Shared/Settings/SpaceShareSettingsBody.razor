@@ -89,6 +89,7 @@ else if (_model is { } model)
     private string _origin = string.Empty;
     private QrCodeSvg _code = default!;
     private string? _copied;
+    private int _copy;
     private IJSObjectReference? _share;
     private IJSObjectReference? _download;
 
@@ -129,8 +130,17 @@ else if (_model is { } model)
     private async Task CopyAsync(string mark)
     {
         _share ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
-        if (await OptionalJsModule.InvokeAsync<bool>(_share, Logger, "copyText", EntryPointLinks.SpaceLink(_origin, _model!.Slug, mark)))
-            _copied = mark;
+        if (!await OptionalJsModule.InvokeAsync<bool>(_share, Logger, "copyText", EntryPointLinks.SpaceLink(_origin, _model!.Slug, mark)))
+            return;
+
+        var copy = ++_copy;
+        _copied = mark;
+        StateHasChanged();
+
+        // «Скопійовано» holds for two seconds; a later copy starts its own two.
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        if (copy == _copy)
+            _copied = null;
     }
 
     private async Task DownloadPngAsync()
