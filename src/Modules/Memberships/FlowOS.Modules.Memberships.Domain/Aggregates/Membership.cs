@@ -328,20 +328,25 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     // DEC-451 — the owner or the space adds a person. Who may ask is the application's question; the seats and the child rule are here.
     public void AddMember(MembershipClientId clientId, bool isChild, DateTimeOffset now)
     {
+        if (IsShared && IsUsedBy(clientId))
+            throw new InvalidOperationException("membership.member_exists");
+
+        EnsureRoomFor(isChild);
+        _members.Add(new MembershipMember(clientId, isChild, now));
+        _events.Add(new MembershipMemberAdded(TenantId, Id, clientId, now));
+    }
+
+    // Asked on its own before a child's client card is made, so a refusal leaves no card behind.
+    public void EnsureRoomFor(bool isChild)
+    {
         if (!IsShared)
             throw new InvalidOperationException("membership.not_shared");
-
-        if (IsUsedBy(clientId))
-            throw new InvalidOperationException("membership.member_exists");
 
         if (isChild && !AllowsChildren)
             throw new InvalidOperationException("membership.children_not_allowed");
 
         if (_members.Count + 1 >= Seats)
             throw new InvalidOperationException("membership.members_full");
-
-        _members.Add(new MembershipMember(clientId, isChild, now));
-        _events.Add(new MembershipMemberAdded(TenantId, Id, clientId, now));
     }
 
     // DEC-451 — visits already drawn are not returned.

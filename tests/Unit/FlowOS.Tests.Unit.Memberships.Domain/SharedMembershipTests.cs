@@ -42,6 +42,19 @@ public sealed class SharedMembershipTests
         Assert.Equal(code, error.Message);
     }
 
+    // Asked before a child's card is made: it answers as AddMember would and changes nothing.
+    [Fact]
+    public void EnsureRoomFor_RefusesAsAddMemberWould_AndAddsNobody()
+    {
+        var full = Shared(seats: 2);
+        full.EnsureRoomFor(isChild: true);
+        Assert.Empty(full.Members);
+
+        full.AddMember(Partner, isChild: false, Now);
+
+        Assert.Equal("membership.members_full", Assert.Throws<InvalidOperationException>(() => full.EnsureRoomFor(true)).Message);
+    }
+
     [Fact]
     public void AddMember_CountsTheOwnerAsASeat()
     {

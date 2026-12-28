@@ -5,6 +5,8 @@ using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
@@ -118,7 +120,7 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
         return new StudentMembershipDetail(
             owner ? [] : await VisitsAsync(sp, Of(mine), cancellationToken).ConfigureAwait(false),
             price is > 0 ? new MembershipPurchaseView(membership.PurchasedAt, price.Value) : null,
-            new SharedMembershipView(owner, membership.Seats, owner ? string.Empty : await NameAsync(membership.ClientId).ConfigureAwait(false), members));
+            new SharedMembershipView(owner, membership.Seats, owner ? string.Empty : await NameAsync(membership.ClientId).ConfigureAwait(false), members, membership.AllowsChildren));
     }
 
     public async Task<string> CreateInviteAsync(PlatformActorId actorId, Guid membershipId, CancellationToken cancellationToken)
@@ -129,6 +131,25 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
         var code = await sp.GetRequiredService<CreateMembershipInviteHandler>()
             .HandleAsync(new CreateMembershipInviteCommand(membership.TenantId, membership.Id, mine, actorId), cancellationToken).ConfigureAwait(false);
         return code.Value;
+    }
+
+    public async Task AddChildAsync(PlatformActorId actorId, Guid membershipId, string name, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var (membership, mine) = await OwnCardAsync(sp, actorId, new MembershipId(membershipId), cancellationToken).ConfigureAwait(false);
+        if (membership.ClientId != mine)
+            throw new InvalidOperationException("membership.not_found");
+
+        membership.EnsureRoomFor(isChild: true);
+        var parts = name.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        var child = await sp.GetRequiredService<CreateClientHandler>()
+            .HandleAsync(new CreateClientCommand(membership.TenantId, parts.FirstOrDefault() ?? string.Empty, parts.Length > 1 ? parts[1].Trim() : string.Empty,
+                Email: null, Phone: null, GdprConsentGiven: true, LastNameOptional: true, Origin: ClientOrigin.Membership), cancellationToken)
+            .ConfigureAwait(false);
+        await sp.GetRequiredService<AddMembershipChildHandler>()
+            .HandleAsync(new AddMembershipChildCommand(membership.TenantId, membership.Id, new MembershipClientId(child.Id), mine), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task RemoveMemberAsync(PlatformActorId actorId, Guid membershipId, Guid? memberClientId, CancellationToken cancellationToken)
