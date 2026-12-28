@@ -243,21 +243,32 @@
                 <FlowSheet CssClass="op-sheet" HidesDock="true" Label="@(Label ?? Placeholder ?? string.Empty)" OnClose="CloseSheetAsync">
                     <SheetListFrame>
                         <Head>
-                            @if (Multiple)
+                            @if (Multiple || !SheetSearch)
                             {
-                                @* The phone's multiple choice is a DRAFT: «Готово» (top right) applies it, «Скасувати» and a swipe leave the value as it was (PickerRules). *@
+                                @* The phone's multiple choice is a DRAFT: «Готово» (top right) applies it, «Скасувати» and a swipe leave the value as it was (PickerRules).
+                                   A single choice without a search carries the same bar without «Готово»: a tap picks and closes (board NotifCountdown). *@
                                 <div class="op-sheet-bar">
                                     <button type="button" class="flow-btn-link" @onclick="CloseSheetAsync">@Shared["Common.Cancel"]</button>
                                     <span class="op-sheet-title">@(Label ?? Placeholder)</span>
-                                    <button type="button" class="flow-btn-link op-sheet-done" @onclick="ApplyDraftAsync">@Shared["Common.Done"]</button>
+                                    @if (Multiple)
+                                    {
+                                        <button type="button" class="flow-btn-link op-sheet-done" @onclick="ApplyDraftAsync">@Shared["Common.Done"]</button>
+                                    }
+                                    else
+                                    {
+                                        <span class="op-sheet-bar-end" aria-hidden="true"></span>
+                                    }
                                 </div>
                             }
-                            <div class="op-sheet-head">
-                                <input class="op-sheet-search flow-input" type="search"
-                                       placeholder="@Shared["Common.Search"]"
-                                       value="@_query"
-                                       @oninput="OnQueryChanged" />
-                            </div>
+                            @if (SheetSearch)
+                            {
+                                <div class="op-sheet-head">
+                                    <input class="op-sheet-search flow-input" type="search"
+                                           placeholder="@Shared["Common.Search"]"
+                                           value="@_query"
+                                           @oninput="OnQueryChanged" />
+                                </div>
+                            }
                         </Head>
                         <ChildContent>
                     <ul class="op-sheet-list" role="listbox" aria-labelledby="@_labelId" aria-multiselectable="@(Multiple ? "true" : null)">
@@ -360,6 +371,9 @@
     /// component has no business owning; Auto (recomputed every render from live Options.Count) is
     /// the whole mechanism today. A caller that needs a fixed mode passes one explicitly.</summary>
     [Parameter] public PickerMode Mode { get; set; } = PickerMode.Auto;
+
+    /// <summary>A short fixed list (board NotifCountdown, #7371) has no search field in its phone sheet: «Скасувати» and the title stand in its place.</summary>
+    [Parameter] public bool SheetSearch { get; set; } = true;
 
     [Inject] private IStringLocalizer<SharedResource> Shared { get; set; } = default!;
 
