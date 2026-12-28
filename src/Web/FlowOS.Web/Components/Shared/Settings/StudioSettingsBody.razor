@@ -95,6 +95,13 @@
                         </button>
                     </div>
                 }
+                @* #7634 (board SpacePage): the way to «Поділитися й вбудувати». *@
+                <div class="ssb-vis ssb-share">
+                    <a class="ssb-prof-row" href="@SpaceShareSettingsBody.Href" data-testid="share-row">
+                        <span class="ssb-prof-text"><span class="ssb-prof-title">@Localizer["Share.Title"]</span><span class="ssb-prof-sub">@Localizer["Share.RowSub"]</span></span>
+                        <span class="ssb-prof-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="17" /></span>
+                    </a>
+                </div>
                 @* D52-P6 (board SpacePage): «Профіль» — a row per field, each opening its own sheet (SpaceEditName, SpaceEditLogo, SpaceEditAbout). *@
                 <div class="ssb-prof-head"><span class="lbl">@Localizer["StudioSettings.ProfileHeading"]</span></div>
                 <div class="ssb-prof">

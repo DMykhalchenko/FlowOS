@@ -226,6 +226,13 @@
     color: var(--sumi-3);
 }
 
+.sgl-text {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
 .sgl-name {
     font-size: 15.5px;
     font-weight: 600;

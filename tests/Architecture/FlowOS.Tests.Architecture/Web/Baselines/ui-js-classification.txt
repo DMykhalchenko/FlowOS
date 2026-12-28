@@ -63,6 +63,7 @@ public-tabs | host | - | #9025 — the tabs of the public desk frame (`/s/{slug}
 reveal | module | yes | #13490 — brings a new message of a long form to the middle of the view (FlowRevealedMessage).
 schedule-days | module | yes | D52-X99 — the strip of days over the schedule is a jump, not a filter: bring the header of the day to the top 
 seek-intent | module | yes | #12147 (D52-X63g) — the sign of a TAP behind a guest's «Надіслати запит» on a «Шукаю» form. The tap opens the 
+qr-download | module | web-only | #7634: draws the QR of a space on a canvas and saves it as PNG; a native webview ignores a download link
 share | module | web-only | navigator.share with a clipboard fallback; the shell shares natively
 sheet-focus | module | yes | Modal sheet focus management — D41-F3 / DEC-333 (#7613), component-canon §17. Everything here is LOCAL: the
 sheet-follow | host | - | #13556 — the three public sheets follow the finger and are raised by their handle (D41-V3, D52-K18, D39-G2); plain script, static SSR.
