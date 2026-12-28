@@ -2695,6 +2695,9 @@
   <data name="Payments.Record" xml:space="preserve">
     <value>Зафіксувати платіж</value>
   </data>
+  <data name="Payments.DebtCancelBodyShopOrder" xml:space="preserve">
+    <value>Замовлення теж скасується, а товар повернеться на склад. Борг зникне з усіх списків, гроші не записуються. Скасувати можна, поки нічого не сплачено.</value>
+  </data>
   <data name="Payments.DebtCancelBody" xml:space="preserve">
     <value>Борг зникне з усіх списків, гроші не записуються. Скасувати можна, поки нічого не сплачено.</value>
   </data>

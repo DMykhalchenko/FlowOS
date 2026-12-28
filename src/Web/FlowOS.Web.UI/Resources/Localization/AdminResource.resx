@@ -2695,6 +2695,9 @@
   <data name="Payments.Record" xml:space="preserve">
     <value>Record payment</value>
   </data>
+  <data name="Payments.DebtCancelBodyShopOrder" xml:space="preserve">
+    <value>The order is cancelled too and the goods go back to stock. The debt disappears from every list and no money is recorded. It can be cancelled while nothing is paid.</value>
+  </data>
   <data name="Payments.DebtCancelBody" xml:space="preserve">
     <value>The debt disappears from every list and no money is recorded. It can be cancelled while nothing is paid.</value>
   </data>

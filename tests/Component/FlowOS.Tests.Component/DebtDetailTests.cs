@@ -124,6 +124,21 @@ public sealed class DebtDetailTests : FlowOSTestContext
         Assert.True(cancelled);
     }
 
+    // #9392 — board DebtCancelShopOrder: the sheet of a waiting shop order says the order goes too; any other debt keeps the plain text.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CancelDebt_SaysTheOrderGoesToo_OnlyForAWaitingShopOrder(bool waiting)
+    {
+        var item = new DebtFeedItem(WholeDebtItem().Debt with { ShopOrderWaiting = waiting });
+        var cut = RenderDetail(new FakeHostPaymentClient(), item: item);
+
+        var open = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "cancel");
+        await cut.InvokeAsync(() => open.OnClick.InvokeAsync());
+
+        Assert.Equal(waiting, cut.Markup.Contains("Payments.DebtCancelBodyShopOrder", StringComparison.Ordinal) || cut.Markup.Contains("Замовлення теж скасується", StringComparison.Ordinal) || cut.Markup.Contains("order is cancelled too", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task CancelDebt_WhenMoneyWasCollected_TheSheetSaysWhy_AndTheDebtStays()
     {

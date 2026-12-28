@@ -58,7 +58,7 @@ else if (_confirmingCancel)
                 <strong>@PayerName</strong>
                 <div>@AdminMoneyDisplay.FormatCompact(Debt.Debt.OutstandingKopecks) · @PaymentDescriptionFormatter.Localize(Debt.Debt.Description)</div>
             </Facts>
-            <Consequences>@AdminLocalizer["Payments.DebtCancelBody"]</Consequences>
+            <Consequences>@AdminLocalizer[Debt.Debt.ShopOrderWaiting ? "Payments.DebtCancelBodyShopOrder" : "Payments.DebtCancelBody"]</Consequences>
         </FlowConfirmStep>
     </div>
 }
