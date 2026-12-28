@@ -65,7 +65,7 @@ public sealed class RecordRefundHandler
             .Where(p => p.Kind is SettlementKind.Charge or SettlementKind.Cash
                         && p.Status is PaymentStatus.Completed or PaymentStatus.Accepted)
             .OrderByDescending(p => p.CreatedAt)
-            .FirstOrDefault(p => p.AmountKopecks - RefundLedger.AlreadyRefunded(p, settlements) >= command.AmountKopecks)
+            .FirstOrDefault(p => p.ReceivedKopecks - RefundLedger.AlreadyRefunded(p, settlements) >= command.AmountKopecks)
             ?? throw new InvalidOperationException(DomainErrorCodes.Payment.RefundAmountInvalid);
 
         var refund = Payment.CreateRecordedRefund(command.TenantId, command.OrderId, original, command.AmountKopecks,

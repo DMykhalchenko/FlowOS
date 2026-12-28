@@ -106,7 +106,9 @@ public sealed record HostPaymentView(
     // #11682 — what went back on this payment already, for a row that is owed back (PaymentDto.FigureKopecks).
     long ReturnedKopecks = 0,
     // #11064 — the studio the payment belongs to, where the read spans studios (a teacher's «Оплати»): the receipt's address names it.
-    Guid? TenantId = null);
+    Guid? TenantId = null,
+    // #8702 — PaymentDto.RefundDueKopecks: how much of a row owed back is owed, when the read knows it.
+    long? RefundDueKopecks = null);
 
 public interface IHostPaymentClient
 {

@@ -46,7 +46,7 @@ public sealed class GetRefundAvailabilityHandler
 
         var settlements = await _payments.GetByOrderAsync(original.OrderId, query.TenantId, cancellationToken).ConfigureAwait(false);
         var alreadyRefunded = RefundLedger.AlreadyRefunded(original, settlements);
-        var wholePayment = alreadyRefunded == 0 && original.RefundDueKopecks - alreadyRefunded == original.AmountKopecks;
+        var wholePayment = alreadyRefunded == 0 && original.RefundDueKopecks - alreadyRefunded == original.ReceivedKopecks;
         var way = RefundWay.Resolve(policy?.RefundDestination ?? RefundDestination.SameWay, policy?.CashAccepted ?? true, wholePayment);
         if (way.Way is RefundDestination.Cash)
             return null;
