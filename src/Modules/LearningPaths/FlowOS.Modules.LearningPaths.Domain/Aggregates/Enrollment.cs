@@ -50,6 +50,9 @@ public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents
     /// <summary>Zero-based index of the current level on a Levels plan: the first level at enrolment, raised by the teacher; null for the other forms.</summary>
     public int? LevelIndex { get; private set; }
 
+    /// <summary>The plan's goal in minutes, on an Hours plan; null for the other forms. A snapshot like <see cref="Form"/>: fixed from the first enrolment.</summary>
+    public int? HoursGoalMinutes { get; private set; }
+
     /// <summary>Minutes accumulated on an Hours plan: the sum of the classes recorded in <see cref="Hours"/>.</summary>
     public int HoursMinutes => _hours.Sum(h => h.Minutes);
 
@@ -76,6 +79,7 @@ public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents
         Form = path.Form;
         LevelCount = path.Levels.Count;
         LevelIndex = path.Form == PathForm.Levels ? 0 : null;
+        HoursGoalMinutes = path.HoursGoalMinutes;
     }
 
     public static Enrollment Enrol(LearningPath path, EnrollmentSubject subject, DateTimeOffset now)
@@ -134,7 +138,14 @@ public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents
             _events.Add(new StepCompleted(TenantId, PlanOwner, Id, LearningPathId, Subject, stepId, now));
         }
 
-        if (_progress.Where(p => p.IsRequired).All(p => p.IsComplete))
+        CompleteIfEarned(now);
+    }
+
+    // DEC-444 (#10465) — every required step is done AND, on an Hours plan, the goal is reached.
+    private void CompleteIfEarned(DateTimeOffset now)
+    {
+        var goalReached = HoursGoalMinutes is not { } goal || HoursMinutes >= goal;
+        if (goalReached && _progress.Where(p => p.IsRequired).All(p => p.IsComplete))
             Transition_Complete(now);
     }
 
@@ -161,8 +172,7 @@ public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents
     /// nothing and returns false, so a redelivered «class sealed» never counts twice.</summary>
     public bool RecordHours(Guid occurrenceId, int minutes, DateTimeOffset now)
     {
-        // A Completed enrolment still counts: it completes when its steps are done, and the hours bar is a different measure that keeps filling. Only a
-        // withdrawn one stops.
+        // A Completed enrolment still counts: the hours bar keeps filling past the goal. Only a withdrawn one stops.
         if (Status == EnrollmentStatus.Withdrawn)
             throw new InvalidOperationException("enrollment.not_active");
 
@@ -176,6 +186,7 @@ public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents
             return false;
 
         _hours.Add(new HoursEntry(occurrenceId, minutes, now));
+        CompleteIfEarned(now);
         return true;
     }
 

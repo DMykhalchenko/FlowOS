@@ -188,12 +188,16 @@ public class AttendanceStepCompletionTests
         var (_, enrollment) = EnrolledForHours("vinyasa");
         var occurrence = Guid.NewGuid();
         await Handler().HandleAsync(Attended("vinyasa", occurrence), CancellationToken.None);
+        // DEC-444: the step is done, the 40 h goal is not.
+        Assert.Equal(EnrollmentStatus.Active, enrollment.Status);
+
+        await HoursHandler().HandleAsync(Hours(occurrence, 1440, "vinyasa"), CancellationToken.None);
+        await HoursHandler().HandleAsync(Hours(Guid.NewGuid(), 960, "vinyasa"), CancellationToken.None);
         Assert.Equal(EnrollmentStatus.Completed, enrollment.Status);
 
-        await HoursHandler().HandleAsync(Hours(occurrence, 90, "vinyasa"), CancellationToken.None);
         await HoursHandler().HandleAsync(Hours(Guid.NewGuid(), 60, "vinyasa"), CancellationToken.None);
 
-        Assert.Equal(150, enrollment.HoursMinutes);
+        Assert.Equal(2460, enrollment.HoursMinutes);
     }
 
     [Fact]
