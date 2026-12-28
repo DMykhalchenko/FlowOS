@@ -27,13 +27,15 @@ public static class MenuPlaces
         return row;
     }
 
-    // The place shown when the menu opens: the place of the page under it; a page that belongs to none (the calendar, «Актуальне») opens the person's own first place.
-    // A person with no roles has only «Навчання» (and «+», which is never a default).
-    public static MenuPlaceKind Default(string currentRelativeUri, bool hasSpace, bool teaches)
+    // The place shown when the menu opens: the place of the page under it; on a page that belongs to none (the calendar, «Актуальне») the one picked last (D52-N21),
+    // and with no pick the person's own first place. A person with no roles has only «Навчання» (and «+», which is never a default).
+    public static MenuPlaceKind Default(string currentRelativeUri, bool hasSpace, bool teaches, MenuPlaceKind? picked = null)
     {
-        var place = PlaceOfPage(currentRelativeUri);
-        if (place is { } p && Row(hasSpace, teaches).Contains(p))
-            return p;
+        var row = Row(hasSpace, teaches);
+        if (PlaceOfPage(currentRelativeUri) is { } page && row.Contains(page))
+            return page;
+        if (picked is { } last && row.Contains(last))
+            return last;
 
         return hasSpace ? MenuPlaceKind.Space : teaches ? MenuPlaceKind.Teaching : MenuPlaceKind.Learning;
     }

@@ -47,4 +47,21 @@ public sealed class MenuPlacesTests
         Assert.Equal(MenuPlaceKind.Learning, MenuPlaces.Default("me/feed?group=clients", hasSpace: false, teaches: false));
         Assert.Equal(MenuPlaceKind.Teaching, MenuPlaces.Default("me/feed?group=clients", hasSpace: false, teaches: true));
     }
+
+    [Theory]
+    [InlineData("me/calendar", MenuPlaceKind.Teaching, MenuPlaceKind.Teaching)]   // a page of no place: the last pick
+    [InlineData("admin/analytics", MenuPlaceKind.Teaching, MenuPlaceKind.Space)]  // a page of a place wins
+    [InlineData("me/calendar", MenuPlaceKind.Create, MenuPlaceKind.Space)]        // «+» is never a default
+    public void Default_UsesThePickedPlace_OnlyOnAPageOfNoPlace(string uri, MenuPlaceKind picked, MenuPlaceKind expected)
+    {
+        var kind = picked == MenuPlaceKind.Create ? (MenuPlaceKind?)null : picked;
+
+        Assert.Equal(expected, MenuPlaces.Default(uri, hasSpace: true, teaches: true, kind));
+    }
+
+    [Fact]
+    public void Default_IgnoresAPickThePersonNoLongerHolds()
+    {
+        Assert.Equal(MenuPlaceKind.Teaching, MenuPlaces.Default("me/calendar", hasSpace: false, teaches: true, MenuPlaceKind.Space));
+    }
 }

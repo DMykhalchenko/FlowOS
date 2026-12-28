@@ -3980,6 +3980,63 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.D.PlanProgress" xml:space="preserve">
     <value>{0} of {1}</value>
   </data>
+  <data name="Menu.D.BackToPlace" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Menu.D.TileRequests" xml:space="preserve">
+    <value>Requests</value>
+  </data>
+  <data name="Menu.D.TileCollaboration" xml:space="preserve">
+    <value>Collaboration</value>
+  </data>
+  <data name="Menu.D.TilePayouts" xml:space="preserve">
+    <value>Payouts</value>
+  </data>
+  <data name="Menu.D.Sub.Students" xml:space="preserve">
+    <value>new students</value>
+  </data>
+  <data name="Menu.D.Sub.StudentsRewards" xml:space="preserve">
+    <value>new, rewards</value>
+  </data>
+  <data name="Menu.D.Sub.Leaders" xml:space="preserve">
+    <value>invite, requests</value>
+  </data>
+  <data name="Menu.D.Sub.Requests" xml:space="preserve">
+    <value>rent, waitlist, demand</value>
+  </data>
+  <data name="Menu.D.Sub.Money" xml:space="preserve">
+    <value>memberships, checkout</value>
+  </data>
+  <data name="Menu.D.Sub.SpaceContent" xml:space="preserve">
+    <value>shop, pages</value>
+  </data>
+  <data name="Menu.D.Sub.Premises" xml:space="preserve">
+    <value>halls and rules</value>
+  </data>
+  <data name="Menu.D.Sub.MyStudents" xml:space="preserve">
+    <value>booked and new</value>
+  </data>
+  <data name="Menu.D.Sub.Collaboration" xml:space="preserve">
+    <value>with studios</value>
+  </data>
+  <data name="Menu.D.Sub.Halls" xml:space="preserve">
+    <value>search, rent</value>
+  </data>
+  <data name="Menu.D.Sub.Payouts" xml:space="preserve">
+    <value>student payments</value>
+  </data>
+  <data name="Menu.D.Sub.TeachContent" xml:space="preserve">
+    <value>pages, plans</value>
+  </data>
+  <data name="Menu.D.Sub.Demand" xml:space="preserve">
+    <value>who is looking</value>
+  </data>
+  <data name="Menu.D.Sub.Rewards" xml:space="preserve">
+    <value>rewards</value>
+  </data>
+  <data name="Menu.D.Sub.StudentList" xml:space="preserve">
+    <value>student list</value>
+  </data>
   <data name="Menu.D.CreateClass" xml:space="preserve">
     <value>Create a class</value>
   </data>

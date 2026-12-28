@@ -10,7 +10,7 @@ state: host-debts-and-refunds
 related: [pay-by-link, sell-membership, create-class]
 steps:
   - title: Відкрийте «Оплати»
-    text: "Меню → ваш простір → «Оплати». Тут усі платежі: ті, що чекають підтвердження, і вже отримані."
+    text: "Меню → ваш простір → «Гроші» → «Оплати». Тут усі платежі: ті, що чекають підтвердження, і вже отримані."
     selector: ".fgb-tab:has-text('Оплати')"
     route: /me/feed?group=payments
   - title: Торкніться «Записати платіж»

@@ -3953,6 +3953,63 @@ Email: {Email}
   <data name="Menu.D.PlanProgress" xml:space="preserve">
     <value>{0} з {1}</value>
   </data>
+  <data name="Menu.D.BackToPlace" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Menu.D.TileRequests" xml:space="preserve">
+    <value>Запити</value>
+  </data>
+  <data name="Menu.D.TileCollaboration" xml:space="preserve">
+    <value>Співпраця</value>
+  </data>
+  <data name="Menu.D.TilePayouts" xml:space="preserve">
+    <value>Виплати</value>
+  </data>
+  <data name="Menu.D.Sub.Students" xml:space="preserve">
+    <value>нові учні</value>
+  </data>
+  <data name="Menu.D.Sub.StudentsRewards" xml:space="preserve">
+    <value>нові, нагороди</value>
+  </data>
+  <data name="Menu.D.Sub.Leaders" xml:space="preserve">
+    <value>запросити, запити</value>
+  </data>
+  <data name="Menu.D.Sub.Requests" xml:space="preserve">
+    <value>оренда, черга, попит</value>
+  </data>
+  <data name="Menu.D.Sub.Money" xml:space="preserve">
+    <value>абонементи, каса</value>
+  </data>
+  <data name="Menu.D.Sub.SpaceContent" xml:space="preserve">
+    <value>магазин, сторінки</value>
+  </data>
+  <data name="Menu.D.Sub.Premises" xml:space="preserve">
+    <value>зали та правила</value>
+  </data>
+  <data name="Menu.D.Sub.MyStudents" xml:space="preserve">
+    <value>записані та нові</value>
+  </data>
+  <data name="Menu.D.Sub.Collaboration" xml:space="preserve">
+    <value>зі студіями</value>
+  </data>
+  <data name="Menu.D.Sub.Halls" xml:space="preserve">
+    <value>пошук, оренда</value>
+  </data>
+  <data name="Menu.D.Sub.Payouts" xml:space="preserve">
+    <value>оплати учнів</value>
+  </data>
+  <data name="Menu.D.Sub.TeachContent" xml:space="preserve">
+    <value>сторінки, плани</value>
+  </data>
+  <data name="Menu.D.Sub.Demand" xml:space="preserve">
+    <value>хто шукає</value>
+  </data>
+  <data name="Menu.D.Sub.Rewards" xml:space="preserve">
+    <value>нагороди</value>
+  </data>
+  <data name="Menu.D.Sub.StudentList" xml:space="preserve">
+    <value>список учнів</value>
+  </data>
   <data name="Menu.D.CreateClass" xml:space="preserve">
     <value>Створити заняття</value>
   </data>

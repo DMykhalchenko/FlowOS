@@ -9,7 +9,7 @@ updated: 2026-11-09
 related: [rent-your-hall, invite-student]
 steps:
   - title: Відкрийте «Інтеграції»
-    text: "Меню → ваш простір → «Налаштування» → «Інтеграції»."
+    text: "Меню → ваш простір → «Налаштування» (шестерня біля назви) → «Інтеграції»."
     selector: "a.sgl-row[href*='active=integrations']"
     route: /settings?place=space
     at: /settings?place=space
