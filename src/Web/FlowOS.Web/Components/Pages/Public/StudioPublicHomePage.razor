@@ -264,7 +264,7 @@ else
                 break;
             case PlansTab:
                 @* Owner 25.11 (DeskSpacePublicPlans): the rows of the phone sheet — the price is the pill that buys, no «Придбати», the trial row. *@
-                <div class="sh-desk-stack"><div class="sh-section"><StudioPlanRows Home="_home" Slug="@Slug" Desk="true" /></div></div>
+                <div class="sh-desk-stack"><div class="sh-section"><StudioPlanRows Home="_home" Slug="@Slug" Desk="true" Handoff="PlansHandoff" /></div></div>
                 break;
             case TeachersTab:
                 @* Owner 25.11, D52-X37 (DeskSpacePublicTeachers): the rows of the phone sheet, every teacher of the space. *@
@@ -301,7 +301,7 @@ else
         <StudioScheduleSheet Home="_home" Slug="@Slug" Day="@Day" Open="@(Sheet == SchedSheet)" />
         @if (_home.Plans.Count > 0)
         {
-            <StudioPlansSheet Home="_home" Slug="@Slug" Open="@(Sheet == PlansSheet)" />
+            <StudioPlansSheet Home="_home" Slug="@Slug" Open="@(Sheet == PlansSheet)" Handoff="PlansHandoff" />
         }
         @if (!string.IsNullOrWhiteSpace(_home.About))
         {
@@ -384,6 +384,9 @@ else
     private const string PagesSheet = "pages";
     private const string LearningSheet = "learning";
     [SupplyParameterFromQuery(Name = "sheet")] public string? Sheet { get; set; }
+    // #8043 — set by the guest sign-up that could not book with «Абонемент»; the plans say so.
+    [SupplyParameterFromQuery(Name = "handoff")] public string? HandoffMark { get; set; }
+    private bool PlansHandoff => HandoffMark == "1";
     // #12528 — `plan={slug}` opens one learning plan, `start=1` is the way back from sign-in.
     [SupplyParameterFromQuery(Name = "plan")] public string? Plan { get; set; }
     [SupplyParameterFromQuery(Name = "start")] public string? Start { get; set; }

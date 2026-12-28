@@ -13,6 +13,12 @@
    plan's line has no source (a MembershipPlan has no hours) and is not drawn. While booking is not open the price is a look, not a link
    (#3745: a validity window would start on the day the plan opened, not the day it was paid). *@
 
+@* #8043 (boards SpacePlansHandoff, DeskSpacePublicPlansHandoff) — the guest who chose «Абонемент» with no plan to draw on came back signed in: say
+   that nothing is booked yet. *@
+@if (Handoff)
+{
+    <p class="spl-note" role="status">@Localizer["StudioHome.PlansHandoffNote"]</p>
+}
 <ul class="@(Desk ? "spl-list spl-list--desk" : "spl-list")">
     @foreach (var plan in Home.Plans)
     {
@@ -46,6 +52,7 @@
 
     // The 1440 tab (DeskSpacePublicPlans): the row is 62px with the name at 16, the trial row 54px; the phone sheet's are 60px, 15 and 52.
     [Parameter] public bool Desk { get; set; }
+    [Parameter] public bool Handoff { get; set; }
 
     // The page's own rule for the trial line: only with classes to take it on, only when the policy is enabled.
     private string? TrialValue => Home.UpcomingSlots.Count > 0 && Home.Trial is { Enabled: true } trial

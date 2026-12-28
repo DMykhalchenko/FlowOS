@@ -3,6 +3,15 @@
    15/600, the terms 10/700 uppercase in the take ink, the price a 36px tinted pill, the trial row 52px. Colours are the
    sheet family of the theme, as in the schedule sheet. The frame is StudioSheetFrame's. */
 
+.spl-note {
+    margin: 12px 0 0;
+    padding: 2px 0 2px 12px;
+    border-left: 2px solid var(--take);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
 .spl-list {
     margin: 12px 0 0;
     padding: 0;
