@@ -30,6 +30,8 @@
 @inject PractitionerGateState TeacherGate
 @inject AdminDisciplineGateState SpaceGate
 @inject NavigationManager Nav
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+@inject IJSRuntime JS
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> Admin
 @inject IStringLocalizer<SharedResource> Shared
@@ -734,6 +736,24 @@ else
     }
 
     private const string VisibilityAction = "visibility";
+    private const string BioLinkAction = "bio-link";
+
+    private bool _bioLinkCopied;
+
+    // #10874 (board SettingsPlaceTeach): the link a teacher puts in a bio — their own page, marked as coming from there.
+    private async Task CopyBioLinkAsync()
+    {
+        if (_teacherFacts?.PageSlug is not { Length: > 0 } slug)
+            return;
+
+        var link = FlowOS.Web.Presentation.EntryPointLinks.TeacherLink(PublicSite.Origin(Nav.BaseUri), slug, FlowOS.Web.Presentation.EntryPointLinks.Instagram);
+        var share = await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        if (!await OptionalJsModule.InvokeAsync<bool>(share, Logger, "copyText", link))
+            return;
+
+        _bioLinkCopied = true;
+        Apply();
+    }
 
     private async Task OpenRequestedAsync()
     {
@@ -792,8 +812,10 @@ else
         return Task.CompletedTask;
     }
 
-    private void OnRowAction(string action)
+    private async Task OnRowAction(string action)
     {
+        if (action == BioLinkAction)
+            await CopyBioLinkAsync();
         if (action == VisibilityAction && _teacherVisibility is not null)
             _visibilitySheetOpen = true;
         if (action == InstagramAction && _teacherActorId is not null)
@@ -821,6 +843,9 @@ else
             _ => (null, false),
         };
         yield return (row.Id, new SettingsRowView(Localizer[row.LabelKey].Value, RowHref(row), IsActive: active, IsLocked: false, Value: state, ValueIsOpen: open));
+        if (_place == SettingsPlace.Teach && row.Id == "teach-disciplines" && _teacherFacts?.PageSlug is { Length: > 0 } page)
+            yield return (SettingsList.BioLink, new SettingsRowView(Admin["Settings.List.TeachBioLink"].Value, "#", IsActive: false, IsLocked: false, Action: BioLinkAction, Sub: "/p/" + page,
+                Key: Admin[_bioLinkCopied ? "Share.Copied" : "Share.Copy"].Value));
         if (_place == SettingsPlace.Teach && row.Id == "google-calendar" && _teacherActorId is not null)
             yield return (SettingsList.Instagram, new SettingsRowView(Admin["Settings.List.TeachInstagram"].Value, "#", IsActive: false, IsLocked: false, Action: InstagramAction, Value: Connection(_teacherFacts?.InstagramConnected)));
         // Zoom Z1 (#10373, boards SettingsPlaceTeach, DeskSettingsPlaceTeach): «Zoom» follows «Instagram»; it opens its sheet (TeachZoom*), and exists only with the release flag on.

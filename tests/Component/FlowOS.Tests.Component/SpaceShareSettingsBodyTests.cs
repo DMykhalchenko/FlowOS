@@ -39,6 +39,9 @@ public sealed class SpaceShareSettingsBodyTests : FlowOSTestContext
     [Theory]
     [InlineData(0, "link")]
     [InlineData(1, "maps")]
+    [InlineData(2, "facebook")]
+    [InlineData(3, "instagram")]
+    [InlineData(4, "visicom")]
     public void EachCopyKey_CopiesTheAddressWithItsOwnMark(int key, string mark)
     {
         var share = JSInterop.SetupModule(call => call.Arguments.Any(a => a is string s && s.Contains("share", StringComparison.Ordinal)));

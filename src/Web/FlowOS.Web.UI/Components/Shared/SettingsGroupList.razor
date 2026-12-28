@@ -103,7 +103,14 @@
                     }
                 </span>
             }
-            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+            @if (row.Key is { } key)
+            {
+                <span class="sgl-key" aria-live="polite">@key</span>
+            }
+            else
+            {
+                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+            }
         </span>
     </text>;
 

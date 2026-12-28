@@ -55,10 +55,13 @@ else if (_model is { } model)
         </div>
 
         <h3 class="shr-head">@Localizer["Share.OnMaps"]</h3>
-        <div class="shr-row">
-            <span class="shr-text"><span class="shr-title">@Localizer["Share.MapsLink"]</span><span class="shr-sub">@Localizer["Share.MapsLinkSub"]</span></span>
-            <FlowButton Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Class="shr-key" Text="@CopyText(EntryPointLinks.Maps)" Click="() => CopyAsync(EntryPointLinks.Maps)" />
-        </div>
+        @foreach (var (mark, name) in Platforms)
+        {
+            <div class="shr-row" @key="mark" data-testid="@($"share-{mark}")">
+                <span class="shr-text"><span class="shr-title">@Localizer[name]</span><span class="shr-sub">@Localizer[name + "Sub"]</span></span>
+                <FlowButton Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Class="shr-key" Text="@CopyText(mark)" Click="() => CopyAsync(mark)" />
+            </div>
+        }
     </div>
 }
 
@@ -69,6 +72,15 @@ else if (_model is { } model)
 
     public const string Href = "/settings?place=space&active=space-profile&open=" + ShareOpen;
     private const string ButtonHref = "/settings?place=space&active=space-profile&open=" + ButtonOpen;
+
+    // #10874 — one link per platform the space has a card or a page on; each carries its own entry-point mark.
+    private static readonly (string Mark, string Name)[] Platforms =
+    [
+        (EntryPointLinks.Maps, "Share.MapsLink"),
+        (EntryPointLinks.Facebook, "Share.Facebook"),
+        (EntryPointLinks.Instagram, "Share.Instagram"),
+        (EntryPointLinks.Visicom, "Share.Visicom"),
+    ];
 
     [Parameter] public TenantId? Tenant { get; set; }
 

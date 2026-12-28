@@ -340,6 +340,27 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         Assert.Equal("what you teach", StateOf("Directions"));
     }
 
+    // #10874 (board SettingsPlaceTeach): the teacher copies the link of their own page for a bio; the row says so.
+    [Fact]
+    public void TeachPlace_TheBioLinkRow_CopiesTheTeachersPage_WithItsMark()
+    {
+        var facts = NSubstitute.Substitute.For<FlowOS.Web.Settings.ITeacherSettingsFactsClient>();
+        facts.GetAsync(default, default, default!, default).ReturnsForAnyArgs(new FlowOS.Web.Settings.TeacherSettingsFacts(PageSlug: "olena-koval"));
+        Services.AddSingleton(facts);
+        var share = JSInterop.SetupModule(call => call.Arguments.Any(a => a is string s && s.Contains("share", StringComparison.Ordinal)));
+        share.Setup<bool>("copyText", _ => true).SetResult(true);
+
+        var cut = RenderPage(uri: "/settings?place=teach");
+
+        cut.WaitForAssertion(() => Assert.Equal("/p/olena-koval", cut.Find("[data-testid=sgl-action-bio-link] .sgl-state-line").TextContent.Trim()));
+        Assert.Equal("Copy", cut.Find("[data-testid=sgl-action-bio-link] .sgl-key").TextContent);
+
+        cut.Find("[data-testid=sgl-action-bio-link]").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Copied", cut.Find("[data-testid=sgl-action-bio-link] .sgl-key").TextContent));
+        Assert.Equal("http://localhost/p/olena-koval?utm_source=instagram&utm_medium=flowos", share.Invocations["copyText"].Single().Arguments[0]);
+    }
+
     [Fact]
     public void Independent_ShowsThePaymentsAndSubscriptionCategories()
     {

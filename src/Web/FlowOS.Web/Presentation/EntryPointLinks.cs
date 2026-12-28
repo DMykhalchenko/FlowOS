@@ -16,8 +16,17 @@ public static class EntryPointLinks
     public const string Telegram = "tg";
     public const string Link = "link";
 
+    // #10874 — the platforms a space pastes its link into, beside the map card (`maps`, DEC-343).
+    public const string Facebook = "facebook";
+    public const string Instagram = "instagram";
+    public const string Visicom = "visicom";
+
     public static string SpaceLink(string origin, string slug, string mark) =>
         $"{origin}/s/{Uri.EscapeDataString(slug)}?{Marks(mark)}";
+
+    /// <summary>The teacher's own page, for the link in a bio (#10874).</summary>
+    public static string TeacherLink(string origin, string slug, string mark) =>
+        $"{origin}/p/{Uri.EscapeDataString(slug)}?{Marks(mark)}";
 
     public static string ClassLink(string origin, string slug, Guid slotId, string mark) =>
         $"{origin}/s/{Uri.EscapeDataString(slug)}/book/{slotId}?{Marks(mark)}";
