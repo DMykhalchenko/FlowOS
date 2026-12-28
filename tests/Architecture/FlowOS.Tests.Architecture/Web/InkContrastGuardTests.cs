@@ -90,6 +90,7 @@ public sealed class InkContrastGuardTests
         "--accent-ink-light", "--accent-ink-dark",   // #7444 — the text of the space's accent key, on the accent fill; `TenantAccent` checks every pair on the server (AA 4.5 : 1)
         "--gift-card-ink",   // D52-X39 (#11551) — the words of the gift card, on its own dark green gradient in both themes
         // D52-C16a (#13234) — the class catalogue's inks sit on its own surfaces, not on the paper family; CatalogueInk_ClearsAaOnItsOwnSurfaces measures every pair.
+        "--key-face",   // DEC-452 (#13678) — the closed eyes of the aria-hidden mark, on its own filled body
         "--cat-ink", "--cat-muted", "--cat-accent", "--cat-accent-ink", "--cat-soft-ink", "--cat-queue-ink", "--cat-low",
     ];
 
@@ -154,6 +155,8 @@ public sealed class InkContrastGuardTests
         // aria-hidden="true" in SubscriptionsPage.razor — the same "·", between the status pill and the
         // period-end date, punctuation between two elements that each carry their own readable text.
         "Components/Pages/Platform/Billing/SubscriptionsPage.razor.css|.sb-sep",
+        // aria-hidden="true" in FlowWaiterMark.razor — the brand mark itself; the words beside it say everything (DEC-452).
+        "Components/Shared/FlowWaiterMark.razor.css|.fwk",
     ];
 
     /// <summary>
