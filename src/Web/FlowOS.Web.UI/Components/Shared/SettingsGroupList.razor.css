@@ -239,7 +239,7 @@
 }
 
 /* #10874 (board SettingsPlaceTeach, «Посилання для біо»): the word of the row's action where the chevron stands. */
-.sgl-key {
+.sgl-copy {
     flex-shrink: 0;
     font-size: 14px;
     font-weight: 700;

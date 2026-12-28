@@ -353,11 +353,11 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         var cut = RenderPage(uri: "/settings?place=teach");
 
         cut.WaitForAssertion(() => Assert.Equal("/p/olena-koval", cut.Find("[data-testid=sgl-action-bio-link] .sgl-state-line").TextContent.Trim()));
-        Assert.Equal("Copy", cut.Find("[data-testid=sgl-action-bio-link] .sgl-key").TextContent);
+        Assert.Equal("Copy", cut.Find("[data-testid=sgl-action-bio-link] .sgl-copy").TextContent);
 
         cut.Find("[data-testid=sgl-action-bio-link]").Click();
 
-        cut.WaitForAssertion(() => Assert.Equal("Copied", cut.Find("[data-testid=sgl-action-bio-link] .sgl-key").TextContent));
+        cut.WaitForAssertion(() => Assert.Equal("Copied", cut.Find("[data-testid=sgl-action-bio-link] .sgl-copy").TextContent));
         Assert.Equal("http://localhost/p/olena-koval?utm_source=instagram&utm_medium=flowos", share.Invocations["copyText"].Single().Arguments[0]);
     }
 
