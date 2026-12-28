@@ -176,6 +176,7 @@
 }
 
 .ff-chip {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -246,6 +247,14 @@
     color: var(--sumi);
     white-space: nowrap;
     cursor: pointer;
+}
+
+/* #13664 — drawn 40px, pressed 44px: the extra reaches past the line box of the key and takes no room. */
+.ff-chip-key::after,
+.ff-chip::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
 }
 
 .ff-chip-find {
