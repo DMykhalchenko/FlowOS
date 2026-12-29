@@ -378,7 +378,8 @@
     {
         _redirectingToSignIn = true;
         var returnUrl = asGift ? $"/s/{Slug}/buy/{PlanId}?gift=1" : $"/s/{Slug}/buy/{PlanId}";
-        Nav.NavigateTo($"/account/sign-in?returnUrl={Uri.EscapeDataString(returnUrl)}");
+        // The utm_* go on the sign-in address, never into returnUrl: RegistrationReturnCookie drops a return address that carries them (#13717).
+        Nav.NavigateTo(FlowOS.Web.Presentation.EntryPointLinks.CarryUtm($"/account/sign-in?returnUrl={Uri.EscapeDataString(returnUrl)}", Nav.Uri));
     }
 
     // D52-X66b (#12216) — the space's online-payment limit is used up this month and the buyer can pay at the desk: the card way is left out,

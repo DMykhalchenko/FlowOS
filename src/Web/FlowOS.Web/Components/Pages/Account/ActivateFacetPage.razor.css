@@ -310,4 +310,9 @@
         grid-column: 1;
         grid-row: 1;
     }
+
+    /* With every role taken there is no title: the rows begin under the key. */
+    .activate-facet-page ::deep > .fhk-head + .activate-rows {
+        margin-top: 76px;
+    }
 }

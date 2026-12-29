@@ -509,7 +509,7 @@ here.
 
 - **Footer, two blocks.** First *why this letter arrived* (the sender's identity, the reason, the preference link
   where the category allows one). Then *who is behind it*: the operator's legal name with its registration number
-  (`ЄДРПОУ …`), the address, and the privacy-policy link — read from `PricingCatalogueOptions.Merchant`, the same
+  (`РНОКПП …` — the operator is a ФОП), the address, and the privacy-policy link — read from `PricingCatalogueOptions.Merchant`, the same
   `Pricing:Merchant` that `/contacts` and `/pricing` read, so a requisite is edited in one place (DEC-327). A value
   that is not configured leaves its line out — never a placeholder. Every letter carries the block, the auth mails
   and the digest included.

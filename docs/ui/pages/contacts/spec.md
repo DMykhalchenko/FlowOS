@@ -45,7 +45,7 @@ Public-Marketing archetype — no admin chrome, no nav-dock (`page-canon.md` §1
   when the row leads somewhere, its action on the right: **Підтримка** (the Telegram bot — `Merchant.SupportBot`, else the platform bot's `Telegram:PlatformBot:BotUsername` (#9308: one bot, named once),
   action «Написати» → `https://t.me/<bot>`), **Пошта** (`Merchant.Email`, «Написати» → `mailto:`), **Відгук про FlowOS**
   («Надіслати» → `Merchant.FeedbackUrl`, default `/feedback`; the one row that needs no configuration),
-  **Оператор платформи** (`LegalName · ЄДРПОУ RegistrationId`), **Адреса для листів** (`Address`). `Phone` and
+  **Оператор платформи** (`LegalName · РНОКПП RegistrationId` — the operator is a ФОП, as `/terms` and `/offer` say), **Адреса для листів** (`Address`). `Phone` and
   `SupportHours` are not on the board; they stay as plain value rows after the address because the acquirer review
   reads them here. Each row with no configured value is **omitted**, never rendered empty (same rule as `/pricing` —
   an empty row reads to a reviewer as a missing legal entity). The header carries the «FlowOS» eyebrow, the title and
