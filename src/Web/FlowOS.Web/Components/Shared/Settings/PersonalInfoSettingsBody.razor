@@ -155,7 +155,7 @@
            absent/blank network. *@
         <div class="pinf-socials">
             <span class="pinf-label" id="pinf-socials-label">@Localizer["PersonalInfo.SocialsLabel"]</span>
-            <SocialLinks Links="_socialValues" NamePrefix="practitioner-social" OnChanged="OnSocialChangedAsync" />
+            <SocialLinks Links="_socialValues" NamePrefix="practitioner-social" OpenOnArrival="@(OpenContact ? SocialNetwork.Telegram : null)" OnChanged="OnSocialChangedAsync" />
         </div>
 
         @* #7059/#7145 — «Посилання на мій профіль»: the stored address in full (scheme included) with a copy key and an
@@ -215,6 +215,11 @@
 
     // #4789 — client/student-only per owner ruling; set by the host page.
     [Parameter] public bool ShowSocialMediaLink { get; set; }
+
+    /// <summary>`?open=contact`: the person came from «Контакт у «Зв'язок»» of the visibility checklist, which Telegram or Viber closes.</summary>
+    [Parameter] public bool OpenContact { get; set; }
+
+    public const string ContactOpen = "contact";
 
     protected override async Task OnInitializedAsync()
     {

@@ -51,7 +51,7 @@ A set network's editor row carries a trailing **copy** key (`FlowIcon link` — 
 
 ## Behaviour
 
-- **One key open at a time.** Tapping a key opens its editor (focus moves to the field); tapping it again, or another key, closes/switches. Nothing is open on arrival — a person with no links sees seven quiet keys, not seven empty fields (this is what replaces the stack-of-fields).
+- **One key open at a time.** Tapping a key opens its editor (focus moves to the field); tapping it again, or another key, closes/switches. Nothing is open on arrival, unless the host names a network (`OpenOnArrival`: the visibility checklist's «Контакт у «Зв'язок»» opens Telegram and brings the field into view) — a person with no links sees seven quiet keys, not seven empty fields (this is what replaces the stack-of-fields).
 - **Commit** is the field's own `change` (blur/Enter) — settings rows save themselves (§5a), the component adds no **Зберегти**. A **clear** key (`FlowIcon close`) sits on the same row as the copy key (rule 3: the action stays on the row, never a full-width button).
 - Keys are a **role=group** with an accessible name; each key's name is `«{network} — задано»` / `«{network} — не задано»` (state never rides on colour alone — the set mark is also a text state in the name).
 - No help caption under the field (§5b rule 2); the key's caption is the network name and the field's label is the same name **only because it is the one open field** (§5b rule 1 — no sibling repeats it).

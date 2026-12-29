@@ -97,6 +97,10 @@
     [Parameter]
     public string NamePrefix { get; set; } = "social";
 
+    /// <summary>The network whose field is open on arrival: the person came here to fill it.</summary>
+    [Parameter]
+    public SocialNetwork? OpenOnArrival { get; set; }
+
     private SocialNetwork? _open;
     private SocialNetwork? _copied;
     private SocialNetwork? _focusRequest;
@@ -110,6 +114,8 @@
     private string? Stored(SocialNetwork network) => Links.TryGetValue(network, out var url) ? url : null;
 
     private bool IsSet(SocialNetwork network) => !string.IsNullOrWhiteSpace(Stored(network));
+
+    protected override void OnInitialized() => _open = OpenOnArrival;
 
     private void Toggle(SocialNetwork network)
     {
@@ -176,6 +182,12 @@
     // The field mounts on the render a key click triggers, so focus is asked for once that render has landed.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender && _open is { } arrived)
+        {
+            await OptionalJsModule.InvokeVoidAsync(await ModuleAsync(), Logger, "revealByName", FieldName(arrived));
+            return;
+        }
+
         if (_focusRequest is not { } network)
             return;
 

@@ -19,3 +19,12 @@ export function focusByName(name) {
     const el = document.querySelector(`input[name="${CSS.escape(name)}"]`);
     if (el) el.focus();
 }
+
+// A field open on arrival is brought to the middle of the screen. It takes focus only where there is a mouse: on an iPhone a field
+// focused without a tap shows no keyboard, and the tap that follows does not open one either (#11161).
+export function revealByName(name) {
+    const el = document.querySelector(`input[name="${CSS.escape(name)}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center' });
+    if (window.matchMedia('(hover: hover)').matches) el.focus({ preventScroll: true });
+}
