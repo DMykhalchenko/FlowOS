@@ -46,3 +46,22 @@
         display: flex;
     }
 }
+
+/* D52-K25: the help key stands left of the close key; both circles and the title share one centre line, the caption hangs under it. */
+@media (min-width: 1024px) {
+    .pge ::deep .pge-head:has(> .fhk-head) {
+        align-items: flex-start;
+    }
+
+    .pge ::deep .fhk-head {
+        align-self: flex-start;
+    }
+
+    .pge ::deep .pge-head:has(> .fhk-head) > .pge-title {
+        margin-top: 10px;
+    }
+
+    .pge ::deep .fhk-head + .pge-close {
+        margin-top: 4px;
+    }
+}
