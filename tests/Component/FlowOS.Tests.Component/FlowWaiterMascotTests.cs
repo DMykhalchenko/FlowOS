@@ -132,9 +132,11 @@ public sealed class FlowWaiterMascotTests : FlowOSTestContext
         Assert.Equal(0, _closes);
     }
 
-    // The board symbol #flowMark is the one source of the shape: the parts together are its path, sub-path by sub-path.
-    [Fact]
-    public void ThePartsOfTheMark_AreExactlyTheBrandMark()
+    // The board symbol #flowMark is the one source of the shape: the drops are its path without the two outlines of the ring (D52-K26).
+    [Theory]
+    [InlineData(FlowWaiterPhase.Loading, FlowWaiterTone.Playful)]
+    [InlineData(FlowWaiterPhase.Mascot, FlowWaiterTone.Calm)]
+    public void TheDropsOfTheMark_AreTheBrandMarkWithoutItsRing(FlowWaiterPhase phase, FlowWaiterTone tone)
     {
         var root = AppContext.BaseDirectory;
         while (!File.Exists(Path.Combine(root, "FlowOS.sln")))
@@ -143,11 +145,12 @@ public sealed class FlowWaiterMascotTests : FlowOSTestContext
         var symbol = Regex.Match(board, "<symbol[^>]*id=\"flowMark\".*?</symbol>", RegexOptions.Singleline).Value;
         var mark = Regex.Match(symbol, " d=\"([^\"]+)\"").Groups[1].Value;
 
-        var cut = Render<FlowWaiterMark>(p => p.Add(x => x.Phase, FlowWaiterPhase.Loading));
+        var cut = Render<FlowWaiterMark>(p => p.Add(x => x.Phase, phase).Add(x => x.Tone, tone));
         var parts = string.Concat(cut.FindAll("path").Select(e => e.GetAttribute("d")));
 
-        Assert.NotEmpty(mark);
-        Assert.Equal(SubPaths(mark), SubPaths(parts));
+        string[] ring = [.. SubPaths(mark).Where(s => s.StartsWith("248.5 382.7 ", StringComparison.Ordinal) || s.StartsWith("268.5 379.0 ", StringComparison.Ordinal))];
+        Assert.Equal(2, ring.Length);
+        Assert.Equal(SubPaths(mark).Except(ring), SubPaths(parts));
     }
 
     private static string[] SubPaths(string d) =>
