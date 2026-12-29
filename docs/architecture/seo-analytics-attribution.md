@@ -377,5 +377,6 @@ See `docs/architecture/seo-geo-local-discovery-guide.md` for the SEO/structured-
 - **What replaces the last touch:** a page load with any `utm_*`, or with a referrer from another site. A direct or in-app visit does not; neither does a return from a payment or sign-in host, or a referrer-only landing on `/account/*`. There is no expiry beyond the cookie's own 180 days.
 - **Storage:** the same `flowos-attribution` cookie (`last` inside it) and a `flowos-last-touch` key in localStorage. No new cookie.
 - **Widget:** the frame has no storage, so its own address is both touches. A move's replacement booking has no last touch; the counts skip it.
+- **A direct link to a membership (#13717):** `/s/{slug}/buy/{planId}` sends a signed-out visitor to sign in before `attribution.js` runs, so it puts the visit's `utm_*` on the sign-in address, where the script stores them. `returnUrl` stays the plain address.
 - **Counts for a studio's test:** `docs/operations/queries/paid-traffic-weekly-counts.sql`.
 
