@@ -101,7 +101,8 @@ public sealed class StudioScheduleSheetTests : FlowOSTestContext
         var rows = cut.FindAll(".shs-row");
         Assert.Equal(2, rows.Count);
         Assert.Contains("19:00", rows[0].QuerySelector(".shs-time")!.TextContent);
-        Assert.Contains("Марія Бондар", rows[0].QuerySelector(".shs-who")!.TextContent);
+        Assert.Equal("Марія Бондар", rows[0].QuerySelector(".shs-who .prs-person")!.TextContent);
+        Assert.StartsWith(" · 4 ", rows[0].QuerySelector(".shs-who .prs-seats")!.TextContent, StringComparison.Ordinal);
         Assert.Contains("4", rows[0].QuerySelector(".shs-who")!.TextContent);
         Assert.Equal("Олена Коваль", rows[1].QuerySelector(".shs-who")!.TextContent);
     }

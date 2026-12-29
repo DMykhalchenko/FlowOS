@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/PublicClassRow.razor` (+ `.razor.css`) |
 | **Canon** | [`../../pages/s/[Slug]/classes/spec.md`](../../pages/s/[Slug]/classes/spec.md); DEC-190 D1 — the moment row (time · title · state) is used on `/s/{slug}/classes`, the person is text with no avatar |
 | **Vocabulary** | *(read-only display primitive)* |
-| **Board** | `canvas/SpaceSched.html` (the «Розклад» sheet's row), `canvas/DeskSpacePublic.html` (the same row, wider) — via [`board-index.md`](../../redesign/board-index.md) |
+| **Board** | `canvas/SpaceSched.html` (the «Розклад» sheet's row), `canvas/SpaceClasses.html` and `canvas/SpaceClassesMonth.html` (a long name with its seats), `canvas/DeskSpacePublic.html` (the same row, wider) — via [`board-index.md`](../../redesign/board-index.md) |
 | **Screen map** | W7-02 (`/s/{Slug}/classes`) |
 | **Status** | **ratified** — owner 2026-10-27 (team chat, #8390): the agenda's cards become moment rows by `SpaceSched`; `/classes` stays the indexable catalogue |
 
@@ -19,7 +19,7 @@ The agenda of `/s/{Slug}/classes`, and the month view's tap-day panel, draw each
 |---|---|
 | **time** | `HH:mm` in the studio's time zone, 16/600, tabular figures |
 | **title** | the class title, 15/600, one line, ellipsis |
-| **detail** | the teacher's name as text, 13px (no avatar, DEC-190); `· N місць` is joined only when 4 places or fewer are left (the sheet's rule); a full class reads `Заповнено` in the warm ink instead |
+| **detail** | the teacher's name as text, 13px (no avatar, DEC-190); `· N місць` is joined only when 4 places or fewer are left (the sheet's rule); a full class reads `Заповнено` in the warm ink instead. The seats are never cut (D52-K34, #13776): beside a name too long for both they take the next line, without the dot, and the row stays 56px. Drawn by `PersonSeats`, which the sheet «Розклад» uses too |
 | **pill** | the right-hand action: the price (`300 ₴`), or `безкоштовно` for a free class and for an unpriced one (#3391 — an unpriced slot is booked with no payment, #2981, and a discovery list never leaves the price blank) |
 
 Row: 56px high, one hairline under it (`--line-soft`), no box and no gap between rows.

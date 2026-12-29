@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The dot is as wide as the shift to the left: beside the name it stands between them, at the start of a line it falls outside the host's clip. */
+.prs {
+    --prs-dot: 11px;
+
+    display: flex;
+    flex-wrap: wrap;
+    margin-left: calc(-1 * var(--prs-dot));
+    white-space: nowrap;
+}
+
+/* On the parts, not on .prs: app.css gives every element its own line height. Two lines of 15px keep the row at 56px. */
+.prs-person,
+.prs-seats,
+.prs-dot {
+    line-height: 15px;
+}
+
+.prs-person {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding-left: var(--prs-dot);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.prs-seats {
+    flex: none;
+}
+
+.prs-dot {
+    display: inline-block;
+    width: var(--prs-dot);
+    text-align: center;
+}
