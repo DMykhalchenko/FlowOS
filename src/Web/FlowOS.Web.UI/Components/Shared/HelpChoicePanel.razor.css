@@ -87,12 +87,22 @@
 }
 
 .hcp-action-line {
+    display: flex;
     margin-top: 2px;
-    overflow: hidden;
     font-size: 13px;
     color: var(--sumi-3);
-    text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* On a narrow phone the name of the class is cut, never its day and time. */
+.hcp-action-what {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hcp-action-when {
+    flex: none;
 }
 
 .hcp-sub {

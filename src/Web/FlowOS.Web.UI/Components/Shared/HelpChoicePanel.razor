@@ -29,11 +29,11 @@
         {
             @if (person.Again is { } again)
             {
-                @Action(Localizer["Help.Choice.Again"], $"{again.Title} · {When(again.StartUtc)}", ClassHref(again))
+                @Action(Localizer["Help.Choice.Again"], again.Title, ClassHref(again), When(again.StartUtc))
             }
             @if (person.Next is { } next)
             {
-                @Action(Localizer["Help.Choice.Next"], $"{next.Title} · {When(next.StartUtc)}", ClassHref(next))
+                @Action(Localizer["Help.Choice.Next"], next.Title, ClassHref(next), When(next.StartUtc))
             }
         }
         @Action(Localizer[Choice.Current is { HasClasses: true } ? "Help.Choice.FindOther" : "Help.Choice.Find"], Localizer["Help.Choice.Catalogue"], ClassCatalogueTarget.Root)
@@ -90,12 +90,18 @@
     private string _query = string.Empty;
     private ElementReference _title;
 
-    private RenderFragment Action(string title, string line, string href) => __builder =>
+    private RenderFragment Action(string title, string line, string href, string? when = null) => __builder =>
     {
         <a class="hcp-action" href="@href">
             <span class="hcp-action-text">
                 <span class="hcp-action-title">@title</span>
-                <span class="hcp-action-line">@line</span>
+                <span class="hcp-action-line">
+                    <span class="hcp-action-what">@line</span>
+                    @if (when is not null)
+                    {
+                        <span class="hcp-action-when">&nbsp;· @when</span>
+                    }
+                </span>
             </span>
             <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
         </a>

@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Feed;
 using FlowOS.Web.Help;
 using FlowOS.Web.Relationships;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,7 @@ public sealed class HelpChoiceClientTests
     private readonly List<EnrichedBookingDto> _upcoming = [];
     private readonly List<EnrichedBookingDto> _past = [];
     private readonly List<SlotOffer> _offers = [];
+    private NextClass? _next;
 
     public HelpChoiceClientTests()
     {
@@ -38,6 +40,16 @@ public sealed class HelpChoiceClientTests
         Assert.Null(choice.Next);
         Assert.True(choice.HasClasses);
         Assert.True(choice.Playful);
+    }
+
+    [Fact]
+    public async Task WithNothingBooked_TheOfferIsTheOneOfTheFeed_AndWithABookingItIsTheSeries()
+    {
+        _next = new NextClass(Guid.NewGuid(), "Bass", Now.AddDays(4), "Guitar", "Ann", _ended, Now.AddDays(-5));
+        Assert.Equal(new HelpClass(_next.SlotId, "Bass", _next.StartUtc), (await GetAsync()).Again);
+
+        _upcoming.Add(Booking(Guid.NewGuid(), Now.AddDays(1)));
+        Assert.Equal(_date.SlotId, (await GetAsync()).Again?.SlotId);
     }
 
     [Fact]
@@ -115,8 +127,11 @@ public sealed class HelpChoiceClientTests
         var dates = Substitute.For<ISeriesDatesClient>();
         dates.GetAsync(_ended, Arg.Any<CancellationToken>()).Returns([_date]);
 
+        var reader = Substitute.For<INextClassReader>();
+        reader.GetAsync(Person, Arg.Any<CancellationToken>()).Returns(_next);
+
         var services = new ServiceCollection().AddSingleton(bookings).AddSingleton(offers).AddSingleton(taxonomy).BuildServiceProvider();
-        return new HelpChoiceClient(services.GetRequiredService<IServiceScopeFactory>(), dates, new At(Now)).GetAsync(Person, CancellationToken.None);
+        return new HelpChoiceClient(services.GetRequiredService<IServiceScopeFactory>(), dates, reader, new At(Now)).GetAsync(Person, CancellationToken.None);
     }
 
     private sealed class At(DateTimeOffset now) : TimeProvider

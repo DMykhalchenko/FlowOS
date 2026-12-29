@@ -121,7 +121,8 @@ public sealed class HelpChoiceTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("a.hcp-action").Count));
         Assert.Equal(["Записатися знову", "Моє наступне заняття", "Знайти інше заняття"], cut.FindAll(".hcp-action-title").Select(e => e.TextContent));
         Assert.Equal([$"/me/event/{Again.SlotId}", $"/me/event/{Next.SlotId}", "/classes"], cut.FindAll("a.hcp-action").Select(e => e.GetAttribute("href")));
-        Assert.StartsWith("Йога для спини · ср, 14 жовтня, ", cut.Find(".hcp-action-line").TextContent, StringComparison.Ordinal);
+        Assert.Equal("Йога для спини", cut.Find(".hcp-action-what").TextContent);
+        Assert.StartsWith("\u00A0· ср, 14 жовтня, ", cut.Find(".hcp-action-when").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]

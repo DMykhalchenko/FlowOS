@@ -10,7 +10,7 @@ using FlowOS.Web.Relationships;
 namespace FlowOS.Web.Help;
 
 // ADR-0014: a fresh DI child scope per call; the key asks beside the page's own loader.
-internal sealed class HelpChoiceClient(IServiceScopeFactory scopeFactory, ISeriesDatesClient seriesDates, TimeProvider clock) : IHelpChoiceClient
+internal sealed class HelpChoiceClient(IServiceScopeFactory scopeFactory, ISeriesDatesClient seriesDates, INextClassReader nextClass, TimeProvider clock) : IHelpChoiceClient
 {
     public async Task<HelpChoice> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
@@ -30,14 +30,18 @@ internal sealed class HelpChoiceClient(IServiceScopeFactory scopeFactory, ISerie
         var playful = inSight.All(b => WaiterHintPolicy.Tone(taxonomy, b.Discipline, b.SecondDiscipline) == FlowWaiterTone.Playful);
 
         return new HelpChoice(
-            last is null ? null : await AgainAsync(services, last, upcoming, cancellationToken).ConfigureAwait(false),
+            last is null ? null : await AgainAsync(services, actorId, last, upcoming, cancellationToken).ConfigureAwait(false),
             next is null ? null : new HelpClass(next.SlotId, next.SlotTitle, next.StartUtc),
             upcoming.Count + past.Count > 0,
             playful);
     }
 
-    private async Task<HelpClass?> AgainAsync(IServiceProvider services, EnrichedBookingDto last, IReadOnlyList<EnrichedBookingDto> upcoming, CancellationToken cancellationToken)
+    private async Task<HelpClass?> AgainAsync(IServiceProvider services, PlatformActorId actorId, EnrichedBookingDto last, IReadOnlyList<EnrichedBookingDto> upcoming, CancellationToken cancellationToken)
     {
+        // With nothing booked ahead the offer is the one «Актуальне» makes (D52-X108).
+        if (upcoming.Count == 0 && await nextClass.GetAsync(actorId, cancellationToken).ConfigureAwait(false) is { } next)
+            return new HelpClass(next.SlotId, next.Title, next.StartUtc);
+
         var offers = await services.GetRequiredService<ISlotOfferReader>()
             .GetAsync([last.SlotId, .. upcoming.Select(b => b.SlotId).Distinct()], cancellationToken).ConfigureAwait(false);
         var series = offers.FirstOrDefault(o => o.SlotId == last.SlotId);
