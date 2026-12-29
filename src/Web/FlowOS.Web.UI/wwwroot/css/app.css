@@ -2876,6 +2876,7 @@ html.lp-menu-open { overflow: hidden; }
         .uc-key,
         .us-ac-key,
         .us-key,
+        .fbs-key,
         .ws-resend-key):not(.lp-btn):not([class*='flow-btn']) {
     --flow-press: 1;
 }

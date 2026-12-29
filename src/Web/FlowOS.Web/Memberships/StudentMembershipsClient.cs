@@ -207,7 +207,7 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
         return new BookedMembershipView(Math.Max(0, row.RemainingVisits - earlier - 1), row.TotalVisits, row.ValidUntil);
     }
 
-    private static async Task<int> CountAheadAsync(IServiceProvider sp, IReadOnlyList<Guid> slotIds, DateTimeOffset classStartUtc, CancellationToken cancellationToken)
+    internal static async Task<int> CountAheadAsync(IServiceProvider sp, IReadOnlyList<Guid> slotIds, DateTimeOffset classStartUtc, CancellationToken cancellationToken)
     {
         if (slotIds.Count == 0)
             return 0;

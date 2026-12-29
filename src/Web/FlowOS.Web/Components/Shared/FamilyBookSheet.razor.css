@@ -1,0 +1,45 @@
+.fbs { display: flex; flex-direction: column; }
+.fbs-title { margin: 0; font: 600 24px/1.2 var(--serif); color: var(--sumi); }
+.fbs-class { margin: 8px 0 8px; font: 14px/1.45 var(--sans); color: var(--sumi-2); }
+
+.fbs-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line);
+    font: 15px/1.3 var(--sans);
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.fbs-name { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; }
+.fbs-row--taken { color: var(--sumi-2); cursor: default; }
+.fbs-row--taken input { border-style: dashed; }
+.fbs-taken { font: 12px/1.3 var(--sans); color: var(--sumi-2); }
+.fbs-note { margin: 12px 0 0; font: 14px/1.45 var(--sans); color: var(--sumi-2); }
+.fbs-note--short { color: var(--rose-ink); }
+
+.fbs-key {
+    min-height: 56px;
+    margin-top: 20px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--take-ink);
+    color: var(--paper);
+    font: 700 16px/1.2 var(--sans);
+    cursor: pointer;
+}
+
+.fbs-key:disabled {
+    border: 1px dashed var(--line);
+    background: transparent;
+    color: var(--sumi-2);
+    cursor: default;
+}
+
+.fbs-key:focus-visible,
+.fbs-row input:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

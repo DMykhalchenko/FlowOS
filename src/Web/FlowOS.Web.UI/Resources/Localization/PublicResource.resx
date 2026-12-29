@@ -12003,4 +12003,58 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="MembershipJoin.TooMany.Title" xml:space="preserve"><value>Too many attempts</value></data>
   <data name="MembershipJoin.TooMany.Lead" xml:space="preserve"><value>Try again a little later.</value></data>
   <data name="MembershipJoin.Failed" xml:space="preserve"><value>That did not work. Try again.</value></data>
+  <data name="Family.Who.Title" xml:space="preserve">
+    <value>Who is coming?</value>
+  </data>
+  <data name="Family.Who.Me" xml:space="preserve">
+    <value>Me</value>
+  </data>
+  <data name="Family.Who.Child" xml:space="preserve">
+    <value>{0} · child</value>
+  </data>
+  <data name="Family.Who.Taken" xml:space="preserve">
+    <value>already booked</value>
+  </data>
+  <data name="Family.Who.Draw" xml:space="preserve">
+    <value>{0} visits will be drawn, one for each. {1} of {2} will be left.</value>
+  </data>
+  <data name="Family.Who.DrawOne" xml:space="preserve">
+    <value>{0} visit will be drawn. {1} of {2} will be left.</value>
+  </data>
+  <data name="Family.Who.Short" xml:space="preserve">
+    <value>Visits left: {0}, and you are booking {1}. Pick fewer.</value>
+  </data>
+  <data name="Family.Who.None" xml:space="preserve">
+    <value>No visits are left on this membership.</value>
+  </data>
+  <data name="Family.Who.BookTwo" xml:space="preserve">
+    <value>Book two</value>
+  </data>
+  <data name="Family.Who.BookThree" xml:space="preserve">
+    <value>Book three</value>
+  </data>
+  <data name="Family.Who.BookMany" xml:space="preserve">
+    <value>Book {0}</value>
+  </data>
+  <data name="Family.Booked.Title" xml:space="preserve">
+    <value>Booked</value>
+  </data>
+  <data name="Family.Booked.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Family.Booked.DrawOne" xml:space="preserve">
+    <value>One visit from “{1}”. {2} of {3} will be left.</value>
+  </data>
+  <data name="Family.Booked.DrawTwo" xml:space="preserve">
+    <value>Two visits from “{1}”. {2} of {3} will be left.</value>
+  </data>
+  <data name="Family.Booked.Draw" xml:space="preserve">
+    <value>Visits from “{1}”: {0}. {2} of {3} will be left.</value>
+  </data>
+  <data name="Family.Booked.Eyebrow" xml:space="preserve">
+    <value>Booked · {0} · {1}</value>
+  </data>
+  <data name="Family.Booked.PartialFailed" xml:space="preserve">
+    <value>Not everyone could be booked.</value>
+  </data>
 </root>

@@ -1,0 +1,56 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #13667, D52-X107 (boards EventStudentBookedFamily, EventStudentChildBooked) — «Записані»: the owner and the children of the shared membership on this class. A booked child is cancelled here
+   (the owner's own booking keeps the dock's «Скасувати запис»); whoever is not booked has «Записатися». *@
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+
+<h3 class="fbl-head"><span>@Localizer["Family.Booked.Title"]</span><span class="fbl-count">@Count</span></h3>
+@if (OwnBooked)
+{
+    <div class="fbl-row" data-testid="family-row-self"><span class="fbl-name">@Localizer["Family.Who.Me"]</span></div>
+}
+@foreach (var child in Family.Children.Where(c => c.BookingId is not null))
+{
+    <div class="fbl-row" data-testid="family-row-child" @key="child.ClientId">
+        <span class="fbl-name">@Localizer["Family.Who.Child", child.Name]</span>
+        @if (CanCancel)
+        {
+            <button type="button" class="fbl-act fbl-act--cancel" name="family-cancel" data-testid="family-cancel" @onclick="() => OnCancel.InvokeAsync(child)">@Localizer["Family.Booked.Cancel"]</button>
+        }
+    </div>
+}
+@if (!OwnBooked)
+{
+    <div class="fbl-row" data-testid="family-row-self"><span class="fbl-name">@Localizer["Family.Who.Me"]</span>@BookKey</div>
+}
+@foreach (var child in Family.Children.Where(c => c.BookingId is null))
+{
+    <div class="fbl-row" data-testid="family-row-child" @key="child.ClientId"><span class="fbl-name">@Localizer["Family.Who.Child", child.Name]</span>@BookKey</div>
+}
+@if (!Family.Unlimited && Drawn > 0)
+{
+    <p class="fbl-note" data-testid="family-drawn">@Localizer[Drawn == 1 ? "Family.Booked.DrawOne" : Drawn == 2 ? "Family.Booked.DrawTwo" : "Family.Booked.Draw", Drawn, Family.PlanName, Math.Max(0, Family.Visits - Drawn), Family.Total]</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public FamilyBooking Family { get; set; } = default!;
+    [Parameter] public bool OwnBooked { get; set; }
+    [Parameter] public bool CanBook { get; set; }
+    [Parameter] public bool CanCancel { get; set; }
+    [Parameter] public EventCallback OnBook { get; set; }
+    [Parameter] public EventCallback<FamilyChild> OnCancel { get; set; }
+
+    private int ChildrenBooked => Family.Children.Count(c => c.BookingId is not null);
+
+    private int Count => ChildrenBooked + (OwnBooked ? 1 : 0);
+
+    private int Drawn => ChildrenBooked + (OwnBooked && Family.OwnDrawsHere ? 1 : 0);
+
+    private RenderFragment BookKey => __builder =>
+    {
+        if (CanBook)
+        {
+            <button type="button" class="fbl-act" name="family-add" data-testid="family-add" @onclick="OnBook">@Localizer["Detail.Book"]</button>
+        }
+    };
+}

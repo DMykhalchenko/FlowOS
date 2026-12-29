@@ -12009,4 +12009,58 @@
   <data name="MembershipJoin.TooMany.Title" xml:space="preserve"><value>Забагато спроб</value></data>
   <data name="MembershipJoin.TooMany.Lead" xml:space="preserve"><value>Спробуйте трохи пізніше.</value></data>
   <data name="MembershipJoin.Failed" xml:space="preserve"><value>Не вдалося. Спробуйте ще раз.</value></data>
+  <data name="Family.Who.Title" xml:space="preserve">
+    <value>Кого записати?</value>
+  </data>
+  <data name="Family.Who.Me" xml:space="preserve">
+    <value>Я</value>
+  </data>
+  <data name="Family.Who.Child" xml:space="preserve">
+    <value>{0} · дитина</value>
+  </data>
+  <data name="Family.Who.Taken" xml:space="preserve">
+    <value>вже записані</value>
+  </data>
+  <data name="Family.Who.Draw" xml:space="preserve">
+    <value>Спишеться {0} заняття, по одному за кожного. Лишиться {1} з {2}.</value>
+  </data>
+  <data name="Family.Who.DrawOne" xml:space="preserve">
+    <value>Спишеться {0} заняття. Лишиться {1} з {2}.</value>
+  </data>
+  <data name="Family.Who.Short" xml:space="preserve">
+    <value>Лишилось {0} заняття, а записуєте {1}. Оберіть менше.</value>
+  </data>
+  <data name="Family.Who.None" xml:space="preserve">
+    <value>На абонементі не лишилось занять.</value>
+  </data>
+  <data name="Family.Who.BookTwo" xml:space="preserve">
+    <value>Записати двох</value>
+  </data>
+  <data name="Family.Who.BookThree" xml:space="preserve">
+    <value>Записати трьох</value>
+  </data>
+  <data name="Family.Who.BookMany" xml:space="preserve">
+    <value>Записати {0}</value>
+  </data>
+  <data name="Family.Booked.Title" xml:space="preserve">
+    <value>Записані</value>
+  </data>
+  <data name="Family.Booked.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Family.Booked.DrawOne" xml:space="preserve">
+    <value>Одне заняття з абонемента «{1}». Лишиться {2} з {3}.</value>
+  </data>
+  <data name="Family.Booked.DrawTwo" xml:space="preserve">
+    <value>Два заняття з абонемента «{1}». Лишиться {2} з {3}.</value>
+  </data>
+  <data name="Family.Booked.Draw" xml:space="preserve">
+    <value>Заняття з абонемента «{1}»: {0}. Лишиться {2} з {3}.</value>
+  </data>
+  <data name="Family.Booked.Eyebrow" xml:space="preserve">
+    <value>Записано · {0} · {1}</value>
+  </data>
+  <data name="Family.Booked.PartialFailed" xml:space="preserve">
+    <value>Не всіх вдалося записати.</value>
+  </data>
 </root>
