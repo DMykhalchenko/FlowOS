@@ -1,6 +1,7 @@
 using NSubstitute;
 using System.Security.Claims;
 using Bunit;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.BuildingBlocks.Domain.Contact;
@@ -51,6 +52,19 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult(_cropResult);
         // D52-G1, DEC-424: the cover's screen hands back the point the person tapped («fx,fy»).
         JSInterop.Setup<string>("flowosCrop.focus", _ => true).SetResult("0.25,0.75");
+    }
+
+    // #13714 — the help key hung over the close key of the panel: it is an item of the same row, before the close key.
+    [Fact]
+    public void TheHelpKey_StandsInTheHeadRow_BeforeTheCloseKey()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.HelpChoice));
+        var cut = RenderBody();
+
+        cut.WaitForElement(".pge-head .fhk--mark");
+        var row = cut.Find(".pge-head").Children;
+        Assert.Equal(["pge-title", "fhk-head fhk-head--end", "pge-close"], row.Select(e => e.ClassName));
+        Assert.Empty(cut.FindAll(".fhk-head--row"));
     }
 
     [Fact]
