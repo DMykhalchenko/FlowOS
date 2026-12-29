@@ -242,6 +242,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Equal("Ada Lovelace · Light hall", cut.Find(".cls-month-panel .pcr-who--desk").TextContent);
         // #13724 — the phone's line (SpaceClassesMonth) carries the seats, the desktop's the hall; CSS shows one of the two.
         Assert.Matches(@"^Ada Lovelace · 7 \w+$", cut.Find(".cls-month-panel .pcr-who--phone").TextContent);
+        Assert.Equal("Ada Lovelace", cut.Find(".cls-month-panel .pcr-who--phone .prs-person").TextContent);   // D52-K34: only the name can be cut
         Assert.Contains("7", cut.Find(".cls-month-panel .pcr-seats").TextContent);
     }
 

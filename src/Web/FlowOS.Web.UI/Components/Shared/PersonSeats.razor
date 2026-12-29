@@ -1,0 +1,16 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Олена Коваль · 6 місць» — the line under a class's title (D52-K34, boards SpaceClassesMonth, SpaceClasses, SpaceSched). The seats are never cut:
+   when they do not fit beside the name they take the next line, and the dot is then not seen. The host's line clips (`overflow: hidden`): that hides the dot. *@
+@if (string.IsNullOrWhiteSpace(Person) || string.IsNullOrWhiteSpace(Seats))
+{
+    @(string.IsNullOrWhiteSpace(Person) ? Seats : Person)
+}
+else
+{
+    <span class="prs"><span class="prs-person">@Person</span><span class="prs-seats"><span class="prs-dot"> · </span>@Seats</span></span>
+}
+
+@code {
+    [Parameter] public string? Person { get; set; }
+    [Parameter] public string? Seats { get; set; }
+}
