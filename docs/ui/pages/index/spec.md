@@ -1505,7 +1505,7 @@ Boards: `LandingPhoneFooter` (all four groups collapsed) and `LandingPhoneFooter
 | L18b | `Home.Tool20Text` | Google Календар і Telegram; Instagram, Facebook і Бізнес-профіль Google — незабаром |
 | §3 | new first block of «Викладачам» (`Home.TeacherBlock…`) | **Своя сторінка.** Одне посилання на ваш розклад і запис, хоч би в якому залі ви викладали. |
 
-FAQ «Яка роль Довіри в інструменті?» (`Home.FaqQ6/A6`) is not touched (owner, 30.11).
+FAQ «Яка роль Довіри в інструменті?» (`Home.FaqQ6/A6`) is not touched (owner, 30.11). Superseded on 29.12: *Words of 29.12 (#13754)* below.
 
 ### Readiness marks
 
@@ -1583,6 +1583,29 @@ Replaces the lists above. The copy may **not** say:
 - a limit of the free plan, or a number from `/pricing`, as a fact of the product while `Release.Platform.ProLimits` is off in production (not enforced)
 - that a freed place is taken or held for the next person: it is offered
 - a student-facing map, «поруч» as a search, ratings, a trust score, an «admin panel» or a «dashboard»
+
+## Words of 29.12 (#13754) — contacts, Trust, the data copy
+
+> **Spec first.** The words come into the code only after the owner approves the docs PR of this section and its boards. Where they disagree, this section wins over *Copy v5 (#11809)*.
+
+| Key | Ukrainian | English | Why |
+|---|---|---|---|
+| `Home.StudentBlock5Text` | Інші учні не бачать ваших даних. Телефон і пошту бачать лише ваші викладачі й простори, де ви займаєтесь, і вимкнути це можна будь-коли. Розсилки приходять тільки за згодою. | Other students do not see your data. Only your teachers and the spaces where you attend see your phone and e-mail, and you can switch this off at any time. Mailings come only with consent. | A new account shows both channels by default (DEC-391 item 2; for spaces D52-V1, `StudentProfile.Provision`); the switches are in «Безпека» |
+| `Home.TeacherMockNote` | Учень може приховати свій телефон будь-коли. | A student can hide their phone at any time. | the same |
+| `Home.Trust6Text` | учні не бачать один одного; телефон і пошту бачать лише ваші викладачі й простори; дані не продаємо | students do not see each other; only your teachers and spaces see your phone and e-mail; we do not sell data | the same |
+| `Home.FaqA6` | Після заняття ми іноді питаємо, чи змінилася ваша довіра. Відповідь фіксується разом із заняттям, її неможливо видалити чи змінити. | After a class we sometimes ask whether your trust has changed. The answer is recorded with the class and cannot be deleted or changed. | `TrustReflection.SheetHint`: «Питаємо не після кожного заняття»; one signal per person and class (`ActOccurrence.IssueTrustSignal`), an append-only ledger |
+| `Home.Trust7Text` | копію даних завантажуєте самі; видалення — за запитом, до 30 днів | you download a copy of your data yourself; deletion — on request, within 30 days | the copy is made and downloaded in «Приватність» (help article `download-my-data`); 30 days is `DataDeletion.Term` |
+| `Home.Trust3Text.Limits` | на місці — готівка, термінал і QR monobank; онлайн — monobank і LiqPay | on site — cash, terminal and monobank QR; online — monobank and LiqPay | «Просторам» and «Викладачам» already name the QR |
+| `Home.Trust3Text` | на місці — готівка, термінал і QR monobank; онлайн — monobank і LiqPay з Pro | on site — cash, terminal and monobank QR; online — monobank and LiqPay with Pro | the twin read while `Release.Platform.ProLimits` is off |
+| `Home.StudentMockNote` | Абонемент: лишилось 5 з 8 · ще 3 тижні. | Membership: 5 of 8 left · 3 more weeks. | an example with a date goes stale |
+| `Home.Step1Title` | (unchanged) Створіть або імпортуйте розклад | Create or import your schedule | the English text did not name the import |
+| `Home.Step1Body` | (unchanged) Опишіть свою практику та наповніть календар подіями. | Describe your practice and fill the calendar with events. | the same |
+| `Home.FaqA1` | (unchanged) Ні. Будуйте репутацію, створюючи нові події для ваших учнів. | No. Build your reputation by creating new events for your students. | the English answer said something else |
+| `Home.FaqQ6` | (unchanged) Яка роль Довіри в інструменті? | What role does Trust play in the tool? | the same |
+
+**The copy may not say** (added to *Hazard list — #11809*): that a contact is hidden until the student opens it; that the trust question comes after every class; that a data copy is made by hand or takes 30 days; a calendar date in an example.
+
+Boards: `LandingStudent`, `LandingStudentSeek`, `LandingPhoneStudent`, `LandingPhoneStudentSeek`, `LandingTeacher`, `LandingTeacherSeek`, `LandingTrust`, `LandingPhoneTrust`, `DeskLandingFooter`. The steps and the FAQ have no board; their words are only here.
 
 ## «Шукаю» on the role screens (D52-X63y (2), boards `Landing*Seek`)
 
