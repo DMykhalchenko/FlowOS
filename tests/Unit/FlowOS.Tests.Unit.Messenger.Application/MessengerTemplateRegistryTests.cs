@@ -15,13 +15,11 @@ public sealed class MessengerTemplateRegistryTests
             {
                 ["booking.host_notified"] = new MessengerTemplateDefinitionOptions
                 {
-                    MessageTag = "CONFIRMED_EVENT_UPDATE",
                     Text = new() { ["en"] = "New booking for your class." },
                     ParameterizedText = new() { ["en"] = "New booking for {ClassName} from {Name}." },
                 },
                 ["booking.confirmed"] = new MessengerTemplateDefinitionOptions
                 {
-                    MessageTag = "CONFIRMED_EVENT_UPDATE",
                     Text = new() { ["en"] = "Your booking is confirmed!" },
                 },
             },

@@ -179,7 +179,7 @@ public sealed class MessengerIdentityBinding : ITenantOwned, IHasDomainEvents
 
     // Meta's standard-messaging window (developers.facebook.com/docs/messenger-platform/send-messages
     // #messaging-types): a person who has messaged the Page in the last 24h can be sent a standard
-    // (RESPONSE) message; outside that window, only a tagged (MESSAGE_TAG) send reaches them. Null
+    // (RESPONSE) message; outside that window nothing reaches them until they write again (#13767). Null
     // LastMessageAtUtc means the person has never written to the Page — outside the window by definition.
     public bool IsWithinMessagingWindow(DateTimeOffset now) =>
         LastMessageAtUtc is not null && now - LastMessageAtUtc.Value < TimeSpan.FromHours(24);

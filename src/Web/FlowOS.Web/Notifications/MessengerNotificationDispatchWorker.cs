@@ -152,10 +152,11 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
             // Page) must not stop Instagram being tried when the person is reachable there.
             foreach (var candidate in platformCandidates)
             {
-                platformFailure = await SendViaPlatformAsync(
+                var failure = await SendViaPlatformAsync(
                     notification, candidate, templates, platform, markSent, attemptKey, logger, cancellationToken);
-                if (platformFailure is null)
+                if (failure is null)
                     return true;
+                platformFailure = WorthRetrying(platformFailure, failure);
             }
         }
 
@@ -208,20 +209,14 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
                 DomainErrorCodes.Messenger.TemplateNotApproved, willRetryOnTransientFailure, logger, cancellationToken);
         }
 
-        // #3861 landed the inbound-webhook write of LastMessageAtUtc (MessengerWebhookProcessor calls
-        // UpdateLastMessageSeen on every inbound message), so the binding now carries a real signal for
-        // this. Inside the window a standard RESPONSE send needs no tag at all; only OUTSIDE it does the
-        // send depend on a tag Meta recognises — MetaGraphMessengerSender posts MESSAGE_TAG + the
-        // template's tag there, and a tag it does not recognise (including the empty string
-        // MessengerTemplateDefinitionOptions defaults to) is rejected whether checked here or by Meta.
-        // Checking it here, on the out-of-window path only, saves a round-trip that can only fail and
-        // names the real remedy: fix the template's configured tag. `messenger.outside_messaging_window`
-        // is reported where it is actually observed: from Meta's own error 10, mapped below.
-        var isWithinMessagingWindow = binding.IsWithinMessagingWindow(DateTimeOffset.UtcNow);
-        if (!isWithinMessagingWindow && !MessengerMessageTags.IsRecognised(template.MessageTag))
+        // #13767 — Meta accepts a message only within 24 hours of the person's last one, and since 2026-04-27 rejects
+        // the tags that used to cross that window. So nothing is sent after it: the call could only fail. A platform
+        // failure that a retry can still fix keeps its own code, so the closed window does not end the attempts.
+        if (!binding.IsWithinMessagingWindow(DateTimeOffset.UtcNow))
         {
             return await FailAsync(markFailed, notification, attemptKey,
-                DomainErrorCodes.Messenger.TemplateNotApproved, willRetryOnTransientFailure, logger, cancellationToken);
+                WorthRetrying(platformFailure, DomainErrorCodes.Messenger.OutsideMessagingWindow),
+                willRetryOnTransientFailure, logger, cancellationToken);
         }
 
         MessengerSendResult result;
@@ -229,7 +224,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         {
             result = await sender.SendAsync(
                 notification.TenantId, binding.PageScopedUserId, binding.PageId, binding.Surface,
-                notification.TemplateKey, binding.LocaleCode, isWithinMessagingWindow, cancellationToken,
+                notification.TemplateKey, binding.LocaleCode, cancellationToken,
                 notification.Parameters);
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
@@ -272,7 +267,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
             MapFailure(result.FailureReason), willRetryOnTransientFailure, logger, cancellationToken);
     }
 
-    // The platform-Page send (#7121). Same pre-checks as the studio path — template, the out-of-window tag —
+    // The platform-Page send (#7121). Same pre-checks as the studio path — template, the 24 h window —
     // and the same outcome mapping, with two differences that are the point: there is no Page connection to
     // mark Degraded or Healthy (the platform Page is configuration, its health is a health check's), and a
     // terminal failure on the recipient's PSID marks the BINDING Failed.
@@ -294,16 +289,15 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
             return DomainErrorCodes.Messenger.TemplateNotApproved;
 
         var now = DateTimeOffset.UtcNow;
-        var isWithinMessagingWindow = binding.IsWithinMessagingWindow(now);
-        if (!isWithinMessagingWindow && !MessengerMessageTags.IsRecognised(template.MessageTag))
-            return DomainErrorCodes.Messenger.TemplateNotApproved;
+        if (!binding.IsWithinMessagingWindow(now))
+            return DomainErrorCodes.Messenger.OutsideMessagingWindow;
 
         MessengerSendResult result;
         try
         {
             result = await platform.Sender.SendAsync(
                 binding.PageScopedUserId!, binding.PageId, binding.Surface, notification.TemplateKey,
-                binding.LocaleCode, isWithinMessagingWindow, cancellationToken, notification.Parameters);
+                binding.LocaleCode, cancellationToken, notification.Parameters);
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
@@ -369,6 +363,10 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
     // cannot succeed: the first attempt is the last (prod 2026-11-19, flowos-ops#2855: three attempts in a minute, the first two
     // logged willRetry=true).
     private static bool IsFinal(string failureCode) => failureCode == DomainErrorCodes.Messenger.OutsideMessagingWindow;
+
+    // Of two failures of one attempt, the later one, unless it is final and the earlier one is not.
+    private static string WorthRetrying(string? earlier, string later) =>
+        earlier is not null && !IsFinal(earlier) && IsFinal(later) ? earlier : later;
 
     private static async Task<bool> FailAsync(
         MarkNotificationFailedHandler markFailed,

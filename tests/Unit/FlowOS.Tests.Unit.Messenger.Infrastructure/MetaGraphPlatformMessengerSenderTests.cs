@@ -20,7 +20,7 @@ public sealed class MetaGraphPlatformMessengerSenderTests
     {
         public MessengerTemplate? Resolve(string templateKey, string locale, IReadOnlyDictionary<string, string>? parameters = null) =>
             templateKey == "booking_confirmed"
-                ? new MessengerTemplate("Your booking is confirmed!", MessengerMessageTags.ConfirmedEventUpdate)
+                ? new MessengerTemplate("Your booking is confirmed!")
                 : null;
     }
 
@@ -38,8 +38,8 @@ public sealed class MetaGraphPlatformMessengerSenderTests
 
     private static Task<MessengerSendResult> Send(
         MetaGraphPlatformMessengerSender sender, MetaPageId? page = null, MessengerSurface surface = MessengerSurface.Facebook,
-        string template = "booking_confirmed", bool within = true) =>
-        sender.SendAsync("psid-1", page ?? FacebookPage, surface, template, "uk", within, CancellationToken.None);
+        string template = "booking_confirmed") =>
+        sender.SendAsync("psid-1", page ?? FacebookPage, surface, template, "uk", CancellationToken.None);
 
     [Fact]
     public async Task Send_PostsToThePlatformPage_WithTheConfiguredTrimmedToken()
@@ -63,17 +63,14 @@ public sealed class MetaGraphPlatformMessengerSenderTests
     });
 
     [Fact]
-    public async Task Send_InsideTheWindow_UsesResponse_AndOutsideItAMessageTag()
+    public async Task Send_IsAStandardResponse_WithNoTag()
     {
         var bodies = new List<string>();
 
-        await Send(Make(Capturing(bodies)), within: true);
-        await Send(Make(Capturing(bodies)), within: false);
+        await Send(Make(Capturing(bodies)));
 
         Assert.Contains("\"RESPONSE\"", bodies[0]);
         Assert.DoesNotContain("\"tag\"", bodies[0]);
-        Assert.Contains("\"MESSAGE_TAG\"", bodies[1]);
-        Assert.Contains(MessengerMessageTags.ConfirmedEventUpdate, bodies[1]);
     }
 
     [Fact]
@@ -159,7 +156,7 @@ public sealed class MetaGraphPlatformMessengerSenderTests
     public async Task Send_OutsideTheWindow_IsOutsideWindow()
     {
         var result = await Send(Make(StubHttpMessageHandler.Returning(
-            HttpStatusCode.BadRequest, """{"error":{"message":"outside window","code":10}}""")), within: false);
+            HttpStatusCode.BadRequest, """{"error":{"message":"outside window","code":10}}""")));
 
         Assert.Equal(MessengerSendFailureReason.OutsideWindow, result.FailureReason);
     }
@@ -187,6 +184,6 @@ public sealed class MetaGraphPlatformMessengerSenderTests
         });
 
         await Assert.ThrowsAsync<TaskCanceledException>(() =>
-            Make(handler).SendAsync("psid-1", FacebookPage, MessengerSurface.Facebook, "booking_confirmed", "uk", true, cts.Token));
+            Make(handler).SendAsync("psid-1", FacebookPage, MessengerSurface.Facebook, "booking_confirmed", "uk", cts.Token));
     }
 }
