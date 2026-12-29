@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
@@ -54,6 +55,52 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
     public Task<MembershipDto> UpdateMembershipAsync(TenantId tenantId, Guid membershipId, string planName, int visits, bool isUnlimited, DateTimeOffset validFrom, DateTimeOffset validUntil, CancellationToken cancellationToken)
         => InScopeAsync<UpdateMembershipHandler, MembershipDto>(
             h => h.HandleAsync(new UpdateMembershipCommand(tenantId, new MembershipId(membershipId), planName, visits, isUnlimited, validFrom, validUntil), cancellationToken));
+
+    public async Task<SpaceMembershipMembers?> GetMembersAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        if (!sp.GetRequiredService<IReleaseFlagGate>().IsEnabled(ReleaseFlags.MembershipsShared))
+            return null;
+
+        var membership = await sp.GetRequiredService<IMembershipRepository>().FindAsync(new MembershipId(membershipId), tenantId, cancellationToken).ConfigureAwait(false);
+        if (membership is null || !membership.IsShared)
+            return null;
+
+        var clients = sp.GetRequiredService<IClientRepository>();
+        var rows = new List<SpaceMemberRow>();
+        foreach (var (id, isChild) in membership.Members.OrderBy(m => m.AddedAt).Select(m => (m.ClientId, m.IsChild)).Prepend((membership.ClientId, false)))
+        {
+            var client = await clients.FindAsync(new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(id.Value), tenantId, cancellationToken).ConfigureAwait(false);
+            var drawn = membership.ConsumedVisits.Count(v => (v.MemberClientId ?? membership.ClientId.Value) == id.Value);
+            rows.Add(new SpaceMemberRow(id.Value, client is null ? string.Empty : $"{client.FirstName} {client.LastName}".Trim(), id == membership.ClientId, isChild, drawn));
+        }
+
+        return new SpaceMembershipMembers(membership.Seats, rows);
+    }
+
+    public async Task AddMemberAsync(TenantId tenantId, Guid membershipId, Guid clientId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        if (!sp.GetRequiredService<IReleaseFlagGate>().IsEnabled(ReleaseFlags.MembershipsShared))
+            throw new InvalidOperationException("membership.not_shared");
+
+        // Only the space's own client: an id from another space answers as if there were no such client.
+        _ = await sp.GetRequiredService<IClientRepository>().FindAsync(new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(clientId), tenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("crm.client_not_found");
+
+        await sp.GetRequiredService<AddMembershipMemberHandler>()
+            .HandleAsync(new AddMembershipMemberCommand(tenantId, new MembershipId(membershipId), new MembershipClientId(clientId)), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task RemoveMemberAsync(TenantId tenantId, Guid membershipId, Guid clientId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<RemoveMembershipMemberHandler>()
+            .HandleAsync(new RemoveMembershipMemberCommand(tenantId, new MembershipId(membershipId), new MembershipClientId(clientId), ByClientId: null), cancellationToken)
+            .ConfigureAwait(false);
+    }
 
     // The studio's day goes in so a membership with a pause allowance (DEC-418) counts the pause in the studio's days (#3066).
     public async Task<MembershipDto> SuspendMembershipAsync(TenantId tenantId, Guid membershipId, string reasonCode, CancellationToken cancellationToken)

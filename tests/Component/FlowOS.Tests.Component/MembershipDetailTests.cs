@@ -162,6 +162,63 @@ public sealed class MembershipDetailTests : FlowOSTestContext
 
     // Boards MembershipSheet / MembershipSheetSuspended (#8676, #10079): active — «Редагувати · Призупинити», suspended — «Редагувати · Відновити»; no reason field, no dialog.
     // A fixed term far ahead: the sheet reads «lapsed» from ValidUntil against the clock, so a membership that must stay active needs a date that cannot pass.
+    // #13667, boards MembershipSheetShared / MembershipMemberRemove.
+    private IRenderedComponent<MembershipDetail> RenderShared(IMembershipAdminClient client, Guid tenant, Guid membership)
+    {
+        Services.AddScoped(_ => client);
+        return Render<MembershipDetail>(p => p
+            .Add(c => c.Membership, new TenantMembershipView(membership, Guid.NewGuid(), "Iryna Moroz", "Family · 8", "Active", 6, ValidFrom, ValidUntil))
+            .Add(c => c.TenantId, tenant));
+    }
+
+    private static SpaceMembershipMembers Family(Guid child) => new(4,
+    [
+        new SpaceMemberRow(Guid.NewGuid(), "Iryna Moroz", IsOwner: true, IsChild: false, Visits: 2),
+        new SpaceMemberRow(child, "Marko Moroz", IsOwner: false, IsChild: true, Visits: 1),
+    ]);
+
+    [Fact]
+    public void ASharedMembership_ListsItsPeople_WithWhatEachDrew_AndAKeyWhileASeatIsFree()
+    {
+        var client = Substitute.For<IMembershipAdminClient>();
+        var membership = Guid.NewGuid();
+        client.GetMembersAsync(Arg.Any<TenantId>(), membership, Arg.Any<CancellationToken>()).Returns(Family(Guid.NewGuid()));
+
+        var cut = RenderShared(client, Guid.NewGuid(), membership);
+
+        Assert.Equal("People · 2 of 4", cut.Find("[data-group=members] .mbd-members-cap span").TextContent.Trim());
+        Assert.Equal(["2", "1 ›"], cut.FindAll(".mbd-member-count").Select(c => c.TextContent.Trim()));
+        Assert.Single(cut.FindAll("[data-member] a"));
+        Assert.Single(cut.FindAll("[data-action=add-member]"));
+    }
+
+    [Fact]
+    public async Task APressOnAMember_Asks_AndOnlyTheConfirmationRemoves()
+    {
+        var client = Substitute.For<IMembershipAdminClient>();
+        var (tenant, membership, child) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        client.GetMembersAsync(Arg.Any<TenantId>(), membership, Arg.Any<CancellationToken>()).Returns(Family(child));
+        var cut = RenderShared(client, tenant, membership);
+
+        await cut.Find("[data-member] a").ClickAsync(new());
+
+        Assert.Contains("Marko Moroz", cut.Find(".mbd-confirm-text").TextContent);
+        await client.DidNotReceiveWithAnyArgs().RemoveMemberAsync(default, default, default, default);
+
+        await cut.Find("[data-action=confirm-remove] button").ClickAsync(new());
+
+        await client.Received(1).RemoveMemberAsync(new TenantId(tenant), membership, child, Arg.Any<CancellationToken>());
+        Assert.Empty(cut.FindAll(".mbd-confirm-text"));
+    }
+
+    [Fact]
+    public void APersonalMembership_HasNoPeopleBlock()
+    {
+        var cut = RenderDetail("Active", remaining: 3);
+
+        Assert.Empty(cut.FindAll("[data-group=members]"));
+    }
+
     private static readonly DateTimeOffset ValidFrom = new(2020, 1, 1, 0, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset ValidUntil = new(2099, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
