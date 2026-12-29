@@ -95,6 +95,8 @@ internal sealed class DemoHostDebtsAndRefundsScenario : ISeedScenario
 
         // Paid, then the order is cancelled: the payment becomes RefundOwed (PaymentRefundOwedOnShopOrderCancelledHandler), and the studio owes it back.
         await CashAsync(cancelled).ConfigureAwait(false);
+        // #13691 — the cash confirms the shop order from an event; delivered here, or the host's worker writes the order under the cancel below.
+        await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
         await services.GetRequiredService<CancelOrderHandler>()
             .HandleAsync(new CancelOrderCommand(tenantId, new FlowOS.Modules.Shop.Domain.ValueObjects.OrderId(cancelled.Id)), cancellationToken)
             .ConfigureAwait(false);

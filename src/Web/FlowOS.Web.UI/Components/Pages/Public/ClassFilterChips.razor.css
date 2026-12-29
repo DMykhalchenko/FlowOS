@@ -78,13 +78,13 @@
 }
 
 .cfc-chip--on,
-.cfc-value[aria-checked="true"] {
+.cfc-value[aria-pressed="true"] {
     border-color: color-mix(in srgb, var(--take) 45%, transparent);
     background: color-mix(in srgb, var(--take-hi) 22%, transparent);
     color: var(--take-ink);
 }
 
-.cfc-value[aria-checked="true"] { padding-left: 11px; }
+.cfc-value[aria-pressed="true"] { padding-left: 11px; }
 
 .cfc-value[aria-disabled="true"] {
     border-color: color-mix(in srgb, var(--sumi) 10%, transparent);
@@ -133,8 +133,15 @@
         padding-bottom: 8px;
     }
 
-    /* The opened values hang below the row, and a scroll box would cut them. */
-    .cfc-line--open { overflow: visible; }
+    /* The opened values hang below the row, and a scroll box would cut them: here the chips wrap and nothing scrolls. */
+    .cfc-line {
+        flex-wrap: wrap;
+        height: auto;
+        min-height: 44px;
+        overflow: visible;
+        mask-image: none;
+        animation: none;
+    }
 
     /* Above the sheet's transparent scrim (27), so another chip opens in one press. */
     .cfc-line--open .cfc-chip { z-index: 28; }
@@ -159,4 +166,10 @@
         display: flex;
         margin-top: 0;
     }
+}
+
+/* Beside the photo the column is narrower than a chip's offset plus the panel: the panel starts at the row's edge. */
+@media (min-width: 1024px) and (max-width: 1365.98px) {
+    .cfc-line { position: relative; }
+    .cfc-slot { position: static; }
 }

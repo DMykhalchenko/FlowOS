@@ -192,7 +192,7 @@ else
             <FlowSegmented Tabs="true" Items="_phoneViewLabels" ActiveIndex="@(_view == PublicCalendarView.Month ? 1 : 0)" ActiveIndexChanged="OnPhoneViewChanged" AriaLabel="@Localizer["StudioClasses.ViewSwitch"]" />
         </div>
 
-        @* The list is always in the DOM — it is the phone's page (below 1024px, where there is no switch), and the HTML a crawler reads
+        @* The list is always in the DOM — it is the phone's tab «Список» (below 1024px), and the HTML a crawler reads
            whatever the visible view is. From 1024px CSS hides it and the active grid (month by default, or week) shows instead: the
            server does not know the viewport, so the choice is made by CSS, not by a device check (D52-C14a, #10107). *@
         <div class="cls-view cls-view--agenda">
