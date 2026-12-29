@@ -285,4 +285,32 @@ public sealed class MyMembershipsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => _client.Received(1).RemoveMemberAsync(Arg.Any<PlatformActorId>(), row.MembershipId, null, Arg.Any<CancellationToken>()));
     }
+
+    // Boards MembershipInvite and MembershipInviteChild: the row is on the invite step only for a plan that takes children.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AChildIsAddedFromTheInviteStep(bool allowsChildren)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MembershipsShared));
+        var row = Held("Family · 8", "Синтез", 5, 8) with { IsShared = true, IsOwner = true };
+        Holds(row);
+        _client.GetDetailAsync(Arg.Any<PlatformActorId>(), row.MembershipId, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new StudentMembershipDetail([], null, new SharedMembershipView(true, 4, string.Empty, [], allowsChildren))));
+        _client.CreateInviteAsync(Arg.Any<PlatformActorId>(), row.MembershipId, Arg.Any<CancellationToken>()).Returns(Task.FromResult("Q7KD92PX"));
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/memberships?membership={row.MembershipId}");
+        var cut = RenderPage();
+        cut.WaitForElement("[data-action=invite] button").Click();
+        cut.WaitForElement("[data-action=copy-invite]");
+
+        Assert.Equal(allowsChildren, cut.FindAll("[data-action=add-child]").Count == 1);
+        if (!allowsChildren)
+            return;
+
+        cut.Find("[data-action=add-child]").Click();
+        cut.Find("input[name=child-name]").Change("Марко Коваль");
+        cut.Find("[data-action=confirm-child] button").Click();
+        cut.WaitForAssertion(() => _client.Received(1).AddChildAsync(Arg.Any<PlatformActorId>(), row.MembershipId, "Марко Коваль", Arg.Any<CancellationToken>()));
+    }
 }

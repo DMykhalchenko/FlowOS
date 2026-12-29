@@ -11956,6 +11956,12 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="MyMemberships.Invite.Copy" xml:space="preserve"><value>Copy the link</value></data>
   <data name="MyMemberships.Invite.Copied" xml:space="preserve"><value>Copied</value></data>
   <data name="MyMemberships.Invite.Share" xml:space="preserve"><value>Share</value></data>
+  <data name="MyMemberships.Child.Entry" xml:space="preserve"><value>Add a child without an account</value></data>
+  <data name="MyMemberships.Child.EntryNote" xml:space="preserve"><value>You will book their classes</value></data>
+  <data name="MyMemberships.Child.Title" xml:space="preserve"><value>Add a child</value></data>
+  <data name="MyMemberships.Child.Lead" xml:space="preserve"><value>No account and no phone needed. You book for them and see all their classes.</value></data>
+  <data name="MyMemberships.Child.Name" xml:space="preserve"><value>First and last name</value></data>
+  <data name="MyMemberships.Child.Add" xml:space="preserve"><value>Add</value></data>
   <data name="MyMemberships.Leave.Title" xml:space="preserve"><value>Leave this membership?</value></data>
   <data name="MyMemberships.Leave.Lead" xml:space="preserve"><value>Your class bookings stay, but they will not be drawn from this membership. Classes already drawn are not returned.</value></data>
   <data name="MyMemberships.Leave.Confirm" xml:space="preserve"><value>Leave</value></data>

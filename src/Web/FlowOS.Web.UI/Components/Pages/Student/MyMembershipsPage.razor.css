@@ -79,6 +79,10 @@ a.mm-member { text-decoration: none; }
 .mm-sheet ::deep .flow-button.mm-ghost--danger { color: var(--rose-ink); }
 .mm-sheet-row--end dd { text-align: right; font-size: 13px; font-weight: 600; }
 .mm-link-box { display: flex; flex-direction: column; margin-top: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line-1); }
+.mm-field { display: flex; flex-direction: column; margin-top: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line-1); }
+.mm-field ::deep .mm-input { margin-top: 2px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 16px; color: var(--sumi); }
+.mm-field ::deep .mm-input:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.mm-add-child { margin-top: 6px; }
 .mm-link-label { font-size: 12px; color: var(--sumi-3); }
 .mm-link-url { font-size: 16px; color: var(--sumi); overflow-wrap: anywhere; }
 .mm-sheet ::deep .flow-button.mm-key { width: 100%; justify-content: center; margin-top: 20px; min-height: 56px; border: 0; border-radius: 28px; background: var(--take); color: var(--paper); font-size: 16px; font-weight: 700; }
