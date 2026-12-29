@@ -49,7 +49,7 @@
             <div class="mp-order" data-order="@order.OrderId">
                 <span class="mp-order-sum">@Localizer["MyPayments.Order", Sum(order.DueKopecks)]</span>
                 <span class="mp-order-line">@order.What · @order.SpaceName</span>
-                <span class="mp-order-line">@Localizer[order.CanPayOnline ? "MyPayments.Order.PayBy" : "MyPayments.Order.PayAtSpaceBy", PayBy(order)]</span>
+                <span class="mp-order-line">@OrderLine(order)</span>
                 <span class="mp-order-keys">
                     @if (_checkout is { } checkout && checkout.OrderId == order.OrderId && checkout.Result.LiqPayData is not null)
                     {
@@ -252,7 +252,10 @@
         _moreBusy = false;
     }
 
-    private string PayBy(StudentShopOrderDto order) => Studio.ToDisplay(order.PayByUtc).ToString("d MMMM", Culture);
+    // #13665 (boards MyPaymentsOrderPartPaid / …NoCardPartPaid): an order with a part of its price in does not lapse, so it names no date.
+    private LocalizedString OrderLine(StudentShopOrderDto order) => order.PaidKopecks > 0
+        ? Localizer[order.CanPayOnline ? "MyPayments.Order.PartPaid" : "MyPayments.Order.PartPaidAtSpace", Sum(order.PaidKopecks), Sum(order.PaidKopecks + order.DueKopecks)]
+        : Localizer[order.CanPayOnline ? "MyPayments.Order.PayBy" : "MyPayments.Order.PayAtSpaceBy", Studio.ToDisplay(order.PayByUtc).ToString("d MMMM", Culture)];
 
     private async Task PayOrderAsync(StudentShopOrderDto order)
     {

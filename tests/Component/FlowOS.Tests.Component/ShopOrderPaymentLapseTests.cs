@@ -4,10 +4,13 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Shop.Application.Commands;
 using FlowOS.Modules.Shop.Domain.Aggregates;
 using FlowOS.Modules.Shop.Domain.ValueObjects;
@@ -56,7 +59,9 @@ public sealed class ShopOrderPaymentLapseTests
         _payments.GetByOrderAsync(owed.Id, Tenant, Arg.Any<CancellationToken>()).Returns([paid]);
     }
 
-    private ServiceProvider Services()
+    private ServiceProvider Services() => Registrations().BuildServiceProvider();
+
+    private ServiceCollection Registrations()
     {
         var services = new ServiceCollection();
         services.AddSingleton(_shop);
@@ -68,7 +73,7 @@ public sealed class ShopOrderPaymentLapseTests
         services.AddScoped<OrderProvisioner>();
         services.AddScoped<ConfirmOrderHandler>();
         services.AddScoped<CancelOrderHandler>();
-        return services.BuildServiceProvider();
+        return services;
     }
 
     private async Task SweepAsync()
@@ -147,6 +152,27 @@ public sealed class ShopOrderPaymentLapseTests
         Assert.Equal("shop.order_not_cancellable", refused);
         Assert.Equal("shop.order_not_found", checkout.ErrorCode);
         Assert.Equal(OrderStatus.Pending, order.Status);
+    }
+
+    [Theory]
+    [InlineData(0, 85_000)]
+    [InlineData(10_000, 75_000)]
+    public async Task TheBuyersCard_CarriesWhatIsLeftAndWhatIsPaid(long paid, long due)
+    {
+        var client = Client.CreateLinked(Tenant, Person, "a@example.com", "Олена");
+        var order = ShopOrder.Place(Tenant, new ShopClientId(client.Id.Value), [new OrderLineItem(ProductId.New(), "Килимок", 1, 85_000)], Now.AddDays(-4));
+        _clients.GetByLinkedActorAcrossTenantsAsync(Person, Arg.Any<CancellationToken>()).Returns([client]);
+        _shop.GetByClientAsync(Tenant, Arg.Any<ShopClientId>(), Arg.Any<CancellationToken>()).Returns([order]);
+        if (paid > 0)
+            Settle(order, paid);
+        var services = Registrations();
+        services.AddSingleton(Substitute.For<ITenantRepository>());
+        services.AddScoped(_ => new GenerateOnlineCheckoutHandler(Substitute.For<IPaymentProviderConnectionRepository>(), null!, null!));
+        await using var provider = services.BuildServiceProvider();
+
+        var row = Assert.Single(await new StudentShopOrderClient(provider.GetRequiredService<IServiceScopeFactory>()).GetWaitingAsync(Person, CancellationToken.None));
+
+        Assert.Equal((due, paid), (row.DueKopecks, row.PaidKopecks));
     }
 
     private sealed class PinnedClock(DateTimeOffset now) : TimeProvider

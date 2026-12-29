@@ -13604,6 +13604,12 @@
   <data name="MyPayments.Order" xml:space="preserve">
     <value>Замовлення · {0}</value>
   </data>
+  <data name="MyPayments.Order.PartPaid" xml:space="preserve">
+    <value>Сплачено {0} з {1}</value>
+  </data>
+  <data name="MyPayments.Order.PartPaidAtSpace" xml:space="preserve">
+    <value>Сплачено {0} з {1}, решта на місці</value>
+  </data>
   <data name="MyPayments.Order.PayBy" xml:space="preserve">
     <value>Чекає оплати до {0}</value>
   </data>

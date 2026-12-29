@@ -57,6 +57,7 @@ public sealed class ScopedCssBorrowGuardTests
     private static readonly Regex QuotedLiteral = new("\"([^\"]*)\"", RegexOptions.Compiled);
     private static readonly Regex ClassToken = new(@"^[A-Za-z][\w-]*$", RegexOptions.Compiled);
 
+    private static readonly Regex RuleHead = new(@"(?<head>[^{}]+)\{", RegexOptions.Compiled);
     private static readonly Regex Selector = new(@"\.(?<cls>[a-zA-Z_][\w-]*)", RegexOptions.Compiled);
 
     [Fact]
@@ -164,6 +165,15 @@ public sealed class ScopedCssBorrowGuardTests
         Assert.False(IsBorrowed("dd-shell", "DebtDetail", owners, global));   // nobody's scoped class
     }
 
+    [Fact]
+    public void TheFirstRuleInsideAMediaBlock_IsADefinition()
+    {
+        var declared = new HashSet<string>(StringComparer.Ordinal);
+        AddSelectors("@media (min-width: 64rem) { .first { margin: 0; } .second ::deep .child { margin: 0; } }", declared);
+
+        Assert.Equal(["first", "second"], declared.Order());
+    }
+
     private static bool IsBorrowed(
         string cls, string component, Dictionary<string, List<string>> owners, HashSet<string> global)
         => !global.Contains(cls)
@@ -225,12 +235,9 @@ public sealed class ScopedCssBorrowGuardTests
     {
         var withoutComments = Regex.Replace(css, @"/\*.*?\*/", " ", RegexOptions.Singleline);
 
-        foreach (var block in withoutComments.Split('}'))
+        // The text right before EVERY brace, so the first rule inside an `@media` block is read too and not taken for the at-rule's own text (#13749).
+        foreach (Match rule in RuleHead.Matches(withoutComments))
         {
-            var brace = block.IndexOf('{', StringComparison.Ordinal);
-            if (brace < 0)
-                continue;
-
             // `::deep` is Blazor's SANCTIONED way for a parent's stylesheet to reach into a child's
             // markup — the scope attribute lands on the ancestor and descendants match unscoped. So a
             // class behind `::deep` is not a definition this guard may attribute to the writing
@@ -240,7 +247,7 @@ public sealed class ScopedCssBorrowGuardTests
             // ancestor half — the part before `::deep`, which is the writer's own markup — is a
             // definition. Found by widening the capture in this same PR: the widened guard's first new
             // finding was this false positive, which is the other half of getting the aim right.
-            var selectorText = block[..brace];
+            var selectorText = rule.Groups["head"].Value;
             var deep = selectorText.IndexOf("::deep", StringComparison.Ordinal);
             if (deep >= 0)
                 selectorText = selectorText[..deep];
