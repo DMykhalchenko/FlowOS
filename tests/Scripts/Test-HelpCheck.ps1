@@ -88,6 +88,15 @@ steps:
     $r = Invoke-Check @('-Changed', '-Base', $base, '-Body', $body, '-Strict')
     Assert-True ($r.Code -eq 0) "'Help: none - <reason>' in the PR body acknowledges it"
 
+    # flowos-ops#3486: the body an author fills is the template, so the template itself is the form that has to work.
+    $template = Get-Content -Raw (Join-Path $PSScriptRoot '../../.github/pull_request_template.md')
+    Set-Content $body $template
+    $r = Invoke-Check @('-Changed', '-Base', $base, '-Body', $body, '-Strict')
+    Assert-True ($r.Code -eq 2) 'the untouched template acknowledges nothing'
+    Set-Content $body ($template -replace '(?m)^Help: <!--.*$', 'Help: none - a copy fix')
+    $r = Invoke-Check @('-Changed', '-Base', $base, '-Body', $body, '-Strict')
+    Assert-True ($r.Code -eq 0) 'the template filled on its own Help line acknowledges it'
+
     $r = Invoke-Check @('-Staleness')
     Assert-True ($r.Out -match 'changed after its screenshots') 'a page changed after the screenshots: a finding'
 
