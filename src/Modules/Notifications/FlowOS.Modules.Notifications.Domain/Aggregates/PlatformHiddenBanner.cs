@@ -9,6 +9,9 @@ namespace FlowOS.Modules.Notifications.Domain.Aggregates;
 // card again. A profile reminder (D52-P11) is closed for good, per role. Platform-owned (one person, any number of studios), keyed by the actor and never by the browser.
 public sealed class PlatformHiddenBanner : IPlatformOwned
 {
+    // How long the hint after a class is silent once a person has closed one (D52-K24).
+    public static readonly TimeSpan WaiterHintRest = TimeSpan.FromDays(30);
+
     public PlatformActorId ActorId { get; private set; }
     public HiddenBannerKind Kind { get; private set; }
     public Guid SlotId { get; private set; }
