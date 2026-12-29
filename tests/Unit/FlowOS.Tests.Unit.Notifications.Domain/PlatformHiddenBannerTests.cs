@@ -67,6 +67,13 @@ public sealed class PlatformHiddenBannerTests
         Assert.True(PlatformHiddenBanner.IsForGood(kind));
     }
 
+    // D52-X109 (#13771) — a question after a booking answered once stays answered.
+    [Theory]
+    [InlineData(HiddenBannerKind.AfterBookingDiscipline)]
+    [InlineData(HiddenBannerKind.AfterBookingTeacher)]
+    [InlineData(HiddenBannerKind.AfterBookingSpace)]
+    public void AnAnsweredAfterBookingQuestion_IsHiddenForGood(HiddenBannerKind kind) => Assert.True(PlatformHiddenBanner.IsForGood(kind));
+
     [Theory]
     [InlineData(HiddenBannerKind.CountdownStrip)]
     [InlineData(HiddenBannerKind.AlarmCard)]
@@ -84,5 +91,8 @@ public sealed class PlatformHiddenBannerTests
         Assert.Equal(4, (int)HiddenBannerKind.ProfileReminderSpace);
         Assert.Equal(5, (int)HiddenBannerKind.WaiterHint);
         Assert.Equal(6, (int)HiddenBannerKind.NextClass);
+        Assert.Equal(7, (int)HiddenBannerKind.AfterBookingDiscipline);
+        Assert.Equal(8, (int)HiddenBannerKind.AfterBookingTeacher);
+        Assert.Equal(9, (int)HiddenBannerKind.AfterBookingSpace);
     }
 }

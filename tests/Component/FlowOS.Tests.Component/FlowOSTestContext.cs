@@ -213,6 +213,8 @@ public abstract class FlowOSTestContext : BunitContext
 
         // #7317 — a page behind a release flag reads the gate; the default in every test is the production default: OFF. A test of the dark path registers its own after this.
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OffReleaseFlagGate());
+        // #13771 — the question after a booking: nothing is missing unless a test says so.
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Booking.IAfterBookingClient>());
         Services.AddSingleton<FlowOS.Web.Account.ISignInProviderAvailability>(new FakeSignInProviderAvailability());
         Services.AddSingleton<FlowOS.Web.Feed.ICalendarNearbyClient>(new NoNearbyClasses());
         // #11827 — the host registers the request seam per scope; a test has one scope, with no request until it calls AttachRequest.

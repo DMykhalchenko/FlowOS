@@ -52,7 +52,7 @@ public sealed class StudioScheduleSheetTests : FlowOSTestContext
     {
         var cut = Render(Home(hasClasses ? [SlotOn(Today, 19, "Віньяса")] : []));
 
-        Assert.Equal($"/s/{Slug}/classes", cut.Find("a.shs-all").GetAttribute("href"));
+        Assert.Equal($"/s/{Slug}/classes", cut.Find("a.cml-month").GetAttribute("href"));
     }
 
     [Fact]

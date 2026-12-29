@@ -442,6 +442,10 @@ else if (_state == BookState.Success)
                 @DescriptionBlock
                 @DirectionsAction
             </div>
+            @if (ReturnHref is null)
+            {
+                <AfterBookingQuestion State="_afterBooking" SlotId="SlotId" />
+            }
             @CalendarAdd
             <BookedCancelLink SlotId="@SlotId" OnCancelled="OnBookingCancelled" />
             @if (_payRefusalKey is not null)
@@ -565,6 +569,10 @@ else if (_state == BookState.Returned)
                 @DescriptionBlock
                 @DirectionsAction
             </div>
+            @if (ReturnHref is null)
+            {
+                <AfterBookingQuestion State="_afterBooking" SlotId="SlotId" />
+            }
             @CalendarAdd
             <BookedCancelLink SlotId="@SlotId" OnCancelled="OnBookingCancelled" />
             <p class="bk-pay-status" role="status">
@@ -859,6 +867,8 @@ else
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private readonly AfterBookingState _afterBooking = new();
 
     // #7269 — supplied on the prerender pass only; null once the circuit is interactive.
     [Inject] private FlowOS.Web.PlatformServices.IRequestContext RequestContext { get; set; } = default!;

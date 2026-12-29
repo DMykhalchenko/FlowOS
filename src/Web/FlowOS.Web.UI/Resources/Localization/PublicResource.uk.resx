@@ -676,13 +676,13 @@
     <value>Найближчі заняття</value>
   </data>
   <data name="StudioClasses.ViewOnGoogleMaps" xml:space="preserve">
-    <value>Переглянути на Google Maps</value>
+    <value>Переглянути на Google Maps ›</value>
   </data>
   <data name="StudioClasses.Directions" xml:space="preserve">
     <value>Прокласти маршрут</value>
   </data>
   <data name="StudioClasses.SubscribeToCalendar" xml:space="preserve">
-    <value>Підписатися на календар</value>
+    <value>Підписатися на календар ›</value>
   </data>
   <data name="Booking.Directions" xml:space="preserve">
     <value>Прокласти маршрут</value>
@@ -12217,5 +12217,26 @@
   </data>
   <data name="ShopOrder.Error.Generic" xml:space="preserve">
     <value>Не вдалося замовити. Спробуйте ще раз.</value>
+  </data>
+  <data name="AfterBooking.Title" xml:space="preserve">
+    <value>Зберегти на наступний раз?</value>
+  </data>
+  <data name="AfterBooking.Discipline" xml:space="preserve">
+    <value>дисципліна, яку вивчаю</value>
+  </data>
+  <data name="AfterBooking.Favourite" xml:space="preserve">
+    <value>в обране</value>
+  </data>
+  <data name="AfterBooking.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="AfterBooking.NotNow" xml:space="preserve">
+    <value>Не зараз</value>
+  </data>
+  <data name="AfterBooking.Saved" xml:space="preserve">
+    <value>Збережено</value>
+  </data>
+  <data name="AfterBooking.NotSaved" xml:space="preserve">
+    <value>Не вдалося зберегти: {0}</value>
   </data>
 </root>

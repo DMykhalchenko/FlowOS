@@ -203,6 +203,7 @@ else
                 <div class="vlb-check"><FlowIcon Name="check" Size="22" /></div>
                 <h1 class="vlb-title">@Localizer["VenuelessBooking.Success"]</h1>
                 <p class="vlb-sub">@_model!.Title · @StudioTime.ToDisplay(_model.StartUtc).ToString("d MMMM · HH:mm")</p>
+                <AfterBookingQuestion State="_afterBooking" SlotId="SlotId" />
             </div>
         }
     </div>
@@ -210,6 +211,8 @@ else
 }
 
 @code {
+    private readonly AfterBookingState _afterBooking = new();
+
     // #6888 — the typed address (#6538), else the hall name when that is all there is: the «Адреса» fact row's value.
     // #6978 — an online class has no address and no map link: the fact row says «Онлайн» (FlowEventFacts) instead.
     private string? PlaceText => _model?.IsOnline == true ? null

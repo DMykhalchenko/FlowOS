@@ -39,6 +39,10 @@ Implements page-canon §8a's contract precisely:
 - A confirmed booking is flagged by **one** status line under the fill-and-price line — «✓ Ви записані · Очікує оплату» — not a banner plus a notice (a booking that owes draws the ochre top block above instead of the pill). On the pay step (`Step.Pay`, #6655) the dock reads «Назад» + a Primary «Оплатити» that starts the same checkout as the body button — see `components/EventDetail/spec.md`.
 - **«Звідки» in the space's roster** (board `EventDesk`, DEC-341, #7635): from 1024 px the space's «Записані» rows carry an 86 px column after the payment — «QR», «віджет» or «карти» when the arrival carried that entry point's mark, otherwise the door the booking was made through, «через /s» or «застосунок»; empty when neither is known (a staff booking, a reschedule, a row from before the door was recorded). The phone boards draw no source; a leader who is not the space and a class of her own draw no column.
 
+## After a first booking (#13771)
+
+«Зберегти на наступний раз?» stands on the booked state of this surface too: see [the public booking page spec](../../../s/[Slug]/book/[SlotId]/spec.md).
+
 ## Required states (page-canon §8)
 
 | State | Handling |

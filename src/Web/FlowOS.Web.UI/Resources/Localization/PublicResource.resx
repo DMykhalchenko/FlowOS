@@ -676,13 +676,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Upcoming classes</value>
   </data>
   <data name="StudioClasses.ViewOnGoogleMaps" xml:space="preserve">
-    <value>View on Google Maps</value>
+    <value>View on Google Maps ›</value>
   </data>
   <data name="StudioClasses.Directions" xml:space="preserve">
     <value>Get directions</value>
   </data>
   <data name="StudioClasses.SubscribeToCalendar" xml:space="preserve">
-    <value>Subscribe to calendar</value>
+    <value>Subscribe to calendar ›</value>
   </data>
   <data name="Booking.Directions" xml:space="preserve">
     <value>Get directions</value>
@@ -12211,5 +12211,26 @@ If you did not add this address, you can ignore this letter.</value>
   </data>
   <data name="ShopOrder.Error.Generic" xml:space="preserve">
     <value>The order did not go through. Try again.</value>
+  </data>
+  <data name="AfterBooking.Title" xml:space="preserve">
+    <value>Save for next time?</value>
+  </data>
+  <data name="AfterBooking.Discipline" xml:space="preserve">
+    <value>a discipline I study</value>
+  </data>
+  <data name="AfterBooking.Favourite" xml:space="preserve">
+    <value>to favourites</value>
+  </data>
+  <data name="AfterBooking.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="AfterBooking.NotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="AfterBooking.Saved" xml:space="preserve">
+    <value>Saved</value>
+  </data>
+  <data name="AfterBooking.NotSaved" xml:space="preserve">
+    <value>Not saved: {0}</value>
   </data>
 </root>

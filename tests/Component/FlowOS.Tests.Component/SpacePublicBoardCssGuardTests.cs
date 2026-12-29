@@ -19,8 +19,25 @@ public sealed class SpacePublicBoardCssGuardTests
     }
 
     [Fact]
-    public void TheLinksUnderTheSchedule_StandOnePerLine()
-        => Assert.Contains("display: flex", Rule(Read("FlowOS.Web.UI", "Components", "Shared", "CatalogueMoreLine.razor.css"), ".cml"));
+    public void TheQuietLinksUnderTheSchedule_ShareOneRowUnderAThinLine_AndWrap()   // D52-K35
+    {
+        var css = Read("FlowOS.Web.UI", "Components", "Shared", "CatalogueMoreLine.razor.css");
+
+        Assert.Matches(@"display: flex;\s*flex-wrap: wrap;\s*column-gap: 24px", Rule(css, ".cml-quiet"));
+        Assert.Contains("border-top: 1px solid var(--line-soft)", Rule(css, ".cml-quiet"));
+        Assert.Contains("min-height: 44px", Rule(css, ".cml-quiet ::deep a"));
+        Assert.Contains("min-height: 44px", Rule(css, ".cml-seek"));
+    }
+
+    [Fact]
+    public void TheMonthKeyAndTheMapLink_AnswerThePointer()   // D41-S2: an outlined key gets a ground, a link its line
+    {
+        var css = Read("FlowOS.Web.UI", "Components", "Shared", "CatalogueMoreLine.razor.css");
+
+        Assert.Contains("var(--state-hover)", Rule(css, ".cml-month:hover"));
+        Assert.Contains("var(--state-press)", Rule(css, ".cml-month:active"));
+        Assert.Contains("underline", Rule(Read("FlowOS.Web", "Components", "Pages", "Public", "StudioClassesPage.razor.css"), ".cls-map-foot a:hover"));
+    }
 
     [Fact]
     public void TheConsentLinksOfTheRequestForm_AreUnderlined()
@@ -37,7 +54,7 @@ public sealed class SpacePublicBoardCssGuardTests
 
     private static string Rule(string css, string selector)
     {
-        var match = Regex.Match(css, $@"(?m)^{Regex.Escape(selector)}\s*\{{(?<body>[^}}]*)\}}");
+        var match = Regex.Match(css, $@"(?m)^\s*{Regex.Escape(selector)}\s*\{{(?<body>[^}}]*)\}}");
         Assert.True(match.Success, $"no rule {selector}");
         return match.Groups["body"].Value;
     }

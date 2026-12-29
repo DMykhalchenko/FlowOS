@@ -179,6 +179,21 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".shs-title"));
     }
 
+    // #13771 — booked in the sheet, the booked view asks what to keep.
+    [Fact]
+    public async Task ABookingMadeInTheSheet_IsFollowedByTheQuestion()
+    {
+        Services.AddSingleton(AfterBookingQuestionTests.AsksAboutTheTeacher());
+        var (cut, _) = RenderOffered();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Take the seat"));
+        Assert.Empty(cut.FindAll("[data-block=after-booking]"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Take the seat").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-block=after-booking]")));
+    }
+
     [Fact]
     public async Task TakingTheSeat_WhenTheBookingIsRefused_LeavesTheOfferUnanswered()
     {
@@ -3461,6 +3476,8 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task PayNow_BooksAndOpensThePayStep_WithTheSuccessNoticeKept()
     {
+        var question = AfterBookingQuestionTests.AsksAboutTheTeacher();
+        Services.AddSingleton(question);
         var id = Guid.NewGuid();
         var bookingId = Guid.NewGuid();
         var client = new FakeEventDetailClient(
@@ -3501,6 +3518,65 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         // …and the half of the answer that says the seat is held has not been swept away with it: it is
         // now the pay step's ONE line (#6655), not a notice and a banner beside it.
         Assert.Contains("Spot reserved. Pay", cut.Markup);
+        // #13771 — the question stands on the way back from the checkout, so it is not put (and not spent) on the way to it.
+        Assert.Empty(cut.FindAll("[data-block=after-booking]"));
+        await question.DidNotReceiveWithAnyArgs().RememberAskedAsync(default!, default!, default);
+    }
+
+    // #13771 — the checkout could not be opened: the person stays here, booked, and is asked.
+    [Fact]
+    public async Task PayNow_WhenTheCheckoutIsRefused_AsksHere()
+    {
+        Services.AddSingleton(AfterBookingQuestionTests.AsksAboutTheTeacher());
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000))
+        {
+            PayFlow = BookingPayFlow.Choice,
+            RegisterResult = RegisterOutcome.BookedPaymentDue,
+            BookingIdAfterRegister = Guid.NewGuid(),
+            PaymentState = new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: true),
+            CheckoutRefusal = "payment.provider_not_connected",
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-block=after-booking]")));
+    }
+
+    // #13771 — back from the checkout the booking opened (D52-X109 (4)).
+    [Fact]
+    public void BackFromTheCheckout_TheQuestionIsPut()
+    {
+        Services.AddSingleton(AfterBookingQuestionTests.AsksAboutTheTeacher());
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid());
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo($"/me/feed?event={id}&booked=1");
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-block=after-booking]")));
     }
 
     // #11046 — «Оплатити зараз» in a space with BOTH online acquirers connected: the booking lands on the choice (monobank / LiqPay), not straight in one hosted checkout, and the picked one is what opens.
@@ -3550,6 +3626,8 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task PayChoice_StepBackFromIt_ReturnsToTheClass_AndAnswersFalseWhenThereIsNothingToStepBackFrom()
     {
+        // #13771 — the question waits while the choice is open, and is put when it is left without a payment.
+        Services.AddSingleton(AfterBookingQuestionTests.AsksAboutTheTeacher());
         var id = Guid.NewGuid();
         var bookingId = Guid.NewGuid();
         var client = new FakeEventDetailClient(
@@ -3579,9 +3657,11 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
         cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".pw-way").Count));
+        Assert.Empty(cut.FindAll("[data-block=after-booking]"));
 
         Assert.True(await cut.InvokeAsync(() => detail.StepBackFromPayChoiceAsync()));
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".pw-way")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-block=after-booking]")));
         Assert.False(await cut.InvokeAsync(() => detail.StepBackFromPayChoiceAsync()));
     }
 
