@@ -61,14 +61,14 @@
     }
 
     // The list and the grid count different days, and the server does not know the viewport: both sets are in the sheet and CSS shows one.
-    private RenderFragment Values(ClassFilterFacet facet, bool wide) => @<div class="@(wide ? "cfc-values cfc-values--wide" : "cfc-values cfc-values--narrow")" role="radiogroup" aria-label="@facet.Label">
+    private RenderFragment Values(ClassFilterFacet facet, bool wide) => @<div class="@(wide ? "cfc-values cfc-values--wide" : "cfc-values cfc-values--narrow")" role="group" aria-label="@facet.Label">
         @foreach (var option in facet.Options)
         {
             var on = option.Key == facet.SelectedKey;
             var count = wide ? option.Wide : option.Narrow;
             // «Усі» always presses: it is the way out of a choice that leaves nothing.
             var dead = count == 0 && !on && option.Key is not null;
-            <button type="button" role="radio" class="cfc-value" @key="@(option.Key ?? string.Empty)" aria-checked="@(on ? "true" : "false")" aria-disabled="@(dead ? "true" : null)"
+            <button type="button" class="cfc-value" @key="@(option.Key ?? string.Empty)" aria-pressed="@(on ? "true" : "false")" aria-disabled="@(dead ? "true" : null)"
                     @onclick="@(() => PickAsync(facet, option, dead))">
                 @if (on)
                 {

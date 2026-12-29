@@ -3506,6 +3506,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Auth.BookingContext" xml:space="preserve">
     <value>Sign in to book {0} — {1} · {2}</value>
   </data>
+  <data name="Auth.PlanContext" xml:space="preserve">
+    <value>Sign in to buy {0} — {1} · {2}</value>
+  </data>
+  <data name="Auth.GiftContext" xml:space="preserve">
+    <value>Sign in to give {0} as a gift — {1} · {2}</value>
+  </data>
   <data name="Auth.BookingContextTitle" xml:space="preserve">
     <value>“{0}”</value>
   </data>

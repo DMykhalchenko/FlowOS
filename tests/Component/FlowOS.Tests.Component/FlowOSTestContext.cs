@@ -454,6 +454,7 @@ public abstract class FlowOSTestContext : BunitContext
         // Empty defaults, matching the rest of this file's convention: a test that means to show
         // sessions/studios registers its own fake deliberately.
         Services.AddScoped<IPublicScheduleClient, NullPublicScheduleClient>();
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Memberships.IMembershipPurchaseClient>());
         // #6957 — CreateSlotPage reads the studio's default format/link on a create. Default: none stored, so the
         // form opens as it always did — a test about the pre-fill registers its own fake.
         Services.AddScoped<FlowOS.Web.Scheduling.IClassDefaultsClient, NullClassDefaultsClient>();

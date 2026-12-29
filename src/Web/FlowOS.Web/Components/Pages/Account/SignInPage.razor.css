@@ -66,6 +66,11 @@
 }
 
 /* The class title carries the emphasis the mockup gives it: it is the one word the visitor came for. */
+.auth-context--keys { margin-bottom: 4px; }
+
+/* Clear of the theme key in the corner. */
+.auth-context--top { margin-top: 14px; }
+
 .auth-context b {
     font-weight: 600;
     color: var(--sumi);
@@ -452,7 +457,18 @@
     text-decoration: none;
 }
 
+/* From 768 px the card's top corner holds the language switcher and the theme key: the line starts below them (board DeskSignInPlan). */
+@media (min-width: 768px) {
+    .auth-context--top {
+        margin-top: 44px;
+        text-align: left;
+    }
+}
+
 @media (max-width: 767.98px) {
+    /* On the choice the line stands above the keys (board WelcomePlan). */
+    .auth-view--choose .auth-context--top { display: none; }
+
     .auth-view--choose .auth-welcome {
         display: flex;
         flex-direction: column;

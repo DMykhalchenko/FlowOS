@@ -530,7 +530,8 @@ value draws no chip unless it is the chosen one.
   **every** view including agenda-on-mobile. Unlike the `FlowSegmented` view switcher (desktop-only,
   §*Views*), filters are not hidden on mobile: the mobile-only agenda default is exactly the surface
   where a second-teacher schedule needs narrowing most.
-- **Overflow**: the row scrolls sideways under a fade at its right edge when it does not fit; «Скинути» stays in sight beside it.
+- **Overflow**: below 1024px the row scrolls sideways under a fade at its right edge when it does not fit; «Скинути» stays in sight beside it. From 1024px the chips wrap instead, because the opened panel hangs below the row and a scroll box would cut it; below 1366px the panel starts at the row's edge, so it never leaves the narrow column's side of the screen.
+- **Values are pressed keys** (`aria-pressed`) in a named group, not radios: each is its own Tab stop and there are no arrow keys to promise.
 - **Desktop**: the row shares the toolbar with the switcher.
 - **Interaction with the view switcher**: independent controls, same row-group visually adjacent but
   not coupled — switching Agenda ⇄ Week ⇄ Month preserves the active filter selection.
