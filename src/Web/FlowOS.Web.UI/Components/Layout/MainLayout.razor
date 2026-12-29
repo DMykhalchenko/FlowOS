@@ -4,6 +4,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
 @inject FlowOS.Web.Shell.IShellAccountReader AccountReader
+@inject FlowOS.Web.Shell.ShellAccountSignal AccountSignal
 @inject FlowOS.Web.Shell.IShellUnreadClient Unread
 @inject FlowOS.Web.Notifications.NotificationReadSignal ReadSignal
 @inject FlowOS.Web.Shell.IFirstRunNudges FirstRunNudge
@@ -226,6 +227,7 @@
         Nav.LocationChanged += OnLocationChanged;
         ShellGate.Changed += OnGateChanged;
         ReadSignal.Changed += OnNotificationsRead;
+        AccountSignal.Changed += OnAccountChanged;
 
         var user = await GetUserAsync();
         await BuildFacetsAsync(user);
@@ -244,13 +246,7 @@
             // The sign-in name is the PHONE (the account key, DEC-116 (ruling 3 is DEC-117's)), whose first character is "+": the initial
             // comes from the profile's display name — practitioner first, then student, as the settings body asks.
             // #12190 — with no name, the letter comes from a CONFIRMED address only (the e-mail claim may be an address never confirmed), read only then.
-            var account = await AccountReader.ReadAsync(new PlatformActorId(actorId), CancellationToken.None);
-            _publicProfileHref = account.PublicProfileHref;
-            var who = account.DisplayName;
-            _avatarInitial = AccountSurface.InitialOf(who, account.ConfirmedEmail);
-            _avatarSrc = account.AvatarRef is null ? null : $"/media/{account.AvatarRef}";
-            _displayName = who?.Trim() ?? string.Empty;
-            RebuildAccountSurface();
+            await ReadAccountAsync(actorId);
             await RefreshUnreadCountAsync();
             _ = StartPollingAsync();
             // #2876 — seed this facet's first-run "next step" nudges into the centre, once ever. Fire and
@@ -259,6 +255,25 @@
             _ = FirstRunNudge.EnsureAsync(actorId, _activeFacet);
         }
     }
+
+    private async Task ReadAccountAsync(Guid actorId)
+    {
+        var account = await AccountReader.ReadAsync(new PlatformActorId(actorId), CancellationToken.None);
+        _publicProfileHref = account.PublicProfileHref;
+        var who = account.DisplayName;
+        _avatarInitial = AccountSurface.InitialOf(who, account.ConfirmedEmail);
+        _avatarSrc = account.AvatarRef is null ? null : $"/media/{account.AvatarRef}";
+        _displayName = who?.Trim() ?? string.Empty;
+        RebuildAccountSurface();
+    }
+
+    // #13722 — the settings sheet changed the name or the photo on this circuit.
+    private void OnAccountChanged() => _ = InvokeAsync(async () =>
+    {
+        if (_actorId is not { } actorId) return;
+        await ReadAccountAsync(actorId);
+        StateHasChanged();
+    });
 
     private async Task StartPollingAsync()
     {
@@ -516,6 +531,7 @@
         Nav.LocationChanged -= OnLocationChanged;
         ShellGate.Changed -= OnGateChanged;
         ReadSignal.Changed -= OnNotificationsRead;
+        AccountSignal.Changed -= OnAccountChanged;
         if (_cts is not null)
         {
             await _cts.CancelAsync();

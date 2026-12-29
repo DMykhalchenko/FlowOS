@@ -615,6 +615,7 @@ public abstract class FlowOSTestContext : BunitContext
             FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson([File.ReadAllText(CatalogueDocument())]));
         // #6257 — the feed marks notifications read through this, and the bell listens on the signal.
         Services.AddScoped<NotificationReadSignal>();
+        Services.AddScoped<FlowOS.Web.Shell.ShellAccountSignal>();
         Services.AddScoped<IFeedReadState, NullFeedReadState>();
 
         // #2907 — the inbox + «Сповіщення» feed cell resolve a notification's human label through this;

@@ -43,7 +43,7 @@
     place-items: center;
 }
 
-.vcs-mark--done { background: var(--take); color: var(--ink-on-take); }
+.vcs-mark--done { background: var(--cta-fill); color: var(--cta-ink); }
 .vcs-mark--open { border: 1.5px solid var(--rose-ink); }
 
 .vcs-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }

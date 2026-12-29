@@ -43,7 +43,7 @@
     place-items: center;
 }
 
-.pcs-mark--done { background: var(--take); color: var(--ink-on-take); }
+.pcs-mark--done { background: var(--cta-fill); color: var(--cta-ink); }
 .pcs-mark--open { border: 1.5px solid var(--rose-ink); }
 
 /* D52-P11b: the optional item — a dashed ring, never the rose of an open required one. */

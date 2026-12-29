@@ -431,9 +431,8 @@
     }
 
     .cls-month-num--today {
-        color: var(--ink-on-take);
-        /* --take-dark, not --take (#3493) — --ink-on-take on plain --take measures 3.70:1 in light. */
-        background: var(--take-dark);
+        color: var(--cta-ink);
+        background: var(--cta-fill);
     }
 
     .cls-month-cell--selected .cls-month-num {

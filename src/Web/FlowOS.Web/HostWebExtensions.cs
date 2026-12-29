@@ -383,6 +383,7 @@ public static class HostWebExtensions
     public static IServiceCollection AddHostWebPart16(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<NotificationReadSignal>();
+        services.AddScoped<FlowOS.Web.Shell.ShellAccountSignal>();
 
         return services;
     }
