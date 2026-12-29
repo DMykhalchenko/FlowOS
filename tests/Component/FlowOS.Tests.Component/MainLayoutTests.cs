@@ -188,6 +188,27 @@ public sealed class MainLayoutTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(expected, cut.Find(".fam-initial").TextContent.Trim()));
     }
 
+    // #13722 — the layout reads the face once; the signal of a change made on this circuit makes it read again.
+    [Fact]
+    public void TheRailShowsTheNewPhoto_WhenThePersonChangesIt()
+    {
+        var actor = Guid.NewGuid();
+        var faces = new Dictionary<Guid, string> { [actor] = "ref-old" };
+        Services.AddSingleton<FlowOS.Web.Profile.IPersonAvatarClient>(new FakePersonAvatarClient(faces));
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.Name, "Studio admin"), new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, actor.ToString())], "test"));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<MainLayout>(layout => layout
+                .Add(p => p.Body, (RenderFragment)(builder => builder.AddContent(0, "Page body")))));
+        cut.WaitForAssertion(() => Assert.Contains("/media/ref-old", cut.FindAll("img.fam-photo").Select(i => i.GetAttribute("src"))));
+
+        faces[actor] = "ref-new";
+        Services.GetRequiredService<FlowOS.Web.Shell.ShellAccountSignal>().Raise();
+
+        cut.WaitForAssertion(() => Assert.All(cut.FindAll("img.fam-photo"), img => Assert.Equal("/media/ref-new", img.GetAttribute("src"))));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
