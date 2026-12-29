@@ -236,11 +236,11 @@
         align-self: flex-start;
         border: 0;
         border-radius: 24px;
-        background: var(--take);
+        background: var(--cta-fill);
         font: inherit;
         font-size: 14px;
         font-weight: 700;
-        color: var(--ink-on-take);
+        color: var(--cta-ink);
         cursor: pointer;
     }
 }

@@ -33,10 +33,10 @@
 
 .la-box {
     flex: 0 0 auto; width: 22px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
-    background: var(--paper-2); color: var(--ink-on-take);
+    background: var(--paper-2);
     box-shadow: var(--glyph-sunk);
 }
-.la-box--on { background: var(--take); }
+.la-box--on { background: var(--cta-fill); color: var(--cta-ink); }
 
 .la-phone { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
 .la-hint, .la-foot, .la-empty { margin: 0; font: 400 12px/1.45 var(--sans); color: var(--sumi-3); }

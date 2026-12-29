@@ -112,8 +112,8 @@
     padding: 0 22px;
     border: none;
     border-radius: var(--r-pill);
-    background: var(--take);
-    color: var(--ink-on-take);
+    background: var(--cta-fill);
+    color: var(--cta-ink);
     font: 700 15px/1 var(--sans);
     cursor: pointer;
 }

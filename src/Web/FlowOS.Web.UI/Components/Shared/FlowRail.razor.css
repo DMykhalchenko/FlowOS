@@ -202,8 +202,8 @@
     height: 16px;
     padding: 0 4px;
     border-radius: 8px;
-    background: var(--take-dark);
-    color: var(--ink-on-take);
+    background: var(--cta-fill);
+    color: var(--cta-ink);
     font-size: 10px;
     font-weight: 650;
     line-height: 16px;

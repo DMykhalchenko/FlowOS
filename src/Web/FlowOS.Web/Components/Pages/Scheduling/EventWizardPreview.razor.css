@@ -17,7 +17,7 @@
     min-height: 150px;
     padding: 16px 20px;
     background: linear-gradient(135deg, color-mix(in srgb, var(--take) 45%, var(--paper)), var(--take));
-    color: var(--ink-on-take);
+    color: var(--cta-ink);
 }
 
 .ewp-chip {
