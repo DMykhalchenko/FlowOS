@@ -133,30 +133,15 @@ else
             {
                 <p class="cls-address">@streetAddress</p>
             }
-            @* #3522 — the secondary link row. Directions hangs off the ADDRESS, deliberately not off the map below: the map also
-               needs a platform Maps key, which is configured nowhere, so nesting this there would ship an affordance no
-               environment can show. *@
-            @if (_nap?.GoogleBusinessProfileUrl is not null || DirectionsUrl is not null || _subscribeUrl is not null)
+            @* #3522 — directions hang off the ADDRESS, deliberately not off the map below: the map also needs a platform Maps key, which
+               is configured nowhere, so nesting this there would ship an affordance no environment can show. The one link of the head
+               (D52-K35): the calendar stands under the schedule, Google Maps under the map. *@
+            @if (DirectionsUrl is { } directionsUrl)
             {
-                <p class="cls-studio-links">
-                    @if (DirectionsUrl is { } directionsUrl)
-                    {
-                        <a class="cls-studio-link cls-studio-link--directions" href="@directionsUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.Directions"]</a>
-                    }
-                    @if (_nap?.GoogleBusinessProfileUrl is not null)
-                    {
-                        <a class="cls-studio-link" href="@_nap.GoogleBusinessProfileUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.ViewOnGoogleMaps"]</a>
-                    }
-                    @* #5456 — the studio's own public feed (ical-feed-blueprint.md § Public surfacing); omitted entirely, not shown as a
-                       disabled/"enable" prompt, when the studio has not turned its feed on in Settings (canon § Calendar subscription). *@
-                    @if (_subscribeUrl is { } subscribeUrl)
-                    {
-                        <a class="cls-studio-link" href="@subscribeUrl">@Localizer["StudioClasses.SubscribeToCalendar"]</a>
-                    }
-                </p>
+                <a class="cls-directions" href="@directionsUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.Directions"]</a>
             }
             @* #9250 — board SpaceClasses: the note shares the lede's row on a phone, so it lives in the lede block; from 48rem the
-               block is plain flow and the note stands under the links as before (DeskSpaceClasses). *@
+               block is plain flow and the note stands under the address as before (DeskSpaceClasses). *@
             @if (_trial.Enabled)
             {
                 <p class="cls-trial-line">@TrialSummary()</p>
@@ -377,12 +362,12 @@ else
         </div>
         }
 
-        <CatalogueMoreLine SpaceSlug="@Slug" />
+        <CatalogueMoreLine SpaceSlug="@Slug" Also="@(_subscribeUrl is null && (MapShown || _nap?.GoogleBusinessProfileUrl is null) ? null : QuietLinks)" />
 
         @* #3518 — embedded studio-location map, under the days on both boards. Omitted cleanly (no broken/empty embed) when the tenant has no
            usable address or no platform Maps key is configured, the same omission posture as the LocalBusiness hasMap JSON-LD field above.
            lazy-loaded so it never blocks the rest of the page. *@
-        @if (_mapsKeyUsable && MapEmbedUrl is { } mapUrl)
+        @if (MapShown && MapEmbedUrl is { } mapUrl)
         {
             <div class="cls-map">
                 <iframe
@@ -392,6 +377,10 @@ else
                     referrerpolicy="no-referrer-when-downgrade">
                 </iframe>
             </div>
+            @if (_nap?.GoogleBusinessProfileUrl is not null)
+            {
+                <span class="cls-map-foot">@GoogleMapsLink</span>
+            }
         }
     </div>
     </PublicDeskFrame>
@@ -410,6 +399,23 @@ else
     private const int MonthLinkMaxMonthsAhead = 12;
 
     private string? StudioName { get; set; }
+
+    private bool MapShown => _mapsKeyUsable && MapEmbedUrl is not null;
+
+    // D52-K35 (4)–(5): the calendar in the quiet row under the schedule, and Google Maps there too when there is no map to stand under.
+    // #5456 — the studio's own public feed is omitted entirely, not shown as an "enable" prompt, when the studio has not turned it on.
+    private RenderFragment QuietLinks => @<text>
+        @if (_subscribeUrl is { } subscribeUrl)
+        {
+            <a class="cls-calendar" href="@subscribeUrl">@Localizer["StudioClasses.SubscribeToCalendar"]</a>
+        }
+        @if (!MapShown && _nap?.GoogleBusinessProfileUrl is not null)
+        {
+            @GoogleMapsLink
+        }
+    </text>;
+
+    private RenderFragment GoogleMapsLink => @<a class="cls-gmaps" href="@_nap!.GoogleBusinessProfileUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.ViewOnGoogleMaps"]</a>;
     private StudioNapProfile? _nap;
     // #5456 — the studio's own "Subscribe to calendar" URL, or null when the studio has not enabled its
     // feed in Settings. Loaded once per Slug, alongside _nap, in OnParametersSetAsync.

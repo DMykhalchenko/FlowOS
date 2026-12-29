@@ -65,8 +65,7 @@
     text-decoration: none;
 }
 
-.shd-day:focus-visible,
-.shd-more:focus-visible {
+.shd-day:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
@@ -138,14 +137,6 @@
     margin: 0;
     padding: 18px 0;
     font-size: 14px;
-    color: var(--sumi-2);
-}
-
-.shd-more {
-    display: inline-block;
-    margin-top: 14px;
-    font-size: 14px;
-    font-weight: 600;
     color: var(--sumi-2);
 }
 

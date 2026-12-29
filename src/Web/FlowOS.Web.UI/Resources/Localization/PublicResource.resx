@@ -676,13 +676,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Upcoming classes</value>
   </data>
   <data name="StudioClasses.ViewOnGoogleMaps" xml:space="preserve">
-    <value>View on Google Maps</value>
+    <value>View on Google Maps ›</value>
   </data>
   <data name="StudioClasses.Directions" xml:space="preserve">
     <value>Get directions</value>
   </data>
   <data name="StudioClasses.SubscribeToCalendar" xml:space="preserve">
-    <value>Subscribe to calendar</value>
+    <value>Subscribe to calendar ›</value>
   </data>
   <data name="Booking.Directions" xml:space="preserve">
     <value>Get directions</value>

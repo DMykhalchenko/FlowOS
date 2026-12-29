@@ -59,9 +59,7 @@
             }
         </div>
     }
-    @* D52-K33 (#13763): the seven days end with the way to the month, which opens with today chosen. *@
-    <a class="shs-all" href="/s/@Slug/classes"><FlowIcon Name="calendar" Size="20" />@Localizer["StudioHome.ScheduleAll"]</a>
-    <CatalogueMoreLine SpaceSlug="@Slug" />
+    <CatalogueMoreLine SpaceSlug="@Slug" MonthHref="@($"/s/{Slug}/classes")" />
 </StudioSheetFrame>
 
 @code {
