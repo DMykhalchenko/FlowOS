@@ -8,7 +8,7 @@
     position: relative; display: flex; flex-direction: column; justify-content: flex-end;
     height: 112px; margin: 16px 0 0; padding: 0 14px 10px; box-sizing: border-box; overflow: hidden;
     border-radius: 16px; color: var(--cta-ink);
-    background: linear-gradient(135deg, color-mix(in srgb, var(--take) 45%, var(--paper)) 0%, var(--take) 55%, color-mix(in srgb, var(--take) 70%, black) 100%);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--take) 65%, var(--paper)) 0%, var(--take) 55%, color-mix(in srgb, var(--take) 70%, black) 100%);
 }
 .wzr-chip {
     position: absolute; top: 12px; left: 12px; display: grid; place-items: center;

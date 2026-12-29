@@ -16,7 +16,7 @@
     justify-content: flex-end;
     min-height: 150px;
     padding: 16px 20px;
-    background: linear-gradient(135deg, color-mix(in srgb, var(--take) 45%, var(--paper)), var(--take));
+    background: linear-gradient(135deg, color-mix(in srgb, var(--take) 65%, var(--paper)), var(--take));
     color: var(--cta-ink);
 }
 
