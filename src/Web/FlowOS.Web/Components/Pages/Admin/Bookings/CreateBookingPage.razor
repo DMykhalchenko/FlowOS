@@ -255,7 +255,7 @@
         catch (InvalidOperationException ex)
         {
             _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(ex.Message);
+            _message = FlowOS.Web.Errors.SpaceBookingRefusal.Text(Shared, ex.Message, clientName);
         }
         catch (Exception ex)
         {

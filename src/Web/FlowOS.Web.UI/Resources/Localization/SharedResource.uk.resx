@@ -7052,4 +7052,11 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Waiter.Close" xml:space="preserve">
     <value>Закрити підказку</value>
   </data>
+  <!-- #13687: read by the one who adds somebody else to a class, never by the person booked. -->
+  <data name="Booking.ClientAlreadyBooked" xml:space="preserve">
+    <value>Уже є запис на це заняття.</value>
+  </data>
+  <data name="Booking.AlreadyBookedNamed" xml:space="preserve">
+    <value>{0} — уже є запис на це заняття.</value>
+  </data>
 </root>

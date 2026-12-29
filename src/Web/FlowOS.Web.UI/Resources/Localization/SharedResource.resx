@@ -7079,4 +7079,11 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Waiter.Close" xml:space="preserve">
     <value>Close the hint</value>
   </data>
+  <!-- #13687: read by the one who adds somebody else to a class, never by the person booked. -->
+  <data name="Booking.ClientAlreadyBooked" xml:space="preserve">
+    <value>Already booked for this class.</value>
+  </data>
+  <data name="Booking.AlreadyBookedNamed" xml:space="preserve">
+    <value>{0} is already booked for this class.</value>
+  </data>
 </root>

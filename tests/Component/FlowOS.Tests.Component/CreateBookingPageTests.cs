@@ -79,6 +79,25 @@ public sealed class CreateBookingPageTests : FlowOSTestContext
         Assert.Equal(client.Id, _bookingClient.Bookings[0].ClientId);
     }
 
+    [Fact]
+    public async Task AClientWhoAlreadyHoldsABooking_IsNamed_NotAddressed()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+        var slot = SeedSlot();
+        _scheduleClient.Slots.Add(slot);
+        _bookingClient.Refusal = "booking.duplicate_active_booking";
+
+        var cut = RenderPage($"?clientId={client.Id}");
+        cut.WaitForAssertion(() => Assert.Contains("Олена Коваль", cut.Markup));
+
+        var picker = cut.FindComponent<FlowOS.Web.Components.Shared.FlowSlotPicker>();
+        await cut.InvokeAsync(() => picker.Instance.SelectedChanged.InvokeAsync(slot));
+        await cut.InvokeAsync(() => cut.FindComponent<FlowOS.Web.Components.Shared.FlowCreatePanel>().Instance.OnSave.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains("Олена Коваль is already booked for this class.", cut.Markup));
+    }
+
     // #11448 — the event list of a manual booking holds the NEXT events in start order, however the store returns them: the first version
     // read the first 50 slots by id (an arbitrary 50, past ones included) and only then filtered and sorted, so a studio with more than 50 slots
     // saw some events missing and the rest out of step with the calendar.
@@ -311,8 +330,13 @@ public sealed class CreateBookingPageTests : FlowOSTestContext
         public Task<PagedResult<BookingDto>> GetClientBookingsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        public string? Refusal { get; set; }
+
         public Task<BookingDto> CreateBookingAsync(TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken)
         {
+            if (Refusal is { } code)
+                throw new InvalidOperationException(code);
+
             Bookings.Add((clientId, slotId));
             return Task.FromResult(new BookingDto(
                 Guid.NewGuid(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client, clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));

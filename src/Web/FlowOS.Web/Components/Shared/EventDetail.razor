@@ -4386,7 +4386,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         }
         catch (InvalidOperationException ex)
         {
-            _notice = DomainErrorLocalizer.Localize(ex.Message);
+            _notice = FlowOS.Web.Errors.SpaceBookingRefusal.Text(SharedWords, ex.Message, $"{client.FirstName} {client.LastName}".Trim());
         }
         _busy = false;
         RefreshDock();
