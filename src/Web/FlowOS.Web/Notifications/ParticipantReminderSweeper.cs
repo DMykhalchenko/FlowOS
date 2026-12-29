@@ -87,6 +87,7 @@ internal sealed class ParticipantReminderSweeper
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ILogger<ParticipantReminderSweeper> _logger;
     private readonly Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? _users;
+    private readonly FamilyAddressee? _family;
 
     public ParticipantReminderSweeper(
         IScheduleSlotRepository slots,
@@ -100,8 +101,10 @@ internal sealed class ParticipantReminderSweeper
         ClassWhereLine where,
         IStringLocalizer<SharedResource> localizer,
         ILogger<ParticipantReminderSweeper> logger,
-        Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? users = null)
+        Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? users = null,
+        FamilyAddressee? family = null)
     {
+        _family = family;
         _slots = slots;
         _bookings = bookings;
         _clients = clients;
@@ -255,8 +258,12 @@ internal sealed class ParticipantReminderSweeper
             if (!clientById.TryGetValue(crmClientId, out var client) || client.IsErased)
                 continue;
 
+            var (told, childName) = _family is null
+                ? (client, null)
+                : await _family.ForAsync(tenantId, client, booking.MembershipId, cancellationToken).ConfigureAwait(false);
+
             sent += await RemindOneAsync(
-                tenantId, booking, client.LinkedActorId?.Value, client.Id.Value, await ClientEmailAddress.HasAsync(client, _users, cancellationToken).ConfigureAwait(false), stage, parameters, cancellationToken)
+                tenantId, booking, told!.LinkedActorId?.Value, told.Id.Value, await ClientEmailAddress.HasAsync(told, _users, cancellationToken).ConfigureAwait(false), stage, ChildClassName.Add(parameters, childName), cancellationToken)
                 .ConfigureAwait(false);
         }
 

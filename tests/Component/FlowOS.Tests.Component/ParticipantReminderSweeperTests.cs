@@ -282,6 +282,26 @@ public sealed class ParticipantReminderSweeperTests
         Assert.Equal($"client:{client.Id.Value}", only.RecipientRef);
     }
 
+    // #13694 — a child has no account: the reminder goes to the owner of the family membership, naming the child beside the class.
+    [Fact]
+    public async Task AChildsClass_IsRemindedToTheOwner_WithTheChildNamed()
+    {
+        var tenantId = TenantId.New();
+        var slotStart = Now + ParticipantReminderSweeper.Stage24hOffset + TimeSpan.FromMinutes(5);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), 10, "yoga", HallId.New());
+        var owner = Client.Create(tenantId, "Olena", "Koval", "owner@example.com", gdprConsentGiven: true);
+        var child = Client.Create(tenantId, "Marko", "Koval", gdprConsentGiven: true);
+        var booking = ConfirmedBooking(tenantId, child.Id, slot.Id, slotStart);
+
+        var h = new Harness([slot], [booking], [owner, child], memberships: FamilyMemberships.Of(tenantId, owner, child));
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        var only = Assert.Single(h.Attempted);
+        Assert.Equal($"client:{owner.Id.Value}", only.RecipientRef);
+        Assert.Equal("Yoga · Marko", only.Parameters["ClassName"]);
+    }
+
     // #11922 — no address, no e-mail attempt: the row could only fail at dispatch and show in the bell as «Немає адреси для Email».
     [Fact]
     public async Task ClientWithNoEmailAddress_IsNotRemindedOnEmail()
@@ -510,7 +530,7 @@ public sealed class ParticipantReminderSweeperTests
         public Action<string, string> MarkDelivered { get; private set; } = (_, _) => { };
 
         public Harness(IReadOnlyList<ScheduleSlot> slots, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients, FlowOS.Modules.Platform.Domain.Tenants.Tenant? tenant = null, FlowOS.Modules.Scheduling.Domain.Entities.Hall? hall = null,
-            StudioInstructor? instructor = null, PlatformActorId? deviceOwner = null)
+            StudioInstructor? instructor = null, PlatformActorId? deviceOwner = null, FlowOS.Modules.Memberships.Application.Queries.IMembershipRepository? memberships = null)
         {
             _slots = [.. slots];
             _bookings = [.. bookings];
@@ -541,6 +561,8 @@ public sealed class ParticipantReminderSweeperTests
                 });
 
             var clientRepo = Substitute.For<IClientRepository>();
+            clientRepo.FindAsync(Arg.Any<CrmClientId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(ci => Task.FromResult(_clients.FirstOrDefault(c => c.Id == ci.ArgAt<CrmClientId>(0))));
             clientRepo.GetByIdsAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<CrmClientId>>(), Arg.Any<CancellationToken>())
                 .Returns(ci =>
                 {
@@ -629,7 +651,8 @@ public sealed class ParticipantReminderSweeperTests
                 new StringLocalizer<SharedResource>(new ResourceManagerStringLocalizerFactory(
                     Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }),
                     NullLoggerFactory.Instance)),
-                NullLogger<ParticipantReminderSweeper>.Instance);
+                NullLogger<ParticipantReminderSweeper>.Instance,
+                family: memberships is null ? null : new FamilyAddressee(memberships, clientRepo, bookingRepo));
         }
 
         public void HasTelegramBinding(TenantId tenantId, PlatformActorId actorId)

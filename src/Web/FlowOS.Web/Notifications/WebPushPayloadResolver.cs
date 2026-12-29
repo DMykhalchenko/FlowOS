@@ -31,7 +31,7 @@ internal sealed class WebPushPayloadResolver : IWebPushPayloadResolver
         var (title, body) = notification.Parameters.TryGetValue(NotificationParameterKeys.PushTitle, out var ownTitle) && !string.IsNullOrWhiteSpace(ownTitle)
             && notification.Parameters.TryGetValue(NotificationParameterKeys.PushBody, out var ownBody) && !string.IsNullOrWhiteSpace(ownBody)
                 ? (ownTitle, ownBody)
-                : _templates.Resolve(notification.TemplateKey, notification.Parameters);
+                : _templates.Resolve(notification.TemplateKey, ChildClassName.WithoutChild(notification.Parameters));
 
         var url = notification.Parameters.TryGetValue(NotificationParameterKeys.TargetRoute, out var route) && !string.IsNullOrWhiteSpace(route)
             ? route

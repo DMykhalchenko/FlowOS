@@ -77,6 +77,7 @@ public static class NotificationsWebExtensions
         // #9400 — the other subscriber of MessageSent: a web push to the person written to (or to a space's owner and administrators).
         services.AddScoped<FlowOS.Web.Notifications.IMessagePushContent, FlowOS.Web.Notifications.MessagePushContent>();
 
+        services.AddScoped<FlowOS.Web.Notifications.FamilyAddressee>();
         services.AddScoped<FlowOS.Web.Notifications.ClassMoveBookedNotifier>();
 
         services.AddScoped<FlowOS.Web.PlatformServices.IPushAskDeviceState, FlowOS.Web.Notifications.JsPushAskDeviceState>();
