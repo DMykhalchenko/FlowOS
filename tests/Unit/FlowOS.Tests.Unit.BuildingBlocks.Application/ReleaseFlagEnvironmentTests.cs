@@ -15,7 +15,6 @@ public sealed class ReleaseFlagEnvironmentTests
     // owner's word adds an entry.
     private static readonly IReadOnlyDictionary<string, string> NotYetOnAtStaging = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Release.Feed.NextClass"] = "#13701 — turned on by the layer that adds «Зараховано» and walks the whole path on a stand.",
     };
 
     // Production runs a flag only on the owner's word; the allowlist is that word, written down. Add a name here in the PR that turns it on.

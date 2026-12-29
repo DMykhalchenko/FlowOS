@@ -192,7 +192,7 @@ public static class ReleaseFlags
         name: "Release.Feed.NextClass",
         owner: "DMykhalchenko",
         removalDeadline: new DateOnly(2027, 3, 31),
-        purpose: "The next class offered after an attended one (D52-X108, #13701). Dark until the whole path is walked and «Зараховано» offers it too.");
+        purpose: "The next class offered after an attended one — on «Актуальне», on «Зараховано» and, as who taught it through a space, in «Мої» (D52-X108, #13701). Dark in production until the owner says so.");
 
     /// <summary>The hint under a class that has just ended (DEC-452, D52-K24, #13678): the next date of the same series, one press away from its booking sheet.</summary>
     public static readonly ReleaseFlag FeedWaiterHint = new(
