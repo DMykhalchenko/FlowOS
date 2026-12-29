@@ -3,8 +3,10 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Shop.Application.Commands;
 using FlowOS.Modules.Shop.Application.Queries;
 using FlowOS.Modules.Shop.Domain.Aggregates;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Localization;
+using FlowOS.Web.Payments;
 using FlowOS.Web.Shop;
 using Microsoft.Extensions.Localization;
 using Xunit;
@@ -25,9 +27,28 @@ public sealed class OrdersFeedSourceTests
 
         var item = Assert.Single(await source.GetAsync(TenantId, From, To, CancellationToken.None));
 
-        Assert.Equal("Yoga mat ×1", item.Title);       // one item names itself
+        Assert.Equal("Yoga mat", item.Title);          // one item names itself; «×1» says nothing
         Assert.Contains("Daria Koval", item.StudioName);
-        Assert.Contains("Awaiting payment", item.StudioName);
+        Assert.Contains("awaiting payment", item.StudioName);
+    }
+
+    // Board FeedOrders (#13661): «what · total» under the client, the state at the end of the row, no figure column.
+    [Theory]
+    [InlineData("Pending", "awaiting payment", RowWordTone.Ink)]
+    [InlineData("Confirmed", "new", RowWordTone.Ink)]
+    [InlineData("Issued", "handed over", RowWordTone.Take)]
+    [InlineData("Cancelled", "cancelled", RowWordTone.Muted)]
+    public async Task GetAsync_TheRow_SaysWhatAndHowMuchUnderTheName_AndTheStateAtItsEnd(string status, string word, RowWordTone tone)
+    {
+        var source = Source(Order("Daria Koval", status, ("Yoga mat", 2, 120000)));
+
+        var row = Assert.Single(await source.GetAsync(TenantId, From, To, CancellationToken.None)).ListRow!;
+
+        Assert.Equal("Daria Koval", row.Name);
+        Assert.Equal($"Yoga mat ×2 · {AdminMoneyDisplay.Format(120000)}", row.Detail);
+        Assert.Equal(word, row.Word);
+        Assert.Equal(tone, row.Status);
+        Assert.Null(row.Amount);
     }
 
     // An order row that says only "Client · ₴900" hides what was bought — so several items are COUNTED on

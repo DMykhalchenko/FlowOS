@@ -1865,16 +1865,16 @@
     <value>Позиції</value>
   </data>
   <data name="OrderStatus.Pending" xml:space="preserve">
-    <value>Чекає оплати</value>
+    <value>чекає оплати</value>
   </data>
   <data name="OrderStatus.Confirmed" xml:space="preserve">
-    <value>Підтверджено</value>
+    <value>нове</value>
   </data>
   <data name="OrderStatus.Cancelled" xml:space="preserve">
-    <value>Скасовано</value>
+    <value>скасовано</value>
   </data>
   <data name="OrderStatus.Issued" xml:space="preserve">
-    <value>Видано</value>
+    <value>видано</value>
   </data>
   <data name="Feed.GroupMemberships" xml:space="preserve">
     <value>Абонементи</value>
