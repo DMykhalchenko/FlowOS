@@ -568,10 +568,10 @@ If you didn't create this account, you can ignore this message.</value>
     <value>How to start</value>
   </data>
   <data name="Home.Step1Title" xml:space="preserve">
-    <value>Create your practice</value>
+    <value>Create or import your schedule</value>
   </data>
   <data name="Home.Step1Body" xml:space="preserve">
-    <value>Set up your space, services and schedule; they're yours from the first minute.</value>
+    <value>Describe your practice and fill the calendar with events.</value>
   </data>
   <data name="Home.Step2Title" xml:space="preserve">
     <value>Invite your people</value>
@@ -613,7 +613,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Do I need a certification?</value>
   </data>
   <data name="Home.FaqA1" xml:space="preserve">
-    <value>No. Standing here is built from what's actually done: sessions held, students who came back. If your discipline requires a legal licence, that stays your own responsibility, but FlowOS doesn't add a barrier of its own.</value>
+    <value>No. Build your reputation by creating new events for your students.</value>
   </data>
   <data name="Home.FaqQ2" xml:space="preserve">
     <value>Is this only for yoga and movement?</value>
@@ -637,10 +637,10 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Always free for students. Free with limits for teachers and spaces; Pro removes the limits.</value>
   </data>
   <data name="Home.FaqQ6" xml:space="preserve">
-    <value>What is Trust?</value>
+    <value>What role does Trust play in the tool?</value>
   </data>
   <data name="Home.FaqA6" xml:space="preserve">
-    <value>Not a star rating, but a record of real acts: sessions that happened, relationships that lasted. It can't be bought, only earned, and it belongs to you.</value>
+    <value>After a class we sometimes ask you privately whether your trust has changed. The record is kept with the class and cannot be deleted or changed.</value>
   </data>
   <data name="Home.Pricing" xml:space="preserve">
     <value>Pricing</value>
@@ -6982,10 +6982,10 @@ If you did not add this address, you can ignore this letter.</value>
     <value>Ukrainian payments</value>
   </data>
   <data name="Home.Trust3Text" xml:space="preserve">
-    <value>on site — cash and terminal; online — monobank and LiqPay with Pro</value>
+    <value>on site — cash, terminal and monobank QR; online — monobank and LiqPay with Pro</value>
   </data>
   <data name="Home.Trust3Text.Limits" xml:space="preserve">
-    <value>on site — cash and terminal; online — monobank and LiqPay</value>
+    <value>on site — cash, terminal and monobank QR; online — monobank and LiqPay</value>
   </data>
   <data name="Home.Trust4Name" xml:space="preserve">
     <value>In Ukrainian</value>
@@ -7000,16 +7000,16 @@ If you did not add this address, you can ignore this letter.</value>
     <value>FlowOS is a tool you subscribe to. We take no percentage of your income; the bank’s fee is by your provider’s tariff.</value>
   </data>
   <data name="Home.Trust6Name" xml:space="preserve">
-    <value>People are not a product</value>
+    <value>Respect for privacy</value>
   </data>
   <data name="Home.Trust6Text" xml:space="preserve">
-    <value>students do not see each other; a person opens contact themselves; we do not sell data</value>
+    <value>students do not see each other; only your teachers and spaces see your phone and e-mail; we do not sell data</value>
   </data>
   <data name="Home.Trust7Name" xml:space="preserve">
     <value>Your data can be taken</value>
   </data>
   <data name="Home.Trust7Text" xml:space="preserve">
-    <value>export and deletion of your data — on request, within 30 days</value>
+    <value>you download a copy of your data yourself; deletion — on request, within 30 days</value>
   </data>
   <data name="Home.TrustCloseText" xml:space="preserve">
     <value>Free for students. For teachers and spaces — with limits, Pro lifts them.</value>
@@ -7054,7 +7054,7 @@ If you did not add this address, you can ignore this letter.</value>
     <value>invite</value>
   </data>
   <data name="Home.TeacherMockNote" xml:space="preserve">
-    <value>A student's phone is visible only when they opened it themselves.</value>
+    <value>A student can hide their phone at any time.</value>
   </data>
   <data name="Home.TeacherMockIni1" xml:space="preserve">
     <value>IM</value>
@@ -7285,7 +7285,7 @@ If you did not add this address, you can ignore this letter.</value>
     <value>Privacy</value>
   </data>
   <data name="Home.StudentBlock5Text" xml:space="preserve">
-    <value>Other students do not see your data. The phone goes only to the teacher you opened it to, and mailings come only with consent.</value>
+    <value>Other students do not see your data. Only your teachers and the spaces where you attend see your phone and e-mail, and you can switch this off at any time. Mailings come only with consent.</value>
   </data>
   <data name="Home.StudentBlock6Title" xml:space="preserve">
     <value>You can teach too</value>
@@ -7348,7 +7348,7 @@ If you did not add this address, you can ignore this letter.</value>
     <value>queue</value>
   </data>
   <data name="Home.StudentMockNote" xml:space="preserve">
-    <value>Membership: 5 of 8 left · until 2 November.</value>
+    <value>Membership: 5 of 8 left · 3 more weeks.</value>
   </data>
   <data name="Home.RoleOpensHeading" xml:space="preserve">
     <value>What opens up</value>
