@@ -37,3 +37,12 @@ west of it — invisible exactly where anyone was looking.
 - **No reason field** (boards `MembershipSheet` / `MembershipSheetSuspended`, #8676 / #10079): «Призупинити» (rose, the pause glyph) acts at once — the action is reversible — and the event carries the code `studio.manual`; a suspended membership shows «Відновити» (the play glyph, main key) instead, calling the resume of #9797. «Редагувати» stands first in both.
 
 - **Unlimited memberships (#6736).** A membership with no visit cap stores `RemainingVisits = 0` by construction, so «0» is not «none left». `TenantMembershipView.IsUnlimited` (from `MembershipDto`) carries the distinction: the fact reads **Візити — Безліміт**, the «Візитів не лишилось» badge is never drawn, and the feed row reads «Безліміт» instead of «Візитів не лишилось».
+
+## People of a shared membership (DEC-451, #13667)
+
+Boards `MembershipSheetShared` / `DeskMembershipSheetShared` and `MembershipMemberRemove`; behind `Release.Memberships.Shared`, and only for a membership with more than one seat.
+
+- «Учасники · N з M» with «списано» on the right, between the facts and the class groups. The owner is first and has no chevron.
+- «Додати учня» while a seat is free; it opens the shared client picker.
+- A member row asks «Прибрати учасника?»; only «Прибрати» removes, and the one dock key goes back to the sheet.
+- A planned or used class carries the member's first name.

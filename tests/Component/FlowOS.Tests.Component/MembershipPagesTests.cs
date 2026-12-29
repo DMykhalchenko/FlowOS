@@ -214,6 +214,10 @@ public sealed class MembershipPagesTests : FlowOSTestContext
 
     private sealed class FakeMembershipAdminClient : IMembershipAdminClient
     {
+        public Task<SpaceMembershipMembers?> GetMembersAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken) => Task.FromResult<SpaceMembershipMembers?>(null);
+        public Task AddMemberAsync(TenantId tenantId, Guid membershipId, Guid clientId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task RemoveMemberAsync(TenantId tenantId, Guid membershipId, Guid clientId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<TenantGiftView>> GetUnactivatedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<TenantGiftView>>([]);
         public Task<IReadOnlyList<TenantReturnedGiftView>> GetReturnedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<TenantReturnedGiftView>>([]);
 

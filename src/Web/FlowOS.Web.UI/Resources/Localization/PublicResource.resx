@@ -12057,4 +12057,9 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Family.Booked.PartialFailed" xml:space="preserve">
     <value>Not everyone could be booked.</value>
   </data>
+  <data name="Membership.Members.Caption" xml:space="preserve"><value>People · {0} of {1}</value></data>
+  <data name="Membership.Members.Drawn" xml:space="preserve"><value>drawn</value></data>
+  <data name="Membership.Members.Owner" xml:space="preserve"><value>membership owner · pays</value></data>
+  <data name="Membership.Members.Child" xml:space="preserve"><value>child · no account</value></data>
+  <data name="Membership.Members.Add" xml:space="preserve"><value>Add a student</value></data>
 </root>

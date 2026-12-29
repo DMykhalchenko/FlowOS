@@ -99,3 +99,47 @@
 .mbd-usage-state--came { color: var(--take-ink); }
 .mbd-usage-state--missed { color: var(--rose-ink); }
 
+
+/* DEC-451 (boards MembershipSheetShared, MembershipMemberRemove) — the people of a shared membership. */
+.mbd-members-cap {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.mbd-members-drawn {
+    font-weight: 500;
+}
+
+.mbd-member-count {
+    font-size: .875rem;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.mbd-shell ::deep .flow-button.mbd-members-add {
+    width: 100%;
+    justify-content: center;
+    min-height: 3rem;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.mbd-confirm-text {
+    margin: .75rem 0 1.5rem;
+    line-height: 1.4;
+}
+
+.mbd-shell ::deep .flow-button.mbd-confirm-key {
+    width: 100%;
+    justify-content: center;
+    border: 0;
+    font-weight: 700;
+    min-height: 3.5rem;
+    border-radius: 1.75rem;
+    background: var(--rose-ink);
+    color: var(--paper);
+}

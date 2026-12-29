@@ -12063,4 +12063,9 @@
   <data name="Family.Booked.PartialFailed" xml:space="preserve">
     <value>Не всіх вдалося записати.</value>
   </data>
+  <data name="Membership.Members.Caption" xml:space="preserve"><value>Учасники · {0} з {1}</value></data>
+  <data name="Membership.Members.Drawn" xml:space="preserve"><value>списано</value></data>
+  <data name="Membership.Members.Owner" xml:space="preserve"><value>власник абонемента · платить</value></data>
+  <data name="Membership.Members.Child" xml:space="preserve"><value>дитина · без облікового запису</value></data>
+  <data name="Membership.Members.Add" xml:space="preserve"><value>Додати учня</value></data>
 </root>

@@ -5,8 +5,8 @@ using FlowOS.Modules.Memberships.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Memberships.Application.Commands;
 
-/// <summary>DEC-451 — the owner removes a member, or a member leaves. <paramref name="ByClientId"/> is the actor's own client card in the space.</summary>
-public sealed record RemoveMembershipMemberCommand(TenantId TenantId, MembershipId MembershipId, MembershipClientId MemberClientId, MembershipClientId ByClientId);
+/// <summary>DEC-451 — the owner removes a member, a member leaves, or the space removes one. <paramref name="ByClientId"/> is the actor's own client card; null means the space itself.</summary>
+public sealed record RemoveMembershipMemberCommand(TenantId TenantId, MembershipId MembershipId, MembershipClientId MemberClientId, MembershipClientId? ByClientId);
 
 public sealed class RemoveMembershipMemberHandler
 {
@@ -22,7 +22,7 @@ public sealed class RemoveMembershipMemberHandler
     public async Task HandleAsync(RemoveMembershipMemberCommand command, CancellationToken cancellationToken)
     {
         var membership = await _memberships.FindAsync(command.MembershipId, command.TenantId, cancellationToken).ConfigureAwait(false);
-        if (membership is null || (membership.ClientId != command.ByClientId && command.ByClientId != command.MemberClientId))
+        if (membership is null || (command.ByClientId is { } by && membership.ClientId != by && by != command.MemberClientId))
             throw new InvalidOperationException("membership.not_found");
 
         membership.RemoveMember(command.MemberClientId, _clock.GetUtcNow());
