@@ -1,8 +1,11 @@
 using Bunit;
 using FlowOS.Modules.Shop.Application.Queries;
 using FlowOS.Web.Components.Pages.Public;
+using FlowOS.Web.Scheduling;
 using FlowOS.Web.Shop;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -15,6 +18,8 @@ public sealed class StudioShopPageTests : FlowOSTestContext
     private IRenderedComponent<StudioShopPage> RenderPage(bool resolves, params ProductDto[] products)
     {
         Services.AddSingleton<IPublicShopClient>(new FakePublicShopClient(resolves, products));
+        Services.AddSingleton(Substitute.For<IStudioPublicHomeClient>());
+        Renderer.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
         return Render<StudioShopPage>(p => p.Add(c => c.Slug, "demo-studio"));
     }
 
@@ -47,6 +52,16 @@ public sealed class StudioShopPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shp-card--out")));
         Assert.Single(cut.FindAll(".shp-stock"));
+        Assert.Empty(cut.FindAll("a.shp-card"));
+    }
+
+    [Fact]
+    public void AProductInStock_IsALinkToItsOwnOrder()
+    {
+        var mat = Product("Yoga Mat", stock: 20);
+        var cut = RenderPage(true, mat);
+
+        cut.WaitForAssertion(() => Assert.Equal($"/s/demo-studio/shop?product={mat.Id}", cut.Find("a.shp-card").GetAttribute("href")));
     }
 
     [Fact]

@@ -1,0 +1,337 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* ShopOrderSheet (#13749, D36-M2; boards SpaceShopItem, SpaceShopItemCode, SpaceShopItemDone, SpaceShopItemSignedIn, SpaceShopItemDoneSignedIn,
+   SpaceShopItemLeft, DeskSpaceShopItem) — one product of the public shop, ordered for pick-up at the reception. A guest proves the phone with a
+   code; a signed-in person orders with no code. It takes no money and signs nobody in. The public layout has no dock, so the sheet carries its key. *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Shop.Application.Queries
+@using FlowOS.Web.Booking
+@using FlowOS.Web.Components.Shared.Settings
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@using FlowOS.Web.Shop
+@inject IPublicShopOrderClient Orders
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject StudioTime StudioTime
+@inject TimeProvider Clock
+
+<div class="sos-slot">
+    <FlowSheet LabelledBy="sos-title" CssClass="fsh-sheet--beside-list sos-sheet" HidesDock="true" OnClose="CloseAsync">
+        <form class="sos" @onsubmit="SubmitAsync" @onsubmit:preventDefault="true" novalidate aria-busy="@(_busy ? "true" : "false")">
+            <FlowButton Icon="close" AriaLabel="@Localizer["Detail.Close"]" Class="flow-round-key sos-close" Click="CloseAsync" />
+            @if (_placed is { } placed)
+            {
+                <h2 id="sos-title" class="sos-title" tabindex="-1" @ref="_doneTitle">@Localizer["ShopOrder.Placed"]</h2>
+                <p class="sos-sub">@Localizer["ShopOrder.Line", placed.ProductName, placed.Quantity] · @PublicPriceDisplay.Format(placed.TotalKopecks)</p>
+                <dl class="sos-rows">
+                    @Row("ShopOrder.PickUp", PickUp)
+                    @Row("ShopOrder.HeldFor", Localizer["ShopOrder.HeldUntil", StudioTime.ToDisplay(placed.HeldUntilUtc).ToString("ddd, d MMMM", CultureInfo.CurrentUICulture)])
+                    @Row("ShopOrder.Payment", Localizer["ShopOrder.PaymentValue"])
+                    @if (Person is not null)
+                    {
+                        <div class="sos-row">
+                            <dt>@Localizer["ShopOrder.MyPayments"]</dt>
+                            <dd><a class="sos-link" href="/me/payments">@Localizer["ShopOrder.MyPaymentsAction"]</a></dd>
+                        </div>
+                    }
+                </dl>
+                <div class="sos-foot"><FlowButton ButtonType="ButtonType.Submit" Class="sos-key" Text="@Localizer["ShopOrder.Done"]" /></div>
+            }
+            else if (_onCode)
+            {
+                <h2 id="sos-title" class="sos-title">@Localizer["ShopOrder.CodeTitle"]</h2>
+                <p class="sos-sub">
+                    @Localizer["ShopOrder.CodeSentTo", MyTeacherShareSheet.MaskPhone(_sentTo!)] ·
+                    <FlowButton Class="sos-change" Text="@Localizer["ShopOrder.ChangeNumber"]" Disabled="_busy" Click="ChangeNumber" />
+                </p>
+                <p class="sos-sub">@Localizer["ShopOrder.Line", _product.Name, _quantity]</p>
+                <div class="sos-code">
+                    <div class="sos-cells" aria-hidden="true">
+                        @for (var i = 0; i < CodeLength; i++)
+                        {
+                            <span class="sos-cell"></span>
+                        }
+                    </div>
+                    <FlowLineField @key="_codeField" @ref="_codeInput" Label="@Localizer["ShopOrder.CodeTitle"]" Name="shop-order-code" Autocomplete="one-time-code"
+                                   inputmode="numeric" MaxLength="CodeLength" @bind-Value="_code" Error="@_codeError" />
+                </div>
+                <PhoneCodeResend AvailableAt="_resendAt" Disabled="_busy" OnResend="ResendAsync" />
+                @ErrorLine
+                <div class="sos-foot"><FlowButton ButtonType="ButtonType.Submit" Class="sos-key" Text="@SubmitText" Disabled="@(_busy || _codeLocked)" /></div>
+            }
+            else
+            {
+                <h2 id="sos-title" class="sos-title">@_product.Name</h2>
+                <p class="sos-sub">@PublicPriceDisplay.Format(_product.PriceKopecks) · @StudioShopPage.StockText(Localizer, _product.StockCount)</p>
+                <dl class="sos-rows">
+                    <div class="sos-row sos-row--count">
+                        <dt>@Localizer["ShopOrder.Quantity"]</dt>
+                        <dd>
+                            <FlowStepper Value="@_quantity.ToString(CultureInfo.CurrentCulture)" ValueName="shop-order-quantity"
+                                         DecreaseLabel="@Shared["Common.Decrease"].Value" IncreaseLabel="@Shared["Common.Increase"].Value"
+                                         CanDecrease="@(!_busy && _quantity > 1)" CanIncrease="@(!_busy && _quantity < _product.StockCount)"
+                                         OnDecrease="() => Count(-1)" OnIncrease="() => Count(1)" aria-label="@Localizer["ShopOrder.Quantity"]" />
+                        </dd>
+                    </div>
+                    @Row("ShopOrder.PickUp", PickUp)
+                    @Row("ShopOrder.Payment", Localizer["ShopOrder.PaymentValue"])
+                    @if (Recipient is { } recipient)
+                    {
+                        @Row("ShopOrder.Recipient", recipient)
+                    }
+                </dl>
+                @if (Person is null)
+                {
+                    <div class="sos-fields">
+                        <FlowLineField Label="@Localizer["Booking.Guest.Name"]" LabelUp="true" Name="shop-order-name" Autocomplete="name" MaxLength="100"
+                                       @bind-Value="_name" Error="@_nameError" />
+                        <FlowLineField Label="@Localizer["ShopOrder.Phone"]" LabelUp="true" Name="shop-order-phone" Type="tel" Autocomplete="tel" MaxLength="20"
+                                       @bind-Value="_phone" Error="@_phoneError" />
+                    </div>
+                }
+                @ErrorLine
+                <p class="sos-note">
+                    @if (Person is null)
+                    {
+                        @(Localizer["ShopOrder.CodeFirst"].Value + " ")
+                    }
+                    @((MarkupString)Localizer["ShopOrder.Consent", "/terms", "/privacy"].Value)
+                </p>
+                <div class="sos-foot"><FlowButton ButtonType="ButtonType.Submit" Class="sos-key" Text="@SubmitText" Disabled="@(_busy || _gone)" /></div>
+            }
+        </form>
+    </FlowSheet>
+</div>
+
+@code {
+    private const int CodeLength = 6;
+
+    [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public ProductDto Product { get; set; } = default!;
+
+    /// <summary>The signed-in person; null = a guest, who gives a name and a phone and proves it with a code.</summary>
+    [Parameter] public PlatformActorId? Person { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The shelf behind the sheet is out of date: an order was placed, or the product changed meanwhile.</summary>
+    [Parameter] public EventCallback OnShelfChanged { get; set; }
+
+    private ProductDto _product = default!;
+    private ShopOrderTerms? _terms;
+    private int _quantity = 1;
+    private string? _name;
+    private string? _phone;
+    private string? _code;
+    private string? _nameError;
+    private string? _phoneError;
+    private string? _codeError;
+    private string? _error;
+    private bool _busy;
+    private bool _gone;
+    private bool _onCode;
+    private bool _codeLocked;
+    // The number, as the server read it, that a code was sent to. Kept when the quantity has to be corrected: the same code still orders.
+    private string? _sentTo;
+    private DateTimeOffset? _resendAt;
+    private ShopOrderPlaced? _placed;
+    private int _codeField;
+    private FlowLineField? _codeInput;
+    private ElementReference _doneTitle;
+    private Focus _focus;
+
+    private enum Focus { None, Code, Done }
+
+    private ShopOrderChoice Choice => new(Slug, _product.Id, _quantity, _product.PriceKopecks);
+
+    private string SubmitText => Localizer["ShopOrder.Submit", PublicPriceDisplay.Format(_product.PriceKopecks * _quantity)];
+
+    private string PickUp => string.Join(" · ", new[] { Localizer["ShopOrder.AtReception"].Value, _terms?.PickupAddress }.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+    private string? Recipient => Person is null
+        ? null
+        : string.Join(" · ", new[] { _terms?.RecipientName, _terms?.RecipientPhone is { Length: > 0 } phone ? MyTeacherShareSheet.MaskPhone(phone) : null }
+            .Where(x => !string.IsNullOrWhiteSpace(x))) is { Length: > 0 } text ? text : null;
+
+    private RenderFragment Row(string labelKey, string value) =>
+        @<div class="sos-row"><dt>@Localizer[labelKey]</dt><dd>@value</dd></div>;
+
+    private RenderFragment ErrorLine => @<text>@if (_error is not null) { <p class="sos-error" role="alert">@_error</p> }</text>;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _product = Product;
+        _terms = await Orders.GetTermsAsync(Slug, Person, CancellationToken.None);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var focus = _focus;
+        _focus = Focus.None;
+        if (focus == Focus.Code && _codeInput is not null)
+            await _codeInput.FocusAsync();
+        else if (focus == Focus.Done)
+            await _doneTitle.FocusAsync();
+    }
+
+    private void Count(int by)
+    {
+        _quantity = Math.Clamp(_quantity + by, 1, Math.Max(1, _product.StockCount));
+        _error = null;
+    }
+
+    // An order on its way is not left behind: the person would not learn that it was placed.
+    private Task CloseAsync() => _busy ? Task.CompletedTask : OnClose.InvokeAsync();
+
+    private void ChangeNumber()
+    {
+        _onCode = false;
+        _sentTo = null;
+        ResetCode();
+        _error = null;
+    }
+
+    private void ResetCode()
+    {
+        _code = null;
+        _codeError = null;
+        _codeLocked = false;
+        _codeField++;
+    }
+
+    private async Task SubmitAsync()
+    {
+        // The second press of a double press is already queued when the first one starts.
+        if (_busy)
+            return;
+        if (_placed is not null)
+        {
+            await OnClose.InvokeAsync();
+            return;
+        }
+
+        if ((_onCode && _codeLocked) || (!_onCode && _gone))
+            return;
+
+        _busy = true;
+        _error = _nameError = _phoneError = _codeError = null;
+        try
+        {
+            if (Person is { } person)
+                await ReadAsync(await Orders.PlaceAsPersonAsync(Choice, person, CancellationToken.None));
+            else if (_sentTo is not null)
+                await ReadAsync(await Orders.PlaceAsGuestAsync(Choice, _name, _sentTo, _code, CancellationToken.None));
+            else
+                await SendAsync(_phone);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ResendAsync()
+    {
+        if (_busy)
+            return;
+        _busy = true;
+        _error = _codeError = null;
+        try
+        {
+            await SendAsync(_sentTo);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task SendAsync(string? phone)
+    {
+        var sent = await Orders.SendCodeAsync(Choice, _name, phone, CancellationToken.None);
+        // Asked too soon: a code is already on its way to that number, so the step is the same and the wait is counted.
+        if (sent.Refusal is null or ShopOrderRefusals.ResendTooSoon)
+        {
+            _sentTo = sent.Phone;
+            _resendAt = PhoneCodeCopy.AvailableAfter(Clock, sent.RetryAfterSeconds);
+            if (sent.Refusal is null)
+                ResetCode();
+            _onCode = true;
+            _focus = Focus.Code;
+            return;
+        }
+
+        await RefuseAsync(sent.Refusal, sent.Current, attemptsLeft: null);
+    }
+
+    private async Task ReadAsync(ShopOrderResult result)
+    {
+        if (result.Placed is not null)
+        {
+            _placed = result.Placed;
+            _focus = Focus.Done;
+            await OnShelfChanged.InvokeAsync();
+            return;
+        }
+
+        await RefuseAsync(result.Refusal!, result.Current, result.AttemptsLeft);
+    }
+
+    private async Task RefuseAsync(string refusal, ProductDto? current, int? attemptsLeft)
+    {
+        if (refusal.StartsWith("shop.", StringComparison.Ordinal))
+        {
+            await RefuseProductAsync(refusal, current);
+            return;
+        }
+
+        if (Person is null && _sentTo is not null && ShopOrderRefusals.IsAboutTheCode(refusal))
+        {
+            _codeLocked = refusal == PhoneCodeCopy.AttemptsExceededKey || attemptsLeft == 0;
+            _codeError = refusal == PhoneCodeCopy.IncorrectKey && attemptsLeft is > 0 and var left
+                ? PhoneCodeCopy.AttemptsLeftText(Localizer, left)
+                : Localizer[ShopOrderRefusals.KeyFor(_codeLocked ? PhoneCodeCopy.AttemptsExceededKey : refusal)];
+            _onCode = true;
+            _focus = Focus.Code;
+            return;
+        }
+
+        var text = Localizer[ShopOrderRefusals.KeyFor(refusal)].Value;
+        if (refusal == ShopOrderRefusals.NameRequired)
+            _nameError = text;
+        else if (refusal == ShopOrderRefusals.PhoneInvalid)
+            _phoneError = text;
+        else
+            _error = text;
+    }
+
+    // What changed about the product is told on its own step, where the quantity is. The code, if one was sent, stays good.
+    private async Task RefuseProductAsync(string refusal, ProductDto? current)
+    {
+        _onCode = false;
+        var shownPrice = _product.PriceKopecks;
+        if (current is null)
+        {
+            // Only these two say so about the product; any other shop code with no product read is a plain failure.
+            _gone = refusal is DomainErrorCodes.Shop.ProductUnavailable or DomainErrorCodes.Shop.ProductOutOfStock;
+            _error = Localizer[ShopOrderRefusals.KeyFor(refusal)];
+        }
+        else
+        {
+            _product = current;
+            _gone = current.StockCount <= 0;
+            _error = current switch
+            {
+                { StockCount: <= 0 } => Localizer["ShopOrder.Error.SoldOut"],
+                _ when current.StockCount < _quantity => Localizer["ShopOrder.Error.OnlyLeft", current.StockCount],
+                _ when current.PriceKopecks != shownPrice => Localizer["ShopOrder.Error.PriceChanged", PublicPriceDisplay.Format(current.PriceKopecks)],
+                _ => Localizer[ShopOrderRefusals.GenericKey],
+            };
+        }
+
+        await OnShelfChanged.InvokeAsync();
+    }
+}

@@ -32,7 +32,7 @@ public interface IPublicShopOrderClient
 
     /// <summary>Checks the name and the product before the code is sent, so no code is spent on an order that cannot be placed.</summary>
     Task<ShopOrderCodeResult> SendCodeAsync(
-        ShopOrderChoice choice, string? fullName, string? phone, string clientIp, CancellationToken cancellationToken);
+        ShopOrderChoice choice, string? fullName, string? phone, CancellationToken cancellationToken);
 
     /// <summary>
     /// A right code stays good for this phone, in this circuit, until an order is placed with it: a product that ran out in between is

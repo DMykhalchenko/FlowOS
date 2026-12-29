@@ -1,0 +1,259 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The order sheet of the public shop (boards SpaceShopItem*, DeskSpaceShopItem). The sheet itself is FlowSheet's; this is what stands in it, and from
+   1024 px the glass panel the public pages open at the right edge (the booking panel's own numbers). */
+.sos {
+    display: flex;
+    flex-direction: column;
+    min-height: min(560px, 62dvh);
+    color: var(--sumi);
+}
+
+.sos-slot ::deep .fsh-sheet.sos-sheet { padding-inline: 20px; }
+
+.sos-slot ::deep .sos-close { display: none; }
+
+.sos-title {
+    margin: 0;
+    font: 600 28px/1.15 var(--display);
+    overflow-wrap: anywhere;
+}
+
+.sos-title:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.sos-sub {
+    margin: 2px 0 0;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+.sos-slot ::deep .sos-change {
+    display: inline;
+    min-height: 0;
+    margin: -14px 0;
+    padding: 14px 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font: 600 15px/1.2 var(--sans);
+    color: var(--take-ink);
+    text-shadow: none;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.sos-rows {
+    margin: 10px 0 0;
+    border-top: 1px solid var(--line-soft);
+}
+
+.sos-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 48px;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.sos-row--count { min-height: 52px; }
+
+.sos-row dt {
+    flex: none;
+    font-size: 15px;
+    font-weight: 400;
+}
+
+.sos-row dd {
+    min-width: 0;
+    margin: 0;
+    font-size: 14px;
+    text-align: right;
+    overflow-wrap: anywhere;
+    color: var(--sumi-2);
+}
+
+.sos-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.sos-link:focus-visible,
+.sos-note ::deep a:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.sos-fields {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    align-items: start;
+    gap: 0 12px;
+    margin-top: 14px;
+}
+
+.sos-error {
+    margin: 12px 0 0;
+    font-size: 14px;
+    color: var(--rose-ink);
+}
+
+.sos-note {
+    margin: 12px 0 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.sos-note ::deep a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+/* One field over six drawn cells, so a pasted or an auto-filled code lands whole and a screen reader meets one field. A digit is 1ch wide (tabular figures):
+   the letter spacing is what is left of a cell and its gap. */
+.sos-code {
+    position: relative;
+    margin-top: 18px;
+    /* clip, not hidden: the browser scrolls a hidden box to the caret after the last digit. */
+    overflow-x: clip;
+    overflow-y: visible;
+    container-type: inline-size;
+}
+
+.sos-cells {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+}
+
+.sos-cell {
+    height: 54px;
+    box-sizing: border-box;
+    border: 1px solid var(--line-1);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--sheet-top) 50%, var(--paper-1));
+}
+
+.sos-code:focus-within .sos-cell { border-color: var(--take); }
+
+.sos-code ::deep .lf {
+    margin-top: -54px;
+    padding: 0;
+}
+
+.sos-code ::deep .lf-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.sos-code ::deep .lf-bar { display: none; }
+
+.sos-code ::deep .lf-input.lf-input {
+    position: relative;
+    box-sizing: border-box;
+    width: calc(100% + 60px);
+    max-width: none;
+    height: 54px;
+    padding: 0 0 0 calc((100cqw - 40px) / 12 - .5ch);
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font: 600 24px/54px var(--sans);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: calc((100cqw - 40px) / 6 + 8px - 1ch);
+    color: var(--sumi);
+}
+
+.sos-slot ::deep .pcr {
+    justify-content: space-between;
+    min-height: 48px;
+    margin-top: 10px;
+    border-block: 1px solid var(--line-soft);
+}
+
+.sos-slot ::deep .pcr-btn {
+    padding: 0;
+    font-size: 15px;
+}
+
+.sos-slot ::deep .pcr-timer {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.sos-foot {
+    display: flex;
+    margin-top: auto;
+    padding-top: 20px;
+}
+
+.sos-foot ::deep .sos-key {
+    flex: 1;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 24px;
+    background: var(--cta-fill);
+    font: 700 14px/1 var(--sans);
+    color: var(--cta-ink);
+    text-shadow: none;
+}
+
+@media (hover: hover) {
+    .sos-foot ::deep .sos-key:hover:not(:disabled) { background: color-mix(in srgb, var(--cta-fill) 88%, black); }
+}
+
+.sos-foot ::deep .sos-key:active:not(:disabled) { background: color-mix(in srgb, var(--cta-fill) 80%, black); }
+
+.sos-foot ::deep .sos-key:disabled {
+    border: var(--disabled-border);
+    background: none;
+    color: var(--sumi-2);
+}
+
+@media (min-width: 1024px) {
+    .sos-slot ::deep .fsh-sheet.sos-sheet.sos-sheet.sos-sheet {
+        inset: 16px 16px 16px auto;
+        width: 440px;
+        box-sizing: border-box;
+        padding: 24px;
+        border: 1px solid var(--panel-glass-border);
+        background: var(--panel-glass);
+        -webkit-backdrop-filter: var(--panel-glass-blur);
+        backdrop-filter: var(--panel-glass-blur);
+    }
+
+    .sos { min-height: 100%; }
+
+    .sos-title { margin-right: 48px; }
+
+    .sos-slot ::deep .sos-close {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        display: inline-flex;
+        width: 40px;
+        min-width: 0;
+        min-height: 0;
+        height: 40px;
+        padding: 0;
+        border-radius: 50%;
+    }
+
+    .sos-slot ::deep .sos-close::after {
+        content: "";
+        position: absolute;
+        inset: -2px;
+    }
+}

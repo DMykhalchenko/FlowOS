@@ -25,6 +25,7 @@ public sealed class PublicShopOrderClient(
     IServiceScopeFactory scopeFactory,
     IPublicShopClient shelf,
     PublicBookingPhoneStandingRateLimiter standingRateLimiter,
+    PublicBookingCircuitClientIp clientIp,
     ILogger<PublicShopOrderClient> logger,
     TimeProvider clock) : IPublicShopOrderClient
 {
@@ -55,7 +56,7 @@ public sealed class PublicShopOrderClient(
     }
 
     public async Task<ShopOrderCodeResult> SendCodeAsync(
-        ShopOrderChoice choice, string? fullName, string? phone, string clientIp, CancellationToken cancellationToken)
+        ShopOrderChoice choice, string? fullName, string? phone, CancellationToken cancellationToken)
     {
         if (!PublicBookingGuestName.TrySplit(fullName, out _, out _))
             return new ShopOrderCodeResult(null, NameRequired);
@@ -63,7 +64,7 @@ public sealed class PublicShopOrderClient(
             return new ShopOrderCodeResult(null, PhoneInvalid);
 
         // The per-IP counter every door that asks about a number spends (#6246): the shop must not be the cheaper way to ask.
-        if (!standingRateLimiter.TryAcquire(clientIp))
+        if (!standingRateLimiter.TryAcquire(clientIp.Value ?? "unknown"))
             return new ShopOrderCodeResult(phoneKey.Value, RateLimited);
 
         try
@@ -74,10 +75,6 @@ public sealed class PublicShopOrderClient(
             await using var scope = scopeFactory.CreateAsyncScope();
             var sp = scope.ServiceProvider;
             var users = sp.GetRequiredService<UserManager<FlowOSUser>>();
-            var standing = await PublicBookingPhoneStandingLookup.ResolveAsync(users, phoneKey, cancellationToken).ConfigureAwait(false);
-            if (PublicBookingPhoneStandingLookup.RefusalCode(standing) is { } held)
-                return new ShopOrderCodeResult(phoneKey.Value, held);
-
             await PublicBookingPhoneOtpChannel.SendAsync(
                 phoneKey,
                 sp.GetRequiredService<SendPhoneVerificationCodeHandler>(),
@@ -116,10 +113,6 @@ public sealed class PublicShopOrderClient(
             await using var scope = scopeFactory.CreateAsyncScope();
             var sp = scope.ServiceProvider;
             var users = sp.GetRequiredService<UserManager<FlowOSUser>>();
-            var standing = await PublicBookingPhoneStandingLookup.ResolveAsync(users, phoneKey, cancellationToken).ConfigureAwait(false);
-            if (PublicBookingPhoneStandingLookup.RefusalCode(standing) is { } held)
-                return new ShopOrderResult(null, held);
-
             if (!IsProved(phoneKey))
             {
                 if (string.IsNullOrWhiteSpace(code))
@@ -131,6 +124,9 @@ public sealed class PublicShopOrderClient(
                 _proved = (phoneKey.Value, clock.GetUtcNow() + ProofLifetime);
             }
 
+            // DEC-365: whose the number is, is read only after the code proved it, and a number another sign-in holds is not told: the order
+            // then lands on an unlinked client of the space, which is all a guest is.
+            var standing = await PublicBookingPhoneStandingLookup.ResolveAsync(users, phoneKey, cancellationToken).ConfigureAwait(false);
             var result = await PlaceAsync(choice, async (services, tenant) =>
             {
                 // One account keyed by the number: the order is that account's own, on the code alone (the widget's rule, 2026-10-10).

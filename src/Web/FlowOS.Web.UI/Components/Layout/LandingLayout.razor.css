@@ -297,7 +297,7 @@
    page narrows beside it (`.pub-desk--panel { margin-right: 456px }` in PublicDeskFrame) — the footer, which lives in this layout, steps aside by
    the same 456px, or its right-hand column is lost under the panel when the page is scrolled to the end. */
 @media (min-width: 64rem) {
-    .lp-root:has(.pub-desk--panel) .lp-footer { margin-right: 456px; }
+    .lp-root:has(.pub-desk--panel, .shp-frame--panel) .lp-footer { margin-right: 456px; }
 }
 
 /* #8387 — /p/{slug} opens on a full-screen photo whose own transparent header carries «Поділитися» (D13-P2,
@@ -311,7 +311,7 @@
 /* #7570 — from 48rem a public page that renders the shared desktop frame (PublicDeskFrame, D36-S1) draws its own head: the boards
    DeskSpacePublic / DeskPublic carry the wordmark on the photo and no site strip. */
 @media (min-width: 48rem) {
-    .lp-root:has(.pub-desk) .lp-nav { display: none; }
+    .lp-root:has(.pub-desk, .shp-frame) .lp-nav { display: none; }
 }
 
 /* #8390 — a child route whose phone page is the same frame (PublicDeskFrame AlsoPhone: /s/{Slug}/classes, boards SpaceClasses /

@@ -31,7 +31,6 @@ namespace FlowOS.Tests.Integration.Web;
 public sealed class PublicShopOrderClientTests : IDisposable
 {
     private const long Price = 120_000;
-    private const string Ip = "198.51.100.40";
     private static int _phoneSeed = 1374900;
 
     private readonly WidgetBookingWebFactory _root;
@@ -64,7 +63,7 @@ public sealed class PublicShopOrderClientTests : IDisposable
         var shop = await SeedAsync(stock: 5);
         var phone = NewPhone();
 
-        var sent = await Client.SendCodeAsync(shop.Choice(2), "Olha Koval", phone, Ip, CancellationToken.None);
+        var sent = await Client.SendCodeAsync(shop.Choice(2), "Olha Koval", phone, CancellationToken.None);
         Assert.Null(sent.Refusal);
         var result = await Client.PlaceAsGuestAsync(shop.Choice(2), "Olha Koval", phone, CodeSentTo(phone), CancellationToken.None);
 
@@ -84,7 +83,7 @@ public sealed class PublicShopOrderClientTests : IDisposable
     {
         var shop = await SeedAsync(stock: 5);
         var phone = NewPhone();
-        await Client.SendCodeAsync(shop.Choice(1), "Olha", phone, Ip, CancellationToken.None);
+        await Client.SendCodeAsync(shop.Choice(1), "Olha", phone, CancellationToken.None);
         var wrong = CodeSentTo(phone) == "000000" ? "111111" : "000000";
 
         var result = await Client.PlaceAsGuestAsync(shop.Choice(1), "Olha", phone, wrong, CancellationToken.None);
@@ -111,7 +110,7 @@ public sealed class PublicShopOrderClientTests : IDisposable
     {
         var shop = await SeedAsync(stock: 5);
         var phone = NewPhone();
-        await Client.SendCodeAsync(shop.Choice(1), "Olha", phone, Ip, CancellationToken.None);
+        await Client.SendCodeAsync(shop.Choice(1), "Olha", phone, CancellationToken.None);
         var code = CodeSentTo(phone);
 
         var first = await Client.PlaceAsGuestAsync(shop.Choice(1), "Olha", phone, code, CancellationToken.None);
@@ -128,7 +127,7 @@ public sealed class PublicShopOrderClientTests : IDisposable
     {
         var shop = await SeedAsync(stock: 3);
         var phone = NewPhone();
-        await Client.SendCodeAsync(shop.Choice(3), "Olha", phone, Ip, CancellationToken.None);
+        await Client.SendCodeAsync(shop.Choice(3), "Olha", phone, CancellationToken.None);
         var code = CodeSentTo(phone);
         await SetStockAsync(shop, 2);
 
@@ -146,7 +145,7 @@ public sealed class PublicShopOrderClientTests : IDisposable
         var shop = await SeedAsync(stock: 3);
         var phone = NewPhone();
 
-        var sent = await Client.SendCodeAsync(shop.Choice(1) with { ShownPriceKopecks = Price - 1 }, "Olha", phone, Ip, CancellationToken.None);
+        var sent = await Client.SendCodeAsync(shop.Choice(1) with { ShownPriceKopecks = Price - 1 }, "Olha", phone, CancellationToken.None);
 
         Assert.Equal((DomainErrorCodes.Shop.ConcurrentChange, Price), (sent.Refusal, sent.Current!.PriceKopecks));
         Assert.DoesNotContain(_root.Sms.Sent, m => m.To == phone);
@@ -189,13 +188,29 @@ public sealed class PublicShopOrderClientTests : IDisposable
         var shop = await SeedAsync(stock: 5);
         var phone = NewPhone();
         var person = await SeedAccountAsync(phone);
-        await Client.SendCodeAsync(shop.Choice(1), "Olha", phone, Ip, CancellationToken.None);
+        await Client.SendCodeAsync(shop.Choice(1), "Olha", phone, CancellationToken.None);
 
         var result = await Client.PlaceAsGuestAsync(shop.Choice(1), "Olha", phone, CodeSentTo(phone), CancellationToken.None);
 
         Assert.Null(result.Refusal);
         var client = await ClientOfAsync(shop, Assert.Single(await OrdersAsync(shop)));
         Assert.Equal(person, client.LinkedActorId!.Value);
+    }
+
+    // DEC-365: that the number belongs to an account with another key is told neither before the code nor after it.
+    [Fact]
+    public async Task ANumberHeldByAnEmailAccount_IsNotTold_AndOrdersAsAnUnlinkedClient()
+    {
+        var shop = await SeedAsync(stock: 5);
+        var phone = NewPhone();
+        await SeedEmailKeyedAccountHoldingAsync($"shop-{Guid.NewGuid():N}@example.com", phone);
+
+        var sent = await Client.SendCodeAsync(shop.Choice(1), "Olha", phone, CancellationToken.None);
+        Assert.Null(sent.Refusal);
+        var result = await Client.PlaceAsGuestAsync(shop.Choice(1), "Olha", phone, CodeSentTo(phone), CancellationToken.None);
+
+        Assert.Null(result.Refusal);
+        Assert.Null((await ClientOfAsync(shop, Assert.Single(await OrdersAsync(shop)))).LinkedActorId);
     }
 
     private sealed record ShopFixture(TenantId Tenant, string Slug, Guid Product)
@@ -233,6 +248,22 @@ public sealed class PublicShopOrderClientTests : IDisposable
         var created = await scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>().CreateAsync(user);
         Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
         return PlatformActorId.From(user.Id);
+    }
+
+    private async Task SeedEmailKeyedAccountHoldingAsync(string email, string phone)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create(NewPhone()), email);
+        var created = await users.CreateAsync(user);
+        Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
+
+        user.UserName = email;
+        user.NormalizedUserName = email.ToUpperInvariant();
+        user.PhoneNumber = phone;
+        user.PhoneNumberConfirmed = true;
+        var updated = await users.UpdateAsync(user);
+        Assert.True(updated.Succeeded, string.Join("|", updated.Errors.Select(e => e.Description)));
     }
 
     private async Task SetStockAsync(ShopFixture shop, int stock)
