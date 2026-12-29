@@ -172,7 +172,7 @@ else
             else
             {
                 @* #4789 — SocialMediaLink is client/student-only (owner ruling). *@
-                <PersonalInfoSettingsBody ShowSocialMediaLink="@(_facet == AppFacet.Student)" />
+                <PersonalInfoSettingsBody ShowSocialMediaLink="@(_facet == AppFacet.Student)" OpenContact="@(RequestedOpen == PersonalInfoSettingsBody.ContactOpen)" />
             }
             break;
         case SettingsTree.Security:
@@ -948,6 +948,7 @@ else
             VisibilityItem.Photo => GalleryRoute,
             VisibilityItem.Disciplines => "/settings?active=teach-disciplines",
             VisibilityItem.ClassesInTwoWeeks => "/admin/schedule/new",
+            VisibilityItem.Contact => "/settings?active=profile&open=" + PersonalInfoSettingsBody.ContactOpen,
             _ => "/settings?active=profile",
         };
         Nav.NavigateTo(href);

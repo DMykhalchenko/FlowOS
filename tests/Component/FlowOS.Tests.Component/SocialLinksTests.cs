@@ -32,6 +32,22 @@ public sealed class SocialLinksTests : FlowOSTestContext
             })));
     }
 
+    // The visibility checklist's «Контакт» sends a teacher here to add a messenger: its field is open and on screen, with no key to find first.
+    [Fact]
+    public void OpenOnArrival_ShowsThatNetworksField_AndBringsItIntoView()
+    {
+        _module = JSInterop.SetupModule($"./js/social-links.js?v={FlowOS.Web.AssetVersion.Current}");
+        _module.SetupVoid("revealByName", _ => true).SetVoidResult();
+
+        var cut = Render<SocialLinks>(p => p
+            .Add(c => c.Links, new Dictionary<SocialNetwork, string?>())
+            .Add(c => c.NamePrefix, "studio-social")
+            .Add(c => c.OpenOnArrival, SocialNetwork.Telegram));
+
+        Assert.NotNull(cut.Find(FieldFor(SocialNetwork.Telegram)));
+        Assert.Equal("studio-social-telegram", _module.VerifyInvoke("revealByName").Arguments[0]);
+    }
+
     private static string FieldFor(SocialNetwork network) => $"input[name='studio-social-{network.ToString().ToLowerInvariant()}']";
 
     [Fact]
