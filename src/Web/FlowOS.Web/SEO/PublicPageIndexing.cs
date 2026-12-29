@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.ComponentModel;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Scheduling.Application.Queries;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace FlowOS.Web.SEO;
 
@@ -30,6 +31,7 @@ public static class PublicPageIndexing
 }
 
 /// <summary>Who has a public class in the <see cref="PublicPageIndexing.WindowDays"/> window either side of now: the teachers (instructor or owner of the class) and the spaces that host one.</summary>
+[ImmutableObject(true)]
 public sealed record PublicClassActivity(
     IReadOnlySet<Guid> Actors,
     IReadOnlySet<Guid> Tenants,
@@ -53,25 +55,25 @@ public interface IPublicClassActivity
 /// when a class is opened, cancelled or slides out of the window. A class stays <c>BookingOpen</c> after it is held, so the same read covers both halves.
 /// One fresh scope per read (ADR-0014).
 /// </summary>
-internal sealed class PublicClassActivityReader(IServiceScopeFactory scopeFactory, TimeProvider clock, IMemoryCache cache) : IPublicClassActivity
+internal sealed class PublicClassActivityReader(IServiceScopeFactory scopeFactory, TimeProvider clock, HybridCache cache) : IPublicClassActivity
 {
     private const string CacheKey = "public-class-activity";
-    private static readonly TimeSpan CacheFor = TimeSpan.FromMinutes(5);
+    private static readonly HybridCacheEntryOptions CacheFor = PublicReadCache.For(TimeSpan.FromMinutes(5));
 
-    public async Task<PublicClassActivity> GetAsync(CancellationToken cancellationToken)
+    public async Task<PublicClassActivity> GetAsync(CancellationToken cancellationToken) =>
+        await cache.GetOrCreateAsync(
+            CacheKey, this, static async (self, ct) => await self.ReadAsync(ct).ConfigureAwait(false),
+            CacheFor, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+    private async Task<PublicClassActivity> ReadAsync(CancellationToken cancellationToken)
     {
-        if (cache.TryGetValue(CacheKey, out PublicClassActivity? cached) && cached is not null)
-            return cached;
-
         await using var scope = scopeFactory.CreateAsyncScope();
         var now = clock.GetUtcNow();
         var slots = await scope.ServiceProvider.GetRequiredService<GetPublicOpenSlotsHandler>()
             .HandleAsync(new GetPublicOpenSlotsQuery(now.AddDays(-PublicPageIndexing.WindowDays), now.AddDays(PublicPageIndexing.WindowDays), HideLevel: HidingLevels.Everywhere), cancellationToken)
             .ConfigureAwait(false);
 
-        var activity = From(slots);
-        cache.Set(CacheKey, activity, CacheFor);
-        return activity;
+        return From(slots);
     }
 
     internal static PublicClassActivity From(IReadOnlyList<PublicSlotDto> slots)

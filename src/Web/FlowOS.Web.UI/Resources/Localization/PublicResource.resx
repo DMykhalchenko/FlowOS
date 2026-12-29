@@ -696,6 +696,21 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioClasses.WeekEmpty" xml:space="preserve">
     <value>No classes this week. Try the next one.</value>
   </data>
+  <data name="StudioClasses.PickDayDot" xml:space="preserve">
+    <value>Choose a day with a dot to see its classes.</value>
+  </data>
+  <data name="StudioClasses.PickDay" xml:space="preserve">
+    <value>Choose a day to see its classes.</value>
+  </data>
+  <data name="StudioClasses.BookHint" xml:space="preserve">
+    <value>To book, press the price of the class.</value>
+  </data>
+  <data name="StudioClasses.NoneLeftToday" xml:space="preserve">
+    <value>No more classes today.</value>
+  </data>
+  <data name="StudioClasses.NearestDay" xml:space="preserve">
+    <value>Nearest — {0} ›</value>
+  </data>
   <data name="StudioClasses.MonthEmpty" xml:space="preserve">
     <value>No classes this month. Try the next one.</value>
   </data>
@@ -4259,7 +4274,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>The space opens {0}. That's also when booking opens.</value>
   </data>
   <data name="StudioHome.ScheduleAll" xml:space="preserve">
-    <value>See the full schedule</value>
+    <value>Month schedule</value>
   </data>
   <data name="StudioHome.PlansHeading" xml:space="preserve">
     <value>Memberships</value>

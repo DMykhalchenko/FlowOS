@@ -44,6 +44,17 @@ public sealed class StudioScheduleSheetTests : FlowOSTestContext
         Assert.NotNull(days[2].QuerySelector(".shs-dot--has"));
     }
 
+    // D52-K32 (#13763) — the seven days lead to the month, whether or not the chosen day has a class.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheSheet_LeadsToTheWholeSchedule(bool hasClasses)
+    {
+        var cut = Render(Home(hasClasses ? [SlotOn(Today, 19, "Віньяса")] : []));
+
+        Assert.Equal($"/s/{Slug}/classes", cut.Find("a.shs-all").GetAttribute("href"));
+    }
+
     [Fact]
     public void NoDayRequested_OpensOnTheFirstDayThatHasClasses()
     {

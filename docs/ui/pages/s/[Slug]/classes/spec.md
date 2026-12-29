@@ -8,8 +8,13 @@ Board: `canvas/SpaceClasses.html`, `canvas/SpaceClassesFilter.html` (phone), `ca
 > Maps · calendar), the first-class chip, the filters and, from 1024px, the view switch «Тиждень · Місяць» on one hairline. **The map is under the days**, not above the
 > filters. **The week slot is time, title and the seats as text** with a 3px bar in the capacity tone — no price, fill dots or button; the slot itself
 > leads to the book route. **The month's cells are flat**: the number, one 4px bar per class, «ще N» after the third; the chosen day's number is an
-> ink disc and its rows are the wide `PublicClassRow`. The first-class chip sits beside the period in the week and the month. Every section below
-> that draws the old header, the filter pills, the framed week cell with its price or the bordered month cell is superseded by these boards.
+> ink disc and its rows are the wide `PublicClassRow`. The first-class chip sits beside the period in the week and the month.
+>
+> **D52-K32, D52-K33 (#13763):** a class that has started is drawn in no view and counted by no filter; past days keep a pale number; «‹» is disabled in
+> the current week and month. Below 1024px a day carries up to three dots instead of bars, the rows are 44px, «ще N» is not drawn and a week holding only the
+> next month's days is left out. Under the chosen day: «Щоб записатися, натисніть ціну заняття.»; today with nothing left says so and offers «Найближче — … ›»;
+> another month says to choose a day. A pressed day's panel is brought into view (`reveal.js` → `bringIntoView`).
+> Every section below that draws the old header, the filter pills, the framed week cell with its price or the bordered month cell is superseded by these boards.
 
 | field | value |
 |---|---|
@@ -72,7 +77,7 @@ One derivation, shown identically in every view (agenda row, week row, month day
 
 **Full · join waitlist is now warm, not neutral (#5595, owner ruling 2026-09-14).** #2846 originally chose `--sumi-2` deliberately — its own comment: *"«Full» reads as spent (no warm accent)"* — reasoning that a spent state shouldn't carry the same warm urgency as "filling up". The owner's 2026-09-13 walkthrough of `/s/demo-stand/classes` read the resulting mismatch against `FlowCard`'s product-side occupancy meter (which colours its own «Заповнено» full state with `--ouchre-ink`/`--ouchre-lo`) as a defect, not a feature: two readings of the same fact — a class is full — looked different depending on which surface reported it. This spec now requires the same warm chip tone `FlowCard` uses for its full state, so the two surfaces agree. The component divergence (dots-meter vs. text states, `page-canon.md`/this spec §*view* below) stands — only the **token** for the Full state changed.
 
-**Started (#3747).** `GetPublicCalendarAsync`'s week/month windows are period-bounded (`[WeekStart, WeekStart+7)` / the month grid), unlike the agenda's `from: DateTimeOffset.UtcNow` — so a `BookingOpen` slot whose `StartUtc` is already in the past still comes back from the read, and until #3747 the page never asked whether it had started (`IsBookableAt` on `ScheduleSlot` was never consulted here). A card whose class has begun shows the same «Запис закрито» copy the host feed already uses (`SlotsFeedSource.StatusKey`) rather than a live book button — this is a display-time check (`StartUtc <= now`), the aggregate's own status is untouched. Checked ahead of Full/Filling-up/Spots-left, since a started slot's remaining-capacity number is no longer actionable either way. The agenda view is unaffected by construction — its query window already excludes anything before `now`.
+**Started (#3747, narrowed by D52-K32).** The week and month windows begin before now, so the read still returns classes that have started; `LoadWindowAsync` leaves them out of every view, the filter's counts and the JSON-LD. The «Запис закрито» state above is what is left for a class that starts while the page is open: until the next load its row keeps no book link. Checked ahead of Full/Filling-up/Spots-left.
 
 The `threshold` (currently the hardcoded `Available <= 2` magic number, flagged in the pre-#2846 Discrepancies and duplicated on the booking page) becomes a single named constant used by both views.
 

@@ -183,10 +183,9 @@
 
     /* Board SpaceClassesFilterEmpty (#13725): the filter hides every class of the period. */
     .cls-day-none {
-        margin: 0;
-        padding: 12px 0;
-        font: 400 14px var(--sans);
-        color: var(--sumi-2);
+        margin: 12px 0 14px;
+        font: 400 15px var(--sans);
+        color: var(--sumi);
     }
 
     .cls-empty--filter {
@@ -215,6 +214,40 @@
     }
 
     .cls-empty--filter ::deep .cls-empty-reset:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
+    }
+
+    /* Boards SpaceClassesMonth, …NoneToday, …Unpicked (D52-K33): what to press, said where it is pressed. */
+    .cls-book-hint {
+        margin: 6px 0 10px;
+        font: 400 13px var(--sans);
+        color: var(--sumi-2);
+    }
+
+    .cls-pick {
+        margin: 22px 0 0;
+        font: 400 15px var(--sans);
+        color: var(--sumi);
+    }
+
+    .cls-pick-phone { display: none; }
+
+    .cls-month-panel ::deep .cls-nearest {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 48px;
+        padding: 0 16px;
+        border: 1px solid color-mix(in srgb, var(--sumi) 16%, transparent);
+        border-radius: 999px;
+        background: none;
+        font: 600 15px var(--sans);
+        color: var(--sumi);
+    }
+
+    .cls-month-panel ::deep .cls-nearest:focus-visible {
         outline: var(--focus-ring);
         outline-offset: var(--focus-ring-offset);
     }
@@ -348,6 +381,12 @@
     }
     .cls-page-btn::after { content: ""; position: absolute; inset: -2px; }
 
+    /* Nothing to show before the current period (D52-K32). */
+    .cls-page-btn:disabled {
+        color: color-mix(in srgb, var(--sumi) 38%, transparent);
+        cursor: default;
+    }
+
     .cls-page-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
     .cls-period-label {
@@ -435,6 +474,8 @@
         background: var(--cta-fill);
     }
 
+    .cls-month-num--past { color: var(--sumi-3); }
+
     .cls-month-cell--selected .cls-month-num {
         background: var(--sumi);
         color: var(--paper);
@@ -474,6 +515,7 @@
     }
 
     .cls-month-panel {
+        scroll-margin-block: 16px;
         container: class-rows / inline-size; /* PublicClassRow picks its shape by this width (#13724) */
         display: flex;
         flex-direction: column;
@@ -561,6 +603,8 @@
             /* --take-ink, not --take (#3493) — see .cls-empty-action above. */
             color: var(--take-ink);
         }
+
+        .cls-week-daynum--past .cls-week-dom { color: var(--sumi-3); }
 
         .cls-week-slots {
             display: flex;
@@ -651,28 +695,41 @@
     .cls-shell[data-view="month"] .cls-view--agenda { display: none; }
     .cls-shell[data-view="month"] .cls-view--month { display: block; }
 
+    /* Below the desktop a day is marked by up to three dots under its number, the rows are 44px and a week of the next month alone is left out,
+       so the chosen day's classes are on the first screen (D52-K32, D52-K33); the bars stay from 1024px. */
+    @media (max-width: 1023.98px) {
+        .cls-month-cell { height: 44px; }
+
+        .cls-month-cell--spare,
+        .cls-month-more,
+        .cls-pick-desk { display: none; }
+
+        .cls-pick-phone { display: inline; }
+
+        .cls-month-num { align-self: center; }
+
+        .cls-month-lines {
+            flex-direction: row;
+            justify-content: center;
+            gap: 2px;
+        }
+
+        .cls-month-line { width: 4px; }
+    }
+
     @media (max-width: 767.98px) {
         .cls-month-dow,
         .cls-month-grid { gap: 2px; }
 
         .cls-month-dow-cell { padding: 0 4px; }
 
-        .cls-month-cell {
-            height: 54px;
-            align-items: stretch;
-            padding: 2px 4px;
-        }
+        .cls-month-cell { padding: 2px 4px; }
 
         .cls-month-num {
-            align-self: center;
             width: 24px;
             height: 24px;
             font-size: 13px;
         }
-
-        .cls-month-line { height: 3px; }
-
-        .cls-month-more { font-size: 9px; }
 
         .cls-period-nav { justify-content: space-between; }
     }

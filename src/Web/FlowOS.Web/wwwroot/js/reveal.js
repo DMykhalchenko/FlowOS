@@ -7,3 +7,12 @@ export function reveal(element) {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     element.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
 }
+
+// #13763 — moves the page only as far as it takes to show the element, and not at all when it is already in view.
+export function bringIntoView(element) {
+    if (!element)
+        return;
+
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    element.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+}
