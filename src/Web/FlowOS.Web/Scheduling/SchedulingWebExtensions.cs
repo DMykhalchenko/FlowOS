@@ -27,6 +27,7 @@ public static class SchedulingWebExtensions
         services.AddSingleton<FlowOS.Web.Scheduling.StudioHomeBeneathCache>();
 
         services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient, FlowOS.Web.Scheduling.EventDetailClient>();
+        services.AddScoped<FlowOS.Web.Scheduling.IFamilyBookingClient, FlowOS.Web.Scheduling.FamilyBookingClient>();
 
         services.AddScoped<FlowOS.Web.Scheduling.IClassDefaultsClient, FlowOS.Web.Scheduling.ClassDefaultsClient>();
 

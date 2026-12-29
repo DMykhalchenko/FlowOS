@@ -127,6 +127,8 @@
         </div>
     }
 
+    @Family
+
     @if (!string.IsNullOrWhiteSpace(WhereName))
     {
         <h3 class="esv-head">@Localizer["EventStudent.SectionWhere"]</h3>
@@ -324,6 +326,9 @@
 </div>
 
 @code {
+    // #13667 — «Записані» of a shared membership with a child, drawn over «Де» (boards EventStudentBookedFamily, EventStudentChildBooked).
+    [Parameter] public RenderFragment? Family { get; set; }
+
     [Parameter] public IReadOnlyList<string>? Disciplines { get; set; }
 
     private IEnumerable<(string Name, string? Element)> DisciplineLines()

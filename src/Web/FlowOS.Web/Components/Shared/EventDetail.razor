@@ -236,7 +236,7 @@
         <EventStudentView Title="@_model.Title" Disciplines="@_model.Disciplines"
                           StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
                           SpaceName="@_model.StudioName"
-                          ReadOnly="@ClosedViewShown" StateEyebrow="@ClosedStateEyebrow" StateIsCancelled="@(_model.Status == "Cancelled")" QueueLine="@ClosedQueueLine" MarkLine="@ClosedMarkLine" MarkValue="@ClosedMarkValue" MarkPresent="@(_myMark == FlowOS.Modules.Attendance.Application.Queries.StudentMark.Present)"
+                          ReadOnly="@ClosedViewShown" Family="@FamilyList" IsBooked="@ChildOnlyShown" StateIsBooked="@ChildOnlyShown" StateEyebrow="@(ChildOnlyShown ? ChildOnlyEyebrow : ClosedStateEyebrow)" StateIsCancelled="@(_model.Status == "Cancelled")" QueueLine="@ClosedQueueLine" MarkLine="@ClosedMarkLine" MarkValue="@ClosedMarkValue" MarkPresent="@(_myMark == FlowOS.Modules.Attendance.Application.Queries.StudentMark.Present)"
                           Individual="@(_model.IsIndividual && !ClosedViewShown)" SeatTaken="@(_model.IsIndividual && _model.IsFull)"
                           CanPropose="@StudentCanPropose" OnPropose="@OpenProposeTime"
                           HallName="@_model.HallName"
@@ -254,7 +254,7 @@
                           Address="@FollowerAddress" RouteHref="@FollowerRouteHref"
                           Conditions="@_model.ConditionBadges"
                           Nearby="@StudentNearby"
-                          CancelLine="@StudentCancelLine"
+                          CancelLine="@(ChildOnlyShown ? ChildCancelLine : StudentCancelLine)"
                           ContactLine="@StudentContactLine"
                           ContactChangeLabel="@Localizer["EventStudent.ContactChange"].Value"
                           OnContactChange="OpenContactSettings"
@@ -311,7 +311,7 @@
                               TeacherName="@(BookedTeacherName ?? string.Empty)" TeacherAvatarRef="@_model.TeacherAvatarRef" WriteHref="@BookedWriteHref"
                               OthersLine="@(!_model.IsIndividual && _model.Capacity > 0 && _bookedCountVisible ? BookedOthersLine : null)"
                               CancelLine="@BookedCancelLine" CancelSub="@BookedCancelSub" CancelLate="@CancelIsBarredByLateMove"
-                              MembershipLine="@BookedMembershipLine"
+                              MembershipLine="@(FamilyHasChildBooked ? null : BookedMembershipLine)" Family="@FamilyList"
                               LeaderLine="@BookedLeaderLine" PowerLine="@BookedPowerLine"
                               PowerSourceHref="@FlowOS.Modules.Integrations.Application.PowerSchedule.PowerScheduleSource.Url" PowerSourceLabel="@Localizer["PowerOutage.Source"].Value" />
         }
@@ -436,39 +436,6 @@
         {
             <p class="ev-terms">@CancelTermsText</p>
         }
-        @if (_saveAs != SaveAsView.Closed && BookedFactsShown)
-        {
-            @* #9239 (BookedSheetSaveAs, BookedSheetSaveAsCalendar, BookedSheetWallet, DeskBookedSaveAs*) — the dock key «Зберегти як» opens ONE FlowSheet with two options: the calendar list (Google / Apple / Outlook, #7235) and the Wallet pass (D26-K6: no pass yet, it says so). *@
-            <FlowSheet Centered="true" OnClose="CloseSaveAs" Label="@Localizer["Detail.Booked.SaveAs"]" LabelledBy="ev-saveas-title">
-                <div class="ev-saveas" data-testid="ev-saveas">
-                    <h2 id="ev-saveas-title" class="ev-saveas-title">@Localizer["Detail.Booked.SaveAs"]</h2>
-                    @if (_saveAs == SaveAsView.Calendar)
-                    {
-                        <p class="ev-saveas-lead">@Localizer["Detail.Booked.SaveAsCalendar.Lead"]</p>
-                        <div class="ev-bcal">
-                            <a class="ev-bcal-row" href="@GoogleCalendarHref" target="_blank" rel="noopener noreferrer">@Localizer["Booking.Calendar.Google"]</a>
-                            <a class="ev-bcal-row" href="@IcsHref" download="flowos-class.ics">@Localizer["Booking.Calendar.Apple"]<span class="ev-bcal-kind">.ics</span></a>
-                            <a class="ev-bcal-row" href="@IcsHref" download="flowos-class.ics">@Localizer["Booking.Calendar.Outlook"]<span class="ev-bcal-kind">.ics</span></a>
-                        </div>
-                    }
-                    else
-                    {
-                        <button type="button" class="ev-saveas-opt" data-testid="ev-saveas-calendar" @onclick="ChooseCalendar">
-                            <span class="ev-saveas-opt-text"><span>@Localizer["Detail.Booked.SaveAsCalendar"]</span><span class="ev-saveas-opt-sub">@Localizer["Detail.Booked.SaveAsCalendar.Sub"]</span></span>
-                            <FlowIcon Name="chevron-right" Size="16" />
-                        </button>
-                        <button type="button" class="ev-saveas-opt" data-testid="ev-saveas-wallet" aria-pressed="@_walletRefused" @onclick="ShowWalletRefusal">
-                            <span class="ev-saveas-opt-text"><span>@Localizer["Detail.Booked.SaveAsWallet"]</span>@if (!_walletRefused){<span class="ev-saveas-opt-sub">@Localizer["Detail.Booked.SaveAsWallet.Sub"]</span>}</span>
-                            <FlowIcon Name="chevron-right" Size="16" />
-                        </button>
-                        @if (_walletRefused)
-                        {
-                            <p class="ev-terms" role="status">@Localizer["Detail.Booked.WalletSoon"]</p>
-                        }
-                    }
-                </div>
-            </FlowSheet>
-        }
         @* #10175 (D52-E11): the student's «Перенести» is a key of the dock; only a host booked on a class of her own space (the dock of EventOwnerBooked draws no fourth key) keeps the row of the body. *@
         @if (CanRescheduleBooking && HostDockShown)
         {
@@ -557,9 +524,13 @@
                                  Notice="@_notice">
                     <Facts>
                         <strong>@_model.Title</strong>
+                        @if (_cancelChild is { } child)
+                        {
+                            <div>@Localizer["Family.Who.Child", child.Name]</div>
+                        }
                         <div>@StudioTime.ToDisplay(_model.StartUtc).ToString("ddd, d MMM · HH:mm")@(string.IsNullOrWhiteSpace(_model.StudioName) ? null : " · " + _model.StudioName)</div>
                     </Facts>
-                    <Consequences>@BookedCancelConsequence</Consequences>
+                    <Consequences>@(_cancelChild is null ? BookedCancelConsequence : ChildCancelConsequence)</Consequences>
                 </FlowConfirmStep>
             </div>
         }
@@ -1459,6 +1430,45 @@
     </SpaceFieldSheet>
 }
 
+
+        @if (_saveAs != SaveAsView.Closed && (BookedFactsShown || ChildOnlyShown))
+        {
+            @* #9239 (BookedSheetSaveAs, BookedSheetSaveAsCalendar, BookedSheetWallet, DeskBookedSaveAs*) — the dock key «Зберегти як» opens ONE FlowSheet with two options: the calendar list (Google / Apple / Outlook, #7235) and the Wallet pass (D26-K6: no pass yet, it says so). *@
+            <FlowSheet Centered="true" OnClose="CloseSaveAs" Label="@Localizer["Detail.Booked.SaveAs"]" LabelledBy="ev-saveas-title">
+                <div class="ev-saveas" data-testid="ev-saveas">
+                    <h2 id="ev-saveas-title" class="ev-saveas-title">@Localizer["Detail.Booked.SaveAs"]</h2>
+                    @if (_saveAs == SaveAsView.Calendar)
+                    {
+                        <p class="ev-saveas-lead">@Localizer["Detail.Booked.SaveAsCalendar.Lead"]</p>
+                        <div class="ev-bcal">
+                            <a class="ev-bcal-row" href="@GoogleCalendarHref" target="_blank" rel="noopener noreferrer">@Localizer["Booking.Calendar.Google"]</a>
+                            <a class="ev-bcal-row" href="@IcsHref" download="flowos-class.ics">@Localizer["Booking.Calendar.Apple"]<span class="ev-bcal-kind">.ics</span></a>
+                            <a class="ev-bcal-row" href="@IcsHref" download="flowos-class.ics">@Localizer["Booking.Calendar.Outlook"]<span class="ev-bcal-kind">.ics</span></a>
+                        </div>
+                    }
+                    else
+                    {
+                        <button type="button" class="ev-saveas-opt" data-testid="ev-saveas-calendar" @onclick="ChooseCalendar">
+                            <span class="ev-saveas-opt-text"><span>@Localizer["Detail.Booked.SaveAsCalendar"]</span><span class="ev-saveas-opt-sub">@Localizer["Detail.Booked.SaveAsCalendar.Sub"]</span></span>
+                            <FlowIcon Name="chevron-right" Size="16" />
+                        </button>
+                        <button type="button" class="ev-saveas-opt" data-testid="ev-saveas-wallet" aria-pressed="@_walletRefused" @onclick="ShowWalletRefusal">
+                            <span class="ev-saveas-opt-text"><span>@Localizer["Detail.Booked.SaveAsWallet"]</span>@if (!_walletRefused){<span class="ev-saveas-opt-sub">@Localizer["Detail.Booked.SaveAsWallet.Sub"]</span>}</span>
+                            <FlowIcon Name="chevron-right" Size="16" />
+                        </button>
+                        @if (_walletRefused)
+                        {
+                            <p class="ev-terms" role="status">@Localizer["Detail.Booked.WalletSoon"]</p>
+                        }
+                    }
+                </div>
+            </FlowSheet>
+        }
+        @if (_familySheetOpen && _family is not null)
+        {
+            <FamilyBookSheet Family="_family" ClassLine="@FamilyClassLine" OwnBooked="@(_myBookingId is not null)" Busy="@_busy"
+                             OnClose="CloseFamilySheet" OnConfirm="BookFamilyAsync" />
+        }
 
 @code {
     // The boards of the event detail draw at most three keys (EventOwner*, EventStudent*); the dock itself now holds four (DockContext.MaxKeys, D52-K1), but an OPTIONAL key is added only while the detail stays within its board.
@@ -2774,7 +2784,14 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
             if (gen != _gen) return; // a newer load superseded this one
 
-            _followerView = followerView;
+            var family = model is { TenantId: not null } && _actor is { } owner && Services.GetService<FlowOS.Web.Scheduling.IFamilyBookingClient>() is { } households
+                ? await households.GetAsync(SlotId, owner, CancellationToken.None)
+                : null;
+            if (gen != _gen) return;
+            _family = family;
+            _familySheetOpen = false;
+            // The owner of a family membership books here as a student (board EventStudentBookedFamily), even where the space only counts them as a follower.
+            _followerView = followerView && family is null;
             _canReplaceLeader = LeaderReplaceable(accessResult, model, CancelClockUtc);
             // #10828 (board SlotAlarm) — the shelter route of the alarm banner reads the space's address, once, only while the class is held by an alarm.
             _alarmAddress = null;
@@ -2955,6 +2972,13 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         // #10945 — the booked student's cancel step is a FlowConfirmStep too, for the same reason.
         if (_step is Step.CancelClass or Step.Cancel or Step.CancelRental)
             return;
+
+        // #13667 (board MembershipBookWho) — «Кого записати?» carries its own key; the dock under it would be a second «Записатися».
+        if (_familySheetOpen)
+        {
+            Dock.Exit(_dockToken);
+            return;
+        }
 
         var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
         string? gateNote = null;
@@ -3484,7 +3508,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
                 // ONE Primary, and it is short: «Записатися» whichever pay option is selected — the selected radio row
                 // above already says what will happen (owner review 2026-09-30: «Записатися й оплатити» was too long).
                 // The amount is never in the key (#5178).
-                keys.Add(new DockKey(Localizer["Detail.Book"].Value, "check", EventCallback.Factory.Create(this, BookFromDockAsync), DockKeyKind.Primary, Enabled: !_busy));
+                keys.Add(ChildOnlyShown ? SaveAsKey() : new DockKey(Localizer["Detail.Book"].Value, "check", EventCallback.Factory.Create(this, BookFromDockAsync), DockKeyKind.Primary, Enabled: !_busy));
             }
 
             // #8251 — the boards draw the dock of the class's host (EventOwner, EventTeacher) and of a booked student (EventStudent) without «Назад»: the sheet closes by swipe or a tap on the scrim
@@ -3525,6 +3549,12 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         // charge. #5569 — a PRICED class never reaches this fallback (PayTimings always offers it at least
         // «після»), which is deliberate: nothing that costs money is booked without the student having seen
         // what it costs and how it will be settled.
+        if (_family is not null && !_familyAnswered)
+        {
+            OpenFamilySheet();
+            return;
+        }
+
         _payTiming = SelectedPayTiming ?? BookingPayTiming.PayAfter;
         if (!await SaveContactPhoneAsync()) return;
         await ConfirmBookingAsync();
@@ -3617,7 +3647,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
     private Task OpenCancelFree() { if (_busy) return Task.CompletedTask; EnterStep(Step.CancelFree); return Task.CompletedTask; }
 
-    private Task OpenCancelFromDock() { if (_busy) return Task.CompletedTask; EnterStep(Step.Cancel); return Task.CompletedTask; }
+    private Task OpenCancelFromDock() { if (_busy) return Task.CompletedTask; _cancelChild = null; EnterStep(Step.Cancel); return Task.CompletedTask; }
 
     // #8251 — the host's «Скасувати» (EventOwner / EventTeacher): offered where ScheduleSlot.Cancel would still ACCEPT it — a class that has not begun (it refuses a started one with
     // schedule.slot_already_started) and is not already cancelled (it does not refuse that, it raises ClassCancelled a second time). The audience is the one that may edit the class: the studio's
@@ -6345,16 +6375,108 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         }
     }
 
+    // #13667 / DEC-451, D52-X107 — the owner of a shared membership with a child books for the household from the class sheet.
+    private FlowOS.Web.Scheduling.FamilyBooking? _family;
+    private bool _familySheetOpen;
+    private bool _familyAnswered;
+    private FlowOS.Web.Scheduling.FamilyChild? _cancelChild;
+
+    private bool FamilyHasChildBooked => _family?.Children.Any(c => c.BookingId is not null) == true;
+
+    // Only a child is booked: the sheet is the booked one (board EventStudentChildBooked), with the viewer's own «Записатися» on their row.
+    private bool ChildOnlyShown => FamilyHasChildBooked && StudentViewShown && _myBookingId is null;
+
+    private string ChildOnlyEyebrow => Localizer["Family.Booked.Eyebrow", string.Join(", ", _family!.Children.Where(c => c.BookingId is not null).Select(c => c.Name)), BookedWhen].Value;
+
+    private string FamilyClassLine => _model is null ? string.Empty
+        : string.Join(" · ", new[] { _model.Title, StudioTime.ToDisplay(_model.StartUtc).ToString("ddd d MMM · HH:mm"), _model.StudioName }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    private string? ChildCancelLine => CancelIsWithoutRefund ? Localizer["Detail.Booked.CancelNoRefund", CancelWindowClosedAt].Value
+        : Localizer[CancelFreeIsOnTheDay ? "Detail.Booked.CancelFreeOnTheDay" : "Detail.Booked.CancelFree", CancelFreeUntil].Value;
+
+    private string ChildCancelConsequence => Localizer[CancelIsWithoutRefund ? "Detail.CancelBookingLatePlanConsequence" : "Detail.CancelBookingFreePlanConsequence",
+        StudioTime.ToDisplay(_model!.StartUtc - _model.CancellationWindow).ToString("HH:mm")].Value;
+
+    private RenderFragment? FamilyList => _family is null || !(StudentViewShown ? ChildOnlyShown : FamilyHasChildBooked || _myBookingId is not null)
+        ? null
+        : __builder =>
+        {
+            <FamilyBookedList Family="_family" OwnBooked="@(_myBookingId is not null)" CanBook="@(_model!.IsBookingOpen && !_model.IsFull && CanCancelBooking)"
+                              CanCancel="@CanCancelBooking" OnBook="OpenFamilySheet" OnCancel="OpenCancelChild" />
+        };
+
+    private void OpenFamilySheet()
+    {
+        _familySheetOpen = true;
+        RefreshDock();
+    }
+
+    private void CloseFamilySheet()
+    {
+        _familySheetOpen = false;
+        RefreshDock();
+    }
+
+    private void OpenCancelChild(FlowOS.Web.Scheduling.FamilyChild child)
+    {
+        if (_busy) return;
+        _cancelChild = child;
+        EnterStep(Step.Cancel);
+    }
+
+    // The children first: the viewer's own booking goes the usual way (BookFromDockAsync) and reloads the sheet.
+    private async Task BookFamilyAsync((bool Self, IReadOnlyList<Guid> Children) picked)
+    {
+        if (_busy || _actor is not { } actor) return;
+        CloseFamilySheet();
+        var failed = false;
+        if (picked.Children.Count > 0 && Services.GetService<FlowOS.Web.Scheduling.IFamilyBookingClient>() is { } households)
+        {
+            _busy = true;
+            try
+            {
+                failed = await households.BookAsync(SlotId, actor, picked.Children, CancellationToken.None) < picked.Children.Count;
+            }
+            finally
+            {
+                _busy = false;
+            }
+        }
+
+        if (picked.Self)
+        {
+            _familyAnswered = true;
+            try
+            {
+                await BookFromDockAsync();
+            }
+            finally
+            {
+                _familyAnswered = false;
+            }
+        }
+        else
+        {
+            await LoadAsync();
+            await OnBookingChanged.InvokeAsync();
+        }
+
+        if (failed)
+        {
+            _notice = Localizer["Family.Booked.PartialFailed"].Value;
+        }
+    }
+
     private async Task<bool> ConfirmBookedCancelAsync()
     {
-        if (_myBookingId is null || _busy) return false;
+        if ((_cancelChild?.BookingId ?? _myBookingId) is not { } target || _busy) return false;
         _busy = true;
         _notice = null;
         StateHasChanged();
         CancelOutcome outcome;
         try
         {
-            outcome = await Client.CancelAsync(SlotId, _myBookingId.Value, StudentCancelReasonCode, CancellationToken.None);
+            outcome = await Client.CancelAsync(SlotId, target, StudentCancelReasonCode, CancellationToken.None);
         }
         finally
         {

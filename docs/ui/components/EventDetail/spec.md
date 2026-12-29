@@ -647,3 +647,14 @@ A booked student of a space sees «Нотатка» (text or «немає», «�
 ## Auto-cancel notice (#13513)
 
 Boards `EventStudentBookedAutoCancel`, `EventStudentUnpaidAutoCancel`. A booked student of a priced class with «cancel if too few book», while the check is ahead and the release flag is on, reads how many are needed and when it is decided: under the pay-by line when the booking owes, in a quiet box under the date when it does not.
+
+## Booking for a child of a family membership (#13667, DEC-451, D52-X107)
+
+Boards `MembershipBookWho`, `…Taken`, `…Short`, `DeskMembershipBookWho`, `EventStudentBookedFamily`, `DeskEventStudentBookedFamily`, `EventStudentChildBooked`. Behind `Release.Memberships.Shared`.
+
+- **Who.** The viewer is the OWNER of a shared membership of this space that holds a child, is valid today and covers the class. A member who is not the owner, a teacher's class held in the hall and a space without the flag see the sheet as before.
+- **«Записатися»** (dock) opens «Кого записати?»: «Я» and each child, all not-yet-booked ones picked; an already booked one is dashed «вже записані». The line under the list says what will be drawn and what is left («Лишиться» leaves out the earlier classes still booked on the membership); the viewer's own booking counts only when it draws on the same membership. More picks than visits: the line is rose and the key is off.
+- **«Записані»** over «Де»: the viewer and the children. A booked child has «Скасувати» (asks first, as the viewer's own cancellation, with the plan's consequence); whoever is not booked has «Записатися», which opens the sheet. The viewer's own booking is cancelled from the dock.
+- **Only a child is booked:** the sheet is the booked one, «Записано · Марко · …»; the dock keeps «Зберегти як» and the viewer books from their own row.
+- **Follower.** The owner of such a membership reads the student's sheet, not the follower's.
+- Each child's booking is that client's own booking with the membership; its visit is drawn and a late cancellation takes it, as for any member.

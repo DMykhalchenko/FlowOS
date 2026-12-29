@@ -1,0 +1,41 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.fbl-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 14px 0 0;
+    padding-bottom: 5px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    font: 700 13px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.fbl-count { font-weight: 400; color: var(--sumi-2); }
+
+.fbl-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line);
+    font: 15px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.fbl-name { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; }
+
+.fbl-act { flex-shrink: 0; }
+
+.fbl-act ::deep .flow-button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font: 700 13px/1 var(--sans);
+    color: var(--take-ink);
+}
+
+.fbl-act--cancel ::deep .flow-button { color: var(--rose-ink); }
+
+.fbl-note { margin: 8px 0 0; font: 12px/1.45 var(--sans); color: var(--sumi-2); }

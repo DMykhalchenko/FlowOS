@@ -1,0 +1,85 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #13667, D52-X107 (boards MembershipBookWho, …Taken, …Short, DeskMembershipBookWho) — «Кого записати?»: the owner of a shared membership picks who comes. *@
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+
+<FlowSheet OnClose="OnClose" Label="@Localizer["Family.Who.Title"]" LabelledBy="fbs-title">
+    <div class="fbs" data-testid="family-sheet">
+        <h2 id="fbs-title" class="fbs-title">@Localizer["Family.Who.Title"]</h2>
+        <p class="fbs-class">@ClassLine</p>
+
+        <div class="@(OwnBooked ? "fbs-row fbs-row--taken" : "fbs-row")" data-testid="family-pick-self">
+            <FlowCheckbox Value="@_self" ValueChanged="v => _self = v" Disabled="@OwnBooked" Label="@Localizer["Family.Who.Me"].Value" />
+            @if (OwnBooked)
+            {
+                <span class="fbs-taken">@Localizer["Family.Who.Taken"]</span>
+            }
+        </div>
+        @foreach (var child in Family.Children)
+        {
+            var taken = child.BookingId is not null;
+            <div class="@(taken ? "fbs-row fbs-row--taken" : "fbs-row")" data-testid="family-pick-child" @key="child.ClientId">
+                <FlowCheckbox Value="@_children.Contains(child.ClientId)" ValueChanged="v => Pick(child.ClientId, v)" Disabled="@taken" Label="@Localizer["Family.Who.Child", child.Name].Value" />
+                @if (taken)
+                {
+                    <span class="fbs-taken">@Localizer["Family.Who.Taken"]</span>
+                }
+            </div>
+        }
+
+        @if (Short)
+        {
+            <p class="fbs-note fbs-note--short" role="alert" data-testid="family-short">@Localizer[Family.Visits == 0 ? "Family.Who.None" : "Family.Who.Short", Family.Visits, Drawn]</p>
+        }
+        else if (!Family.Unlimited && Drawn > 0)
+        {
+            <p class="fbs-note" data-testid="family-note">@Localizer[Drawn == 1 ? "Family.Who.DrawOne" : "Family.Who.Draw", Drawn, Family.Visits - Drawn, Family.Total]</p>
+        }
+
+        <div class="fbs-foot" data-testid="family-book">
+            <FlowButton Text="@KeyLabel" Disabled="@(Short || Picked == 0 || Busy)" Click="Confirm" />
+        </div>
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public FamilyBooking Family { get; set; } = default!;
+    [Parameter, EditorRequired] public string ClassLine { get; set; } = string.Empty;
+    [Parameter] public bool OwnBooked { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<(bool Self, IReadOnlyList<Guid> Children)> OnConfirm { get; set; }
+
+    private bool _self;
+    private readonly HashSet<Guid> _children = [];
+
+    protected override void OnInitialized()
+    {
+        _self = !OwnBooked;
+        foreach (var child in Family.Children.Where(c => c.BookingId is null))
+            _children.Add(child.ClientId);
+    }
+
+    private int Picked => _children.Count + (_self ? 1 : 0);
+
+    // The viewer's own booking takes a visit of this membership only when it is the one their own booking would draw on.
+    private int Drawn => _children.Count + (_self && Family.OwnDrawsHere ? 1 : 0);
+
+    private bool Short => !Family.Unlimited && Drawn > Family.Visits;
+
+    private string KeyLabel => Picked switch
+    {
+        2 => Localizer["Family.Who.BookTwo"],
+        3 => Localizer["Family.Who.BookThree"],
+        > 3 => Localizer["Family.Who.BookMany", Picked],
+        _ => Localizer["Detail.Book"],
+    };
+
+    private void Pick(Guid child, bool picked)
+    {
+        if (picked) _children.Add(child);
+        else _children.Remove(child);
+    }
+
+    private Task Confirm() => OnConfirm.InvokeAsync((_self, _children.ToList()));
+}
