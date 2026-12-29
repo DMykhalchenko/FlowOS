@@ -11,7 +11,7 @@ Meta approves a permission when the video shows the benefit a person gets from i
 
 | Permission | App | What it does in FlowOS today | Round |
 |---|---|---|---|
-| `public_profile`, `email` | FlowOS (Login) | sign-in with Facebook | already live |
+| `public_profile`, `email` | FlowOS (Login) | sign-in with Facebook | the dashboard shows this app «In development» (2026-12-29); not part of these rounds, to be checked apart |
 | `instagram_business_basic` | FlowOS Messaging-IG | a teacher's Instagram handle is shown as confirmed | **1** |
 | `pages_messaging` | FlowOS Messaging | a person receives FlowOS notifications in Messenger | **1** |
 | `pages_show_list`, `pages_manage_metadata` | FlowOS Messaging | what `pages_messaging` depends on in Meta's permission reference; used for the FlowOS Page only | **1**, if the form asks for them |
@@ -25,9 +25,11 @@ The Login configuration «Space connect (L2)» asks for `business_management` an
 
 ## 1. Before anything else
 
-1. **The restricted portfolio (owner, dashboard).** Business verification was approved on 2026-12-29, but the portfolio stays restricted. Nothing we read in Meta's documentation says whether a restricted portfolio may submit. Open FlowOS Messaging → App Review → Permissions and Features and look whether `pages_messaging` offers «Request advanced access». If the button is missing or names the restriction, stop here: the rest is wasted work until the restriction is lifted.
-2. **Access Verification (Tech Provider) is no longer required.** Meta retired it; skip any older instruction that asks for it.
-3. **One successful API call per permission within the last 30 days.** Until then the button is grey, and a call may take up to two days to be counted. §4 gives the calls. Do them first, then record.
+1. **Become a Tech Provider (owner, a decision).** The dashboard of FlowOS Messaging says (read 2026-12-29): «Become a Tech Provider to submit to App Review and request access to user data and data from other businesses», and the menu has no App Review item. Meta retired the *Access Verification form* on 2026-10-09, but not this upgrade: the status «follows from you explicitly upgrading the app, or from the advanced permissions the app itself requests». Meta's post says neither what the button asks nor whether it can be undone, so read each screen before you confirm. Its App Review page says that identity verification (an ID and a selfie) may be asked for some Page messaging permissions.
+2. **The restricted portfolio.** Business verification was approved on 2026-12-29, but the portfolio stays restricted. No page of the app opened that day named the restriction, and «Required actions» shows 0. Whether it stops the upgrade or the submission is still unknown: Meta's older page listed «no restrictions» as a condition of the retired form. If a screen of step 1 names it, stop there.
+3. **One successful API call per permission within the last 30 days.** Until then the button is grey, and a call may take up to two days to be counted. §4 gives the calls. Do them first, then record. Counted on 2026-12-29: `pages_messaging` 22, `pages_manage_metadata` 7, `business_management` 7, `pages_show_list` 0, `instagram_basic` 0; the dashboard does not say for which days.
+4. **Add `instagram_business_basic` to the Instagram use case.** On 2026-12-29 its row offers «Add»: the app does not hold it there, although «Connect» worked through «FlowOS Messaging-IG» in November. `instagram_manage_messages` is in the use case and not in this request: leave it out of the submission.
+5. **The app is Unpublished.** «Publish» is offered and all required settings are complete. Do not publish before the answer to the review.
 
 ## 2. Reviewer access
 
@@ -125,7 +127,8 @@ Both apps (FlowOS Messaging, FlowOS Messaging-IG):
 | App icon | 1024×1024, without Meta's logos |
 | Category, contact email | filled in; the mailbox is read |
 
-- [ ] §1.1: the dashboard lets the permission be requested despite the restriction.
+- [ ] §1.1, §1.2: the app is upgraded, and the dashboard lets the permission be requested despite the restriction.
+- [ ] §1.4: `instagram_business_basic` is added to the use case.
 - [ ] Privacy policy v8 and the release with the 24-hour rule (#13767) are on prod.
 - [ ] §4: one call per permission, then up to two days.
 - [ ] Review account created, teacher role added, page hidden (§2).
@@ -158,4 +161,6 @@ Screenshots: issue #5374, comment «Screenshots» (private store).
 - Screen recordings: https://developers.facebook.com/docs/app-review/submission-guide/screen-recordings
 - Data deletion: https://developers.facebook.com/docs/development/create-an-app/app-dashboard/data-deletion-callback
 - Messenger changelog (message tags): https://developers.facebook.com/docs/messenger-platform/changelog
-- Access Verification retired: https://developers.facebook.com/docs/development/release/access-verification
+- Access Verification retired: https://developers.facebook.com/docs/development/release/access-verification and https://developers.facebook.com/blog/post/2026/10/09/retiring-access-verification-for-tech-provider-apps
+- App Review: https://developers.facebook.com/docs/app-review
+- The dashboard of FlowOS Messaging, read only: Dashboard, Publish, permissions of both use cases
