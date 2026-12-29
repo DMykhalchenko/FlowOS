@@ -418,6 +418,9 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
         Assert.Contains("Марія Б.", row.TextContent);
         Assert.DoesNotContain("Бондар", row.TextContent);
         Assert.Equal("trust-reflection-next", cut.Find(".trs-credit").FirstElementChild!.GetAttribute("data-testid"));
+        // Board ReflectDoneNext: beside the offer «Готово» is not the main key.
+        var done = DoneKey(Services.GetRequiredService<ShellDockState>());
+        Assert.Equal((DockKeyKind.Default, true), (done.Kind, done.TakeLabel));
         cut.Find("[data-testid=trust-reflection-next] .trs-next-book").Click();
         cut.WaitForAssertion(() => Assert.Equal(Offered.SlotId, booked?.SlotId));
     }
@@ -435,6 +438,7 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => cut.Find("[data-testid=trust-reflection-credit-streak]"));
         Assert.Empty(cut.FindAll("[data-testid=trust-reflection-next]"));
+        Assert.Equal(DockKeyKind.Primary, DoneKey(Services.GetRequiredService<ShellDockState>()).Kind);
     }
 
     private IRenderedComponent<TrustReflectionSheet> RenderSheet(Guid occurrenceId, Func<Task<NextClass?>> readNext, Action<NextClass> book)

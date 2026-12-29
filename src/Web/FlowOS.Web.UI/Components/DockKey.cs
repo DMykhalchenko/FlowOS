@@ -37,6 +37,7 @@ public sealed record DockKey(
     IReadOnlyList<DockMenuItem>? Menu = null,
     // D52-X13 (#10560, board AlarmManualOn) — the label under a main key drawn in the take green instead of the shared grey: «Відбій» of a manual alarm. Every other key keeps the
     // owner ruling of 04.11 (a label under every key, in the ink of the row; only a danger key recolours it).
+    // #13701 (board ReflectDoneNext) — on a Default key it draws the glyph in the same green too: the quiet «Готово» beside an offer.
     bool TakeLabel = false,
     // #12415 (boards RefundUnconfirmedTerminalNoAmount and its desk one) — a lone key that stays in the first cell instead of the middle one (D52-K20): its neighbour is absent
     // in this state only, and the key keeps its place from the state that has both (D52-K19).

@@ -93,6 +93,11 @@
     color: var(--take-ink);
 }
 
+/* Board ReflectDoneNext (D52-X108): a key that is not the main one, drawn in the take green — no fill, the glyph and the label only. */
+.ar-key--take .ar-circle {
+    color: var(--take-ink);
+}
+
 .ar-key--danger .ar-circle {
     color: var(--rose-ink);
 }

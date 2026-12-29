@@ -360,7 +360,8 @@
         if (_model is not null && _step == Step.Trust)
             keys.Add(new DockKey(Localizer["TrustReflection.SheetDone"].Value, "check", EventCallback.Factory.Create(this, SaveAsync), DockKeyKind.Primary, Enabled: !_busy));
         else if (_step == Step.Credited)
-            keys.Add(new DockKey(Localizer["TrustReflection.SheetDone"].Value, "check", EventCallback.Factory.Create(this, () => OnDone.InvokeAsync()), DockKeyKind.Primary));
+            // With a class offered, «Записатися» is the step forward and «Готово» is the quiet key beside it (board ReflectDoneNext).
+            keys.Add(new DockKey(Localizer["TrustReflection.SheetDone"].Value, "check", EventCallback.Factory.Create(this, () => OnDone.InvokeAsync()), _next is null ? DockKeyKind.Primary : DockKeyKind.Default, TakeLabel: _next is not null));
 
         var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
         if (_dockToken != 0)
