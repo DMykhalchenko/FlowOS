@@ -9,7 +9,7 @@ namespace FlowOS.Modules.Attendance.Infrastructure.PlatformAdmin;
 
 /// <summary>
 /// #5879 second slice. Covers every <c>TrustSubjectRef</c>-carrying row under <c>ActOccurrence</c>:
-/// <c>occurrence_parts.subject</c>, <c>occurrence_issued_signals.signaller</c>/<c>subject</c>, and
+/// <c>occurrence_parts.subject</c>, <c>occurrence_issued_signals.signaller</c>/<c>subject</c>, <c>occurrence_finished_reflections.subject</c>, and
 /// <c>occurrence_composed_ledger_edges.from_subject</c>/<c>to_subject</c> — the spec's Attendance
 /// "subject"/"from_subject"/"to_subject" columns. <c>attendance_records.client_id</c> is deliberately NOT
 /// probed here: it is a module-local client id, not an actor id (spec → "client-scoped modules go through
@@ -31,6 +31,7 @@ public sealed class AttendanceOccurrenceEmptinessProbe : IEmptinessProbe
             .AnyAsync(
                 o => o.Parts.Any(p => p.Subject == subject)
                   || o.IssuedSignals.Any(s => s.Signaller == subject || s.Subject == subject)
+                  || o.FinishedReflections.Any(f => f.Subject == subject)
                   || o.ComposedLedgerEdges.Any(e => e.From == subject || e.To == subject),
                 cancellationToken)
             .ConfigureAwait(false);

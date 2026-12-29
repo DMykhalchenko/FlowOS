@@ -31,6 +31,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     private readonly List<ParticipantPart> _parts = [];
     private readonly List<IssuedTrustSignal> _issuedSignals = [];
     private readonly List<ComposedTrustLedgerEdge> _composedLedgerEdges = [];
+    private readonly List<FinishedReflection> _finishedReflections = [];
 
     public ActOccurrenceId Id { get; private set; }
     // Nullable, EF-mapped storage — present unless the class has no studio (DEC-364). The same shape as Booking.TenantIdOrNull (DEC-119).
@@ -103,6 +104,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     public IReadOnlyList<ParticipantPart> Parts => _parts.AsReadOnly();
     public IReadOnlyList<IssuedTrustSignal> IssuedSignals => _issuedSignals.AsReadOnly();
     public IReadOnlyList<ComposedTrustLedgerEdge> ComposedLedgerEdges => _composedLedgerEdges.AsReadOnly();
+    public IReadOnlyList<FinishedReflection> FinishedReflections => _finishedReflections.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     public void ClearDomainEvents() => _domainEvents.Clear();
@@ -1185,12 +1187,31 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         _domainEvents.Add(new TrustSignalIssued(Id.Value, signaller, subject, edgeKind, sentiment, now));
     }
 
+    // #13699 — the person answered: they are not asked about this class again, whatever the answer was. «Ні», and «Так» with only some
+    // people marked, leave edges with no signal, so the signals alone cannot say that the question is over. A repeat keeps the first time.
+    //
+    // No part is required: a confirmed booker who never got one (#3164) may answer «Ні» to «Ви були на занятті?», and the booking is
+    // checked by the composing layer, as for JoinBySelfAttest.
+    public void FinishReflection(TrustSubjectRef self, DateTimeOffset now)
+    {
+        if (Status != OccurrenceStatus.Sealed)
+            throw new InvalidOperationException("act.occurrence_not_sealed");
+
+        if (!IsReflectionWindowOpen(now))
+            throw new InvalidOperationException("act.reflection_window_closed");
+
+        if (!HasFinishedReflection(self))
+            _finishedReflections.Add(new FinishedReflection(self, now));
+    }
+
+    public bool HasFinishedReflection(TrustSubjectRef self) => _finishedReflections.Any(f => f.Subject == self);
+
     // Self-only reflection-inbox projection: the edges this participant may still appraise here —
     // inside the reflection window (48 h from ExpectedEndAt, sealed or not — #3089), self present, co-participant present
-    // with a platform account (DEC-057), never student↔student (DEC-042), and not already signalled. Empty when nothing is pending.
+    // with a platform account (DEC-057), never student↔student (DEC-042), and not already signalled. Empty when nothing is pending or the person has finished (#13699).
     public IReadOnlyList<ReflectionEdge> PendingReflectionEdgesFor(TrustSubjectRef self, DateTimeOffset now)
     {
-        if (!IsReflectionWindowOpen(now))
+        if (!IsReflectionWindowOpen(now) || HasFinishedReflection(self))
             return [];
 
         var selfPart = _parts.FirstOrDefault(p => p.Subject.HasValue && p.Subject.Value == self && p.Fulfilment == PartFulfilment.Present);
@@ -1235,7 +1256,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // shows a door the aggregate would then refuse to open.
     public bool IsSelfAttestableBy(TrustSubjectRef self, DateTimeOffset now)
     {
-        if (!IsReflectionWindowOpen(now))
+        if (!IsReflectionWindowOpen(now) || HasFinishedReflection(self))
             return false;
 
         var part = _parts.FirstOrDefault(p => p.Subject == self);

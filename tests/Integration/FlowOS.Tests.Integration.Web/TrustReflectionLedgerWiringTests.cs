@@ -136,6 +136,28 @@ public sealed class TrustReflectionLedgerWiringTests(TrustReflectionWebFactory f
         Assert.True(ledger is null || ledger.EntryCount == 0);
     }
 
+    // #13699 — the real client over the real store: after the answer the form has nothing to ask, and no signal or ledger entry appears.
+    [Fact]
+    public async Task FinishAsync_EndsTheQuestion_AndMovesNoTrust()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var (occurrenceId, tenant, student, teacher) = await SeedSealedOccurrenceAsync(scope.ServiceProvider);
+        var client = new TrustReflectionClient(
+            scope.ServiceProvider.GetRequiredService<IServiceScopeFactory>(),
+            NSubstitute.Substitute.For<FlowOS.Web.Scheduling.IEventDetailClient>());
+        Assert.NotNull(await client.GetAsync(student.Opaque, occurrenceId, CancellationToken.None));
+
+        await client.FinishAsync(occurrenceId, student.Opaque, CancellationToken.None);
+
+        Assert.Null(await client.GetAsync(student.Opaque, occurrenceId, CancellationToken.None));
+        using var after = _factory.Services.CreateScope();
+        var occurrence = await after.ServiceProvider.GetRequiredService<IActOccurrenceRepository>()
+            .FindAsync(new ActOccurrenceId(occurrenceId), tenant, CancellationToken.None);
+        Assert.Empty(occurrence!.IssuedSignals);
+        Assert.Null(await after.ServiceProvider.GetRequiredService<ITrustLedgerRepository>()
+            .FindByActorAsync(new PlatformActorId(teacher.Opaque), CancellationToken.None));
+    }
+
     // #6853 — the closing form mapped every non-Teacher edge to Host, so a teacher reflecting on a student
     // saw the STUDIO name and «conditions and safety». The edge toward a participant must say so.
     [Fact]

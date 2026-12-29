@@ -85,10 +85,13 @@ public interface ITrustReflectionClient
     Task<TrustReflectionViewModel?> GetAsync(Guid selfActor, Guid occurrenceId, CancellationToken cancellationToken);
 
     // The presence gate's «Так» — records the participant present on the sealed act (self-attest, or a
-    // join for a confirmed booker with no part). «Ні» writes nothing and never reaches here.
+    // join for a confirmed booker with no part). «Ні» records nothing about presence: it only finishes the reflection.
     Task<ConfirmPresenceOutcome> ConfirmPresenceAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken);
 
     Task IssueAsync(Guid occurrenceId, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken);
+
+    // The person answered, whatever the answer: this class is not asked about again (#13699). Safe to repeat.
+    Task FinishAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken);
 
     // «Зараховано» (D20-T9): what this class gave the person — only what changed; empty means the sheet just closes.
     Task<ClassCreditView> GetCreditAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken);
@@ -168,6 +171,9 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
             return null;
 
         var self = TrustSubjectRef.From(new PlatformActorId(selfActor));
+        if (occurrence.HasFinishedReflection(self))
+            return null;
+
         var myPart = occurrence.Parts.FirstOrDefault(p => p.Subject == self);
 
         ClosingPresence presence;
@@ -415,6 +421,30 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
         // Same scope as the signal it mirrors: the two are one operation, and the ledger append reads
         // state the signal above may just have written.
         await AppendToTrustLedgerAsync(sp, selfActor, subject, edgeKind, sentiment, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task FinishAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var occurrences = sp.GetRequiredService<IActOccurrenceRepository>();
+
+        if (await TenantOfAsync(occurrences, occurrenceId, cancellationToken).ConfigureAwait(false) is not { } tenant)
+            return;
+
+        var id = new ActOccurrenceId(occurrenceId);
+        var self = TrustSubjectRef.From(new PlatformActorId(selfActor));
+        var occurrence = await occurrences.FindAsync(id, tenant, cancellationToken).ConfigureAwait(false);
+        if (occurrence is null)
+            return;
+
+        // The aggregate takes this subject's word, so somebody with neither a part nor a booking is stopped here.
+        if (occurrence.Parts.All(p => p.Subject != self)
+            && !await HasConfirmedBookingAsync(sp, tenant, occurrence.SlotId, selfActor, cancellationToken).ConfigureAwait(false))
+            return;
+
+        await sp.GetRequiredService<FinishReflectionHandler>()
+            .HandleAsync(new FinishReflectionCommand(tenant, id, self), cancellationToken).ConfigureAwait(false);
     }
 
     // Interim direct-call wiring (AGENTS.md #1904): mirrors the attendance signal above into the

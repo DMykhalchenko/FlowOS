@@ -167,6 +167,21 @@ public sealed class AttendanceDbContext : DbContext
             });
             b.Navigation(o => o.ComposedLedgerEdges).UsePropertyAccessMode(PropertyAccessMode.Field);
 
+            b.OwnsMany(o => o.FinishedReflections, f =>
+            {
+                f.ToTable("occurrence_finished_reflections", "attendance");
+                f.WithOwner().HasForeignKey("occurrence_id");
+                // Always platform-rooted: only a signed-in person can answer for themself (see the note on IssuedSignals).
+                f.Property(x => x.Subject)
+                 .HasConversion(sub => sub.Opaque, raw => new TrustSubjectRef(TrustSubjectKind.PlatformActor, raw))
+                 .HasColumnName("subject");
+                f.Property(x => x.FinishedAtUtc).HasColumnName("finished_at");
+                f.HasIndex("occurrence_id", nameof(FinishedReflection.Subject))
+                 .IsUnique()
+                 .HasDatabaseName("uq_occurrence_finished_reflection_subject");
+            });
+            b.Navigation(o => o.FinishedReflections).UsePropertyAccessMode(PropertyAccessMode.Field);
+
             b.HasIndex(nameof(ActOccurrence.TenantIdOrNull)).HasDatabaseName("ix_act_occurrences_tenant_id");
             // DEC-364 — a unique index treats NULLs as distinct, so for a studio-less class a second sweep or a redelivery would open a second
             // occurrence for the same slot. NULLS NOT DISTINCT makes the pair (NULL, slot) unique too (the second use after ActionItem).

@@ -323,6 +323,46 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(1, _done));
         Assert.Equal(0, _client.ConfirmCalls);
         Assert.Empty(_client.Issued);
+        Assert.Equal(1, _client.FinishCalls);
+    }
+
+    // #13699 — «Ні» stored nothing, so the row was back in «Потребує дії» after a reload.
+    [Fact]
+    public async Task Done_On_No_Stores_That_The_Question_Was_Answered_And_No_Signal()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var cut = RenderSheet(occurrenceId);
+        cut.WaitForElement("[data-testid=trust-reflection-no]");
+
+        await cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal(1, _done));
+        Assert.Equal(1, _client.FinishCalls);
+        Assert.Empty(_client.Issued);
+    }
+
+    [Fact]
+    public async Task Done_After_A_Failure_Halfway_Sends_Only_What_Was_Not_Stored()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        _client.FinishFails = true;
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var cut = RenderSheet(occurrenceId);
+        cut.WaitForElement("[data-testid=trust-reflection-yes]").Click();
+        cut.FindAll("[data-testid=trust-reflection-up]")[0].Click();
+
+        await cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync());
+        Assert.Equal(0, _done);
+
+        _client.FinishFails = false;
+        await cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal(1, _done));
+        Assert.Single(_client.Issued);
+        Assert.Equal(1, _client.FinishCalls);
     }
 
     // #4068 — a Present, host-marked walk-in is not Settled: its edges are dormant until corroborated, so it still gets the presence question.
@@ -381,6 +421,17 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
         public int ConfirmCalls { get; private set; }
         public bool IssueFails { get; set; }
         public List<IssuedSignal> Issued { get; } = [];
+        public int FinishCalls { get; private set; }
+        public bool FinishFails { get; set; }
+
+        public Task FinishAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken)
+        {
+            if (FinishFails)
+                throw new InvalidOperationException("finish failed");
+
+            FinishCalls++;
+            return Task.CompletedTask;
+        }
 
         public Task<TrustReflectionViewModel?> GetAsync(Guid selfActor, Guid occurrenceId, CancellationToken cancellationToken)
             => Task.FromResult(_confirmed && ModelAfterConfirm is not null ? ModelAfterConfirm : Model);

@@ -172,6 +172,8 @@ public sealed class EmptinessProbeRegistryCoverageTests
             "covered by Attendance.ActOccurrence probe via TrustSubjectRef, not PlatformActorId — invisible to this scan's member-type filter, not a gap",
         ["FlowOS.Modules.Attendance.Domain.Entities.IssuedTrustSignal"] =
             "covered by Attendance.ActOccurrence probe via TrustSubjectRef, not PlatformActorId — invisible to this scan's member-type filter, not a gap",
+        ["FlowOS.Modules.Attendance.Domain.Entities.FinishedReflection"] =
+            "covered by Attendance.ActOccurrence probe via TrustSubjectRef, not PlatformActorId — invisible to this scan's member-type filter, not a gap",
         ["FlowOS.Modules.Attendance.Domain.Entities.ComposedTrustLedgerEdge"] =
             "covered by Attendance.ActOccurrence probe via TrustSubjectRef, not PlatformActorId — invisible to this scan's member-type filter, not a gap",
 

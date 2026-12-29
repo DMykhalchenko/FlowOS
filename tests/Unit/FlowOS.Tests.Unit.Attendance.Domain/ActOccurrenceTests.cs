@@ -588,6 +588,52 @@ public sealed class ActOccurrenceTests
         Assert.Single(occ.IssuedSignals);
     }
 
+    // #13699 — the answer ends the question for the person who gave it, and says nothing about anybody.
+    [Fact]
+    public void FinishReflection_EndsTheQuestionForThatPersonOnly_WithNoSignal()
+    {
+        var (host, teacher, student) = (ASubject(), ASubject(), ASubject());
+        var now = new DateTimeOffset(2026, 1, 15, 9, 0, 0, TimeSpan.Zero);
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, now);
+        occ.RecordTeacherPresent(teacher, host);
+        occ.RecordStudentPresent(student, host, CommitKind.Booked);
+        occ.SealOnTimeout(AlwaysAssembled);
+        Assert.Equal(2, occ.PendingReflectionEdgesFor(student, now).Count);
+
+        occ.FinishReflection(student, now);
+        occ.FinishReflection(student, now + TimeSpan.FromHours(1));
+
+        Assert.Empty(occ.PendingReflectionEdgesFor(student, now));
+        Assert.NotEmpty(occ.PendingReflectionEdgesFor(teacher, now));
+        Assert.Empty(occ.IssuedSignals);
+        Assert.Equal(now, Assert.Single(occ.FinishedReflections).FinishedAtUtc);
+    }
+
+    [Fact]
+    public void FinishReflection_ByATimedOutParticipant_ClosesTheirDoor()
+    {
+        var occ = SealedWithTimedOutStudent(out _, out var timedOut);
+        var now = occ.SealedAt!.Value;
+        Assert.True(occ.IsSelfAttestableBy(timedOut, now));
+
+        occ.FinishReflection(timedOut, now);
+
+        Assert.False(occ.IsSelfAttestableBy(timedOut, now));
+    }
+
+    [Fact]
+    public void FinishReflection_BeforeTheSealOrAfterTheWindow_Throws()
+    {
+        var open = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), new DateTimeOffset(2026, 1, 15, 9, 0, 0, TimeSpan.Zero));
+        Assert.Equal("act.occurrence_not_sealed",
+            Assert.Throws<InvalidOperationException>(() => open.FinishReflection(ASubject(), open.ExpectedEndAt)).Message);
+
+        var occ = SealedWithTimedOutStudent(out _, out var timedOut);
+        var afterWindow = occ.ExpectedEndAt + ActOccurrence.ReflectionWindow + TimeSpan.FromMinutes(1);
+        Assert.Equal("act.reflection_window_closed",
+            Assert.Throws<InvalidOperationException>(() => occ.FinishReflection(timedOut, afterWindow)).Message);
+    }
+
     [Fact]
     public void IssueTrustSignal_AfterReflectionWindow_Throws()
     {

@@ -169,6 +169,10 @@ internal sealed class TrustReflectionFeedSource
             if (occurrence.Parts.Any(p => p.Subject == self))
                 continue;
 
+            // #13699 — they said they were not there: the question is over.
+            if (occurrence.HasFinishedReflection(self))
+                continue;
+
             // #6854 — the closing form is the plain «nothing to process» page for an act nobody else
             // attended (#6849), so the feed offers no door to it.
             if (!occurrence.HasPresentCoParticipantOf(self))
