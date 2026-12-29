@@ -130,7 +130,11 @@
                     <span class="lr-detail">@_facts.Detail</span>
                 }
             </span>
-            @if (_facts.Amount is not null)
+            @if (_facts.Status is { } tone)
+            {
+                <span class="@StatusClass(tone)">@_facts.Word</span>
+            }
+            else if (_facts.Amount is not null)
             {
                 <span class="lr-amount">@_facts.Amount</span>
             }
@@ -149,6 +153,13 @@
         // The board's move row draws the name and the amount only; the state and the class it hides are still part of what a screen reader says for the row.
         _openLabel = _action is null ? null : string.Join(", ", new[] { _facts.Name, _facts.Amount, _facts.Age, _facts.Detail }.Where(p => !string.IsNullOrEmpty(p)));
     }
+
+    private static string StatusClass(RowWordTone tone) => tone switch
+    {
+        RowWordTone.Ink => "lr-word lr-word--status lr-word--ink",
+        RowWordTone.Muted => "lr-word lr-word--status lr-word--muted",
+        _ => "lr-word lr-word--status",
+    };
 
     private string Verb(FeedRowAction action) => action switch
     {

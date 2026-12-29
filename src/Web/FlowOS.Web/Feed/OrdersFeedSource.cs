@@ -56,9 +56,11 @@ internal sealed class OrdersFeedSource
         if (order.LineItems.Count == 0)
             return _localizer["Order.Empty"].Value;
 
-        return order.LineItems.Count == 1
-            ? $"{order.LineItems[0].ProductName} ×{order.LineItems[0].Quantity}"
-            : _localizer["Order.ItemCount", order.LineItems.Count].Value;
+        if (order.LineItems.Count > 1)
+            return _localizer["Order.ItemCount", order.LineItems.Count].Value;
+
+        var line = order.LineItems[0];
+        return line.Quantity == 1 ? line.ProductName : $"{line.ProductName} ×{line.Quantity}";
     }
 
     private string LocalizeStatus(string status)

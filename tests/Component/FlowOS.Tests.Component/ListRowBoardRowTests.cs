@@ -26,9 +26,9 @@ public sealed class ListRowBoardRowTests : FlowOSTestContext
         new TenantMembershipView(Guid.NewGuid(), Guid.NewGuid(), "Тетяна Гнатюк", "Пакет 8", "Active", 2, Day.AddDays(-30), Day.AddDays(20)),
         "Тетяна Гнатюк · залишилось 2", FaceRef: null, ClientName: clientName, StateText: state);
 
-    private static OrderFeedItem Order(string status) => new(
+    private static OrderFeedItem Order(string status, string? word = null) => new(
         new TenantOrderView(Guid.NewGuid(), Guid.NewGuid(), "Олена Коваль", status, 45_000, Day, []),
-        "Хустина для медитації ×1", status, "Олена Коваль");
+        "Хустина для медитації", word ?? status, "Олена Коваль");
 
     [Fact]
     public void Membership_DrawsTheHolderAsTheName_AndThePlanAndItsStateAsTheDetail()
@@ -62,15 +62,20 @@ public sealed class ListRowBoardRowTests : FlowOSTestContext
     }
 
     [Theory]
-    [InlineData("Confirmed")]
-    [InlineData("Cancelled")]
-    public void Order_DrawsTheClientAsTheName_WhatWasOrderedAndItsStateAsTheDetail_AndTheTotalAsTheFigure(string status)
+    [InlineData("Confirmed", "lr-word--ink")]
+    [InlineData("Pending", "lr-word--ink")]
+    [InlineData("Issued", null)]
+    [InlineData("Cancelled", "lr-word--muted")]
+    public void Order_DrawsTheClientAsTheName_WhatWasOrderedAndTheTotalAsTheDetail_AndTheStateAtTheEnd(string status, string? tone)
     {
-        var cut = Render<FlowCard>(p => p.Add(c => c.Item, Order(status)));
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, Order(status, "стан")));
 
         Assert.Equal("Олена Коваль", cut.Find(".lr-name").TextContent.Trim());
-        Assert.Equal($"Хустина для медитації ×1 · {status}", cut.Find(".lr-detail").TextContent.Trim());
-        Assert.Equal(AdminMoneyDisplay.Format(45_000), cut.Find(".lr-amount").TextContent.Trim());
+        Assert.Equal($"Хустина для медитації · {AdminMoneyDisplay.Format(45_000)}", cut.Find(".lr-detail").TextContent.Trim());
+        var word = cut.Find(".lr-word--status");
+        Assert.Equal("стан", word.TextContent.Trim());
+        Assert.Equal(tone, word.ClassList.FirstOrDefault(c => c is "lr-word--ink" or "lr-word--muted"));
+        Assert.Empty(cut.FindAll(".lr-amount"));
         Assert.Empty(cut.FindAll(".lr-pill"));
     }
 
