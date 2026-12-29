@@ -87,6 +87,8 @@ you accept. You can reopen those settings at any time from the cookie-settings l
   it into map coordinates. It is sent by the platform, not by your browser, so the service does not
   receive your IP address or learn which site you are on. Repeated lookups are answered from a cache.
 - **Telegram** — only for accounts deliberately linked, as described above.
+- **Meta** (Facebook, Instagram, Messenger) — only what you chose to connect, as described in
+  "Facebook, Instagram and Messenger data" below.
 - **Google** — only the calendar events described above, sent directly from the platform's servers to
   Google's Calendar API to create, update, or remove an event on a practitioner's connected calendar.
   This data goes to Google alone: the platform does not forward, sell, or otherwise disclose Google
@@ -189,6 +191,44 @@ Google Account until you delete the calendar yourself in Google Calendar. You ca
 platform's access at any time at
 [myaccount.google.com/permissions](https://myaccount.google.com/permissions); to ask for deletion of
 anything else, use the **Privacy** tab in your account settings.
+
+## Facebook, Instagram and Messenger data
+
+This section gathers, in one place, everything the platform does with data from Meta products
+(Facebook, Instagram, Messenger). Each of the four uses below starts only when a person chooses it.
+
+**What the platform receives and stores.**
+
+- **Signing in with Facebook:** your name, your email address and the id Facebook gives you in our
+  app. They are used to create your account and let you sign in. Facebook's access token is not
+  stored.
+- **A teacher's own Instagram:** when a teacher connects a professional Instagram account, the
+  platform reads its id, username and account type once and shows the username, marked as
+  confirmed, on the teacher's public page. The access token is not stored. Posts, messages and
+  followers are not read.
+- **A space's Facebook Page and Instagram:** when an owner or administrator of a space connects
+  them, the platform reads the list of Pages that person allowed, so that they can choose one, and
+  stores the id and name of the chosen Page, the username of the Instagram account linked to it and
+  an access token for the Page. The token is encrypted.
+- **Notifications in Messenger or Instagram:** when you connect them by writing to the FlowOS Page
+  from your own link, the platform stores the id Meta gives you for that Page and the time of your
+  latest message. The text of your messages is not stored.
+
+**How it is used.** Only for what is described above: to sign you in, to show a confirmed username,
+to show which Page a space has connected, and to send you notifications about your classes. The data
+is not used for advertising or profiling, or to train AI/ML models.
+
+**With whom it is shared.** The platform does not sell it. The text of a notification you asked for
+is sent to Meta, which delivers it. A teacher's confirmed username is public on their page. No one
+else receives this data.
+
+**How long it is kept, and how to delete it.** Disconnecting in the settings erases it at once: the
+Page's token, the teacher's Instagram id and username, and your Messenger or Instagram id. The
+name of a disconnected Page stays in the space's record. Deleting your FlowOS account erases your
+own Facebook, Instagram and Messenger data. To ask for deletion, open **Settings → Privacy** and
+choose to delete the account, or write to the address on the [contacts page](/contacts). You can
+also remove FlowOS in the settings of your Facebook or Instagram account, under the apps and
+websites you have connected: that ends the access, but does not delete your FlowOS account.
 
 ## Your rights
 

@@ -58,6 +58,8 @@ public static class MessengerInfrastructureExtensions
         services.AddScoped<DisconnectMessengerPageHandler>();
         services.AddScoped<MarkMessengerPageDegradedHandler>();
         services.AddScoped<MarkMessengerPageHealthyHandler>();
+        services.AddScoped<IMessengerPersonErasureStore, MessengerPersonErasureStore>();
+        services.AddScoped<ErasePersonMessengerDataHandler>();
 
         // #3858 — the corrected link-code + inbound-webhook design.
         services.AddScoped<IssueMessengerLinkCodeHandler>();
