@@ -111,6 +111,23 @@
     outline-offset: var(--focus-ring-offset);
 }
 
+.abq-row:active,
+.abq-save:active,
+.abq-later:active {
+    opacity: .72;
+}
+
+@media (hover: hover) {
+    .abq-row:hover .abq-name,
+    .abq-later:hover {
+        color: var(--take-ink);
+    }
+
+    .abq-save:hover {
+        background: var(--take-glass-hover);
+    }
+}
+
 .abq-done {
     display: flex;
     align-items: center;
