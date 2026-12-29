@@ -2,8 +2,8 @@
 namespace FlowOS.Web.Help;
 
 /// <summary>
-/// Which article the «Довідка» sheet shows (board HelpSheet). One per circuit, like the shell's other state: the «?» key opens it, the sheet in the shell root draws it, and a navigation
-/// closes it (the sheet is over the page it explains; «Відкрити повністю ›» is a navigation too).
+/// What the help sheet shows: the choice «Чим допомогти?» (board WaiterMenu, D52-K25) or an article (board HelpSheet). One per circuit, like the shell's other state: the key in the header
+/// opens it, the sheet in the shell root draws it, and a navigation closes it (the sheet is over the page it explains; «Відкрити повністю ›» is a navigation too).
 /// </summary>
 public sealed class HelpSheetState
 {
@@ -11,19 +11,23 @@ public sealed class HelpSheetState
 
     public string? OpenSlug { get; private set; }
 
-    public void Open(string slug)
+    public bool ChoiceOpen { get; private set; }
+
+    public bool IsOpen => ChoiceOpen || OpenSlug is not null;
+
+    public void Open(string slug) => Show(slug, choice: false);
+
+    /// <summary>Opens the choice, also from an article: that is «‹ Чим допомогти?».</summary>
+    public void OpenChoice() => Show(slug: null, choice: true);
+
+    public void Close() => Show(slug: null, choice: false);
+
+    private void Show(string? slug, bool choice)
     {
-        if (OpenSlug == slug)
+        if (OpenSlug == slug && ChoiceOpen == choice)
             return;
         OpenSlug = slug;
-        Changed?.Invoke();
-    }
-
-    public void Close()
-    {
-        if (OpenSlug is null)
-            return;
-        OpenSlug = null;
+        ChoiceOpen = choice;
         Changed?.Invoke();
     }
 }

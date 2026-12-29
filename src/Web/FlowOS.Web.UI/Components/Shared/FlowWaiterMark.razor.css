@@ -74,6 +74,15 @@
     animation: fwk-back var(--fwk-return) var(--ease-std) backwards;
 }
 
+.fwk--rest[data-phase="mascot"] .fwk-drop {
+    opacity: 0;
+    animation: none;
+}
+
+.fwk--rest[data-phase="mascot"] .fwk-body {
+    animation: none;
+}
+
 @keyframes fwk-turn {
     to { transform: rotate(-360deg); }
 }

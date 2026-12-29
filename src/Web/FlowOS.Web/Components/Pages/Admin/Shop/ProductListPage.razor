@@ -27,6 +27,7 @@
 <PageTitle>@Localizer["Shop.Page.Title"] — FlowOS</PageTitle>
 
 <section class="shp flow-list-page" aria-labelledby="shp-title">
+    <FlowHelpKey Head="true" MarkOnly="true" OwnRow="true" />
     @if (_space is { } space)
     {
         <a class="shp-chip" href="@SettingsPlaces.Href(SettingsPlace.Space)" data-testid="shop-space">

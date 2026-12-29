@@ -12074,4 +12074,40 @@
   <data name="Membership.Members.Owner" xml:space="preserve"><value>власник абонемента · платить</value></data>
   <data name="Membership.Members.Child" xml:space="preserve"><value>дитина · без облікового запису</value></data>
   <data name="Membership.Members.Add" xml:space="preserve"><value>Додати учня</value></data>
+  <data name="Help.Choice.Key" xml:space="preserve">
+    <value>Допомога</value>
+  </data>
+  <data name="Help.Choice.Title" xml:space="preserve">
+    <value>Чим допомогти?</value>
+  </data>
+  <data name="Help.Choice.Again" xml:space="preserve">
+    <value>Записатися знову</value>
+  </data>
+  <data name="Help.Choice.Next" xml:space="preserve">
+    <value>Моє наступне заняття</value>
+  </data>
+  <data name="Help.Choice.FindOther" xml:space="preserve">
+    <value>Знайти інше заняття</value>
+  </data>
+  <data name="Help.Choice.Find" xml:space="preserve">
+    <value>Знайти заняття</value>
+  </data>
+  <data name="Help.Choice.Catalogue" xml:space="preserve">
+    <value>Каталог занять</value>
+  </data>
+  <data name="Help.Choice.AboutPage" xml:space="preserve">
+    <value>Про цю сторінку</value>
+  </data>
+  <data name="Help.Choice.All" xml:space="preserve">
+    <value>Уся довідка</value>
+  </data>
+  <data name="Help.Choice.Today" xml:space="preserve">
+    <value>сьогодні, {0}</value>
+  </data>
+  <data name="Help.Choice.Tomorrow" xml:space="preserve">
+    <value>завтра, {0}</value>
+  </data>
+  <data name="Help.Choice.Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
 </root>

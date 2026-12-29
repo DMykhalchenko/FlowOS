@@ -725,6 +725,9 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddSingleton<FlowOS.Web.Help.IHelpCatalogue>(new FlowOS.Web.Help.EmbeddedHelpCatalogue(typeof(FlowOS.Web.Help.EmbeddedHelpCatalogue).Assembly));
         Services.AddSingleton<FlowOS.Web.Help.IHelpShotCatalogue>(new FlowOS.Web.Help.WebRootHelpShotCatalogue(new Microsoft.Extensions.FileProviders.NullFileProvider()));
         Services.AddScoped<FlowOS.Web.Help.HelpSheetState>();
+        // #13702 — the mark key asks for the person's classes only with Release.Help.Choice on; a fresh test has none.
+        Services.TryAddScoped<FlowOS.Web.Help.IHelpChoiceClient>(_ => new NoHelpChoice());
+        Services.AddScoped<FlowOS.Web.Help.HelpChoiceState>();
         Services.AddScoped<FlowOS.Web.Relationships.ProposeSessionState>();
         // MainLayout mounts the «Запропонувати» sheet (#11658); it asks for the teachers only when opened.
         Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Relationships.IProposeSessionClient>());
@@ -930,6 +933,12 @@ public abstract class FlowOSTestContext : BunitContext
             => Task.FromResult(NotificationsAdminResult<bool>.Success(true));
         public Task<NotificationsAdminResult<bool>> MarkOneReadAsync(Guid actorId, Guid notificationId, CancellationToken ct)
             => Task.FromResult(NotificationsAdminResult<bool>.Success(true));
+    }
+
+    private sealed class NoHelpChoice : FlowOS.Web.Help.IHelpChoiceClient
+    {
+        public Task<FlowOS.Web.Help.HelpChoice> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
+            Task.FromResult(new FlowOS.Web.Help.HelpChoice(null, null, HasClasses: false, Playful: true));
     }
 
     private sealed class NoWaiterHint : FlowOS.Web.Feed.IWaiterHintClient

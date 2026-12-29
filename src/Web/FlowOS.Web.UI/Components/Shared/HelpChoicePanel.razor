@@ -1,0 +1,128 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Чим допомогти?» (D52-K25, DEC-453, boards WaiterMenu, WaiterMenuArticle, WaiterMenuCalm, WaiterMenuNew, DeskWaiterMenu): the content of the help sheet that the mark key opens — up to three
+   actions from the person's own data, the search over help, the article of this page and «Уся довідка». Every action is a link: it opens the sheet or the page that exists already and books,
+   pays and consents to nothing. An action without data is not drawn. *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.ClassCatalogue
+@using FlowOS.Web.Help
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Components.Authorization
+@implements IDisposable
+@inject HelpSheetState Sheet
+@inject HelpChoiceState Choice
+@inject IHelpCatalogue Catalogue
+@inject NavigationManager Nav
+@inject StudioTime Time
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="hcp">
+    <div class="hcp-head">
+        <span class="hcp-mark"><FlowWaiterMark Phase="FlowWaiterPhase.Mascot" Tone="@(Choice.Current is { Playful: true } ? FlowWaiterTone.Playful : FlowWaiterTone.Calm)" Size="48" AtRest="true" /></span>
+        <h2 class="hcp-title" id="@TitleId" tabindex="-1" @ref="_title">@Localizer["Help.Choice.Title"]</h2>
+        <button type="button" class="hcp-close" aria-label="@Localizer["Help.Choice.Close"]" @onclick="Sheet.Close"><FlowIcon Name="close" Size="16" Decorative="true" /></button>
+    </div>
+    <nav class="hcp-actions" aria-labelledby="@TitleId">
+        @if (Choice.Current is { } person)
+        {
+            @if (person.Again is { } again)
+            {
+                @Action(Localizer["Help.Choice.Again"], $"{again.Title} · {When(again.StartUtc)}", ClassHref(again))
+            }
+            @if (person.Next is { } next)
+            {
+                @Action(Localizer["Help.Choice.Next"], $"{next.Title} · {When(next.StartUtc)}", ClassHref(next))
+            }
+        }
+        @Action(Localizer[Choice.Current is { HasClasses: true } ? "Help.Choice.FindOther" : "Help.Choice.Find"], Localizer["Help.Choice.Catalogue"], ClassCatalogueTarget.Root)
+    </nav>
+    <h3 class="hcp-sub">@Localizer["Help.Title"]</h3>
+    <div class="hcp-search">
+        <FlowIcon Name="search" Size="18" Decorative="true" />
+        <input type="search" inputmode="search" autocomplete="off" placeholder="@Localizer["Help.Search"]" aria-label="@Localizer["Help.Search"]" @bind="_query" @bind:event="oninput" />
+    </div>
+    <div class="hcp-help">
+        @if (!string.IsNullOrWhiteSpace(_query))
+        {
+            var found = Catalogue.Search(_query);
+            @if (found.Count == 0)
+            {
+                <p class="hcp-empty" role="status">@Localizer["Help.Empty"]</p>
+            }
+            @foreach (var article in found.Take(MostFound))
+            {
+                <button type="button" class="hcp-row" @key="article.Slug" @onclick="() => Sheet.Open(article.Slug)">
+                    <span class="hcp-row-title">@article.Title</span>
+                    <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+                </button>
+            }
+        }
+        else if (_page is { } about)
+        {
+            <button type="button" class="hcp-row hcp-row--page" @onclick="() => Sheet.Open(about.Slug)">
+                <span class="hcp-row-text">
+                    <span class="hcp-row-kicker">@Localizer["Help.Choice.AboutPage"]</span>
+                    <span class="hcp-row-title">@about.Title</span>
+                </span>
+                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+            </button>
+        }
+        <a class="hcp-row hcp-row--all" href="/help">
+            <span class="hcp-row-title">@Localizer["Help.Choice.All"]</span>
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+        </a>
+    </div>
+</div>
+
+@code {
+    public const string TitleId = "hcp-title";
+
+    private const int MostFound = 5;
+
+    /// <summary>True when the person came back from an article: the pressed link is gone, so the focus goes to the title.</summary>
+    [Parameter] public bool TakesFocus { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private HelpArticle? _page;
+    private string _query = string.Empty;
+    private ElementReference _title;
+
+    private RenderFragment Action(string title, string line, string href) => __builder =>
+    {
+        <a class="hcp-action" href="@href">
+            <span class="hcp-action-text">
+                <span class="hcp-action-title">@title</span>
+                <span class="hcp-action-line">@line</span>
+            </span>
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+        </a>
+    };
+
+    protected override void OnInitialized()
+    {
+        Choice.Changed += OnChanged;
+        _page = Catalogue.ForRoute(Nav.ToBaseRelativePath(Nav.Uri).Insert(0, "/"));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        if (TakesFocus)
+            await _title.FocusAsync();
+        if (AuthState is not null && Guid.TryParse((await AuthState).User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actor))
+            await Choice.RefreshAsync(PlatformActorId.From(actor));
+    }
+
+    private static string ClassHref(HelpClass of) => $"/me/event/{of.SlotId}";
+
+    private string When(DateTimeOffset startUtc) => HelpFormat.When(Time.ToDisplay(startUtc), Time.Today, Localizer["Help.Choice.Today"], Localizer["Help.Choice.Tomorrow"], CultureInfo.CurrentUICulture);
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Choice.Changed -= OnChanged;
+}

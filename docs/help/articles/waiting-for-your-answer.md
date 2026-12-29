@@ -5,7 +5,7 @@ role: learning
 section: Сповіщення
 route: /me/notifications
 minutes: 2
-updated: 2026-12-09
+updated: 2026-12-29
 related: [book-a-class]
 steps:
   - title: Відкрийте рядок «Простір пропонує перенести запис»

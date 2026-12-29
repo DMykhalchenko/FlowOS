@@ -346,3 +346,10 @@
         margin: auto 0 20px;
     }
 }
+
+/* D52-K25 — with the help key in it the row takes the whole width, the key at its right edge. */
+@media (min-width: 1024px) {
+    .mf-top:has(.fhk-head) {
+        justify-self: stretch;
+    }
+}

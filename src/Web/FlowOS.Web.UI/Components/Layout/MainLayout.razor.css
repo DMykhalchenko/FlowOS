@@ -75,6 +75,11 @@
     flex-shrink: 0;
 }
 
+/* Board WaiterKey (D52-K25): with the help mark there are four keys; at 320 px they stand 8 px apart, from 346 px 14 px again. */
+.flow-header-actions:has(.fhk--mark) {
+    gap: clamp(8px, calc(100vw - 332px), 14px);
+}
+
 /* Shared style: icon-only button / link. Only the bell uses `.flow-hact` now — everything else
    moved into FlowAccountMenu's own popover (#2609) — so the label span it still wraps
    (`.flow-hact-lb`, kept in markup, always hidden) needs no layout of its own.

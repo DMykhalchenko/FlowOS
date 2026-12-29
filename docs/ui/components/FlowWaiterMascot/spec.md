@@ -32,6 +32,10 @@ One component on the three-drop mark. It shows a short wait, and after a class i
 - **Frequency:** once per class. After `×` no hint for 30 days, on every device of the person.
 - **No connection:** the hint is hidden; the page itself says that the connection is lost.
 
+## The mark as the key of help
+
+D52-K25: the same mark is the key that opens «Чим допомогти?» (`FlowHelpKey`, flag `Release.Help.Choice`). There it is at rest (`FlowWaiterMark AtRest`, no motion) and waits to be pressed; speaking first stays with the hint after a class. The key and the sheet are described in [`docs/ui/pages/help/spec.md`](../../pages/help/spec.md).
+
 ## Accessibility
 
 - One native `<button>` through the question and the action, so the focus stays on it when the text changes. Its name is the question, then the action.

@@ -17,6 +17,7 @@
 <PageTitle>@Localizer["Activate.PageTitle"] — FlowOS</PageTitle>
 
 <div class="activate-facet-page @(_sheetOpen && !_hasTeacher ? "activate-facet-page--teaching" : "")">
+    <FlowHelpKey Head="true" MarkOnly="true" OwnRow="true" />
     @if (!_hasTeacher || !_hasHost)
     {
         <h1 class="activate-title">@(FirstName.Length > 0 ? Localizer["Activate.Title", FirstName] : Localizer["Activate.TitleAnon"])</h1>

@@ -1,7 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The three-drop mark in parts, so that the drops can move and the ring can stand (DEC-452, D52-K24; boards Waiter*, WaiterMotion). The ring and the drops are the paths of the brand mark
-   (#flowMark): together they draw it exactly. Only FlowWaiterMascot moves the mark or gives it a face; the logo, the icon and the loading screen stay static. Decorative, so hidden from a reader. *@
-<svg class="fwk" data-phase="@PhaseName" width="@Size" height="@Size" viewBox="124 124 264 264" fill="currentColor" fill-rule="evenodd" aria-hidden="true" focusable="false">
+   (#flowMark): together they draw it exactly. Only FlowWaiterMascot moves the mark; the help key and «Чим допомогти?» show its face at rest (D52-K25); the logo, the icon and the loading screen stay static. Decorative, so hidden from a reader. *@
+<svg class="@(AtRest ? "fwk fwk--rest" : "fwk")" data-phase="@PhaseName" width="@Size" height="@Size" viewBox="124 124 264 264" fill="currentColor" fill-rule="evenodd" aria-hidden="true" focusable="false">
     <path class="fwk-ring" d="M248.5 382.7 C216.5 380.1 189.8 368.3 167.6 346.8 C148.3 328.2 134.6 301.7 130.8 276.0 C129.7 268.2 129.6 267.0 129.2 259.9 C128.8 252.4 129.9 239.6 131.5 231.5 C140.8 186.1 173.4 149.5 217.3 135.2 C238.2 128.4 262.0 127.4 284.0 132.3 C307.1 137.5 328.0 149.1 345.3 166.2 C353.0 174.0 357.2 179.1 362.9 187.9 C380.4 215.3 386.7 248.5 380.4 280.5 C372.1 322.8 342.4 358.3 301.9 374.2 C285.8 380.5 264.3 383.9 248.5 382.7 ZM268.5 379.0 C276.4 378.2 283.4 376.9 290.2 374.9 C304.8 370.7 320.7 362.4 333.2 352.7 C338.0 348.8 349.0 337.7 353.1 332.5 C368.9 312.0 377.7 289.2 379.4 263.8 C379.9 256.6 379.9 254.4 379.2 245.2 C376.9 214.4 360.9 183.1 336.8 162.6 C320.2 148.4 302.1 139.4 281.8 135.0 C272.9 133.2 266.4 132.5 256.2 132.5 C237.2 132.3 220.2 136.1 203.2 144.3 C165.9 162.0 140.5 196.1 133.7 237.2 C132.3 245.2 132.4 267.5 133.7 275.0 C137.4 296.2 144.8 313.5 156.9 329.8 C174.4 353.3 200.4 370.3 228.0 376.5 C241.9 379.6 254.6 380.4 268.5 379.0 Z" />
     <g class="fwk-drops">
         <path class="fwk-drop fwk-drop--bottom" d="M248.1 363.5 C234.7 362.5 220.0 358.5 208.9 352.9 C204.0 350.5 203.0 349.5 205.1 349.5 C209.9 349.4 218.3 347.7 223.8 345.7 C237.3 340.6 249.0 330.7 256.2 318.2 C260.4 311.0 262.6 303.1 263.2 293.5 C263.7 286.5 264.5 279.6 265.1 276.8 C267.2 266.8 275.0 255.7 284.0 249.8 C303.1 237.0 326.5 239.6 344.4 256.2 C357.8 268.7 360.4 286.4 351.7 304.9 C340.7 328.5 315.1 349.3 285.2 359.1 C274.3 362.7 259.8 364.4 248.1 363.5 ZM315.7 301.7 C317.0 301.3 319.1 299.9 320.5 298.6 C324.8 294.5 326.4 288.8 324.8 283.3 C324.1 280.9 323.4 279.8 320.8 277.3 C318.2 274.6 317.3 274.1 314.5 273.3 C305.7 270.8 297.2 276.2 295.5 285.3 C294.2 292.2 299.0 299.9 306.0 302.0 C308.2 302.7 313.2 302.5 315.7 301.7 Z" />
@@ -26,6 +26,9 @@
 
     // 24 in a row, 48 in a sheet, 52 inside the 72 px key of the hint.
     [Parameter] public int Size { get; set; } = 52;
+
+    // The face stands already gathered: the key is drawn anew on every page and must not play each time.
+    [Parameter] public bool AtRest { get; set; }
 
     private bool HasFace => Tone == FlowWaiterTone.Playful && Phase is not FlowWaiterPhase.Loading;
 
