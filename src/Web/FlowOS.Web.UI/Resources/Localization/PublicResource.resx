@@ -6171,6 +6171,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Feed.ClientsOrigin.LearningPlan" xml:space="preserve">
     <value>plan</value>
   </data>
+  <data name="Feed.ClientsOrigin.Shop" xml:space="preserve">
+    <value>shop</value>
+  </data>
   <data name="Feed.ClientsMembershipLeft" xml:space="preserve">
     <value>{0} · {1} left</value>
   </data>

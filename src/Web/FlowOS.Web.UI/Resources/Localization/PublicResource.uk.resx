@@ -6174,6 +6174,9 @@
   <data name="Feed.ClientsOrigin.LearningPlan" xml:space="preserve">
     <value>план</value>
   </data>
+  <data name="Feed.ClientsOrigin.Shop" xml:space="preserve">
+    <value>магазин</value>
+  </data>
   <data name="Feed.ClientsMembershipLeft" xml:space="preserve">
     <value>{0} · лишилось {1}</value>
   </data>

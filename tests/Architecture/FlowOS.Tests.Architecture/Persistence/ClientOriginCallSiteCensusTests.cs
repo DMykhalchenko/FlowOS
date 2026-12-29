@@ -32,6 +32,8 @@ public sealed class ClientOriginCallSiteCensusTests
         ["Memberships/MembershipInviteClient.cs"] = ["Membership"],
         ["Memberships/StudentMembershipsClient.cs"] = ["Membership"], // #13667: the owner adds a child
         ["Memberships/MembershipPurchaseClient.cs"] = ["Membership"],
+        // «магазин» — a product ordered on the public shop before ever booking (#13749).
+        ["Shop/PublicShopOrderClient.cs"] = ["Shop"],
         // The one-time backfill of clients that predate the tag.
         ["CRM/ClientOriginBackfillJob.cs"] = ["Booking", "Membership"],
     };
@@ -40,7 +42,7 @@ public sealed class ClientOriginCallSiteCensusTests
     public void EveryPlaceInTheWebLayerThatNamesAClientOrigin_IsInTheCensus_WithTheSourcesItNames()
     {
         var webRoot = Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web");
-        var pattern = new Regex(@"ClientOrigin\.(Booking|ConductorPhone|Guest|Manual|Membership|Import)\b", RegexOptions.Compiled);
+        var pattern = new Regex(@"ClientOrigin\.(Booking|ConductorPhone|Guest|Manual|Membership|Import|Shop)\b", RegexOptions.Compiled);
 
         var found = WebSources.Enumerate(webRoot, "*.*", SearchOption.AllDirectories)
             .Where(f => (f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal))
