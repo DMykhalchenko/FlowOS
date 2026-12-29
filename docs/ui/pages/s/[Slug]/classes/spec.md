@@ -4,8 +4,7 @@ Board: `canvas/SpaceClasses.html`, `canvas/SpaceClassesFilter.html` (phone), `ca
 
 > **#8390, 3/3 (boards `SpaceClasses`, `SpaceClassesFilter`, `DeskSpaceClasses`, `DeskSpaceClassesMonth`, ratified with #8793) — the page is the shared frame `PublicDeskFrame`
 > at every width** (`AlsoPhone`): the studio's mark, eyebrow, name (the way back to `/s/{Slug}`) and «Поділитися» are the frame's head; below 48rem it is
-> the phone page (no photo), from 48rem the two columns of `/s` (#13502: the photo is the one of `/s` — the first gallery photo, else the nearest class image, else the empty state). Under the head: «Найближчі заняття» and the address, then the links (route · Google
-> Maps · calendar), the first-class chip, the filters and, from 1024px, the view switch «Тиждень · Місяць» on one hairline. **The map is under the days**, not above the
+> the phone page (no photo), from 48rem the two columns of `/s` (#13502: the photo is the one of `/s` — the first gallery photo, else the nearest class image, else the empty state). Under the head: «Найближчі заняття» and the address with the route link (D52-K35, #13780), the first-class chip, the filters and, from 1024px, the view switch «Тиждень · Місяць» on one hairline. **The map is under the days**, not above the
 > filters. **The week slot is time, title and the seats as text** with a 3px bar in the capacity tone — no price, fill dots or button; the slot itself
 > leads to the book route. **The month's cells are flat**: the number, one 4px bar per class, «ще N» after the third; the chosen day's number is an
 > ink disc and its rows are the wide `PublicClassRow`. The first-class chip sits beside the period in the week and the month.
@@ -385,7 +384,7 @@ Below the studio header, a Google **Maps Embed API** iframe (`https://www.google
 
 ## Directions (#3522, TRC-GOOGLE-MAPS-005)
 
-A **«Прокласти маршрут»** affordance in the studio header, beside the GBP link, deep-linking to
+A **«Прокласти маршрут»** affordance beside the address in the studio header, deep-linking to
 `https://www.google.com/maps/dir/?api=1&destination=<street>, <locality>`. On a phone the OS hands
 that URL to the installed Maps app; on desktop it opens Maps in a new tab. It is a plain `<a>` —
 **no Directions API call, no key, no script, and therefore no CSP change**, since a navigation is
@@ -416,7 +415,7 @@ neither a `fetch` nor a frame.
   ever mis-routed in practice, or once #3521 makes coordinates universal — this is a deliberate
   trade recorded here, not an oversight.
 - **Secondary by construction.** The page's primary action stays booking a class; directions is a
-  quiet text-link in the identity block, sharing the GBP link's weight (13px, `--take` via the global
+  quiet text-link in the identity block (13px, 14px from 768px, `--take` via the global
   anchor rule), never a button and never competing with a card's book affordance.
 - **No geolocation.** The link carries a destination and no origin, so Maps asks the user's own app
   for "from where" — the browser is never asked for a location permission on this page. Distance-
@@ -445,10 +444,10 @@ on prod 2026-09-09: no calendar subscription of any kind on the public schedule.
 - **Presence — clean omission**, the same posture as the Map, Directions and Trial-mark sections above:
   no affordance, no "enable this" prompt, when the studio has not turned its feed on in Settings. This
   page never provisions a token on an anonymous visitor's behalf; enabling stays a Host-only action.
-- **Placement**: the header's secondary link row (`.cls-studio-links`), the same row and the same
-  weight as the GBP link and Directions (13px, `--take`, plain text-link) — a third quiet affordance in
-  the identity block, never a button, never competing with a card's book affordance. Present in every
-  view, since it belongs to the studio identity, not to any one period or slot.
+- **Placement** (D52-K35, #13780): under the schedule, in the quiet row of `CatalogueMoreLine` beside
+  «Ще йога у Києві ›» (13px, `--sumi-2`, 44px high), never a button. Present in every view. The head
+  keeps one link, «Прокласти маршрут»; «Переглянути на Google Maps ›» stands under the map, or in the
+  quiet row when no map is drawn. With none of these links the row and its thin line are not drawn.
 - **No personal token or actor identifier ever reaches this page.** The read returns only the studio's
   own `TenantId`-scoped token already resolved server-side into a URL; no token value, actor id, or
   practitioner-scoped feed is ever passed to or rendered by this component.
@@ -605,7 +604,7 @@ No mutation states — booking happens on the child route.
 - Not-found + empty-with-action + loading-skeleton states.
 - Booking gate closed (#3745): no card in any capacity state renders a book affordance; the honest «Простір відкривається <дата>. Тоді ж відкриється запис на заняття.» line renders; the gate-open control case (a tenant with no gate) renders book affordances exactly as before.
 - Filters (#5454): each dimension in isolation narrows the rendered set in agenda, week and month; two filters combined narrow by AND, not OR; a choice that hides every class of the period says so and offers the reset, and a period with no classes keeps its own words; the choice survives a period without it; each value carries its count given the other chips; clearing a filter («Усі») restores the full period's slots; a dimension with only one distinct value in the loaded window renders no trigger; a card's book link carries no filter-related query string in any filtered state; the JSON-LD `ServiceList` is identical with and without an active filter; changing period preserves the active filter selection.
-- Calendar subscription (#5456): a studio with an active feed renders one subscribe link in the header row, pointing at the exact URL the read returns (an opaque `.ics` URL, never a bare token or a practitioner-scoped one); a studio with no active feed (`GetStudioFeedSubscribeUrlAsync` → `null`) renders no link and no "enable" prompt; the link's presence is independent of the GBP link and Directions (each renders or omits on its own condition).
+- Calendar subscription (#5456): a studio with an active feed renders one subscribe link in the quiet row under the schedule (D52-K35), pointing at the exact URL the read returns (an opaque `.ics` URL, never a bare token or a practitioner-scoped one); a studio with no active feed (`GetStudioFeedSubscribeUrlAsync` → `null`) renders no link and no "enable" prompt; the link's presence is independent of the GBP link and Directions (each renders or omits on its own condition).
 
 ## Slice plan (#2846 → S1–S3, proposed)
 

@@ -79,9 +79,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.False(string.IsNullOrWhiteSpace(cut.Find(".cls-lede").TextContent));
         Assert.Equal("12 Khreshchatyk St", cut.Find(".cls-address").TextContent.Trim());
         Assert.NotNull(cut.Find("button.pub-desk-share").GetAttribute("aria-label"));
-        var links = cut.FindAll("a.cls-studio-link");
-        Assert.Equal("https://maps.google.com/?cid=1", links[^1].GetAttribute("href"));
-        Assert.Contains("google.com/maps/dir", links[0].GetAttribute("href"));
+        Assert.Contains("google.com/maps/dir", Assert.Single(cut.FindAll(".cls-lede-block a")).GetAttribute("href"));   // D52-K35: the head's one link
+        Assert.Equal("https://maps.google.com/?cid=1", Assert.Single(cut.FindAll(".cml-quiet > a.cls-gmaps")).GetAttribute("href"));   // no map: the quiet row
     }
 
     // #9977 — /s/{slug}/classes describes the SAME business as the front door: one @id (the studio's page with #business), its url is the studio's page and not the classes list, and a movement-body space is a
@@ -195,8 +194,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-lede-block > p.cls-trial-line")));
         Assert.Empty(cut.FindAll(".cls-trial-line a, .cls-trial-line button"));
-        Assert.Single(cut.FindAll("a.cls-studio-link--directions"));
-        Assert.Contains("google.com/maps/dir", cut.Find("a.cls-studio-link--directions").GetAttribute("href"));
+        Assert.Single(cut.FindAll("a.cls-directions"));
+        Assert.Contains("google.com/maps/dir", cut.Find("a.cls-directions").GetAttribute("href"));
     }
 
     // The map is under the days on both boards, not above the filters.
@@ -207,6 +206,19 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var cut = RenderPageWithNap(nap, "test-browser-key", Slot(OpenId, 10, 3, PublicClassStatus.Open));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-shell > .cls-map")));
+        Assert.Empty(cut.FindAll(".cml-quiet"));   // nothing of the space's own to lead to: no row, no line
+    }
+
+    // D52-K35 (4): with a map, Google Maps stands under it and not in the row under the schedule.
+    [Fact]
+    public void GoogleMaps_StandsUnderTheMap_Once()
+    {
+        var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, "https://maps.google.com/?cid=1");
+        var cut = RenderPageWithNap(nap, "test-browser-key", Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-map + .cls-map-foot > a.cls-gmaps")));
+        Assert.Single(cut.FindAll("a.cls-gmaps"));
+        Assert.Empty(cut.FindAll(".cml-quiet"));
     }
 
     // The first-class chip is under the header in the list and beside the period in the week and the month — one chip in each, never two.
@@ -1532,7 +1544,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cls-map"));
         // The directions deep-link shares only the address dependency (#3522), not the key/probe — it
         // must keep rendering exactly as it does with no key configured at all.
-        Assert.Contains(cut.FindAll(".cls-studio-link"),
+        Assert.Contains(cut.FindAll(".cls-directions"),
             a => a.GetAttribute("href")?.StartsWith("https://www.google.com/maps/dir/") == true);
     }
 
@@ -1549,8 +1561,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, null);
         var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, 10, 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-studio-link")));
-        var href = cut.FindAll(".cls-studio-link")
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-directions")));
+        var href = cut.FindAll(".cls-directions")
             .Select(a => a.GetAttribute("href"))
             .Single(h => h is not null && h.StartsWith("https://www.google.com/maps/dir/"));
 
@@ -1569,7 +1581,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pcr")));
         Assert.Empty(cut.FindAll(".cls-map"));
-        Assert.Contains(cut.FindAll(".cls-studio-link"),
+        Assert.Contains(cut.FindAll(".cls-directions"),
             a => a.GetAttribute("href")?.StartsWith("https://www.google.com/maps/dir/") == true);
     }
 
@@ -1591,15 +1603,15 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", null, null, null);
         var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, 10, 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-studio-link")));
-        var href = cut.FindAll(".cls-studio-link")
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-directions")));
+        var href = cut.FindAll(".cls-directions")
             .Select(a => a.GetAttribute("href"))
             .Single(h => h is not null && h.StartsWith("https://www.google.com/maps/dir/"));
 
         Assert.EndsWith(Uri.EscapeDataString("12 Khreshchatyk St"), href);
     }
 
-    // The GBP link and the directions link are independent affordances on the same row: a tenant with an
+    // The GBP link and the directions link are independent affordances: a tenant with an
     // address but no Business Profile still gets directions, which is the common case. Two tests rather
     // than one with two renders — bUnit refuses service registration after the first render.
     [Fact]
@@ -1608,8 +1620,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, null);
         var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, 10, 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-studio-link")));
-        Assert.StartsWith("https://www.google.com/maps/dir/", cut.Find(".cls-studio-link").GetAttribute("href"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-directions")));
+        Assert.StartsWith("https://www.google.com/maps/dir/", cut.Find(".cls-directions").GetAttribute("href"));
     }
 
     [Fact]
@@ -1618,8 +1630,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, "https://maps.google.com/demo");
         var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, 10, 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-studio-link").Count));
-        var hrefs = cut.FindAll(".cls-studio-link").Select(a => a.GetAttribute("href")).ToList();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.cls-gmaps")));
+        var hrefs = cut.FindAll("a.cls-gmaps, a.cls-directions").Select(a => a.GetAttribute("href")).ToList();
         Assert.Contains(hrefs, h => h == "https://maps.google.com/demo");
         Assert.Contains(hrefs, h => h?.StartsWith("https://www.google.com/maps/dir/") == true);
     }
@@ -2106,7 +2118,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var link = cut.FindAll("a.cls-studio-link").FirstOrDefault(a => a.GetAttribute("href") == "https://flowos.in.ua/feeds/ical/AbCdEf123.ics");
+            var link = cut.FindAll(".cml-quiet > a.cls-calendar").FirstOrDefault(a => a.GetAttribute("href") == "https://flowos.in.ua/feeds/ical/AbCdEf123.ics");
             Assert.NotNull(link);
         });
     }
@@ -2117,6 +2129,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var cut = RenderPageWithSubscribeUrl(null, Slot(OpenId, 10, 3, PublicClassStatus.Open));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
-        Assert.DoesNotContain(cut.FindAll("a.cls-studio-link"), a => (a.GetAttribute("href") ?? "").Contains("/feeds/ical/", StringComparison.Ordinal));
+        Assert.DoesNotContain("/feeds/ical/", cut.Markup, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll("a.cls-calendar"));
     }
 }

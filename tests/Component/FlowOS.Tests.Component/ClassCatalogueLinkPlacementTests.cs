@@ -130,4 +130,27 @@ public sealed class ClassCatalogueLinkPlacementTests : FlowOSTestContext
             Render<CatalogueMoreLine>(p => p.Add(c => c.TeacherSlug, "maria")).Find("a.cml-seek").GetAttribute("href"));
         Assert.Empty(Render<CatalogueMoreLine>().FindAll("a.cml-seek"));
     }
+
+    // D52-K35 (#13780): the key and the seek line come first, the quiet links after them in one row.
+    [Fact]
+    public void TheMonthAndTheSeekLine_StandAboveOneRowOfQuietLinks()
+    {
+        Use(new Links(space: "prostir", guide: "prostir"));
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.RelationshipsSeek));
+
+        var cut = Render<CatalogueMoreLine>(p => p.Add(c => c.SpaceSlug, "prostir").Add(c => c.MonthHref, "/s/prostir/classes")
+            .Add(c => c.Also, "<a href='/feed.ics'>x</a>"));
+
+        Assert.Equal(["cml-month", "cml-seek"], cut.FindAll(".cml-top > a").Select(a => a.ClassName));
+        Assert.Equal(["/classes/kyiv/yoga", "/guides/yoga-na-podoli", "/feed.ics"], cut.FindAll(".cml-top + .cml-quiet > a").Select(a => a.GetAttribute("href")));
+    }
+
+    [Fact]
+    public void WithNothingToLeadTo_NoRowAndNoLineAreLeft()
+    {
+        Use(new Links());
+
+        Assert.Empty(Render<CatalogueMoreLine>(p => p.Add(c => c.SpaceSlug, "prostir")).Markup.Trim());
+        Assert.Empty(Render<CatalogueMoreLine>(p => p.Add(c => c.SpaceSlug, "prostir").Add(c => c.MonthHref, "/s/prostir/classes")).FindAll(".cml-quiet"));
+    }
 }
