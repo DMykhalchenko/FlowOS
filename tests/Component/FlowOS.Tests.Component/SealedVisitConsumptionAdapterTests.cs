@@ -4,6 +4,9 @@ using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
 using Microsoft.EntityFrameworkCore;
@@ -70,7 +73,7 @@ public sealed class SealedVisitConsumptionAdapterTests
     // NotImplementedException whose only real effect is to break every time an unrelated method is added.
     private static (ISealedVisitConsumptionPort Port, RecordingConsume Consumed) BuildWith(
         IReadOnlyList<BookingDto> slotBookings, IReadOnlyDictionary<Guid, ClientDto?> clients,
-        ILogger<FlowOS.Web.Adapters.SealedVisitConsumptionAdapter>? logger = null)
+        ILogger<FlowOS.Web.Adapters.SealedVisitConsumptionAdapter>? logger = null, IMembershipRepository? memberships = null)
     {
         var bookings = Substitute.For<IBookingAdminClient>();
         bookings.GetSlotBookingsAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -80,17 +83,19 @@ public sealed class SealedVisitConsumptionAdapterTests
         crm.GetClientAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(ci => Task.FromResult(clients.TryGetValue(ci.ArgAt<Guid>(1), out var c) ? c : null));
 
-        return Build(bookings, crm, logger);
+        return Build(bookings, crm, logger, memberships);
     }
 
     private static (ISealedVisitConsumptionPort Port, RecordingConsume Consumed) Build(
-        IBookingAdminClient bookings, ICrmAdminClient crm, ILogger<FlowOS.Web.Adapters.SealedVisitConsumptionAdapter>? logger = null)
+        IBookingAdminClient bookings, ICrmAdminClient crm, ILogger<FlowOS.Web.Adapters.SealedVisitConsumptionAdapter>? logger = null,
+        IMembershipRepository? memberships = null)
     {
         var consumed = new RecordingConsume();
         var services = new ServiceCollection();
         services.AddSingleton<IBookingAdminClient>(bookings);
         services.AddSingleton<ICrmAdminClient>(crm);
         services.AddSingleton<IMembershipConsumePort>(consumed);
+        services.AddSingleton(memberships ?? Substitute.For<IMembershipRepository>());
         var provider = services.BuildServiceProvider();
 
         var adapter = (ISealedVisitConsumptionPort)Activator.CreateInstance(
@@ -156,6 +161,28 @@ public sealed class SealedVisitConsumptionAdapterTests
         Assert.Equal(membershipId, call.MembershipId);
         Assert.Equal(attendanceId, call.AttendanceId);
         Assert.Equal(booking.Id, call.BookingId);
+    }
+
+    // #13667, DEC-451 — a child on the family's membership has no account; their surrogate presence draws the visit. The same client who is not a child on it draws nothing.
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task AChildOfTheMembershipWithNoAccount_IsDrawnOn_AndAnyOtherClientWithoutOneIsNot(bool isChild, int draws)
+    {
+        var clientId = Guid.NewGuid();
+        var membership = Membership.Create(Tenant, MembershipClientId.New(), "Family", 8, ClassEndedAt.AddDays(-5), ClassEndedAt.AddDays(30), purchasedAt: ClassEndedAt.AddDays(-5), seats: 4, allowsChildren: true);
+        membership.AddMember(new MembershipClientId(clientId), isChild, ClassEndedAt.AddDays(-4));
+        var memberships = Substitute.For<IMembershipRepository>();
+        memberships.FindAsync(membership.Id, Tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Membership?>(membership));
+        var booking = AConfirmedBooking(clientId, membership.Id.Value);
+
+        var (port, consumed) = BuildWith([booking], new Dictionary<Guid, ClientDto?> { [clientId] = AClient(clientId, actorId: null) }, memberships: memberships);
+
+        await port.ConsumeAsync(Tenant, booking.SlotId, ClassEndedAt,
+            [new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(Tenant, new FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId(clientId)))],
+            CancellationToken.None);
+
+        Assert.Equal(draws, consumed.Calls.Count);
     }
 
     // #7919 / #7385 — «a booking cancelled as moved_online gives the visit back». The visit is drawn when the occurrence SEALS (#3120, owner

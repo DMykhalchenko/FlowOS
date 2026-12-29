@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
@@ -188,14 +189,14 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         // expect (DEC-057). They are named on the roster instead (#3126), never laid as a part here.
         var (roster, _) = await ResolveConfirmedStudentsAsync(new TenantId(tenantId), slotId, cancellationToken).ConfigureAwait(false);
         var expectedStudents = roster
-            .Select(r => TrustSubjectRef.From(new PlatformActorId(r.ActorId)))
+            .Select(r => SubjectOf(tenant, r.ActorId, r.ClientId, r.IsChild))
             .Where(s => s != hostSubject && s != expectedTeacher)
             .Distinct()
             .ToList();
 
         var onlineJoins = roster
             .Where(r => r.OnlineJoinedAtUtc is not null)
-            .GroupBy(r => TrustSubjectRef.From(new PlatformActorId(r.ActorId)))
+            .GroupBy(r => SubjectOf(tenant, r.ActorId, r.ClientId, r.IsChild))
             .Where(g => expectedStudents.Contains(g.Key))
             .ToDictionary(g => g.Key, g => g.Min(r => r.OnlineJoinedAtUtc!.Value));
 
@@ -420,7 +421,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         // a person (ADR-0016, #2719).
         var bookedActorIds = students.Select(s => s.ActorId).ToHashSet();
         var mergedBookingIds = new HashSet<Guid>();
-        var surrogates = new HashSet<Guid>();
+        var surrogates = new HashSet<Guid>(students.Where(s => s.IsChild).Select(s => s.ActorId));
         foreach (var part in occurrence.Parts.Where(p =>
                      p.Role == ActRole.Student && p.Subject is { } s && !bookedActorIds.Contains(s)))
         {
@@ -554,13 +555,17 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
             return RosterActionResult.Failed("act.not_conductor");
         var recordStudentPresent = scope.ServiceProvider.GetRequiredService<RecordStudentPresentHandler>();
 
+        var subject = tenantId is { } space
+            ? await ResolveWalkInSubjectAsync(scope.ServiceProvider, new TenantId(space), occurrenceId, studentActorId, cancellationToken).ConfigureAwait(false)
+            : TrustSubjectRef.From(new PlatformActorId(studentActorId));
+
         try
         {
             await recordStudentPresent.HandleAsync(
                 new RecordStudentPresentCommand(
                     Tenant(tenantId),
                     new ActOccurrenceId(occurrenceId),
-                    TrustSubjectRef.From(new PlatformActorId(studentActorId)),
+                    subject,
                     TrustSubjectRef.From(new PlatformActorId(recordedByActorId)),
                     CommitKind.Booked),
                 cancellationToken).ConfigureAwait(false);
@@ -673,6 +678,10 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         if (!await MayConductOccurrenceAsync(scope.ServiceProvider, Tenant(tenantId), occurrenceId, new PlatformActorId(recordedByActorId), cancellationToken).ConfigureAwait(false))
             return RosterActionResult.Failed("act.not_conductor");
         var recordNotFulfilled = scope.ServiceProvider.GetRequiredService<RecordPartNotFulfilledHandler>();
+        // #13667 — a child's row is named by their client card, so it resolves as the presence mark does.
+        TrustSubjectRef? subject = subjectActorId is { } id && tenantId is { } space
+            ? await ResolveWalkInSubjectAsync(scope.ServiceProvider, new TenantId(space), occurrenceId, id, cancellationToken).ConfigureAwait(false)
+            : subjectActorId is { } actorId ? TrustSubjectRef.From(new PlatformActorId(actorId)) : null;
 
         try
         {
@@ -683,7 +692,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                     TrustSubjectRef.From(new PlatformActorId(recordedByActorId)),
                     role,
                     scheduledStartUtc,
-                    subjectActorId is { } actorId ? TrustSubjectRef.From(new PlatformActorId(actorId)) : null),
+                    subject),
                 cancellationToken).ConfigureAwait(false);
             return RosterActionResult.Success();
         }
@@ -775,14 +784,18 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     // at all (found live: every walk-in action on an anonymous visitor's row refused with no code the
     // caller could act on). Re-reading the occurrence recovers the real Kind the same way
     // ConductorPhoneAddClient.AttachAsWalkInAsync re-reads after an attach.
-    private static async Task<TrustSubjectRef> ResolveWalkInSubjectAsync(
+    private async Task<TrustSubjectRef> ResolveWalkInSubjectAsync(
         IServiceProvider sp, TenantId tenant, Guid occurrenceId, Guid opaqueId, CancellationToken cancellationToken)
     {
         var occurrence = await sp.GetRequiredService<GetActOccurrenceQueryHandler>()
             .HandleAsync(new GetActOccurrenceQuery(tenant, new ActOccurrenceId(occurrenceId)), cancellationToken).ConfigureAwait(false);
         var part = occurrence?.Parts.FirstOrDefault(p => p.Subject == opaqueId);
-        return part is not null
-            ? new TrustSubjectRef(part.IsPlatformRooted ? TrustSubjectKind.PlatformActor : TrustSubjectKind.TenantSurrogate, opaqueId)
+        if (part is not null)
+            return new TrustSubjectRef(part.IsPlatformRooted ? TrustSubjectKind.PlatformActor : TrustSubjectKind.TenantSurrogate, opaqueId);
+
+        // #13667 — booked after the class was opened, so no part yet: an id that is a client card with no account is that card's surrogate.
+        return await _crmClient.GetClientAsync(tenant, opaqueId, cancellationToken).ConfigureAwait(false) is { LinkedActorId: null }
+            ? TrustSubjectRef.From(tenant, new ClientId(opaqueId))
             : TrustSubjectRef.From(new PlatformActorId(opaqueId));
     }
 
@@ -964,16 +977,16 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     // students a Pending part / TrustSubjectRef can currently represent. #2278.
     // #12719 — a class with no studio: the people who booked are platform actors with no CRM record anywhere, so the roster names them from their own profile
     // (the teacher sees who booked their class, as «Записані» does) and has no unlinked half.
-    private async Task<(IReadOnlyList<(Guid ClientId, Guid ActorId, string DisplayName, Guid BookingId, DateTimeOffset? OnlineJoinedAtUtc)> Linked,
+    private async Task<(IReadOnlyList<(Guid ClientId, Guid ActorId, string DisplayName, Guid BookingId, DateTimeOffset? OnlineJoinedAtUtc, bool IsChild)> Linked,
                        IReadOnlyList<UnlinkedParticipantDto> Unlinked)> ResolveStudioLessStudentsAsync(Guid slotId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var entries = await scope.ServiceProvider.GetRequiredService<GetVenuelessClassRosterHandler>()
             .HandleAsync(new GetVenuelessClassRosterQuery(new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(slotId)), cancellationToken).ConfigureAwait(false);
-        var linked = new List<(Guid, Guid, string, Guid, DateTimeOffset?)>();
+        var linked = new List<(Guid, Guid, string, Guid, DateTimeOffset?, bool)>();
         foreach (var entry in entries.Where(e => e.Status == nameof(FlowOS.Modules.Booking.Domain.Entities.BookingStatus.Confirmed)))
             linked.Add((Guid.Empty, entry.ParticipantActorId,
-                await ProfileNameAsync(scope.ServiceProvider, entry.ParticipantActorId, cancellationToken).ConfigureAwait(false), entry.BookingId.Value, null));
+                await ProfileNameAsync(scope.ServiceProvider, entry.ParticipantActorId, cancellationToken).ConfigureAwait(false), entry.BookingId.Value, null, false));
         return (linked, []);
     }
 
@@ -983,7 +996,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     // One pass over the slot's confirmed bookings, splitting them by whether the person behind the booking
     // can be a trust subject at all. Both halves come from the same reads — #3126 names the unlinked half
     // instead of counting it, and needed no new query to do so.
-    private async Task<(IReadOnlyList<(Guid ClientId, Guid ActorId, string DisplayName, Guid BookingId, DateTimeOffset? OnlineJoinedAtUtc)> Linked,
+    private async Task<(IReadOnlyList<(Guid ClientId, Guid ActorId, string DisplayName, Guid BookingId, DateTimeOffset? OnlineJoinedAtUtc, bool IsChild)> Linked,
                        IReadOnlyList<UnlinkedParticipantDto> Unlinked)> ResolveConfirmedStudentsAsync(
         TenantId? tenantId, Guid slotId, CancellationToken cancellationToken)
     {
@@ -991,7 +1004,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
             return await ResolveStudioLessStudentsAsync(slotId, cancellationToken).ConfigureAwait(false);
 
         var bookings = await _bookingClient.GetSlotBookingsAsync(studio, slotId, cancellationToken).ConfigureAwait(false);
-        var linked = new List<(Guid, Guid, string, Guid, DateTimeOffset?)>();
+        var linked = new List<(Guid, Guid, string, Guid, DateTimeOffset?, bool)>();
         var unlinked = new List<UnlinkedParticipantDto>();
 
         foreach (var booking in bookings.Where(b => b.Status == "Confirmed"))
@@ -1001,7 +1014,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
             // gets no name for a person it holds no CRM record of — the leader reads the people on their own surfaces.
             if (booking.SubjectKind == BookingSubjectKind.PlatformActor)
             {
-                linked.Add((Guid.Empty, booking.SubjectId, string.Empty, booking.Id, booking.OnlineJoinedAtUtc));
+                linked.Add((Guid.Empty, booking.SubjectId, string.Empty, booking.Id, booking.OnlineJoinedAtUtc, false));
                 continue;
             }
 
@@ -1029,7 +1042,10 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                 continue;
 
             if (client.LinkedActorId is { } actorId)
-                linked.Add((client.Id, actorId, $"{client.FirstName} {client.LastName}", booking.Id, booking.OnlineJoinedAtUtc));
+                linked.Add((client.Id, actorId, $"{client.FirstName} {client.LastName}", booking.Id, booking.OnlineJoinedAtUtc, false));
+            // #13667 — a child on the family's membership has no account: the row's id is the client card, their surrogate subject.
+            else if (await IsChildMemberAsync(studio, booking.MembershipId, client.Id, cancellationToken).ConfigureAwait(false))
+                linked.Add((client.Id, client.Id, $"{client.FirstName} {client.LastName}".Trim(), booking.Id, booking.OnlineJoinedAtUtc, true));
             else
                 unlinked.Add(new UnlinkedParticipantDto(
                     $"{client.FirstName} {client.LastName}",
@@ -1039,6 +1055,18 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         }
 
         return (linked, unlinked);
+    }
+
+    private static TrustSubjectRef SubjectOf(TenantId tenant, Guid actorId, Guid clientId, bool isChild)
+        => isChild ? TrustSubjectRef.From(tenant, new ClientId(clientId)) : TrustSubjectRef.From(new PlatformActorId(actorId));
+
+    private async Task<bool> IsChildMemberAsync(TenantId tenant, Guid? membershipId, Guid clientId, CancellationToken cancellationToken)
+    {
+        if (membershipId is null)
+            return false;
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await SharedMembershipChild.IsAsync(scope.ServiceProvider.GetRequiredService<IMembershipRepository>(), tenant, membershipId, clientId, cancellationToken).ConfigureAwait(false);
     }
 }
 
