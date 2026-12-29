@@ -14,6 +14,7 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Account
+@using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
 @using FlowOS.Modules.Platform.Application.Identity
 @inject IAuthenticationSchemeProvider SchemeProvider
@@ -24,6 +25,7 @@
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject Microsoft.Extensions.Options.IOptions<FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions> BotOptions
 @inject IPublicScheduleClient PublicSchedule
+@inject FlowOS.Web.Memberships.IMembershipPurchaseClient Purchases
 @inject StudioTime StudioTime
 @inject ILogger<SignInPage> Logger
 @inject NavigationManager Nav
@@ -77,27 +79,20 @@ else
         </p>
     }
 
-    @* #5448 — a wall reached from a booking names the class. The visitor pressed «Увійти та забронювати»
-       on /s/{slug}/book/{slotId} and arrives here with that route as ?returnUrl; without this line the door
-       reads as if the site simply wants an account, at the one step where losing the thread costs most.
-       Every word is read back from the slot — the query supplies a slug and an id to LOOK UP and nothing
-       that is rendered (#5201/#5236) — and it names only what that route already shows the same anonymous
-       visitor. An unresolvable or non-booking returnUrl renders nothing at all. *@
-    @if (!_codePhase && _bookingContext is { } booking)
+    @* #5448 — a wall reached from a booking names the class, and one reached from the price of a plan names the plan and its price
+       (D52-K30, boards WelcomePlan, DeskSignInPlan, #13725). Without this line the door reads as if the site simply wants an account,
+       at the one step where losing the thread costs most. Every word is read back from the slot or the plan — the query supplies a slug
+       and an id to LOOK UP and nothing that is rendered (#5201/#5236) — and it names only what that route already shows the same
+       anonymous visitor. An unresolvable returnUrl renders nothing at all. On the phone's choice step the line stands right above the
+       keys instead, so this copy is hidden there by CSS. *@
+    @if (!_codePhase && _doorContext is { } context)
     {
-        @* The title is emphasised, and the locale's own quotation marks travel WITH it (Auth.BookingContextTitle)
-           rather than being spelled in the razor: the mockup bolds «…» including the quotes, and which quotes
-           those are is a per-locale answer. Composed by splitting the formatted sentence on the placeholder so
-           the line stays one localizable sentence and no markup is ever taken from a resource. *@
-        var line = ComposeBookingLine(booking);
-        <p class="auth-context" role="status">
-            @line.Before<b>@line.Title</b>@line.After
-        </p>
+        @ContextLine(context, "auth-context auth-context--top")
     }
 
     @* #6673 — the promise of the CTA the visitor pressed, kept visible on the door. An invite or a booking
        line is more specific than an intent, so either one replaces this line rather than stacking with it. *@
-    @if (!_codePhase && string.IsNullOrWhiteSpace(Invite) && _bookingContext is null && _intent is { } intent)
+    @if (!_codePhase && string.IsNullOrWhiteSpace(Invite) && _doorContext is null && _intent is { } intent)
     {
         <p class="auth-context" role="status">@Localizer[$"Auth.Intent.{intent}"]</p>
     }
@@ -117,6 +112,10 @@ else
                 <p class="auth-welcome-tagline">@Localizer["Account.Panel.Tagline"]</p>
             </div>
             <div class="auth-welcome-acts">
+                @if (_doorContext is { } reason)
+                {
+                    @ContextLine(reason, "auth-context auth-context--keys")
+                }
                 <AuthSubmit Href="@PhoneStepUrl" Label="@Localizer["SignIn.Welcome.Phone"]" data-aw="default" data-testid="welcome-phone" />
                 <button type="button" class="auth-pill aw-default" data-passkey="sign-in" data-return-url="@_effectiveReturnUrl" data-passkey-optional hidden>@Localizer["SignIn.Welcome.Passkey"]</button>
                 <AuthSubmit Label="@Localizer["SignIn.Welcome.FaceId"]" type="button" data-aw="passkey" data-passkey="sign-in" data-return-url="@_effectiveReturnUrl" data-testid="welcome-faceid" />
@@ -424,13 +423,14 @@ else
     // #5448 — what the booking route the visitor came from is about. Pre-formatted rather than the DTO:
     // the page may name the class, its start and the studio and nothing else on that card, and holding the
     // whole detail here would leave the price and the seat count one property access away from the markup.
-    private sealed record BookingContext(string Title, string When, string StudioName);
+    // Key is the sentence of the resource («Увійдіть, щоб забронювати/купити/подарувати …»), Fact what follows the dash: the start of a class, the price of a plan.
+    private sealed record DoorContext(string Key, string Title, string Fact, string StudioName);
 
     // Stands in for the title while the sentence is formatted, so the emphasised fragment can be spliced
     // back in as markup. Not a character a resource string or a class title can contain.
     private const string TitleSlot = "\uE000";
 
-    private BookingContext? _bookingContext;
+    private DoorContext? _doorContext;
     private string? _resolvedReturnUrl;
 
     // #5523, found in review (Zenbook) — ReturnUrl is [SupplyParameterFromQuery], so under
@@ -626,12 +626,12 @@ else
         // starts the next, so two resolutions can complete out of order and leave the line describing a
         // returnUrl the page no longer has. A late answer for a url that has moved on is discarded.
         var resolving = ReturnUrl;
-        var context = await ResolveBookingContextAsync(resolving);
+        var context = await ResolveBookingContextAsync(resolving) ?? await ResolvePlanContextAsync(resolving);
         if (!string.Equals(resolving, ReturnUrl, StringComparison.Ordinal))
             return;
 
         _resolvedReturnUrl = resolving;
-        _bookingContext = context;
+        _doorContext = context;
     }
 
     // Splits the formatted sentence on the placeholder so the class title can carry the emphasis the
@@ -639,10 +639,10 @@ else
     // from a resource. The locale's own quotation marks travel with the title (Auth.BookingContextTitle),
     // because which quotes those are is a per-locale answer. A resource that lost its {0} degrades to an
     // empty emphasis rather than dropping the title.
-    private (string Before, string Title, string After) ComposeBookingLine(BookingContext booking)
+    private (string Before, string Title, string After) ComposeContextLine(DoorContext context)
     {
-        var title = Localizer["Auth.BookingContextTitle", booking.Title].Value;
-        var line = Localizer["Auth.BookingContext", TitleSlot, booking.When, booking.StudioName].Value;
+        var title = Localizer["Auth.BookingContextTitle", context.Title].Value;
+        var line = Localizer[context.Key, TitleSlot, context.Fact, context.StudioName].Value;
         var at = line.IndexOf(TitleSlot, StringComparison.Ordinal);
 
         return at < 0
@@ -654,7 +654,7 @@ else
     // a slug/slot pair that resolves to nothing, a slot whose time has passed (GetSlotDetailAsync answers
     // all of those with a null Detail) — and then the page renders exactly as it did before #5448. A line
     // that cannot be truthful is worse than no line.
-    private async Task<BookingContext?> ResolveBookingContextAsync(string? returnUrl)
+    private async Task<DoorContext?> ResolveBookingContextAsync(string? returnUrl)
     {
         if (!BookingReturnUrl.TryParseBooking(returnUrl, out var tenantSlug, out var slotId))
             return null;
@@ -677,10 +677,37 @@ else
             return null;
 
         // The studio's zone, never the server's — #3058's rule, and this line renders an instant.
-        return new BookingContext(
+        return new DoorContext(
+            "Auth.BookingContext",
             slot.Title,
             StudioTime.ToDisplay(slot.StartUtc).ToString("dddd, d MMMM, HH:mm"),
             slot.StudioName);
+    }
+
+    // The same rules for the price of a plan: null for a plan that is not there, is withdrawn, or cannot be bought before the space opens.
+    private async Task<DoorContext?> ResolvePlanContextAsync(string? returnUrl)
+    {
+        if (!BookingReturnUrl.TryParsePlan(returnUrl, out var tenantSlug, out var planId, out var asGift))
+            return null;
+
+        try
+        {
+            var purchase = await Purchases.GetPurchaseContextAsync(tenantSlug, planId, CancellationToken.None);
+            return purchase is { IsBookingOpen: true, Plan: { IsActive: true } plan }
+                ? new DoorContext(asGift ? "Auth.GiftContext" : "Auth.PlanContext", plan.Name, PublicPriceDisplay.Format(plan.PriceKopecks), purchase.StudioName)
+                : null;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Plan context lookup failed for returnUrl {ReturnUrl}", returnUrl);
+            return null;
+        }
+    }
+
+    private RenderFragment ContextLine(DoorContext context, string css)
+    {
+        var line = ComposeContextLine(context);
+        return @<p class="@css" role="status">@line.Before<b>@line.Title</b>@line.After</p>;
     }
 
     // §4d (#6851) — this sheet lives on the auth layout, which has no shell dock host, so FlowSheet cannot
