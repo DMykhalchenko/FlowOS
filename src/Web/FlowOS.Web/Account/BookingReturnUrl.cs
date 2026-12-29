@@ -24,6 +24,8 @@ public static class BookingReturnUrl
 {
     private const string StudioPrefix = "/s/";
     private const string BookSegment = "/book/";
+    private const string BuySegment = "/buy/";
+    private const string GiftQuery = "?gift=1";
 
     /// <summary>
     /// True when <paramref name="returnUrl"/> is exactly <c>/s/{slug}/book/{slotId}</c> — no query, no
@@ -34,9 +36,26 @@ public static class BookingReturnUrl
         string? returnUrl,
         [NotNullWhen(true)] out string? tenantSlug,
         out Guid slotId)
+        => TryParse(returnUrl, BookSegment, out tenantSlug, out slotId);
+
+    /// <summary>
+    /// #13725 (D52-K30) — true when <paramref name="returnUrl"/> is exactly <c>/s/{slug}/buy/{planId}</c>, or the same with
+    /// <c>?gift=1</c>: the two addresses the purchase page sends a guest away with. Any other query is false.
+    /// </summary>
+    public static bool TryParsePlan(
+        string? returnUrl,
+        [NotNullWhen(true)] out string? tenantSlug,
+        out Guid planId,
+        out bool asGift)
+    {
+        asGift = returnUrl is not null && returnUrl.EndsWith(GiftQuery, StringComparison.Ordinal);
+        return TryParse(asGift ? returnUrl![..^GiftQuery.Length] : returnUrl, BuySegment, out tenantSlug, out planId);
+    }
+
+    private static bool TryParse(string? returnUrl, string segment, [NotNullWhen(true)] out string? tenantSlug, out Guid id)
     {
         tenantSlug = null;
-        slotId = Guid.Empty;
+        id = Guid.Empty;
 
         if (!IsLocalPath(returnUrl))
             return false;
@@ -50,22 +69,22 @@ public static class BookingReturnUrl
             return false;
 
         var rest = returnUrl.AsSpan(StudioPrefix.Length);
-        var book = rest.IndexOf(BookSegment, StringComparison.Ordinal);
-        if (book <= 0)
+        var at = rest.IndexOf(segment, StringComparison.Ordinal);
+        if (at <= 0)
             return false;
 
-        var slug = rest[..book];
-        var id = rest[(book + BookSegment.Length)..];
+        var slug = rest[..at];
+        var last = rest[(at + segment.Length)..];
 
         // Exactly two segments after /s/: a slug that is one segment, and an id that is one segment.
-        if (slug.Contains('/') || id.Contains('/'))
+        if (slug.Contains('/') || last.Contains('/'))
             return false;
 
-        if (!Guid.TryParseExact(id, "D", out var parsed))
+        if (!Guid.TryParseExact(last, "D", out var parsed))
             return false;
 
         tenantSlug = slug.ToString();
-        slotId = parsed;
+        id = parsed;
         return true;
     }
 

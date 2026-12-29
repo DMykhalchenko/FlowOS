@@ -4,7 +4,11 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Components.Pages.Account;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Web.Memberships;
+using FlowOS.Web.Payments;
 using FlowOS.Web.Scheduling;
+using NSubstitute;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -152,6 +156,57 @@ public sealed class SignInBookingContextTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll(".auth-context"));
         Assert.NotNull(cut.Find("input[type=tel]"));
+    }
+
+    // #13725 (D52-K30, boards WelcomePlan, DeskSignInPlan) — the same line for a guest who pressed the price of a plan.
+    private static readonly Guid PlanId = Guid.Parse("99999999-2222-3333-4444-555555555555");
+
+    private IRenderedComponent<SignInPage> RenderPlanDoor(string query, bool open = true, bool active = true)
+    {
+        var plan = new MembershipPlanDto(PlanId, "Абонемент на 8 занять", 8, false, 60, 160000, active);
+        var purchases = Substitute.For<IMembershipPurchaseClient>();
+        purchases.GetPurchaseContextAsync("prana-lviv", PlanId, Arg.Any<CancellationToken>())
+            .Returns(new StorefrontPurchaseContext(Tenant, "Prana Lviv", plan, open, null));
+        Services.AddSingleton(purchases);
+        return RenderDoor(query, new PublicSlotLookup(null, AlreadyStarted: false));
+    }
+
+    [Theory]
+    [InlineData("", "Увійдіть, щоб купити «Абонемент на 8 занять»")]
+    [InlineData("%3Fgift%3D1", "Увійдіть, щоб подарувати «Абонемент на 8 занять»")]
+    public void APlansReturnUrl_NamesThePlanItsPriceAndTheSpace(string gift, string sentence)
+    {
+        using var uk = UiCultureScope.Use("uk");
+
+        var lines = RenderPlanDoor($"?returnUrl=%2Fs%2Fprana-lviv%2Fbuy%2F{PlanId}{gift}").FindAll(".auth-context");
+
+        // Two copies: above the keys of the phone's choice, and at the top of the card. CSS shows one.
+        Assert.Equal(2, lines.Count);
+        Assert.All(lines, line =>
+        {
+            Assert.StartsWith(sentence, line.TextContent.Trim(), StringComparison.Ordinal);
+            Assert.Contains(PublicPriceDisplay.Format(160000), line.TextContent, StringComparison.Ordinal);
+            Assert.EndsWith("Prana Lviv", line.TextContent.Trim(), StringComparison.Ordinal);
+        });
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void APlanThatCannotBeBought_LeavesTheDoorSilent(bool open, bool active)
+        => Assert.Empty(RenderPlanDoor($"?returnUrl=%2Fs%2Fprana-lviv%2Fbuy%2F{PlanId}", open, active).FindAll(".auth-context"));
+
+    [Fact]
+    public void AFailedPlanLookup_DoesNotTakeTheDoorDown()
+    {
+        var purchases = Substitute.For<IMembershipPurchaseClient>();
+        purchases.GetPurchaseContextAsync(default!, default, default).ReturnsForAnyArgs<StorefrontPurchaseContext?>(_ => throw new InvalidOperationException("the database is unreachable"));
+        Services.AddSingleton(purchases);
+
+        var cut = RenderDoor($"?returnUrl=%2Fs%2Fprana-lviv%2Fbuy%2F{PlanId}", new PublicSlotLookup(null, AlreadyStarted: false));
+
+        Assert.Empty(cut.FindAll(".auth-context"));
+        Assert.NotNull(cut.Find("#af"));
     }
 
     private sealed class ThrowingScheduleClient : IPublicScheduleClient

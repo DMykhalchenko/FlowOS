@@ -3509,6 +3509,12 @@
   <data name="Auth.BookingContext" xml:space="preserve">
     <value>Увійдіть, щоб забронювати {0} — {1} · {2}</value>
   </data>
+  <data name="Auth.PlanContext" xml:space="preserve">
+    <value>Увійдіть, щоб купити {0} — {1} · {2}</value>
+  </data>
+  <data name="Auth.GiftContext" xml:space="preserve">
+    <value>Увійдіть, щоб подарувати {0} — {1} · {2}</value>
+  </data>
   <data name="Auth.BookingContextTitle" xml:space="preserve">
     <value>«{0}»</value>
   </data>
