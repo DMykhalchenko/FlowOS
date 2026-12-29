@@ -3,31 +3,28 @@
 @using FlowOS.Web.Scheduling
 @inject IStringLocalizer<PublicResource> Localizer
 
-<FlowSheet Centered="true" OnClose="OnClose" Label="@Localizer["Family.Who.Title"]" LabelledBy="fbs-title">
+<FlowSheet OnClose="OnClose" Label="@Localizer["Family.Who.Title"]" LabelledBy="fbs-title">
     <div class="fbs" data-testid="family-sheet">
         <h2 id="fbs-title" class="fbs-title">@Localizer["Family.Who.Title"]</h2>
         <p class="fbs-class">@ClassLine</p>
 
-        <label class="@(OwnBooked ? "fbs-row fbs-row--taken" : "fbs-row")">
-            <input type="checkbox" class="flow-well flow-well--checkbox" data-testid="family-pick-self" checked="@_self" disabled="@OwnBooked" @onchange="e => _self = e.Value is true" />
-            <span class="fbs-name">@Localizer["Family.Who.Me"]</span>
+        <div class="@(OwnBooked ? "fbs-row fbs-row--taken" : "fbs-row")" data-testid="family-pick-self">
+            <FlowCheckbox Value="@_self" ValueChanged="v => _self = v" Disabled="@OwnBooked" Label="@Localizer["Family.Who.Me"].Value" />
             @if (OwnBooked)
             {
                 <span class="fbs-taken">@Localizer["Family.Who.Taken"]</span>
             }
-        </label>
+        </div>
         @foreach (var child in Family.Children)
         {
             var taken = child.BookingId is not null;
-            <label class="@(taken ? "fbs-row fbs-row--taken" : "fbs-row")" @key="child.ClientId">
-                <input type="checkbox" class="flow-well flow-well--checkbox" data-testid="family-pick-child" checked="@_children.Contains(child.ClientId)" disabled="@taken"
-                       @onchange="e => Pick(child.ClientId, e.Value is true)" />
-                <span class="fbs-name">@Localizer["Family.Who.Child", child.Name]</span>
+            <div class="@(taken ? "fbs-row fbs-row--taken" : "fbs-row")" data-testid="family-pick-child" @key="child.ClientId">
+                <FlowCheckbox Value="@_children.Contains(child.ClientId)" ValueChanged="v => Pick(child.ClientId, v)" Disabled="@taken" Label="@Localizer["Family.Who.Child", child.Name].Value" />
                 @if (taken)
                 {
                     <span class="fbs-taken">@Localizer["Family.Who.Taken"]</span>
                 }
-            </label>
+            </div>
         }
 
         @if (Short)
@@ -39,7 +36,9 @@
             <p class="fbs-note" data-testid="family-note">@Localizer[Drawn == 1 ? "Family.Who.DrawOne" : "Family.Who.Draw", Drawn, Family.Visits - Drawn, Family.Total]</p>
         }
 
-        <button type="button" class="fbs-key" name="family-book" data-testid="family-book" disabled="@(Short || Picked == 0 || Busy)" @onclick="Confirm">@KeyLabel</button>
+        <div class="fbs-foot" data-testid="family-book">
+            <FlowButton Text="@KeyLabel" Disabled="@(Short || Picked == 0 || Busy)" Click="Confirm" />
+        </div>
     </div>
 </FlowSheet>
 

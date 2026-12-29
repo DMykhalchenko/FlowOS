@@ -15,7 +15,9 @@
         <span class="fbl-name">@Localizer["Family.Who.Child", child.Name]</span>
         @if (CanCancel)
         {
-            <button type="button" class="fbl-act fbl-act--cancel" name="family-cancel" data-testid="family-cancel" @onclick="() => OnCancel.InvokeAsync(child)">@Localizer["Family.Booked.Cancel"]</button>
+            <span class="fbl-act fbl-act--cancel" data-testid="family-cancel">
+                <FlowButton Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Text="@Localizer["Family.Booked.Cancel"].Value" Click="() => OnCancel.InvokeAsync(child)" />
+            </span>
         }
     </div>
 }
@@ -50,7 +52,9 @@
     {
         if (CanBook)
         {
-            <button type="button" class="fbl-act" name="family-add" data-testid="family-add" @onclick="OnBook">@Localizer["Detail.Book"]</button>
+            <span class="fbl-act" data-testid="family-add">
+                <FlowButton Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Text="@Localizer["Detail.Book"].Value" Click="() => OnBook.InvokeAsync()" />
+            </span>
         }
     };
 }

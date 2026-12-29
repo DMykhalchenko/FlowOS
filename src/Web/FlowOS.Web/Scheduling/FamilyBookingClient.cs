@@ -110,12 +110,12 @@ public sealed class FamilyBookingClient(IServiceScopeFactory scopeFactory) : IFa
 
     private static async Task<Resolved?> ResolveAsync(IServiceProvider sp, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
     {
-        if (sp.GetService<IReleaseFlagGate>()?.IsEnabled(ReleaseFlags.MembershipsShared) != true)
+        if (sp.GetService<IReleaseFlagGate>() is not { } flags || !flags.IsEnabled(ReleaseFlags.MembershipsShared))
             return null;
 
         var detail = await sp.GetRequiredService<GetEventDetailHandler>()
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
-        if (detail?.TenantId is not { } tenantGuid || sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId, detail.Confidential))
+        if (detail?.TenantId is not { } tenantGuid || ActorSlotBooker.IsActorRouteOfHallClass(detail.Owner.Kind == SlotOwnerKind.Practitioner, detail.Confidential, flags))
             return null;
 
         var tenantId = new TenantId(tenantGuid);
