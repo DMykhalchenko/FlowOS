@@ -45,3 +45,9 @@
 
 .trs-avatar--space { overflow: hidden; }
 .trs-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* «Наступне заняття» beside «Готово» (board ReflectDoneNext, D52-X108). */
+.trs-next { align-items: center; min-height: 68px; gap: 12px; }
+.trs-next-name { display: block; overflow: hidden; font-size: 15px; font-weight: 700; color: var(--sumi); text-overflow: ellipsis; white-space: nowrap; }
+.trs-next-sub { display: block; margin-top: 2px; overflow: hidden; font-size: 13px; color: var(--sumi-2); text-overflow: ellipsis; white-space: nowrap; }
+.trs-next ::deep .flow-button.trs-next-book { flex: none; min-height: 36px; padding: 0 14px; border: 1px solid var(--take-pill-line); border-radius: 18px; background: var(--take-pill-bg); box-shadow: none; font-size: 13px; font-weight: 700; color: var(--take-ink); }

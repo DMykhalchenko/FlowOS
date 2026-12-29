@@ -2570,10 +2570,10 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Find</value>
   </data>
   <data name="Feed.SeekRequest" xml:space="preserve">
-    <value>Looking for a class</value>
+    <value>Leave a request</value>
   </data>
   <data name="Feed.HeadSeek" xml:space="preserve">
-    <value>Looking</value>
+    <value>Request</value>
   </data>
   <data name="Feed.SeekHall" xml:space="preserve">
     <value>Looking for a hall</value>
@@ -10072,10 +10072,10 @@ If you did not add this address, you can ignore this letter.</value>
     <value>Send the request</value>
   </data>
   <data name="Seek.PageTitle" xml:space="preserve">
-    <value>Looking for — {0}</value>
+    <value>Leave a request — {0}</value>
   </data>
   <data name="Seek.PageTitleDefault" xml:space="preserve">
-    <value>Looking for a class</value>
+    <value>Leave a request</value>
   </data>
   <data name="Seek.NotFound" xml:space="preserve">
     <value>This page does not exist.</value>

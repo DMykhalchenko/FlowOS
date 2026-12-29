@@ -12066,7 +12066,7 @@
     <value>Що шукають учні поруч · від 3 людей, без імен</value>
   </data>
   <data name="TeachDemand.Form" xml:space="preserve">
-    <value>Ваша форма «Шукаю»</value>
+    <value>Ваша форма запиту</value>
   </data>
   <data name="TeachDemand.Share" xml:space="preserve">
     <value>Поділитися</value>

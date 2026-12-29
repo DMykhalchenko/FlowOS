@@ -1,6 +1,7 @@
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Feed;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -396,6 +397,56 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
         Assert.DoesNotContain("You were not marked", cut.Markup);
         Assert.Equal(0, _client.ConfirmCalls);
     }
+
+    private static readonly NextClass Offered = new(
+        Guid.NewGuid(), "Вечірня віньяса", new DateTimeOffset(2099, 10, 14, 16, 0, 0, TimeSpan.Zero), "Yoga", "Марія Бондар", Guid.NewGuid(), new DateTimeOffset(2099, 10, 12, 17, 0, 0, TimeSpan.Zero));
+
+    [Fact]
+    public async Task Credited_Offers_The_Next_Class_First_And_Its_Key_Asks_The_Page_To_Book_It()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        _client.Credit = new ClassCreditView(6, []);
+        NextClass? booked = null;
+        var cut = RenderSheet(occurrenceId, () => Task.FromResult<NextClass?>(Offered), next => booked = next);
+        cut.WaitForAssertion(() => cut.Find("[data-testid=trust-reflection-no]"));
+
+        await cut.InvokeAsync(() => DoneKey(Services.GetRequiredService<ShellDockState>()).OnClick.InvokeAsync());
+
+        var row = cut.WaitForElement("[data-testid=trust-reflection-next]");
+        Assert.Contains("Next class", row.TextContent);
+        Assert.Contains("Марія Б.", row.TextContent);
+        Assert.DoesNotContain("Бондар", row.TextContent);
+        Assert.Equal("trust-reflection-next", cut.Find(".trs-credit").FirstElementChild!.GetAttribute("data-testid"));
+        // Board ReflectDoneNext: beside the offer «Готово» is not the main key.
+        var done = DoneKey(Services.GetRequiredService<ShellDockState>());
+        Assert.Equal((DockKeyKind.Default, true), (done.Kind, done.TakeLabel));
+        cut.Find("[data-testid=trust-reflection-next] .trs-next-book").Click();
+        cut.WaitForAssertion(() => Assert.Equal(Offered.SlotId, booked?.SlotId));
+    }
+
+    [Fact]
+    public async Task Credited_With_Nothing_To_Offer_Has_No_Next_Row()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        _client.Credit = new ClassCreditView(6, []);
+        var cut = RenderSheet(occurrenceId, () => Task.FromResult<NextClass?>(null), _ => { });
+        cut.WaitForAssertion(() => cut.Find("[data-testid=trust-reflection-no]"));
+
+        await cut.InvokeAsync(() => DoneKey(Services.GetRequiredService<ShellDockState>()).OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=trust-reflection-credit-streak]"));
+        Assert.Empty(cut.FindAll("[data-testid=trust-reflection-next]"));
+        Assert.Equal(DockKeyKind.Primary, DoneKey(Services.GetRequiredService<ShellDockState>()).Kind);
+    }
+
+    private IRenderedComponent<TrustReflectionSheet> RenderSheet(Guid occurrenceId, Func<Task<NextClass?>> readNext, Action<NextClass> book)
+        => Render<TrustReflectionSheet>(parameters => parameters
+            .Add(p => p.Actor, Guid.NewGuid())
+            .Add(p => p.OccurrenceId, occurrenceId)
+            .Add(p => p.ReadNextClass, readNext)
+            .Add(p => p.OnBook, EventCallback.Factory.Create(this, book)));
 
     private static DockKey DoneKey(ShellDockState dock) => Assert.Single(dock.Current!.Keys!);
 

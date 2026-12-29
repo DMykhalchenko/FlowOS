@@ -6177,7 +6177,7 @@ Submitted: {SubmittedAt}</value>
     <value>Classes you were looking for</value>
   </data>
   <data name="Notifications.Push.Row.learn.seekMatch.Detail" xml:space="preserve">
-    <value>for your «Looking for» request · once a week</value>
+    <value>for your request · once a week</value>
   </data>
   <data name="Notifications.Push.Row.lead.spaceSeek" xml:space="preserve">
     <value>Requests from spaces</value>
@@ -6475,7 +6475,7 @@ If you like, we'll set up your schedule and page together with you. And if you w
     <value>free</value>
   </data>
   <data name="Email.seek.match.Footer.Reason" xml:space="preserve">
-    <value>You received this e-mail because you left a «Looking for» request in FlowOS.</value>
+    <value>You received this e-mail because you left a class request in FlowOS.</value>
   </data>
   <data name="Notifications.Type.SeekMatch" xml:space="preserve">
     <value>A class you were looking for</value>

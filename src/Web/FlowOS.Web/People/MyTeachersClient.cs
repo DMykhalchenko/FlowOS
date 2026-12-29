@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -10,6 +11,8 @@ using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Web.Attendance;
+using FlowOS.Web.Booking;
 using FlowOS.Web.Memberships;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Profile;
@@ -24,6 +27,8 @@ namespace FlowOS.Web.People;
 // SCOPE ISOLATION (ADR-0014, #2453) — every operation resolves its handlers from a fresh DI child scope.
 public sealed class MyTeachersClient : IMyTeachersClient
 {
+    private static readonly string Confirmed = BookingStatus.Confirmed.ToString();
+
     private readonly IServiceScopeFactory _scopeFactory;
 
     public MyTeachersClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
@@ -66,6 +71,9 @@ public sealed class MyTeachersClient : IMyTeachersClient
                 NextClassUtc: next?.StartUtc, NextClassTitle: next?.Title, NextSlotId: next?.SlotId, NextClassPlace: next?.Place, NextClassOnline: next?.Online ?? false));
         }
 
+        if (sp.GetRequiredService<IReleaseFlagGate>().IsEnabled(ReleaseFlags.FeedNextClass))
+            teachers.AddRange(await TaughtInASpaceAsync(sp, studentId, teacherIds, now, cancellationToken).ConfigureAwait(false));
+
         // A space is listed only where a CRM Client is linked to this person: a booking on a practitioner's own slot
         // creates the teacher's edge and no Client at the place's tenant (DEC-276), so a rented slot shows the teacher.
         var clients = await sp.GetRequiredService<IClientRepository>()
@@ -95,6 +103,48 @@ public sealed class MyTeachersClient : IMyTeachersClient
             [.. teachers.ByName(t => t.DisplayName, t => t.ActorId.Value)],
             [.. spaces.ByName(s => s.Name, s => s.TenantId)],
             spacesSee);
+    }
+
+    // D52-X108: whoever taught a class the student attended in a space. No link means no contact (DEC-283): the row opens the teacher's public card.
+    // A teacher the student has an edge with is left out, open or closed: a closed one was taken off the list by the student.
+    private static async Task<IReadOnlyList<MyTeacherRowDto>> TaughtInASpaceAsync(
+        IServiceProvider sp, PlatformActorId studentId, IReadOnlyList<PlatformActorId> linked, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var history = await sp.GetRequiredService<IStudentBookingClient>().GetBookingHistoryAsync(studentId, cancellationToken).ConfigureAwait(false);
+        var taught = history
+            .Where(b => b.Status == Confirmed && !b.SlotCancelled && b.EndUtc <= now && b.InstructorActorId is { } teacher
+                && teacher != studentId.Value && linked.All(l => l.Value != teacher))
+            .OrderByDescending(b => b.EndUtc)
+            .ToList();
+        if (taught.Count == 0)
+            return [];
+
+        var attended = await sp.GetRequiredService<ISlotAttendanceProjectionClient>().OfAsync(studentId, taught, cancellationToken).ConfigureAwait(false);
+        var edges = sp.GetRequiredService<IEdgeRepository>();
+        var practitioners = sp.GetRequiredService<IPractitionerClient>();
+        var people = sp.GetRequiredService<IPeopleClient>();
+        var latest = attended.DistinctBy(b => b.InstructorActorId).ToList();
+        var faces = await sp.GetRequiredService<IPersonAvatarClient>()
+            .GetManyAsync([.. latest.Select(b => new PlatformActorId(b.InstructorActorId!.Value))], cancellationToken).ConfigureAwait(false);
+
+        var rows = new List<MyTeacherRowDto>(latest.Count);
+        foreach (var booking in latest)
+        {
+            var teacher = new PlatformActorId(booking.InstructorActorId!.Value);
+            if (await edges.FindTeacherEdgeAsync(teacher, studentId, cancellationToken).ConfigureAwait(false) is not null)
+                continue;
+
+            var profile = await practitioners.GetOwnProfileAsync(teacher, cancellationToken).ConfigureAwait(false);
+            var next = await people.GetTeacherStudentNextClassAsync(teacher, studentId, now, cancellationToken).ConfigureAwait(false);
+            rows.Add(new MyTeacherRowDto(
+                teacher, profile?.DisplayName is { Length: > 0 } name ? name : booking.InstructorDisplayName, MediaUrlOf(faces.GetValueOrDefault(teacher.Value)),
+                DisclosedPhone: null, DisclosedEmail: null, PhoneVisible: false, EmailVisible: false,
+                Disciplines: [.. (profile?.Disciplines ?? []).Select(d => d.Name)],
+                NextClassUtc: next?.StartUtc, NextClassTitle: next?.Title, NextSlotId: next?.SlotId, NextClassPlace: next?.Place, NextClassOnline: next?.Online ?? false,
+                ViaSpace: booking.TenantName, Slug: profile?.Slug));
+        }
+
+        return rows;
     }
 
     // A stored district counts only while it is on the list of the city the address names now.

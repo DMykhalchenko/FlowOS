@@ -53,6 +53,25 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
             JSInterop.SetupModule($"./js/{module}.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
     }
 
+    // D52-X108 (#13701): a teacher known only through a space opens the public card — no contact key, no swipe, no «Що бачить».
+    [Fact]
+    public void ATeacherKnownOnlyThroughASpace_OpensThePublicCard_WithNoWayToWriteOrRemove()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Olena, "Олена Коваль", next: null) with { ViaSpace = "Простір Дихання", Slug = "olena" }], []);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/me/teachers?tab=mine");
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() => Assert.Contains("Простір Дихання", cut.Find($"[data-teacher='{Olena.Value}']").TextContent));
+        Assert.Empty(cut.FindAll(".mtv-table .fsr-key"));
+        cut.Find($"[data-teacher='{Olena.Value}']").Click();
+        Assert.Contains($"person={Olena.Value}", nav.Uri);
+
+        cut.WaitForAssertion(() => Assert.Equal("/p/olena", cut.Find("[data-sheet=plain-card] [data-fact=schedule]").GetAttribute("href")));
+        Assert.Empty(cut.FindAll("[data-action=open-sees]"));
+        Assert.Empty(cut.FindAll("[data-sheet=teacher-card]"));
+    }
+
     // D39-S5: the swipe lands on the same confirmation the card opens (W14-04).
     [Fact]
     public void ATeacherRow_SwipesToTheRemovalConfirmation()
@@ -840,7 +859,7 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
             var list = actions.Current!.Actions;
             Assert.Equal(["Invite", "Find"], list.Select(a => a.Label).ToArray());
             Assert.Null(list.Single(a => a.Label == "Invite").Href);
-            Assert.Equal("/шукаю", list.Single(a => a.Label == "Find").Href);
+            Assert.Equal("/practitioners", list.Single(a => a.Label == "Find").Href);
         });
     }
 

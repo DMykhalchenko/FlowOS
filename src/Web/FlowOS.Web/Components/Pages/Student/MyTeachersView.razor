@@ -3,6 +3,7 @@
    Layer 2 of the stack: «Мої» and the card. The card is a sheet at 390 and the panel on the right from 1024 (FlowSheet does that). Its places are URLs (R5): ?teacher=<id> the card, &sees=1 «Що бачить», &remove=1 the closing. *@
 
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Feed
 @using FlowOS.Web.People
 @using FlowOS.Web.Profile
 @using FlowOS.Web.Components.Shared.Settings
@@ -104,8 +105,9 @@
                     @foreach (var teacher in teachers)
                     {
                         <li>
-                            <FlowSwipeRow Keys="SwipeKeysOf(teacher.ActorId)">
-                                <button type="button" class="mtv-row @(TeacherParam == teacher.ActorId.Value ? "mtv-row--on" : null)" data-teacher="@teacher.ActorId.Value" aria-current="@(TeacherParam == teacher.ActorId.Value ? "true" : null)" @onclick="() => Open(teacher.ActorId)">
+                            @* A teacher known only through a space has no link to close and no contact to share: no swipe, and the row opens the public card (D52-X108). *@
+                            <FlowSwipeRow Keys="@(teacher.ViaSpace is null ? SwipeKeysOf(teacher.ActorId) : [])">
+                                <button type="button" class="mtv-row @(IsOpenRow(teacher) ? "mtv-row--on" : null)" data-teacher="@teacher.ActorId.Value" aria-current="@(IsOpenRow(teacher) ? "true" : null)" @onclick="() => OpenRow(teacher)">
                                     @Face(teacher.DisplayName, teacher.AvatarUrl, false, false)
                                     <span class="mtv-main">
                                         <span class="mtv-name">@teacher.DisplayName</span>
@@ -408,12 +410,25 @@
             if (_followed.FirstOrDefault(f => f.ActorId.Value == id) is { } fav)
                 return new PlainSubject(fav.ActorId.Value, fav.DisplayName, false, false, fav.Slug is null ? null : $"/p/{fav.Slug}", fav.Disciplines ?? []);
 
+            if (_data?.Teachers.FirstOrDefault(t => t.ViaSpace is not null && t.ActorId.Value == id) is { } viaSpace)
+                return new PlainSubject(id, viaSpace.DisplayName, false, false, viaSpace.Slug is null ? null : $"/p/{viaSpace.Slug}", viaSpace.Disciplines ?? []);
+
             return AllNearby().Where(r => r.Id == id).Select(r => new PlainSubject(r.Id, r.Name, r.IsSpace, false, r.Href, r.Disciplines)).FirstOrDefault();
         }
     }
 
     private MyTeacherRowDto? Selected =>
-        TeacherParam is { } id ? _data?.Teachers.FirstOrDefault(t => t.ActorId.Value == id) : null;
+        TeacherParam is { } id ? _data?.Teachers.FirstOrDefault(t => t.ViaSpace is null && t.ActorId.Value == id) : null;
+
+    private bool IsOpenRow(MyTeacherRowDto row) => (row.ViaSpace is null ? TeacherParam : PersonParam) == row.ActorId.Value;
+
+    private void OpenRow(MyTeacherRowDto row)
+    {
+        if (row.ViaSpace is null)
+            Open(row.ActorId);
+        else
+            OpenPerson(row.ActorId.Value);
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -708,7 +723,7 @@
     private IReadOnlyList<DockPageAction> PageActions() =>
     [
         new DockPageAction(Localizer["Teachers.Key.Invite"], "person_add", OnClick: EventCallback.Factory.Create(this, InviteAsync), HeadLabel: Localizer["Teachers.Key.Invite"]),
-        new DockPageAction(Localizer["Teachers.Key.Find"], "search", Create: true, Href: MyTeachersRoutes.Seek, HeadLabel: Localizer["Teachers.Key.Find"]) { CompactIcon = "compass" },
+        new DockPageAction(Localizer["Teachers.Key.Find"], "search", Create: true, Href: DockPageActionTargets.Catalogue, HeadLabel: Localizer["Teachers.Key.Find"]) { CompactIcon = "compass" },
     ];
 
     private async Task LoadNearbyAsync()
@@ -866,7 +881,7 @@
     // «хатха · Простір Дихання», «хатха · онлайн» — the phone row's second line; the desk table has a column for each part.
     private string? SubLine(MyTeacherRowDto t) => string.Join(" · ", new[] { t.Disciplines is { Count: > 0 } d ? string.Join(" · ", d) : null, PlaceOf(t) }.Where(x => !string.IsNullOrEmpty(x)));
 
-    private string? PlaceOf(MyTeacherRowDto t) => t.NextClassOnline && string.IsNullOrWhiteSpace(t.NextClassPlace) ? Localizer["Teachers.Online"].Value : t.NextClassPlace;
+    private string? PlaceOf(MyTeacherRowDto t) => t.ViaSpace ?? (t.NextClassOnline && string.IsNullOrWhiteSpace(t.NextClassPlace) ? Localizer["Teachers.Online"].Value : t.NextClassPlace);
 
     // A space has no direction, so a narrowing on one leaves it out; a teacher is online when any class in the schedule is, and the place is the nearest class's own space.
     private IEnumerable<NearbyRow> NearbyRows()
@@ -1026,6 +1041,7 @@
         {
             var ids = _followed.Select(f => f.ActorId)
                 .Concat((_nearby ?? []).Select(p => new PlatformActorId(p.ActorId)))
+                .Concat((_data?.Teachers ?? []).Where(t => t.ViaSpace is not null).Select(t => t.ActorId))
                 .DistinctBy(a => a.Value)
                 .ToList();
             _faces = await PersonAvatar.GetManyAsync(ids, CancellationToken.None);

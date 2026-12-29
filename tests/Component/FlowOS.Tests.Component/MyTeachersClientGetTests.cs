@@ -14,6 +14,10 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Web.Attendance;
+using FlowOS.Web.Booking;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Memberships;
 using FlowOS.Web.People;
 using FlowOS.Web.Practitioner;
@@ -48,6 +52,10 @@ public sealed class MyTeachersClientGetTests
     private readonly List<Client> _linked = [];
     private readonly IReleaseFlagGate _release = Substitute.For<IReleaseFlagGate>();
     private readonly ICityReference _cities = Substitute.For<ICityReference>();
+    private readonly IStudentBookingClient _bookings = Substitute.For<IStudentBookingClient>();
+    private readonly ISlotAttendanceProjectionClient _attendance = Substitute.For<ISlotAttendanceProjectionClient>();
+    private readonly List<EnrichedBookingDto> _history = [];
+    private readonly Dictionary<Guid, SlotAttendanceOutcome> _marks = [];
 
     private MyTeachersClient Sut()
     {
@@ -58,7 +66,12 @@ public sealed class MyTeachersClientGetTests
         _faces.GetManyAsync(Arg.Any<IReadOnlyCollection<PlatformActorId>>(), Arg.Any<CancellationToken>()).Returns(_ => (IReadOnlyDictionary<Guid, string>)_faceRefs);
         _clients.GetByLinkedActorAcrossTenantsAsync(Student, Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<IReadOnlyList<Client>>(_linked));
 
+        _bookings.GetBookingHistoryAsync(Student, Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<IReadOnlyList<EnrichedBookingDto>>(_history));
+        _attendance.ForSlotsAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult<IReadOnlyDictionary<Guid, SlotAttendanceOutcome>>(_marks));
+
         var services = new ServiceCollection();
+        services.AddSingleton(_bookings).AddSingleton(_attendance);
         services.AddSingleton(_release);
         services.AddSingleton(_cities);
         services.AddSingleton(_edges).AddSingleton(_profiles).AddSingleton(_practitioners).AddSingleton(_faces)
@@ -86,6 +99,83 @@ public sealed class MyTeachersClientGetTests
         _practitioners.GetOwnProfileAsync(id, Arg.Any<CancellationToken>()).Returns(
             name is null ? null : new PractitionerProfileDto(Guid.NewGuid(), id.Value, name, "slug", "Active", [], [], null, null, Anchor));
         return id;
+    }
+
+    private PlatformActorId TaughtInASpace(string? rosterName, string? profileName, bool attended = true)
+    {
+        var teacher = PlatformActorId.New();
+        var slot = Guid.NewGuid();
+        _history.Add(new EnrichedBookingDto(Guid.NewGuid(), Guid.NewGuid(), "Простір Дихання", slot, "Хатха", Anchor.AddDays(-30), Anchor.AddDays(-30).AddHours(1),
+            "Confirmed", Anchor.AddDays(-31), null, null, InstructorDisplayName: rosterName ?? string.Empty, InstructorActorId: teacher.Value));
+        _marks[slot] = new SlotAttendanceOutcome(true, new Dictionary<Guid, PartFulfilment>
+        {
+            [TrustSubjectRef.From(Student).Opaque] = attended ? PartFulfilment.Present : PartFulfilment.NotFulfilled,
+        });
+        _practitioners.GetOwnProfileAsync(teacher, Arg.Any<CancellationToken>()).Returns(
+            profileName is null ? null : new PractitionerProfileDto(Guid.NewGuid(), teacher.Value, profileName, "taught", "Active", [], [], null, null, Anchor));
+        _release.IsEnabled(ReleaseFlags.FeedNextClass).Returns(true);
+        return teacher;
+    }
+
+    // D52-X108 (#13701): a class attended through a space lists its teacher, with no contact.
+    [Fact]
+    public async Task ATeacherOfAClassAttendedInASpace_IsARow_WithTheSpaceAndNoContact()
+    {
+        StudentSharing(phone: true, email: true);
+        Account("+380671234567", "nina@example.com");
+        var teacher = TaughtInASpace("Ірина", "Ірина Вербицька");
+        _people.GetTeacherStudentNextClassAsync(teacher, Student, Anchor, Arg.Any<CancellationToken>()).Returns(new StudentNextClass(Anchor.AddDays(2), "Хатха"));
+
+        var row = Assert.Single((await Sut().GetAsync(Student, CancellationToken.None)).Teachers);
+
+        Assert.Equal(teacher, row.ActorId);
+        Assert.Equal("Ірина Вербицька", row.DisplayName);
+        Assert.Equal("Простір Дихання", row.ViaSpace);
+        Assert.Equal("taught", row.Slug);
+        Assert.Null(row.DisclosedPhone);
+        Assert.Null(row.DisclosedEmail);
+        Assert.False(row.PhoneVisible);
+        Assert.False(row.EmailVisible);
+        Assert.Equal((Anchor.AddDays(2), "Хатха"), (row.NextClassUtc, row.NextClassTitle));
+    }
+
+    [Fact]
+    public async Task WithNoProfile_TheRosterNameIsRead()
+    {
+        TaughtInASpace("Ірина", profileName: null);
+
+        var row = Assert.Single((await Sut().GetAsync(Student, CancellationToken.None)).Teachers);
+
+        Assert.Equal("Ірина", row.DisplayName);
+        Assert.Null(row.Slug);
+    }
+
+    [Fact]
+    public async Task AMissedClass_ListsNobody()
+    {
+        TaughtInASpace("Ірина", "Ірина Вербицька", attended: false);
+
+        Assert.Empty((await Sut().GetAsync(Student, CancellationToken.None)).Teachers);
+    }
+
+    [Fact]
+    public async Task ATeacherTheStudentTookOffTheList_DoesNotComeBackThroughAttendance()
+    {
+        var teacher = TaughtInASpace("Ірина", "Ірина Вербицька");
+        var edge = TeacherStudentEdge.Open(teacher, Student);
+        edge.RevokeChannel();
+        _edgeByTeacher[teacher.Value] = edge;
+
+        Assert.Empty((await Sut().GetAsync(Student, CancellationToken.None)).Teachers);
+    }
+
+    [Fact]
+    public async Task OffTheRelease_NobodyIsListedThroughASpace()
+    {
+        TaughtInASpace("Ірина", "Ірина Вербицька");
+        _release.IsEnabled(ReleaseFlags.FeedNextClass).Returns(false);
+
+        Assert.Empty((await Sut().GetAsync(Student, CancellationToken.None)).Teachers);
     }
 
     private StudentProfile StudentSharing(bool phone, bool email)
