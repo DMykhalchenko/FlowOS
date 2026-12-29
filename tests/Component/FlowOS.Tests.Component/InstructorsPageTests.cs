@@ -18,11 +18,13 @@ namespace FlowOS.Tests.Component;
 public sealed class InstructorsPageTests : FlowOSTestContext
 {
     private readonly IStudioInstructorClient _client = Substitute.For<IStudioInstructorClient>();
+    private readonly ILeaderCardClient _cards = Substitute.For<ILeaderCardClient>();
     private readonly Guid _tenantId = Guid.NewGuid();
 
     public InstructorsPageTests()
     {
         Services.AddSingleton(_client);
+        Services.AddSingleton(_cards);
         var invitations = Substitute.For<IInstructorInvitationClient>();
         invitations.GetPendingTargetsAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(new HashSet<Guid>());
         Services.AddSingleton(invitations);
@@ -88,22 +90,35 @@ public sealed class InstructorsPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AnOpenCard_IsTheDetailOfOneFlowMasterDetail_BesideTheList()
+    public void AnAddressOfNobodyHere_SaysSo_BesideTheList()
     {
         Returns(Leader("Olena Koval"));
-        var cut = RenderPage();
 
-        cut.WaitForAssertion(() => cut.Find("button[name=leader-open]").Click());
+        var cut = RenderPage(Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("no such host", cut.Find("[data-testid=leader-card-not-found]").TextContent));
+        Assert.Empty(cut.FindAll(".fpa-key"));
+        Assert.Contains("Olena Koval", cut.Find(".ld-list").TextContent);
+    }
+
+    [Fact]
+    public void AnOpenCard_IsTheDetailOfOneFlowMasterDetail_BesideTheList()
+    {
+        var olena = Leader("Olena Koval");
+        Returns(olena);
+        _cards.GetAsync(new TenantId(_tenantId), olena.Id, Arg.Any<CancellationToken>()).Returns(new LeaderCardDto(olena, "Space", [], [], null, null));
+
+        var cut = RenderPage(olena.Id);
 
         cut.WaitForAssertion(() =>
         {
             Assert.Single(cut.FindAll(".fmd"));
             Assert.NotEmpty(cut.Find(".fmd-master .ld-list").TextContent);
-            Assert.NotEmpty(cut.FindAll(".fmd-detail .ls-sheet"));
+            Assert.NotEmpty(cut.FindAll(".fmd-detail .lc-name"));
         });
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid? leader = null)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -115,6 +130,6 @@ public sealed class InstructorsPageTests : FlowOSTestContext
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<InstructorsPage>());
+            .AddChildContent<InstructorsPage>(page => page.Add(p => p.LeaderId, leader)));
     }
 }

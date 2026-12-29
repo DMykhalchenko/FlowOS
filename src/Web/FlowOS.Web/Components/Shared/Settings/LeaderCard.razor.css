@@ -1,0 +1,167 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards LeaderCard, LeaderCardInstructor (390) and DeskLeaderCard (1440): the way back, a 56px disc with the name, then lines of at least 52px — the key 92px, the value with its second line, a chevron when the line opens something. */
+.lc-back {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--sumi-3);
+}
+
+.lc-kicker {
+    display: none;
+    margin: 0;
+    padding-right: 44px;
+    font: 700 11px/1.3 var(--sans);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.lc-quiet {
+    margin: 12px 0;
+    font-size: 14px;
+    color: var(--sumi-3);
+}
+
+.lc-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 10px;
+}
+
+.lc-disc {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    box-sizing: border-box;
+    background: var(--cta-fill);
+    font: 700 18px/1 var(--sans);
+    color: var(--cta-ink);
+    object-fit: cover;
+}
+
+.lc-disc--dashed {
+    border: 1.5px dashed var(--sumi-3);
+    background: transparent;
+    color: var(--sumi);
+}
+
+.lc-who {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.lc-name {
+    margin: 0;
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.lc-sub {
+    display: block;
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.lc-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    padding: 6px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-row);
+    box-sizing: border-box;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    color: var(--sumi);
+}
+
+.lc-v {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 15px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.lc-link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 0;
+}
+
+.lc-link-note {
+    flex: 1 1 100%;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--sumi-3);
+}
+
+.lc-link-url {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.lc-pill {
+    flex: none;
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid var(--take);
+    border-radius: 17px;
+    background: var(--take-lo);
+    font: 700 13px/1 var(--sans);
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.lc-pill:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.lc-message {
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--rose-ink);
+}
+
+@media (min-width: 768px) {
+    .lc-back,
+    .lc-sub {
+        display: none;
+    }
+
+    .lc-kicker {
+        display: block;
+    }
+
+    .lc-head {
+        margin-top: 12px;
+    }
+
+    .lc-name {
+        font-size: 32px;
+        line-height: 1;
+    }
+}

@@ -1756,9 +1756,6 @@
   <data name="Settings.Leaders.Phone" xml:space="preserve">
     <value>Phone</value>
   </data>
-  <data name="Settings.Leaders.Leads" xml:space="preserve">
-    <value>Leads</value>
-  </data>
   <data name="Settings.Leaders.ShowOnPage" xml:space="preserve">
     <value>Show on the page</value>
   </data>
@@ -1807,9 +1804,6 @@
   <data name="Settings.Leaders.Invite" xml:space="preserve">
     <value>Invite</value>
   </data>
-  <data name="Settings.Leaders.InviteNeedsPhone" xml:space="preserve">
-    <value>Add a phone to send an invitation.</value>
-  </data>
   <data name="Settings.Leaders.InviteSent" xml:space="preserve">
     <value>The invitation was sent by SMS. The link is below if you want to send it yourself.</value>
   </data>
@@ -1834,9 +1828,6 @@
   <data name="Settings.Leaders.AddSub" xml:space="preserve">
     <value>A leader without an account</value>
   </data>
-  <data name="Settings.Leaders.TeacherSub" xml:space="preserve">
-    <value>Teacher · has an account</value>
-  </data>
   <data name="Settings.Leaders.InstructorSub" xml:space="preserve">
     <value>Instructor · no account</value>
   </data>
@@ -1848,9 +1839,6 @@
   </data>
   <data name="Settings.Leaders.Classes.Many" xml:space="preserve">
     <value>{0} classes</value>
-  </data>
-  <data name="Settings.Leaders.RemoveFromSpace" xml:space="preserve">
-    <value>Remove from the space</value>
   </data>
   <data name="Settings.Leaders.RemoveTitle" xml:space="preserve">
     <value>Remove {0}?</value>
@@ -9145,6 +9133,126 @@
   </data>
   <data name="Settings.Leaders.RequestDecline" xml:space="preserve">
     <value>Decline</value>
+  </data>
+  <data name="Settings.Leaders.Card.Teacher" xml:space="preserve">
+    <value>teacher</value>
+  </data>
+  <data name="Settings.Leaders.Card.Instructor" xml:space="preserve">
+    <value>instructor · no account</value>
+  </data>
+  <data name="Settings.Leaders.Card.Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Settings.Leaders.Card.Week.One" xml:space="preserve">
+    <value>{0} class this week</value>
+  </data>
+  <data name="Settings.Leaders.Card.Week.Few" xml:space="preserve">
+    <value>{0} classes this week</value>
+  </data>
+  <data name="Settings.Leaders.Card.Week.Many" xml:space="preserve">
+    <value>{0} classes this week</value>
+  </data>
+  <data name="Settings.Leaders.Card.WeekNone" xml:space="preserve">
+    <value>no classes this week</value>
+  </data>
+  <data name="Settings.Leaders.Card.Ahead.One" xml:space="preserve">
+    <value>{0} class ahead</value>
+  </data>
+  <data name="Settings.Leaders.Card.Ahead.Few" xml:space="preserve">
+    <value>{0} classes ahead</value>
+  </data>
+  <data name="Settings.Leaders.Card.Ahead.Many" xml:space="preserve">
+    <value>{0} classes ahead</value>
+  </data>
+  <data name="Settings.Leaders.Card.ScheduleNone" xml:space="preserve">
+    <value>no classes ahead</value>
+  </data>
+  <data name="Settings.Leaders.Card.And" xml:space="preserve">
+    <value>and</value>
+  </data>
+  <data name="Settings.Leaders.Card.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Settings.Leaders.Card.Booked" xml:space="preserve">
+    <value>{0} of {1} booked</value>
+  </data>
+  <data name="Settings.Leaders.Card.BookedNoLimit" xml:space="preserve">
+    <value>{0} booked</value>
+  </data>
+  <data name="Settings.Leaders.Card.Led" xml:space="preserve">
+    <value>Led</value>
+  </data>
+  <data name="Settings.Leaders.Card.LedNone" xml:space="preserve">
+    <value>no classes led yet</value>
+  </data>
+  <data name="Settings.Leaders.Card.LedNoneMonth" xml:space="preserve">
+    <value>none {0} yet</value>
+  </data>
+  <data name="Settings.Leaders.Card.LedLast" xml:space="preserve">
+    <value>last one {0} · {1} came</value>
+  </data>
+  <data name="Settings.Leaders.Card.Came" xml:space="preserve">
+    <value>{0} came</value>
+  </data>
+  <data name="Settings.Leaders.Card.Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Settings.Leaders.Card.ProfilePage" xml:space="preserve">
+    <value>teacher’s page</value>
+  </data>
+  <data name="Settings.Leaders.Card.Since" xml:space="preserve">
+    <value>since {0}</value>
+  </data>
+  <data name="Settings.Leaders.Card.Contacts" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="Settings.Leaders.Card.Change" xml:space="preserve">
+    <value>edit</value>
+  </data>
+  <data name="Settings.Leaders.Card.AddPhone" xml:space="preserve">
+    <value>add a phone</value>
+  </data>
+  <data name="Settings.Leaders.Card.NotFound" xml:space="preserve">
+    <value>The space has no such host.</value>
+  </data>
+  <data name="Settings.Leaders.Card.LoadError" xml:space="preserve">
+    <value>Could not open the host’s page</value>
+  </data>
+  <data name="Settings.Leaders.Card.InMonth.1" xml:space="preserve">
+    <value>in January</value>
+  </data>
+  <data name="Settings.Leaders.Card.InMonth.2" xml:space="preserve">
+    <value>in February</value>
+  </data>
+  <data name="Settings.Leaders.Card.InMonth.3" xml:space="preserve">
+    <value>in March</value>
+  </data>
+  <data name="Settings.Leaders.Card.InMonth.4" xml:space="preserve">
+    <value>in April</value>
+  </data>
+  <data name="Settings.Leaders.Card.InMonth.5" xml:space="preserve">
+    <value>in May</value>
+  </data>
+  <data name="Settings.Leaders.Card.InMonth.6" xml:space="preserve">
+    <value>in June</value>
+  </data>
+  <data name="Settings.Leaders.Card.InMonth.7" xml:space="preserve">
+    <value>in July</value>
+  </data>
+  <data name="Settings.Leaders.Card.InMonth.8" xml:space="preserve">
+    <value>in August</value>
+  </data>
+  <data name="Settings.Leaders.Card.InMonth.9" xml:space="preserve">
+    <value>in September</value>
+  </data>
+  <data name="Settings.Leaders.Card.InMonth.10" xml:space="preserve">
+    <value>in October</value>
+  </data>
+  <data name="Settings.Leaders.Card.InMonth.11" xml:space="preserve">
+    <value>in November</value>
+  </data>
+  <data name="Settings.Leaders.Card.InMonth.12" xml:space="preserve">
+    <value>in December</value>
   </data>
   <data name="PractDir.Own.Heading" xml:space="preserve">
     <value>Own disciplines</value>

@@ -27,10 +27,13 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
 
     private readonly ICollaborationClient _collaborations = Substitute.For<ICollaborationClient>();
 
+    private readonly ILeaderCardClient _cards = Substitute.For<ILeaderCardClient>();
+
     public InstructorsSettingsBodyTests()
     {
         Services.AddSingleton(_collaborations);
         Services.AddSingleton(_client);
+        Services.AddSingleton(_cards);
         Services.AddSingleton(_invitations);
         _invitations.GetPendingTargetsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(new HashSet<Guid>());
         foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
@@ -41,8 +44,17 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         string name, Guid? linkedActorId = null, string? avatarUrl = null, int future = 0, bool onPage = false, params string[] disciplines) =>
         new(Guid.NewGuid(), name, linkedActorId, avatarUrl, null, onPage, future, disciplines);
 
-    private void Returns(params StudioLeaderDto[] leaders) =>
+    private void Returns(params StudioLeaderDto[] leaders)
+    {
         _client.GetLeadersAsync(_tenant, Arg.Any<CancellationToken>()).Returns(leaders);
+        HasCards(leaders);
+    }
+
+    private void HasCards(params StudioLeaderDto[] leaders)
+    {
+        foreach (var leader in leaders)
+            _cards.GetAsync(_tenant, leader.Id, Arg.Any<CancellationToken>()).Returns(new LeaderCardDto(leader, "Space", [], [], null, null));
+    }
 
     private IRenderedComponent<InstructorsSettingsBody> RenderBody() =>
         Render<InstructorsSettingsBody>(p => p.Add(c => c.Tenant, _tenant));
@@ -234,18 +246,30 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
 
     private NavigationManager Nav => Services.GetRequiredService<NavigationManager>();
 
-    private static void Open(IRenderedComponent<InstructorsSettingsBody> cut, string name) =>
+    // A row leads to the leader's address; the page hands the address back as the parameter.
+    private void Open(IRenderedComponent<InstructorsSettingsBody> cut, string name)
+    {
         cut.FindAll(".ld-row").Single(r => r.QuerySelector(".ld-name")!.TextContent == name).QuerySelector("button.ld-main")!.Click();
+        cut.Render(p => p.Add(c => c.LeaderId, Guid.Parse(Nav.Uri[(Nav.Uri.LastIndexOf('/') + 1)..])));
+        cut.WaitForElement(".lc-name");
+    }
+
+    private void OpenContacts(IRenderedComponent<InstructorsSettingsBody> cut, string name)
+    {
+        Open(cut, name);
+        cut.Find("[data-testid=leader-card-contacts]").Click();
+        cut.WaitForElement(".ls-sheet");
+    }
 
     [Fact]
-    public void ARow_OpensTheLeadersSheet_WithTheNameAndPhoneToEdit()
+    public void Contacts_OpenTheForm_WithTheNameAndPhoneToEdit()
     {
         var ostap = Leader("Ostap") with { Phone = "+380671234567" };
         Returns(ostap);
 
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
-        Open(cut, "Ostap");
+        OpenContacts(cut, "Ostap");
 
         var sheet = cut.WaitForElement(".ls-sheet");
         Assert.Contains("Instructor · no account", sheet.TextContent);
@@ -260,8 +284,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         Returns(ostap);
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
-        Open(cut, "Ostap");
-        cut.WaitForElement(".ls-sheet");
+        OpenContacts(cut, "Ostap");
 
         cut.Find("input[name=leader-name]").Change("Ostap H.");
         cut.Find("input[name=leader-phone]").Change("+380671112233");
@@ -269,21 +292,21 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => _client.Received(1).UpdateAsync(_tenant, ostap.Id, "Ostap H.", "+380671112233", Arg.Any<CancellationToken>()));
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ls-sheet")));
+        cut.WaitForElement(".lc-name");   // back on the page of the leader
         _client.Received(2).GetLeadersAsync(_tenant, Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public void ATeacherSheet_IsReadOnly_NoFieldsNoSaveNoInvite()
+    public void ATeachersPage_HasNoFormAndNoInvitation()
     {
         Returns(Leader("Maria", Guid.NewGuid()));
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
         Open(cut, "Maria");
 
-        cut.WaitForElement(".ls-sheet");
-        Assert.Contains("Teacher · has an account", cut.Find(".ls-sheet").TextContent);
-        Assert.Empty(cut.FindAll("input[name=leader-name]"));
-        Assert.Empty(cut.FindAll(".fpa-key[aria-label=Save]"));
+        Assert.Equal("teacher", cut.Find(".lc-sub").TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=leader-card-contacts]"));
+        Assert.Empty(cut.FindAll("button[name=leader-show]"));
         Assert.Empty(cut.FindAll(".fpa-key[aria-label=Invite]"));
     }
 
@@ -295,7 +318,6 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ld-row").Count));
         Open(cut, "Maria");
-        cut.WaitForElement(".ls-sheet");
 
         var key = cut.WaitForElement(".fpa-key[aria-label=Write]");
         Assert.Equal("Write", key.GetAttribute("aria-label"));
@@ -303,7 +325,6 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
 
         Assert.EndsWith($"/me/messages/c/new?with={teacher}&as={_tenant.Value}", Nav.Uri);
 
-        cut.WaitForElement(".fpa-key[aria-label='Remove from the space']");
         Open(cut, "Ostap");
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fpa-key[aria-label=Write]")));
     }
@@ -316,7 +337,6 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
         Open(cut, "Ostap");
-        cut.WaitForElement(".ls-sheet");
 
         cut.Find("button[name=leader-show]").Click();
 
@@ -337,13 +357,12 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
         Open(cut, "Ostap");
-        cut.WaitForElement(".ls-sheet");
 
         cut.WaitForElement(".fpa-key[aria-label=Invite]").Click();
 
-        cut.WaitForAssertion(() => Assert.EndsWith("/invite/tok123", cut.Find(".ls-link-url").TextContent));
-        Assert.Contains("SMS is not set up", cut.Find(".ls-link-note").TextContent);
-        Assert.Equal(cut.Find(".ls-link-url").TextContent, cut.Find("button[name=leader-copy-link]").GetAttribute("data-copy"));
+        cut.WaitForAssertion(() => Assert.EndsWith("/invite/tok123", cut.Find(".lc-link-url").TextContent));
+        Assert.Contains("SMS is not set up", cut.Find(".lc-link-note").TextContent);
+        Assert.Equal(cut.Find(".lc-link-url").TextContent, cut.Find("button[name=leader-copy-link]").GetAttribute("data-copy"));
     }
 
     [Fact]
@@ -370,8 +389,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
             .ThrowsAsync(new InvalidOperationException("scheduling.instructor_phone_invalid"));
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
-        Open(cut, "Ostap");
-        cut.WaitForElement(".ls-sheet");
+        OpenContacts(cut, "Ostap");
 
         cut.WaitForElement(".fpa-key[aria-label=Save], .fpa-key[aria-label=Add]").Click();
 
@@ -379,11 +397,45 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".ls-sheet"));
     }
 
+    // The archived leader's page has nobody to show, so the address goes back to the list.
+    [Fact]
+    public void AfterTheRemoval_TheAddressIsTheList()
+    {
+        var ostap = Leader("Ostap");
+        IReadOnlyList<StudioLeaderDto> before = [ostap], after = [];
+        _client.GetLeadersAsync(_tenant, Arg.Any<CancellationToken>()).Returns(before);
+        _client.When(c => c.ArchiveAsync(_tenant, ostap.Id, Arg.Any<CancellationToken>()))
+            .Do(_ => _client.GetLeadersAsync(_tenant, Arg.Any<CancellationToken>()).Returns(after));
+        HasCards(ostap);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
+        OpenRemoval(cut, "Ostap");
+
+        cut.WaitForElement(".fpa-key[aria-label=Remove]").Click();
+
+        cut.WaitForAssertion(() => Assert.EndsWith("/practitioner/instructors", Nav.Uri));
+    }
+
+    [Fact]
+    public void ThePageOfALeader_StandsBesideTheList_WithTheirRowMarked_AndTheCloseLeadsToTheList()
+    {
+        Returns(Leader("Maria", Guid.NewGuid()), Leader("Ostap"));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ld-row").Count));
+        Open(cut, "Ostap");
+
+        Assert.Contains("Ostap", Assert.Single(cut.FindAll(".ld-row[aria-current=true]")).TextContent);
+        Assert.Empty(cut.FindAll(".fmd--sheet"));   // the whole screen on a phone, not a sheet over the list
+
+        cut.Find("button[name=leader-card-close]").Click();
+
+        Assert.EndsWith("/practitioner/instructors", Nav.Uri);
+    }
+
     private void OpenRemoval(IRenderedComponent<InstructorsSettingsBody> cut, string name)
     {
         Open(cut, name);
-        cut.WaitForElement(".ls-sheet");
-        cut.WaitForElement(".fpa-key[aria-label='Remove from the space']").Click();
+        cut.WaitForElement(".fpa-key[aria-label=Remove]").Click();
         cut.WaitForElement(".lr-sheet");
     }
 
@@ -409,6 +461,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
     {
         var ostap = Leader("Ostap", future: 2);
         var iryna = Leader("Iryna", disciplines: ["yoga"]);
+        HasCards(ostap, iryna);
         _client.GetLeadersAsync(_tenant, Arg.Any<CancellationToken>()).Returns(
             [ostap, iryna],
             [ostap with { FutureClasses = 0 }, iryna with { FutureClasses = 2 }],
@@ -501,13 +554,11 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, "Host"), new Claim("tenant_id", _tenant.Value.ToString())], "test"));
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(p => p
             .Add(c => c.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<InstructorsSettingsBody>(b => b.Add(c => c.Tenant, _tenant)));
+            .AddChildContent<InstructorsSettingsBody>(b => b.Add(c => c.Tenant, _tenant).Add(c => c.LeaderId, maria.Id)));
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
 
-        cut.Find("button.ld-main").Click();
-        cut.WaitForElement(".ls-sheet");
-        Assert.Empty(cut.FindAll(".fpa-key[aria-label=Save]"));
-        cut.WaitForElement(".fpa-key[aria-label='Remove from the space']").Click();
+        cut.WaitForElement(".lc-name");
+        cut.WaitForElement(".fpa-key[aria-label=Remove]").Click();
         cut.WaitForElement(".lr-sheet");
 
         Assert.True(cut.WaitForElement(".fpa-key[aria-label=Remove]").HasAttribute("disabled"));

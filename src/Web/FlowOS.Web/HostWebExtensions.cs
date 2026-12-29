@@ -263,6 +263,8 @@ public static class HostWebExtensions
 
         services.AddScoped<IStudioInstructorClient, StudioInstructorClient>();
 
+        services.AddScoped<ILeaderCardClient, LeaderCardClient>();
+
         services.AddScoped<IPublicScheduleClient, PublicScheduleClient>();
 
         services.AddScoped<IStudioPublicHomeClient, StudioPublicHomeClient>();

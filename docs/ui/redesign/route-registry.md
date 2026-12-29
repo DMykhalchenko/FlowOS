@@ -2,11 +2,15 @@
 
 Trace ID: TRC-UI-ROUTE-REGISTRY-001 · #10623 · владелец 2026-11-17 (пункт 6). **Файл сгенерирован** `pwsh scripts/tooling/route-registry.ps1`; руками правится только `route-registry-verdicts.tsv` (вердикты маршрутов, которых нет в board-index).
 
-Маршрутов: **192**. Колонки: маршрут · доски телефона · десктопа · состояний (из [oard-index.md](board-index.md)) · release-флаги страницы (`ReleaseFlags.*` в .razor) · статья справки (oute: в docs/help/articles) · нужна ли доска · срок снятия редиректа (oute-registry-sunset.tsv) · соответствие живого экрана доске (oute-registry-conformance.tsv, #10655; «не проверено», пока нет строки) · файл страницы.
+Маршрутов: **192**. Колонки: маршрут · доски телефона · десктопа · состояний (из [oard-index.md](board-index.md)) · release-флаги страницы (`ReleaseFlags.*` в .razor) · статья справки (
+oute: в docs/help/articles) · нужна ли доска · срок снятия редиректа (
+oute-registry-sunset.tsv) · соответствие живого экрана доске (
+oute-registry-conformance.tsv, #10655; «не проверено», пока нет строки) · файл страницы.
 
 `ПОТРІБНА / вирішити` — у маршрута нет ни доски, ни исключения, ни вердикта: пустое место не заполняется догадкой.
 
-Флаги — только те, что названы в самом .razor страницы (ReleaseFlags.*); флаг внутри общего компонента страницы здесь не виден. Справка — по oute: статьи: сейчас статей **24** из **192** маршрутов (см. #10626).
+Флаги — только те, что названы в самом .razor страницы (ReleaseFlags.*); флаг внутри общего компонента страницы здесь не виден. Справка — по 
+oute: статьи: сейчас статей **24** из **192** маршрутов (см. #10626).
 
 | Маршрут | Телефон | Десктоп | Состояния | Флаги | Справка | Доска нужна? | Снятие | Соответствие | Страница |
 |---|---|---|---|---|---|---|---|---|---|
@@ -159,6 +163,7 @@ Trace ID: TRC-UI-ROUTE-REGISTRY-001 · #10623 · владелец 2026-11-17 (п
 | `/practitioner/host-leases` | `RentRequest`, `RentRequestDecline`, `RentLedger`, `HallDay`, `Halls`, `ActualRent` | — | `RentLedgerDark` | — | — | нет, по решению: сторінка-перенаправлення без власного екрану; переходить у таблицю редиректів (DEC-186 (I9)) | — | не проверено | `Practitioner/HostLeasesPage.razor` |
 | `/practitioner/host-leases/new` | `RentOffer`, `RentOfferPrice` | `DeskRentRequest` | — | — | — | нет, доска есть | — | не проверено | `Practitioner/ProposeHostLeasePage.razor` |
 | `/practitioner/instructors` | `Leaders`, `LeaderSheet`, `LeaderRemove`, `LeadersCreated`, `LeadersInviteSheet`, `LeaderSheetInvited`, `LeaderSheetWrite`, `LeadersRequests`, `LeaderRequestSheet` | `DeskLeaders`, `DeskLeadersInvite`, `DeskLeadersInvited`, `DeskLeadersRequest` | `LeadersPersonRow` | — | — | нет, доска есть | — | не проверено | `Practitioner/InstructorsPage.razor` |
+| `/practitioner/instructors/{LeaderId:guid}` | `LeaderCard`, `LeaderCardInstructor` | `DeskLeaderCard` | — | — | — | да (#13737) | — | сверяется | `Practitioner/InstructorsPage.razor` |
 | `/practitioner/instructors/new` | — | — | — | — | — | доска в карте экранов: W10-01, W10-02 | — | не проверено | `Practitioner/CreateStudioInstructorPage.razor` |
 | `/practitioner/learning-paths` | `LearningPlans`, `LearningPlanNew`, `LearningPlanDetail`, `LearningPlanLevels`, `LearningPlanHours`, `LearningPlanStepSeries`, `LearningPlanPersonal` | `DeskLearningPlanDetail`, `DeskLearningPlanNew` | `MyStudentCardPlans`, `PublicProfilePlans`, `PublicPlanStart` | — | `learning-plans` | нет, доска есть | — | не проверено | `Practitioner/LearningPaths/TeacherLearningPathsPage.razor` |
 | `/practitioner/learning-paths/{Id:guid}` | — | — | — | — | — | нет, по решению: форма плану навчання; зливається в `/learning-paths/{id}` — дошка у цільового маршруту (route-map #116) (DEC-186 (I6)) | — | не проверено | `Practitioner/LearningPaths/PractitionerLearningPathPage.razor` |

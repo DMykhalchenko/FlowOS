@@ -1,0 +1,66 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<AdminResource> Admin
+@inject IStringLocalizer<SharedResource> Shared
+@inject StudioTime StudioTime
+
+@* The classes behind «Розклад» and «Проведено» of a leader's page (#13737): a list to read, grouped by month, a row opens its class — the pattern of board MyStudentVisits. No screen of the app filters the schedule
+   by one leader, so the list is drawn here. *@
+<FlowSheet CssClass="lcs" HidesDock="true" Label="@Title" OnClose="OnClose">
+    <div class="lcs-back">
+        <FlowButton Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Text="@($"‹ {LeaderName}")" Click="_ => OnClose.InvokeAsync()" />
+    </div>
+    <h2 class="lcs-title">@Title</h2>
+    <p class="lcs-sub">@LeaderName</p>
+    @foreach (var month in Classes.GroupBy(MonthOf))
+    {
+        <h3 class="lcs-month">@month.Key</h3>
+        <ul class="lcs-list">
+            @foreach (var item in month)
+            {
+                <li>
+                    <a class="lcs-row" href="@($"/me/event/{item.SlotId}")" data-testid="leader-class">
+                        <span class="lcs-day">@DayOf(item)</span>
+                        <span class="lcs-what">@What(item)</span>
+                        <span class="lcs-count">@CountOf(item)</span>
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string LeaderName { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public IReadOnlyList<LeaderCardClass> Classes { get; set; } = [];
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    // «Листопад»; a month of another year says the year, so two Januaries do not merge.
+    private string MonthOf(LeaderCardClass item)
+    {
+        var day = StudioTime.ToDisplay(item.StartUtc);
+        var culture = CultureInfo.CurrentCulture;
+        var month = culture.DateTimeFormat.GetMonthName(day.Month);
+        month = char.ToUpper(month[0], culture) + month[1..];
+        return day.Year == StudioTime.Today.Year ? month : $"{month} {day.Year}";
+    }
+
+    private string DayOf(LeaderCardClass item)
+    {
+        var day = StudioTime.ToDisplay(item.StartUtc).Date;
+        var today = StudioTime.Today;
+        return day == today ? Shared["MyStudents.Today"].Value
+            : day == today.AddDays(-1) ? Shared["MyStudents.Yesterday"].Value
+            : day.ToString("ddd, d MMM", CultureInfo.CurrentCulture);
+    }
+
+    private string What(LeaderCardClass item) =>
+        string.Join(" · ", new[] { StudioTime.ToDisplay(item.StartUtc).ToString("HH:mm", CultureInfo.InvariantCulture), item.Title, item.Hall }.Where(p => !string.IsNullOrWhiteSpace(p)));
+
+    private string CountOf(LeaderCardClass item) => item.Came is { } came ? Admin["Settings.Leaders.Card.Came", came] : LeaderCard.BookedText(Admin, item);
+}

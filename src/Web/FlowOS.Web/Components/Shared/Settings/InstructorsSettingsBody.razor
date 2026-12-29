@@ -2,8 +2,7 @@
 @* «Ведучі» body (docs/ui/components/InstructorsSettingsBody/spec.md → Redesign #7443; boards Leaders / LeadersCreated; DEC-258 D23-L1) — the body of the page /practitioner/instructors (owner 04.11, #9444 layer 6b):
    ONE FlowMasterDetail — the list on the left, the card of a person / a request / the invitation search in the panel beside it from 768 px (boards DeskLeaders, DeskLeadersInvite, DeskLeadersInvited, DeskLeadersRequest), a sheet over it below.
    Two groups: «Викладачі» (a person with an account, plus an invited person who has not answered yet) and «Інструктори»
-   (no account — a dashed circle). Rows read only in this layer; the leader's sheet and the removal are the next layers of the
-   #7443 stack. Reads through IStudioInstructorClient / IInstructorInvitationClient, each from its own child scope (ADR-0014),
+   (no account — a dashed circle). A row opens the leader's page at its own address (#13737, LeaderCard). Reads through IStudioInstructorClient / IInstructorInvitationClient, each from its own child scope (ADR-0014),
    so this body never races a sibling on the circuit's DbContext (#2453). *@
 
 @using FlowOS.BuildingBlocks.Domain.Tenancy
@@ -18,6 +17,7 @@
 @inject ILeaderInviteClient LeaderInvites
 @inject IStringLocalizer<AdminResource> Admin
 @inject IStringLocalizer<PublicResource> Public
+@inject NavigationManager Navigation
 
 @{ RenderFragment list = @<div class="instructors-settings-body">
     <div class="ld-head">
@@ -83,7 +83,8 @@
 
 @if (CardOpen)
 {
-    <FlowMasterDetail Sheet="true" DetailOpen="true" OnDismiss="CloseCards">
+    @* A leader's page is the whole screen on a phone (board LeaderCard), every other card a sheet over the list. *@
+    <FlowMasterDetail Sheet="@(!PageOpen)" DetailOpen="true" OnDismiss="CloseCards">
         <Master>@list</Master>
         <Detail>
             @Card
@@ -96,16 +97,63 @@ else
 }
 
 @code {
-    private bool CardOpen => _requestSheet is not null || _inviteOpen || _invitedSheet is not null || _sheetOpen;
+    private const string ListRoute = "/practitioner/instructors";
+
+    /// <summary>The leader whose page is open, from the address (#13737, D52-K31).</summary>
+    [Parameter] public Guid? LeaderId { get; set; }
+
+    private bool SheetOpen => _requestSheet is not null || _inviteOpen || _invitedSheet is not null || _formOpen || _removeLeader is not null;
+
+    private bool PageOpen => LeaderId is not null && !SheetOpen;
+
+    private bool CardOpen => SheetOpen || LeaderId is not null;
+
+    private Guid? _shownLeader;
+
+    // Another leader's address replaces whatever card was open over the previous one.
+    protected override Task OnParametersSetAsync()
+    {
+        if (LeaderId != _shownLeader)
+        {
+            _shownLeader = LeaderId;
+            if (LeaderId is not null)
+                CloseSheets();
+        }
+
+        return base.OnParametersSetAsync();
+    }
 
     // One card at a time — it is the detail of the page's FlowMasterDetail, so opening another replaces it.
-    private void CloseCards()
+    private void CloseSheets()
     {
         _requestSheet = null;
         _inviteOpen = false;
         _invitedSheet = null;
-        _sheetOpen = false;
-        _removing = false;
+        _formOpen = false;
+        _formLeader = null;
+        _removeLeader = null;
+    }
+
+    // A sheet opened from the leader's page (contacts, removal) closes back to the page; the page itself closes to the list.
+    private void CloseCards()
+    {
+        var page = PageOpen;
+        CloseSheets();
+        if (page)
+            LeavePage();
+    }
+
+    private void LeavePage()
+    {
+        if (LeaderId is not null)
+            Navigation.NavigateTo(ListRoute);
+    }
+
+    // A card that belongs to the list, not to the leader shown.
+    private void OpenFromList()
+    {
+        CloseSheets();
+        LeavePage();
     }
 
     private RenderFragment Card => __builder =>
@@ -122,16 +170,17 @@ else
         {
             <LeaderInvitedSheet Invited="_invitedSheet" OnChanged="LoadAsync" OnClose="CloseInvited" />
         }
-        else if (_sheetOpen && Tenant is { } tenant)
+        else if (_removeLeader is not null && Tenant is { } removeTenant)
         {
-            if (_removing && _sheetLeader is not null)
-            {
-                <LeaderRemoveSheet TenantId="tenant" Leader="_sheetLeader" OnChanged="LoadAsync" OnClose="CloseSheet" />
-            }
-            else
-            {
-                <LeaderSheet TenantId="tenant" Leader="_sheetLeader" OnChanged="LoadAsync" OnClose="CloseSheet" OnRemove="StartRemove" />
-            }
+            <LeaderRemoveSheet TenantId="removeTenant" Leader="_removeLeader" OnChanged="ReloadAfterRemoveAsync" OnClose="CloseSheets" />
+        }
+        else if (_formOpen && Tenant is { } formTenant)
+        {
+            <LeaderSheet TenantId="formTenant" Leader="_formLeader" OnChanged="LoadAsync" OnClose="CloseSheets" />
+        }
+        else if (LeaderId is { } leaderId && Tenant is { } tenant)
+        {
+            <LeaderCard TenantId="tenant" LeaderId="leaderId" OnChanged="LoadAsync" OnClose="CloseCards" OnRemove="StartRemove" OnContacts="OpenContacts" />
         }
     };
 
@@ -153,7 +202,7 @@ else
 
     private void OpenRequest(TeacherInviteRow request)
     {
-        CloseCards();
+        OpenFromList();
         _requestSheet = request;
     }
 
@@ -168,7 +217,7 @@ else
 
     private void OpenInvite()
     {
-        CloseCards();
+        OpenFromList();
         _inviteOpen = true;
     }
 
@@ -176,50 +225,60 @@ else
 
     private void OpenInvited(TeacherInviteRow row)
     {
-        CloseCards();
+        OpenFromList();
         _invitedSheet = row;
     }
 
     private void CloseInvited() => _invitedSheet = null;
-    private bool _sheetOpen;
-    private StudioLeaderDto? _sheetLeader;
+    private bool _formOpen;
+    private StudioLeaderDto? _formLeader;
+    private StudioLeaderDto? _removeLeader;
 
     private void OpenLeader(StudioLeaderDto leader)
     {
-        CloseCards();
-        _sheetLeader = leader;
-        _sheetOpen = true;
+        CloseSheets();
+        Navigation.NavigateTo($"{ListRoute}/{leader.Id}");
     }
 
     private void OpenCreate()
     {
-        CloseCards();
-        _sheetLeader = null;
-        _sheetOpen = true;
+        OpenFromList();
+        _formOpen = true;
     }
 
-    private bool _removing;
+    private void OpenContacts(StudioLeaderDto leader)
+    {
+        CloseSheets();
+        _formLeader = leader;
+        _formOpen = true;
+    }
 
-    private void StartRemove() => _removing = true;
+    private void StartRemove(StudioLeaderDto leader)
+    {
+        CloseSheets();
+        _removeLeader = leader;
+    }
+
+    // The leader whose page is open is gone from the roster: the page has nobody to show.
+    private async Task ReloadAfterRemoveAsync()
+    {
+        await LoadAsync();
+        if (!Failed && LeaderId is { } shown && _teachers.Concat(_instructors).All(l => l.Id != shown))
+            LeavePage();
+    }
 
     // D39-S7: both keys lead to the removal sheet (W10-02b), which offers the replacement while the leader has classes ahead.
     private IReadOnlyList<FlowSwipeKey> SwipeKeysOf(StudioLeaderDto leader)
     {
         var open = EventCallback.Factory.Create(this, () =>
         {
-            OpenLeader(leader);
-            StartRemove();
+            OpenFromList();
+            StartRemove(leader);
         });
         var remove = new FlowSwipeKey(Shared["Swipe.Remove"], FlowSwipeTone.Destructive, open);
         return leader.FutureClasses > 0
             ? [new FlowSwipeKey(Shared["Swipe.FindReplacement"], FlowSwipeTone.Positive, open), remove]
             : [remove];
-    }
-
-    private void CloseSheet()
-    {
-        _sheetOpen = false;
-        _removing = false;
     }
 
     protected override string LoadFailureMessage => "Loading leaders for the settings body failed.";
@@ -275,7 +334,7 @@ else
                 @foreach (var leader in leaders)
                 {
                     var pending = !leader.IsTeacher && _pending.Contains(leader.Id);
-                    <li class="@(leader.Id == CreatedId ? "ld-row ld-row--created" : "ld-row")">
+                    <li class="@(leader.Id == CreatedId ? "ld-row ld-row--created" : "ld-row")" aria-current="@(leader.Id == LeaderId ? "true" : null)">
                         <FlowSwipeRow Keys="SwipeKeysOf(leader)">
                             <button type="button" class="ld-main" name="leader-open" @onclick="() => OpenLeader(leader)">
                                 @if (leader.AvatarUrl is not null)

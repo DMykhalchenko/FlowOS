@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+@media (max-width: 767.98px) {
+    .ip-back--leader {
+        display: none;
+    }
+}
