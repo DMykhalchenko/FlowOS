@@ -3,6 +3,7 @@
    Layer 2 of the stack: «Мої» and the card. The card is a sheet at 390 and the panel on the right from 1024 (FlowSheet does that). Its places are URLs (R5): ?teacher=<id> the card, &sees=1 «Що бачить», &remove=1 the closing. *@
 
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Feed
 @using FlowOS.Web.People
 @using FlowOS.Web.Profile
 @using FlowOS.Web.Components.Shared.Settings
@@ -722,7 +723,7 @@
     private IReadOnlyList<DockPageAction> PageActions() =>
     [
         new DockPageAction(Localizer["Teachers.Key.Invite"], "person_add", OnClick: EventCallback.Factory.Create(this, InviteAsync), HeadLabel: Localizer["Teachers.Key.Invite"]),
-        new DockPageAction(Localizer["Teachers.Key.Find"], "search", Create: true, Href: MyTeachersRoutes.Seek, HeadLabel: Localizer["Teachers.Key.Find"]) { CompactIcon = "compass" },
+        new DockPageAction(Localizer["Teachers.Key.Find"], "search", Create: true, Href: DockPageActionTargets.Catalogue, HeadLabel: Localizer["Teachers.Key.Find"]) { CompactIcon = "compass" },
     ];
 
     private async Task LoadNearbyAsync()

@@ -859,7 +859,7 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
             var list = actions.Current!.Actions;
             Assert.Equal(["Invite", "Find"], list.Select(a => a.Label).ToArray());
             Assert.Null(list.Single(a => a.Label == "Invite").Href);
-            Assert.Equal("/шукаю", list.Single(a => a.Label == "Find").Href);
+            Assert.Equal("/practitioners", list.Single(a => a.Label == "Find").Href);
         });
     }
 

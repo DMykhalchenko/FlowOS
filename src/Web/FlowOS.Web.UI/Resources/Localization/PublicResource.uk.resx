@@ -2573,10 +2573,10 @@
     <value>Знайти</value>
   </data>
   <data name="Feed.SeekRequest" xml:space="preserve">
-    <value>Шукаю заняття</value>
+    <value>Залишити запит</value>
   </data>
   <data name="Feed.HeadSeek" xml:space="preserve">
-    <value>Шукаю</value>
+    <value>Запит</value>
   </data>
   <data name="Feed.SeekHall" xml:space="preserve">
     <value>Шукаю зал</value>
@@ -10075,10 +10075,10 @@
     <value>Надіслати запит</value>
   </data>
   <data name="Seek.PageTitle" xml:space="preserve">
-    <value>Шукаю — {0}</value>
+    <value>Залишити запит — {0}</value>
   </data>
   <data name="Seek.PageTitleDefault" xml:space="preserve">
-    <value>Шукаю</value>
+    <value>Залишити запит</value>
   </data>
   <data name="Seek.NotFound" xml:space="preserve">
     <value>Такої сторінки немає.</value>
