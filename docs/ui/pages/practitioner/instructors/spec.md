@@ -2,6 +2,25 @@
 
 > **#9444 layer 6b (owner ruling 04.11, team chat 22:32): «Ведучі» is the space's OWN PAGE, not a settings category.** The route renders ONE `FlowMasterDetail`: the list on the left («Запити від викладачів» · «Викладачі» · «Інструктори», the actions «+ Запросити викладача» / «+ Додати інструктора»), and the card of a request, a teacher, an instructor, an invited teacher or the invite search in the panel beside it from 768 px (boards `DeskLeaders`, `DeskLeadersInvite`, `DeskLeadersInvited`, `DeskLeadersRequest`), a sheet over the list below. The body is `InstructorsSettingsBody` (kept by name); each card is `LeaderDetailFrame` — the ✕ from 768 px, the keys as the foot of the panel (`FlowPanelActions`) or the sheet's dock: «Прибрати з простору» · «Зберегти» · «Запросити» / «Написати», «Відкликати», «Відхилити» · «Прийняти». The menu item «Усе про простір → Люди → Ведучі», `SettingsDeepLinks.LeadersRoute` and `?active=facilitators` (and the old `leaders`) all end here; `?invite=1` opens the invite search at once. This page REPLACED the roster of #3335: its hard delete (#4750) is the archive of the removal card (D23-L4), its end of a collaboration is the reason picker of that card (D23-L5), its requests block is «Запити від викладачів». **The studio's «Порука» (vouch, #5544) had its only surface on the old roster and is on no board of the new page — it is not drawn there until a board names it.** The sections below describe the roster that was replaced and are kept as history.
 
+## The page of a leader — `/practitioner/instructors/{id}` (#13737, D52-K31; boards `LeaderCard`, `LeaderCardInstructor`, `DeskLeaderCard`)
+
+Trace ID: TRC-UI-PRACTITIONER-INSTRUCTORS-001
+
+A row of the list leads to the leader's address. Under 768 px the page takes the whole screen («‹ Ведучі · {простір}» leads back); from 768 px it is the panel beside the list, the open row is tinted (`aria-current`) and ✕ leads to the list. It replaces the read-only sheet: `LeaderSheet` is now only the form of an instructor (create, contacts).
+
+| line | shows | opens |
+|---|---|---|
+| Розклад | classes of this week (Mon–Sun, the space's clock) and their days; an empty week says how many are ahead; «занять попереду немає» | the list of classes by month, a row → `/me/event/{id}` |
+| Наступне | the next class, its hall, «записано N з M»; absent when there is none | `/me/event/{id}` |
+| Проведено | classes CLOSED this month, the last one and how many came; «проведених занять ще немає» | the list of closed classes, this month and the two before |
+| Напрями | the disciplines of the classes ahead | — |
+| Профіль (teacher) | «сторінка викладача», only when `/p/{slug}` answers | `/p/{slug}` |
+| Співпраця (teacher) | «з {дата}» of the live collaboration; the owner of the space has none | — |
+| Контакти (instructor) | the name, «{телефон} · змінити» or «додати телефон» | the form |
+| Показувати на сторінці (instructor) | the switch | — |
+
+Keys: «Прибрати» (boards `LeaderRemove`) and «Написати» for a teacher, «Запросити» for an instructor; without a phone «Запросити» opens the form first. No screen filters the calendar by a leader, so both lists are sheets in the pattern of `MyStudentVisits`. A leader of another space, or an archived one, answers «У просторі немає такого ведучого»: the roster of the signed-in space is the authority (`LeaderCardClient`). A line is `FlowValueLine`: the chevron stands only when it opens something.
+
 # Instructors roster (`/practitioner/instructors`) — page spec (replaced by the page above)
 
 Board: `canvas/Leaders.html`, `canvas/LeaderSheet.html`, `canvas/LeaderRemove.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).

@@ -796,7 +796,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Out of stock</value>
   </data>
   <data name="StudioShop.Lede" xml:space="preserve">
-    <value>Order here — pick up at reception.</value>
+    <value>You can buy these at the reception.</value>
   </data>
   <data name="StudioShop.InStock" xml:space="preserve">
     <value>In stock</value>

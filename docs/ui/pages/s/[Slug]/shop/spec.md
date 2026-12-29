@@ -54,7 +54,7 @@ No mutation states in this slice — the page is read-only (see *Scope*).
 ## Behaviour
 
 1. Resolve studio by `Slug` via `IPublicShopClient.GetPublicProductsAsync`; `null` name → not-found branch.
-2. Render the published product grid as the board `SpaceShop` draws it (390 px): «‹ {Studio}» back link to `/s/{Slug}`, title «Магазин», lede «Замовте тут — заберете на рецепції.», a two-column grid of tiles — image (or a gradient tile with an image glyph when `ImageRef` is null — never a broken `<img>`), name, price, stock line. The category is not drawn. No desktop board: from 48rem the grid becomes `auto-fill` columns (rule 1 of the board index).
+2. Render the published product grid as the board `SpaceShop` draws it (390 px): «‹ {Studio}» back link to `/s/{Slug}`, title «Магазин», lede «Купити можна на рецепції.» until a product can be ordered here (owner, 2026-12-29, #13749; the board's «Замовте тут — заберете на рецепції.» comes back with the order), a two-column grid of tiles — image (or a gradient tile with an image glyph when `ImageRef` is null — never a broken `<img>`), name, price, stock line. The category is not drawn. No desktop board: from 48rem the grid becomes `auto-fill` columns (rule 1 of the board index).
 3. No primary page-level action — this is a browse surface with no next step to fast-path (per *Scope*, there is nothing to buy yet); a card is not a link (no per-product detail page exists in this slice either — the list *is* the page).
 
 ## Test plan (Component; no `RequiresContainer`)

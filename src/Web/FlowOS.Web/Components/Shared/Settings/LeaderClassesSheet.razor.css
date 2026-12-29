@@ -1,0 +1,75 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The pattern of board MyStudentVisits: title, whose list, month heads, rows of 56px — the day, the class, the count at the right. */
+.lcs-back {
+    display: none;
+}
+
+.lcs-title {
+    margin: 0;
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.lcs-sub {
+    margin: 2px 0 0;
+    font-size: 15px;
+    color: var(--sumi-2);
+}
+
+.lcs-month {
+    margin: 14px 0 4px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sumi-2);
+}
+
+.lcs-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lcs-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line-row);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.lcs-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.lcs-day {
+    width: 76px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.lcs-what {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.lcs-count {
+    font-size: 13.5px;
+    color: var(--sumi-2);
+    white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+    .lcs-back {
+        display: block;
+    }
+}
