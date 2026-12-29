@@ -42,9 +42,9 @@
                     <span class="shs-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
                     <span class="shs-what">
                         <span class="shs-class">@slot.Title</span>
-                        @if (Detail(slot) is { } detail)
+                        @if (FewSeats(slot) is var seats && (seats is not null || !string.IsNullOrWhiteSpace(slot.InstructorName)))
                         {
-                            <span class="shs-who">@detail</span>
+                            <span class="shs-who"><PersonSeats Person="@slot.InstructorName" Seats="@seats" /></span>
                         }
                     </span>
                     @if (Home.IsBookingOpen)
@@ -91,15 +91,10 @@
     private static string DayName(DateTime day) => StudioScheduleDays.DayName(day);
 
     // «Марія Бондар · 4 місця»: the teacher, then the places only when few are left.
-    private string? Detail(AvailableSlotDto slot)
-    {
-        var parts = new List<string>(2);
-        if (!string.IsNullOrWhiteSpace(slot.InstructorName)) parts.Add(slot.InstructorName);
-        // #7673 (D52-X10 Q3): a confidential class never says how many seats are left.
-        if (!slot.Confidential && slot.Available <= FewPlacesAtMost)
-            parts.Add(UkrainianPlurals.Plural(Localizer, "ProfileSocial.HallCapacity", slot.Available));
-        return parts.Count == 0 ? null : string.Join(" · ", parts);
-    }
+    // #7673 (D52-X10 Q3): a confidential class never says how many seats are left.
+    private string? FewSeats(AvailableSlotDto slot) => !slot.Confidential && slot.Available <= FewPlacesAtMost
+        ? UkrainianPlurals.Plural(Localizer, "ProfileSocial.HallCapacity", slot.Available)
+        : null;
 
     private string ChipText(AvailableSlotDto slot) => slot.PriceKopecks switch
     {
