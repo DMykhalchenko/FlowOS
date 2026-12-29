@@ -124,7 +124,8 @@
 
     private async Task OnDetailKeyDown(KeyboardEventArgs e)
     {
-        if (e.Key != "Escape" || !Sheet || !DetailOpen || !OnDismiss.HasDelegate)
+        // #13737: a detail that is a whole page on a phone (no Sheet) still closes by Escape beside its list.
+        if (e.Key != "Escape" || !DetailOpen || !OnDismiss.HasDelegate)
             return;
 
         await OnDismiss.InvokeAsync();
