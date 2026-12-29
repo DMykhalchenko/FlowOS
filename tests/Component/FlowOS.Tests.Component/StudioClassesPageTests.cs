@@ -232,7 +232,9 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => cut.FindAll(".cls-month-cell").First(c => c.QuerySelector(".cls-month-lines") is not null).Click());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel .pcr--wide")));
-        Assert.Equal("Ada Lovelace · Light hall", cut.Find(".cls-month-panel .pcr-who").TextContent);
+        Assert.Equal("Ada Lovelace · Light hall", cut.Find(".cls-month-panel .pcr-who--desk").TextContent);
+        // #13724 — the phone's line (SpaceClassesMonth) carries the seats, the desktop's the hall; CSS shows one of the two.
+        Assert.Matches(@"^Ada Lovelace · 7 \w+$", cut.Find(".cls-month-panel .pcr-who--phone").TextContent);
         Assert.Contains("7", cut.Find(".cls-month-panel .pcr-seats").TextContent);
     }
 

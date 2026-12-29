@@ -29,9 +29,14 @@
     <span class="pcr-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
     <span class="pcr-what">
         <span class="pcr-class">@Slot.Title</span>
+        @if (Wide && PhoneDetail(Seats(available, individual, full, cancelled, started)) is { } phoneDetail)
+        {
+            @* #13724 — in a narrow panel the chosen day's row is the board SpaceClassesMonth: the seats under the title, no column of their own. *@
+            <span class="@WhoClass("phone", full)">@phoneDetail</span>
+        }
         @if (Detail(available, individual, full, cancelled, started) is { } detail)
         {
-            <span class="pcr-who@(full ? " pcr-who--full" : "")">@detail</span>
+            <span class="@WhoClass(Wide ? "desk" : null, full)">@detail</span>
         }
     </span>
     @if (Wide)
@@ -48,10 +53,10 @@
         {
             <span class="pcr-chip pcr-chip--inert flow-price-key flow-price-key--inert">@InertText(individual, cancelled, started)</span>
         }
-        @if (!Wide && !cancelled && !started && FirstClassMark.Kopecks(Slot.EventType, Slot.PriceKopecks, Slot.Discipline, Slot.TrialOfferKind, Slot.TrialOfferPercent, Trial) is { } first)
+        @if (!cancelled && !started && FirstClassMark.Kopecks(Slot.EventType, Slot.PriceKopecks, Slot.Discipline, Slot.TrialOfferKind, Slot.TrialOfferPercent, Trial) is { } first)
         {
             @* #12660 (boards SpaceClasses, DeskSpaceClasses): the class's own first-class figure under its price, the one the booking page offers. *@
-            <span class="pcr-trial">@Localizer["Catalogue.Trial", first > 0 ? PublicPriceDisplay.Format(first) : Localizer["Catalogue.Free"].Value]</span>
+            <span class="pcr-trial@(Wide ? " pcr-trial--phone" : "")">@Localizer["Catalogue.Trial", first > 0 ? PublicPriceDisplay.Format(first) : Localizer["Catalogue.Free"].Value]</span>
         }
     </span>
 </div>
@@ -75,6 +80,9 @@
 
     private string RowClass(bool cancelled) => "pcr" + (cancelled ? " pcr--cancelled" : "") + (Wide ? " pcr--wide" : "");
 
+    private static string WhoClass(string? shape, bool full) =>
+        "pcr-who" + (shape is null ? "" : $" pcr-who--{shape}") + (full ? " pcr-who--full" : "");
+
     private string Seats(int available, bool individual, bool full, bool cancelled, bool started)
     {
         if (cancelled || started || individual)
@@ -87,6 +95,12 @@
         return full
             ? Localizer["Feed.Full"].Value
             : ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", available);
+    }
+
+    private string? PhoneDetail(string seats)
+    {
+        var parts = new[] { Slot.InstructorName, seats }.Where(part => !string.IsNullOrWhiteSpace(part)).ToList();
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
     private string? Detail(int available, bool individual, bool full, bool cancelled, bool started)

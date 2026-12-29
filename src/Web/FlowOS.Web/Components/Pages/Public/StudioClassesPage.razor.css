@@ -487,6 +487,8 @@
         color: var(--sumi);
     }
 
+    .cls-period-label::first-letter { text-transform: uppercase; }
+
     /* ── Month (DeskSpaceClassesMonth): a flat day grid — the number at the top left, one 4px bar per class in the capacity
        tone, «ще N» after the third; the chosen day's number is an ink disc (#5592, same grid law FlowCalendar's admin month) ── */
     .cls-month-dow {
@@ -542,6 +544,7 @@
     .cls-month-cell:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
     .cls-month-num {
+        flex-shrink: 0; /* #13724 — a day with «ще N» squeezed its number and lifted it above the row */
         width: 28px;
         height: 28px;
         display: inline-flex;
@@ -595,10 +598,12 @@
         font-family: var(--sans);
         font-size: 10px;
         font-weight: 500;
+        line-height: 1;
         color: var(--sumi-2);
     }
 
     .cls-month-panel {
+        container: class-rows / inline-size; /* PublicClassRow picks its shape by this width (#13724) */
         display: flex;
         flex-direction: column;
         margin-top: 22px;
@@ -770,6 +775,12 @@
        when data-view says month; from 1024px the switch above takes over and these tabs hide. */
     .cls-tabs { margin-top: 16px; }
 
+    /* The page already keeps the 16px side field the shared tabs add for a full-width host. */
+    .cls-tabs ::deep .seg-tabs {
+        width: 100%;
+        margin-inline: 0;
+    }
+
     .cls-shell[data-view="month"] .cls-view--agenda { display: none; }
     .cls-shell[data-view="month"] .cls-view--month { display: block; }
 
@@ -793,6 +804,10 @@
         }
 
         .cls-month-line { height: 3px; }
+
+        .cls-month-more { font-size: 9px; }
+
+        .cls-period-nav { justify-content: space-between; }
     }
 
     /* Last in the file on purpose: it must beat the ≥768px rules above it (.cls-trial-line is display: flex there). */
