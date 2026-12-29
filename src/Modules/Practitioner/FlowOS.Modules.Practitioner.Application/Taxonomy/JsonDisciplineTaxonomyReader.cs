@@ -42,7 +42,7 @@ public sealed class JsonDisciplineTaxonomyReader : IDisciplineTaxonomyReader
                 throw new InvalidOperationException(
                     $"Discipline '{raw.Name}' has unknown element '{raw.Element}'. Expected one of: Wood, Fire, Earth, Metal, Water.");
 
-            entries.Add(new DisciplineTaxonomyEntry(raw.Name.Trim(), raw.Element!, raw.NameUk?.Trim(), IsConfidential(raw), raw.Synonyms));
+            entries.Add(new DisciplineTaxonomyEntry(raw.Name.Trim(), raw.Element!, raw.NameUk?.Trim(), IsConfidential(raw), raw.Synonyms, IsSensitive(raw)));
         }
 
         return new JsonDisciplineTaxonomyReader(entries);
@@ -52,6 +52,12 @@ public sealed class JsonDisciplineTaxonomyReader : IDisciplineTaxonomyReader
     private static bool IsConfidential(RawEntry raw) =>
         string.Equals(raw.Direction, "psychological-support", StringComparison.OrdinalIgnoreCase)
         || string.Equals(raw.Family, "post-injury", StringComparison.OrdinalIgnoreCase);
+
+    // DEC-452: the confidential ones, rehabilitation and first aid.
+    private static bool IsSensitive(RawEntry raw) =>
+        IsConfidential(raw)
+        || string.Equals(raw.Direction, "rehabilitation", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(raw.Direction, "first-aid-safety", StringComparison.OrdinalIgnoreCase);
 
     public bool TryGetElement(string disciplineName, out string element) =>
         _byName.TryGetValue(disciplineName, out element!);

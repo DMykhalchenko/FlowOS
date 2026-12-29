@@ -2,7 +2,7 @@
 
 Trace ID: DEC-452, D52-K24 · boards `Waiter*`, `DeskWaiter*`, `WaiterMotion` · #13678
 
-Status: design only. Nothing is built until the owner approves the boards; the code goes behind a default-off release flag.
+Status: built (#13678), behind the default-off release flag `Release.Feed.WaiterHint`: on at staging, off in production until the owner says so. Boards ratified in PR #13679.
 
 ## Purpose
 
@@ -26,8 +26,8 @@ One component on the three-drop mark. It shows a short wait, and after a class i
 - **Two presses, and neither books.** The first press opens the action, the second opens the existing booking sheet, where consent, payment and trial are handled as today. A press before the first motion ends is ignored.
 - **Calm tone** for psychological support, «Після поранень», rehabilitation and first aid, and for a discipline the system does not know: no face, no merge, no first press. Calm is the default of the component.
 - **Loader:** only a short action that has no skeleton, after 300 ms. Lists and pages keep skeletons; a busy key keeps `--busy-spinner`. Work is never prolonged for the motion.
-- **Place:** in the flow of «Актуальне», under the class that has just ended. It covers neither content nor the dock. The block keeps its height between states.
-- **What is offered:** the next class of the same series that is open, has places and is not yet booked by the person.
+- **Place:** in the flow of a student's «Актуальне», under the class that has just ended. The feed drops a class once it is over (#6833), so its row stays only together with the hint. The hint waits until the leader has recorded the person as present: a class nobody closed, and one they missed, is not asked about. It covers neither content nor the dock. The block keeps its height between states.
+- **What is offered:** the next class of the same series that is open and has places. When the person already holds a later date of that series, there is nothing to offer. The place is checked again at the second press: a date taken meanwhile is not opened, the feed is read again.
 - **Not shown:** while a «Довіра» reflection is pending or open, during an air alarm, for a confidential class, when there is nothing to offer.
 - **Frequency:** once per class. After `×` no hint for 30 days, on every device of the person.
 - **No connection:** the hint is hidden; the page itself says that the connection is lost.

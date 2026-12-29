@@ -22,6 +22,22 @@ public sealed class DisciplineTaxonomyReaderTests
         Assert.Equal(confidential, Assert.Single(reader.GetAll()).Confidential);
     }
 
+    // DEC-452 (#13678)
+    [Theory]
+    [InlineData("psychological-support", "art-therapy", true)]
+    [InlineData("rehabilitation", "post-injury", true)]
+    [InlineData("rehabilitation", "back-care", true)]
+    [InlineData("first-aid-safety", "first-aid", true)]
+    [InlineData("movement-body", "yoga", false)]
+    public void GetAll_MarksWhatIsSpokenOfCalmlyAsSensitive(string direction, string family, bool sensitive)
+    {
+        var reader = BuildReader($$"""
+            {"version":"t","disciplines":[{"name":"X","element":"Water","direction":"{{direction}}","family":"{{family}}"}]}
+            """);
+
+        Assert.Equal(sensitive, Assert.Single(reader.GetAll()).Sensitive);
+    }
+
     [Fact]
     public void GetAll_CarriesTheSynonyms()
     {

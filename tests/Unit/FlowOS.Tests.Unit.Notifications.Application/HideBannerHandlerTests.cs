@@ -97,6 +97,23 @@ public sealed class HideBannerHandlerTests
         Assert.Contains(hidden, h => h.Kind == HiddenBannerKind.CountdownStrip && h.SlotId == slot);
     }
 
+    // D52-K24 (#13678) — ✕ on the hint after a class is its 30 days of silence: closing another banner meanwhile must not drop that row early.
+    [Fact]
+    public async Task AClosedHintAfterAClass_IsKeptForThirtyDays_AndCarriesWhenItWasClosed()
+    {
+        var ended = Guid.NewGuid();
+        var closedAt = _clock.Now;
+        await Hide.HandleAsync(new HideBannerCommand(Actor, HiddenBannerKind.WaiterHint, ended, null), CancellationToken.None);
+
+        _clock.Now = closedAt.AddDays(29);
+        await Hide.HandleAsync(new HideBannerCommand(Actor, HiddenBannerKind.CountdownStrip, Guid.NewGuid(), null), CancellationToken.None);
+        Assert.Equal(closedAt, Assert.Single(await ReadAsync(), h => h.Kind == HiddenBannerKind.WaiterHint && h.SlotId == ended).HiddenAtUtc);
+
+        _clock.Now = closedAt.AddDays(31);
+        await Hide.HandleAsync(new HideBannerCommand(Actor, HiddenBannerKind.CountdownStrip, Guid.NewGuid(), null), CancellationToken.None);
+        Assert.DoesNotContain(await ReadAsync(), h => h.Kind == HiddenBannerKind.WaiterHint);
+    }
+
     private sealed class SteppingClock(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = now;

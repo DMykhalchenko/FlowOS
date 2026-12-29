@@ -67,12 +67,15 @@ public static class MembershipEnding
 public sealed record SharedMemberView(Guid ClientId, string Name, bool IsChild, bool IsOwner, int Visits, MembershipVisitView? Last);
 
 /// <summary>DEC-451 — what a shared membership's panel adds. <see cref="Members"/> is empty for a member, who sees only their own visits.</summary>
-public sealed record SharedMembershipView(bool IsOwner, int Seats, string OwnerName, IReadOnlyList<SharedMemberView> Members);
+public sealed record SharedMembershipView(bool IsOwner, int Seats, string OwnerName, IReadOnlyList<SharedMemberView> Members, bool AllowsChildren = false);
 
 public interface IStudentMembershipsClient
 {
     /// <summary>DEC-451 — a link for one person into the person's own shared membership; returns the code.</summary>
     Task<string> CreateInviteAsync(PlatformActorId actorId, Guid membershipId, CancellationToken cancellationToken);
+
+    /// <summary>DEC-451 — the owner adds a child who has no account, by name only.</summary>
+    Task AddChildAsync(PlatformActorId actorId, Guid membershipId, string name, CancellationToken cancellationToken);
 
     /// <summary>DEC-451 — the owner removes <paramref name="memberClientId"/>, or a member (null) leaves.</summary>
     Task RemoveMemberAsync(PlatformActorId actorId, Guid membershipId, Guid? memberClientId, CancellationToken cancellationToken);

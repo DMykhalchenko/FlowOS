@@ -759,6 +759,8 @@
     --sticky-bleed-l:   16px;
     --sticky-bleed-r:   16px;
     --sticky-pad-top:   0px;
+    /* The bubble of the hint after a class (DEC-452, boards Waiter*). */
+    --waiter-bubble:      rgba(255,252,246,.62);
     /* D13-L5d (owner 2026-10-22) — the SIDE panel on the desktop has no fill of its own: the page shows through it. The phone's sheets stay on --sheet-grad (D13-L5). */
     --panel-glass:        rgba(255,255,255,.22);
     --panel-glass-border: rgba(42,38,32,.08);
@@ -1167,6 +1169,7 @@ body:has(.flow-bottom-bar) {
     --lp-close-card:    var(--sheet-top);
     --lp-close-line:    var(--line-1);
     --sheet-grad:       linear-gradient(to bottom, var(--sheet-top), var(--sheet-bottom));
+    --waiter-bubble:      rgba(236,228,212,.07);
     --panel-glass:        rgba(255,255,255,.035);
     --panel-glass-border: rgba(255,255,255,.07);
     --panel-glass-blur:   blur(12px);

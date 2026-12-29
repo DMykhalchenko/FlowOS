@@ -14,7 +14,7 @@ public sealed class EfSlotOfferReader(SchedulingDbContext db) : ISlotOfferReader
         var slots = await db.ScheduleSlots
             .Where(s => ids.Contains(s.Id))
             .OrderBy(s => s.Id)
-            .Select(s => new { s.Id, s.RecurrenceGroupId, s.BookingOpenedAtUtc })
+            .Select(s => new { s.Id, s.RecurrenceGroupId, s.BookingOpenedAtUtc, s.Confidential, s.ConfidentialByDefault })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -39,7 +39,7 @@ public sealed class EfSlotOfferReader(SchedulingDbContext db) : ISlotOfferReader
             .ToDictionary(g => g.Key, g => SeriesCadence.IsWeekly(g.Select(s => s.StartUtc)));
 
         return [.. slots.Select(s => s.RecurrenceGroupId is { } group
-            ? new SlotOffer(s.Id.Value, group, firstOfGroup.GetValueOrDefault(group), startsOfGroup.GetValueOrDefault(group))
-            : new SlotOffer(s.Id.Value, s.Id.Value, s.BookingOpenedAtUtc))];
+            ? new SlotOffer(s.Id.Value, group, firstOfGroup.GetValueOrDefault(group), startsOfGroup.GetValueOrDefault(group), s.Confidential || s.ConfidentialByDefault)
+            : new SlotOffer(s.Id.Value, s.Id.Value, s.BookingOpenedAtUtc, Confidential: s.Confidential || s.ConfidentialByDefault))];
     }
 }

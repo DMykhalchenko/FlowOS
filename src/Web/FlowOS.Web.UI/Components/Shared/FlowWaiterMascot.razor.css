@@ -1,0 +1,195 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards WaiterAsk, WaiterPressed, WaiterReady, WaiterCalm, WaiterLoading, WaiterFocus (DEC-452, D52-K24). The block keeps its height between the states. */
+.fwm {
+    --fwm-gather: 260ms;
+
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--sumi);
+}
+
+.fwm--leaving {
+    animation: fwm-leave var(--dur-appear) var(--ease-in) forwards;
+    pointer-events: none;
+}
+
+/* The connection is lost: the page says so itself, and the hint keeps its place without being shown. */
+html.flow-reconnecting .fwm {
+    visibility: hidden;
+}
+
+.fwm-block {
+    position: relative;
+    max-width: 504px;
+}
+
+.fwm-key {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.fwm-key[aria-disabled="true"] {
+    cursor: default;
+}
+
+.fwm-knob {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: var(--key-face-fill);
+    box-shadow: var(--key-raise);
+    transition: transform var(--dur-pop-out) var(--ease-pop), box-shadow var(--dur-pop-out) var(--ease-std);
+}
+
+/* The calm mark and the wait lie flat: neither is a key with a face. */
+.fwm[data-tone="calm"] .fwm-knob,
+.fwm[data-phase="loading"] .fwm-knob {
+    background: none;
+    box-shadow: none;
+}
+
+.fwm[data-tone="playful"]:not([data-phase="loading"]) .fwm-key:active .fwm-knob {
+    box-shadow: var(--glyph-press);
+    transform: scale(.94);
+    transition-duration: var(--dur-pop-in);
+}
+
+/* The character gives way under the finger, before the server has answered. */
+.fwm[data-phase="mascot"] .fwm-key:active ::deep .fwk-body {
+    opacity: 0;
+}
+
+.fwm[data-phase="mascot"] .fwm-key:active ::deep .fwk-squash {
+    opacity: 1;
+}
+
+/* The ring of the focus is drawn on the round key; the transparent one is for forced colours. */
+.fwm-key:focus-visible {
+    outline: var(--focus-ring);
+    outline-color: transparent;
+}
+
+.fwm-key:focus-visible .fwm-knob {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.fwm-bubble {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 420px;
+    min-height: 104px;
+    padding: 14px 44px 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 20px 20px 20px 6px;
+    background: var(--waiter-bubble);
+}
+
+.fwm[data-phase="mascot"] .fwm-title,
+.fwm[data-phase="mascot"] .fwm-sub {
+    animation: fwm-appear var(--dur-hover) var(--ease-out) var(--fwm-gather) backwards;
+}
+
+.fwm-title {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.fwm-sub {
+    margin-top: 4px;
+    color: var(--sumi-3);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.fwm-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    height: 44px;
+    margin-top: 10px;
+    padding: 0 16px;
+    border-radius: 22px;
+    background: var(--take-pill-bg);
+    color: var(--take-ink);
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.fwm-close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--sumi-3);
+    cursor: pointer;
+}
+
+.fwm-close:focus-visible {
+    border-radius: 50%;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+@keyframes fwm-appear {
+    from { opacity: 0; }
+}
+
+@keyframes fwm-leave {
+    to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fwm {
+        --fwm-gather: 0ms;
+    }
+
+    .fwm-knob {
+        transition: none;
+    }
+
+    .fwm[data-tone="playful"]:not([data-phase="loading"]) .fwm-key:active .fwm-knob {
+        transform: none;
+    }
+
+    .fwm[data-phase="mascot"] .fwm-key:active ::deep .fwk-body {
+        opacity: 1;
+    }
+
+    .fwm[data-phase="mascot"] .fwm-key:active ::deep .fwk-squash {
+        opacity: 0;
+    }
+
+    .fwm--leaving {
+        animation-duration: var(--dur-hover);
+    }
+}

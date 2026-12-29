@@ -220,6 +220,8 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddSingleton<FlowOS.Web.PlatformServices.IRequestContext>(sp => sp.GetRequiredService<FlowOS.Web.PlatformServices.HttpRequestContext>());
         Services.AddSingleton<FlowOS.Web.PlatformServices.IClientStorage>(sp => sp.GetRequiredService<FlowOS.Web.PlatformServices.HttpRequestContext>());
         Services.TryAddScoped<FlowOS.Web.Drafts.IDraftStore, FlowOS.Web.Drafts.DraftStore>();
+        // #13678 — no class has just ended in a fresh test.
+        Services.TryAddScoped<FlowOS.Web.Feed.IWaiterHintClient>(_ => new NoWaiterHint());
         Services.TryAddScoped<FlowOS.Web.Relationships.ISeriesDatesClient>(_ => new EmptySeriesDatesClient());
         // #10379 — the premises wizard reads the outage queues of the typed city's region: by default no city resolves and no schedule is held, so the row is never drawn.
         Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>(new NoCities());
@@ -928,6 +930,13 @@ public abstract class FlowOSTestContext : BunitContext
             => Task.FromResult(NotificationsAdminResult<bool>.Success(true));
         public Task<NotificationsAdminResult<bool>> MarkOneReadAsync(Guid actorId, Guid notificationId, CancellationToken ct)
             => Task.FromResult(NotificationsAdminResult<bool>.Success(true));
+    }
+
+    private sealed class NoWaiterHint : FlowOS.Web.Feed.IWaiterHintClient
+    {
+        public Task<FlowOS.Web.Feed.WaiterHint?> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.Feed.WaiterHint?>(null);
+
+        public Task<bool> IsStillOpenAsync(FlowOS.Web.Feed.WaiterHint hint, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 
     // Renders nothing and sends nothing — a test that exercises the send sheet registers its own.

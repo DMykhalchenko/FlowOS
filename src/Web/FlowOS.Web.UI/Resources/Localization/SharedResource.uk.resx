@@ -7037,4 +7037,19 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Notifications.Countdown.Off" xml:space="preserve">
     <value>Не показувати</value>
   </data>
+  <data name="Waiter.Ask" xml:space="preserve">
+    <value>Сподобалось? Повторимо?</value>
+  </data>
+  <data name="Waiter.Next" xml:space="preserve">
+    <value>Наступне заняття</value>
+  </data>
+  <data name="Waiter.Book" xml:space="preserve">
+    <value>Записатися · {0}</value>
+  </data>
+  <data name="Waiter.Opening" xml:space="preserve">
+    <value>Відкриваємо запис</value>
+  </data>
+  <data name="Waiter.Close" xml:space="preserve">
+    <value>Закрити підказку</value>
+  </data>
 </root>

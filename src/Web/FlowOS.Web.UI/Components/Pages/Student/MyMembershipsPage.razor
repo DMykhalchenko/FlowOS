@@ -320,10 +320,11 @@
         </a>;
 
     // DEC-451 (#13667) — the panel of a shared membership (boards MyMembershipDetailShared, MyMembershipDetailMember, MembershipInvite, MembershipMemberRemove).
-    private enum SharedStep { Detail, Invite, Remove, Leave }
+    private enum SharedStep { Detail, Invite, Remove, Leave, Child }
 
     private SharedStep _step;
     private SharedMemberView? _removing;
+    private string? _childName;
     private string? _inviteLink;
     private bool _copied;
     private bool _busy;
@@ -379,6 +380,17 @@
         await LoadDetailAsync();
     });
 
+    private Task AddChildAsync(Guid membershipId) => RunAsync(async person =>
+    {
+        // FlowInput reports the value on blur, so the key cannot be held disabled on empty: an empty press does nothing.
+        if (string.IsNullOrWhiteSpace(_childName))
+            return;
+
+        await Memberships.AddChildAsync(person, membershipId, _childName, CancellationToken.None);
+        _detailOf = null;
+        await LoadDetailAsync();
+    });
+
     private Task LeaveAsync(Guid membershipId) => RunAsync(async person =>
     {
         await Memberships.RemoveMemberAsync(person, membershipId, memberClientId: null, CancellationToken.None);
@@ -428,7 +440,24 @@
                     <span class="mm-link-url" data-field="invite-link">@_inviteLink!.Replace("https://", string.Empty).Replace("http://", string.Empty)</span>
                 </div>
                 <span data-action="copy-invite"><FlowButton Style="FlowButtonStyle.Ghost" Class="mm-ghost" Text="@Localizer[_copied ? "MyMemberships.Invite.Copied" : "MyMemberships.Invite.Copy"]" Click="CopyAsync" /></span>
+                @if (_detail?.Shared is { AllowsChildren: true })
+                {
+                    <a class="mm-member mm-add-child" data-action="add-child" href="@Nav.Uri" @onclick:preventDefault @onclick="() => { _childName = null; _step = SharedStep.Child; }">
+                        <span class="mm-main"><span class="mm-what">@Localizer["MyMemberships.Child.Entry"]</span><span class="mm-sub">@Localizer["MyMemberships.Child.EntryNote"]</span></span>
+                        <span class="mm-member-count">›</span>
+                    </a>
+                }
                 <span data-action="share-invite"><FlowButton Style="FlowButtonStyle.Primary" Class="mm-key" Text="@Localizer["MyMemberships.Invite.Share"]" Click="@(() => ShareAsync(row.PlanName))" /></span>
+            }
+            else if (_step == SharedStep.Child)
+            {
+                <h2 class="mm-sheet-title">@Localizer["MyMemberships.Child.Title"]</h2>
+                <p class="mm-text">@Localizer["MyMemberships.Child.Lead"]</p>
+                <label class="mm-field">
+                    <span class="mm-link-label">@Localizer["MyMemberships.Child.Name"]</span>
+                    <FlowInput Name="child-name" Class="mm-input" @bind-Value="_childName" />
+                </label>
+                <span data-action="confirm-child"><FlowButton Style="FlowButtonStyle.Primary" Class="mm-key" Disabled="@_busy" Text="@Localizer["MyMemberships.Child.Add"]" Click="@(() => AddChildAsync(row.MembershipId))" /></span>
             }
             else if (_step == SharedStep.Leave)
             {

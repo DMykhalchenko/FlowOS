@@ -12,4 +12,7 @@ public enum HiddenBannerKind
     ProfileReminderStudent = 2,
     ProfileReminderTeacher = 3,
     ProfileReminderSpace = 4,
+
+    // D52-K24 (#13678): the hint after a class. SlotId is the class it stood under; after ✕ no hint at all for PlatformHiddenBanner.WaiterHintRest.
+    WaiterHint = 5,
 }

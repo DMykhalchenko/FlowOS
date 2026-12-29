@@ -7,6 +7,8 @@ using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
 using Microsoft.EntityFrameworkCore;
@@ -122,13 +124,16 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
             if (client is { IsErased: true })
                 continue;
 
-            if (client?.LinkedActorId is not { } actorId)
+            var childSubject = client is { LinkedActorId: null }
+                && await SharedMembershipChild.IsAsync(sp.GetRequiredService<IMembershipRepository>(), tenantId, booking.MembershipId, client.Id, cancellationToken).ConfigureAwait(false)
+                    ? TrustSubjectRef.From(tenantId, new FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId(client.Id))
+                    : (TrustSubjectRef?)null;
+            if (childSubject is null && client?.LinkedActorId is null)
             {
                 // DEC-057, and the owner's ruling that this stays VISIBLE rather than silent. A client
                 // with no platform identity can hold no TrustSubjectRef, so no participant part, so no
                 // presence to charge for — while holding a confirmed booking and possibly a membership
-                // like anyone else. Consumption structurally cannot reach them until DEC-057's surrogate
-                // subject ships.
+                // like anyone else. The one exception is the child above (#13667): their surrogate draws.
                 //
                 // Charging some clients and not others is tolerable while it is KNOWN; it is the
                 // silence that is not. A studio must be able to see who attended on a membership that
@@ -146,7 +151,7 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
             // can still land two. Assigning by indexer would then pick whichever happened to be enumerated
             // last — a person charged against an arbitrary booking, so possibly the wrong membership, with
             // nothing anywhere saying a choice was made.
-            var subject = TrustSubjectRef.From(new PlatformActorId(actorId));
+            var subject = childSubject ?? TrustSubjectRef.From(new PlatformActorId(client!.LinkedActorId!.Value));
             if (!admittedBy.TryAdd(subject, (booking.Id, booking.MembershipId, booking.ClientId)))
                 _logger.LogWarning(
                     "Sealed occurrence for slot {SlotId}: client {ClientId} has more than one confirmed booking "
