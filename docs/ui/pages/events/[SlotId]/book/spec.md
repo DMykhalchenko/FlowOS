@@ -113,6 +113,10 @@ question for the PR, not a silent design decision** — closing it needs a produ
 a venue-less event's owner collects money at all, which is out of #6523's own scope (an entry point to
 the existing endpoint, not new booking or payment logic, per the issue's own text).
 
+## After a first booking (#13771)
+
+«Зберегти на наступний раз?» stands on the booked state of this surface too: see [the public booking page spec](../../../s/[Slug]/book/[SlotId]/spec.md).
+
 ## Required states (page-canon §8)
 
 | State | Handling |

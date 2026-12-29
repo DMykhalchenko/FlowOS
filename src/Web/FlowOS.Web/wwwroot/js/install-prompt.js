@@ -83,6 +83,9 @@
     function maybeShow() {
         var el = root();
         if (!el || !engaged) return;
+        // D52-X109 (#13771): the question after a booking is answered first; the sheet does not cover it.
+        // Back from a checkout or the guest door the question is still being read, and the address says it is coming.
+        if (document.querySelector('[data-after-booking-open]') || /[?&]booked=/.test((window.location && window.location.search) || '')) return;
         // Trigger 1: either a deferred beforeinstallprompt (Chromium) or plain iOS Safari (iOS never
         // fires that event at all — see isIosStandalone/isInstalled for the "already installed" half
         // of that trigger).

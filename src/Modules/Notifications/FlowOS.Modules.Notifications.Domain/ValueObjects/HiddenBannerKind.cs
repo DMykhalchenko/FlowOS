@@ -18,4 +18,9 @@ public enum HiddenBannerKind
 
     // D52-X108 (#13701): «Сховати» on «Наступне заняття». SlotId is the attended class the offer follows.
     NextClass = 6,
+
+    // D52-X109 (#13771) — «Зберегти на наступний раз?» was asked about this subject: the id beside it is the teacher's, the space's, or one derived from the discipline's key.
+    AfterBookingDiscipline = 7,
+    AfterBookingTeacher = 8,
+    AfterBookingSpace = 9,
 }

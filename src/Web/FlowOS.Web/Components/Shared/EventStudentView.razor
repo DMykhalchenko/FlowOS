@@ -127,6 +127,7 @@
         </div>
     }
 
+    @AfterBooking
     @Family
 
     @if (!string.IsNullOrWhiteSpace(WhereName))
@@ -328,6 +329,9 @@
 @code {
     // #13667 — «Записані» of a shared membership with a child, drawn over «Де» (boards EventStudentBookedFamily, EventStudentChildBooked).
     [Parameter] public RenderFragment? Family { get; set; }
+
+    // D52-X109 (#13771) — «Зберегти на наступний раз?» after a booking (board BookedKeep), above «Де».
+    [Parameter] public RenderFragment? AfterBooking { get; set; }
 
     [Parameter] public IReadOnlyList<string>? Disciplines { get; set; }
 

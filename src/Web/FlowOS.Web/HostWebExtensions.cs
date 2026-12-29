@@ -375,6 +375,7 @@ public static class HostWebExtensions
         services.AddScoped<IEventSoundQuietHours, EventSoundQuietHours>();
 
         services.AddScoped<IHiddenBannerClient, HiddenBannerClient>();
+        services.AddScoped<FlowOS.Web.Booking.IAfterBookingClient, FlowOS.Web.Booking.AfterBookingClient>();
         services.AddScoped<ICountdownClient, CountdownClient>();
 
         services.AddScoped<IPersonalNotificationsClient, PersonalNotificationsClient>();

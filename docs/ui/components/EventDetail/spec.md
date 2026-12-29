@@ -591,6 +591,10 @@ A slot with `Format = Online` (`EventDetailViewModel.Format`, from `EventDetailD
   - **«Назад»** leaves the sheet for the ordinary class sheet and a reload does not open it again (`_offerDismissed`); the offer stays open until it runs out. The sheet is not offered for a class that has begun, is full, or whose booking is closed — the guards of the ordinary booking key.
   - **Not here:** «Відповідь» (the second sheet of #7353) waits for a conversation source. An offer held under a **PlatformActor** subject (DEC-282, a practitioner's student) is not read: `GetOfferAsync` looks through the person's CRM clients only.
 
+## After a booking made here (#13771)
+
+The booked student body carries «Зберегти на наступний раз?» (`AfterBookingQuestion`, `EventStudentView.AfterBooking`), between the head and the family block. It is put only after a booking made in this sheet or on the return from the checkout it started (`?event={id}&booked=1`), behind `Release.Booking.SaveForNextTime`. Rows, states and the «asked once» rule: [the public booking page spec](../../pages/s/[Slug]/book/[SlotId]/spec.md).
+
 ## Accessibility
 
 Hero is an `<h1>`; capacity meter is `role="progressbar"` with `aria-valuenow/max`; sheets are `role="dialog"` with `aria-label`; the booked banner and notices are `role="status"`, errors `role="alert"`. Follow toggles expose `aria-pressed`.

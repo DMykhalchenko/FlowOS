@@ -14,6 +14,10 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 
 ## Entries
 
+### A failed build prints only «…/FlowOS.Web.csproj]»: a greedy `sed` ate the error text
+- **Cause / check:** every MSBuild line ends with ` [/…/src/…csproj]`, so `s/.*src\//…/` or `s/.*FlowOS\///` matches up to the LAST occurrence, inside that suffix. Strip the suffix first (`s/ \[\/home.*//`), then the prefix; write the log to a file so a second look costs no rebuild.
+- 2026-12-29 · Tesseract
+
 ### A console-output test is green locally and red on CI; a hook parsing boxed `flowos` output breaks in an agent session
 - **Cause / check:** Spectre's enrichers re-enable ANSI over `NoColors` on `GITHUB_ACTIONS`/`COLORTERM` (`PlainConsoleTests`, flowos-ops#2965): run such tests with `GITHUB_ACTIONS=true`. `flowos` prints plain output under `CLAUDECODE=1` (#2968): a hook that greps the boxes passes `FLOWOS_OUTPUT=decorated`.
 - 2026-11-21 · Brushka

@@ -296,7 +296,7 @@
         {
             @* D52-X68 / #12490 (boards EventStudentBooked, DeskEventStudentBooked) — the booked student's sheet of a class that is still ahead, in the language of the not-booked one; the alarm and the unpaid notices are drawn inside it, under the date (#10828 layer 7e). *@
             <PageTitle>@_model.Title</PageTitle>
-            <EventStudentView IsBooked="true" Title="@_model.Title" Disciplines="@_model.Disciplines"
+            <EventStudentView IsBooked="true" AfterBooking="AfterBookingBlock" Title="@_model.Title" Disciplines="@_model.Disciplines"
                               StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
                               StateEyebrow="@($"{Localizer[UnpaidBannerShown || OnSiteBannerShown ? "Detail.YouAreBooked" : "Detail.Booked.Booked"].Value} · {BookedWhen}")" StateIsBooked="@(!UnpaidBannerShown && !OnSiteBannerShown)"
                               OnSiteLine="@(OnSiteBannerShown ? OnSiteBannerText : null)"
@@ -1508,6 +1508,26 @@
     // booking is known here (_myBookingId), a queue place is remembered from the join; and while a step of the sheet is open (confirming a booking, paying) the step's own body is
     // the old one — the follower view yields to it and comes back when the step is left.
     private bool _joinedQueue;
+
+    // D52-X109 (#13771): booked in this sheet, or just back from the checkout that the booking opened.
+    private bool _justBooked;
+    // Between a booking that owes money and its pay step the question is not drawn: drawing it spends it, and it stands on the way back.
+    private bool _headingToCheckout;
+    private readonly AfterBookingState _afterBooking = new();
+    private const string JustBookedMark = "booked=1";
+
+    private RenderFragment? AfterBookingBlock => _justBooked && !_headingToCheckout
+        ? @<AfterBookingQuestion State="_afterBooking" SlotId="SlotId" />
+        : null;
+
+    private bool BackFromCheckout
+    {
+        get
+        {
+            var query = new Uri(Nav.Uri).Query.TrimStart('?').Split('&');
+            return query.Contains(JustBookedMark) && query.Contains($"event={SlotId}", StringComparer.OrdinalIgnoreCase);
+        }
+    }
     // #8762 layer 9 — the viewer's OWN place in this class's queue (null = they do not wait for it), and «Вийти з черги» taken but not yet sent (D52-R11: the command waits for the toast).
     private FlowOS.Web.Booking.StudentQueuedEntryDto? _myQueueEntry;
     private bool _queueExitPending;
@@ -2530,6 +2550,8 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             _loadedSlot = SlotId;
             _joinedQueue = false;
             _joinOnRender = false;
+            _justBooked = BackFromCheckout;
+            _headingToCheckout = false;
             _notice = null;
             _step = Step.None;
             _payTiming = null;
@@ -5560,7 +5582,8 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
                 SlotId, _myBookingId.Value, _actor.Value,
                 callbackUrl: $"{baseUrl}/payments/callback?tenantId={_model.TenantId}",
                 monobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
-                returnUrl: Nav.Uri,
+                // A booking paid online comes back to the class it booked, where its question stands (D52-X109 (4)).
+                returnUrl: _justBooked ? $"{baseUrl}/me/feed?event={SlotId}&{JustBookedMark}" : Nav.Uri,
                 provider,
                 CancellationToken.None);
         }
@@ -5609,6 +5632,8 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         RefreshDock(); StateHasChanged(); // disable the dock action key while the request is in flight (#1)
         var outcome = await Client.RegisterAsync(SlotId, _actor.Value, timing, AttendanceChoiceShown ? ChosenAttendanceMode : null, CancellationToken.None);
         _busy = false;
+        _justBooked = outcome is RegisterOutcome.Booked or RegisterOutcome.BookedPaymentDue;
+        _headingToCheckout = outcome == RegisterOutcome.BookedPaymentDue;
         _notice = outcome switch
         {
             // Revision 2 — a successful booking adds nothing the status line does not already say, so it raises no
@@ -5641,7 +5666,10 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         // #11046 — with two online acquirers connected the payer chooses which one first (board PayTwoOnline, and DeskPay at 1440 where the step replaces the panel); with one there is nothing to
         // choose and the checkout opens at once, as before.
         // #11747 — only when nothing else took the sheet during the wait for the order (a person who opened «Скасувати запис» is not moved to the pay step).
-        if (outcome == RegisterOutcome.BookedPaymentDue && _step == Step.None && !_disposed)
+        var openPay = _headingToCheckout && _step == Step.None && !_disposed;
+        // From here the pay step covers the booked view; left without a payment, or a checkout refused, the question is drawn.
+        _headingToCheckout = false;
+        if (openPay)
         {
             if (OnlineProviders.Count > 1)
                 OpenPayWay(keepNotice: true);
