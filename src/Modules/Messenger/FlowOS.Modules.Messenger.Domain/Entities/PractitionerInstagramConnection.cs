@@ -55,12 +55,16 @@ public sealed class PractitionerInstagramConnection : IPlatformOwned, IHasDomain
     public void Reconnect(string instagramUserId, string username, string? accountType, DateTimeOffset now)
         => Apply(instagramUserId, username, accountType, now);
 
+    // #13761 — a disconnect erases what Instagram gave; the row stays, one per person, for the next connect.
     public void Disconnect(DateTimeOffset now)
     {
         if (!IsConnected)
             return;
 
         Status = PractitionerInstagramConnectionStatus.Disconnected;
+        InstagramUserId = string.Empty;
+        Username = string.Empty;
+        AccountType = null;
         DisconnectedAtUtc = now;
         _domainEvents.Add(new PractitionerInstagramDisconnected(Id, ActorId, now));
     }
@@ -80,6 +84,6 @@ public sealed class PractitionerInstagramConnection : IPlatformOwned, IHasDomain
         Status = PractitionerInstagramConnectionStatus.Connected;
         ConnectedAtUtc = now;
         DisconnectedAtUtc = null;
-        _domainEvents.Add(new PractitionerInstagramConnected(Id, ActorId, handle, now));
+        _domainEvents.Add(new PractitionerInstagramConnected(Id, ActorId, now));
     }
 }

@@ -42,7 +42,7 @@ public sealed class MessengerTemplateRegistry : IMessengerTemplateRegistry
         if (text is null)
             return null;
 
-        return new MessengerTemplate(ApplyParameters(templateKey, text, definition, locale, parameters), definition.MessageTag);
+        return new MessengerTemplate(ApplyParameters(templateKey, text, definition, locale, parameters));
     }
 
     private string ApplyParameters(

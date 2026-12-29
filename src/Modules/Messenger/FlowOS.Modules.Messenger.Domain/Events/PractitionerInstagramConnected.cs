@@ -6,5 +6,4 @@ namespace FlowOS.Modules.Messenger.Domain.Events;
 public sealed record PractitionerInstagramConnected(
     Guid ConnectionId,
     PlatformActorId ActorId,
-    string Username,
     DateTimeOffset OccurredAtUtc);

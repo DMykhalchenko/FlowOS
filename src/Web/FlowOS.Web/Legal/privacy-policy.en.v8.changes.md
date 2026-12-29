@@ -1,0 +1,1 @@
+Added a section on Facebook, Instagram and Messenger: what the platform receives when you sign in with Facebook or connect one of them, what it is used for, and how to delete it. Disconnecting now erases this data at once.

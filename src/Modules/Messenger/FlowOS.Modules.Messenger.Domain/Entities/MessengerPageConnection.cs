@@ -135,6 +135,7 @@ public sealed class MessengerPageConnection : ITenantOwned, IHasDomainEvents
             return;
 
         Status = MessengerPageConnectionStatus.Disconnected;
+        PageAccessToken = string.Empty;
         DisconnectedAtUtc = now;
         AddEvent(new MessengerPageDisconnected(TenantId, PageId, Surface, now));
     }

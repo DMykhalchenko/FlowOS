@@ -56,6 +56,18 @@ public sealed class PublicDeskFrameTests : FlowOSTestContext
         Assert.Contains("color: inherit", Rule(ReadCss(), @"(?m)^\.pub-desk-book-when\s*\{"));          // the sub-line takes the key's ink: the page's grey is unreadable on the fill
     }
 
+    // #13762: every key of the pinned row hangs over the schedule. A transparent one let the price of the row under it be read through «В обране»; it wears the page's ground instead (D52-K6e).
+    [Theory]
+    [InlineData(@"(?m)^\.pub-desk-fav\s*\{")]
+    [InlineData(@"(?m)^\.pub-desk-book--inert\s*\{")]
+    public void APinnedKeyWithNoFillOfItsOwn_WearsThePagesGround(string selector)
+    {
+        var key = Rule(ReadCss(), selector);
+
+        Assert.Contains("background: var(--paper)", key);
+        Assert.DoesNotContain("transparent;", key.Split('\n').Single(line => line.Contains("background:", StringComparison.Ordinal)));
+    }
+
     private static string Rule(string css, string selectorPattern)
     {
         var m = Regex.Match(css, selectorPattern + @"(?<body>[^}]*)\}");

@@ -34,9 +34,6 @@ public sealed class MessengerTemplateCatalogueGuardTests
         "telegram.waitlist.promoted",
     ];
 
-    private static readonly HashSet<string> MetaMessageTags =
-        ["CONFIRMED_EVENT_UPDATE", "POST_PURCHASE_UPDATE", "ACCOUNT_UPDATE", "HUMAN_AGENT"];
-
     private static JsonElement Templates()
     {
         using var doc = JsonDocument.Parse(
@@ -86,16 +83,10 @@ public sealed class MessengerTemplateCatalogueGuardTests
     }
 
     [Fact]
-    public void EveryTemplateCarriesARealMetaTagAndAnEnglishFallback()
+    public void EveryTemplateCarriesAnEnglishFallback()
     {
         foreach (var template in Templates().EnumerateObject())
         {
-            var tag = template.Value.GetProperty("MessageTag").GetString();
-            Assert.True(
-                tag is not null && MetaMessageTags.Contains(tag),
-                $"Messenger:Templates:{template.Name}:MessageTag is '{tag}', not one of Meta's Message Tags. "
-                + "Meta rejects anything else, and the tag is what carries a message past the 24h window.");
-
             Assert.True(
                 template.Value.GetProperty("Text").TryGetProperty("en", out _),
                 $"Messenger:Templates:{template.Name}:Text has no 'en' entry — the last step of the locale "

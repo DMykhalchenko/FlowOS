@@ -178,7 +178,8 @@
     outline-offset: var(--focus-ring-offset);
 }
 
-/* #11426 (boards DeskSpacePublic*, DeskSpaceFollow): beside the pinned main key the follow control is an outlined pill, 48 high, no fill. */
+/* #11426 (boards DeskSpacePublic*, DeskSpaceFollow): beside the pinned main key the follow control is an outlined pill, 48 high.
+   #13762 (D52-K6e, K6f): it hangs over the schedule, so it wears the page's own ground (--paper, .lp-root) — no fill of its own to the eye, and no price read through it. */
 .pub-desk-fav {
     flex: none;
     height: 48px;
@@ -188,7 +189,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: transparent;
+    background: var(--paper);
     border: 1px solid color-mix(in srgb, var(--sumi) 25%, transparent);
     color: var(--sumi);
     font: 700 14px/1 var(--sans);
@@ -288,7 +289,7 @@
 }
 
 .pub-desk-book--inert {
-    background: transparent;
+    background: var(--paper);
     border: 1px solid var(--line-1);
     color: var(--sumi-2);
     box-shadow: none;

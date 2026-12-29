@@ -708,6 +708,7 @@ public static class OutboxHandlersWebExtensions
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Conversations.ConversationsAccountErasureHandler>();
 
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.TelegramAccountErasureHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Messenger.MessengerAccountErasureHandler>();
 
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.MembershipsAccountErasureHandler>();
 

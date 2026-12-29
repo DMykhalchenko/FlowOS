@@ -77,6 +77,7 @@ public sealed class MessengerPageConnectionTests
         connection.Disconnect(Now.AddDays(1));
 
         Assert.Equal(MessengerPageConnectionStatus.Disconnected, connection.Status);
+        Assert.Empty(connection.PageAccessToken);
         var evt = Assert.Single(connection.DomainEvents);
         Assert.IsType<MessengerPageDisconnected>(evt);
     }

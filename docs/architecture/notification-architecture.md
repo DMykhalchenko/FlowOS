@@ -19,7 +19,7 @@ Current:
 - Telegram — `TelegramNotificationDispatchWorker` polls `Requested`/retry-eligible rows and sends via the Telegram Bot API; resolves `actor:<guid>` (a person — the only form staff can be addressed by) or `client:<guid>` (resolved through to the person behind it, #2671) to the same underlying binding.
   When the studio has no binding for the person, or the row has no studio, the worker sends through the person's own binding to the **platform** bot, the Telegram they signed in with (#12203, D52-X63g), with the same templates. The request side (`HostChannelReachability`) asks the same question through `NotificationRecipientReach.DeliverablePlatformTelegramChatAsync`, so neither can request a Telegram the other would not deliver to. A platform bot with no token reaches nobody.
 - Email — `EmailNotificationDispatchWorker` polls and sends via SMTP (`SmtpEmailSender`); needs no app and no connecting step, so it is the only channel that works before a person has linked anything.
-- Messenger — `MessengerNotificationDispatchWorker` delivers via the Meta Graph API to a person's bound Facebook/Instagram identity (`MessengerIdentityBinding`), through the studio's connected page (`MessengerPageConnection`); constrained by Meta's 24h messaging window (requires an approved message tag outside it) and by Meta App Review approval of the page for messaging — see [Messenger — the channel with a delivery window](#messenger--the-channel-with-a-delivery-window-3710) below. Distinct integration pattern from the Lead Ads / Instagram-posting patterns in `meta-social-blueprint.md` — same provider, unrelated data flow and OAuth scopes.
+- Messenger — `MessengerNotificationDispatchWorker` delivers via the Meta Graph API to a person's bound Facebook/Instagram identity (`MessengerIdentityBinding`), through the studio's connected page (`MessengerPageConnection`); constrained by Meta's 24h messaging window (nothing is sent outside it, #13767) and by Meta App Review approval of the page for messaging — see [Messenger — the channel with a delivery window](#messenger--the-channel-with-a-delivery-window-3710) below. Distinct integration pattern from the Lead Ads / Instagram-posting patterns in `meta-social-blueprint.md` — same provider, unrelated data flow and OAuth scopes.
 - InApp — no dispatch worker; requests are read directly off `NotificationRequest` by `PersonalNotificationsClient` for the Notifications Center, with no external transport or send step.
 
 Future:
@@ -30,8 +30,10 @@ Future:
 
 Unlike Telegram and Email, Messenger delivery is not available on demand: Meta permits a Page to
 message a person freely only for **24 hours after that person's last message to it**. Outside that
-window a send is allowed only when it declares a **Message Tag** — a fixed Meta-defined enum
-(`MessengerMessageTags`) for qualifying, non-promotional updates.
+window FlowOS sends nothing. The message tags that used to cross it (`CONFIRMED_EVENT_UPDATE`,
+`ACCOUNT_UPDATE`, `POST_PURCHASE_UPDATE`) are rejected by Meta since 2026-04-27, and `HUMAN_AGENT` is
+reserved for a person replying by hand (#13767). A person outside the window is reached by the other
+channels of the same notification, and Messenger resumes when they write to the Page again.
 
 Consequences that shape the rest of this document for this channel:
 
@@ -42,11 +44,10 @@ Consequences that shape the rest of this document for this channel:
   re-polls on `Status == Failed && RetryCount < maxRetryCount` and never reads `WillRetry`, so a row
   claiming "no further attempt" would be retried anyway and the notification centre (#3672) would be
   showing the person something false. Genuinely terminal failures need a change in this module.
-- The **tag**, not the clock, is what the dispatcher can pre-check. `MetaGraphMessengerSender` posts
-  `messaging_type: MESSAGE_TAG` on every send, so a tag Meta does not recognise fails inside the window
-  as surely as outside it, and a recognised one crosses the window — which makes a local
-  `LastMessageAtUtc` comparison unable to change any outcome. `messenger.outside_messaging_window` is
-  therefore reported only where it is actually observed: Meta's own error 10.
+- The **clock** is pre-checked: once 24 hours have passed since `LastMessageAtUtc` the worker does not call
+  Meta and records `messenger.outside_messaging_window`, which is final — no retry within minutes can
+  reopen the window. If another account of the person failed in the same attempt for a reason a retry can
+  fix, that reason is recorded instead, so the attempts go on.
 - The Page gate is the **binding's own Page**, not any Page on that surface. A studio that reconnects on
   a new Page leaves bindings naming the old one, and a tenant-wide lookup would pair the old Page's URL
   with the new Page's token.
@@ -57,13 +58,12 @@ Consequences that shape the rest of this document for this channel:
 
 Messenger copy is FlowOS's own — Meta hosts no message text — so it lives in the platform-level
 `Messenger:Templates` configuration section, one catalogue for every tenant (DEC-064: one shared Meta
-App). Each entry carries the copy per locale and the Meta **Message Tag** that entry qualifies for:
+App). Each entry carries the copy per locale:
 
 ```jsonc
 "Messenger": {
   "Templates": {
     "booking.confirmed": {
-      "MessageTag": "CONFIRMED_EVENT_UPDATE",
       "Text": { "en": "Your booking is confirmed!", "uk": "…", "uk-UA": "…" }
     }
   }
@@ -82,12 +82,7 @@ delivery-affecting). The same mismatch in the opposite direction once left a boo
 undelivered on every tenant — see `TelegramMessageTemplateResolver`'s own note.
 `MessengerTemplateCatalogueGuardTests` pins both the required keys and that prefix.
 
-The tag matters as much as the copy: it is what carries a message past Meta's 24h standard-messaging
-window, and Meta penalises a Page for off-purpose tags. All three launch templates are updates about a
-specific class the person signed up for, so all three are `CONFIRMED_EVENT_UPDATE` (owner ruling,
-2026-08-11). `HUMAN_AGENT` is reserved for a human replying and must not be used for automated sends.
-
-Both a bad tag and missing `en` copy are deployment mistakes rather than runtime ones, so they are
+Missing `en` copy is a deployment mistake rather than a runtime one, so it is
 validated **on startup** (`MessengerTemplateOptionsValidator` + `ValidateOnStart`) instead of surfacing
 one undelivered notification at a time. An empty catalogue stays valid — most environments do not use
 the channel, and failing their startup over it would be the validator causing the outage it prevents.

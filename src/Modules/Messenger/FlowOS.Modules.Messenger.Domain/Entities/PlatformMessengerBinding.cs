@@ -134,7 +134,7 @@ public sealed class PlatformMessengerBinding : IPlatformOwned, IHasDomainEvents
 
     /// <summary>Idempotent — the caller revokes a set (a person's older bindings) and must not have to know
     /// which were already revoked. A revoked person who messages the Page again is NOT re-activated; only a
-    /// new code does that, which is a new binding.</summary>
+    /// new code does that, which is a new binding. What Meta gave about the person is erased with it (#13761).</summary>
     public void Revoke(string reason, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
@@ -145,6 +145,9 @@ public sealed class PlatformMessengerBinding : IPlatformOwned, IHasDomainEvents
         Status = PlatformMessengerBindingStatus.Revoked;
         RevokedAtUtc = now;
         RevocationReason = reason;
+        PageScopedUserId = null;
+        DisplayName = null;
+        LocaleCode = null;
         _domainEvents.Add(new PlatformMessengerBindingRevoked(Id, ActorId, Surface, reason, now));
     }
 

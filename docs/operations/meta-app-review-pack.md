@@ -1,105 +1,138 @@
-# Meta App Review — verification pack (scopes, scenarios, screenshots)
+# Meta App Review — submission pack
 
 Trace ID: TRC-META-INTEGRATIONS-002
-Related: #5374 (submission), #10243 (L1+L2), #10222 / DEC-401 (review account), flowos-ops#2735 (the account script), [`meta-integration-v2.md`](../architecture/meta-integration-v2.md) §5, [`meta-integrations-setup.md`](meta-integrations-setup.md)
+Related: #5374 (submission), #10243 (L1+L2), DEC-401 (review account), [`meta-integration-v2.md`](../architecture/meta-integration-v2.md) §5, [`meta-integrations-setup.md`](meta-integrations-setup.md)
 
-One App Review submission covers L1 + L2 (§5 of the v2 doc). This file is what the submitter pastes into the Meta dashboard and what the screencast follows. **It holds no credentials**: the reviewer's email and password go into Meta's «Test credentials» field by the owner, never here.
+What the submitter pastes into the Meta dashboard and what the videos follow. **It holds no credentials**: the reviewer's email and password go into Meta's field by the owner, never here. Rewritten 2026-12-29 from the code of that day and Meta's documentation (links in §9). The interface language of the videos is English: set it in Settings → Language.
 
-## 0. What is requested, and what is deliberately not
+## 0. Two rounds (proposed, the owner decides)
 
-| Permission / feature | App (prod) | Built by | Requested now |
+Meta approves a permission when the video shows the benefit a person gets from it.
+
+| Permission | App | What it does in FlowOS today | Round |
 |---|---|---|---|
-| `public_profile`, `email` | flowos.in.ua (Login) | sign-in with Facebook (DEC-116/121) | already live; Data Use Checkup closed (#4316) |
-| `instagram_business_basic` | Instagram API with Instagram Login | L1, `/connect/instagram/*` | **yes** |
-| `pages_show_list` | FlowOS Messaging | L2, `/connect/meta/*` | **yes** |
-| `business_management` | FlowOS Messaging | L2 | **yes** — hardest to pass; fallback is Meta Business Extension (v2 §3.4) |
-| `pages_messaging` | FlowOS Messaging | person binding + 24 h delivery (DEC-167) | **yes** (#5374) |
-| `instagram_business_manage_messages` / `instagram_manage_messages`, `HUMAN_AGENT` | — | L3, not built | **no** — asking for a permission the product does not use is a rejection |
-| `leads_retrieval`, `instagram_business_content_publish` | — | L4 / L5, not built | **no** |
+| `public_profile`, `email` | FlowOS (Login) | sign-in with Facebook | already live |
+| `instagram_business_basic` | FlowOS Messaging-IG | a teacher's Instagram handle is shown as confirmed | **1** |
+| `pages_messaging` | FlowOS Messaging | a person receives FlowOS notifications in Messenger | **1** |
+| `pages_show_list`, `pages_manage_metadata` | FlowOS Messaging | what `pages_messaging` depends on in Meta's permission reference; used for the FlowOS Page only | **1**, if the form asks for them |
+| `business_management` | FlowOS Messaging | a studio connects a Page owned by a portfolio | **2** |
+| `instagram_basic` | FlowOS Messaging | the @handle linked to the studio's Page | **2** |
+| `instagram_business_manage_messages`, `HUMAN_AGENT`, `leads_retrieval`, `instagram_business_content_publish` | — | not built | **no** |
 
-Each permission below has: the use case in one paragraph (paste), the reviewer's steps, the screens/frames that prove it, and what the screencast must show.
+**Why the studio's Page waits.** A connected studio Page changes nothing for anybody yet: messages written to it do not reach FlowOS (the app never subscribes that Page), and no screen lets a client link to it. A reviewer would see a connection with no result, which is a usual reason for a refusal. It goes in round 2 together with the messages of the Page in the FlowOS inbox (L3).
 
-## 1. Reviewer access (blocks the submission until done)
+The Login configuration «Space connect (L2)» asks for `business_management` and `instagram_basic`. It is not shown in the videos of round 1.
 
-- A **review account** (DEC-401): email + password, no phone gate, 30 days, studio withheld from every public surface, no data in it. Behind `Release.Account.ReviewAccount` (on at staging; **the owner turns it on in prod for the review days and off after**).
-- **Not yet creatable on prod: the script is flowos-ops#2735 (open).** Until it ships there is no account to paste into Meta's «Test credentials».
-- The reviewer needs a **teacher** surface for §2 and a **studio admin** surface for §3–4. DEC-401 gives the account a studio, so it is both; confirm the account has the teacher category (`/settings?place=teach`) before filing.
-- **Measured on prod 2026-11-13: the review account is `Owner` of its space and a `Student`, with no Teacher role, so `/settings?place=teach` shows only «Account» and the «Instagram» row of §2 is unreachable** (`SettingsPage.razor` shows «Викладання» only to a person who holds the Teacher facet). §2 needs a teacher role on the reviewer's account, or a second account that has it.
-- The reviewer's Facebook / Instagram test accounts: Meta supplies none. Give the reviewer a **Facebook test user with a Page that has a linked Instagram professional account**, added as a Tester/role on the app (the apps are still in development mode — #5374). The owner creates these in the Meta dashboard.
+## 1. Before anything else
 
-## 2. `instagram_business_basic` — a teacher confirms their own Instagram (L1)
+1. **The restricted portfolio (owner, dashboard).** Business verification was approved on 2026-12-29, but the portfolio stays restricted. Nothing we read in Meta's documentation says whether a restricted portfolio may submit. Open FlowOS Messaging → App Review → Permissions and Features and look whether `pages_messaging` offers «Request advanced access». If the button is missing or names the restriction, stop here: the rest is wasted work until the restriction is lifted.
+2. **Access Verification (Tech Provider) is no longer required.** Meta retired it; skip any older instruction that asks for it.
+3. **One successful API call per permission within the last 30 days.** Until then the button is grey, and a call may take up to two days to be counted. §4 gives the calls. Do them first, then record.
 
-**Use case (paste).** A FlowOS teacher links their own Instagram professional account so that the public page `/p/{slug}` shows the account's real @handle with a «verified» mark instead of a typed link. FlowOS reads only the account's id and username once, at consent time; it stores nothing else and keeps no Instagram token. It does not read media, messages or followers.
+## 2. Reviewer access
 
-**Reviewer steps.**
-1. Sign in at `https://flowos.in.ua` with the review account.
-2. `/settings` → «Викладання» → «Instagram» → **«Підключити»** (the Instagram row).
-3. Instagram's login screen asks for `instagram_business_basic`; sign in with the test Instagram account and allow.
-4. Back on the sheet: the @username appears as connected; «Відключити Instagram» is offered.
-5. Open the teacher's public page `/p/{slug}`: the handle shows with the verified mark.
-6. Disconnect → the handle and the mark disappear.
+The review account of November has expired (30 days). A new one, on prod, by the owner:
 
-**Frames.** `TeachInstagram` (empty) → Instagram consent (Meta's, recorded) → `TeachInstagramOn` → `DeskPublicContactVerified` → empty again. 390 px and 1440 px (`DeskTeachInstagram*`).
+1. `scripts/review-account.sh create prod --email <new email> --operator <owner's admin email> --reason "Meta App Review #5374"` in flowos-ops; the runbook is `docs/runbooks/review-account.md`. `Release.Account.ReviewAccount` is on (left on by the owner on 2026-12-29 for the review).
+2. Sign in as that account, open Menu → «Become a teacher», and finish the steps: §3 needs the teacher settings.
+3. Hide the new teacher page: `/platform/practitioners` → «Hide from catalogue». Only the studio is withheld automatically.
+4. Check signed out: `/sitemap.xml` names neither the teacher page nor the studio.
+5. The email and password go into Meta's field by the owner. Do not give Meta a personal account.
+6. After the review: `revoke prod`, then turn the flag off.
 
-**Screencast must show:** the consent dialog naming only `instagram_business_basic`, the handle read back into FlowOS, and the disconnect.
+The account is valid for 30 days: create it in the week of the submission.
 
-## 3. `pages_show_list` — the studio picks the Page it connects (L2)
+## 3. `instagram_business_basic`
 
-**Use case (paste).** A studio administrator connects the studio's Facebook Page, and the Instagram account linked to it, so the studio's customers can reach the studio through Messenger. `pages_show_list` is used only to list the Pages the administrator manages, so the administrator chooses which one to connect; FlowOS stores the chosen Page's id and name.
+**How the app uses it (paste).**
 
-**Reviewer steps.**
-1. Sign in with the review account → `/settings?active=integrations` → row **«Facebook та Instagram»**.
-2. **«Підключити»** → Facebook Login for Business dialog (configuration `config_id`): choose the Page and the Instagram account → continue.
-3. Back on the sheet: the connected **Page name** and **@handle**, who connected, when.
-4. Disconnect.
+> FlowOS is a service for teachers and studios of yoga, dance and similar classes. A teacher has a public page on FlowOS. The teacher connects their own professional Instagram account, so that the page shows the real @username marked as confirmed instead of a link typed by hand. This tells students that the page belongs to the person they follow on Instagram.
+>
+> FlowOS reads only the account id, the username and the account type, once, when the teacher gives permission. It does not read media, followers, comments or messages, and it does not keep the access token. When the teacher disconnects Instagram, the id, the username and the account type are deleted.
 
-**Frames.** `IntegrationsMeta` → Facebook dialog (recorded) → `IntegrationsMetaOn` → `IntegrationsMeta` after disconnect. Error states (`IntegrationsMetaNoPagesChoice` / `Role` / `Unread`) are **not** shown to the reviewer; keep them for support.
+**Reviewer steps (paste).**
 
-## 4. `business_management` — a Page owned by a business portfolio is visible (L2)
+> 1. Open https://flowos.in.ua/en and sign in with the test email and password.
+> 2. Open Settings, then Teaching, then Instagram.
+> 3. Press «Connect». Instagram asks to sign in and to allow access. Use any professional Instagram account (Business or Creator).
+> 4. You return to FlowOS. The Instagram row shows the @username and the word «confirmed».
+> 5. Open the teacher's public page. The @username is shown as confirmed.
+> 6. Return to the Instagram row and press «Disconnect Instagram». The row shows «not connected», and the username is no longer on the public page.
 
-**Use case (paste).** Many studios run their Page through a Meta business portfolio (Business Suite). Without `business_management`, such a Page is not returned to the app and the studio cannot connect it. FlowOS requests it only to see portfolio-owned Pages and to obtain a business system-user token, so the connection survives the connecting administrator leaving the studio. FlowOS does not read or change the portfolio itself.
+**Video 1, one take.** Signed out → the whole FlowOS sign-in → Settings → Instagram «not connected» → «Connect» → Instagram's own sign-in and permission screen, held for 3 seconds → «confirmed» → the public page with the handle → «Disconnect Instagram» → «not connected» → the public page without it.
 
-**Reviewer steps.** Same as §3 with a Page owned by a portfolio: the Page appears in the dialog and connects.
+## 4. `pages_messaging`
 
-**Screencast must show (Meta asks for it).** Before/after: the Page is absent from `/me/accounts` without the permission (Graph API Explorer, token without `business_management`), then present with it; then the same Page connected in FlowOS. The live symptom this answers is `/me/accounts → data: []` on prod (v2 §1).
+**How the app uses it (paste).**
 
-## 5. `pages_messaging` — Messenger binding and delivery (existing, DEC-167)
+> A person who has a FlowOS account chooses to receive FlowOS notifications in Messenger. They press «Connect» in their notification settings, Messenger opens the conversation with our Facebook Page, and they send us a message. The link carries a one-time code, which connects this conversation to their FlowOS account.
+>
+> After that, when somebody books a class of this teacher, FlowOS sends the teacher one message: «New booking for {class} from {name}.» The teacher can prepare for the class without opening the app.
+>
+> We only write to people who wrote to our Page first, and only within 24 hours of their last message. We use the standard RESPONSE message type and no message tags. We send no promotional messages. The person can disconnect Messenger in the same settings at any time; we then delete the Messenger id, the name and the language.
 
-**Use case (paste).** A FlowOS user links their own Messenger by sending a one-time code to the studio Page (`m.me/<page>?ref=<code>`); the Page replies once to confirm. Afterwards FlowOS sends that person their own class notifications in Messenger, **inside Meta's 24-hour window after their last message**. FlowOS does not message anyone who has not written first and sends no promotional content.
+**Reviewer steps (paste).**
 
-**Reviewer steps.**
-1. Sign in as the review account's student side (or a second test user added as a role) → `/settings` → «Сповіщення» → Messenger → **«Підключити»** → the code / `m.me` link.
-2. Open the Page link **from a Facebook account that is not an administrator of the Page, on a phone, in the Messenger / Facebook app** (measured 2026-11-13, §8): the link carries the code as a referral event; written from the Page's own administrator, or through messenger.com in a desktop browser, no code reaches FlowOS. Send one message.
-3. The settings screen shows Messenger as connected (Refresh after sending).
-4. Trigger a notification (a booking confirmation) → it arrives in Messenger from the Page within 24 h of the message in step 2.
+> 1. Open https://flowos.in.ua/en on a phone and sign in with the test email and password.
+> 2. Open Settings, then Notifications, then Messengers. In the Facebook row press «Connect», then «Open Facebook».
+> 3. Messenger opens the conversation with our Page. Send any message. Use a Facebook account that is not an administrator of the Page.
+> 4. Return to FlowOS and press «Refresh». The Facebook row shows «connected».
+> 5. A notification is sent when a student books a class of the connected teacher. The test studio is closed to the public, so please see this step in the video: the booking is made in a second browser, and the message arrives in Messenger.
+> 6. Press «Disconnect», then «Yes, disconnect». The row returns to its first state.
 
-**Frames.** `NotifSettings` (before) → Messenger thread (recorded) → `NotifSettings` (connected) → the delivered notification (recorded).
+**Video 2.** On a phone, from signed out: the whole sign-in → Settings → Notifications → Facebook «Connect» → «Open Facebook» → the message is sent in Messenger → «Refresh» → «connected». Then the booking of a class of that teacher in a second browser → the message in Messenger, held for 3 seconds → «Disconnect» → «Yes, disconnect».
 
-**Measured on prod (2026-11-13), see §8.** Step 4 works: a booking on a class of an ordinary public studio, whose host is bound to Messenger, produced «Messenger notification dispatch cycle: 1 processed, 1 sent, 0 failed» and the message arrived in Messenger from the Page. It cannot be shown on the review account's own studio, which DEC-401 withholds publicly (no second person can book there). So the screencast's delivery clip is recorded with the owner's studio account as the host, or the same step is described in the submission text.
+What the clip needs:
+- a teacher of an **ordinary** studio, because nobody can book in the review account's studio;
+- a Facebook account with a role in the app (Tester) that is not an administrator of the Page;
+- a phone: in a desktop browser the link loses its code (§8);
+- the booking within 24 hours of the message.
 
-## 6. Screenshots to produce
+The Page does not answer in the conversation. Say so in a caption, so that the reviewer does not wait for a reply.
 
-| # | Route / source | Viewports | Who makes it |
-|---|---|---|---|
-| 1 | `/settings?place=teach` → «Instagram», empty (`TeachInstagram`) | 390, 1440 | agent, from the app |
-| 2 | same, connected (`TeachInstagramOn`) | 390, 1440 | owner (needs Instagram) |
-| 3 | `/p/{slug}` with the verified handle | 390, 1440 | owner |
-| 4 | `/settings?active=integrations`, row + sheet empty (`IntegrationsMeta`) | 390, 1440 | agent, from the app |
-| 5 | sheet connected (`IntegrationsMetaOn`) | 390, 1440 | owner (needs Facebook) |
-| 6 | Meta consent dialogs (Instagram, Facebook Login for Business) | desktop | owner — a screenshot of Meta's own UI |
-| 7 | Graph API Explorer before/after `business_management` | desktop | owner |
-| 8 | Messenger thread + delivered notification | phone/desktop | owner |
+**Calls that count for §1.3 (owner, Graph API Explorer, app «FlowOS Messaging»; never show the token in a video).**
+- `pages_messaging`: the delivered notification of the clip is such a call.
+- `pages_show_list`: `GET /me/accounts`.
+- `pages_manage_metadata`: `GET /{page-id}/subscribed_apps`.
+- `instagram_business_basic`: one «Connect» of §3 is such a call.
 
-The agent can only produce what the app renders without a Meta account (1, 4); everything behind a Meta sign-in is the owner's, because signing in to Facebook / Instagram is not something an agent does.
+## 5. Round 2: the studio's Page (texts are drafts)
 
-## 7. Before filing — checklist
+File when messages to a studio's Page arrive in FlowOS.
 
-- [ ] flowos-ops#2735 shipped; review account created on prod, flag on for the review days.
-- [ ] Prod env: `Meta__InstagramAppId/Secret`, `Meta__BusinessLoginConfigId` (system-user token; assets Pages + Instagram; permissions §0), redirect URIs registered (`meta-integrations-setup.md`).
-- [ ] Reviewer's test users added in the dashboard; the apps' privacy policy, data-deletion and deauthorize URLs are set (they exist: `/account/facebook-data-deletion`, `/account/facebook-deauthorize`).
-- [x] §5 step 4 run once for real on prod (§8). Still to do: record it on video with the host account, not the review account.
-- [ ] Screencasts recorded in English UI or with English captions (Meta reviewers read English; the product UI is Ukrainian).
-- [ ] Nothing in the submission mentions a permission outside §0's «yes» rows.
+**`pages_show_list`.** A studio administrator connects the studio's Facebook Page. FlowOS lists the Pages this person manages, so that they choose one, and stores the id and the name of the chosen Page.
+
+**`business_management`.** Many studios keep their Page in a business portfolio. Without this permission such a Page is missing from the list, and the studio cannot connect it. It is requested only to support `pages_show_list` and `pages_messaging` for these Pages. FlowOS changes nothing in the portfolio.
+
+Screens: Settings → Integrations → «Facebook and Instagram» → «Connect» → Facebook's dialog → the name of the Page and the @handle → «Disconnect». Meta also expects the list of Pages with and without `business_management`.
+
+## 6. Recording rules
+
+- 1080p or more, the browser window at most 1440 px wide, no sound, English interface, a short English caption at each step.
+- Every video starts signed out and shows the whole sign-in and Meta's permission screen.
+- Each requested permission is seen in use. A permission that no video shows is a refusal.
+- No tokens, no email of a real client, no other client's name in a frame.
+
+## 7. Dashboard and checklist
+
+Both apps (FlowOS Messaging, FlowOS Messaging-IG):
+
+| Field | Value |
+|---|---|
+| Privacy policy | `https://flowos.in.ua/en/privacy` |
+| Terms | `https://flowos.in.ua/terms` |
+| User data deletion | «Data deletion instructions URL»: `https://flowos.in.ua/en/privacy`. **Not** the callback: `/account/facebook-data-deletion` and `/account/facebook-deauthorize` check the signature of the Login app only |
+| App icon | 1024×1024, without Meta's logos |
+| Category, contact email | filled in; the mailbox is read |
+
+- [ ] §1.1: the dashboard lets the permission be requested despite the restriction.
+- [ ] Privacy policy v8 and the release with the 24-hour rule (#13767) are on prod.
+- [ ] §4: one call per permission, then up to two days.
+- [ ] Review account created, teacher role added, page hidden (§2).
+- [ ] Video 1 and video 2.
+- [ ] Texts of §3 and §4 pasted; nothing names a permission that is not requested.
+- [ ] Data handling questions answered by the owner. Facts for them: the data is kept on FlowOS's own server; deletion happens on disconnect and on account deletion ([`data-retention.md`](../architecture/data-retention.md)); the other recipients are those named in the privacy policy.
+- [ ] After the answer: `revoke prod` and `Release.Account.ReviewAccount` off.
 
 ## 8. Measured on prod, 2026-11-13
 
@@ -112,6 +145,17 @@ Screenshots: issue #5374, comment «Screenshots» (private store).
 - Meta app state seen read-only the same day: configuration «Space connect (L2)» (system-user token, Pages + Instagram accounts, `business_management`, `instagram_basic`, `pages_messaging`, `pages_show_list`); Facebook Login redirect URIs include `/connect/meta/callback` and `/connect/instagram/callback`; the app is **Unpublished** (development mode); «Instagram API with Instagram login» is marked legacy by Meta (Unified login is the recommended setup); **Become a Tech Provider** is offered on the dashboard before App Review can be submitted.
 - **Teacher page visibility.** `/p/meta-review` appeared in the public `sitemap.xml` once the teacher role existed: DEC-401 withholds only the studio. The platform's catalogue hide («Сховати з каталогу» on `/platform/practitioners`) removed it from the sitemap (checked: other `/p/…` pages stayed, this one went); the direct address still opens by design. When the review account is created by script (flowos-ops#2741) and given the teacher role, that hide is a manual step.
 - **Messenger binding, prod, 2026-11-13.** The webhook works: Meta's own `messages` test reached `/messenger/webhook` (signed, accepted). A real message from the Page's own administrator never produced a delivery. With a second Facebook account added as app **Tester** (the invite appears under Settings → Apps and websites → Requests of that account), the m.me link opened **from a phone** gave a referral event (`SHORTLINK/OPEN_THREAD`, code present) → result `Activated`, then the message → `MessageRecorded`, and FlowOS showed Facebook «connected». Opening the same link through messenger.com in a desktop browser gave messages without the code (`code False … Ignored`). The Messenger web client also asks the person for the end-to-end PIN. Webhook logging that made this readable: #10285, #10292.
-- **Notification delivery to Messenger, prod, 2026-11-13: works.** The only Messenger template is `booking.host_notified` (the host is told of a booking; recipient: the slot's linked instructor, else the studio's Host account, and only when that person has a deliverable Messenger binding, `HostChannelReachability`). On the review account's own studio it could not be triggered: DEC-401 withholds that studio publicly, so the booking page answers «Class not available»; a test class and the instructor «meta-verification» created for it were cancelled / left (no bookings). With the owner's account of an ordinary public studio («Синтез») as the host: its Facebook binding was made from a phone (referral → `Activated`), a booking was made on one of its classes, the worker logged «Messenger notification dispatch cycle: 1 processed, 1 sent, 0 failed», and the message arrived from the Page «Flowos».
+- **Notification delivery to Messenger, prod, 2026-11-13: works.** The only Messenger template is `booking.host_notified` (the host is told of a booking; recipient: the slot's linked instructor, else the studio's Host account, and only when that person has a deliverable Messenger binding, `HostChannelReachability`). On the review account's own studio it could not be triggered: DEC-401 withholds that studio publicly, so the booking page answers «Class not available»; a test class and the instructor «meta-verification» created for it were cancelled / left (no bookings). With the owner's account of an ordinary public studio as the host: its Facebook binding was made from a phone (referral → `Activated`), a booking was made on one of its classes, the worker logged «Messenger notification dispatch cycle: 1 processed, 1 sent, 0 failed», and the message arrived from the Page «Flowos».
 - **What made the first host attempts fail, in order.** (1) Only the **studio's Page connection** («Facebook та Instagram» in «Інтеграції») was made: that connects a Page, not the host as a person, so Messenger was filtered out and the host got the email only (`booking.host_notified` asks for email, Telegram and Messenger and keeps the ones that can reach the person). (2) The person's own binding (Settings → Notifications → Messengers → Facebook → Connect) was `Rejected` while the same Facebook profile (PSID) was still bound to another FlowOS account: one person cannot take another's PSID, the old binding has to be disconnected first. (3) A binding on **Instagram** is also deliverable for a host, but sending there needs `instagram_business_manage_messages`, which this submission does not request.
 - Not measured: the `business_management` before/after in Graph API Explorer (the token would be visible in the frame) and the Facebook disconnect.
+
+**Changed since (2026-12-29).** Prod has the login configuration id, the Instagram keys and the webhook token. The interface exists in English. The review account described above has expired. The Page never sent a confirming reply in the conversation, although an earlier version of this pack said so.
+
+## 9. Sources (read 2026-12-29)
+
+- Permissions: https://developers.facebook.com/docs/permissions
+- Submission guide: https://developers.facebook.com/docs/app-review/submission-guide
+- Screen recordings: https://developers.facebook.com/docs/app-review/submission-guide/screen-recordings
+- Data deletion: https://developers.facebook.com/docs/development/create-an-app/app-dashboard/data-deletion-callback
+- Messenger changelog (message tags): https://developers.facebook.com/docs/messenger-platform/changelog
+- Access Verification retired: https://developers.facebook.com/docs/development/release/access-verification
