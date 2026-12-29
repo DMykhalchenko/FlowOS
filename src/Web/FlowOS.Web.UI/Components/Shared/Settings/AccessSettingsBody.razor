@@ -128,7 +128,7 @@ else
     {
         if (person.AvatarUrl is not null)
         {
-            <img class="ac-avatar" src="@person.AvatarUrl" alt="" loading="lazy" />
+            <img data-initials="@Initials(person.DisplayName)" class="ac-avatar" src="@person.AvatarUrl" alt="" loading="lazy" />
         }
         else
         {

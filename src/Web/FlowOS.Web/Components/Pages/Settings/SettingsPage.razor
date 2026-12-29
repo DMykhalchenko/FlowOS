@@ -393,7 +393,7 @@ else
     private RenderFragment? PlaceMark => _place switch
     {
         null => null,
-        SettingsPlace.Space => @<text>@if (!string.IsNullOrEmpty(_spaceLogoRef)) {<img src="@($"/media/{_spaceLogoRef}")" alt="" width="36" height="36" loading="lazy" decoding="async" />} else {@ShellSpaceNameState.Monogram(ListTitle)}</text>,
+        SettingsPlace.Space => @<text>@if (!string.IsNullOrEmpty(_spaceLogoRef)) {<img data-initials="@ShellSpaceNameState.Monogram(ListTitle)" src="@($"/media/{_spaceLogoRef}")" alt="" width="36" height="36" loading="lazy" decoding="async" />} else {@ShellSpaceNameState.Monogram(ListTitle)}</text>,
         SettingsPlace.Teach => @<FlowIcon Name="monitor" Size="21" Decorative="true" />,
         _ => @<FlowIcon Name="cap" Size="21" Decorative="true" />,
     };

@@ -994,7 +994,7 @@ else
                                 }
                                 else
                                 {
-                                    <img class="pub-studio-av-img" src="@($"/media/{studio.TenantLogoRef}")" alt="" loading="lazy" decoding="async" />
+                                    <img data-initials="@NameInitials.Of(studio.TenantName)" class="pub-studio-av-img" src="@($"/media/{studio.TenantLogoRef}")" alt="" loading="lazy" decoding="async" />
                                 }
                             </span>
                             <span class="pub-studio-title">@studio.TenantName</span>

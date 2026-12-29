@@ -69,4 +69,16 @@ public sealed class MembershipsExpiringTests : FlowOSTestContext
 
         Assert.Same(item, opened);
     }
+
+    // #13784 — the row holds the bare media key; the page asked for it beside its own address and got 404. The initial stands ready for a photo that does not load.
+    [Fact]
+    public void AFace_IsReadFromTheMediaRoute_AndCarriesTheInitial()
+    {
+        var item = Item("Тетяна", 1, 7) with { FaceRef = "p.face" };
+
+        var photo = Render<MembershipsExpiring>(p => p.Add(c => c.Rows, new[] { Row(item) })).Find(".mexp-av img");
+
+        Assert.Equal("/media/p.face", photo.GetAttribute("src"));
+        Assert.Equal("Т", photo.GetAttribute("data-initials"));
+    }
 }

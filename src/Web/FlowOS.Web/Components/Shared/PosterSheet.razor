@@ -8,7 +8,7 @@
 <article class="pst-sheet" aria-label="@Localizer["Poster.SheetLabel"]" data-testid="poster-sheet">
     @if (Model.LogoRef is { Length: > 0 } logo)
     {
-        <div class="pst-mark pst-mark--logo" data-testid="poster-logo"><img src="@($"/media/{logo}")" alt="" /></div>
+        <div class="pst-mark pst-mark--logo" data-testid="poster-logo"><img data-initials="@PosterSheetText.Initials(Model.Name)" src="@($"/media/{logo}")" alt="" /></div>
     }
     else
     {

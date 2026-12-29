@@ -14,7 +14,7 @@
         <span class="sp-mono" aria-hidden="true">
             @if (_logoRef is not null)
             {
-                <img class="sp-logo" src="@($"/media/{_logoRef}")" alt="" loading="lazy" decoding="async" />
+                <img data-initials="@ShellSpaceNameState.Monogram(_name)" class="sp-logo" src="@($"/media/{_logoRef}")" alt="" loading="lazy" decoding="async" />
             }
             else
             {

@@ -47,7 +47,7 @@
             }
             else
             {
-                <span class="tc-logo" aria-hidden="true">@Initials(thread.SpaceName)@if (!string.IsNullOrEmpty(thread.LogoRef)) {<img class="tc-photo" src="@($"/media/{thread.LogoRef}")" alt="" />}</span>
+                <span class="tc-logo" aria-hidden="true">@Initials(thread.SpaceName)@if (!string.IsNullOrEmpty(thread.LogoRef)) {<img data-initials="" class="tc-photo" src="@($"/media/{thread.LogoRef}")" alt="" />}</span>
                 <span class="tc-who">
                     <span class="tc-name">@Localizer["TeamChat.Title", SpaceName(thread)]</span>
                     <span class="tc-members">@MembersLine(thread)</span>
@@ -128,7 +128,7 @@
                     var index = i;
                     <button type="button" role="option" class="tc-mention-row @(i == _mentionIndex ? "tc-mention-row--on" : "")" aria-selected="@(i == _mentionIndex ? "true" : "false")"
                             data-testid="mention-row" @onclick="() => PickMentionAsync(row)" @onmouseenter="() => _mentionIndex = index">
-                        <span class="tc-mention-avatar" aria-hidden="true">@Initial(row.Name)@if (!string.IsNullOrEmpty(row.AvatarRef)) {<img class="tc-mention-photo" src="@($"/media/{row.AvatarRef}")" alt="" loading="lazy" />}</span>
+                        <span class="tc-mention-avatar" aria-hidden="true">@Initial(row.Name)@if (!string.IsNullOrEmpty(row.AvatarRef)) {<img data-initials="" class="tc-mention-photo" src="@($"/media/{row.AvatarRef}")" alt="" loading="lazy" />}</span>
                         <span class="tc-mention-name">@row.Name</span>
                         <span class="tc-mention-role">@(row.IsSpaceWriter ? Localizer["TeamChat.Mention.Space"] : Localizer["TeamChat.Mention.Leader"])</span>
                     </button>

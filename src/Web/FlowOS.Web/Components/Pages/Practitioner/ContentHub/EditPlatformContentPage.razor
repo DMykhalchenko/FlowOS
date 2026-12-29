@@ -197,7 +197,8 @@ else
     // #4846 — same shape as EditContentPage.razor's PageImageRefs.
     private IReadOnlyList<string> PageImageRefs => _blocks
         .SelectMany(BlockImageRefs)
-        .Where(r => r.StartsWith("/media/", StringComparison.Ordinal))
+        .Select(FlowOS.Web.Media.ContentImageUrl.Of)
+        .OfType<string>()
         .Distinct()
         .ToList();
 

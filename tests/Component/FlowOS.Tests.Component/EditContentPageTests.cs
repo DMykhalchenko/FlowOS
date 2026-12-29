@@ -267,6 +267,21 @@ public sealed class EditContentPageTests : FlowOSTestContext
             .AddChildContent<EditContentPage>(pb => pb.Add(c => c.Id, _pageId)));
     }
 
+    // #13784 — a block stores the bare key (the public page adds /media/), and the picker offered nothing for it.
+    [Fact]
+    public void AnImageBlockHoldingABareKey_IsOfferedAsTheShareImage()
+    {
+        const string key = "u.deadbeefdeadbeefdeadbeefdeadbeef.cafef00dcafef00dcafef00dcafef00d";
+
+        Assert.Equal("/media/" + key, FlowOS.Web.Media.ContentImageUrl.Of(key));
+        Assert.Equal("/media/" + key, FlowOS.Web.Media.ContentImageUrl.Of("/media/" + key));
+        Assert.Null(FlowOS.Web.Media.ContentImageUrl.Of("https://example.test/a.png"));
+
+        _client.Page = MakePageWithImageBlock(_pageId, "about", "About Us", key);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal("/media/" + key, cut.Find(".ogp-thumb img").GetAttribute("src")));
+    }
+
     private static ContentPageDto MakePage(Guid id, string slug, string title, string status) => new(
         id, slug, title, [], null, null, null, status, null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
 

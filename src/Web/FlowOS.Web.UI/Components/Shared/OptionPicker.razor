@@ -193,7 +193,7 @@
                                     }
                                     @if (!string.IsNullOrWhiteSpace(opt.AvatarUrl))
                                     {
-                                        <img class="op-sheet-avatar" src="@opt.AvatarUrl" alt="" />
+                                        <img data-initials="@NameInitials.Of(opt.Label)" class="op-sheet-avatar" src="@opt.AvatarUrl" alt="" />
                                     }
                                     else if (!string.IsNullOrWhiteSpace(opt.Color))
                                     {
@@ -286,7 +286,7 @@
                                     }
                                     @if (!string.IsNullOrWhiteSpace(opt.AvatarUrl))
                                     {
-                                        <img class="op-sheet-avatar" src="@opt.AvatarUrl" alt="" />
+                                        <img data-initials="@NameInitials.Of(opt.Label)" class="op-sheet-avatar" src="@opt.AvatarUrl" alt="" />
                                     }
                                     else if (!string.IsNullOrWhiteSpace(opt.Color))
                                     {

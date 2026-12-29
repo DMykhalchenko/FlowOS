@@ -42,11 +42,18 @@ Avatars, product images, content images, and (downstream) the aura all reuse it.
 
 ## Consumers
 
-- **Shop `Product` image** (tenant-scoped, #1183) — the first real consumer. `Product` holds a
+- **Shop `Product` image** (public key of the space, `ForPublicTenant`; #1183, #13784) — the first real consumer. `Product` holds a
   nullable `MediaRef` inline (EF value-converted to an `image_ref` string column; no nav/FK).
-  `POST /products/{id}/image` uploads via `MediaUploadService` (tenant-scoped key) and sets the
-  ref; `GET /media/{ref}` serves it; a foreign tenant gets 404. Platform avatars/profiles are
+  `POST /products/{id}/image` uploads via `MediaUploadService` and sets the
+  ref; `GET /media/{ref}` serves it to anyone, because `/s/{slug}/shop` is public. Platform avatars/profiles are
   deferred to the Facet Identity track (#1175) to avoid overlap.
+
+- **Photo of a teacher without an account** (`StudioInstructor.AvatarUrl`) — the same public key: the space's page shows it.
+- **Photos uploaded under the private key before #13784** — `PublicPagePhotoRepublishWorker` copies the file under the
+  public key, then points the row at the copy. The store addresses a file by its full key, so changing the prefix in the
+  row alone would lose the file. The private copy is left in the store.
+- **A face or a logo that does not load** — `js/photo-fallback.js` draws the initials given in `data-initials`; every
+  `<img>` that shows a person or a space carries the attribute (empty when the initials already stand under the photo).
 
 ## Storage configuration
 

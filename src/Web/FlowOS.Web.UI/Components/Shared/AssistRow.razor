@@ -114,7 +114,7 @@ else
             <span class="asr-av">
                 @if (!string.IsNullOrEmpty(ImageSrc))
                 {
-                    <img class="asr-av-img" src="@ImageSrc" alt="" loading="lazy" decoding="async" />
+                    <img data-initials="@Initial" class="asr-av-img" src="@ImageSrc" alt="" loading="lazy" decoding="async" />
                 }
                 else if (!string.IsNullOrEmpty(Initial))
                 {

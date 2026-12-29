@@ -121,6 +121,9 @@ public static class WorkersWebExtensions
         services.AddHeartbeatWorker<FlowOS.Web.Scheduling.ConfidentialDefaultBackfillWorker>(
             "confidential-default-backfill", FlowOS.Web.Scheduling.ConfidentialDefaultBackfillWorker.SweepInterval);
 
+        services.AddHeartbeatWorker<FlowOS.Web.Media.PublicPagePhotoRepublishWorker>(
+            "public-page-photo-republish", FlowOS.Web.Media.PublicPagePhotoRepublishWorker.SweepInterval);
+
         services.AddHeartbeatWorker<FlowOS.Web.Scheduling.AlarmConsumerService>(
             "scheduling-alarm-consumer",
             sp => sp.GetRequiredService<IOptions<FlowOS.Modules.Integrations.Infrastructure.AirAlarm.AirAlarmOptions>>().Value.ConsumerInterval);

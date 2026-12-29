@@ -120,7 +120,7 @@ public sealed class StudioInstructorClient : IStudioInstructorClient
         await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
         var mediaRef = await uploads.UploadAsync(
             new MediaContent(buffer.ToArray(), contentType),
-            MediaScope.ForTenant(new TenantId(tenantId)),
+            MediaScope.ForPublicTenant(new TenantId(tenantId)),
             cancellationToken).ConfigureAwait(false);
         return $"/media/{mediaRef}";
     }

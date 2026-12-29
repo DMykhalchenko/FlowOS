@@ -152,7 +152,7 @@ else
         var name = string.IsNullOrEmpty(c.TenantName) ? Localizer["Collaborations.StudioLabelUnknown"].Value : c.TenantName;
         if (!string.IsNullOrEmpty(c.TenantLogoRef))
         {
-            <img class="cl-avatar" src="@($"/media/{c.TenantLogoRef}")" alt="" loading="lazy" />
+            <img data-initials="@SpaceInitials.Of(name)" class="cl-avatar" src="@($"/media/{c.TenantLogoRef}")" alt="" loading="lazy" />
         }
         else
         {

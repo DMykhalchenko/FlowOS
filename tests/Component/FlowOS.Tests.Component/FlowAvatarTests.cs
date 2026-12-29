@@ -273,4 +273,13 @@ public sealed class FlowAvatarTests : FlowOSTestContext
         Assert.Equal(2L, Cache.Misses);
         Assert.Equal(0L, Cache.Hits);
     }
+
+    // #13784 — js/photo-fallback.js draws the letter in place of a photo that did not load.
+    [Fact]
+    public void APhoto_CarriesTheLetterForWhenItDoesNotLoad()
+    {
+        var cut = Render<FlowAvatar>(p => p.Add(c => c.FirstLetter, "К").Add(c => c.ImageSrc, "/media/p.face"));
+
+        Assert.Equal("К", cut.Find("image").GetAttribute("data-initials"));
+    }
 }

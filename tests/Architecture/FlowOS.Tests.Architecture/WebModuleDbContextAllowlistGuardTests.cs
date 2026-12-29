@@ -43,6 +43,7 @@ public sealed class WebModuleDbContextAllowlistGuardTests
         "LearningPaths/LearningPathClient.cs",
         "Leasing/RentChargeOnRentedOccurrenceHandlers.cs",
         "Legal/LegalVersionAnnouncedRecipientResolver.cs",
+        "Media/PublicPagePhotoRepublisher.cs",
         "MigrationHistoryBackfill.cs",
         "Payments/ClientKindClassificationBackfillJob.cs",
         "Payments/MembershipGrantOnSettlementHandler.cs",

@@ -109,7 +109,7 @@ public sealed class ShopAdminClient : IShopAdminClient
         var handler = scope.ServiceProvider.GetRequiredService<SetProductImageHandler>();
 
         var image = await uploads
-            .UploadAsync(new MediaContent(buffer.ToArray(), contentType), MediaScope.ForTenant(tenantId), cancellationToken)
+            .UploadAsync(new MediaContent(buffer.ToArray(), contentType), MediaScope.ForPublicTenant(tenantId), cancellationToken)
             .ConfigureAwait(false);
         return await handler
             .HandleAsync(new SetProductImageCommand(tenantId, new ProductId(productId), image), cancellationToken)
