@@ -232,8 +232,29 @@
         RefreshDock();
     }
 
-    // «Ні» — a terminal no-op (spec §Presence): no domain command, nobody to reflect on. The sheet is done.
-    private Task OnPresenceNo() => OnDone.InvokeAsync();
+    // «Ні»: nothing is recorded about presence and there is nobody to reflect on, but the question is answered and is not asked again (#13699).
+    private async Task OnPresenceNo()
+    {
+        if (_model is null || _busy)
+            return;
+
+        _busy = true;
+        _notice = null;
+        try
+        {
+            await Client.FinishAsync(_model.OccurrenceId, Actor, CancellationToken.None);
+            await OnDone.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Finishing the trust reflection failed for occurrence {OccurrenceId}", OccurrenceId);
+            _notice = Localizer["TrustReflection.SaveFailed"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
 
     private void SetChanged(bool changed)
     {
@@ -255,13 +276,9 @@
         if (_model is null || _busy)
             return;
 
-        // «Ні», or «Так» with nothing chosen: nothing is written — silence and an explicit «no change» are the same.
-        var chosen = _changed ? _choices.Where(c => c.Choice is not null).ToList() : [];
-        if (chosen.Count == 0)
-        {
-            await FinishAsync();
-            return;
-        }
+        // «Ні», or «Так» with nothing chosen: no signal, only that the question was answered (D20-T5, #13699). A row already stored is
+        // skipped, so «Готово» after a failure half-way sends the rest instead of meeting act.trust_signal_already_issued.
+        var chosen = _changed ? _choices.Where(c => c is { Choice: not null, Stored: false }).ToList() : [];
 
         _busy = true;
         _notice = null;
@@ -269,9 +286,13 @@
         try
         {
             foreach (var choice in chosen)
+            {
                 await Client.IssueAsync(_model.OccurrenceId, Actor, choice.Edge.Subject, choice.Edge.EdgeKind, choice.Choice!.Value, CancellationToken.None);
+                choice.Stored = true;
+            }
 
-            await FinishAsync();
+            await Client.FinishAsync(_model.OccurrenceId, Actor, CancellationToken.None);
+            await ShowCreditAsync();
         }
         catch (Exception ex)
         {
@@ -286,7 +307,7 @@
     }
 
     // After «Готово» (D20-T9): «Зараховано» shows what this class gave — only what changed; a class that changed nothing just closes the sheet.
-    private async Task FinishAsync()
+    private async Task ShowCreditAsync()
     {
         ClassCreditView credit;
         try
@@ -400,5 +421,7 @@
         public ReflectionEdgeView Edge { get; } = edge;
 
         public TrustSentiment? Choice { get; set; }
+
+        public bool Stored { get; set; }
     }
 }

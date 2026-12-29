@@ -94,6 +94,18 @@ public sealed class ReflectionInboxPersistenceTests(SharedPostgresContainer post
 
             var remaining = act.PendingReflectionEdgesFor(student, sealedAt);
             Assert.Equal(ActRole.Host, Assert.Single(remaining).EdgeKind);
+
+            // #13699 — «Готово» with the space left unmarked: the answer is stored and the open edge is not asked about again.
+            act.FinishReflection(student, sealedAt);
+            await repo.SaveChangesAsync(CancellationToken.None);
+        }
+
+        await using (var ctx = new AttendanceDbContext(Options()))
+        {
+            var act = Assert.Single(await new ActOccurrenceRepository(ctx).FindSealedWithinReflectionWindowForSubjectAsync(student, sealedAt, CancellationToken.None));
+            Assert.Equal(student, Assert.Single(act.FinishedReflections).Subject);
+            Assert.Empty(act.PendingReflectionEdgesFor(student, sealedAt));
+            Assert.NotEmpty(act.PendingReflectionEdgesFor(teacher, sealedAt));
         }
     }
 

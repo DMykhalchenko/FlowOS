@@ -117,6 +117,10 @@ public sealed class TrustReflectionFeedSourceJoinableTests
 
         var item = Assert.Single(items.OfType<TrustReflectionFeedItem>());
         Assert.Equal(occ.Id.Value, item.OccurrenceId);
+
+        // #13699 — «Ні» to «Ви були на занятті?» leaves no part behind, so the finished reflection is what closes this door.
+        occ.FinishReflection(TrustSubjectRef.From(actor), occ.ExpectedEndAt);
+        Assert.Empty((await Load(Build(client, booking, occ), actor)).OfType<TrustReflectionFeedItem>());
     }
 
     // #7480 — a class a practitioner gave in a rented hall is booked by the person's own actor under the hall's

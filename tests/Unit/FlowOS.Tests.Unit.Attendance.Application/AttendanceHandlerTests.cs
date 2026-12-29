@@ -913,6 +913,26 @@ public sealed class GetPendingReflectionsForSubjectQueryHandlerTests
         Assert.Empty(await handler.HandleAsync(new GetPendingReflectionsForSubjectQuery(student, now), CancellationToken.None));
     }
 
+    // #13699 — «Ні» creates no signal (D20-T5), and it still ends the question. The other participants are asked as before.
+    [Fact]
+    public async Task Pending_DropsAnActThePersonFinishedWithoutASignal()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var student = ASubject();
+        var tenant = TenantId.New();
+        var occ = SealedActAt(tenant, student, out var teacher);
+        await repo.AddAsync(occ, CancellationToken.None);
+        var now = occ.SealedAt!.Value;
+
+        await new FinishReflectionHandler(repo, new FixedTimeProvider(now))
+            .HandleAsync(new FinishReflectionCommand(tenant, occ.Id, student), CancellationToken.None);
+
+        var handler = new GetPendingReflectionsForSubjectQueryHandler(repo);
+        Assert.Empty(await handler.HandleAsync(new GetPendingReflectionsForSubjectQuery(student, now), CancellationToken.None));
+        Assert.Single(await handler.HandleAsync(new GetPendingReflectionsForSubjectQuery(teacher, now), CancellationToken.None));
+        Assert.Empty(occ.IssuedSignals);
+    }
+
     [Fact]
     public async Task Pending_DropsAnActWhoseReflectionWindowHasClosed()
     {
