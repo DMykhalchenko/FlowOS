@@ -1522,16 +1522,18 @@
     private bool _ownerYouLead;
     // D52-D1 (#10828): from 1024 px the host's «Замінити» is a step of the class's own sheet — see the branch of the view chain that draws it. Below that the sheet over the class stays, as the phone boards
     // (Subst) draw it: the browser is asked once, when the entry is pressed.
-    // #12147 layer 20 — the dates of this class's series with a place left (the class's own included), read for a viewer who holds no booking.
+    // #12147 layer 20 — the dates of this class's series with a place left. The class's own date is among them only for a viewer who has not booked it (#13700).
     // Behind Release.Relationships.Seek like the rest of the «Шукаю» path.
     private const int SeriesDatesFirst = 5;
     private IReadOnlyList<FlowOS.Web.Relationships.SeriesDateRow> _seriesDates = [];
     private bool _seriesDatesOpen;
     private bool _seriesAllShown;
 
-    private bool SeriesLinkShown => _step == Step.None && _myBookingId is null && !_ownsThisClass && _seriesDates.Count > 1;
+    private bool HasOtherSeriesDate => _seriesDates.Any(d => d.SlotId != SlotId);
 
-    private bool SeriesDatesShown => _seriesDatesOpen && _seriesDates.Count > 1 && _model is not null;
+    private bool SeriesLinkShown => _step == Step.None && !_ownsThisClass && HasOtherSeriesDate;
+
+    private bool SeriesDatesShown => _seriesDatesOpen && HasOtherSeriesDate && _model is not null;
 
     private void OpenSeriesDates()
     {
@@ -2802,12 +2804,12 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
                 _alarmAddress = alarmAddress;
             }
 
-            var seriesDates = model is not null && bookingId is null
+            var seriesDates = model is not null
                 && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek)
                     ? await SeriesDates.GetAsync(SlotId, CancellationToken.None)
                     : [];
             if (gen != _gen) return;
-            _seriesDates = seriesDates;
+            _seriesDates = bookingId is null ? seriesDates : [.. seriesDates.Where(d => d.SlotId != SlotId)];
             _seriesDatesOpen = false;
             _followedIsTeacher = followedIsTeacher;
             _spaceMembershipCovers = spaceMembershipCovers;

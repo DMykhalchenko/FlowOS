@@ -10304,20 +10304,22 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         }
     }
 
-    private static IReadOnlyList<FlowOS.Web.Relationships.SeriesDateRow> SeriesOf(int count) =>
+    // The first date is the class on the page while it is still ahead; a past class is not among the dates to book.
+    private static IReadOnlyList<FlowOS.Web.Relationships.SeriesDateRow> SeriesOf(int count, Guid? own) =>
         [.. Enumerable.Range(0, count).Select(n => new FlowOS.Web.Relationships.SeriesDateRow(
-            Guid.NewGuid(), Upcoming.AddDays(7 * n), Upcoming.AddDays(7 * n).AddHours(1), 12 - n))];
+            n == 0 && own is { } id ? id : Guid.NewGuid(), Upcoming.AddDays(7 * n), Upcoming.AddDays(7 * n).AddHours(1), 12 - n))];
 
     private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, FakeSeriesDates Series) RenderSeriesClass(
-        int dates, bool flagOn = true, Guid? myBooking = null)
+        int dates, bool flagOn = true, Guid? myBooking = null, bool past = false)
     {
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(flagOn
             ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek)
             : new OffReleaseFlagGate());
-        var series = new FakeSeriesDates(SeriesOf(dates));
-        Services.AddScoped<FlowOS.Web.Relationships.ISeriesDatesClient>(_ => series);
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Марія", null, 12, 1, "BookingOpen", null, null),
+        var series = new FakeSeriesDates(SeriesOf(dates, past ? null : id));
+        Services.AddScoped<FlowOS.Web.Relationships.ISeriesDatesClient>(_ => series);
+        var start = past ? Upcoming.AddDays(-8) : Upcoming;
+        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddHours(1), "My Studio", Guid.NewGuid(), "Марія", null, 12, 1, "BookingOpen", null, null),
             myBooking: myBooking);
         return (RenderAs(id, StudentUser(Guid.NewGuid())), series);
     }
@@ -10376,13 +10378,35 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=esv-series-link]"));
     }
 
-    [Fact]
-    public void ClassTheViewerAlreadyBooked_ShowsNoLink_AndAsksNothing()
+    // #13700 (boards EventStudentBooked, EventStudentBookedPast) — a booked student has the link too, after the class it is the way to the next one; the date already booked is not offered.
+    [Theory]
+    [InlineData(false, 2, "11 free")]
+    [InlineData(true, 1, "12 free")]
+    public void ClassTheViewerBooked_AheadOrOver_ShowsTheLink_AndItOpensTheOtherDates(bool past, int dates, string free)
     {
-        var (cut, series) = RenderSeriesClass(dates: 3, myBooking: Guid.NewGuid());
+        var (cut, _) = RenderSeriesClass(dates, myBooking: Guid.NewGuid(), past: past);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=esv-series-link]")));
+        cut.Find("[data-testid=esv-series-link]").Click();
+
+        Assert.Contains(free, Assert.Single(cut.FindAll("[data-testid=ev-series-date]")).TextContent);
+    }
+
+    // #13700 (board EventStudentPast) — the same for somebody who was not on the class that is over.
+    [Fact]
+    public void PastClassTheViewerDidNotBook_WithOneDateAhead_ShowsTheLink()
+    {
+        var (cut, _) = RenderSeriesClass(dates: 1, past: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=esv-series-link]")));
+    }
+
+    [Fact]
+    public void ClassTheViewerBooked_WithNoOtherDate_ShowsNoLink()
+    {
+        var (cut, _) = RenderSeriesClass(dates: 1, myBooking: Guid.NewGuid());
 
         cut.WaitForAssertion(() => Assert.Contains("Вечірня віньяса", cut.Markup));
         Assert.Empty(cut.FindAll("[data-testid=esv-series-link]"));
-        Assert.Equal(0, series.Calls);
     }
 }
