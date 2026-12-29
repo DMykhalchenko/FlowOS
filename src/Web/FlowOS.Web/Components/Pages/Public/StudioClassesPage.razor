@@ -305,13 +305,14 @@ else
                 }
             </div>
             <div class="cls-month-grid">
+                @{ var spareHidden = HidesSpareWeek; }
                 @foreach (var day in MonthCells)
                 {
                     var inMonth = day.Month == _anchor.Month && day.Year == _anchor.Year;
                     var daySlots = SlotsOn(day);
                     var count = daySlots.Count;
                     var isSelected = _selectedDay == day;
-                    var spare = day >= MonthSpareFrom ? "cls-month-cell--spare" : "";
+                    var spare = spareHidden && day >= MonthSpareFrom ? "cls-month-cell--spare" : "";
                     <button type="button"
                             class="cls-month-cell @(inMonth ? "" : "cls-month-cell--muted") @(isSelected ? "cls-month-cell--selected" : "") @spare"
                             @onclick="() => SelectDay(day)"
@@ -593,11 +594,16 @@ else
         }
     }
 
+    // A phone leaves that week out only while an earlier day has a class: otherwise it would draw a month with no dot at all.
+    private bool HidesSpareWeek => MonthCells.Any(d => d < MonthSpareFrom && SlotsOn(d).Count > 0);
+
     // The row carries a price that books: the hint under the day speaks of nothing else.
     private bool BooksByPrice(PublicClassSlot slot) =>
         (_nap?.IsBookingOpen ?? true) && slot.Status == PublicClassStatus.Open && !Started(slot) && Available(slot) > 0;
 
-    private PublicClassSlot? NearestAfter(DateOnly day) => _slots.FirstOrDefault(s => LocalDay(s) > day && MatchesFilters(s));
+    // A cancelled class is no way to a booking; a full one is, through its waiting list.
+    private PublicClassSlot? NearestAfter(DateOnly day) =>
+        _slots.FirstOrDefault(s => LocalDay(s) > day && s.Status == PublicClassStatus.Open && MatchesFilters(s));
 
     private string NearestText(PublicClassSlot slot)
     {

@@ -496,6 +496,20 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".cls-book-hint"));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheNearestDay_IsNeverACancelledClass(bool anOpenOneFollows)
+    {
+        PinClock(new DateTime(2027, 1, 13, 21, 0, 0));
+        var cancelled = At(CancelledId, new DateTime(2027, 1, 14, 18, 0, 0)) with { Status = PublicClassStatus.Cancelled };
+        var cut = anOpenOneFollows ? RenderAt("month", cancelled, At(OpenId, new DateTime(2027, 1, 20, 12, 0, 0))) : RenderAt("month", cancelled);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-day-none")));
+        if (anOpenOneFollows) Assert.Contains("20 January, 12:00", cut.Find(".cls-nearest").TextContent);
+        else Assert.Empty(cut.FindAll(".cls-nearest"));
+    }
+
     [Fact]
     public void AnotherMonth_SaysToChooseADay_UntilOneIsChosen()
     {
@@ -552,6 +566,16 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(42, cut.FindAll(".cls-month-cell").Count));
         Assert.Equal(spare, cut.FindAll(".cls-month-cell--spare").Count);
+    }
+
+    [Fact]
+    public void AWeekOfTheNextMonthAlone_StaysWhenNoEarlierDayHasAClass()
+    {
+        PinClock(new DateTime(2027, 1, 29, 21, 0, 0));
+        var cut = RenderAt("month", At(FullId, new DateTime(2027, 2, 3, 18, 0, 0))); // the grid's sixth week
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-line")));
+        Assert.Empty(cut.FindAll(".cls-month-cell--spare"));
     }
 
     // The day the page opens with moves nothing; a pressed day brings its classes into view.
