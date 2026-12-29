@@ -89,7 +89,7 @@
                         <FlowLineField Label="@Localizer["Booking.Guest.Name"]" LabelUp="true" Name="shop-order-name" Autocomplete="name" MaxLength="100"
                                        @bind-Value="_name" Error="@_nameError" />
                         <FlowLineField Label="@Localizer["ShopOrder.Phone"]" LabelUp="true" Name="shop-order-phone" Type="tel" Autocomplete="tel" MaxLength="20"
-                                       @bind-Value="_phone" Error="@_phoneError" />
+                                       @bind-Value="_phone" @bind-Value:after="ForgetSentCode" Error="@_phoneError" />
                     </div>
                 }
                 @ErrorLine
@@ -189,9 +189,15 @@
     private void ChangeNumber()
     {
         _onCode = false;
+        ForgetSentCode();
+        _error = null;
+    }
+
+    // #13758 — a code belongs to the number it went to: once the phone field is typed in again, that number no longer orders.
+    private void ForgetSentCode()
+    {
         _sentTo = null;
         ResetCode();
-        _error = null;
     }
 
     private void ResetCode()

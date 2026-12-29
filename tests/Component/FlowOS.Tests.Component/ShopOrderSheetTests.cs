@@ -143,6 +143,24 @@ public sealed class ShopOrderSheetTests : FlowOSTestContext
     }
 
     [Fact]
+    public void APhoneChangedOnTheProductStep_AsksForANewCode_AndTheOldNumberDoesNotOrder()
+    {
+        Places(new ShopOrderResult(null, DomainErrorCodes.Shop.ProductOutOfStock, _mat with { StockCount = 1 }));
+        var cut = Open();
+        cut.FindAll(".flow-stepper__key")[1].Click();
+        OnCodeStep(cut);
+        Submit(cut);
+
+        cut.FindAll(".flow-stepper__key")[0].Click();
+        cut.Find("input[name=shop-order-phone]").Change("0501112233");
+        Submit(cut);
+
+        _orders.Received(1).SendCodeAsync(Arg.Any<ShopOrderChoice>(), "Olha", "0501112233", Arg.Any<CancellationToken>());
+        _orders.ReceivedWithAnyArgs(1).PlaceAsGuestAsync(default!, default, default, default, default);
+        Assert.Empty(cut.Find("input[name=shop-order-code]").GetAttribute("value") ?? string.Empty);
+    }
+
+    [Fact]
     public void APriceThatChanged_IsShown_AndTheNextPressAgreesToTheNewOne()
     {
         var person = PlatformActorId.New();
