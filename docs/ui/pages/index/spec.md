@@ -1605,6 +1605,8 @@ Replaces the lists above. The copy may **not** say:
 
 **The copy may not say** (added to *Hazard list — #11809*): that a contact is hidden until the student opens it; that the trust question comes after every class; that a data copy is made by hand or takes 30 days; a calendar date in an example.
 
+**The closing card stands clear of the footer** (owner, 29.12): from 1024 px there are 40 px between the card «Учням — безкоштовно…» and the footer, the same as above the section; until now the section ended with no space below (`.ltr` bottom padding 0). Below 1024 px the 28 px stay.
+
 Boards: `LandingStudent`, `LandingStudentSeek`, `LandingPhoneStudent`, `LandingPhoneStudentSeek`, `LandingTeacher`, `LandingTeacherSeek`, `LandingTrust`, `LandingPhoneTrust`, `DeskLandingFooter`. The steps and the FAQ have no board; their words are only here.
 
 ## «Шукаю» on the role screens (D52-X63y (2), boards `Landing*Seek`)
