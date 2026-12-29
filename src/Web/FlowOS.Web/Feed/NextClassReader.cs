@@ -24,7 +24,7 @@ public sealed record NextClass(
 
 public interface INextClassReader
 {
-    /// <summary>Null when no class was attended in the last <see cref="NextClassReader.After"/>, when something is already booked ahead, or when there is nothing to offer.</summary>
+    /// <summary>Null when no class was attended in the last <see cref="NextClassReader.After"/>, when that class was confidential, when something is already booked ahead, or when there is nothing to offer.</summary>
     Task<NextClass?> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 }
 
@@ -62,13 +62,15 @@ internal sealed class NextClassReader(IServiceScopeFactory scopeFactory, TimePro
             return null;
 
         var slots = services.GetRequiredService<IScheduleSlotRepository>();
-        if (await slots.FindByIdAsync(new ScheduleSlotId(attended.SlotId), cancellationToken).ConfigureAwait(false) is not { } slot)
+        // Nothing is offered after a confidential class, as nothing is asked after one (D52-K24).
+        if (await slots.FindByIdAsync(new ScheduleSlotId(attended.SlotId), cancellationToken).ConfigureAwait(false) is not { IsConfidential: false } slot)
             return null;
 
         var open = (await services.GetRequiredService<GetPublicOpenSlotsHandler>()
                 .HandleAsync(new GetPublicOpenSlotsQuery(now, now.AddDays(LookAheadDays), HideLevel: HidingLevels.Catalogue), cancellationToken)
                 .ConfigureAwait(false))
-            .Where(s => !s.Confidential && s.StartUtc > now && s.SlotId != attended.SlotId)
+            // A class the person leads cannot be booked by them (booking.instructor_cannot_book_own_class).
+            .Where(s => !s.Confidential && s.StartUtc > now && s.SlotId != attended.SlotId && s.InstructorActorId != actorId.Value && s.OwnerActorId != actorId.Value)
             .OrderBy(s => s.StartUtc)
             .ToList();
 

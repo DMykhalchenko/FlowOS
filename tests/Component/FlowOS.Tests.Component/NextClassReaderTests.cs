@@ -80,6 +80,32 @@ public sealed class NextClassReaderTests
     }
 
     [Fact]
+    public async Task AClassThePersonLeads_IsNeverOffered()
+    {
+        Attend(_attended, Now.AddDays(-2), _teacher);
+        var own = Open(Slot("Led by the person", Now.AddDays(1), space: _space, teacher: _student));
+        var next = Open(Slot("Space", Now.AddDays(3), space: _space));
+
+        Assert.Equal(next.Id.Value, (await ReadAsync())!.SlotId);
+
+        _open.Remove(next);
+        Assert.Null(await ReadAsync());
+        Assert.Contains(own, _open);
+    }
+
+    [Fact]
+    public async Task AfterAConfidentialClass_NothingIsOffered()
+    {
+        Attend(_attended, Now.AddDays(-2), _teacher);
+        Open(Slot("Series", Now.AddDays(5), series: _series));
+        Assert.NotNull(await ReadAsync());
+
+        _attended.SetConfidential(true, leaderOwnsTheData: true, hasBookings: false);
+
+        Assert.Null(await ReadAsync());
+    }
+
+    [Fact]
     public async Task AFullDate_IsPassedOver()
     {
         Attend(_attended, Now.AddDays(-2), _teacher);
