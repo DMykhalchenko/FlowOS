@@ -122,6 +122,7 @@ public sealed class MyTeachersClient : IMyTeachersClient
         var attended = await sp.GetRequiredService<ISlotAttendanceProjectionClient>().OfAsync(studentId, taught, cancellationToken).ConfigureAwait(false);
         var edges = sp.GetRequiredService<IEdgeRepository>();
         var practitioners = sp.GetRequiredService<IPractitionerClient>();
+        var people = sp.GetRequiredService<IPeopleClient>();
         var latest = attended.DistinctBy(b => b.InstructorActorId).ToList();
         var faces = await sp.GetRequiredService<IPersonAvatarClient>()
             .GetManyAsync([.. latest.Select(b => new PlatformActorId(b.InstructorActorId!.Value))], cancellationToken).ConfigureAwait(false);
@@ -134,10 +135,12 @@ public sealed class MyTeachersClient : IMyTeachersClient
                 continue;
 
             var profile = await practitioners.GetOwnProfileAsync(teacher, cancellationToken).ConfigureAwait(false);
+            var next = await people.GetTeacherStudentNextClassAsync(teacher, studentId, now, cancellationToken).ConfigureAwait(false);
             rows.Add(new MyTeacherRowDto(
                 teacher, profile?.DisplayName is { Length: > 0 } name ? name : booking.InstructorDisplayName, MediaUrlOf(faces.GetValueOrDefault(teacher.Value)),
                 DisclosedPhone: null, DisclosedEmail: null, PhoneVisible: false, EmailVisible: false,
                 Disciplines: [.. (profile?.Disciplines ?? []).Select(d => d.Name)],
+                NextClassUtc: next?.StartUtc, NextClassTitle: next?.Title, NextSlotId: next?.SlotId, NextClassPlace: next?.Place, NextClassOnline: next?.Online ?? false,
                 ViaSpace: booking.TenantName, Slug: profile?.Slug));
         }
 

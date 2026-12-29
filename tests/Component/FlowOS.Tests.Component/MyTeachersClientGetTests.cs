@@ -124,6 +124,7 @@ public sealed class MyTeachersClientGetTests
         StudentSharing(phone: true, email: true);
         Account("+380671234567", "nina@example.com");
         var teacher = TaughtInASpace("Ірина", "Ірина Вербицька");
+        _people.GetTeacherStudentNextClassAsync(teacher, Student, Anchor, Arg.Any<CancellationToken>()).Returns(new StudentNextClass(Anchor.AddDays(2), "Хатха"));
 
         var row = Assert.Single((await Sut().GetAsync(Student, CancellationToken.None)).Teachers);
 
@@ -135,6 +136,7 @@ public sealed class MyTeachersClientGetTests
         Assert.Null(row.DisclosedEmail);
         Assert.False(row.PhoneVisible);
         Assert.False(row.EmailVisible);
+        Assert.Equal((Anchor.AddDays(2), "Хатха"), (row.NextClassUtc, row.NextClassTitle));
     }
 
     [Fact]
