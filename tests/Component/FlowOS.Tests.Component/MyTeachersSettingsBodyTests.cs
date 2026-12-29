@@ -24,6 +24,18 @@ public sealed class MyTeachersSettingsBodyTests : FlowOSTestContext
             JSInterop.SetupModule($"./js/{module}.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
     }
 
+    // D52-X108 (#13701): this screen is «who sees what», and a teacher known only through a space sees nothing.
+    [Fact]
+    public void ATeacherKnownOnlyThroughASpace_IsNotListedHere()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар"), Teacher(Olena, "Олена Коваль") with { ViaSpace = "Простір Дихання" }], []);
+
+        var cut = RenderBody();
+
+        cut.WaitForElement($"[data-teacher='{Maria.Value}']");
+        Assert.Empty(cut.FindAll($"[data-teacher='{Olena.Value}']"));
+    }
+
     [Fact]
     public void NoTeachersAndNoSpaces_ShowsTheEmptyState_WithTwoWaysAndOneAction()
     {

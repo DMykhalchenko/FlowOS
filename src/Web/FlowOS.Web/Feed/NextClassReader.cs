@@ -58,7 +58,8 @@ internal sealed class NextClassReader(IServiceScopeFactory scopeFactory, TimePro
             return null;
 
         var recent = confirmed.Where(b => b.EndUtc > now - After).OrderByDescending(b => b.EndUtc).ToList();
-        if (await LastAttendedAsync(services, actorId, recent, cancellationToken).ConfigureAwait(false) is not { } attended)
+        var present = await services.GetRequiredService<ISlotAttendanceProjectionClient>().OfAsync(actorId, recent, cancellationToken).ConfigureAwait(false);
+        if (present is not [var attended, ..])
             return null;
 
         var slots = services.GetRequiredService<IScheduleSlotRepository>();
@@ -96,26 +97,6 @@ internal sealed class NextClassReader(IServiceScopeFactory scopeFactory, TimePro
 
         if (slot.TenantId is { } space)
             yield return [.. open.Where(s => s.TenantId == space.Value)];
-    }
-
-    private static async Task<EnrichedBookingDto?> LastAttendedAsync(
-        IServiceProvider services, PlatformActorId actorId, IReadOnlyList<EnrichedBookingDto> newestFirst, CancellationToken cancellationToken)
-    {
-        var attendance = services.GetRequiredService<ISlotAttendanceProjectionClient>();
-        var outcomes = new Dictionary<Guid, IReadOnlyDictionary<Guid, SlotAttendanceOutcome>>();
-        foreach (var booking in newestFirst)
-        {
-            if (!outcomes.TryGetValue(booking.TenantId, out var perSlot))
-            {
-                Guid[] ids = [.. newestFirst.Where(b => b.TenantId == booking.TenantId).Select(b => b.SlotId).Distinct()];
-                outcomes[booking.TenantId] = perSlot = await attendance.ForSlotsAsync(booking.TenantId, ids, cancellationToken).ConfigureAwait(false);
-            }
-
-            if (perSlot.TryGetValue(booking.SlotId, out var outcome) && outcome.MarkFor(actorId.Value) == ViewerAttendanceMark.Attended)
-                return booking;
-        }
-
-        return null;
     }
 
     private static async Task<PublicSlotDto?> FirstWithRoomAsync(

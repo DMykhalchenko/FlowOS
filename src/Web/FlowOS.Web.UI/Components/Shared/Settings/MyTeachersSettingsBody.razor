@@ -27,7 +27,7 @@
         <p class="mt-muted" role="alert">@Localizer["MyTeachers.LoadFailed"]</p>
         <button type="button" class="mt-text-key" data-action="retry" @onclick="LoadAsync">@Localizer["MyTeachers.Retry"]</button>
     }
-    else if (_data is { Teachers.Count: 0, Spaces.Count: 0 })
+    else if (_data is { Spaces.Count: 0 } && Linked.Count == 0)
     {
         @* D29-E1/E5: a title, one line, numbered ways, one action. Local until FlowEmptyState gains Title and Steps (#7507). *@
         <section class="mt-empty" aria-label="@Localizer["MyTeachers.Empty.Title"]">
@@ -42,10 +42,11 @@
     }
     else if (_data is not null)
     {
-        @if (_data.Teachers.Count > 0)
+        @* This screen is «who sees what»: a teacher known only through a space sees nothing and is not listed (D52-X108). *@
+        @if (Linked.Count > 0)
         {
-            <div class="mt-head"><span>@Localizer["MyTeachers.Teachers"]</span><span>@_data.Teachers.Count</span></div>
-            @foreach (var teacher in _data.Teachers)
+            <div class="mt-head"><span>@Localizer["MyTeachers.Teachers"]</span><span>@Linked.Count</span></div>
+            @foreach (var teacher in Linked)
             {
                 <button type="button" class="mt-row" data-teacher="@teacher.ActorId.Value" @onclick="() => Open(teacher.ActorId)">
                     <span class="mt-avatar" aria-hidden="true">@Initials(teacher.DisplayName)</span>
@@ -100,8 +101,10 @@
 
     private bool Removing => RemoveParam == "1";
 
+    private IReadOnlyList<MyTeacherRowDto> Linked => [.. (_data?.Teachers ?? []).Where(t => t.ViaSpace is null)];
+
     private MyTeacherRowDto? Selected =>
-        TeacherParam is { } id ? _data?.Teachers.FirstOrDefault(t => t.ActorId.Value == id) : null;
+        TeacherParam is { } id ? Linked.FirstOrDefault(t => t.ActorId.Value == id) : null;
 
     protected override async Task OnInitializedAsync()
     {

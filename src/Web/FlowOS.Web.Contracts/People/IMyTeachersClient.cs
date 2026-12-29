@@ -51,7 +51,10 @@ public sealed record MyTeacherRowDto(
     Guid? NextSlotId = null,
     // The class's place line and whether it has an online room: the «Де» of the desk board and the «Онлайн» filter. Null / false when no class is booked.
     string? NextClassPlace = null,
-    bool NextClassOnline = false);
+    bool NextClassOnline = false,
+    // D52-X108 (#13701) — set for a teacher the student has no link with and was only taught by in a space: the name of that space and the teacher's public slug. Such a row carries no contact.
+    string? ViaSpace = null,
+    string? Slug = null);
 
 // «Відвідування» (the classes of this teacher the student attended) and «Абонемент» (the current abonement this teacher sold to the student; never a space's).
 public sealed record MyTeacherCardDto(int AttendedCount, DateTimeOffset? LastAttendedAt, MyTeacherAbonementDto? Abonement, string? Slug = null);
