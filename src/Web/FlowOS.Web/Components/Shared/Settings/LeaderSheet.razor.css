@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* The leader's sheet (board LeaderSheet, #7443): a title, the line under it, then rows of 52px with a hairline. The switch is the
-   sheet-wide one (HallRulesSheet), the pill is the tinted action of component-canon D15-T1. */
+/* The leader's sheet (board LeaderSheet, #7443): a title, the line under it, then the fields. */
 
 .ls-sheet {
     display: flex;
@@ -21,133 +20,8 @@
     color: var(--sumi-2);
 }
 
-.ls-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 52px;
-    border-bottom: 1px solid var(--line-row);
-}
-
-.ls-row-title {
-    flex: 1 1 0;
-    font: 400 15px/1.3 var(--sans);
-    color: var(--sumi);
-}
-
-.ls-row-val {
-    font: 700 15px/1.3 var(--sans);
-    color: var(--sumi);
-    text-align: right;
-}
-
-
-.ls-pill {
-    flex: none;
-    height: 34px;
-    padding: 0 14px;
-    border: 1px solid var(--take);
-    border-radius: 17px;
-    background: var(--take-lo);
-    font: 700 13px/1 var(--sans);
-    color: var(--take-ink);
-    cursor: pointer;
-}
-
-.ls-pill:disabled {
-    border-style: dashed;
-    background: transparent;
-    color: var(--sumi-3);
-    cursor: default;
-}
-
-.ls-pill:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-
-.ls-hint,
-.ls-link-note {
-    margin: 4px 0 0;
-    font: 400 13px/1.4 var(--sans);
-    color: var(--sumi-3);
-}
-
-.ls-link {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 0;
-}
-
-.ls-link-note {
-    flex: 1 1 100%;
-}
-
-.ls-link-url {
-    flex: 1 1 0;
-    min-width: 0;
-    font: 400 13px/1.3 var(--sans);
-    color: var(--sumi);
-    overflow-wrap: anywhere;
-}
-
 .ls-message {
     margin: 8px 0 0;
     font: 400 13px/1.4 var(--sans);
     color: var(--rose-ink);
-}
-
-.ls-sheet ::deep .ls-dock {
-    display: flex;
-    justify-content: flex-end;
-    padding: var(--space-3) 0 var(--space-1);
-    margin-top: var(--space-2);
-}
-
-.ls-btn {
-    height: 44px;
-    padding: 0 22px;
-    border: none;
-    border-radius: var(--r-pill);
-    background: var(--take);
-    color: var(--ink-on-take);
-    font: 700 15px/1 var(--sans);
-    cursor: pointer;
-}
-
-.ls-btn:disabled {
-    border: 1px dashed var(--sumi-3);
-    background: transparent;
-    color: var(--sumi-3);
-    cursor: default;
-}
-
-.ls-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-
-.ls-remove {
-    display: flex;
-    align-items: center;
-    min-height: 52px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    font: 600 15px/1.2 var(--sans);
-    color: var(--rose-ink);
-    text-align: left;
-    cursor: pointer;
-}
-
-.ls-remove:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-
-/* A teacher's sheet: the one key «Написати» is the sheet's foot (act-sheet, app.css); what does not fit scrolls above it. */
-.ls-body {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-height: 0;
-}
-
-.ls-foot {
-    flex: none;
-    border-top: 1px solid var(--line-row);
-    padding: var(--space-3) 0 calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
 }

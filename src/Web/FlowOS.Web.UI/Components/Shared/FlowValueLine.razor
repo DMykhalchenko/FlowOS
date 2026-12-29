@@ -1,0 +1,37 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* One line of a person's page (boards LeaderCard, LeaderCardInstructor, DeskLeaderCard, #13737): the key, the value with an optional second line, and a chevron only when the line opens something — a link when it goes to an address, a button when it opens a sheet. *@
+@if (Href is not null)
+{
+    <a class="fvl fvl--act" href="@Href" @attributes="Attributes">@Body</a>
+}
+else if (OnClick.HasDelegate)
+{
+    <button type="button" class="fvl fvl--act" @onclick="OnClick" @attributes="Attributes">@Body</button>
+}
+else
+{
+    <div class="fvl" @attributes="Attributes">@Body</div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Value { get; set; } = string.Empty;
+
+    [Parameter] public string? Sub { get; set; }
+
+    [Parameter] public string? Href { get; set; }
+
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private RenderFragment Body => @<text>
+        <span class="fvl-label">@Label</span>
+        <span class="fvl-value">@Value@if (!string.IsNullOrEmpty(Sub)) {<span class="fvl-sub">@Sub</span>}</span>
+        @if (Href is not null || OnClick.HasDelegate)
+        {
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+        }
+    </text>;
+}

@@ -48,3 +48,17 @@
     .ldf { position: relative; }
     .ldf-close { display: flex; }
 }
+
+/* #13737: a card that is the whole page on a phone (LeaderCard) stands in the content's own gutter, and its last row rests above the dock. */
+@media (max-width: 767.98px) {
+    .ldf--page .ldf-body {
+        padding: 0 0 120px;
+    }
+}
+
+/* Board DeskLeaderCard: 28 px either side of the panel (the pane itself keeps 24 of the left one). */
+@media (min-width: 768px) {
+    .ldf--page .ldf-body {
+        padding: 24px 28px var(--space-3) 4px;
+    }
+}

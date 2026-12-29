@@ -220,9 +220,9 @@ src/Web/FlowOS.Web.UI/Components/Shared/Settings/IcalFeedRows.razor	4	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/InstructorsSettingsBody.razor	6	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/IntegrationsSettingsBody.razor	4	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/LeaderDetailFrame.razor	1	0	0
+src/Web/FlowOS.Web/Components/Shared/Settings/LeaderCard.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/LeaderInviteSheet.razor	1	1	0
 src/Web/FlowOS.Web/Components/Shared/Settings/LeaderRemoveSheet.razor	1	0	0
-src/Web/FlowOS.Web/Components/Shared/Settings/LeaderSheet.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/LeadersSeekBlock.razor	4	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/LearningPathsSettingsBody.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/MessengerSettingsBody.razor	2	0	0

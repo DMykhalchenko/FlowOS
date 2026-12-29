@@ -189,6 +189,11 @@
     background: color-mix(in srgb, var(--take) 16%, var(--plate));
 }
 
+/* Board DeskLeaderCard: the row of the leader whose page is open beside the list. */
+.ld-row[aria-current="true"] {
+    background: color-mix(in srgb, var(--take) 10%, transparent);
+}
+
 /* D52-L5 (#9605): from 1024 px the list runs from the rail to the detail panel, as DeskLeadersInvited draws it — no cap and no centring. */
 @media (min-width: 1024px) {
     .instructors-settings-body {
