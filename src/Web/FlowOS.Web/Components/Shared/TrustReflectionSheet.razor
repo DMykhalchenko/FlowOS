@@ -1,12 +1,14 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.Modules.Attendance.Domain.ValueObjects
 @using FlowOS.Web.Components
+@using FlowOS.Web.Feed
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Student
 @implements IDisposable
 @inject ShellDockState Dock
 @inject ITrustReflectionClient Client
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
 @inject StudioTime StudioTime
 @inject ILogger<TrustReflectionSheet> Logger
 
@@ -35,6 +37,16 @@
                 <h2 class="trs-title" data-testid="trust-reflection-credited">@Localizer["TrustReflection.CreditedTitle"]</h2>
                 <p class="trs-when">@CreditedWhenText(model)</p>
                 <div class="trs-credit">
+                    @if (_next is { } next)
+                    {
+                        <div class="trs-credit-row trs-next" data-testid="trust-reflection-next">
+                            <span class="trs-credit-text">
+                                <span class="trs-next-name">@Shared["Actual.Next.Title"]</span>
+                                <span class="trs-next-sub">@NextClassText.DateTimeAndLeader(next, StudioTime)</span>
+                            </span>
+                            <FlowButton Class="trs-next-book" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Text="@Shared["Actual.Actions.Verb.Book"]" Click="() => OnBook.InvokeAsync(next)" />
+                        </div>
+                    }
                     @foreach (var step in credit.StepList)
                     {
                         <div class="trs-credit-step" data-testid="trust-reflection-credit-step">
@@ -147,12 +159,19 @@
     /// <summary>The reflection was answered (a signal stored, or «Ні» chosen): the page takes its «Потребує дії» row off and closes the sheet.</summary>
     [Parameter] public EventCallback OnDone { get; set; }
 
+    /// <summary>The class to offer beside «Готово» (D52-X108, board ReflectDoneNext); null draws no row. The delegate answers its own failures.</summary>
+    [Parameter] public Func<Task<NextClass?>>? ReadNextClass { get; set; }
+
+    /// <summary>«Записатися» of the offered class: the page opens the ordinary class sheet.</summary>
+    [Parameter] public EventCallback<NextClass> OnBook { get; set; }
+
     private enum Step { Presence, Trust, Credited }
 
     private TrustReflectionViewModel? _model;
     private readonly List<EdgeChoice> _choices = [];
     private Step _step = Step.Trust;
     private ClassCreditView? _credit;
+    private NextClass? _next;
     private bool _loading = true;
     private bool _failed;
     private bool _busy;
@@ -326,6 +345,8 @@
             return;
         }
 
+        // Read before the step changes, so the row does not push the others down after they are drawn.
+        _next = ReadNextClass is null ? null : await ReadNextClass();
         _credit = credit;
         _step = Step.Credited;
         _busy = false;

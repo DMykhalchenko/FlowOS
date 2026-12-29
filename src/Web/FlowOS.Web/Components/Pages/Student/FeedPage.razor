@@ -279,7 +279,7 @@
         @* #9482 (boards Reflect, DeskReflect) — «Як пройшло»: the sheet that replaced /me/close/{id}, opened by the row's «Відповісти» or by the link /me/feed?close=<id>. *@
         @if (_reflectionSheet is { } reflectedOccurrence && _actorId is { } reflectActor)
         {
-            <TrustReflectionSheet Actor="reflectActor.Value" OccurrenceId="reflectedOccurrence" OnClose="CloseReflectionSheet" OnDone="ReflectionAnswered" />
+            <TrustReflectionSheet Actor="reflectActor.Value" OccurrenceId="reflectedOccurrence" OnClose="CloseReflectionSheet" OnDone="ReflectionAnswered" ReadNextClass="ReadOfferedClassAsync" OnBook="BookOfferedClass" />
         }
 
 
@@ -1694,6 +1694,13 @@
         await LoadActiveAsync();
     }
 
+    // «Записатися» on «Зараховано» (D52-X108): the question is answered, and the ordinary class sheet opens; nothing is booked by itself.
+    private async Task BookOfferedClass(FlowOS.Web.Feed.NextClass next)
+    {
+        await ReflectionAnswered();
+        OpenClassFromDetail(next.SlotId);
+    }
+
     private void DropCloseFromUrl()
     {
         if (RequestedClose is null) return;
@@ -2523,17 +2530,17 @@
     private string NextClassTime(FlowOS.Web.Feed.NextClass next) =>
         StudioTime.ToDisplay(next.StartUtc).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture);
 
-    private string NextClassSub(FlowOS.Web.Feed.NextClass next)
-    {
-        var date = StudioTime.ToDisplay(next.StartUtc).ToString("ddd, d MMMM", System.Globalization.CultureInfo.CurrentCulture);
-        return FlowOS.Web.Relationships.MySeekRequestRows.ShortName(next.LeaderName) is { } leader ? $"{date} · {leader}" : date;
-    }
+    private string NextClassSub(FlowOS.Web.Feed.NextClass next) => FlowOS.Web.Feed.NextClassText.DateAndLeader(next, StudioTime);
 
-    // «Сховати» and the hint's ✕ are kept per attended class: either one takes the row away on every device.
-    private async Task<FlowOS.Web.Feed.NextClass?> ReadNextClassAsync()
+    private Task<FlowOS.Web.Feed.NextClass?> ReadNextClassAsync() =>
+        _active?.Id == FeedGroupPolicy.ActualId && _active.Role == FeedRole.Student && _shownFacet == AppFacet.Student
+            ? ReadOfferedClassAsync()
+            : Task.FromResult<FlowOS.Web.Feed.NextClass?>(null);
+
+    // One offer for «Актуальне» and «Зараховано». «Сховати» and the hint's ✕ are kept per attended class: either one takes it away on every device.
+    private async Task<FlowOS.Web.Feed.NextClass?> ReadOfferedClassAsync()
     {
-        if (_active?.Id != FeedGroupPolicy.ActualId || _active.Role != FeedRole.Student || _shownFacet != AppFacet.Student || _actorId is not { } actor
-            || !ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedNextClass))
+        if (_actorId is not { } actor || !ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedNextClass))
             return null;
 
         try
