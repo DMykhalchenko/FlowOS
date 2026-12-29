@@ -1,0 +1,92 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards ActualNext / DeskActualNext (#13701): a section label with «Сховати» at its right edge, one 64px row — the time, the name over the date and the leader, a 36px pill. */
+.next {
+    margin: 18px 16px 12px;
+    color: var(--sumi);
+}
+
+.next-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0 7px;
+    border-bottom: 1.5px solid var(--line-1);
+}
+
+.next-label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.next ::deep .flow-button.next-hide {
+    min-height: 44px;
+    margin: -14px 0;
+    padding: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.next-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 64px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.next-time {
+    flex: none;
+    width: 56px;
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.next-what {
+    flex: 1;
+    min-width: 0;
+}
+
+.next-name,
+.next-sub {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.next-name {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.next-sub {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.next ::deep .flow-button.next-book {
+    flex: none;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--take-pill-line);
+    border-radius: 18px;
+    background: var(--take-pill-bg);
+    box-shadow: none;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+@media (min-width: 1024px) {
+    .next-time {
+        width: 74px;
+        font-size: 18px;
+    }
+}

@@ -96,6 +96,17 @@ public sealed class WaiterHintClientTests
     }
 
     [Fact]
+    public async Task TheNextClassRowClosedForTheClass_KeepsTheHintSilentToo()
+    {
+        _hidden.Add(PlatformHiddenBanner.Create(Person, HiddenBannerKind.NextClass, _ended, null, Now.AddDays(-1)));
+
+        Assert.Null(await GetAsync());
+
+        _hidden[0] = PlatformHiddenBanner.Create(Person, HiddenBannerKind.NextClass, Guid.NewGuid(), null, Now.AddDays(-1));
+        Assert.NotNull(await GetAsync());
+    }
+
+    [Fact]
     public async Task AHintClosedWithinThirtyDays_OnAnyDevice_KeepsItSilent()
     {
         _hidden.Add(PlatformHiddenBanner.Create(Person, HiddenBannerKind.WaiterHint, Guid.NewGuid(), null, Now.AddDays(-29)));

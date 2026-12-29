@@ -18,6 +18,7 @@
 | `Rows` | `IReadOnlyList<ActionItemRow>` | the open items visible now, each with the name of its class; the order is the query's (deadline, then the start of the class, then creation — no special case for any type) |
 | `OnOpen` | `EventCallback<ActionItemRow>` | a row was pressed; the page decides where the action opens |
 | `ProfileRows` | `IReadOnlyList<ProfileReminder>` | the roles whose profile is not complete and whose reminder the person has not hidden (D52-P11); empty by default |
+| `Quiet` | `bool` | with nothing open the block is not drawn at all: another section has the top of the screen («Наступне заняття», board `ActualNext`, D52-X108); with a row to show it draws as usual; false by default |
 
 `FeedPage` reads the rows through `IActionItemsClient` (a fresh DI scope per call, ADR-0014) and re-reads on the `InboxChanged` / `ConversationMessage` live signals; the block is not rendered until the first read answers, so the empty row never flashes before the rows arrive.
 

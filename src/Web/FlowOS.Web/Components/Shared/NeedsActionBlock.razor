@@ -16,8 +16,10 @@
 @inject FlowOS.Web.Offline.IOfflineSnapshotStore OfflineSnapshot
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
+@if (!(Quiet && NothingOpen))
+{
 <section class="na" aria-labelledby="na-title" data-testid="needs-action">
-    @if (Rows.Count == 0 && ProfileRows.Count == 0 && LimitRows.Count == 0 && ReflectionRows.Count == 0 && EndingRows.Count == 0 && CardMissing is null && !PushRowShown && !_offer)
+    @if (NothingOpen)
     {
         <p class="na-empty" id="na-title">
             <span class="na-empty-ico" aria-hidden="true"><FlowIcon Name="check" Size="18" /></span>
@@ -165,6 +167,7 @@
         </ul>
     }
 </section>
+}
 
 @if (_pushHowOpen)
 {
@@ -241,6 +244,11 @@
         }
         <span class="na-pill">@(row.Pill ?? Verb(row.Item))</span>
     </text>;
+
+    /// With nothing open say nothing: another section has the top of the screen (board ActualNext, D52-X108).
+    [Parameter] public bool Quiet { get; set; }
+
+    private bool NothingOpen => Rows.Count == 0 && ProfileRows.Count == 0 && LimitRows.Count == 0 && ReflectionRows.Count == 0 && EndingRows.Count == 0 && CardMissing is null && !PushRowShown && !_offer;
 
     // The device's push state (flowosPushState): the row shows only for «not decided» and «an iPhone tab», and not once hidden for good on this device.
     private string? _pushState;

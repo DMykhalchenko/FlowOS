@@ -18,6 +18,7 @@ Release.Attendance.SealedRosterCorrection
 Release.Feed.SoonBanner
 Release.Feed.ReflectionRow
 Release.Feed.WaiterHint
+Release.Feed.NextClass
 Release.Account.TelegramSignIn
 Release.Landing.Directions
 Release.Landing.ClassDoors

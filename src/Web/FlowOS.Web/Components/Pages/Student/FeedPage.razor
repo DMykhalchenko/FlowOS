@@ -43,6 +43,7 @@
 @inject FlowOS.Web.Notifications.IHiddenBannerClient HiddenBanners
 @inject FlowOS.Web.Notifications.ICountdownClient Countdown
 @inject FlowOS.Web.Feed.IWaiterHintClient WaiterHints
+@inject FlowOS.Web.Feed.INextClassReader NextClasses
 @inject FlowOS.Web.Profile.IProfileReminderClient ProfileReminders
 @inject FlowOS.Web.Payments.IOnlinePaymentLimitReminderClient LimitReminders
 @inject FlowOS.Web.Billing.IProCardMissingRowClient CardMissingRows
@@ -259,9 +260,14 @@
                               JoinOpen="ActualBannerPolicy.JoinIsOpen(soon, Clock.GetUtcNow())" JoinOpensLine="@SoonJoinOpensLine(soon)"
                               OnOpen="() => OpenClassFromDetail(soon.SlotId)" OnJoin="() => OpenClassFromDetail(soon.SlotId, EventDetailIntent.Join)" OnHide="() => HideBannerAsync(soon)" />
         }
+        @* D52-X108 (boards ActualNext, DeskActualNext, #13701) — the class to come back to is the first section, above «Потребує дії». *@
+        @if (NextClassShown && _nextClass is { } next)
+        {
+            <ActualNextClass Time="@NextClassTime(next)" Title="@next.Title" Sub="@NextClassSub(next)" OnBook="() => OpenClassFromDetail(next.SlotId)" OnHide="() => HideNextClassAsync(next)" />
+        }
         @if (_actionsLoaded)
         {
-            <NeedsActionBlock Rows="NeedsActionRows" ProfileRows="_profileReminders" LimitRows="_limitReminders" CardMissing="_cardMissing" ReflectionRows="_reflectionRows" EndingRows="@(ViewFacet == AppFacet.Student ? _endingMemberships : [])" OnReflect="(TrustReflectionFeedItem r) => OpenItem(r)" OnOpen="OpenActionAsync" ActorId="@(ViewFacet == AppFacet.Student ? _actorId?.Value : null)" />
+            <NeedsActionBlock Quiet="NextClassShown" Rows="NeedsActionRows" ProfileRows="_profileReminders" LimitRows="_limitReminders" CardMissing="_cardMissing" ReflectionRows="_reflectionRows" EndingRows="@(ViewFacet == AppFacet.Student ? _endingMemberships : [])" OnReflect="(TrustReflectionFeedItem r) => OpenItem(r)" OnOpen="OpenActionAsync" ActorId="@(ViewFacet == AppFacet.Student ? _actorId?.Value : null)" />
         }
 
         @* The sheets of a row of «Потребує дії» — an unpaid booking (board ActualHostUnpaidSheet), a teacher's invitation (StudentInviteReceive), a studio's hosting request (HostingRequest) — are the host's (#7350). *@
@@ -357,8 +363,9 @@
                 @* While «does this person follow anyone?» is still being asked, «Обране» says nothing: either answer would be a guess, and «Ваша стрічка ще порожня» is the line the board removed. *@
                 <div class="fd-empty" aria-busy="true"></div>
             }
-            else
+            else if (!NextClassShown)
             {
+                @* With the next class on the screen there is something to offer, so neither the empty phrase nor the large request key is drawn (D52-X108). *@
                 <div class="fd-empty">
                     <p class="fd-empty-msg">@EmptyAssistMessage</p>
                     @* D52-K22 (board DockPrimaryActualEmpty): on the empty «Актуальне» the second task is a key in the empty state itself. *@
@@ -2491,6 +2498,10 @@
 
     private async Task HideWaiterHintAsync(WaiterHint hint)
     {
+        // One offer: closing the hint closes the row of the same class too (D52-X108).
+        if (_nextClass?.AfterSlotId == hint.Ended.SlotId)
+            _nextClass = null;
+
         if (_actorId is not { } actor)
             return;
 
@@ -2501,6 +2512,61 @@
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.LogWarning(ex, "Could not keep the closed hint of class {SlotId}", hint.Ended.SlotId);
+        }
+    }
+
+    // «Наступне заняття» (D52-X108, #13701): for a student who attended a class and has nothing booked. While the hint stands under the ended class there is no row — one offer.
+    private FlowOS.Web.Feed.NextClass? _nextClass;
+
+    private bool NextClassShown => _nextClass is not null && _activeId == FeedGroupPolicy.ActualId && !(_waiterHint is not null && WaiterHintShown);
+
+    private string NextClassTime(FlowOS.Web.Feed.NextClass next) =>
+        StudioTime.ToDisplay(next.StartUtc).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+
+    private string NextClassSub(FlowOS.Web.Feed.NextClass next)
+    {
+        var date = StudioTime.ToDisplay(next.StartUtc).ToString("ddd, d MMMM", System.Globalization.CultureInfo.CurrentCulture);
+        return FlowOS.Web.Relationships.MySeekRequestRows.ShortName(next.LeaderName) is { } leader ? $"{date} · {leader}" : date;
+    }
+
+    // «Сховати» and the hint's ✕ are kept per attended class: either one takes the row away on every device.
+    private async Task<FlowOS.Web.Feed.NextClass?> ReadNextClassAsync()
+    {
+        if (_active?.Id != FeedGroupPolicy.ActualId || _active.Role != FeedRole.Student || _shownFacet != AppFacet.Student || _actorId is not { } actor
+            || !ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedNextClass))
+            return null;
+
+        try
+        {
+            if (await NextClasses.GetAsync(actor, CancellationToken.None) is not { } next)
+                return null;
+
+            var hidden = await HiddenBanners.GetAsync(actor, CancellationToken.None);
+            return hidden.Any(h => h.SlotId == next.AfterSlotId && h.Kind is HiddenBannerKind.NextClass or HiddenBannerKind.WaiterHint) ? null : next;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The next class could not be read");
+            return null;
+        }
+    }
+
+    private async Task HideNextClassAsync(FlowOS.Web.Feed.NextClass next)
+    {
+        _nextClass = null;
+        if (_waiterHint?.Ended.SlotId == next.AfterSlotId)
+            _waiterHint = null;
+
+        if (_actorId is not { } actor)
+            return;
+
+        try
+        {
+            await HiddenBanners.HideAsync(actor, HiddenBannerKind.NextClass, next.AfterSlotId, null, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Could not keep the closed next class after {SlotId}", next.AfterSlotId);
         }
     }
 
@@ -3610,8 +3676,10 @@
             var now = DateTimeOffset.UtcNow;
             var (from, to) = FeedWindowPolicy.For(_active, now);
             var hintRead = ReadWaiterHintAsync();
+            var nextRead = ReadNextClassAsync();
             var items = await _active.Loader(from, to);
             var waiterHint = await hintRead;
+            var nextClass = await nextRead;
             if (generation != _loadGeneration)
                 return;
             // Актуальне is the «зараз» time-axis (#2061): future commitments ABOVE «зараз», the past
@@ -3633,7 +3701,7 @@
                 return;
             // #7363 (D16-E2) — the first launch: «Актуальне» of a student with nothing in it AND nothing in the whole of
             //   the past or the year ahead. A narrowed period or a quiet week is not a first launch, so the wide read decides.
-            _firstLaunch = _active.Id == FeedGroupPolicy.ActualId && _shownFacet == AppFacet.Student && items.Count == 0 && waiterHint is null
+            _firstLaunch = _active.Id == FeedGroupPolicy.ActualId && _shownFacet == AppFacet.Student && items.Count == 0 && waiterHint is null && nextClass is null
                 && (await _active.Loader(now.AddYears(-10), now.AddYears(1))).Count == 0;
             if (generation != _loadGeneration)
                 return;
@@ -3648,6 +3716,7 @@
                 _reflectionRows = [];
             }
             // A «Довіра» request comes first: the hint is not brought up beside it.
+            _nextClass = nextClass;
             _waiterHint = _reflectionRows.Count > 0 || items.Any(i => i.Kind == FeedItemKind.Trust) ? null : waiterHint;
             if (_waiterHint is { } ended && items.All(i => i.Id != ended.Ended.SlotId))
                 items = [ended.Ended, .. items];
@@ -3971,7 +4040,7 @@
     // Only where the request is all the title line would hold: with more, hiding the line would lose the others.
     private DockPageAction? EmptySeek =>
         ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDockPrimaryAction)
-        && _activeId == FeedGroupPolicy.ActualId && _actorId is not null && _feedState == FeedState.Loaded && ShowsEmptyAssist && !_firstLaunch
+        && _activeId == FeedGroupPolicy.ActualId && _actorId is not null && _feedState == FeedState.Loaded && ShowsEmptyAssist && !_firstLaunch && !NextClassShown
         && ActualPageActions() is [{ IsPrimary: true }, { CompactIcon: "megaphone" } seek]
             ? seek
             : null;
