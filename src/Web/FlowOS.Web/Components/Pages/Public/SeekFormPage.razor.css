@@ -203,8 +203,10 @@
     color: var(--sumi-2);
 }
 
+/* Underlined (boards SeekForm, DeskSeekForm): in the colour of the line, nothing else says it is a link. */
 .skf-consent ::deep a {
     color: inherit;
+    text-decoration: underline;
 }
 
 .skf-error {

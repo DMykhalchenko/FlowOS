@@ -771,7 +771,8 @@ else
     }
 
     // The requested tab when the page has it; the schedule otherwise — a link to a section this studio does not have lands on the front door.
-    private string SelectedTab => Tab is not null && DeskTabIds.Contains(Tab) ? Tab : SchedTab;
+    // A phone's link names a sheet (`?sheet=plans`); opened on a desktop it lands on the tab of the same name.
+    private string SelectedTab => (Tab ?? Sheet) is { } asked && DeskTabIds.Contains(asked) ? asked : SchedTab;
 
     private IReadOnlyList<PublicDeskTab> DeskTabs
     {

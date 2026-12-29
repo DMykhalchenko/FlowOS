@@ -135,22 +135,21 @@ a.pub-fd-row:focus-visible {
 }
 
 /* Сторінки (#3720) — the rows of the studio's published pages. */
+/* Board DeskSpacePublicPages: flush rows of 66px with a hairline under each, like the plans and the teachers beside it. */
 .sh-pages {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+    border-top: 1px solid var(--line-1);
 }
 
 .sh-page {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    min-height: 2.75rem;
-    padding: 0.6rem 0.9rem;
-    border-radius: 0.625rem;
+    gap: 14px;
+    min-height: 66px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line-soft);
     color: var(--sumi);
     text-decoration: none;
 }
@@ -162,6 +161,8 @@ a.pub-fd-row:focus-visible {
 
 .sh-page-title {
     display: block;
+    font-size: 16px;
+    font-weight: 600;
 }
 
 /* D52-X36 (board DeskSpacePublicPages) — the first line of the page's text, muted, one line. The server cuts it to about a hundred
@@ -278,6 +279,26 @@ a.pub-fd-row:focus-visible {
     flex-direction: column;
     gap: 1.25rem;
     margin-top: 1.25rem;
+}
+
+/* Board DeskSpacePublicAbout: the photographs of the tab are a plain row from the left edge, 120 × 88. The drum's side padding is made for a phone's width and pushed them to the middle. */
+.sh-gallery-wrap ::deep .gallery {
+    gap: 10px;
+    padding: 0;
+    perspective: none;
+    -webkit-mask: none;
+    mask: none;
+}
+
+.sh-gallery-wrap ::deep .gallery-cell {
+    scroll-snap-align: start;
+    animation: none;
+}
+
+.sh-gallery-wrap ::deep .gallery-thumb {
+    width: 120px;
+    height: 88px;
+    border-radius: 12px;
 }
 
 /* #9879 (D52-K14 B6, board DeskSpacePublicAbout) — the contacts of the space on the «Про простір» tab are ROWS in the Contacts board pattern (DeskPublicContact): the label, the value, one action on the right.

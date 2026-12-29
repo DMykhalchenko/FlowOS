@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Text.RegularExpressions;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #13725 — what the boards of a space's public pages draw and bUnit cannot see: each rule was missing on a live space.
+public sealed class SpacePublicBoardCssGuardTests
+{
+    [Theory]
+    [InlineData(".pub-cta")]
+    [InlineData(".pub-content-closing-key")]
+    public void TheGreenKeysOfAnArticle_WearTheSharedPairOfFillAndInk(string selector)
+    {
+        var rule = Rule(Read("FlowOS.Web.UI", "Components", "Pages", "Public", "ContentPageView.razor.css"), selector);
+
+        Assert.Contains("background: var(--cta-fill)", rule);
+        Assert.Contains("color: var(--cta-ink)", rule);
+    }
+
+    [Fact]
+    public void TheLinksUnderTheSchedule_StandOnePerLine()
+        => Assert.Contains("display: flex", Rule(Read("FlowOS.Web.UI", "Components", "Shared", "CatalogueMoreLine.razor.css"), ".cml"));
+
+    [Fact]
+    public void TheConsentLinksOfTheRequestForm_AreUnderlined()
+        => Assert.Contains("text-decoration: underline", Rule(Read("FlowOS.Web", "Components", "Pages", "Public", "SeekFormPage.razor.css"), ".skf-consent ::deep a"));
+
+    [Fact]
+    public void TheDeskSchedule_DropsTheSeatsByItsOwnWidth_NotByTheScreen()
+    {
+        var css = Read("FlowOS.Web.UI", "Components", "Pages", "Public", "StudioDeskSchedule.razor.css");
+
+        Assert.Contains("container: desk-schedule / inline-size", Rule(css, ".shd"));
+        Assert.Matches(@"@container desk-schedule \(max-width: 560px\)[\s\S]*?\.shd-seats\s*\{\s*display:\s*none", css);
+    }
+
+    private static string Rule(string css, string selector)
+    {
+        var match = Regex.Match(css, $@"(?m)^{Regex.Escape(selector)}\s*\{{(?<body>[^}}]*)\}}");
+        Assert.True(match.Success, $"no rule {selector}");
+        return match.Groups["body"].Value;
+    }
+
+    private static string Read(params string[] path)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "FlowOS.sln")))
+            dir = dir.Parent;
+        return File.ReadAllText(Path.Combine([dir!.FullName, "src", "Web", .. path]));
+    }
+}
