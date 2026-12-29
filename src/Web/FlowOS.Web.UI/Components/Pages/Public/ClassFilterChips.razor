@@ -1,0 +1,82 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* #13725 (D52-K27, boards SpaceClasses, SpaceClassesFilter, SpaceClassesFiltered, DeskSpaceClassesFilter) — the filter of a space's public schedule:
+   one row of chips at every width. At rest a chip names the facet, narrowed it carries the value on green; «Скинути» stands after the row
+   while anything is chosen. A tap opens the values: below 1024px the shared sheet, from 1024px the same sheet placed under its chip.
+   It owns no data: the page hands it the facets with their counts and hears the choice back. *@
+<div class="cfc">
+    <div class="@(_openId is null ? "cfc-line" : "cfc-line cfc-line--open")" role="group" aria-label="@Localizer["Filter.Fab"]">
+        @foreach (var facet in Facets)
+        {
+            var id = facet.Id;
+            var open = _openId == id;
+            <div class="cfc-slot" @key="id">
+                <button type="button" class="@(facet.SelectedKey is null ? "cfc-chip" : "cfc-chip cfc-chip--on")" data-facet="@id"
+                        aria-label="@($"{facet.Label} · {facet.Selected.Label}")" aria-haspopup="dialog" aria-expanded="@(open ? "true" : "false")"
+                        @onclick="@(() => _openId = open ? null : id)">@(facet.SelectedKey is null ? facet.Label : facet.Selected.Label)</button>
+                @if (open)
+                {
+                    <FlowSheet Label="@facet.Label" CssClass="cfc-sheet" OnClose="Close">
+                        <h2 class="cfc-title">@facet.Label</h2>
+                        @Values(facet, wide: false)
+                        @Values(facet, wide: true)
+                    </FlowSheet>
+                }
+            </div>
+        }
+    </div>
+    @if (Facets.Any(f => f.SelectedKey is not null))
+    {
+        <button type="button" class="cfc-reset" @onclick="ResetAsync">@Localizer["Filter.Reset"]</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ClassFilterFacet> Facets { get; set; } = [];
+
+    /// <summary>A value was chosen: the facet's id and the key of the value (null for «Усі»).</summary>
+    [Parameter] public EventCallback<(string FacetId, string? Key)> OnPick { get; set; }
+
+    [Parameter] public EventCallback OnReset { get; set; }
+
+    private string? _openId;
+
+    private void Close() => _openId = null;
+
+    private Task ResetAsync()
+    {
+        _openId = null;
+        return OnReset.InvokeAsync();
+    }
+
+    private Task PickAsync(ClassFilterFacet facet, ClassFilterOption option, bool dead)
+    {
+        if (dead)
+            return Task.CompletedTask;
+        _openId = null;
+        return OnPick.InvokeAsync((facet.Id, option.Key));
+    }
+
+    // The list and the grid count different days, and the server does not know the viewport: both sets are in the sheet and CSS shows one.
+    private RenderFragment Values(ClassFilterFacet facet, bool wide) => @<div class="@(wide ? "cfc-values cfc-values--wide" : "cfc-values cfc-values--narrow")" role="radiogroup" aria-label="@facet.Label">
+        @foreach (var option in facet.Options)
+        {
+            var on = option.Key == facet.SelectedKey;
+            var count = wide ? option.Wide : option.Narrow;
+            // «Усі» always presses: it is the way out of a choice that leaves nothing.
+            var dead = count == 0 && !on && option.Key is not null;
+            <button type="button" role="radio" class="cfc-value" @key="@(option.Key ?? string.Empty)" aria-checked="@(on ? "true" : "false")" aria-disabled="@(dead ? "true" : null)"
+                    @onclick="@(() => PickAsync(facet, option, dead))">
+                @if (on)
+                {
+                    <FlowIcon Name="check" Size="14" Decorative="true" />
+                }
+                <span>@option.Label</span>
+                <span class="cfc-count">@count</span>
+            </button>
+        }
+    </div>;
+}
