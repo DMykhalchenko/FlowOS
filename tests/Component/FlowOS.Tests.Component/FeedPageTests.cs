@@ -2068,7 +2068,8 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         cut.Find(".fc-card--clickable").Click();
 
-        Assert.EndsWith($"/practitioner/students/{studentId}", nav.Uri, StringComparison.Ordinal);
+        // The click is queued, not run, while the renderer is busy with a late load of the page (#13697).
+        cut.WaitForAssertion(() => Assert.EndsWith($"/practitioner/students/{studentId}", nav.Uri, StringComparison.Ordinal));
         Assert.DoesNotContain("/admin/crm", cut.Markup, StringComparison.Ordinal);
     }
 
