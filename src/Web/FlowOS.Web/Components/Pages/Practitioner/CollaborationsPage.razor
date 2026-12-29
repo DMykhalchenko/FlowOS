@@ -23,6 +23,7 @@
 @{ RenderFragment list = @<div class="cl-shell">
     @* #9462 (page-canon §2) — the title stays under the app header and everything below it, the first row included, is the one scroller. *@
     <div class="flow-list-head">
+        <FlowHelpKey Head="true" MarkOnly="true" OwnRow="true" />
         <p class="cl-kicker">@Localizer["Collaborations.PageKicker"]</p>
         <h1 class="cl-title">@Localizer["Collaborations.PageHeading"]</h1>
     </div>

@@ -63,3 +63,17 @@
         min-height: 100dvh;
     }
 }
+
+/* D52-K25 — the page has no head row: the help key stands at the top right of the page. */
+@media (min-width: 1024px) {
+    .tcr-shell {
+        position: relative;
+    }
+
+    .tcr-shell ::deep .fhk-head {
+        position: absolute;
+        top: 24px;
+        right: var(--space-4);
+        left: var(--space-4);
+    }
+}

@@ -40,6 +40,7 @@ else if (_view is null)
 {
     <div class="dvp-desk">
         <div class="dvp">
+            <FlowHelpKey Head="true" MarkOnly="true" OwnRow="true" />
             <h1 class="dvp-title">@Localizer["Dev.Title"]</h1>
             <p class="dvp-lead">@Localizer["Dev.Register.Lead"]</p>
             <p class="dvp-lead">@Localizer["Dev.Register.Ask"]</p>
@@ -212,6 +213,7 @@ else
         var account = _view!.Account;
         var blocked = account.IsSuspended && account.SuspensionKind != DeveloperSuspensionKind.Self;
         <div class="dvp dvp-list">
+            <FlowHelpKey Head="true" MarkOnly="true" OwnRow="true" />
             <h1 class="dvp-title">@Localizer["Dev.Title"]</h1>
             <FlowNavRow Title="@account.DisplayName" Sub="@Localizer["Dev.Account.Sub"]" Right="@(account.IsSuspended ? Localizer["Dev.Account.Suspended"].Value : null)"
                         OnClick="() => Show(DeveloperSheetKind.Account)" />

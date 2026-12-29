@@ -1,19 +1,41 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* The «?» key (D52-H3, board HelpSheet): a round key in the app's header that opens the sheet «Довідка» with the article of the page that is open. It is drawn only
-   when an article speaks of this page (IHelpCatalogue.ForRoute) — a key that opens nothing would be the dead key a screenshot cannot tell from a live one. The key's look is the header's
-   round key (D52-K2: raised glyph, the page-open state is pressed in). Where the key sits on a page is not drawn on any board: the header's action row is the choice this layer
-   makes, open for the owner (docs/ui/pages/help/spec.md). *@
+@* The way into help. With Release.Help.Choice on it is the three-drop mark (D52-K25, DEC-453, boards WaiterKey, DeskWaiterMenu): on every page of a signed-in person, article or not, it opens
+   «Чим допомогти?» — first in the phone's header, from 1024 px in the page's own head with the caption «Допомога». With the flag off it is the «?» key (D52-H3, board HelpSheet), drawn only where
+   an article speaks of the page (IHelpCatalogue.ForRoute). A second press closes the sheet. *@
 @using FlowOS.Web.Help
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Security
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.DependencyInjection
 @implements IDisposable
 @inject NavigationManager Nav
 @inject IHelpCatalogue Catalogue
 @inject HelpSheetState Sheet
+@inject IReleaseFlagGate ReleaseGate
+@inject IServiceProvider Services
 @inject IStringLocalizer<PublicResource> Localizer
 
 @* D52-H3 / D52-D1 (board DeskHelpPanel, #10828 layer 3c; owner 11.12, option 1): with the desktop rail the header is not drawn, so from 1024 px the page head draws a second copy with `Head` —
    the key in the page's own head row, left of that page's keys, pressed in while the help panel is open; a second press closes the panel. Below 1024 px that copy is not shown. *@
-@if (_article is not null)
+@if (_choice is not null)
+{
+    @if (Head)
+    {
+        <span class="@HeadClass">
+            <span class="fhk-cell">
+                @MarkKey
+                <span class="fhk-caption" aria-hidden="true">@Localizer["Help.Choice.Key"]</span>
+            </span>
+        </span>
+    }
+    else
+    {
+        @MarkKey
+    }
+}
+else if (_article is not null && !MarkOnly)
 {
     @if (Head)
     {
@@ -28,7 +50,25 @@
 @code {
     [Parameter] public bool Head { get; set; }
 
+    /// <summary>A page whose head never had the «?» key: nothing is drawn there until the flag is on.</summary>
+    [Parameter] public bool MarkOnly { get; set; }
+
+    /// <summary>The head of the page is a plain block, not a row: the key hangs at its right edge.</summary>
+    [Parameter] public bool OwnRow { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private string HeadClass => OwnRow ? "fhk-head fhk-head--row" : MarkOnly ? "fhk-head fhk-head--end" : "fhk-head";
+
     private HelpArticle? _article;
+    private HelpChoiceState? _choice;
+
+    private RenderFragment MarkKey => __builder =>
+    {
+        <button type="button" class="fhk fhk--mark" aria-label="@Localizer["Help.Choice.Key"]" aria-haspopup="dialog" aria-expanded="@(Sheet.IsOpen ? "true" : "false")" @onclick="ToggleChoice">
+            <FlowWaiterMark Phase="FlowWaiterPhase.Mascot" Tone="@(_choice?.Current is { Playful: true } ? FlowWaiterTone.Playful : FlowWaiterTone.Calm)" Size="@(Head ? 34 : 32)" AtRest="true" />
+        </button>
+    };
 
     private RenderFragment Key => __builder =>
     {
@@ -42,6 +82,27 @@
         Nav.LocationChanged += OnLocationChanged;
         Sheet.Changed += OnSheetChanged;
         Resolve();
+        if (!ReleaseGate.IsEnabled(ReleaseFlags.HelpChoice))
+            return;
+
+        _choice = Services.GetRequiredService<HelpChoiceState>();
+        _choice.Changed += OnSheetChanged;
+    }
+
+    // After the page itself is on screen: the key waits for nothing, only its face does.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && _choice is not null && AuthState is not null
+            && Guid.TryParse((await AuthState).User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actor))
+            await _choice.EnsureAsync(PlatformActorId.From(actor));
+    }
+
+    private void ToggleChoice()
+    {
+        if (Sheet.IsOpen)
+            Sheet.Close();
+        else
+            Sheet.OpenChoice();
     }
 
     private void Toggle()
@@ -70,5 +131,7 @@
     {
         Nav.LocationChanged -= OnLocationChanged;
         Sheet.Changed -= OnSheetChanged;
+        if (_choice is not null)
+            _choice.Changed -= OnSheetChanged;
     }
 }

@@ -1,0 +1,29 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* An article opened from «Чим допомогти?» (boards WaiterMenuHelp, DeskWaiterMenuHelp): «‹ Чим допомогти?» on top leads back to the choice in one press, the full article is a link at the foot. *@
+@using FlowOS.Web.Components.Pages.Help
+@using FlowOS.Web.Help
+@using FlowOS.Web.Localization
+@inject HelpSheetState Sheet
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="hca">
+    <div class="hca-head">
+        <button type="button" class="hca-back" @ref="_back" @onclick="Sheet.OpenChoice"><span aria-hidden="true">‹ </span>@Localizer["Help.Choice.Title"]</button>
+        <button type="button" class="hca-close" aria-label="@Localizer["Help.Choice.Close"]" @onclick="Sheet.Close"><FlowIcon Name="close" Size="16" Decorative="true" /></button>
+    </div>
+    <HelpArticleView Article="Article" Compact="true" />
+    <a class="hca-full" href="/help/@Article.Slug">@Localizer["Help.Sheet.OpenFull"]</a>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public HelpArticle Article { get; set; } = default!;
+
+    private ElementReference _back;
+
+    // The row that was pressed is gone with the choice: without this the focus falls out of the sheet, and Escape with it.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await _back.FocusAsync();
+    }
+}

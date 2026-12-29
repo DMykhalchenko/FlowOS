@@ -32,6 +32,18 @@ public static class HelpFormat
         return units is >= 2 and <= 4 && tens is < 12 or > 14 ? PluralForm.Few : PluralForm.Many;
     }
 
+    /// <summary>«ср, 14 жовтня, 18:00» of «Чим допомогти?» (board WaiterMenu); today and tomorrow are said by the words of <paramref name="today"/> and <paramref name="tomorrow"/>.</summary>
+    public static string When(DateTimeOffset local, DateTime todayLocal, string today, string tomorrow, CultureInfo culture)
+    {
+        var time = local.ToString("HH:mm", CultureInfo.InvariantCulture);
+        return (local.Date - todayLocal.Date).Days switch
+        {
+            0 => string.Format(culture, today, time),
+            1 => string.Format(culture, tomorrow, time),
+            _ => $"{local.ToString("ddd, d MMMM", culture)}, {time}",
+        };
+    }
+
     public static string Date(DateOnly date, CultureInfo culture)
     {
         var months = culture.TwoLetterISOLanguageName == "uk" ? UkMonths : EnMonths;

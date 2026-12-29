@@ -17,7 +17,11 @@
                 <PlatformTree />
             </Master>
             <Detail>
-                <div class="plf-body">@Body</div>
+                <div class="plf-body">
+                    @* D52-K25 — one place for the help key of every operator page; the heads make room for it (css). *@
+                    <FlowHelpKey Head="true" MarkOnly="true" OwnRow="true" />
+                    @Body
+                </div>
             </Detail>
         </FlowMasterDetail>
     </div>

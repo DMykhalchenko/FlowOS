@@ -223,3 +223,9 @@
         margin-top: 22px;
     }
 }
+
+/* D52-K25 — the help key is a third column of the head; the scope is the page's, so the key is reached with ::deep. */
+.pst-head ::deep .fhk-head {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+}
