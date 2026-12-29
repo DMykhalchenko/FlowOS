@@ -80,8 +80,8 @@ public sealed class PrivacySpacesRemindedNotificationHandler(
                     catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
                     {
                         logger.LogWarning(
-                            "Domain refused the deletion reminder on channel {Channel} for tenant {TenantId}: {Code}. Not retried.",
-                            channel, tenantId.Value, ex.Message);
+                            "Domain refused the deletion reminder for tenant {TenantId}: {Code}. Not retried.",
+                            tenantId.Value, ex.Message);
                     }
                 }
             }

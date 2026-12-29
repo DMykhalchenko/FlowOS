@@ -669,7 +669,7 @@ else
             // AccountLayout carries no ErrorBoundary, so an unguarded throw here takes the whole door
             // down — including the OAuth branches, which need no database at all. A decorative line is
             // never worth that: the page renders exactly as it did before #5448 and the failure is logged.
-            Logger.LogWarning(ex, "Booking context lookup failed for returnUrl {ReturnUrl}", returnUrl);
+            Logger.LogWarning(ex, "Booking context lookup failed for slot {SlotId}", slotId);
             return null;
         }
 
@@ -699,7 +699,7 @@ else
         }
         catch (Exception ex)
         {
-            Logger.LogWarning(ex, "Plan context lookup failed for returnUrl {ReturnUrl}", returnUrl);
+            Logger.LogWarning(ex, "Plan context lookup failed for plan {PlanId}", planId);
             return null;
         }
     }
