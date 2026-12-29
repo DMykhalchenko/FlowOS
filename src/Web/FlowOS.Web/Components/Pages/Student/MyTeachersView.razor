@@ -647,7 +647,9 @@
         void Go(string url) => Nav.NavigateTo(url);
         var enabled = plain.Href is not null;
         var page = new DockKey(Localizer["Teachers.Key.Page"], "arrow-right", EventCallback.Factory.Create(this, () => Go(plain.Href!)), Enabled: enabled);
-        var book = new DockKey(Localizer["Teachers.Key.Book"], "check", EventCallback.Factory.Create(this, () => Go(plain.Href!)), DockKeyKind.Primary, Enabled: enabled);
+        // #13728 — a teacher with no public page has no «Сторінка»; «Записатися» still opens their nearest class, as on the edge card.
+        var bookUrl = plain.Href ?? (_plainSchedule?.Nearest.FirstOrDefault() is { } nearest ? MyTeachersRoutes.Class(nearest.SlotId) : null);
+        var book = new DockKey(Localizer["Teachers.Key.Book"], "check", EventCallback.Factory.Create(this, () => Go(bookUrl!)), DockKeyKind.Primary, Enabled: bookUrl is not null);
         if (plain.Mine)
         {
             List<DockMenuItem> menu = [new DockMenuItem(Localizer["Teachers.More.Share"], "share", EventCallback.Factory.Create(this, () => SharePlainAsync(plain)), "teacher-more-share")];
@@ -666,8 +668,11 @@
         var favorite = _followed.Any(f => f.ActorId.Value == plain.Id);
         return
         [
-            page,
-            new DockKey(Localizer[favorite ? "Teachers.Key.Favorited" : "Teachers.Key.Favorite"], "heart", EventCallback.Factory.Create(this, () => TogglePlainFavoriteAsync(plain)), Enabled: !_favoriteBusy),
+            .. enabled ? new[] { page } : [],
+            // «Обрані» reads the whole profile, so a teacher with no page is not offered there; one already there can still be taken off.
+            .. enabled || favorite
+                ? new[] { new DockKey(Localizer[favorite ? "Teachers.Key.Favorited" : "Teachers.Key.Favorite"], "heart", EventCallback.Factory.Create(this, () => TogglePlainFavoriteAsync(plain)), Enabled: !_favoriteBusy) }
+                : [],
             book,
         ];
     }
