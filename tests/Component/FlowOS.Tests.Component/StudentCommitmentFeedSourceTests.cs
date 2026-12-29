@@ -360,10 +360,41 @@ public sealed class StudentCommitmentFeedSourceTests
         CancelledAtUtc: status == "Cancelled" ? start.AddDays(-3) : null,
         CancellationReasonCode: null);
 
+    // #13667 (board ActualChildBooked): a class booked for a child is one row, naming who is in; the owner's own booking keeps the row.
+    [Fact]
+    public async Task AChildsClass_IsListedOnce_AndSaysWhetherTheOwnerIsInToo()
+    {
+        var own = Booking("Together", Now.AddDays(1), "Confirmed");
+        var childOnly = Booking("Kids", Now.AddDays(2), "Confirmed");
+        var source = new StudentCommitmentFeedSource(new FakeBookingClient
+        {
+            Upcoming = [own],
+            Children =
+            [
+                new ChildBookingDto(own with { BookingId = Guid.NewGuid() }, "Марко"),
+                new ChildBookingDto(childOnly, "Софія"),
+                new ChildBookingDto(childOnly with { BookingId = Guid.NewGuid() }, "Марко"),
+                new ChildBookingDto(Booking("Far", Now.AddDays(30), "Confirmed"), "Марко"),
+            ],
+        }, new FakeAttendanceProjectionClient(), Avatars(), PaymentMarks());
+
+        var items = (await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7))).OrderBy(i => i.FeedTime).ToList();
+
+        Assert.Equal(["Together", "Kids"], items.Select(i => i.Title));
+        Assert.Equal((own.BookingId, false), (items[0].BookingId!.Value, items[0].BookedChildOnly));
+        Assert.Equal(["Марко"], items[0].BookedChildren!);
+        Assert.True(items[1].BookedChildOnly);
+        Assert.Equal(["Марко", "Софія"], items[1].BookedChildren!);
+    }
+
     private sealed class FakeBookingClient : IStudentBookingClient
     {
         public IReadOnlyList<EnrichedBookingDto> Upcoming { get; init; } = [];
         public IReadOnlyList<EnrichedBookingDto> History { get; init; } = [];
+        public IReadOnlyList<ChildBookingDto> Children { get; init; } = [];
+
+        public Task<IReadOnlyList<ChildBookingDto>> GetChildBookingsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(Children);
 
         public Task<IReadOnlyList<EnrichedBookingDto>> GetUpcomingBookingsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(Upcoming);

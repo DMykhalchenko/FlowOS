@@ -2755,7 +2755,7 @@
         if (item is FeedEventItemDto { BookingId: null, QueueEntryId: { } entryId } waiting && _actorId is { } waitingActor && waiting.StartUtc > Clock.GetUtcNow())
             return [new FlowSwipeKey(Shared["Swipe.LeaveQueue"], FlowSwipeTone.Destructive, EventCallback.Factory.Create(this, () => LeaveQueueFromRow(waiting.SlotId, entryId, waitingActor)))];
 
-        if (item is not FeedEventItemDto { BookingId: not null, Cancelled: false } booked || booked.StartUtc <= Clock.GetUtcNow())
+        if (item is not FeedEventItemDto { BookingId: not null, Cancelled: false, BookedChildOnly: false } booked || booked.StartUtc <= Clock.GetUtcNow())
             return [];
 
         var keys = new List<FlowSwipeKey>(2);

@@ -49,8 +49,15 @@ public sealed record EnrichedBookingDto(
     string? Discipline = null,
     string? SecondDiscipline = null);
 
+/// <summary>#13667 — a class booked for a child of a shared membership the viewer owns: the child has no account, so only the owner can see it.</summary>
+public sealed record ChildBookingDto(EnrichedBookingDto Booking, string ChildName);
+
 public interface IStudentBookingClient
 {
+    // #13667 / DEC-451 — the classes not yet over that are booked for a child on the viewer's own membership. A default member answering «none», so a double that never reads it needs no change.
+    Task<IReadOnlyList<ChildBookingDto>> GetChildBookingsAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ChildBookingDto>>([]);
+
     // Cross-tenant by design (#2017) — a student's bookings span studios (mirrors the
     // student feed, DEC-031/033). Keyed by the student's ACTOR: #2965 — a booking is stored under the
     // per-tenant CRM client id (ResolveOrCreateLinkedClient), NOT the actor id, so this resolves the

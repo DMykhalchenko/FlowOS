@@ -149,6 +149,20 @@
     white-space: nowrap;
 }
 
+/* #13667 (board ActualChildBooked): the names stand under «записано», quieter than the state. */
+.cr-bk {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.25;
+}
+
+.cr-who {
+    color: var(--sumi-2);
+    font-size: 12px;
+    font-weight: 400;
+}
+
 .cr-s--now,
 .cr-s--booked,
 .cr-s--attended {

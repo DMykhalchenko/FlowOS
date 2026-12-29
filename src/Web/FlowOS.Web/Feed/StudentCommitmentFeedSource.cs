@@ -60,11 +60,20 @@ internal sealed class StudentCommitmentFeedSource
         var now = DateTimeOffset.UtcNow;
         var outcomes = await ResolvePastOutcomesAsync(bookings, now, CancellationToken.None).ConfigureAwait(false);
 
+        // #13667 / D52-X107 — the classes booked for a child of the viewer's shared membership (not yet over), named on the row; one row per class.
+        var children = (await _bookings.GetChildBookingsAsync(actorId, CancellationToken.None).ConfigureAwait(false))
+            .Where(c => c.Booking.StartUtc >= from && c.Booking.StartUtc < to)
+            .GroupBy(c => c.Booking.SlotId)
+            .ToDictionary(g => g.Key, g => (First: g.First().Booking, Names: (IReadOnlyList<string>)[.. g.Select(c => c.ChildName).Order(StringComparer.CurrentCulture)]));
+        var ownSlots = bookings.Select(b => b.SlotId).ToHashSet();
+        var childOnly = children.Where(c => !ownSlots.Contains(c.Key)).Select(c => c.Value.First).ToList();
+        List<EnrichedBookingDto> listed = [.. bookings, .. childOnly];
+
         // #5565 — the instructor's face, batch-resolved same as the role feeds (#2681): one query for
         // every distinct instructor across this student's own bookings, not one per row.
         var faces = await _personAvatar
             .GetManyAsync(
-                [.. bookings
+                [.. listed
                     .Where(b => b.InstructorActorId.HasValue)
                     .Select(b => new PlatformActorId(b.InstructorActorId!.Value))
                     .Distinct()],
@@ -75,10 +84,16 @@ internal sealed class StudentCommitmentFeedSource
         // Оплачено/Очікує оплату/Абонемент/Повернено instead of only "booked". A membership-drawn seat
         // skips the Payments read entirely (MembershipId is the whole answer — see the client).
         var payments = await _paymentMarks.ReadManyAsync(
-            [.. bookings.Select(b => (new TenantId(b.TenantId), b.BookingId, b.MembershipId.HasValue))],
+            [.. listed.Select(b => (new TenantId(b.TenantId), b.BookingId, b.MembershipId.HasValue))],
             CancellationToken.None).ConfigureAwait(false);
 
-        return bookings.Select(b => Map(b, actorId, now, outcomes, faces, payments)).ToList<IEventFeedItem>();
+        return listed.Select(b =>
+        {
+            var row = Map(b, actorId, now, outcomes, faces, payments);
+            return children.TryGetValue(b.SlotId, out var booked)
+                ? row with { BookedChildren = booked.Names, BookedChildOnly = !ownSlots.Contains(b.SlotId) }
+                : row;
+        }).ToList<IEventFeedItem>();
     }
 
     private async Task<IReadOnlyDictionary<(Guid Tenant, Guid Slot), SlotAttendanceOutcome>> ResolvePastOutcomesAsync(

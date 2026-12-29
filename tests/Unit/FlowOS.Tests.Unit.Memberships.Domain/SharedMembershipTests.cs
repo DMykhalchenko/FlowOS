@@ -100,6 +100,22 @@ public sealed class SharedMembershipTests
         Assert.Equal([null, Partner.Value], membership.ConsumedVisits.Select(v => v.MemberClientId));
     }
 
+    // DEC-451 point 3: a pause stops the whole membership, not one person of it.
+    [Fact]
+    public void APause_StopsTheSharedVisitsForEveryone()
+    {
+        var membership = Shared();
+        membership.AddMember(Partner, isChild: false, Now);
+        membership.Suspend("membership.paused", Today, Now);
+
+        foreach (var who in new[] { Owner, Partner })
+        {
+            Assert.Throws<InvalidOperationException>(() => membership.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now, who));
+        }
+
+        Assert.Equal(8, membership.RemainingVisits);
+    }
+
     [Fact]
     public void ARemovedMember_DrawsNoMore_AndKeepsWhatWasDrawn()
     {
