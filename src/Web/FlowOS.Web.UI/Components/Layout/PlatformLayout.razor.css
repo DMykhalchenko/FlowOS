@@ -104,3 +104,17 @@
         border-radius: 0;
     }
 }
+
+/* D52-K25 — the help key hangs at the right of the page's head, which leaves its 64 px and a gap free. */
+@media (min-width: 1024px) {
+    .flow-shell--rail .plf-body:has(> .fhk-head) ::deep > section > header {
+        padding-right: 80px;
+    }
+}
+
+/* On the overview the week panel holds the right edge from 1366 px, so it starts under the key. */
+@media (min-width: 1366px) {
+    .flow-shell--rail .plf-body:has(> .fhk-head) ::deep .ph-week {
+        margin-top: 72px;
+    }
+}

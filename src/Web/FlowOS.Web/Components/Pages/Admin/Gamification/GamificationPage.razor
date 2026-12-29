@@ -29,6 +29,7 @@
 <PageTitle>@Localizer["Rewards.Page.Title"] — FlowOS</PageTitle>
 
 <section class="rwd flow-list-page" aria-labelledby="rwd-title">
+    <FlowHelpKey Head="true" MarkOnly="true" OwnRow="true" />
     @if (_space is { } space)
     {
         <a class="rwd-chip" href="@SettingsPlaces.Href(SettingsPlace.Space)" data-testid="rewards-space">

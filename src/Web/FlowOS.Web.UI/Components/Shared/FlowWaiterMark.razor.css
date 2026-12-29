@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Board WaiterMotion (DEC-452). The coordinates are those of the 512 grid of the mark: the ring's centre is 256 256, the drops run together at 256 320. */
+/* Board WaiterMotion (DEC-452). The coordinates are those of the 512 grid of the mark: the centre is 256 256, the drops run together at 256 320. */
 .fwk {
     --fwk-turn: 1100ms;
     --fwk-drop: 160ms;
@@ -47,7 +47,7 @@
     stroke-linecap: round;
 }
 
-/* The wait: counter-clockwise, even; the ring stands. */
+/* The wait: counter-clockwise, even. */
 .fwk[data-phase="loading"] .fwk-drops {
     animation: fwk-turn var(--fwk-turn) linear infinite;
 }
@@ -72,6 +72,15 @@
 
 .fwk[data-phase="ready"] .fwk-drop {
     animation: fwk-back var(--fwk-return) var(--ease-std) backwards;
+}
+
+.fwk--rest[data-phase="mascot"] .fwk-drop {
+    opacity: 0;
+    animation: none;
+}
+
+.fwk--rest[data-phase="mascot"] .fwk-body {
+    animation: none;
 }
 
 @keyframes fwk-turn {

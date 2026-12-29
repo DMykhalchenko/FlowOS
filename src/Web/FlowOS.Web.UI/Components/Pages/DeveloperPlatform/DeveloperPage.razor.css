@@ -93,3 +93,10 @@
         display: none;
     }
 }
+
+/* D52-K25 — the column is narrow, so the title leaves the height of the help key and its caption; the text starts below them. */
+@media (min-width: 1024px) {
+    .dvp:has(> .fhk-head--row) .dvp-title {
+        min-height: 68px;
+    }
+}

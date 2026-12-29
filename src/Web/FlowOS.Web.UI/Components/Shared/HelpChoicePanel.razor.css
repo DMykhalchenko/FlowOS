@@ -1,0 +1,193 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards WaiterMenu, WaiterMenuArticle and DeskWaiterMenu (D52-K25). */
+.hcp {
+    max-width: 560px;
+    margin: 0 auto;
+    padding-bottom: var(--space-4);
+    color: var(--sumi);
+}
+
+.hcp-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.hcp-mark {
+    flex: none;
+}
+
+.hcp-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    font: 600 26px/1.1 var(--display);
+}
+
+.hcp-title:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+/* The panel's own close key is drawn from 1024 px only: a phone sheet closes by a swipe or a tap outside. */
+.hcp-close {
+    display: none;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--key-face-fill);
+    box-shadow: var(--glyph-raise);
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.hcp-actions {
+    margin-top: 14px;
+    border-top: 1.5px solid var(--line-1);
+}
+
+.hcp-action,
+.hcp-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-row);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.hcp-action {
+    min-height: 60px;
+}
+
+.hcp-action-text,
+.hcp-row-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.hcp-action-title {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.hcp-action-line {
+    display: flex;
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--sumi-3);
+    white-space: nowrap;
+}
+
+/* On a narrow phone the name of the class is cut, never its day and time. */
+.hcp-action-what {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hcp-action-when {
+    flex: none;
+}
+
+.hcp-sub {
+    margin: 22px 0 0;
+    font: 700 13px/1.4 var(--sans);
+}
+
+.hcp-search {
+    position: relative;
+    margin-top: 12px;
+    color: var(--sumi-3);
+}
+
+.hcp-search ::deep svg {
+    position: absolute;
+    top: 13px;
+    left: 16px;
+    pointer-events: none;
+}
+
+.hcp-search input {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    padding: 0 16px 0 44px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--key-face-fill);
+    box-shadow: var(--key-press);
+    -webkit-appearance: none;
+    appearance: none;
+    font: inherit;
+    font-size: 16px;
+    color: var(--sumi);
+}
+
+.hcp-search input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.hcp-search input::placeholder {
+    color: var(--sumi-3);
+}
+
+.hcp-help {
+    margin-top: 8px;
+}
+
+.hcp-row {
+    min-height: 56px;
+}
+
+.hcp-row--all {
+    min-height: 48px;
+    border-bottom: 0;
+}
+
+.hcp-row-kicker {
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.hcp-row-title {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.hcp-empty {
+    margin: 12px 0;
+    font-size: 14px;
+    color: var(--sumi-3);
+}
+
+.hcp-action:focus-visible,
+.hcp-row:focus-visible,
+.hcp-close:focus-visible,
+.hcp-search input:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+@media (min-width: 1024px) {
+    .hcp-close {
+        display: grid;
+    }
+}

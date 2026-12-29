@@ -485,6 +485,10 @@ public static class HostWebExtensions
 
         services.AddScoped<FlowOS.Web.Help.HelpSheetState>();
 
+        // #13702 (D52-K25) — «Чим допомогти?»: what the mark key knows of the person.
+        services.AddScoped<FlowOS.Web.Help.IHelpChoiceClient, FlowOS.Web.Help.HelpChoiceClient>();
+        services.AddScoped<FlowOS.Web.Help.HelpChoiceState>();
+
         services.AddSingleton<FlowOS.Web.Help.IHelpShotCatalogue>(sp =>
             new FlowOS.Web.Help.WebRootHelpShotCatalogue(sp.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider));
 

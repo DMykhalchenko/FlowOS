@@ -7,8 +7,8 @@
 | **Layout** | `ReadingLayout` — no app chrome; a signed-out reader sees the same page |
 | **Auth** | anon (`@attribute [AllowAnonymous]`) |
 | **Archetype** | Public reading page |
-| **Boards** | [`HelpArticle`](../../redesign/canvas/HelpArticle.html) (390), [`DeskHelpArticle`](../../redesign/canvas/DeskHelpArticle.html) (1440), [`HelpSheet`](../../redesign/canvas/HelpSheet.html) (390, the «?» sheet — layer 2) — via [`board-index.md`](../../redesign/board-index.md) |
-| **Decision** | D52-H3 — [`decisions-D52-owner-chat.md`](../../redesign/decisions-D52-owner-chat.md) |
+| **Boards** | [`HelpArticle`](../../redesign/canvas/HelpArticle.html) (390), [`DeskHelpArticle`](../../redesign/canvas/DeskHelpArticle.html) (1440), [`HelpSheet`](../../redesign/canvas/HelpSheet.html) (390, the «?» sheet — layer 2), `WaiterKey`, `WaiterMenu`, `DeskWaiterMenu` (the mark key and «Чим допомогти?», #13702) — via [`board-index.md`](../../redesign/board-index.md) |
+| **Decision** | D52-H3, D52-K25 (DEC-453) — [`decisions-D52-owner-chat.md`](../../redesign/decisions-D52-owner-chat.md) |
 | **Status** | pages: #9893 layer 1 (merged) · the «?» key and the sheet: layer 2 · the first 10 articles: layer 3 (merged or open, see #9893) · screenshots + checks: layer 4 (the capture run, `help-check.ps1`, the rule) — the pictures themselves wait for the first staging run (`docs/help/README.md`) |
 
 ## Purpose
@@ -56,6 +56,18 @@ The h1 «Довідка», one fact sentence — «Довідка FlowOS: як �
 * **Which article** — `IHelpCatalogue.ForRoute(path)`: the article whose own `route` is the page's path (query, fragment, trailing slash and case ignored); otherwise the first article one of whose **steps** is on that page (`route:` of a step — an app path, a template such as `/s/{slug}/classes` allowed, `at:` is the concrete path the capture opens — the series wizard at `/admin/schedule/new` belongs to «Як створити серію занять» whose article route is `/calendar`). Ties go to the file order. No article → no key.
 * **The sheet** — `HelpSheet` in the shell root, a `FlowSheet` (scrim, Escape, swipe down close it): the eyebrow «ДОВІДКА» on the left and «Відкрити повністю ›» (→ `/help/{slug}`) on the right, then the article's title and steps (`HelpArticleView` with `Compact`: no eyebrow, meta line, vote or «Далі»). A navigation closes it (`HelpSheetState`).
 * **From 1024 px with the desktop rail** (board [`DeskHelpPanel`](../../redesign/canvas/DeskHelpPanel.html), owner 19.11, variant c, D52-D1; placement owner 11.12, option 1): the header is not drawn, so the key stands in the page's own head row, 44 px, left of that page's keys — never in the rail, never over a page control. A press opens the help as the content of the right-hand panel; the key is pressed in while it is open, and a second press, the scrim or Escape closes it. Pages whose head is `FlowHeadActions` get it from that component (#10828 layer 3c-1); the other pages with an article place it at the right end of their own head row (layer 3c-2): `FlowCreatePanel` and the event wizard at the right end of their title row (the key stays put while the step's name changes), on `/settings` the head of the right panel — the open section's name under its group, the key at the right end of that row (layer 3c-3, owner 11.12: the list is navigation, the panel is the page), and the list pages of payments, demand, halls, plans, students and tariffs.
+
+## The mark key and «Чим допомогти?» (D52-K25, DEC-453, boards WaiterKey, WaiterMenu, DeskWaiterMenu)
+
+Behind the default-off release flag `Release.Help.Choice`. With the flag off the «?» key above stands as described. With it on:
+
+* **The key** is the mark (`FlowWaiterMark`, at rest) in the place of «?», accessible name «Допомога», on EVERY page of a signed-in person, whether or not an article speaks of the page: first in the header below 1024 px, in the page's own head from 1024 px with the caption «Допомога», left of the page's keys. A page without an article has `<FlowHelpKey Head="true" MarkOnly="true" />` in its head: it draws nothing with the flag off. `HelpKeyEveryPageGuardTests` fails for a new page of the shell without the key. Below 340 px the header keys stand 8 px apart.
+* **The press** opens `HelpChoicePanel` in the same `FlowSheet` (a sheet on a phone, the right panel from 1024 px): at most three actions from the person's own data, the help search, the article of this page, «Уся довідка».
+* **The actions** come from `IHelpChoiceClient`, read at the press: «Записатися знову» (with nothing booked ahead, the class «Актуальне» offers, D52-X108: `INextClassReader`; otherwise the next open date of the series of the last class), «Моє наступне заняття», «Знайти інше заняття». An action without data is not shown. An action is a link: it opens a page or the class sheet, and never books, pays or gives a consent.
+* **The search** shows at most five articles in the place of the page's article; nothing found → one line says so.
+* **An article** opens in the same sheet with «‹ Чим допомогти?» above its title: one press returns to the choice, and the focus goes with it.
+* **Tone:** the calm mark without a face when the person's last class or any upcoming one is of a sensitive or unknown discipline (`WaiterHintPolicy.Tone`); otherwise the face, also for a person with no classes yet (board WaiterMenuNew).
+* The mark never speaks first here. The one place where it does is after a class ([`FlowWaiterMascot`](../../components/FlowWaiterMascot/spec.md)).
 
 ## Layout
 

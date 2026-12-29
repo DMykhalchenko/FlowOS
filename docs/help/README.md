@@ -2,7 +2,7 @@
 
 Trace ID: TRC-UI-HELP-001
 
-The help centre (`/help`, `/help/{slug}`, the «?» sheet) is described by [`docs/ui/pages/help/spec.md`](../ui/pages/help/spec.md); the decision is D52-H3 in [`docs/ui/redesign/decisions-D52-owner-chat.md`](../ui/redesign/decisions-D52-owner-chat.md). This file is the author's page: how an article is written, how its pictures are taken, and what is checked.
+The help centre (`/help`, `/help/{slug}`, the help sheet that the «?» key, or the mark key of D52-K25, opens) is described by [`docs/ui/pages/help/spec.md`](../ui/pages/help/spec.md); the decision is D52-H3 in [`docs/ui/redesign/decisions-D52-owner-chat.md`](../ui/redesign/decisions-D52-owner-chat.md). This file is the author's page: how an article is written, how its pictures are taken, and what is checked.
 
 ## Write or change an article
 

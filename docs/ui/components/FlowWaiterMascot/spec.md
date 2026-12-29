@@ -13,11 +13,13 @@ One component on the three-drop mark. It shows a short wait, and after a class i
 | State | Board | What the person sees |
 |---|---|---|
 | `Idle` | none | nothing |
-| `Loading` | `WaiterLoading` | the drops turn counter-clockwise, the ring stands; a line says what is being opened |
+| `Loading` | `WaiterLoading` | the drops turn counter-clockwise; a line says what is being opened |
 | `Mascot` | `WaiterAsk` | the character and the question «Сподобалось? Повторимо?» |
 | `Popped` | `WaiterPressed` | the character gives way under the finger |
 | `ActionReady` | `WaiterReady` | the drops are back, the button names the action «Записатися · ср 18:00» |
 | calm tone | `WaiterCalm` | the static mark, no face; the action is named at once |
+
+The mark has no ring in any state, the calm one included, and fills the freed room (D52-K26). The logo, the app icon and the loading screen keep the ring.
 
 `WaiterFocus` shows the keyboard focus. Every board has a dark version and a 1440 version. Times and curves are on `WaiterMotion`.
 
@@ -31,6 +33,10 @@ One component on the three-drop mark. It shows a short wait, and after a class i
 - **Not shown:** while a «Довіра» reflection is pending or open, during an air alarm, for a confidential class, when there is nothing to offer.
 - **Frequency:** once per class. After `×` no hint for 30 days, on every device of the person.
 - **No connection:** the hint is hidden; the page itself says that the connection is lost.
+
+## The mark as the key of help
+
+D52-K25: the same mark is the key that opens «Чим допомогти?» (`FlowHelpKey`, flag `Release.Help.Choice`). There it is at rest (`FlowWaiterMark AtRest`, no motion) and waits to be pressed; speaking first stays with the hint after a class. The key and the sheet are described in [`docs/ui/pages/help/spec.md`](../../pages/help/spec.md).
 
 ## Accessibility
 

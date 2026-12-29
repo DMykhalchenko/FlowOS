@@ -54,3 +54,44 @@
         align-self: center;
     }
 }
+
+/* Boards WaiterKey and DeskWaiterMenu (D52-K25): the mark on the same round key; in a page head the 48 px key with its caption, in the grid of FlowHeadActions (cell 64 px, 5 px to the 11/700 label). */
+.fhk-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    width: 64px;
+}
+
+.fhk--mark {
+    flex: none;
+}
+
+.fhk-cell .fhk {
+    width: var(--key-size-action);
+    height: var(--key-size-action);
+}
+
+.fhk-caption {
+    font: 700 11px/1.2 var(--sans);
+    color: var(--take-ink);
+    white-space: nowrap;
+}
+
+/* A head that is a row: the key keeps to its right end, left of the keys that follow it. */
+.fhk-head--end {
+    margin-left: auto;
+}
+
+/* A head that is a plain block: a row of no height above the title, the key hanging at its right edge, so the title does not move. */
+@media (min-width: 1024px) {
+    .flow-shell--rail .fhk-head--row {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        justify-content: flex-end;
+        align-self: stretch;
+        height: 0;
+    }
+}

@@ -12,7 +12,21 @@
 
 @* D52-D1 (#10828, board DeskHelpStep): from 1024 px the help is the PANEL's content — over a panel that is already open it takes that panel's place (the panel under it is hidden, FlowSheetPanel.razor.css), with «‹ <that panel's title>»
    on top and one round key «Назад» in the foot; with no panel open it is the panel over the page. Below 1024 px nothing changed: the bottom sheet, no link, no key. *@
-@if (Article is { } article)
+@* D52-K25 (#13702, Release.Help.Choice): the mark key opens «Чим допомогти?», an article opened from it stands in the same sheet and leads back to it. *@
+@if (_fromChoice)
+{
+    <FlowSheet Label="@Localizer["Help.Choice.Title"]" LabelledBy="@(Article is null ? HelpChoicePanel.TitleId : null)" OnClose="CloseAsync" CssClass="hsh">
+        @if (Article is { } chosen)
+        {
+            <HelpChoiceArticle @key="chosen.Slug" Article="chosen" />
+        }
+        else
+        {
+            <HelpChoicePanel TakesFocus="_returned" />
+        }
+    </FlowSheet>
+}
+else if (Article is { } article)
 {
     <FlowSheet Label="@Localizer["Help.Sheet.Eyebrow"]" OnClose="CloseAsync" CssClass="hsh">
         <PanelStepChrome ParentTitle="@_parentTitle" UpLinkOnDeskOnly="true" ShowBack="true" RegisterDock="false" OnBack="CloseAsync">
@@ -33,6 +47,10 @@
     // The panel the help opens over, found once when it opens: the last sheet on screen that is a panel from 1024 px (not a centred window, not full-screen) and has a name. Null with none — the help is then the panel over the page.
     private string? _parentTitle;
     private string? _openedFor;
+
+    // The choice was opened, so what follows it in the sheet belongs to it until the sheet closes.
+    private bool _fromChoice;
+    private bool _returned;
 
     protected override void OnParametersSet() => ResolveParent();
 
@@ -65,6 +83,8 @@
 
     private void OnChanged() => InvokeAsync(() =>
     {
+        _fromChoice = State.ChoiceOpen || (_fromChoice && State.IsOpen);
+        _returned = _fromChoice && (_returned || State.OpenSlug is not null);
         ResolveParent();
         StateHasChanged();
     });

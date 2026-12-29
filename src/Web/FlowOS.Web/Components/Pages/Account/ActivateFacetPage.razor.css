@@ -303,3 +303,11 @@
         color: var(--sumi);
     }
 }
+
+/* D52-K25 — the help key at the right edge of the title's column: the plates of the roles stand beside it. */
+@media (min-width: 1024px) {
+    .activate-facet-page ::deep > .fhk-head {
+        grid-column: 1;
+        grid-row: 1;
+    }
+}

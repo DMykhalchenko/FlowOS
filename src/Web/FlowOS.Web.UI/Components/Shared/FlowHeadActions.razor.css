@@ -33,6 +33,15 @@
     color: var(--sumi);
 }
 
+/* The help key keeps the axis of the row: its caption hangs below the key like the labels of the others. */
+.fha ::deep .fhk-cell {
+    height: var(--key-size-action);
+}
+
+.fha ::deep .fhk-head {
+    align-self: flex-start;
+}
+
 .fha-key {
     display: flex;
     align-items: center;
