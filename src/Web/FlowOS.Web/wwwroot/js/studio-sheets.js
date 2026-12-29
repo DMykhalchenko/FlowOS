@@ -22,7 +22,13 @@
 
     function layerFor(id) { return id ? document.querySelector('.shs-layer[data-sheet="' + id + '"]') : null; }
 
-    function openLayer() { return document.querySelector('.shs-layer[data-open="true"]'); }
+    // #13734 — a layer that is not drawn holds nothing: from 48rem the sheets are display:none (StudioSheetFrame), while a `?sheet=`
+    // link still renders one open; counted as open it took every Tab, and every drag of a tablet.
+    function openLayer() {
+        var layer = document.querySelector('.shs-layer[data-open="true"]');
+        var sheet = layer && layer.querySelector('.shs');
+        return sheet && sheet.getClientRects().length > 0 ? layer : null;
+    }
 
     // A link this script owns: same page, `?sheet=<a sheet that is in the page>`.
     function sheetOf(anchor) {
