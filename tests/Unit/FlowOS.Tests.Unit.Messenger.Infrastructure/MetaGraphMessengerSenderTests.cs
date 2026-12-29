@@ -65,7 +65,7 @@ public sealed class MetaGraphMessengerSenderTests
             new FakeRepository(connection),
             new FakeTemplateRegistry(templates ?? new Dictionary<string, MessengerTemplate>
             {
-                ["booking_confirmed"] = new MessengerTemplate("Your booking is confirmed!", MessengerMessageTags.ConfirmedEventUpdate),
+                ["booking_confirmed"] = new MessengerTemplate("Your booking is confirmed!"),
             }),
             new FakeEncryption(),
             Options.Create(new MetaAppOptions { GraphApiBaseUrl = "https://graph.example.test/v19.0" }));
@@ -78,7 +78,7 @@ public sealed class MetaGraphMessengerSenderTests
             """{"recipient_id":"psid-1","message_id":"mid.ABC123"}""");
         var sender = Make(handler, connection);
 
-        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", "uk_UA", isWithinMessagingWindow: false, CancellationToken.None);
+        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", "uk_UA", CancellationToken.None);
 
         Assert.True(result.Success);
         Assert.Equal("mid.ABC123", result.ProviderMessageId);
@@ -86,7 +86,7 @@ public sealed class MetaGraphMessengerSenderTests
     }
 
     [Fact]
-    public async Task SendAsync_SendsTheResolvedRecipientTagAndText()
+    public async Task SendAsync_SendsAStandardResponse_WithTheRecipientAndText_AndNoTag()
     {
         var connection = ConnectedPage("enc:token");
         string? capturedBody = null;
@@ -97,37 +97,14 @@ public sealed class MetaGraphMessengerSenderTests
         });
         var sender = Make(handler, connection);
 
-        await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, isWithinMessagingWindow: false, CancellationToken.None);
+        await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, CancellationToken.None);
 
         Assert.NotNull(capturedBody);
         Assert.Contains("\"id\":\"psid-1\"", capturedBody);
-        Assert.Contains("\"messaging_type\":\"MESSAGE_TAG\"", capturedBody);
-        Assert.Contains("\"tag\":\"CONFIRMED_EVENT_UPDATE\"", capturedBody);
-        Assert.Contains("\"text\":\"Your booking is confirmed!\"", capturedBody);
-        Assert.DoesNotContain("whatsapp", capturedBody);
-    }
-
-    // #3863 — inside the window, no tag is sent at all: RESPONSE is a standard messaging type and Meta
-    // rejects a tag riding along with it.
-    [Fact]
-    public async Task SendAsync_WhenWithinTheMessagingWindow_SendsResponseTypeWithNoTag()
-    {
-        var connection = ConnectedPage("enc:token");
-        string? capturedBody = null;
-        var handler = new StubHttpMessageHandler(request =>
-        {
-            capturedBody = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
-            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"message_id":"mid.X"}""") };
-        });
-        var sender = Make(handler, connection);
-
-        await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, isWithinMessagingWindow: true, CancellationToken.None);
-
-        Assert.NotNull(capturedBody);
         Assert.Contains("\"messaging_type\":\"RESPONSE\"", capturedBody);
         Assert.DoesNotContain("\"tag\"", capturedBody);
-        Assert.DoesNotContain("MESSAGE_TAG", capturedBody);
         Assert.Contains("\"text\":\"Your booking is confirmed!\"", capturedBody);
+        Assert.DoesNotContain("whatsapp", capturedBody);
     }
 
     [Fact]
@@ -137,7 +114,7 @@ public sealed class MetaGraphMessengerSenderTests
         var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK, """{"message_id":"mid.X"}""");
         var sender = Make(handler, connection);
 
-        await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, isWithinMessagingWindow: false, CancellationToken.None);
+        await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, CancellationToken.None);
 
         var sent = Assert.Single(handler.Requests);
         Assert.Equal("the-real-secret", sent.Headers.Authorization?.Parameter);
@@ -150,7 +127,7 @@ public sealed class MetaGraphMessengerSenderTests
         var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK, """{"message_id":"mid.X"}""");
         var sender = Make(handler, connection: null);
 
-        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, isWithinMessagingWindow: false, CancellationToken.None);
+        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, CancellationToken.None);
 
         Assert.False(result.Success);
         Assert.Equal(MessengerSendFailureReason.PageNotConnected, result.FailureReason);
@@ -165,7 +142,7 @@ public sealed class MetaGraphMessengerSenderTests
         var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK, """{"message_id":"mid.X"}""");
         var sender = Make(handler, degraded);
 
-        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, isWithinMessagingWindow: false, CancellationToken.None);
+        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, CancellationToken.None);
 
         Assert.Equal(MessengerSendFailureReason.PageNotConnected, result.FailureReason);
         Assert.Empty(handler.Requests);
@@ -178,7 +155,7 @@ public sealed class MetaGraphMessengerSenderTests
         var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK, """{"message_id":"mid.X"}""");
         var sender = Make(handler, connection, templates: []);
 
-        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "unknown_key", null, isWithinMessagingWindow: false, CancellationToken.None);
+        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "unknown_key", null, CancellationToken.None);
 
         Assert.Equal(MessengerSendFailureReason.TemplateNotApproved, result.FailureReason);
         Assert.Empty(handler.Requests);
@@ -192,7 +169,7 @@ public sealed class MetaGraphMessengerSenderTests
             """{"error":{"message":"This message is sent outside of allowed window","code":10}}""");
         var sender = Make(handler, connection);
 
-        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, isWithinMessagingWindow: false, CancellationToken.None);
+        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, CancellationToken.None);
 
         Assert.Equal(MessengerSendFailureReason.OutsideWindow, result.FailureReason);
     }
@@ -205,7 +182,7 @@ public sealed class MetaGraphMessengerSenderTests
             """{"error":{"message":"Something else broke","code":999}}""");
         var sender = Make(handler, connection);
 
-        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, isWithinMessagingWindow: false, CancellationToken.None);
+        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, CancellationToken.None);
 
         Assert.Equal(MessengerSendFailureReason.ProviderError, result.FailureReason);
     }
@@ -219,7 +196,7 @@ public sealed class MetaGraphMessengerSenderTests
             """{"error":{"message":"Error validating access token: Session has expired","type":"OAuthException","code":190,"error_subcode":463,"fbtrace_id":"AbC123"}}""");
         var sender = Make(handler, connection);
 
-        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, isWithinMessagingWindow: false, CancellationToken.None);
+        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, CancellationToken.None);
 
         var detail = result.ProviderErrorDetail;
         Assert.NotNull(detail);
@@ -241,7 +218,7 @@ public sealed class MetaGraphMessengerSenderTests
             "{\"error\":{\"message\":\"" + new string('x', 1000) + "\",\"code\":999}}");
         var sender = Make(handler, connection);
 
-        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, isWithinMessagingWindow: false, CancellationToken.None);
+        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, CancellationToken.None);
 
         Assert.NotNull(result.ProviderErrorDetail);
         Assert.False(result.ProviderErrorDetail.IsConfigurationFault);
@@ -255,7 +232,7 @@ public sealed class MetaGraphMessengerSenderTests
         var handler = new StubHttpMessageHandler(_ => throw new HttpRequestException("connection reset"));
         var sender = Make(handler, connection);
 
-        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, isWithinMessagingWindow: false, CancellationToken.None);
+        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, CancellationToken.None);
 
         Assert.False(result.Success);
         Assert.Equal(MessengerSendFailureReason.ProviderError, result.FailureReason);
@@ -277,7 +254,7 @@ public sealed class MetaGraphMessengerSenderTests
         var handler = StubHttpMessageHandler.Returning(status, """{"error":{"message":"nope","code":999}}""");
         var sender = Make(handler, connection);
 
-        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, isWithinMessagingWindow: false, CancellationToken.None);
+        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, CancellationToken.None);
 
         Assert.Equal(MessengerSendFailureReason.ProviderError, result.FailureReason);
         Assert.Equal(expectedCode, result.ProviderErrorCode);
@@ -290,7 +267,7 @@ public sealed class MetaGraphMessengerSenderTests
         var handler = StubHttpMessageHandler.Returning(HttpStatusCode.Unauthorized, "not json");
         var sender = Make(handler, connection);
 
-        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, isWithinMessagingWindow: false, CancellationToken.None);
+        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, CancellationToken.None);
 
         Assert.Equal(MessengerSendFailureReason.ProviderError, result.FailureReason);
         Assert.Equal("meta_401", result.ProviderErrorCode);

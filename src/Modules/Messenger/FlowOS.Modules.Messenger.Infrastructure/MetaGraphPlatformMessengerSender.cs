@@ -36,7 +36,6 @@ public sealed class MetaGraphPlatformMessengerSender : IPlatformMessengerSender
         MessengerSurface surface,
         string templateKey,
         string? userLocale,
-        bool isWithinMessagingWindow,
         CancellationToken cancellationToken,
         IReadOnlyDictionary<string, string>? parameters = null)
     {
@@ -52,7 +51,7 @@ public sealed class MetaGraphPlatformMessengerSender : IPlatformMessengerSender
 
         return await MetaSendApi
             .PostAsync(_http, _meta.GraphApiBaseUrl, pageId, _platform.PageAccessToken!.Trim(), psid, template,
-                isWithinMessagingWindow, cancellationToken)
+                cancellationToken)
             .ConfigureAwait(false);
     }
 }
