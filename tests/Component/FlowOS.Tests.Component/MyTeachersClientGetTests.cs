@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Catalogue;
 using System.Globalization;
 using FlowOS.BuildingBlocks.Application.Releases;
@@ -11,6 +12,9 @@ using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Application.Hiding;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
@@ -38,6 +42,8 @@ public sealed class MyTeachersClientGetTests
 
     private readonly IEdgeRepository _edges = Substitute.For<IEdgeRepository>();
     private readonly IStudentProfileRepository _profiles = Substitute.For<IStudentProfileRepository>();
+    private readonly IPractitionerProfileRepository _teacherPages = Substitute.For<IPractitionerProfileRepository>();
+    private readonly IPractitionerHiddenActors _hidden = Substitute.For<IPractitionerHiddenActors>();
     private readonly IPractitionerClient _practitioners = Substitute.For<IPractitionerClient>();
     private readonly IPersonAvatarClient _faces = Substitute.For<IPersonAvatarClient>();
     private readonly IPeopleClient _people = Substitute.For<IPeopleClient>();
@@ -74,6 +80,7 @@ public sealed class MyTeachersClientGetTests
         services.AddSingleton(_bookings).AddSingleton(_attendance);
         services.AddSingleton(_release);
         services.AddSingleton(_cities);
+        services.AddSingleton(_teacherPages).AddSingleton(_hidden);
         services.AddSingleton(_edges).AddSingleton(_profiles).AddSingleton(_practitioners).AddSingleton(_faces)
             .AddSingleton(_clients).AddSingleton(_tenants).AddSingleton(_users).AddSingleton(_people).AddSingleton(_acts).AddSingleton(_plans)
             .AddSingleton<TimeProvider>(new FixedClock(Anchor));
@@ -111,10 +118,21 @@ public sealed class MyTeachersClientGetTests
         {
             [TrustSubjectRef.From(Student).Opaque] = attended ? PartFulfilment.Present : PartFulfilment.NotFulfilled,
         });
-        _practitioners.GetOwnProfileAsync(teacher, Arg.Any<CancellationToken>()).Returns(
-            profileName is null ? null : new PractitionerProfileDto(Guid.NewGuid(), teacher.Value, profileName, "taught", "Active", [], [], null, null, Anchor));
+        if (profileName is not null)
+            Page(teacher, profileName);
+        _hidden.GetAsync(HidingLevels.Everywhere, Arg.Any<CancellationToken>()).Returns(Task.FromResult(new HiddenActorSet(true, [])));
         _release.IsEnabled(ReleaseFlags.FeedNextClass).Returns(true);
         return teacher;
+    }
+
+    private void Page(PlatformActorId teacher, string name, bool published = true, string slug = "taught")
+    {
+        var profile = PractitionerProfile.Create(teacher, name);
+        profile.SetSlug(PractitionerSlug.FromStored(slug));
+        profile.SetDisciplines([new PractitionerDiscipline("Хатха", "yoga", DisciplineElement.Fire)]);
+        if (published)
+            profile.Activate();
+        _teacherPages.FindByActorAsync(teacher, Arg.Any<CancellationToken>()).Returns(profile);
     }
 
     // D52-X108 (#13701): a class attended through a space lists its teacher, with no contact.
@@ -137,6 +155,26 @@ public sealed class MyTeachersClientGetTests
         Assert.False(row.PhoneVisible);
         Assert.False(row.EmailVisible);
         Assert.Equal((Anchor.AddDays(2), "Хатха"), (row.NextClassUtc, row.NextClassTitle));
+        Assert.Equal("Хатха", Assert.Single(row.Disciplines!));
+    }
+
+    // #13728 — the row shows what a stranger may see: with no page to link to, only the name the space's roster carries.
+    [Theory]
+    [InlineData(false, "taught", false)]
+    [InlineData(true, "380501112233", false)]
+    [InlineData(true, "taught", true)]
+    public async Task WithNoPublicPage_TheRowCarriesTheRosterNameAlone(bool published, string slug, bool hidden)
+    {
+        var teacher = TaughtInASpace("Ірина", profileName: null);
+        Page(teacher, "Ірина Вербицька", published, slug);
+        if (hidden)
+            _hidden.GetAsync(HidingLevels.Everywhere, Arg.Any<CancellationToken>()).Returns(Task.FromResult(new HiddenActorSet(true, [teacher])));
+
+        var row = Assert.Single((await Sut().GetAsync(Student, CancellationToken.None)).Teachers);
+
+        Assert.Equal("Ірина", row.DisplayName);
+        Assert.Null(row.Slug);
+        Assert.Empty(row.Disciplines!);
     }
 
     [Fact]
@@ -280,6 +318,21 @@ public sealed class MyTeachersClientGetTests
         Assert.Equal(12, card.AttendedCount);
         Assert.Equal(Anchor.AddDays(-6), card.LastAttendedAt);
         Assert.Null(card.Abonement);
+    }
+
+    // #13728 — «Сторінка», «Запит» and «Поділитися» of the card go through the public page; a draft has none.
+    [Theory]
+    [InlineData(true, "taught")]
+    [InlineData(false, null)]
+    public async Task TheCard_NamesAPublicPageOnlyWhenThereIsOne(bool published, string? slug)
+    {
+        var teacher = PlatformActorId.New();
+        Page(teacher, "Ірина Вербицька", published);
+        _hidden.GetAsync(HidingLevels.Everywhere, Arg.Any<CancellationToken>()).Returns(Task.FromResult(new HiddenActorSet(true, [])));
+        _acts.GetActSummaryAsync(teacher, Student, Arg.Any<CancellationToken>()).Returns((0, (DateTimeOffset?)null));
+        _plans.GetSoldToAsync(teacher, Student, Arg.Any<CancellationToken>()).Returns([]);
+
+        Assert.Equal(slug, (await Sut().GetCardAsync(Student, teacher, CancellationToken.None)).Slug);
     }
 
     [Fact]

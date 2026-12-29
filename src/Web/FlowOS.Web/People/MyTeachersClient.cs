@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Domain.Entities;
@@ -7,6 +8,9 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Application.Hiding;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
@@ -121,7 +125,8 @@ public sealed class MyTeachersClient : IMyTeachersClient
 
         var attended = await sp.GetRequiredService<ISlotAttendanceProjectionClient>().OfAsync(studentId, taught, cancellationToken).ConfigureAwait(false);
         var edges = sp.GetRequiredService<IEdgeRepository>();
-        var practitioners = sp.GetRequiredService<IPractitionerClient>();
+        var profiles = sp.GetRequiredService<IPractitionerProfileRepository>();
+        var hidden = await HiddenEverywhereAsync(sp, cancellationToken).ConfigureAwait(false);
         var people = sp.GetRequiredService<IPeopleClient>();
         var latest = attended.DistinctBy(b => b.InstructorActorId).ToList();
         var faces = await sp.GetRequiredService<IPersonAvatarClient>()
@@ -134,14 +139,14 @@ public sealed class MyTeachersClient : IMyTeachersClient
             if (await edges.FindTeacherEdgeAsync(teacher, studentId, cancellationToken).ConfigureAwait(false) is not null)
                 continue;
 
-            var profile = await practitioners.GetOwnProfileAsync(teacher, cancellationToken).ConfigureAwait(false);
+            var page = await PublicPageOfAsync(profiles, hidden, teacher, cancellationToken).ConfigureAwait(false);
             var next = await people.GetTeacherStudentNextClassAsync(teacher, studentId, now, cancellationToken).ConfigureAwait(false);
             rows.Add(new MyTeacherRowDto(
-                teacher, profile?.DisplayName is { Length: > 0 } name ? name : booking.InstructorDisplayName, MediaUrlOf(faces.GetValueOrDefault(teacher.Value)),
+                teacher, page?.DisplayName is { Length: > 0 } name ? name : booking.InstructorDisplayName, MediaUrlOf(faces.GetValueOrDefault(teacher.Value)),
                 DisclosedPhone: null, DisclosedEmail: null, PhoneVisible: false, EmailVisible: false,
-                Disciplines: [.. (profile?.Disciplines ?? []).Select(d => d.Name)],
+                Disciplines: [.. (page?.Disciplines ?? []).Select(d => d.Name)],
                 NextClassUtc: next?.StartUtc, NextClassTitle: next?.Title, NextSlotId: next?.SlotId, NextClassPlace: next?.Place, NextClassOnline: next?.Online ?? false,
-                ViaSpace: booking.TenantName, Slug: profile?.Slug));
+                ViaSpace: booking.TenantName, Slug: page?.Slug.Value));
         }
 
         return rows;
@@ -174,12 +179,24 @@ public sealed class MyTeachersClient : IMyTeachersClient
             .FirstOrDefault();
 
         // The public page's slug: the keys «Запит», «Записатися» and «Сторінка викладача» go through it.
-        var profile = await sp.GetRequiredService<IPractitionerClient>().GetOwnProfileAsync(teacherId, cancellationToken).ConfigureAwait(false);
+        var page = await PublicPageOfAsync(sp.GetRequiredService<IPractitionerProfileRepository>(), await HiddenEverywhereAsync(sp, cancellationToken).ConfigureAwait(false), teacherId, cancellationToken)
+            .ConfigureAwait(false);
 
         return new MyTeacherCardDto(
             acts.Count, acts.LastAt,
             current is null ? null : new MyTeacherAbonementDto(current.PlanName, current.RemainingVisits, current.IsUnlimited, current.ValidUntil),
-            profile?.Slug);
+            page?.Slug.Value);
+    }
+
+    private static Task<HiddenActorSet> HiddenEverywhereAsync(IServiceProvider sp, CancellationToken cancellationToken) =>
+        sp.GetRequiredService<IPractitionerHiddenActors>().GetAsync(HidingLevels.Everywhere, cancellationToken);
+
+    // #13728 — what a stranger may see: the profile whose page exists and may be linked to. A draft, a phone-shaped address or a locked account has none.
+    private static async Task<PractitionerProfile?> PublicPageOfAsync(
+        IPractitionerProfileRepository profiles, HiddenActorSet hidden, PlatformActorId teacher, CancellationToken cancellationToken)
+    {
+        var profile = await profiles.FindByActorAsync(teacher, cancellationToken).ConfigureAwait(false);
+        return profile is { IsLinkable: true } && !hidden.Hides(teacher) ? profile : null;
     }
 
     public async Task SetDisclosureAsync(PlatformActorId studentId, PlatformActorId teacherId, TeacherContactDisclosureKind channel, bool? show, CancellationToken cancellationToken)
