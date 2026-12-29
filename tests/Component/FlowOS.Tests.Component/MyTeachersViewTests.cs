@@ -72,6 +72,25 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-sheet=teacher-card]"));
     }
 
+    // #13728: a teacher with no public page has no «Сторінка», no schedule row; «Записатися» is off while there is no class to open.
+    [Fact]
+    public void ATeacherKnownThroughASpace_WithNoPublicPage_HasNoPageKey()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Olena, "Олена", next: null) with { ViaSpace = "Простір Дихання", Slug = null }], []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=mine");
+        var cut = RenderView();
+        cut.WaitForAssertion(() => cut.Find($"[data-teacher='{Olena.Value}']").Click());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("person", cut.Find("[data-sheet=plain-card]").GetAttribute("data-kind"));
+            Assert.Empty(cut.FindAll("[data-fact=schedule]"));
+            Assert.Equal(["Book"], dock.Current!.Keys!.Select(k => k.Label).ToArray());
+            Assert.False(dock.Current!.Keys!.Single(k => k.Label == "Book").Enabled);
+        });
+    }
+
     // D39-S5: the swipe lands on the same confirmation the card opens (W14-04).
     [Fact]
     public void ATeacherRow_SwipesToTheRemovalConfirmation()
