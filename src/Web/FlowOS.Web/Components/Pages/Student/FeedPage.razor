@@ -42,6 +42,7 @@
 @inject ILogger<FeedPage> Logger
 @inject FlowOS.Web.Notifications.IHiddenBannerClient HiddenBanners
 @inject FlowOS.Web.Notifications.ICountdownClient Countdown
+@inject FlowOS.Web.Feed.IWaiterHintClient WaiterHints
 @inject FlowOS.Web.Profile.IProfileReminderClient ProfileReminders
 @inject FlowOS.Web.Payments.IOnlinePaymentLimitReminderClient LimitReminders
 @inject FlowOS.Web.Billing.IProCardMissingRowClient CardMissingRows
@@ -1329,6 +1330,14 @@
                                           ClassAlert="@ClassAlertFor(item)" ClassAlertKind="@ClassAlertKindFor(item)" ClassNote="@ClassNoteOf(item)" />
                             </FlowSwipeRow>
                         </div>
+                        @* DEC-452, D52-K24 (#13678, boards WaiterAsk / WaiterPressed / WaiterReady / WaiterCalm / WaiterLoading) — the hint stands right under the class that has just ended. *@
+                        @if (_waiterHint is { } waiter && item.Id == waiter.Ended.SlotId)
+                        {
+                            <div class="fd-waiter">
+                                <FlowWaiterMascot @key="(waiter.Ended.SlotId, waiter.OfferSlotId)" Shown="WaiterHintShown" Busy="_waiterOpening" Tone="waiter.Tone" Subject="@waiter.Ended.Title" When="@WaiterWhen(waiter)"
+                                                  OnAction="() => OpenWaiterOfferAsync(waiter)" OnClose="() => HideWaiterHintAsync(waiter)" />
+                            </div>
+                        }
                     }
                     @if (nowAt == rows.Count && nowAt > 0)
                     {
@@ -2422,6 +2431,76 @@
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.LogWarning(ex, "Could not keep the closed banner of class {SlotId}", item.SlotId);
+        }
+    }
+
+    // The hint after a class (DEC-452, #13678). The feed drops a class once it is over (#6833), so the ended row comes back together with its hint and leaves with it on the next load.
+    private WaiterHint? _waiterHint;
+    private bool _waiterOpening;
+
+    private bool WaiterHintShown => WaiterHintPolicy.MayShow(
+        _items, Clock.GetUtcNow(), _reflectionSheet is not null || _reflectionRows.Count > 0, NearRegionOn(FeedGroupPolicy.ActualId) is not null);
+
+    private string WaiterWhen(WaiterHint hint) =>
+        StudioTime.ToDisplay(hint.OfferStartUtc).ToString("ddd HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+
+    private async Task<WaiterHint?> ReadWaiterHintAsync()
+    {
+        if (_active?.Id != FeedGroupPolicy.ActualId || _active.Role != FeedRole.Student || _shownFacet != AppFacet.Student || _actorId is not { } actor
+            || !ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedWaiterHint))
+            return null;
+
+        try
+        {
+            return await WaiterHints.GetAsync(actor, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The hint after a class could not be read");
+            return null;
+        }
+    }
+
+    // The second press: the ordinary class sheet, where consent, payment and trial are handled. A date that was taken meanwhile is replaced by what is open now.
+    private async Task OpenWaiterOfferAsync(WaiterHint hint)
+    {
+        if (_waiterOpening)
+            return;
+
+        _waiterOpening = true;
+        var open = true;
+        try
+        {
+            open = await WaiterHints.IsStillOpenAsync(hint, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The sheet reads the class itself and says what is wrong with it.
+            Logger.LogWarning(ex, "The date offered after a class could not be checked");
+        }
+        finally
+        {
+            _waiterOpening = false;
+        }
+
+        if (open)
+            OpenClassFromDetail(hint.OfferSlotId);
+        else
+            await LoadActiveAsync();
+    }
+
+    private async Task HideWaiterHintAsync(WaiterHint hint)
+    {
+        if (_actorId is not { } actor)
+            return;
+
+        try
+        {
+            await HiddenBanners.HideAsync(actor, HiddenBannerKind.WaiterHint, hint.Ended.SlotId, null, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Could not keep the closed hint of class {SlotId}", hint.Ended.SlotId);
         }
     }
 
@@ -3530,7 +3609,9 @@
         {
             var now = DateTimeOffset.UtcNow;
             var (from, to) = FeedWindowPolicy.For(_active, now);
+            var hintRead = ReadWaiterHintAsync();
             var items = await _active.Loader(from, to);
+            var waiterHint = await hintRead;
             if (generation != _loadGeneration)
                 return;
             // Актуальне is the «зараз» time-axis (#2061): future commitments ABOVE «зараз», the past
@@ -3552,7 +3633,7 @@
                 return;
             // #7363 (D16-E2) — the first launch: «Актуальне» of a student with nothing in it AND nothing in the whole of
             //   the past or the year ahead. A narrowed period or a quiet week is not a first launch, so the wide read decides.
-            _firstLaunch = _active.Id == FeedGroupPolicy.ActualId && _shownFacet == AppFacet.Student && items.Count == 0
+            _firstLaunch = _active.Id == FeedGroupPolicy.ActualId && _shownFacet == AppFacet.Student && items.Count == 0 && waiterHint is null
                 && (await _active.Loader(now.AddYears(-10), now.AddYears(1))).Count == 0;
             if (generation != _loadGeneration)
                 return;
@@ -3566,6 +3647,10 @@
             {
                 _reflectionRows = [];
             }
+            // A «Довіра» request comes first: the hint is not brought up beside it.
+            _waiterHint = _reflectionRows.Count > 0 || items.Any(i => i.Kind == FeedItemKind.Trust) ? null : waiterHint;
+            if (_waiterHint is { } ended && items.All(i => i.Id != ended.Ended.SlotId))
+                items = [ended.Ended, .. items];
             // #6833 — Актуальне is nearest-first (owner ruling): what is running or pending a reflection, then
             //   what is soonest, the farthest last.
             _items = _active.Id == FeedGroupPolicy.ActualId

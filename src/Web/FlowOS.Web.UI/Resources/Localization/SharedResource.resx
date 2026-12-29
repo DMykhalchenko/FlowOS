@@ -7064,4 +7064,19 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Notifications.Countdown.Off" xml:space="preserve">
     <value>Do not show</value>
   </data>
+  <data name="Waiter.Ask" xml:space="preserve">
+    <value>Did you enjoy it? Shall we repeat?</value>
+  </data>
+  <data name="Waiter.Next" xml:space="preserve">
+    <value>Next class</value>
+  </data>
+  <data name="Waiter.Book" xml:space="preserve">
+    <value>Book · {0}</value>
+  </data>
+  <data name="Waiter.Opening" xml:space="preserve">
+    <value>Opening the booking</value>
+  </data>
+  <data name="Waiter.Close" xml:space="preserve">
+    <value>Close the hint</value>
+  </data>
 </root>

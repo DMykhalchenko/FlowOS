@@ -338,6 +338,12 @@
     position: relative;
 }
 
+/* Board WaiterAsk (D52-K24): the hint stands in the same gutters as the rows. */
+.fd-waiter {
+    flex: 0 0 auto;
+    padding-inline: 16px;
+}
+
 /* #8849 / D52-C8, boards FeedHostLeasesCreated / DeskFeedHostLeasesCreated: the row the person has just created — a take bar on the left and a take tint, no card, no depth. */
 .fd-item--created {
     box-shadow: inset 3px 0 0 var(--take);

@@ -1,0 +1,175 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The hint after a class (DEC-452, D52-K24; boards WaiterAsk / WaiterPressed / WaiterReady / WaiterCalm / WaiterLoading / WaiterFocus, WaiterMotion): the mark asks once and leads to the booking
+   sheet. The first press opens the action, the second hands over to the page, which opens the sheet: a press here never books. One native button from the question to the wait, so the focus stays.
+   The page decides which class it is about and when it is shown; put @key on it when the class changes. *@
+@implements IDisposable
+@inject IStringLocalizer<SharedResource> Shared
+
+@if (_phase != FlowWaiterPhase.Idle)
+{
+    <div class="fwm @(_leaving ? "fwm--leaving" : null)" data-phase="@_phase.ToString().ToLowerInvariant()" data-tone="@Tone.ToString().ToLowerInvariant()" data-testid="waiter-hint">
+        <div class="fwm-block">
+            <button type="button" class="fwm-key" aria-disabled="@(Waiting ? "true" : null)" aria-busy="@(Waiting ? "true" : null)" @onclick="PressAsync" data-testid="waiter-key">
+                <span class="fwm-knob"><FlowWaiterMark Phase="_phase" Tone="Tone" /></span>
+                <span class="fwm-bubble">
+                    <span class="fwm-title">@Title</span>
+                    @if (_phase == FlowWaiterPhase.ActionReady)
+                    {
+                        <span class="fwm-action">@Shared["Waiter.Book", When]<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" /></svg></span>
+                    }
+                    else
+                    {
+                        <span class="fwm-sub">@(Waiting ? $"{Subject} · {When}" : Subject)</span>
+                    }
+                </span>
+            </button>
+            @if (!Waiting)
+            {
+                <button type="button" class="fwm-close" aria-label="@Shared["Waiter.Close"]" @onclick="CloseAsync" data-testid="waiter-close">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                </button>
+            }
+        </div>
+        <span class="sr-only" role="status">@(Waiting ? Title : null)</span>
+    </div>
+}
+
+@code {
+    // Times of the board WaiterMotion; the stylesheet holds the same ones.
+    private static readonly TimeSpan BusyDelay = TimeSpan.FromMilliseconds(300);
+    private static readonly TimeSpan Press = TimeSpan.FromMilliseconds(290);
+    private static readonly TimeSpan DropsReturn = TimeSpan.FromMilliseconds(240);
+    private static readonly TimeSpan Leave = TimeSpan.FromMilliseconds(160);
+
+    private readonly CancellationTokenSource _gone = new();
+    private readonly CancellationToken _untilGone;
+    private FlowWaiterPhase _phase = FlowWaiterPhase.Idle;
+    private bool _pressing;
+    private bool _wasBusy;
+    private bool _leaving;
+    private bool _closed;
+
+    public FlowWaiterMascot() => _untilGone = _gone.Token;
+
+    // False takes the hint away from any state (an air alarm, a «Довіра» request); the last content fades with it.
+    [Parameter] public bool Shown { get; set; } = true;
+
+    // True while the sheet opens after the second press. The wait is drawn only when it outlasts 300 ms.
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public FlowWaiterTone Tone { get; set; } = FlowWaiterTone.Calm;
+
+    // The class the hint offers, and its day and time: «Гітара з нуля», «ср 18:00».
+    [Parameter, EditorRequired] public string Subject { get; set; } = "";
+    [Parameter, EditorRequired] public string When { get; set; } = "";
+
+    [Parameter] public EventCallback OnAction { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool Waiting => _phase == FlowWaiterPhase.Loading;
+
+    private string Title => Waiting
+        ? Shared["Waiter.Opening"].Value
+        : Tone == FlowWaiterTone.Playful ? Shared["Waiter.Ask"].Value : Shared["Waiter.Next"].Value;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!Shown)
+        {
+            await LeaveAsync();
+            return;
+        }
+
+        // Closed by the person: this one stays away, also when an alarm comes and goes. Another class has its own instance (@key).
+        if (_closed)
+            return;
+
+        if (_phase == FlowWaiterPhase.Idle || _leaving)
+        {
+            _leaving = false;
+            _phase = Tone == FlowWaiterTone.Playful ? FlowWaiterPhase.Mascot : FlowWaiterPhase.ActionReady;
+        }
+
+        if (Busy == _wasBusy)
+            return;
+
+        _wasBusy = Busy;
+        if (!Busy)
+        {
+            if (Waiting)
+                _phase = FlowWaiterPhase.ActionReady;
+            return;
+        }
+
+        if (await PauseAsync(BusyDelay) && Busy && !_leaving && _phase == FlowWaiterPhase.ActionReady)
+            _phase = FlowWaiterPhase.Loading;
+    }
+
+    private async Task PressAsync()
+    {
+        if (_pressing || _leaving || Busy || Waiting)
+            return;
+
+        if (_phase == FlowWaiterPhase.ActionReady)
+        {
+            await OnAction.InvokeAsync();
+            return;
+        }
+
+        _pressing = true;
+        _phase = FlowWaiterPhase.Popped;
+        if (await PauseAsync(Press) && _phase == FlowWaiterPhase.Popped && !_leaving)
+        {
+            _phase = FlowWaiterPhase.ActionReady;
+            StateHasChanged();
+            await PauseAsync(DropsReturn);
+        }
+
+        _pressing = false;
+    }
+
+    private async Task CloseAsync()
+    {
+        if (_leaving)
+            return;
+
+        _closed = true;
+        // The page is told first: a person who leaves the page during the fade has still closed the hint.
+        var told = OnClose.InvokeAsync();
+        await LeaveAsync();
+        await told;
+    }
+
+    private async Task LeaveAsync()
+    {
+        if (_leaving || _phase == FlowWaiterPhase.Idle)
+            return;
+
+        _leaving = true;
+        StateHasChanged();
+        if (await PauseAsync(Leave) && _leaving)
+        {
+            _leaving = false;
+            _phase = FlowWaiterPhase.Idle;
+        }
+    }
+
+    private async Task<bool> PauseAsync(TimeSpan time)
+    {
+        try
+        {
+            await Task.Delay(time, _untilGone);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}

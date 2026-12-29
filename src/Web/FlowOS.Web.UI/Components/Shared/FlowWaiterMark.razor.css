@@ -1,0 +1,122 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board WaiterMotion (DEC-452). The coordinates are those of the 512 grid of the mark: the ring's centre is 256 256, the drops run together at 256 320. */
+.fwk {
+    --fwk-turn: 1100ms;
+    --fwk-drop: 160ms;
+    --fwk-step: 50ms;
+    --fwk-return: 240ms;
+
+    display: block;
+    overflow: visible;
+    color: var(--take-hi);
+}
+
+.fwk-drops {
+    transform-origin: 256px 256px;
+}
+
+.fwk-drop {
+    transform-origin: 256px 320px;
+}
+
+.fwk-drop--top {
+    --fwk-to: translate(-31px, 118px) scale(.5);
+    --fwk-wait: 0ms;
+}
+
+.fwk-drop--left {
+    --fwk-to: translate(57px, 71px) scale(.5);
+    --fwk-wait: var(--fwk-step);
+}
+
+.fwk-drop--bottom {
+    --fwk-to: translate(-25px, 20px) scale(.5);
+    --fwk-wait: calc(var(--fwk-step) * 2);
+}
+
+.fwk-body,
+.fwk-squash {
+    opacity: 0;
+    transform-origin: 256px 358px;
+}
+
+.fwk-blink {
+    fill: none;
+    stroke: var(--key-face);
+    stroke-width: 10;
+    stroke-linecap: round;
+}
+
+/* The wait: counter-clockwise, even; the ring stands. */
+.fwk[data-phase="loading"] .fwk-drops {
+    animation: fwk-turn var(--fwk-turn) linear infinite;
+}
+
+/* The drops run down one after another and become the character (260 ms in all). */
+.fwk[data-phase="mascot"] .fwk-drop {
+    animation: fwk-fall var(--fwk-drop) var(--ease-in) var(--fwk-wait) both;
+}
+
+.fwk[data-phase="mascot"] .fwk-body {
+    opacity: 1;
+    animation: fwk-gather var(--fwk-drop) var(--ease-out) calc(var(--fwk-step) * 2) backwards;
+}
+
+.fwk[data-phase="popped"] .fwk-drop {
+    opacity: 0;
+}
+
+.fwk[data-phase="popped"] .fwk-squash {
+    opacity: 1;
+}
+
+.fwk[data-phase="ready"] .fwk-drop {
+    animation: fwk-back var(--fwk-return) var(--ease-std) backwards;
+}
+
+@keyframes fwk-turn {
+    to { transform: rotate(-360deg); }
+}
+
+@keyframes fwk-fall {
+    to {
+        opacity: 0;
+        transform: var(--fwk-to);
+    }
+}
+
+@keyframes fwk-gather {
+    from {
+        opacity: 0;
+        transform: scale(.7, .3);
+    }
+}
+
+@keyframes fwk-back {
+    from {
+        opacity: 0;
+        transform: var(--fwk-to);
+    }
+}
+
+/* Less motion: nothing turns, falls, merges or gives way; one state replaces another in 120 ms. */
+@media (prefers-reduced-motion: reduce) {
+    .fwk .fwk-drops,
+    .fwk .fwk-drop,
+    .fwk .fwk-body {
+        animation: none;
+        transition: opacity var(--dur-hover);
+    }
+
+    .fwk[data-phase="mascot"] .fwk-drop {
+        opacity: 0;
+    }
+
+    .fwk[data-phase="popped"] .fwk-body {
+        opacity: 1;
+    }
+
+    .fwk[data-phase="popped"] .fwk-squash {
+        opacity: 0;
+    }
+}
