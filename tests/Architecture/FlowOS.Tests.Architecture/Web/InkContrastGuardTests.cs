@@ -70,7 +70,8 @@ public sealed class InkContrastGuardTests
 
     /// <summary>
     /// Painted as foreground on a NON-paper fill, so its contrast is a question about a PAIR that no static
-    /// reader can answer — <c>--ink-on-take</c> sits on <c>--take-dark</c>, <c>--paper</c> sits on a take or
+    /// reader can answer — <c>--cta-ink</c> sits on <c>--cta-fill</c>, <c>--ink-on-take</c> on the dark theme's greens only
+    /// (<see cref="InkOnTake_IsPaintedOnlyInTheDarkTheme"/>), <c>--paper</c> sits on a take or
     /// sumi plane. Measuring them against the paper family would report 1.00:1 and be confidently wrong.
     /// The pair is checked live instead, by <c>claims.js muted-ink-clears-aa-when-composited</c>, which
     /// reads the ACTUAL backdrop off the rendered page. <c>--key-fill-ink</c> is component-canon §3a's
@@ -354,8 +355,8 @@ public sealed class InkContrastGuardTests
     ///
     /// The rule is a ban rather than a measurement on purpose: measuring would silently skip the pairs
     /// whose fill resolves through <c>var()</c> indirection, and a check that answers "cannot tell" as
-    /// "fine" is the defect this file exists to stop. Use <c>--ink-on-take</c> on <c>--take-dark</c>
-    /// (#3393); a literal over an UNTHEMED fill is untouched — the token is the same in both themes,
+    /// "fine" is the defect this file exists to stop. Use <c>--cta-ink</c> on <c>--cta-fill</c>
+    /// (#13729); a literal over an UNTHEMED fill is untouched — the token is the same in both themes,
     /// so nothing is unverifiable about it.
     /// </summary>
     [Fact]
@@ -1022,6 +1023,32 @@ public sealed class InkContrastGuardTests
             return null;
         }
     }
+
+    /// <summary>
+    /// #13729 — <c>--ink-on-take</c> is a dark ink in BOTH themes, while <c>--take</c>, <c>--take-hi</c> and <c>--take-dark</c> are
+    /// dark greens in the light one: the pair reads 3.7 : 1 and worse there, and passes every check that looks at one theme only.
+    /// A filled key, mark or badge takes <c>--cta-fill</c> with <c>--cta-ink</c>; the dark ink is left to rules of the dark theme.
+    /// </summary>
+    [Fact]
+    public void InkOnTake_IsPaintedOnlyInTheDarkTheme()
+    {
+        Assert.Equal([".xx-key"], DarkInkOutsideTheDarkTheme("/* [data-theme=\"dark\"] */\n.xx-key { background: var(--take); color: var(--ink-on-take); }\n[data-theme=\"dark\"] .xx-ok { color: var(--ink-on-take); }\n"));
+
+        var offenders = new[] { "FlowOS.Web", "FlowOS.Web.UI" }
+            .Select(project => Path.Combine(FindRepoRoot(), "src", "Web", project))
+            .SelectMany(root => EnumerateAuthoredCss(root).SelectMany(file =>
+                DarkInkOutsideTheDarkTheme(File.ReadAllText(WebSources.Resolve(file)))
+                    .Select(selector => $"{WebSources.Relative(root, file)}|{selector}")))
+            .ToList();
+
+        Assert.True(offenders.Count == 0, $"--ink-on-take outside the dark theme (#13729). Use --cta-ink on --cta-fill:{Environment.NewLine}{string.Join(Environment.NewLine, offenders)}");
+    }
+
+    private static IEnumerable<string> DarkInkOutsideTheDarkTheme(string css) =>
+        CssRule.Matches(Regex.Replace(css, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline))
+            .Where(rule => ForegroundDeclaration.Matches(rule.Groups["body"].Value).Any(m => m.Groups["token"].Value == "--ink-on-take")
+                        && !rule.Groups["selector"].Value.Contains("[data-theme=\"dark\"]", StringComparison.Ordinal))
+            .Select(rule => LastSelectorLine(rule.Groups["selector"].Value));
 
     private static IEnumerable<string> EnumerateAuthoredCss(string webRoot) =>
         WebSources.Enumerate(webRoot, "*.css", SearchOption.AllDirectories)

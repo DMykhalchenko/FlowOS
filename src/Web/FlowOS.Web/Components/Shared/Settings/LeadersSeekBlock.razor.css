@@ -68,8 +68,8 @@
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: var(--take-hi);
-    color: var(--ink-on-take);
+    background: var(--cta-fill);
+    color: var(--cta-ink);
     font: 700 12px/1 var(--sans);
     object-fit: cover;
 }

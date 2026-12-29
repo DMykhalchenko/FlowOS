@@ -17,8 +17,8 @@
 .trs-avatar--space { border-radius: 8px; font-family: var(--display); }
 .trs-name { flex: 1 1 0; min-width: 0; font-size: 15px; color: var(--sumi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trs-cell { width: 76px; display: flex; justify-content: center; }
-.trs-dot { width: 30px; height: 30px; padding: 0; border: 1.5px solid var(--sumi-3); border-radius: 50%; background: transparent; font: inherit; font-size: 15px; font-weight: 700; line-height: 1; color: var(--ink-on-take); }
-.trs-dot--on { border-color: var(--take); background: var(--take); }
+.trs-dot { width: 30px; height: 30px; padding: 0; border: 1.5px solid var(--sumi-3); border-radius: 50%; background: transparent; font: inherit; font-size: 15px; font-weight: 700; line-height: 1; color: var(--sumi); }
+.trs-dot--on { border-color: var(--cta-fill); background: var(--cta-fill); color: var(--cta-ink); }
 .trs-hint { margin: 14px 0 0; font-size: 13px; line-height: 1.45; color: var(--sumi-2); }
 .trs-notice { margin: 12px 0 0; font-size: 13px; color: var(--sumi); }
 
