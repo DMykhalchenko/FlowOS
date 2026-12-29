@@ -134,25 +134,6 @@
     color: var(--sumi-2);
 }
 
-/* The space's own second key (board SpaceClassesFilterEmpty) at the height of an action. */
-.shs-all {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    height: 48px;
-    margin: 16px 0 18px;
-    padding: 0 16px;
-    box-sizing: border-box;
-    border: 1px solid color-mix(in srgb, var(--sumi) 16%, transparent);
-    border-radius: 999px;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--sumi);
-    text-decoration: none;
-}
-
-.shs-all:focus-visible,
 .shs-day:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);

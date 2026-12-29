@@ -19,8 +19,15 @@ public sealed class SpacePublicBoardCssGuardTests
     }
 
     [Fact]
-    public void TheLinksUnderTheSchedule_StandOnePerLine()
-        => Assert.Contains("display: flex", Rule(Read("FlowOS.Web.UI", "Components", "Shared", "CatalogueMoreLine.razor.css"), ".cml"));
+    public void TheQuietLinksUnderTheSchedule_ShareOneRowUnderAThinLine_AndWrap()   // D52-K35
+    {
+        var css = Read("FlowOS.Web.UI", "Components", "Shared", "CatalogueMoreLine.razor.css");
+
+        Assert.Matches(@"display: flex;\s*flex-wrap: wrap;\s*column-gap: 24px", Rule(css, ".cml-quiet"));
+        Assert.Contains("border-top: 1px solid var(--line-soft)", Rule(css, ".cml-quiet"));
+        Assert.Contains("min-height: 44px", Rule(css, ".cml-quiet ::deep a"));
+        Assert.Contains("min-height: 44px", Rule(css, ".cml-seek"));
+    }
 
     [Fact]
     public void TheConsentLinksOfTheRequestForm_AreUnderlined()

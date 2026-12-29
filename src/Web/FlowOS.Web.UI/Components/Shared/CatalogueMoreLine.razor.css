@@ -1,19 +1,32 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* One link per line (boards SpaceSched, DeskSpacePublic): inline, the guide stood glued to the catalogue link. As wide as its words, so the empty right is not a target. */
-.cml {
+/* D52-K35. The seek line is 44px high around 38px of text on a phone (18px from 768px), so its margins are the board's less that air. */
+.cml-top {
     display: flex;
-    align-items: center;
-    width: fit-content;
-    min-height: 44px;
-    margin-top: 6px;
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--take-ink);
-    text-decoration: none;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 9px;
+    margin-top: 13px;
 }
 
-.cml--guide {
-    margin-top: 0;
+.cml-top--key {
+    margin-top: 16px;
+}
+
+.cml-month {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 48px;
+    padding: 0 16px;
+    box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, var(--sumi) 16%, transparent);
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sumi);
+    text-decoration: none;
 }
 
 .cml-seek {
@@ -21,27 +34,89 @@
     flex-direction: column;
     justify-content: center;
     align-items: flex-start;
+    gap: 2px;
     min-height: 44px;
-    margin-top: 18px;
-    font-size: var(--text-sm);
+    font-size: 13px;
+    line-height: 1.4;
     color: var(--sumi-2);
     text-decoration: none;
 }
 
 .cml-seek__go {
-    margin-top: 2px;
     font-weight: 600;
     color: var(--take-ink);
 }
 
+.cml-quiet {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 24px;
+    margin-top: 16px;
+    border-top: 1px solid var(--line-soft);
+}
+
+.cml-top--seek + .cml-quiet {
+    margin-top: 9px;
+}
+
+/* ::deep: the host's own links (Also) carry the host's scope. */
+.cml-quiet ::deep a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi-2);
+    text-decoration: none;
+}
+
+@media (min-width: 768px) {
+    .cml-top {
+        flex-flow: row wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0 20px;
+        margin-top: 5px;
+    }
+
+    .cml-top--key {
+        margin-top: 16px;
+    }
+
+    .cml-month {
+        width: auto;
+        height: 44px;
+        padding: 0 18px;
+        font-size: 14px;
+        white-space: nowrap;
+    }
+
+    .cml-seek {
+        flex-flow: row wrap;
+        align-content: center;
+        justify-content: flex-start;
+        gap: 0 6px;
+    }
+
+    .cml-top--seek + .cml-quiet {
+        margin-top: 0;
+    }
+
+    .cml-top--key + .cml-quiet {
+        margin-top: 12px;
+    }
+}
+
+.cml-month:focus-visible,
 .cml-seek:focus-visible,
-.cml:focus-visible {
+.cml-quiet ::deep a:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
 
 @media (hover: hover) {
-    .cml:hover {
+    .cml-quiet ::deep a:hover,
+    .cml-seek:hover .cml-seek__go {
         text-decoration: underline;
     }
 }

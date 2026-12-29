@@ -676,13 +676,13 @@
     <value>Найближчі заняття</value>
   </data>
   <data name="StudioClasses.ViewOnGoogleMaps" xml:space="preserve">
-    <value>Переглянути на Google Maps</value>
+    <value>Переглянути на Google Maps ›</value>
   </data>
   <data name="StudioClasses.Directions" xml:space="preserve">
     <value>Прокласти маршрут</value>
   </data>
   <data name="StudioClasses.SubscribeToCalendar" xml:space="preserve">
-    <value>Підписатися на календар</value>
+    <value>Підписатися на календар ›</value>
   </data>
   <data name="Booking.Directions" xml:space="preserve">
     <value>Прокласти маршрут</value>
