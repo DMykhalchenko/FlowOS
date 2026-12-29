@@ -78,10 +78,28 @@ public sealed class MovedClassBookedNotificationTests
         Assert.Equal(pushed ? 1 : 0, sent.Count(s => s.Channel == NotificationChannel.WebPush));
     }
 
+    // #13694 — a child has no account: the move of their class is told to the owner of the family membership, naming the child.
+    [Fact]
+    public async Task AChildsMovedClass_IsToldToTheOwner_WithTheChildNamed()
+    {
+        var slot = InHall();
+        var owner = LinkedClient();
+        var child = Client.Create(_studio, "Марко", "Коваль", gdprConsentGiven: true);
+        var (notifier, sent) = Build(
+            slot, [Booked(slot, child, MovedAt.AddDays(-3))], [child, owner], person: owner.LinkedActorId, memberships: FamilyMemberships.Of(_studio, owner, child));
+
+        await new ClassMovedPendingNotificationHandler(notifier).HandleAsync(Moved(slot), CancellationToken.None);
+
+        Assert.NotEmpty(sent);
+        Assert.All(sent, s => Assert.Equal(RecipientRef.ForClient(owner.Id.Value).ToString(), s.Recipient));
+        Assert.All(sent, s => Assert.Equal("Хатха · Марко", s.Parameters["ClassName"]));
+    }
+
     private sealed record Sent(TenantId? Tenant, NotificationChannel Channel, string Recipient, string Template, string Correlation, IReadOnlyDictionary<string, string> Parameters);
 
     private (ClassMoveBookedNotifier Notifier, List<Sent> Sent) Build(
-        ScheduleSlot slot, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients, bool duplicate = false, PlatformActorId? person = null, bool device = false)
+        ScheduleSlot slot, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients, bool duplicate = false, PlatformActorId? person = null, bool device = false,
+        FlowOS.Modules.Memberships.Application.Queries.IMembershipRepository? memberships = null)
     {
         var sent = new List<Sent>();
 
@@ -119,7 +137,8 @@ public sealed class MovedClassBookedNotificationTests
 
         var notifier = new ClassMoveBookedNotifier(
             bookingRepo, slots, clientRepo, HostReachability.For(person ?? clients.FirstOrDefault()?.LinkedActorId, true), request,
-            new StudioTime(new ConfigurationBuilder().Build()), new HostPushRequester(request, PushDevices.For(device ? clients.FirstOrDefault()?.LinkedActorId : null), TimeProvider.System, NullLogger<HostPushRequester>.Instance), NullLogger<ClassMoveBookedNotifier>.Instance);
+            new StudioTime(new ConfigurationBuilder().Build()), new HostPushRequester(request, PushDevices.For(device ? clients.FirstOrDefault()?.LinkedActorId : null), TimeProvider.System, NullLogger<HostPushRequester>.Instance), NullLogger<ClassMoveBookedNotifier>.Instance,
+            family: memberships is null ? null : new FamilyAddressee(memberships, clientRepo, bookingRepo));
         return (notifier, sent);
     }
 

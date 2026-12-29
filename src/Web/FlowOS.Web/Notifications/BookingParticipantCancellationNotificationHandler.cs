@@ -65,6 +65,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
     private readonly HostPushRequester _push;
     private readonly ILogger<BookingParticipantCancellationNotificationHandler> _logger;
     private readonly Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? _users;
+    private readonly FamilyAddressee? _family;
 
     public BookingParticipantCancellationNotificationHandler(
         RequestNotificationHandler requestNotification,
@@ -76,8 +77,10 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
         IStringLocalizer<SharedResource> localizer,
         HostPushRequester push,
         ILogger<BookingParticipantCancellationNotificationHandler> logger,
-        Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? users = null)
+        Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? users = null,
+        FamilyAddressee? family = null)
     {
+        _family = family;
         _requestNotification = requestNotification;
         _clients = clients;
         _reachability = reachability;
@@ -106,6 +109,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
         string recipient;
         IReadOnlyList<NotificationChannel> channels;
         Client? client = null;
+        string? childName = null;
         ScheduleSlot? slot;
         PlatformActorId? person;
 
@@ -116,8 +120,10 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
 
             client = await _clients.FindAsync(new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(subjectId), clientTenantId, cancellationToken)
                 .ConfigureAwait(false);
+            if (_family is not null)
+                (client, childName) = await _family.ForBookingAsync(clientTenantId, client, payload.BookingId.Value, cancellationToken).ConfigureAwait(false);
             person = client?.LinkedActorId;
-            recipient = RecipientRef.ForClient(subjectId).ToString();
+            recipient = RecipientRef.ForClient(childName is null ? subjectId : client!.Id.Value).ToString();
             channels = client?.LinkedActorId is { } linkedActorId
                 ? await _reachability.FilterAsync(Channels, clientTenantId, linkedActorId, cancellationToken).ConfigureAwait(false)
                 : [NotificationChannel.Email];
@@ -148,6 +154,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
         if (where is not null)
             parameters["Where"] = where;
         ConfidentialClassNotice.Neutralise(slot, parameters);
+        var sentWith = ChildClassName.Add(parameters, childName);
 
         foreach (var channel in channels)
         {
@@ -160,7 +167,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
                         TemplateKey,
                         recipient,
                         payload.BookingId.Value.ToString(),
-                        parameters,
+                        sentWith,
                         IsRequeue: message.WasRequeued),
                     cancellationToken).ConfigureAwait(false);
             }
@@ -181,7 +188,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
         // D52-X25 — someone else cancelled the student's booking: pushed too when they have a device, «Термін» within 24 h of the class and «Інфо» later (or when the class is unknown).
         if (person is { } actor)
             await _push.RequestAsync(
-                requestTenantId, TemplateKey, EventRelation.Attends, actor, payload.BookingId.Value.ToString(), HostPushRequester.WithoutPersonNames(parameters),
+                requestTenantId, TemplateKey, EventRelation.Attends, actor, payload.BookingId.Value.ToString(), HostPushRequester.WithoutPersonNames(sentWith),
                 message.WasRequeued, slot?.ScheduledRange.StartUtc, cancellationToken).ConfigureAwait(false);
     }
 

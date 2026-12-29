@@ -47,6 +47,7 @@ internal sealed class SlotLeaderReplacedNotificationHandler : IOutboxEventHandle
     private readonly HostPushRequester _push;
     private readonly ILogger<SlotLeaderReplacedNotificationHandler> _logger;
     private readonly Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? _users;
+    private readonly FamilyAddressee? _family;
 
     public SlotLeaderReplacedNotificationHandler(
         IBookingRepository bookings,
@@ -58,8 +59,10 @@ internal sealed class SlotLeaderReplacedNotificationHandler : IOutboxEventHandle
         StudioTime studioTime,
         HostPushRequester push,
         ILogger<SlotLeaderReplacedNotificationHandler> logger,
-        Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? users = null)
+        Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? users = null,
+        FamilyAddressee? family = null)
     {
+        _family = family;
         _bookings = bookings;
         _slots = slots;
         _instructors = instructors;
@@ -117,8 +120,15 @@ internal sealed class SlotLeaderReplacedNotificationHandler : IOutboxEventHandle
         if (booking.SubjectKind == BookingSubjectKind.Client)
         {
             var client = await _clients.FindAsync(new CrmClientId(booking.SubjectId), tenant, cancellationToken).ConfigureAwait(false);
+            Guid? told = null;
+            if (_family is not null)
+            {
+                var family = await _family.ForAsync(tenant, client, booking.MembershipId, cancellationToken).ConfigureAwait(false);
+                (client, parameters) = (family.Client, ChildClassName.Add(parameters, family.ChildName));
+                told = family.ChildName is null ? null : family.Client!.Id.Value;
+            }
             person = client?.LinkedActorId;
-            recipient = RecipientRef.ForClient(booking.SubjectId).ToString();
+            recipient = RecipientRef.ForClient(told ?? booking.SubjectId).ToString();
             channels = client?.LinkedActorId is { } linked
                 ? await _reachability.FilterAsync(Channels, tenant, linked, cancellationToken).ConfigureAwait(false)
                 : [NotificationChannel.Email];

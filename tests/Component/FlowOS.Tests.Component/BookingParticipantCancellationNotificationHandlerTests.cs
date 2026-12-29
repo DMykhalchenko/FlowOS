@@ -33,7 +33,7 @@ namespace FlowOS.Tests.Component;
 public sealed class BookingParticipantCancellationNotificationHandlerTests
 {
     private static (BookingParticipantCancellationNotificationHandler Handler, List<(NotificationChannel Channel, string RecipientRef, string TemplateKey, IReadOnlyDictionary<string, string> Parameters)> Attempted)
-        Build(Func<NotificationChannel, bool> tryAddSucceeds, Client? client, bool telegramBound = true, ScheduleSlot? slot = null, Hall? hall = null, bool device = false)
+        Build(Func<NotificationChannel, bool> tryAddSucceeds, Client? client, bool telegramBound = true, ScheduleSlot? slot = null, Hall? hall = null, bool device = false, FamilyAddressee? family = null)
     {
         var attempted = new List<(NotificationChannel, string, string, IReadOnlyDictionary<string, string>)>();
 
@@ -81,9 +81,31 @@ public sealed class BookingParticipantCancellationNotificationHandlerTests
             new StudioTime(new ConfigurationBuilder().Build()),
             RealLocalizer(),
             new HostPushRequester(request, PushDevices.For(device ? client?.LinkedActorId : null), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
-            NullLogger<BookingParticipantCancellationNotificationHandler>.Instance);
+            NullLogger<BookingParticipantCancellationNotificationHandler>.Instance,
+            family: family);
 
         return (handler, attempted);
+    }
+
+    // #13694 — the cancelled class of a child is told to the owner of the family membership.
+    [Fact]
+    public async Task HandleAsync_AChildsBooking_IsToldToTheOwner_WithTheChildNamed()
+    {
+        var tenantId = TenantId.New();
+        var owner = Client.Create(tenantId, "Olena", "Koval", "owner@example.test", gdprConsentGiven: true);
+        var child = Client.Create(tenantId, "Marko", "Koval", gdprConsentGiven: true);
+        var clients = Substitute.For<IClientRepository>();
+        clients.FindAsync(owner.Id, tenantId, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Client?>(owner));
+        var family = new FamilyAddressee(FamilyMemberships.Of(tenantId, owner, child), clients, Substitute.For<FlowOS.Modules.Booking.Application.Queries.IBookingRepository>());
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(DateTimeOffset.UnixEpoch.AddYears(100), DateTimeOffset.UnixEpoch.AddYears(100).AddHours(1)), 10, "yoga", HallId.New());
+        var (handler, attempted) = Build(_ => true, child, slot: slot, family: family);
+
+        await handler.HandleAsync(
+            AClientCancellation(tenantId, Guid.NewGuid(), child.Id.Value, slot.Id.Value, "host_added_in_error"), CancellationToken.None);
+
+        var attempt = Assert.Single(attempted);
+        Assert.Equal($"client:{owner.Id.Value}", attempt.RecipientRef);
+        Assert.Equal("Yoga · Marko", attempt.Parameters["ClassName"]);
     }
 
     // The venue-less branch resolves reachability directly off the subject's own actor id (no Client to
