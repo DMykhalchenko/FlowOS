@@ -12974,3 +12974,18 @@ broken one (#4788).
   6. The assistant in chat is separate work and waits for a stable `Microsoft.AspNetCore.Components.AI`.
 - Consequences: after the approval the code is delivered in layers behind a default-off release flag; the hint is shown once per class and rests 30 days after it is closed.
 - Impacted Docs: `docs/ui/components/FlowWaiterMascot/spec.md`, `docs/ui/redesign/decisions-D52-owner-chat.md`, `docs/ui/redesign/board-index.md`, `docs/ui/brand-mark-wordmark-and-spinner.md`, `docs/ui/contracts/loading-and-progress-spec.md`.
+
+## DEC-453
+- Title: The mark replaces the «?» key and is the step before help (D52-K25)
+- Status: Decided (owner, 2026-12-29, in the session chat: «заменить кнопку "?"… Маскот может быть промежуточным этапом для вызова справки»); the boards are ratified by the owner's approval of their PR.
+- Priority: P2
+- Owner: Danylo
+- Related: #13702, #13701, D52-K25, D52-H3, D52-K24, DEC-452
+- Context: students said the product is too rich. The «?» key is drawn only where an article speaks of the page, so «Актуальне» has none, and it opens one particular article from which the rest is hard to reach.
+- Decision:
+  1. The mark stands where «?» stood, on every page of a signed-in person, with or without an article. This widens DEC-452 item 1: the mark may also be a key in the header; the logo stays static.
+  2. It opens a choice: at most three actions from the person's own data, a search over help, the article of this page if there is one, and all help.
+  3. No action of the choice books, pays or gives a consent; it opens the existing sheet or page.
+  4. The mark still speaks first only after a class. The calm form of DEC-452 item 3 applies to the key too.
+- Consequences: the code is delivered behind a default-off release flag; production is switched on by the owner after staging is tested.
+- Impacted Docs: `docs/ui/redesign/decisions-D52-owner-chat.md`, `docs/ui/redesign/board-index.md`; with the code: `docs/ui/pages/help/spec.md`, `docs/ui/components/FlowWaiterMascot/spec.md`.
