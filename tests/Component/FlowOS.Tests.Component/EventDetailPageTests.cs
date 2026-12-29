@@ -2854,6 +2854,56 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         });
     }
 
+    // #13687 — the host adds somebody else, so the duplicate names that person and does not say «you are already booked».
+    [Fact]
+    public async Task AddParticipant_AlreadyBookedClient_IsNamed()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        var crmClient = new FakeCrmAdminClient();
+        crmClient.ClientsByTenant[tenantId] = [new ClientDto(Guid.NewGuid(), "Ірина", "Коваль", "irina@example.com", null, "Active", GdprConsentGiven: true, IsErased: false)];
+        Services.AddScoped<FlowOS.Web.CRM.ICrmAdminClient>(_ => crmClient);
+        Services.AddScoped<FlowOS.Web.Booking.IBookingAdminClient>(_ => new FakeBookingAdminClient { Refusal = "booking.duplicate_active_booking" });
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+
+        await PressAddBookingAsync(cut);
+        var picker = cut.WaitForElement(".flow-client-picker");
+        await cut.InvokeAsync(() => picker.QuerySelector("button")!.Click());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".flow-client-picker .fep-result-btn")));
+        var pick = cut.Find(".flow-client-picker .fep-result-btn");
+        await cut.InvokeAsync(() => pick.Click());
+
+        cut.WaitForAssertion(() => Assert.Contains("Ірина Коваль is already booked for this class.", cut.Markup));
+    }
+
+    [Fact]
+    public async Task TheLeadersAdd_NamesWhoAlreadyHoldsABooking()
+    {
+        var olena = Own("Олена Коваль");
+        var fake = new FakeLeaderAddClient(students: [olena])
+        {
+            StudentLines = [new FlowOS.Web.Booking.LeaderAddLine(olena.ActorId, olena.Name, false, AlreadyBooked: true, ErrorCode: "booking.duplicate_active_booking")],
+        };
+        var (_, _, cut) = RenderAsLeader(fake);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.eov-add")));
+        cut.Find("button.eov-add").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".la-pick")));
+        cut.Find(".la-pick").Click();
+        cut.WaitForAssertion(() => Assert.True(dock.AllKeys().First(k => k.Label == "Add 1").Enabled));
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Add 1").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains("Олена Коваль is already booked for this class.", cut.Markup));
+        Assert.DoesNotContain("You already have", cut.Markup);
+    }
+
     private sealed class FakeCrmAdminClient : FlowOS.Web.CRM.ICrmAdminClient
     {
         public Task<FlowOS.Modules.CRM.Application.Queries.MergeCandidates> GetMergeCandidatesAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid startedFrom, string? searchTerm, CancellationToken cancellationToken) => Task.FromResult(FlowOS.Modules.CRM.Application.Queries.MergeCandidates.None);
@@ -2904,6 +2954,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         // #6245 — tracked so the inline-create add/remove test can assert on the exact call, not just
         // that the step didn't throw. Additive: every existing test still gets the same happy-path
         // returns as before.
+        public string? Refusal { get; set; }
         public int CreateCount { get; private set; }
         public List<(Guid BookingId, string ReasonCode)> Cancelled { get; } = [];
 
@@ -2932,6 +2983,9 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         public Task<FlowOS.Modules.Booking.Application.Queries.BookingDto> CreateBookingAsync(
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken)
         {
+            if (Refusal is { } code)
+                throw new InvalidOperationException(code);
+
             CreateCount++;
             return Task.FromResult(new FlowOS.Modules.Booking.Application.Queries.BookingDto(Guid.NewGuid(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client, clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));
         }

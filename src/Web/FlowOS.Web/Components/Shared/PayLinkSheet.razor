@@ -422,6 +422,7 @@
         "checkout.client_has_no_platform_actor" => Shared["PayLink.Err.NoActor"].Value,
         "walk_in_pay.order_pending" or "payment.order_not_found" => Shared["PayLink.Err.OrderPending"].Value,
         "pay_link.amount_required" => Shared["PayLink.Err.Amount"].Value,
+        "booking.duplicate_active_booking" => FlowOS.Web.Errors.SpaceBookingRefusal.Text(Shared, code, null),
         { } other when FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.TryLocalize(other, out var text) => text,
         _ => Shared["Common.UnexpectedError"].Value,
     };

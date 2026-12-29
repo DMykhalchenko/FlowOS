@@ -112,7 +112,7 @@
             <ul class="la-failures" role="alert">
                 @foreach (var failure in _failures)
                 {
-                    <li>@(string.IsNullOrWhiteSpace(failure.Name) ? string.Empty : failure.Name + " — ")@DomainErrorLocalizer.Localize(failure.ErrorCode!)</li>
+                    <li>@FailureText(failure)</li>
                 }
             </ul>
         }
@@ -274,4 +274,10 @@
         await NotifyReadyAsync();
         StateHasChanged();
     }
+
+    // #13687 — a duplicate names the person in its own sentence; every other refusal is prefixed by the name, when there is one.
+    private string FailureText(LeaderAddLine line) =>
+        line.ErrorCode == DomainErrorCodes.Booking.DuplicateActiveBooking || string.IsNullOrWhiteSpace(line.Name)
+            ? FlowOS.Web.Errors.SpaceBookingRefusal.Text(Shared, line.ErrorCode!, line.Name)
+            : $"{line.Name} — {DomainErrorLocalizer.Localize(line.ErrorCode!)}";
 }
