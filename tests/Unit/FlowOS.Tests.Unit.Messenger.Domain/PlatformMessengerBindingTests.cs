@@ -135,6 +135,9 @@ public sealed class PlatformMessengerBindingTests
         Assert.Equal(PlatformMessengerBindingStatus.Revoked, binding.Status);
         Assert.Equal("user", binding.RevocationReason);
         Assert.Equal(Now, binding.RevokedAtUtc);
+        Assert.Null(binding.PageScopedUserId);
+        Assert.Null(binding.DisplayName);
+        Assert.Null(binding.LocaleCode);
         Assert.IsType<PlatformMessengerBindingRevoked>(Assert.Single(binding.DomainEvents));
     }
 

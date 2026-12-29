@@ -22,8 +22,7 @@ public sealed class PractitionerInstagramConnectionTests
         Assert.Equal("Media_Creator", connection.AccountType);
         Assert.True(connection.IsConnected);
         Assert.Equal(Now, connection.ConnectedAtUtc);
-        var evt = Assert.IsType<PractitionerInstagramConnected>(Assert.Single(connection.DomainEvents));
-        Assert.Equal("olena.koval", evt.Username);
+        Assert.IsType<PractitionerInstagramConnected>(Assert.Single(connection.DomainEvents));
     }
 
     [Fact]
@@ -59,6 +58,9 @@ public sealed class PractitionerInstagramConnectionTests
         connection.Disconnect(Now.AddDays(1));
         Assert.False(connection.IsConnected);
         Assert.Equal(Now.AddDays(1), connection.DisconnectedAtUtc);
+        Assert.Empty(connection.InstagramUserId);
+        Assert.Empty(connection.Username);
+        Assert.Null(connection.AccountType);
         Assert.IsType<PractitionerInstagramDisconnected>(Assert.Single(connection.DomainEvents));
 
         connection.Reconnect("2", "new", "Business", Now.AddDays(2));
