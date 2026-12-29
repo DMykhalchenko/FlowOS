@@ -46,27 +46,10 @@
     text-decoration: line-through;
 }
 
-/* The desktop month's row (DeskSpaceClassesMonth): 72px time column, 62px row, the seats in a column of their own before the pill. */
-.pcr--wide {
-    grid-template-columns: 72px minmax(0, 1fr) 130px auto;
-    min-height: 62px;
-}
-
-.pcr--wide .pcr-time {
-    font-size: 19px;
-}
-
-.pcr--wide .pcr-class {
-    font-size: 16px;
-}
-
+/* The month's chosen-day row (#13724): in a panel narrower than 560px it is the list's row (SpaceClassesMonth), the seats beside the person. */
+.pcr-who--desk,
 .pcr-seats {
-    font-size: 13px;
-    color: var(--sumi-2);
-}
-
-.pcr-seats--full {
-    color: var(--fire-ink);
+    display: none;
 }
 
 /* #12660 (SpaceClasses): the price pill and, under it, the class's own first-class figure — 12px, right-aligned, one line. */
@@ -83,4 +66,39 @@
     color: var(--sumi-2);
     white-space: nowrap;
     text-align: right;
+}
+
+/* From 560px of the panel, not of the screen: a tablet gives half the page to the photo (DeskSpaceClassesMonth): 72px time column, 62px row, the seats in a column of their own before the pill. */
+@container class-rows (min-width: 560px) {
+    .pcr--wide {
+        grid-template-columns: 72px minmax(0, 1fr) 130px auto;
+        min-height: 62px;
+    }
+
+    .pcr--wide .pcr-time {
+        font-size: 19px;
+    }
+
+    .pcr--wide .pcr-class {
+        font-size: 16px;
+    }
+
+    .pcr-who--desk {
+        display: block;
+    }
+
+    .pcr-who--phone,
+    .pcr-trial--phone {
+        display: none;
+    }
+
+    .pcr-seats {
+        display: block;
+        font-size: 13px;
+        color: var(--sumi-2);
+    }
+
+    .pcr-seats--full {
+        color: var(--fire-ink);
+    }
 }

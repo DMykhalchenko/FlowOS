@@ -48,7 +48,9 @@ shows the cover, the blurb and the fact rows.
 
 Board `DeskSpaceClassesMonth`: `Wide="true"` makes the row 62px high on a 72px time column (19/600), the title 16/600, the pill 38px. The detail
 line is the person and the hall (`Олена Коваль · Світлий зал`) and the seats get a column of their own before the pill — `N місць`, or `Заповнено`
-(`--fire-ink`) when none are left; it is empty for a cancelled, started or individual class. The list's rows (`SpaceClasses`) are not wide.
+(`--fire-ink`) when none are left; it is empty for a cancelled, started or individual class. This shape is drawn from 560px of the panel's own width (a container query: a tablet gives half the page to the photo). **In a narrower panel
+(#13724, board `SpaceClassesMonth`) the same row is the list's**: a 52px time column, the seats beside the person (`Олена Коваль · 6 місць`, always, as
+on that board), no hall and no column of seats, and the class's own first-class figure under its price. The list's rows (`SpaceClasses`) are not wide.
 
 ## Not on a board
 
