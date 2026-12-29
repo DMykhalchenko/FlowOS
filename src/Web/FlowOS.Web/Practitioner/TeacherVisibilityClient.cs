@@ -5,6 +5,7 @@ using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Platform;
+using FlowOS.Web.Profile;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.SEO;
 
@@ -38,7 +39,8 @@ public sealed class TeacherVisibilityClient : ITeacherVisibilityClient
             var upcoming = await sp.GetRequiredService<IPublicScheduleClient>().GetUpcomingClassesByInstructorAsync(actorId.Value, cancellationToken).ConfigureAwait(false);
             var inWindow = upcoming.Count(s => s.StartUtc >= now && s.StartUtc <= now + JsonLdSchemas.EventWindow);
 
-            var checklist = TeacherVisibilityChecklist.For(profile, inWindow);
+            var avatar = await sp.GetRequiredService<IPersonAvatarClient>().GetAsync(actorId, cancellationToken).ConfigureAwait(false);
+            var checklist = TeacherVisibilityChecklist.For(profile, inWindow, hasAvatar: !string.IsNullOrWhiteSpace(avatar));
             return new TeacherVisibility(checklist, await ReadNewBookingsAsync(sp, actorId, now, cancellationToken).ConfigureAwait(false));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

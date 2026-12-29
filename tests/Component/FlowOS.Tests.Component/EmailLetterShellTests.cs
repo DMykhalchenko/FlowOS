@@ -107,7 +107,7 @@ public sealed class EmailLetterShellTests
 
         var footer = html[html.LastIndexOf("ФОП Мархальчук", StringComparison.Ordinal)..];
 
-        Assert.Contains(Encoded("ФОП Мархальчук Д. С. · ЄДРПОУ 3456789012"), footer, StringComparison.Ordinal);
+        Assert.Contains(Encoded("ФОП Мархальчук Д. С. · РНОКПП 3456789012"), footer, StringComparison.Ordinal);
         Assert.Contains("вул. Сагайдачного, 12, Київ", footer, StringComparison.Ordinal);
         Assert.Contains($"href=\"{BaseUrl}/privacy\"", footer, StringComparison.Ordinal);
         Assert.Contains(">Політика приватності<", footer, StringComparison.Ordinal);

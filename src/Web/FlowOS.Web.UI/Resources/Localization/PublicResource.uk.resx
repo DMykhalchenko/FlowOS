@@ -4874,7 +4874,7 @@
     <value>Оператор платформи</value>
   </data>
   <data name="Contacts.RegistrationPrefix" xml:space="preserve">
-    <value>ЄДРПОУ</value>
+    <value>РНОКПП</value>
   </data>
   <data name="Contacts.Write" xml:space="preserve">
     <value>Написати</value>

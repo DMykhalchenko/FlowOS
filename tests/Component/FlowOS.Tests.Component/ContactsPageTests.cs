@@ -57,6 +57,21 @@ public sealed class ContactsPageTests : FlowOSTestContext
         Assert.Equal("mailto:hello@flowos.in.ua", cut.FindAll(".ct-action")[1].GetAttribute("href"));
     }
 
+    // The operator is a ФОП: «ЄДРПОУ» is a company's code, and /terms and /offer call the same number «РНОКПП».
+    [Fact]
+    [UkCulture]
+    public void Operator_IsNamedWithTheTaxNumberOfASoleProprietor()
+    {
+        WireUp(new PricingCatalogueOptions
+        {
+            Merchant = new PricingMerchantOptions { LegalName = "ФОП Тестовий Т. Т.", RegistrationId = "1234567890" },
+        });
+
+        var cut = Render<ContactsPage>();
+
+        Assert.Contains(cut.FindAll(".ct-val"), v => v.TextContent == "ФОП Тестовий Т. Т. · РНОКПП 1234567890");
+    }
+
     // The row count must track the value count, not the field count: a page that always rendered six
     // rows with some left blank would still pass a contains-check on the configured values.
     [Fact]

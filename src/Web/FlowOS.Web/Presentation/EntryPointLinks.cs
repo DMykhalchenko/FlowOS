@@ -44,5 +44,19 @@ public static class EntryPointLinks
             ? (mark, string.IsNullOrWhiteSpace(medium) ? Medium : medium)
             : (source, medium);
 
+    /// <summary>
+    /// #13717 — a page that redirects while it is prerendered is gone before attribution.js can read its address, so the visit's five utm_*
+    /// go on the next one. Copied as they stand, in order: of a repeated parameter the script takes the last, the owner's own (DEC-341).
+    /// </summary>
+    public static string CarryUtm(string url, string fromUri)
+    {
+        var utm = new Uri(fromUri).Query.TrimStart('?').Split('&')
+            .Where(pair => UtmParameters.Contains(pair.Split('=')[0], StringComparer.Ordinal));
+        var carried = string.Join('&', utm);
+        return carried.Length == 0 ? url : url + (url.Contains('?', StringComparison.Ordinal) ? "&" : "?") + carried;
+    }
+
+    private static readonly string[] UtmParameters = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
+
     private static string Marks(string mark) => $"utm_source={mark}&utm_medium={Medium}";
 }

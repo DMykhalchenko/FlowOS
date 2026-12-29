@@ -112,6 +112,7 @@
    positioned behind it by JS and clipped by `overflow`. */
 .fu-crop {
     position: relative;
+    width: 100%; /* the photo is out of the flow: in the flex column of the desktop sheet the auto margins would shrink the stage to nothing */
     aspect-ratio: 4 / 3;
     overflow: hidden;
     border-radius: 8px;

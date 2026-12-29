@@ -427,6 +427,8 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
         var key = Assert.Single(dock.Current!.Keys!);
         Assert.Equal("Done", key.Label);
         Assert.NotSame(beneath, dock.Current);
+        // #13713 — from 1024 px the panel has its own «Скасувати · Готово» (boards DeskUploadCrop*), so the foot does not draw a second one.
+        Assert.True(dock.Current!.HiddenOnDesktop);
         await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
         Assert.Equal(1, cropped);
         Assert.Same(beneath, dock.Current);

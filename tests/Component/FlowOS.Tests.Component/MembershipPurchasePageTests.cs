@@ -378,6 +378,24 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
         Assert.Contains(expected, nav.Uri);
     }
 
+    // #13717 — the redirect leaves before attribution.js runs, so the campaign travels on the sign-in address; the way back stays the plain
+    // one, the only shape RegistrationReturnCookie carries for a new account.
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("?gclid=1&view=x", "")]
+    [InlineData(
+        "?utm_source=ig&utm_medium=paid&fbclid=abc&utm_campaign=syntez-2027-01&utm_content=v%201%26a&utm_term=yoga",
+        "&utm_source=ig&utm_medium=paid&utm_campaign=syntez-2027-01&utm_content=v%201%26a&utm_term=yoga")]
+    [InlineData("?utm_source=link&utm_medium=flowos&utm_source=ig", "&utm_source=link&utm_medium=flowos&utm_source=ig")]
+    public void AnAnonymousVisitorFromACampaign_TakesTheUtmToSignIn_AndOnlyThem(string query, string carried)
+    {
+        var (_, nav) = RenderPage(new FakePurchaseClient(), AnonymousVisitor(), query: query);
+
+        Assert.Equal(
+            $"/account/sign-in?returnUrl={Uri.EscapeDataString($"/s/{Slug}/buy/{PlanId}")}{carried}",
+            new Uri(nav.Uri).PathAndQuery);
+    }
+
     [Fact]
     public void AnAnonymousVisitorOnAWithdrawnPlan_IsNOTRedirected_AndReadsTheRefusal()
     {
