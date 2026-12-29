@@ -42,26 +42,17 @@ internal static class MetaSendApi
         string accessToken,
         string psid,
         MessengerTemplate template,
-        bool isWithinMessagingWindow,
         CancellationToken cancellationToken)
     {
-        // Inside the window, a standard RESPONSE send carries no tag at all — Meta rejects a tag on a
-        // RESPONSE message. Outside it, MESSAGE_TAG + the template's tag is the only way to reach the
-        // recipient; the dispatch worker has already refused an unrecognised tag on that path.
-        object payload = isWithinMessagingWindow
-            ? new
-            {
-                recipient = new { id = psid },
-                messaging_type = "RESPONSE",
-                message = new { text = template.Text },
-            }
-            : new
-            {
-                recipient = new { id = psid },
-                messaging_type = "MESSAGE_TAG",
-                tag = template.MessageTag,
-                message = new { text = template.Text },
-            };
+        // RESPONSE is the standard message, allowed within 24 hours of the person's last one. There is no way across
+        // that window: Meta rejects the message tags for updates since 2026-04-27 (error 100), and HUMAN_AGENT is
+        // for a person who replies by hand (#13767).
+        var payload = new
+        {
+            recipient = new { id = psid },
+            messaging_type = "RESPONSE",
+            message = new { text = template.Text },
+        };
 
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{graphApiBaseUrl}/{pageId.Value}/messages")
         {

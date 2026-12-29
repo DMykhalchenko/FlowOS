@@ -48,7 +48,6 @@ public sealed class MetaGraphMessengerSender : IMessengerSender
         MessengerSurface surface,
         string templateKey,
         string? userLocale,
-        bool isWithinMessagingWindow,
         CancellationToken cancellationToken,
         IReadOnlyDictionary<string, string>? parameters = null)
     {
@@ -63,7 +62,7 @@ public sealed class MetaGraphMessengerSender : IMessengerSender
         var accessToken = _encryption.Decrypt(connection.PageAccessToken, tenantId);
 
         return await MetaSendApi
-            .PostAsync(_http, _options.GraphApiBaseUrl, pageId, accessToken, psid, template, isWithinMessagingWindow, cancellationToken)
+            .PostAsync(_http, _options.GraphApiBaseUrl, pageId, accessToken, psid, template, cancellationToken)
             .ConfigureAwait(false);
     }
 }

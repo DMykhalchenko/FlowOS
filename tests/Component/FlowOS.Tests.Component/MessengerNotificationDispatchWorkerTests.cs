@@ -81,8 +81,8 @@ public sealed class MessengerNotificationDispatchWorkerTests
         return (outcome, notification);
     }
 
-    private static readonly MessengerTemplate TaggedTemplate =
-        new("Ваше заняття підтверджено.", MessengerMessageTags.ConfirmedEventUpdate);
+    private static readonly MessengerTemplate Template =
+        new("Ваше заняття підтверджено.");
 
     // DEC-366 — the studio's own Pages and bindings need a studio; the platform bot is the only Messenger path for a person without one. With no
     // platform bot wired (`platform: null` here) a request with no studio has nowhere to go: Undeliverable, never a throw on the missing tenant. The
@@ -95,7 +95,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
             null, NotificationChannel.Messenger, "booking.confirmed", $"actor:{actor.Value}", "corr-studio-less", true, false);
 
         var (outcome, stored) = await RunAsync(
-            notification, MakeBinding(actor, insideWindow: true), MakeConnection(), TaggedTemplate, client: null,
+            notification, MakeBinding(actor, insideWindow: true), MakeConnection(), Template, client: null,
             MessengerSendResult.Sent("provider-msg-1"));
 
         Assert.False(outcome);
@@ -108,7 +108,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
     public async Task ProcessOneAsync_UnparseableRecipientRef_MarksFailedNotResolved()
     {
         var (outcome, notification) = await RunAsync(
-            MakeRequest("not-a-typed-ref"), binding: null, MakeConnection(), TaggedTemplate, client: null,
+            MakeRequest("not-a-typed-ref"), binding: null, MakeConnection(), Template, client: null,
             MessengerSendResult.Sent("ignored"));
 
         Assert.False(outcome);
@@ -123,7 +123,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
     {
         var client = MakeClient();
         var (outcome, notification) = await RunAsync(
-            MakeRequest($"client:{client.Id.Value}"), binding: null, MakeConnection(), TaggedTemplate, client,
+            MakeRequest($"client:{client.Id.Value}"), binding: null, MakeConnection(), Template, client,
             MessengerSendResult.Sent("ignored"));
 
         Assert.False(outcome);
@@ -142,7 +142,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
         binding.Revoke("person disconnected");
 
         var (outcome, notification) = await RunAsync(
-            MakeRequest($"client:{client.Id.Value}"), binding, MakeConnection(), TaggedTemplate, client,
+            MakeRequest($"client:{client.Id.Value}"), binding, MakeConnection(), Template, client,
             MessengerSendResult.Sent("ignored"));
 
         Assert.False(outcome);
@@ -157,7 +157,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
         var actor = new PlatformActorId(Guid.NewGuid());
         var (outcome, notification) = await RunAsync(
             MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), MakeConnection(),
-            TaggedTemplate, client: null, MessengerSendResult.Sent("provider-msg-actor"));
+            Template, client: null, MessengerSendResult.Sent("provider-msg-actor"));
 
         Assert.True(outcome);
         Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
@@ -171,7 +171,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
         var client = MakeClient();
         var (outcome, notification) = await RunAsync(
             MakeRequest($"client:{client.Id.Value}"), MakeBinding(client.LinkedActorId!.Value, insideWindow: true),
-            MakeConnection(), TaggedTemplate, client, MessengerSendResult.Sent("provider-msg-1"));
+            MakeConnection(), Template, client, MessengerSendResult.Sent("provider-msg-1"));
 
         Assert.True(outcome);
         Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
@@ -185,7 +185,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
         var actor = new PlatformActorId(Guid.NewGuid());
         var (outcome, notification) = await RunAsync(
             MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), connection: null,
-            TaggedTemplate, client: null, MessengerSendResult.Sent("never-sent"));
+            Template, client: null, MessengerSendResult.Sent("never-sent"));
 
         Assert.False(outcome);
         Assert.Equal(DomainErrorCodes.Messenger.PageNotConnected, notification.FailureCode);
@@ -200,7 +200,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
 
         var (outcome, notification) = await RunAsync(
             MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), connection,
-            TaggedTemplate, client: null, MessengerSendResult.Sent("never-sent"));
+            Template, client: null, MessengerSendResult.Sent("never-sent"));
 
         Assert.False(outcome);
         Assert.Equal(DomainErrorCodes.Messenger.PageNotConnected, notification.FailureCode);
@@ -219,14 +219,10 @@ public sealed class MessengerNotificationDispatchWorkerTests
         Assert.Equal(DomainErrorCodes.Messenger.TemplateNotApproved, notification.FailureCode);
     }
 
-    // #3863 — outside the window, a tag is the only thing that can carry the send, so a tag Meta does
-    // not recognise is refused before the adapter is even called: it can only fail there.
-    [Theory]
-    [InlineData("NOT_A_REAL_TAG")]
-    [InlineData("")]
-    // Case-sensitive: Meta matches these exactly, so a lowercased tag must not pass the local check.
-    [InlineData("account_update")]
-    public async Task ProcessOneAsync_OutsideWindow_UnrecognisedMessageTag_MarksFailedTemplateNotApproved_WithoutCallingAdapter(string tag)
+    // #13767 — outside the window Meta accepts nothing, so it is not called, and the first attempt is the last.
+    // A person who has never written to the Page (LastMessageAtUtc null) is outside the window too.
+    [Fact]
+    public async Task ProcessOneAsync_OutsideWindow_IsFinal_AndNeverCallsMeta()
     {
         var actor = new PlatformActorId(Guid.NewGuid());
         var sender = new FakeMessengerSender(MessengerSendResult.Sent("must-not-be-called"));
@@ -239,7 +235,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
             notification,
             new FakeBindingRepository(MakeBinding(actor, insideWindow: false)),
             pages,
-            new FakeTemplateRegistry(new MessengerTemplate("text", tag)),
+            new FakeTemplateRegistry(Template),
             new FakeClientRepository(),
             sender,
             new MarkNotificationSentHandler(notifications),
@@ -252,94 +248,9 @@ public sealed class MessengerNotificationDispatchWorkerTests
             CancellationToken.None);
 
         Assert.False(outcome);
-        Assert.Equal(DomainErrorCodes.Messenger.TemplateNotApproved, notification.FailureCode);
+        Assert.Equal(DomainErrorCodes.Messenger.OutsideMessagingWindow, notification.FailureCode);
+        Assert.False(notification.WillRetry);
         Assert.Equal(0, sender.CallCount);
-    }
-
-    // #3863 — inside the window a standard RESPONSE send needs no tag at all, so an unrecognised (or
-    // empty) configured tag must not block a person FlowOS can reach with a plain message.
-    [Theory]
-    [InlineData("NOT_A_REAL_TAG")]
-    [InlineData("")]
-    public async Task ProcessOneAsync_InsideWindow_UnrecognisedMessageTag_StillSends_WithoutRequiringTheTag(string tag)
-    {
-        var actor = new PlatformActorId(Guid.NewGuid());
-        var sender = new FakeMessengerSender(MessengerSendResult.Sent("provider-msg-response"));
-        var notification = MakeRequest($"actor:{actor.Value}");
-        var notifications = new FakeNotificationRepository();
-        await notifications.TryAddAsync(notification, CancellationToken.None);
-        var pages = new FakePageConnectionRepository(MakeConnection());
-
-        var outcome = await MessengerNotificationDispatchWorker.ProcessOneAsync(
-            notification,
-            new FakeBindingRepository(MakeBinding(actor, insideWindow: true)),
-            pages,
-            new FakeTemplateRegistry(new MessengerTemplate("text", tag)),
-            new FakeClientRepository(),
-            sender,
-            new MarkNotificationSentHandler(notifications),
-            new MarkNotificationFailedHandler(notifications),
-            new MarkNotificationUndeliverableHandler(notifications),
-            new MarkMessengerPageDegradedHandler(pages),
-            new MarkMessengerPageHealthyHandler(pages),
-            platform: null,
-            NullLogger.Instance,
-            CancellationToken.None);
-
-        Assert.True(outcome);
-        Assert.Equal(1, sender.CallCount);
-        Assert.True(sender.LastIsWithinMessagingWindow);
-    }
-
-    // #3863 — the worker passes its own window decision through to the adapter so it can choose
-    // RESPONSE vs MESSAGE_TAG.
-    [Fact]
-    public async Task ProcessOneAsync_OutsideWindow_PassesIsWithinMessagingWindowFalseToTheAdapter()
-    {
-        var actor = new PlatformActorId(Guid.NewGuid());
-        var sender = new FakeMessengerSender(MessengerSendResult.Sent("provider-msg-tag"));
-        var notification = MakeRequest($"actor:{actor.Value}");
-        var notifications = new FakeNotificationRepository();
-        await notifications.TryAddAsync(notification, CancellationToken.None);
-        var pages = new FakePageConnectionRepository(MakeConnection());
-
-        var outcome = await MessengerNotificationDispatchWorker.ProcessOneAsync(
-            notification,
-            new FakeBindingRepository(MakeBinding(actor, insideWindow: false)),
-            pages,
-            new FakeTemplateRegistry(TaggedTemplate),
-            new FakeClientRepository(),
-            sender,
-            new MarkNotificationSentHandler(notifications),
-            new MarkNotificationFailedHandler(notifications),
-            new MarkNotificationUndeliverableHandler(notifications),
-            new MarkMessengerPageDegradedHandler(pages),
-            new MarkMessengerPageHealthyHandler(pages),
-            platform: null,
-            NullLogger.Instance,
-            CancellationToken.None);
-
-        Assert.True(outcome);
-        Assert.False(sender.LastIsWithinMessagingWindow);
-    }
-
-    // A recognised tag carries the message across the window, so a person who has never written to the
-    // Page (LastMessageAtUtc null — which is every binding until #3858's webhook lands) is still reachable.
-    [Theory]
-    [InlineData(MessengerMessageTags.ConfirmedEventUpdate)]
-    [InlineData(MessengerMessageTags.PostPurchaseUpdate)]
-    [InlineData(MessengerMessageTags.AccountUpdate)]
-    [InlineData(MessengerMessageTags.HumanAgent)]
-    public async Task ProcessOneAsync_RecognisedTag_SendsEvenWithNoRecordedInboundMessage(string tag)
-    {
-        var actor = new PlatformActorId(Guid.NewGuid());
-        var (outcome, notification) = await RunAsync(
-            MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: false), MakeConnection(),
-            new MessengerTemplate("text", tag), client: null, MessengerSendResult.Sent("provider-msg-tagged"));
-
-        Assert.True(outcome);
-        Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
-        Assert.Equal("provider-msg-tagged", notification.ProviderMessageId);
     }
 
     // Each provider reason keeps its own code. WillRetry follows the code (#10938): the due-query reads the flag (#3862),
@@ -356,7 +267,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
         var actor = new PlatformActorId(Guid.NewGuid());
         var (outcome, notification) = await RunAsync(
             MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), MakeConnection(),
-            TaggedTemplate, client: null, MessengerSendResult.Failed(reason));
+            Template, client: null, MessengerSendResult.Failed(reason));
 
         Assert.False(outcome);
         Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
@@ -372,7 +283,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
         var actor = new PlatformActorId(Guid.NewGuid());
         var (_, notification) = await RunAsync(
             MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: false), MakeConnection(),
-            TaggedTemplate, client: null, MessengerSendResult.Failed(MessengerSendFailureReason.OutsideWindow));
+            Template, client: null, MessengerSendResult.Failed(MessengerSendFailureReason.OutsideWindow));
 
         Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
         Assert.Equal(DomainErrorCodes.Messenger.OutsideMessagingWindow, notification.FailureCode);
@@ -391,7 +302,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
 
         var (outcome, _) = await RunAsync(
             MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), connection,
-            TaggedTemplate, client: null,
+            Template, client: null,
             MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, "meta_401"));
 
         Assert.False(outcome);
@@ -410,7 +321,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
 
         await RunAsync(
             MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), connection,
-            TaggedTemplate, client: null, MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError));
+            Template, client: null, MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError));
 
         Assert.Equal(MessengerPageConnectionStatus.Degraded, connection.Status);
         Assert.Equal("meta_error", connection.DegradeReason);
@@ -430,7 +341,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
 
         await RunAsync(
             MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), connection,
-            TaggedTemplate, client: null, MessengerSendResult.Failed(reason));
+            Template, client: null, MessengerSendResult.Failed(reason));
 
         Assert.Equal(MessengerPageConnectionStatus.Connected, connection.Status);
         Assert.Null(connection.DegradeReason);
@@ -447,7 +358,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
 
         var (outcome, _) = await RunAsync(
             MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), connection,
-            TaggedTemplate, client: null, MessengerSendResult.Sent("provider-msg-recovered"));
+            Template, client: null, MessengerSendResult.Sent("provider-msg-recovered"));
 
         Assert.True(outcome);
         Assert.Equal(MessengerPageConnectionStatus.Connected, connection.Status);
@@ -465,7 +376,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
 
         var (outcome, notification) = await RunAsync(
             MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: true), otherPage,
-            TaggedTemplate, client: null, MessengerSendResult.Sent("never-sent"));
+            Template, client: null, MessengerSendResult.Sent("never-sent"));
 
         Assert.False(outcome);
         Assert.Equal(DomainErrorCodes.Messenger.PageNotConnected, notification.FailureCode);
@@ -487,7 +398,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
             notification,
             new FakeBindingRepository(MakeBinding(actor, insideWindow: true, MessengerSurface.Instagram)),
             pages,
-            new FakeTemplateRegistry(TaggedTemplate),
+            new FakeTemplateRegistry(Template),
             new FakeClientRepository(),
             sender,
             new MarkNotificationSentHandler(notifications),
@@ -530,7 +441,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
                 notification,
                 new FakeBindingRepository(MakeBinding(actor, insideWindow: true)),
                 pages,
-                new FakeTemplateRegistry(TaggedTemplate),
+                new FakeTemplateRegistry(Template),
                 new FakeClientRepository(),
                 new FakeMessengerSender(MessengerSendResult.Sent("never")),
                 new MarkNotificationSentHandler(notifications),
@@ -566,7 +477,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
             notification,
             new FakeBindingRepository(instagram, facebook),
             pages,
-            new FakeTemplateRegistry(TaggedTemplate),
+            new FakeTemplateRegistry(Template),
             new FakeClientRepository(),
             sender,
             new MarkNotificationSentHandler(notifications),
@@ -593,7 +504,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
     {
         public Task<MessengerSendResult> SendAsync(
             TenantId tenantId, string psid, MetaPageId pageId, MessengerSurface surface,
-            string templateKey, string? userLocale, bool isWithinMessagingWindow, CancellationToken ct,
+            string templateKey, string? userLocale, CancellationToken ct,
             IReadOnlyDictionary<string, string>? parameters = null) => throw exception;
     }
 
@@ -614,7 +525,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
                 notification,
                 new FakeBindingRepository(MakeBinding(actor, insideWindow: true)),
                 pages,
-                new FakeTemplateRegistry(TaggedTemplate),
+                new FakeTemplateRegistry(Template),
                 new FakeClientRepository(),
                 new ThrowingMessengerSender(new HttpRequestException("graph.facebook.com unreachable")),
                 new MarkNotificationSentHandler(notifications),
@@ -642,18 +553,16 @@ public sealed class MessengerNotificationDispatchWorkerTests
         public string? LastPsid { get; private set; }
         public MetaPageId LastPageId { get; private set; }
         public MessengerSurface LastSurface { get; private set; }
-        public bool LastIsWithinMessagingWindow { get; private set; }
 
         public Task<MessengerSendResult> SendAsync(
             TenantId tenantId, string psid, MetaPageId pageId, MessengerSurface surface,
-            string templateKey, string? userLocale, bool isWithinMessagingWindow, CancellationToken ct,
+            string templateKey, string? userLocale, CancellationToken ct,
             IReadOnlyDictionary<string, string>? parameters = null)
         {
             CallCount++;
             LastPsid = psid;
             LastPageId = pageId;
             LastSurface = surface;
-            LastIsWithinMessagingWindow = isWithinMessagingWindow;
             return Task.FromResult(result);
         }
     }
@@ -764,11 +673,11 @@ public sealed class MessengerNotificationDispatchWorkerTests
     };
 
     private static PlatformMessengerBinding MakePlatformBinding(
-        PlatformActorId actor, MessengerSurface surface = MessengerSurface.Facebook)
+        PlatformActorId actor, MessengerSurface surface = MessengerSurface.Facebook, TimeSpan heardAgo = default)
     {
         var page = surface == MessengerSurface.Facebook ? PlatformPage : new MetaPageId("ig-platform");
         var binding = PlatformMessengerBinding.Issue(actor, surface, page, PlatformMessengerBinding.NewCode(), DateTimeOffset.UtcNow);
-        binding.Activate(page, "platform-psid", "Person", "uk", DateTimeOffset.UtcNow);
+        binding.Activate(page, "platform-psid", "Person", "uk", DateTimeOffset.UtcNow - heardAgo);
         return binding;
     }
 
@@ -804,14 +713,14 @@ public sealed class MessengerNotificationDispatchWorkerTests
 
     private sealed class FakePlatformSender(MessengerSendResult result) : IPlatformMessengerSender
     {
-        public List<(string Psid, MetaPageId Page, MessengerSurface Surface, bool Within)> Calls { get; } = [];
+        public List<(string Psid, MetaPageId Page, MessengerSurface Surface)> Calls { get; } = [];
 
         public Task<MessengerSendResult> SendAsync(
             string psid, MetaPageId pageId, MessengerSurface surface, string templateKey, string? userLocale,
-            bool isWithinMessagingWindow, CancellationToken cancellationToken,
+            CancellationToken cancellationToken,
             IReadOnlyDictionary<string, string>? parameters = null)
         {
-            Calls.Add((psid, pageId, surface, isWithinMessagingWindow));
+            Calls.Add((psid, pageId, surface));
             return Task.FromResult(result);
         }
     }
@@ -838,7 +747,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
             notification,
             new FakeBindingRepository(studioBinding),
             pages,
-            new FakeTemplateRegistry(TaggedTemplate),
+            new FakeTemplateRegistry(Template),
             new FakeClientRepository(),
             studio,
             new MarkNotificationSentHandler(notifications),
@@ -866,7 +775,6 @@ public sealed class MessengerNotificationDispatchWorkerTests
         Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
         var call = Assert.Single(platform.Calls);
         Assert.Equal(("platform-psid", PlatformPage, MessengerSurface.Facebook), (call.Psid, call.Page, call.Surface));
-        Assert.True(call.Within);
         Assert.Equal(0, studio.CallCount);
     }
 
@@ -1022,6 +930,45 @@ public sealed class MessengerNotificationDispatchWorkerTests
         Assert.Equal(DomainErrorCodes.Notification.DeliveryFailed, notification.FailureCode);
     }
 
+    // #13767 — nothing is sent on the platform Page either once 24 hours have passed.
+    [Fact]
+    public async Task Platform_OutsideTheWindow_IsFinal_AndNeverCallsMeta()
+    {
+        var actor = PlatformActorId.New();
+        var binding = MakePlatformBinding(actor, heardAgo: TimeSpan.FromHours(25));
+
+        var (outcome, notification, _, platform) = await RunPlatformAsync(
+            actor, [binding], studioBinding: null, MessengerSendResult.Sent("must-not-be-called"));
+
+        Assert.False(outcome);
+        Assert.Empty(platform.Calls);
+        Assert.Equal(DomainErrorCodes.Messenger.OutsideMessagingWindow, notification.FailureCode);
+        Assert.False(notification.WillRetry);
+    }
+
+    // The open account failed for a reason a retry can fix: the other account's closed window must not end the attempts.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Platform_ATransientFailure_IsRetried_EvenWhenTheOtherAccountIsOutsideTheWindow(bool otherIsStudio)
+    {
+        var actor = PlatformActorId.New();
+        var open = MakePlatformBinding(actor);
+        var closed = MakePlatformBinding(actor, MessengerSurface.Instagram, TimeSpan.FromHours(25));
+
+        var (outcome, notification, studio, platform) = await RunPlatformAsync(
+            actor,
+            otherIsStudio ? [open] : [open, closed],
+            otherIsStudio ? MakeBinding(actor, insideWindow: false) : null,
+            MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, "meta_503"));
+
+        Assert.False(outcome);
+        Assert.Single(platform.Calls);
+        Assert.Equal(0, studio.CallCount);
+        Assert.Equal(DomainErrorCodes.Notification.DeliveryFailed, notification.FailureCode);
+        Assert.True(notification.WillRetry);
+    }
+
     // Facebook failing must not stop Instagram being tried when the person is reachable there.
     [Fact]
     public async Task Platform_WhenTheFirstBindingFails_TheNextOneIsTried()
@@ -1048,7 +995,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
 
         public Task<MessengerSendResult> SendAsync(
             string psid, MetaPageId pageId, MessengerSurface surface, string templateKey, string? userLocale,
-            bool isWithinMessagingWindow, CancellationToken cancellationToken,
+            CancellationToken cancellationToken,
             IReadOnlyDictionary<string, string>? parameters = null)
         {
             Surfaces.Add(surface);
@@ -1065,7 +1012,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
         var pages = new FakePageConnectionRepository();
 
         var outcome = await MessengerNotificationDispatchWorker.ProcessOneAsync(
-            notification, new FakeBindingRepository(), pages, new FakeTemplateRegistry(TaggedTemplate),
+            notification, new FakeBindingRepository(), pages, new FakeTemplateRegistry(Template),
             new FakeClientRepository(), new FakeMessengerSender(MessengerSendResult.Sent("studio")),
             new MarkNotificationSentHandler(notifications), new MarkNotificationFailedHandler(notifications),
             new MarkNotificationUndeliverableHandler(notifications), new MarkMessengerPageDegradedHandler(pages),
