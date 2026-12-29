@@ -30,6 +30,16 @@ public sealed class SpacePublicBoardCssGuardTests
     }
 
     [Fact]
+    public void TheMonthKeyAndTheMapLink_AnswerThePointer()   // D41-S2: an outlined key gets a ground, a link its line
+    {
+        var css = Read("FlowOS.Web.UI", "Components", "Shared", "CatalogueMoreLine.razor.css");
+
+        Assert.Contains("var(--state-hover)", Rule(css, ".cml-month:hover"));
+        Assert.Contains("var(--state-press)", Rule(css, ".cml-month:active"));
+        Assert.Contains("underline", Rule(Read("FlowOS.Web", "Components", "Pages", "Public", "StudioClassesPage.razor.css"), ".cls-map-foot a:hover"));
+    }
+
+    [Fact]
     public void TheConsentLinksOfTheRequestForm_AreUnderlined()
         => Assert.Contains("text-decoration: underline", Rule(Read("FlowOS.Web", "Components", "Pages", "Public", "SeekFormPage.razor.css"), ".skf-consent ::deep a"));
 
@@ -44,7 +54,7 @@ public sealed class SpacePublicBoardCssGuardTests
 
     private static string Rule(string css, string selector)
     {
-        var match = Regex.Match(css, $@"(?m)^{Regex.Escape(selector)}\s*\{{(?<body>[^}}]*)\}}");
+        var match = Regex.Match(css, $@"(?m)^\s*{Regex.Escape(selector)}\s*\{{(?<body>[^}}]*)\}}");
         Assert.True(match.Success, $"no rule {selector}");
         return match.Groups["body"].Value;
     }
