@@ -16,7 +16,7 @@ using FlowOS.Web.ClassCatalogue;
 using FlowOS.Web.Platform;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -156,8 +156,9 @@ public sealed class ClassCataloguePreviewTests : FlowOSTestContext
             new(city, "yoga", new PublicSlotDto(Guid.NewGuid(), at.TenantId.Value, "Class", Now.AddDays(days), Now.AddDays(days).AddHours(1), 10, null, null, "Vinyasa", null, 30_000, null, "Class", "InPerson"), at);
         ClassCataloguePlaced[] calendar = [Placed(40, "kyiv", place), Placed(1, "online", place), Placed(2, "kyiv", new ListablePlaceRef(new TenantId(Guid.NewGuid()), "inshyi", "Інший", null, "Київ"))];
         var placement = new ClassCataloguePlacement(new ClassCatalogueSupply(Now, Now.AddDays(14), [], 0, 0, new Dictionary<string, int>(), []), [calendar[1]]) { Calendar = calendar };
-        using var cache = new MemoryCache(new MemoryCacheOptions());
-        cache.Set("class-catalogue-placement", placement);
+        await using var cached = PublicReadCacheHost.Create();
+        var cache = cached.GetRequiredService<HybridCache>();
+        await cache.SetAsync("class-catalogue-placement", placement);
         var client = new ClassCatalogueClient(Substitute.For<IServiceScopeFactory>(), new FixedClock(Now), cache, NullLogger<ClassCatalogueClient>.Instance);
 
         var peek = await client.GetPeekAsync(new ClassCataloguePeekSubject(ClassCataloguePeekKind.Space, "prostir"), CancellationToken.None);
@@ -192,8 +193,9 @@ public sealed class ClassCataloguePreviewTests : FlowOSTestContext
             { TeacherSlug = teacher, District = district };
         ClassCataloguePlaced[] calendar = [Placed(40, "kyiv", slug, "podil"), Placed(1, "online", slug), Placed(2, "kyiv", "inshyi")];
         var placement = new ClassCataloguePlacement(new ClassCatalogueSupply(Now, Now.AddDays(14), [], 0, 0, new Dictionary<string, int>(), []), [calendar[1]]) { Calendar = calendar };
-        using var cache = new MemoryCache(new MemoryCacheOptions());
-        cache.Set("class-catalogue-placement", placement);
+        await using var cached = PublicReadCacheHost.Create();
+        var cache = cached.GetRequiredService<HybridCache>();
+        await cache.SetAsync("class-catalogue-placement", placement);
         var client = new ClassCatalogueClient(provider.GetRequiredService<IServiceScopeFactory>(), new FixedClock(Now), cache, NullLogger<ClassCatalogueClient>.Instance);
 
         var peek = await client.GetPeekAsync(new ClassCataloguePeekSubject(ClassCataloguePeekKind.Teacher, slug), CancellationToken.None);

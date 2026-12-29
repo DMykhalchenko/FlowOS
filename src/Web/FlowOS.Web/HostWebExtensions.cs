@@ -205,6 +205,8 @@ public static class HostWebExtensions
             });
 
         services.AddMemoryCache();
+        // #11840 — the platform-wide public reads: concurrent requests on an expired entry share one read.
+        services.AddHybridCache();
 
         services.AddSingleton<FlowOS.Web.Circuits.SuspendedCircuitHubFilter>();
 
