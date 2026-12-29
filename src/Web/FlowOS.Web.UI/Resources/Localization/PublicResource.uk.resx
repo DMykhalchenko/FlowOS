@@ -640,7 +640,7 @@
     <value>Яка роль Довіри в інструменті?</value>
   </data>
   <data name="Home.FaqA6" xml:space="preserve">
-    <value>Після кожного заняття ви можете приватно сказати, чи змінилася ваша довіра. Запис фіксується разом із заняттям, його неможливо видалити чи змінити.</value>
+    <value>Після заняття ми іноді приватно питаємо, чи змінилася ваша довіра. Запис фіксується разом із заняттям, його неможливо видалити чи змінити.</value>
   </data>
   <data name="Home.Pricing" xml:space="preserve">
     <value>Тарифи</value>
@@ -6982,10 +6982,10 @@
     <value>Українські оплати</value>
   </data>
   <data name="Home.Trust3Text" xml:space="preserve">
-    <value>на місці — готівка й термінал; онлайн — monobank і LiqPay з Pro</value>
+    <value>на місці — готівка, термінал і QR monobank; онлайн — monobank і LiqPay з Pro</value>
   </data>
   <data name="Home.Trust3Text.Limits" xml:space="preserve">
-    <value>на місці — готівка й термінал; онлайн — monobank і LiqPay</value>
+    <value>на місці — готівка, термінал і QR monobank; онлайн — monobank і LiqPay</value>
   </data>
   <data name="Home.Trust4Name" xml:space="preserve">
     <value>Українською</value>
@@ -7000,16 +7000,16 @@
     <value>FlowOS — інструмент за підписку. Відсотка з вашого доходу ми не беремо; комісія банку — за тарифом вашого провайдера.</value>
   </data>
   <data name="Home.Trust6Name" xml:space="preserve">
-    <value>Люди — не товар</value>
+    <value>Повага до приватного життя</value>
   </data>
   <data name="Home.Trust6Text" xml:space="preserve">
-    <value>учні не бачать один одного; контакт відкриває сама людина; дані не продаємо</value>
+    <value>учні не бачать один одного; телефон і пошту бачать лише ваші викладачі й простори; дані не продаємо</value>
   </data>
   <data name="Home.Trust7Name" xml:space="preserve">
     <value>Дані можна забрати</value>
   </data>
   <data name="Home.Trust7Text" xml:space="preserve">
-    <value>експорт і видалення ваших даних — за запитом, не довше 30 днів</value>
+    <value>копію даних завантажуєте самі; видалення — за запитом, до 30 днів</value>
   </data>
   <data name="Home.TrustCloseText" xml:space="preserve">
     <value>Учням — безкоштовно. Викладачам і просторам — з лімітами, Pro їх знімає.</value>
@@ -7054,7 +7054,7 @@
     <value>запросити</value>
   </data>
   <data name="Home.TeacherMockNote" xml:space="preserve">
-    <value>Телефон учня видно лише з його згоди.</value>
+    <value>Учень може приховати свій телефон будь-коли.</value>
   </data>
   <data name="Home.TeacherMockIni1" xml:space="preserve">
     <value>ІМ</value>
@@ -7285,7 +7285,7 @@
     <value>Приватність</value>
   </data>
   <data name="Home.StudentBlock5Text" xml:space="preserve">
-    <value>Інші учні не бачать ваших даних. Телефон отримує лише той викладач, якому ви його відкрили, а розсилки приходять тільки за згодою.</value>
+    <value>Інші учні не бачать ваших даних. Телефон і пошту бачать лише ваші викладачі й простори, де ви займаєтесь, і вимкнути це можна будь-коли. Розсилки приходять тільки за згодою.</value>
   </data>
   <data name="Home.StudentBlock6Title" xml:space="preserve">
     <value>Можна й вести самому</value>
@@ -7348,7 +7348,7 @@
     <value>у чергу</value>
   </data>
   <data name="Home.StudentMockNote" xml:space="preserve">
-    <value>Абонемент: лишилось 5 з 8 · до 2 листопада.</value>
+    <value>Абонемент: лишилось 5 з 8 · ще 3 тижні.</value>
   </data>
   <data name="Home.RoleOpensHeading" xml:space="preserve">
     <value>Що відкривається</value>

@@ -107,6 +107,17 @@ public sealed class LandingTrustTests : FlowOSTestContext
         Assert.Contains("--lp-close-line:    var(--line-1);", theme);
     }
 
+    // #13754 (owner 2026-12-29) — the closing card stood on the footer's line from 1024 px: the section ended with no space below.
+    [Fact]
+    public void TheSection_KeepsSpaceBeforeTheFooter_AtBothWidths()
+    {
+        var css = File.ReadAllText(FindRepoFile("src", "Web", "FlowOS.Web", "Components", "Shared", "LandingTrust.razor.css"));
+        var desktop = css.IndexOf("@media (min-width: 1024px)", StringComparison.Ordinal);
+
+        Assert.Matches(@"\.ltr\s*\{\s*padding:\s*12px 0 28px;", css[..desktop]);
+        Assert.Matches(@"\.ltr\s*\{\s*padding:\s*40px 0;", css[desktop..]);
+    }
+
     private static string FindRepoFile(params string[] segments)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
