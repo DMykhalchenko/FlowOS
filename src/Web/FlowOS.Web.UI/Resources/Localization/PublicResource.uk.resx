@@ -696,6 +696,21 @@
   <data name="StudioClasses.WeekEmpty" xml:space="preserve">
     <value>Цього тижня занять немає. Погляньте на наступний.</value>
   </data>
+  <data name="StudioClasses.PickDayDot" xml:space="preserve">
+    <value>Оберіть день із крапкою, щоб побачити заняття.</value>
+  </data>
+  <data name="StudioClasses.PickDay" xml:space="preserve">
+    <value>Оберіть день, щоб побачити заняття.</value>
+  </data>
+  <data name="StudioClasses.BookHint" xml:space="preserve">
+    <value>Щоб записатися, натисніть ціну заняття.</value>
+  </data>
+  <data name="StudioClasses.NoneLeftToday" xml:space="preserve">
+    <value>Сьогодні занять більше немає.</value>
+  </data>
+  <data name="StudioClasses.NearestDay" xml:space="preserve">
+    <value>Найближче — {0} ›</value>
+  </data>
   <data name="StudioClasses.MonthEmpty" xml:space="preserve">
     <value>Цього місяця занять немає. Погляньте на наступний.</value>
   </data>
@@ -4262,7 +4277,7 @@
     <value>Відкриття — {0}. Тоді ж відкриється запис на заняття.</value>
   </data>
   <data name="StudioHome.ScheduleAll" xml:space="preserve">
-    <value>Повний розклад</value>
+    <value>Розклад на місяць</value>
   </data>
   <data name="StudioHome.PlansHeading" xml:space="preserve">
     <value>Абонементи</value>

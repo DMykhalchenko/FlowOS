@@ -32,7 +32,7 @@
         var horizon = Clock.GetUtcNow().AddDays(14);
         var description = PublicMetaDescriptions.StudioClasses(
             Localizer, System.Globalization.CultureInfo.CurrentUICulture, StudioName, _nap?.StreetAddress, PublicMetaDescriptions.CityWithDistrict(_nap?.AddressLocality, _nap?.Business?.District),
-            _upcoming.Count(s => s.StartUtc < horizon));
+            _slots.Count(s => s.StartUtc < horizon));
         @* #10315 — the tab, og and twitter titles name the place; the breadcrumb keeps the short «{Name} — Заняття», it is a link label, not a title. *@
         var classesTitle = StudioName + Localizer["StudioClasses.ClassesSuffix"];
         var pageTitle = PublicMetaDescriptions.StudioClassesTitle(Localizer, StudioName, _nap?.Business?.District, _nap?.AddressLocality);
@@ -62,7 +62,7 @@
         @* #3963 — the price the card shows, in the field a crawler reads. Same projection, no second
            count: `PriceKopecks` is the value `Price(slot)` renders below. A CANCELLED slot is excluded
            here exactly as it renders no price on the card — it is inert and there is nothing to buy. *@
-        var offered = _upcoming
+        var offered = _slots
             .Where(s => s.Status == PublicClassStatus.Open)
             .Select(s => new PublicServiceOffering(s.Title, s.PriceKopecks))
             .ToList();
@@ -72,7 +72,7 @@
         }
         @* #9977 — the classes themselves, where a crawler may read them (the booking page is Disallowed): an ItemList of Event for the next 14 days (cap 30), organised by the business's own @id. *@
         var origin = PublicSite.Origin(Nav.BaseUri);
-        var events = JsonLdSchemas.EventList(_upcoming, new JsonLdSchemas.EventListContext(
+        var events = JsonLdSchemas.EventList(_slots, new JsonLdSchemas.EventListContext(
             origin, Slug, JsonLdSchemas.BusinessId(origin, Slug), StudioName, _nap?.StreetAddress, _nap?.AddressLocality,
             _nap?.Business?.TimeZoneId ?? StudioBusinessFacts.DefaultTimeZoneId, Clock.GetUtcNow(),
             _nap is { IsBookingOpen: false } ? _nap.BookingOpensAtUtc : null,
@@ -203,7 +203,7 @@ else
                    came for this studio out of it entirely, and on an empty page it was the only visible
                    way onward (the header's name-link carries no affordance at rest). The not-found
                    branch above still goes to `/`, correctly — there no studio exists to return to. *@
-                @EmptyPeriod("StudioClasses.Empty", filteredOut: _upcoming.Count > 0)
+                @EmptyPeriod("StudioClasses.Empty", filteredOut: _slots.Count > 0)
             }
             else
             {
@@ -227,7 +227,7 @@ else
         @* Week (desktop): seven day-columns of compact rows, prev/next paging. *@
         <div class="cls-view cls-view--week">
             <div class="cls-period-nav">
-                <button type="button" class="cls-page-btn" @onclick="PrevWeek" aria-label="@Localizer["StudioClasses.PrevPeriod"]"><FlowIcon Name="chevron_left" Size="18" /></button>
+                <button type="button" class="cls-page-btn" @onclick="PrevWeek" disabled="@AtFirstPeriod" aria-label="@Localizer["StudioClasses.PrevPeriod"]"><FlowIcon Name="chevron_left" Size="18" /></button>
                 <span class="cls-period-label">@WeekLabel</span>
                 <button type="button" class="cls-page-btn" @onclick="NextWeek" aria-label="@Localizer["StudioClasses.NextPeriod"]"><FlowIcon Name="chevron_right" Size="18" /></button>
                 @if (_trial.Enabled)
@@ -251,7 +251,7 @@ else
                 @foreach (var day in WeekDays)
                 {
                     <div class="cls-week-col">
-                        <div class="cls-week-daynum @(day == Today ? "cls-week-daynum--today" : "") @(day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "cls-week-daynum--weekend" : "")">
+                        <div class="cls-week-daynum @(day == Today ? "cls-week-daynum--today" : day < Today ? "cls-week-daynum--past" : "") @(day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "cls-week-daynum--weekend" : "")">
                             <span class="cls-week-dow">@day.ToString("ddd")</span>
                             <span class="cls-week-dom">@day.Day</span>
                         </div>
@@ -281,7 +281,7 @@ else
         @* Month (desktop): §5 day-cell density grid; tap a day → that day's agenda panel. *@
         <div class="cls-view cls-view--month">
             <div class="cls-period-nav">
-                <button type="button" class="cls-page-btn" @onclick="PrevMonth" aria-label="@Localizer["StudioClasses.PrevPeriod"]"><FlowIcon Name="chevron_left" Size="18" /></button>
+                <button type="button" class="cls-page-btn" @onclick="PrevMonth" disabled="@AtFirstPeriod" aria-label="@Localizer["StudioClasses.PrevPeriod"]"><FlowIcon Name="chevron_left" Size="18" /></button>
                 <span class="cls-period-label">@MonthLabel</span>
                 <button type="button" class="cls-page-btn" @onclick="NextMonth" aria-label="@Localizer["StudioClasses.NextPeriod"]"><FlowIcon Name="chevron_right" Size="18" /></button>
                 @if (_trial.Enabled)
@@ -311,12 +311,13 @@ else
                     var daySlots = SlotsOn(day);
                     var count = daySlots.Count;
                     var isSelected = _selectedDay == day;
+                    var spare = day >= MonthSpareFrom ? "cls-month-cell--spare" : "";
                     <button type="button"
-                            class="cls-month-cell @(inMonth ? "" : "cls-month-cell--muted") @(isSelected ? "cls-month-cell--selected" : "")"
+                            class="cls-month-cell @(inMonth ? "" : "cls-month-cell--muted") @(isSelected ? "cls-month-cell--selected" : "") @spare"
                             @onclick="() => SelectDay(day)"
                             disabled="@(count == 0)"
                             aria-label="@(day.ToString("d MMMM") + (count > 0 ? ", " + ProfileMetaFormatter.Plural(Localizer, "StudioClasses.MonthDayCount", count) : ""))">
-                        <span class="cls-month-num @(day == Today ? "cls-month-num--today" : "")">@day.Day</span>
+                        <span class="cls-month-num @(day == Today ? "cls-month-num--today" : inMonth && day < Today ? "cls-month-num--past" : "")">@day.Day</span>
                         @if (count > 0)
                         {
                             @* #5592 — a bare count said a day was busy but never what those slots were: a fully
@@ -339,14 +340,31 @@ else
                 }
             </div>
             }
+            @if (_selectedDay is null && MonthShowsClasses)
+            {
+                @* D52-K33 (board SpaceClassesMonthUnpicked): a dot marks the day on a phone, a bar on the desktop, so the line names the dot only there. *@
+                <p class="cls-pick">
+                    <span class="cls-pick-phone">@Localizer["StudioClasses.PickDayDot"]</span>
+                    <span class="cls-pick-desk">@Localizer["StudioClasses.PickDay"]</span>
+                </p>
+            }
             @if (_selectedDay is { } sel && MonthShowsClasses)
             {
-                <div class="cls-month-panel">
+                <div class="cls-month-panel" @ref="_panel">
                     <h2 class="cls-day-label">@FormatDay(sel)</h2>
+                    @if (SlotsOn(sel).Any(BooksByPrice))
+                    {
+                        <p class="cls-book-hint">@Localizer["StudioClasses.BookHint"]</p>
+                    }
                     <div class="cls-rows">
                         @if (SlotsOn(sel).Count == 0)
                         {
-                            <p class="cls-day-none">@Localizer["StudioSheet.EmptyDay"]</p>
+                            <p class="cls-day-none">@Localizer[sel == Today && _chosen.Count == 0 ? "StudioClasses.NoneLeftToday" : "StudioSheet.EmptyDay"]</p>
+                            @if (NearestAfter(sel) is { } nearest)
+                            {
+                                @* D52-K33 (board SpaceClassesMonthNoneToday): the nearest day that has a class is one press away. *@
+                                <FlowButton Class="cls-nearest" Style="FlowButtonStyle.Secondary" Text="@NearestText(nearest)" Click="() => ChooseDay(LocalDay(nearest))" />
+                            }
                         }
                         @foreach (var slot in SlotsOn(sel))
                         {
@@ -398,7 +416,6 @@ else
     private bool _notFound;
     private bool _loaded;
     private IReadOnlyList<PublicClassSlot> _slots = [];
-    private IReadOnlyList<PublicClassSlot> _upcoming = [];
     // #4903 — the tenant's trial-class offer, read once per window load (spec → Trial offer mark).
     private TrialClassPolicyResult _trial = TrialClassPolicyResult.Disabled;
     private string? _mapsApiKey;
@@ -457,7 +474,7 @@ else
     private void RebuildFilteredCache()
     {
         var filtered = _slots.Where(s => MatchesFilters(s)).ToList();
-        _agendaGroups = _upcoming.Where(s => MatchesFilters(s)).GroupBy(LocalDay).OrderBy(g => g.Key).ToList();
+        _agendaGroups = _slots.Where(s => MatchesFilters(s)).GroupBy(LocalDay).OrderBy(g => g.Key).ToList();
         _slotsByDay = filtered.GroupBy(LocalDay).ToDictionary(g => g.Key, g => g.OrderBy(s => s.StartUtc).ThenBy(s => s.Id).ToList()); // #11449 — classes of one start keep one order
         _facets = BuildFacets();
     }
@@ -533,7 +550,7 @@ else
 
             // What each value would leave given the OTHER facets, in the days of the view the person sees.
             var wide = _slots.Where(s => InVisiblePeriod(s) && MatchesFilters(s, except: kind)).ToList();
-            var narrow = _view == PublicCalendarView.Month ? wide : _upcoming.Where(s => MatchesFilters(s, except: kind)).ToList();
+            var narrow = _view == PublicCalendarView.Month ? wide : _slots.Where(s => MatchesFilters(s, except: kind)).ToList();
             var options = values
                 .Select(v => new ClassFilterOption(v.Key, v.Label, narrow.Count(s => HasValue(s, kind, v.Key)), wide.Count(s => HasValue(s, kind, v.Key))))
                 .Prepend(new ClassFilterOption(null, Localizer["StudioClasses.FilterAll"].Value, narrow.Count, wide.Count))
@@ -560,7 +577,32 @@ else
         return day >= first && day < first.AddDays(days);
     }
 
-    private bool MonthShowsClasses => MonthCells.Any(d => SlotsOn(d).Count > 0);
+    // The current month also counts the first days of the next one: on its last evening «Найближче — завтра» leads there. Any other month speaks
+    // of its own days only, since a phone does not draw the week that holds none of them.
+    private bool MonthShowsClasses => MonthCells.Any(d => (AtFirstPeriod || d.Month == _anchor.Month) && SlotsOn(d).Count > 0);
+
+    // The Monday after the month's last day: from here the six-week grid shows only the next month, and a phone leaves that week out (D52-K33).
+    private DateOnly MonthSpareFrom
+    {
+        get
+        {
+            var last = MonthStart.AddMonths(1).AddDays(-1);
+            return last.AddDays(7 - ((int)last.DayOfWeek + 6) % 7);
+        }
+    }
+
+    // The row carries a price that books: the hint under the day speaks of nothing else.
+    private bool BooksByPrice(PublicClassSlot slot) =>
+        (_nap?.IsBookingOpen ?? true) && slot.Status == PublicClassStatus.Open && !Started(slot) && Available(slot) > 0;
+
+    private PublicClassSlot? NearestAfter(DateOnly day) => _slots.FirstOrDefault(s => LocalDay(s) > day && MatchesFilters(s));
+
+    private string NearestText(PublicClassSlot slot)
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var day = LocalDay(slot) == Today.AddDays(1) ? Localizer["StudioClasses.Tomorrow"].Value.ToLower(culture) : LocalDay(slot).ToString("d MMMM", culture);
+        return Localizer["StudioClasses.NearestDay", $"{day}, {StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", culture)}"].Value;
+    }
 
     private bool PeriodHasClasses => _slots.Any(InVisiblePeriod);
 
@@ -605,10 +647,8 @@ else
     // Open spots, derived — never a backend status (#2846). Clamped at 0 (an over-booked open slot is Full).
     private static int Available(PublicClassSlot slot) => Math.Max(0, slot.Capacity - slot.BookedCount);
 
-    // #3747 — week/month load a full day/week/month window, unlike the agenda's `from: UtcNow` query, so a
-    // BookingOpen slot that already started still comes back. `IsBookableAt` (ScheduleSlot.cs) — the domain's
-    // own "has it started" guard — was never asked here; the host feed asks the equivalent question
-    // (SlotsFeedSource.StatusKey) and shows «Запис закрито» instead of a live book button once a slot starts.
+    // #3747 — a class that starts while the page is open: LoadWindowAsync leaves the started ones out (D52-K32), and until the next load
+    // this one says «Запис закрито» instead of keeping a live book link, as the host feed does (SlotsFeedSource.StatusKey).
     private static bool Started(PublicClassSlot slot) => slot.StartUtc <= DateTimeOffset.UtcNow;
 
     // #5592 — the month grid's per-day density line, coloured by the same capacity-state precedence
@@ -656,8 +696,8 @@ else
 
     public async ValueTask DisposeAsync()
     {
-        if (_shareModule is null) return;
-        await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
+        if (_shareModule is { } share) await JsInteropTeardown.DisposeQuietlyAsync(() => share.DisposeAsync());
+        if (_revealModule is { } reveal) await JsInteropTeardown.DisposeQuietlyAsync(() => reveal.DisposeAsync());
     }
 
     // ── Week/month period geometry (Monday-first) ──
@@ -670,6 +710,11 @@ else
     private DateOnly MonthGridStart => MonthStart.AddDays(-((int)MonthStart.DayOfWeek + 6) % 7);
     private IEnumerable<DateOnly> MonthCells => Enumerable.Range(0, 42).Select(MonthGridStart.AddDays);
     private string MonthLabel => MonthStart.ToString("MMMM yyyy");
+
+    // D52-K32 — there is nothing to show before the current week or month, so «‹» stops there.
+    private bool AtFirstPeriod => _view == PublicCalendarView.Month
+        ? MonthStart <= new DateOnly(Today.Year, Today.Month, 1)
+        : WeekStart <= Today;
 
     protected override void OnInitialized()
     {
@@ -708,7 +753,7 @@ else
 
     // #3884 — the soonest upcoming class carrying an image, cover or hall photo: _slots is loaded in
     // StartUtc order by the agenda view's own default window, so First() is the nearest one that has one.
-    private string? ImageUrl => _upcoming.OrderBy(s => s.StartUtc).FirstOrDefault(s => s.ImageUrl is not null)?.ImageUrl;
+    private string? ImageUrl => _slots.OrderBy(s => s.StartUtc).FirstOrDefault(s => s.ImageUrl is not null)?.ImageUrl;
 
     // #13502 — the desktop photo column is the column of /s/{slug}: the same rule as StudioPublicHomePage.HeroPhotoSrc.
     private string? _galleryPhoto;
@@ -805,12 +850,11 @@ else
             slots = [.. slots, .. agendaSlots.Where(x => !seen.Contains(x.Id))];
         }
 
-        _slots = slots;
-        // The list, the JSON-LD and the page's meta speak of what is still to come; the week and the month grids keep the classes that
-        // already started (their rows say «Запис закрито»). The window can begin earlier than now (the week's Monday), so cut it here.
+        // D52-K32 (#13763) — every view, the filter's counts, the JSON-LD and the page's meta speak of what is still to come. The window
+        // begins earlier than now (the week's Monday, the month's first cell), so the classes that already started are cut here.
+        // #11449 — the agenda groups this list as it comes, so it carries the order itself: the start, the id last.
         var now = Clock.GetUtcNow();
-        // #11449 — the agenda groups this list as it comes, so it carries the order itself: the start, the id last (the grids sort their own days).
-        _upcoming = slots.Where(s => s.StartUtc >= now).OrderBy(s => s.StartUtc).ThenBy(s => s.Id).ToList();
+        _slots = slots.Where(s => s.StartUtc > now).OrderBy(s => s.StartUtc).ThenBy(s => s.Id).ToList();
         _trial = trial;
         // #5454 — every LoadWindowAsync caller (OnParametersSetAsync, OnViewChanged, Prev/NextWeek/Month)
         // gets its facets refreshed from this one place; the chosen values stay.
@@ -845,15 +889,46 @@ else
         await LoadWindowAsync(coverAgendaToo: !month);
     }
 
-    private async Task PrevWeek() { _anchor = WeekStart.AddDays(-7); await LoadWindowAsync(); }
+    private async Task PrevWeek() { if (AtFirstPeriod) return; _anchor = WeekStart.AddDays(-7); await LoadWindowAsync(); }
     private async Task NextWeek() { _anchor = WeekStart.AddDays(7); await LoadWindowAsync(); }
-    private async Task PrevMonth() { _anchor = MonthStart.AddMonths(-1); ChooseToday(); await LoadWindowAsync(); }
+    private async Task PrevMonth() { if (AtFirstPeriod) return; _anchor = MonthStart.AddMonths(-1); ChooseToday(); await LoadWindowAsync(); }
     private async Task NextMonth() { _anchor = MonthStart.AddMonths(1); ChooseToday(); await LoadWindowAsync(); }
     // The month that holds today opens on today's classes; another month waits for a press.
     private void ChooseToday() =>
         _selectedDay = _view == PublicCalendarView.Month && MonthStart == new DateOnly(Today.Year, Today.Month, 1) ? Today : null;
 
-    private void SelectDay(DateOnly day) => _selectedDay = _selectedDay == day ? null : day;
+    private void SelectDay(DateOnly day)
+    {
+        _selectedDay = _selectedDay == day ? null : day;
+        _revealPanel = _selectedDay is not null;
+    }
+
+    private async Task ChooseDay(DateOnly day)
+    {
+        if (day.Year != _anchor.Year || day.Month != _anchor.Month)
+        {
+            _anchor = day;
+            await LoadWindowAsync();
+        }
+
+        _selectedDay = day;
+        _revealPanel = true;
+    }
+
+    // D52-K33 — the classes of a pressed day come into view when they are below the screen; the day the page opens with moves nothing.
+    private ElementReference _panel;
+    private bool _revealPanel;
+    private IJSObjectReference? _revealModule;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_revealPanel) return;
+
+        _revealPanel = false;
+        var panel = _panel;
+        _revealModule ??= await OptionalJsModule.ImportAsync(JS, "reveal", Logger);
+        await OptionalJsModule.InvokeVoidAsync(_revealModule, Logger, "bringIntoView", panel);
+    }
 
     private string FormatDay(DateOnly date)
     {

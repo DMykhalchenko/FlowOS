@@ -27,7 +27,14 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
     private readonly IStudioPublicHomeClient _home = Substitute.For<IStudioPublicHomeClient>();
 
-    public StudioClassesPageTests() => Services.AddSingleton(_home);
+    private readonly BunitJSModuleInterop _reveal;
+
+    public StudioClassesPageTests()
+    {
+        Services.AddSingleton(_home);
+        _reveal = JSInterop.SetupModule($"./js/reveal.js?v={FlowOS.Web.AssetVersion.Current}");
+        _reveal.Mode = JSRuntimeMode.Loose;
+    }
 
     // #13502 (board DeskSpaceClasses) — the desktop photo column shows the space's first gallery photo, as /s/{slug} does; without one it is the empty state.
     [Theory]
@@ -414,39 +421,154 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a.pcr-chip"));                                // inert — no book affordance
     }
 
-    // ── #3747: a slot that already started shows «Запис закрито», not a live book button ──
-    //
-    // The week/month windows are period-bounded ([WeekStart, WeekStart+7) / the month grid), unlike the
-    // agenda's `from: UtcNow` query — so a BookingOpen slot whose class already began still comes back from
-    // the read. Reproduced on staging: a Wednesday earlier in the current week showed a live «Записатися»
-    // for a class that started the day before (#3747).
-
-    // #10453: "two hours ago" fell into the PREVIOUS week between Monday 00:00 and 02:00 Kyiv, where the week
-    // view never renders it. The start is the later of two hours ago and this week's first instant on the
-    // studio wall clock — still strictly in the past, never before the week the page is showing.
-    private static PublicClassSlot SlotStartedToday(
-        Guid id, int capacity, int booked, long? priceKopecks = 50_000)
+    // D52-K32 (#13763) — a class that has started is in no view. The one still to come is the control: the views do draw.
+    [Theory]
+    [InlineData("week", ".cls-week-row")]
+    [InlineData("month", ".cls-month-line")]
+    [InlineData("month", ".cls-month-panel .pcr")]
+    [InlineData("month", ".cls-view--agenda .pcr")]
+    public void AStartedClass_IsDrawnInNoView_TheOneStillToComeIs(string view, string mark)
     {
-        var now = DateTimeOffset.UtcNow;
-        var studioToday = DateOnly.FromDateTime(StudioNow);
-        var weekStartDate = studioToday.AddDays(-((int)studioToday.DayOfWeek + 6) % 7);
-        var weekStart = StudioClock.FromWallClock(weekStartDate.ToDateTime(TimeOnly.MinValue));
-        var start = now.AddHours(-2) > weekStart ? now.AddHours(-2) : weekStart;
-        return new(id, $"Class {id.ToString()[..4]}", start, start.AddHours(1),
-            capacity, booked, PublicClassStatus.Open, priceKopecks);
+        PinClock(new DateTime(2027, 1, 13, 12, 0, 0)); // a Wednesday
+        var cut = RenderAt(view, At(OpenId, new DateTime(2027, 1, 13, 9, 0, 0)), At(FillingId, new DateTime(2027, 1, 11, 9, 0, 0)), At(FullId, new DateTime(2027, 1, 13, 18, 0, 0)));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(mark)));
+        Assert.Contains("Class 18", cut.Markup);
+        Assert.DoesNotContain("Class 09", cut.Markup);
+        Assert.DoesNotContain("Booking closed", cut.Markup);
     }
 
     [Fact]
-    public void Started_ShowsBookingClosed_NoBookLink()
+    public void AStartedClass_IsNotCountedByTheFilter()
     {
-        // A class that already began is in the week, not in the list, which holds what is still to come.
-        _openOnWeek = true;
-        var cut = RenderPage(SlotStartedToday(OpenId, capacity: 10, booked: 3));
+        PinClock(new DateTime(2027, 1, 13, 12, 0, 0));
+        var gone = At(OpenId, new DateTime(2027, 1, 13, 9, 0, 0)) with { InstructorId = Guid.NewGuid(), InstructorName = "Past Teacher" };
+        var ahead = At(FullId, new DateTime(2027, 1, 13, 18, 0, 0)) with { InstructorId = Guid.NewGuid(), InstructorName = "Next Teacher" };
+        var cut = RenderAt("month", gone, ahead);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row")));
-        Assert.Equal("Booking closed", cut.Find(".cls-week-seats").TextContent);
-        Assert.Empty(cut.FindAll("a.cls-week-row"));
-        Assert.Empty(cut.FindAll(".cls-view--agenda .pcr"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-line")));
+        Assert.DoesNotContain("Past Teacher", cut.Markup);
+    }
+
+    [Theory]
+    [InlineData("week", ".cls-week-daynum--past", 2)]    // Monday and Tuesday
+    [InlineData("month", ".cls-month-num--past", 12)]    // 1–12 January; December's tail is muted already
+    public void PastDays_ArePale_AndTodayIsNot(string view, string past, int days)
+    {
+        PinClock(new DateTime(2027, 1, 13, 12, 0, 0));
+        var cut = RenderAt(view, At(FullId, new DateTime(2027, 1, 13, 18, 0, 0)));
+
+        cut.WaitForAssertion(() => Assert.Equal(days, cut.FindAll(past).Count));
+    }
+
+    [Theory]
+    [InlineData("week")]
+    [InlineData("month")]
+    public void TheWayBack_IsClosedInTheCurrentPeriod_AndOpenInTheNext(string view)
+    {
+        PinClock(new DateTime(2027, 1, 13, 12, 0, 0));
+        var cut = RenderAt(view, At(FullId, new DateTime(2027, 1, 13, 18, 0, 0)));
+
+        cut.WaitForAssertion(() => Assert.True(cut.FindAll(".cls-page-btn")[0].HasAttribute("disabled")));
+        cut.FindAll(".cls-page-btn")[1].Click();
+        cut.WaitForAssertion(() => Assert.False(cut.FindAll(".cls-page-btn")[0].HasAttribute("disabled")));
+        cut.FindAll(".cls-page-btn")[0].Click();
+        cut.WaitForAssertion(() => Assert.True(cut.FindAll(".cls-page-btn")[0].HasAttribute("disabled")));
+    }
+
+    // D52-K33 — today has nothing left: the page says so, and one press opens the nearest day that has a class.
+    [Theory]
+    [InlineData(13, 14, "tomorrow, 12:00", "January 2027")]
+    [InlineData(13, 20, "20 January, 12:00", "January 2027")]
+    [InlineData(31, 32, "tomorrow, 12:00", "February 2027")] // the last evening of a month: the key turns the month
+    public void NothingLeftToday_OneKeyOpensTheNearestDay(int today, int next, string when, string month)
+    {
+        PinClock(new DateTime(2027, 1, today, 21, 0, 0));
+        var cut = RenderAt("month", At(OpenId, new DateTime(2027, 1, today, 9, 0, 0)), At(FullId, new DateTime(2027, 1, 1, 12, 0, 0).AddDays(next - 1)));
+
+        cut.WaitForAssertion(() => Assert.Equal("No more classes today.", cut.Find(".cls-day-none").TextContent));
+        Assert.Empty(cut.FindAll(".cls-book-hint"));
+        Assert.Contains(when, cut.Find(".cls-nearest").TextContent);
+        cut.Find(".cls-nearest").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal($"/s/demo-studio/book/{FullId}", cut.Find(".cls-month-panel a.pcr-chip").GetAttribute("href")));
+        Assert.Equal(month, cut.Find(".cls-period-label").TextContent.Trim());
+        Assert.Single(cut.FindAll(".cls-book-hint"));
+    }
+
+    [Fact]
+    public void AnotherMonth_SaysToChooseADay_UntilOneIsChosen()
+    {
+        PinClock(new DateTime(2027, 1, 13, 12, 0, 0));
+        var cut = RenderAt("month", At(OpenId, new DateTime(2027, 1, 13, 18, 0, 0)), At(FullId, new DateTime(2027, 2, 10, 18, 0, 0)));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel")));
+        Assert.Empty(cut.FindAll(".cls-pick"));
+
+        cut.FindAll(".cls-page-btn")[1].Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-pick")));
+        cut.Find(".cls-month-cell:not([disabled])").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel .pcr")));
+        Assert.Empty(cut.FindAll(".cls-pick"));
+    }
+
+    [Fact]
+    public void AMonthWithClassesOnlyInTheNextOne_SaysItIsEmpty()
+    {
+        PinClock(new DateTime(2027, 1, 13, 12, 0, 0));
+        var cut = RenderAt("month", At(OpenId, new DateTime(2027, 1, 13, 18, 0, 0)), At(FullId, new DateTime(2027, 3, 3, 18, 0, 0)));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel")));
+
+        cut.FindAll(".cls-page-btn")[1].Click(); // February's grid ends on 14 March, its own days have no class
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--month .cls-empty")));
+    }
+
+    [Theory]
+    [InlineData(1, 7)]   // January 2027 ends on a Sunday in the fifth week
+    [InlineData(2, 14)]  // February 2027 is exactly four weeks
+    [InlineData(5, 0)]   // May 2027 needs all six
+    public void AWeekOfTheNextMonthAlone_IsMarkedForThePhone(int month, int spare)
+    {
+        PinClock(new DateTime(2027, month, 1, 0, 30, 0));
+        var cut = RenderAt("month", At(FullId, new DateTime(2027, month, 3, 18, 0, 0)));
+
+        cut.WaitForAssertion(() => Assert.Equal(42, cut.FindAll(".cls-month-cell").Count));
+        Assert.Equal(spare, cut.FindAll(".cls-month-cell--spare").Count);
+    }
+
+    // The day the page opens with moves nothing; a pressed day brings its classes into view.
+    [Fact]
+    public void APressedDay_IsBroughtIntoView_TheOpeningDayIsNot()
+    {
+        PinClock(new DateTime(2027, 1, 13, 12, 0, 0));
+        var cut = RenderAt("month", At(OpenId, new DateTime(2027, 1, 13, 18, 0, 0)), At(FullId, new DateTime(2027, 1, 20, 18, 0, 0)));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel")));
+        Assert.DoesNotContain(_reveal.Invocations, i => i.Identifier == "bringIntoView");
+
+        cut.FindAll(".cls-month-cell:not([disabled])")[1].Click();
+        cut.WaitForAssertion(() => Assert.Single(_reveal.Invocations, i => i.Identifier == "bringIntoView"));
+    }
+
+    private FlowOS.Web.Scheduling.StudioTime _pinned = StudioClock;
+
+    private void PinClock(DateTime studioNow)
+    {
+        var clock = new FixedClock(StudioClock.FromWallClock(studioNow));
+        _pinned = new FlowOS.Web.Scheduling.StudioTime(new ConfigurationBuilder().Build(), clock);
+        Services.AddSingleton<TimeProvider>(clock);
+        Services.AddSingleton(_pinned);
+    }
+
+    private PublicClassSlot At(Guid id, DateTime studioStart)
+    {
+        var start = _pinned.FromWallClock(studioStart);
+        return new(id, $"Class {studioStart:HH}", start, start.AddHours(1), 10, 3, PublicClassStatus.Open, 50_000);
+    }
+
+    private IRenderedComponent<StudioClassesPage> RenderAt(string view, params PublicClassSlot[] slots)
+    {
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient(slots));
+        NavigateWithQuery(view, null);
+        return Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
     }
 
     [Fact]
@@ -456,17 +578,6 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.pcr-chip")));
         Assert.DoesNotContain("Booking closed", cut.Markup);
-    }
-
-    [Fact]
-    public void Started_TakesPriorityOverFull_StillReadsBookingClosed()
-    {
-        _openOnWeek = true;
-        var cut = RenderPage(SlotStartedToday(OpenId, capacity: 10, booked: 10)); // 0 left AND started
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row")));
-        Assert.Equal("Booking closed", cut.Find(".cls-week-seats").TextContent);
-        Assert.Empty(cut.FindAll("a.cls-week-row"));
     }
 
     // ── #3745: the tenant-level booking-acceptance gate, independent of any slot's own status ──
@@ -896,9 +1007,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     [Fact]
     public void TodayWithNoClass_IsChosenAllTheSame_AndSaysThereAreNone()
     {
-        var other = StudioNow.Day > 14 ? -10 : 10;
-        var slot = SlotToday(OpenId, 10, 3, PublicClassStatus.Open);
-        var cut = RenderPage(slot with { StartUtc = slot.StartUtc.AddDays(other), EndUtc = slot.EndUtc.AddDays(other) });
+        PinClock(new DateTime(2027, 1, 13, 12, 0, 0));
+        var cut = RenderAt("month", At(OpenId, new DateTime(2027, 1, 20, 9, 0, 0)));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel .cls-day-none")));
         Assert.Single(cut.FindAll(".cls-month-cell--selected .cls-month-num--today"));
@@ -1210,18 +1320,6 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         SwitchTo(cut, 1); // Month
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-line--full")));
-    }
-
-    // #3747 — a slot that has already started is checked ahead of Full/Filling-up/Spots-left, same as the
-    // agenda/week rows; the month density line follows the same precedence.
-    [Fact]
-    public void MonthView_StartedSlot_LineToneMatchesTheClosedCapacityState()
-    {
-        var cut = RenderPage(SlotStartedToday(OpenId, capacity: 10, booked: 3));
-
-        SwitchTo(cut, 1); // Month
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-line--closed")));
     }
 
     [Fact]
@@ -1770,6 +1868,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     [Fact]
     public void PagingIntoAWeekWhereTheChosenTeacherHasNoClass_KeepsTheChoice_AndSaysItIsTheFilter()
     {
+        PinClock(new DateTime(2027, 1, 11, 9, 0, 0)); // a Monday: the week's Tuesday is still to come
         var adaId = Guid.NewGuid();
         var graceId = Guid.NewGuid();
 
@@ -1811,6 +1910,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     [Fact]
     public void AWeekWithNoClassesAtAll_KeepsItsOwnWords_ThoughAFilterIsOn()
     {
+        PinClock(new DateTime(2027, 1, 11, 9, 0, 0)); // a Monday: the week's Tuesday is still to come
         DateTimeOffset? firstWeekFrom = null;
         PublicClassSlot[] SlotsFor(DateTimeOffset from, DateTimeOffset to)
         {
