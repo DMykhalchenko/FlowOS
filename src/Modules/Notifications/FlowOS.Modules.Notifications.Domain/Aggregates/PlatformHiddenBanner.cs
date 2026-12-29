@@ -42,9 +42,10 @@ public sealed class PlatformHiddenBanner : IPlatformOwned
             : throw new InvalidOperationException("notifications.hidden_banner.alarm_episode_required");
     }
 
-    // A profile reminder is hidden for good (D52-P11): unlike a class banner it has no class that ends, so it is never dropped as stale.
+    // A profile reminder is hidden for good (D52-P11), and so is a question after a booking (D52-X109): neither has a class that ends, so it is never dropped as stale.
     public static bool IsForGood(HiddenBannerKind kind) =>
-        kind is HiddenBannerKind.ProfileReminderStudent or HiddenBannerKind.ProfileReminderTeacher or HiddenBannerKind.ProfileReminderSpace;
+        kind is HiddenBannerKind.ProfileReminderStudent or HiddenBannerKind.ProfileReminderTeacher or HiddenBannerKind.ProfileReminderSpace
+            or HiddenBannerKind.AfterBookingDiscipline or HiddenBannerKind.AfterBookingTeacher or HiddenBannerKind.AfterBookingSpace;
 
     public static PlatformHiddenBanner Create(PlatformActorId actorId, HiddenBannerKind kind, Guid slotId, DateTimeOffset? alarmSinceUtc, DateTimeOffset nowUtc)
     {

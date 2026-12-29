@@ -1,0 +1,139 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards BookedKeep, BookedKept, DeskBookedKeep (D52-X109). */
+.abq {
+    width: 100%;
+    margin-top: 16px;
+    text-align: left;
+}
+
+.abq-title {
+    margin: 0 0 2px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+.abq-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.abq-check {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid color-mix(in srgb, var(--sumi) 30%, transparent);
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+
+.abq-row[aria-checked="true"] .abq-check,
+.abq-done .abq-check {
+    border-color: var(--cta-fill);
+    background: var(--cta-fill);
+    color: var(--cta-ink);
+}
+
+.abq-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.abq-what {
+    display: block;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.abq-error {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--rose-ink);
+}
+
+.abq-keys {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-top: 12px;
+}
+
+.abq-save {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    border: 1px solid var(--take-pill-line);
+    border-radius: 24px;
+    box-sizing: border-box;
+    background: var(--take-pill-bg);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.abq-later {
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.abq-row:focus-visible,
+.abq-save:focus-visible,
+.abq-later:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.abq-done {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+    min-height: 52px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+}
+
+.abq-done-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.abq-done-title {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+@media (min-width: 1024px) {
+    .abq {
+        margin-top: 22px;
+    }
+}

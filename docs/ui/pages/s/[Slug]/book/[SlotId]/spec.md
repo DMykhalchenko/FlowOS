@@ -372,3 +372,15 @@ The sheet title is `<h2>`: the page beneath it has its own `<h1>` (the space's h
 - **Booked sheet** (`EventDetail` → `EventStudentView`, boards `BookedSheetNote`, `BookedSheetNoteEdit`, `DeskBookedNote`): a «Нотатка» section after «Що взяти», with the text or «немає» and «Змінити» / «Додати». The key opens a sheet with the field, the count, «Бачить лише викладач» and «Залиште порожнім і збережіть, щоб прибрати нотатку.»; «Зберегти» writes through `IBookingStudentNoteClient.SetAsync`.
 - **No section** where the booking is held by the person's account and not by a client of the space (a teacher's class without a studio, a rented hall): the note has no writer there yet.
 - **Booking form** (boards `SpaceBookNote`, `DeskSpaceBookNote`): «Нотатка для викладача» as a line with «Необовʼязково» and «Бачить лише викладач. До 500 знаків.», after name and phone for a guest and before the confirm key for a signed-in person. The note is written with the booking itself (all three create commands), so a refused note takes no seat. It travels in the form's POST body only, never in a URL: a refusal redirect does not carry it back. Not on the queue (no booking there).
+
+## «Зберегти на наступний раз?» — the question after a first booking (#13771, D52-X109)
+
+Boards [`BookedKeep`](../../../../../redesign/canvas/BookedKeep.html), [`BookedKept`](../../../../../redesign/canvas/BookedKept.html), [`DeskBookedKeep`](../../../../../redesign/canvas/DeskBookedKeep.html). Behind `Release.Booking.SaveForNextTime` (default off). Component `Components/Shared/AfterBookingQuestion.razor`, one for the three places.
+
+- **Where:** «Записано» of this page and of `/events/{SlotId}/book` (above the calendar keys), and the booked class sheet of `/me/feed?event=` (above «Де»). Never to a guest, never on the embed; over `/p/{slug}` it stands after the page has left for its own address.
+- **When:** the first booking with this teacher or in this space, and at least one of the three is missing. Own class and a confidential class (D52-K24) ask nothing. A renter's class in a hall offers the teacher and not the hall.
+- **Rows:** the class's disciplines that are in the catalogue and not studied yet (none when the list holds ten), the teacher not followed yet, the space not followed yet; all ticked.
+- **Answer:** «Зберегти» saves the ticked rows and then stands as «Збережено · …»; «Не зараз» closes. The question is remembered when it is put, so a sheet closed without an answer is an answer too. A row that could not be saved stays ticked under «Не вдалося зберегти: …».
+- **Online payment:** the checkout opened by a booking made in the sheet comes back to `/me/feed?event={SlotId}&booked=1`.
+- **Install prompt (D33-W2):** waits while the question stands.
+

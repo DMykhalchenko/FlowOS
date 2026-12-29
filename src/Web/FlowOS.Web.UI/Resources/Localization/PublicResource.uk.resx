@@ -12203,4 +12203,25 @@
   <data name="ShopOrder.Error.Generic" xml:space="preserve">
     <value>Не вдалося замовити. Спробуйте ще раз.</value>
   </data>
+  <data name="AfterBooking.Title" xml:space="preserve">
+    <value>Зберегти на наступний раз?</value>
+  </data>
+  <data name="AfterBooking.Discipline" xml:space="preserve">
+    <value>дисципліна, яку вивчаю</value>
+  </data>
+  <data name="AfterBooking.Favourite" xml:space="preserve">
+    <value>в обране</value>
+  </data>
+  <data name="AfterBooking.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="AfterBooking.NotNow" xml:space="preserve">
+    <value>Не зараз</value>
+  </data>
+  <data name="AfterBooking.Saved" xml:space="preserve">
+    <value>Збережено</value>
+  </data>
+  <data name="AfterBooking.NotSaved" xml:space="preserve">
+    <value>Не вдалося зберегти: {0}</value>
+  </data>
 </root>

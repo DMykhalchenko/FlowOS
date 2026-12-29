@@ -980,6 +980,21 @@ public sealed class BookingPageTests : FlowOSTestContext
         await clients.DidNotReceiveWithAnyArgs().FindByLinkedActorAsync(default!, default!, default);
     }
 
+    // #13771 — the question stands on «Booking confirmed» of the public page, for the person who booked.
+    [Fact]
+    public async Task SignedIn_AfterBooking_TheQuestionIsPut()
+    {
+        Services.AddSingleton(AfterBookingQuestionTests.AsksAboutTheTeacher());
+        var (cut, _) = RenderRentedHall(RentedHallDetail(), StudentUser());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")));
+        Assert.Empty(cut.FindAll("[data-block=after-booking]"));
+
+        await cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")[^1].ClickAsync(new());
+        await cut.Find(".bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box [data-block=after-booking]")));
+    }
+
     // #7558 — the same line on a teacher's own class, and the actor route carries the consent to the booking.
     [Fact]
     public async Task SignedIn_ClassInARentedHall_NewEditionInForce_ShowsTheLine_AndHandsTheConsentToTheActorRoute()

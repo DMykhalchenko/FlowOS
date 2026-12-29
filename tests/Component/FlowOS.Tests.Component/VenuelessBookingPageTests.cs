@@ -100,6 +100,21 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("booked", cut.Markup, StringComparison.OrdinalIgnoreCase));
     }
 
+    // #13771 — and on the confirmation of a class that has no studio.
+    [Fact]
+    public void SignedInVisitor_AfterBooking_TheQuestionIsPut()
+    {
+        Services.AddSingleton(AfterBookingQuestionTests.AsksAboutTheTeacher());
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
+        var cut = RenderPage(signedIn: true);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-btn")));
+        Assert.Empty(cut.FindAll("[data-block=after-booking]"));
+
+        cut.Find(".vlb-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-success [data-block=after-booking]")));
+    }
+
     // #7319 3c-1 — the sheet states the teacher under the title, and no teacher line when there is none.
     [Fact]
     public void Teacher_IsStatedUnderTheTitle_AndNoTeacherLineWithoutOne()

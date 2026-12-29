@@ -179,6 +179,21 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".shs-title"));
     }
 
+    // #13771 — booked in the sheet, the booked view asks what to keep.
+    [Fact]
+    public async Task ABookingMadeInTheSheet_IsFollowedByTheQuestion()
+    {
+        Services.AddSingleton(AfterBookingQuestionTests.AsksAboutTheTeacher());
+        var (cut, _) = RenderOffered();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Take the seat"));
+        Assert.Empty(cut.FindAll("[data-block=after-booking]"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Take the seat").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-block=after-booking]")));
+    }
+
     [Fact]
     public async Task TakingTheSeat_WhenTheBookingIsRefused_LeavesTheOfferUnanswered()
     {

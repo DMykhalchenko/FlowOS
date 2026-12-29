@@ -57,3 +57,4 @@ Release.DeveloperPlatform.Operator
 Release.DeveloperPlatform.StudioApps
 Release.Shell.DockPrimaryAction
 Release.Help.Choice
+Release.Booking.SaveForNextTime

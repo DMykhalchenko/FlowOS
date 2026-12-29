@@ -136,6 +136,7 @@ src/Web/FlowOS.Web.UI/Components/Shared/AddressMapPicker.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/AssistRow.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/AuthLangTheme.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/AuthSubmit.razor	1	0	0
+src/Web/FlowOS.Web/Components/Shared/AfterBookingQuestion.razor	3	0	0
 src/Web/FlowOS.Web/Components/Shared/BecomeTeacherSheet.razor	9	2	0
 src/Web/FlowOS.Web.UI/Components/Shared/CheckMail.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/ClientDetail.razor	2	1	0

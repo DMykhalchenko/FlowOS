@@ -1,0 +1,133 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-X109 (#13771, boards BookedKeep, BookedKept, DeskBookedKeep) — after a first booking with a teacher or in a space: what of the class is not saved yet,
+   every row ticked, one key saves them. Nothing to add — nothing is drawn. It is read after the circuit's render, never on the prerender. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Booking
+@inject IAfterBookingClient AfterBooking
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<AfterBookingQuestion> Logger
+
+@if (!State.Closed && State.Rows.Count > 0)
+{
+    <div class="abq" data-block="after-booking" data-after-booking-open>
+        <p class="abq-title">@Localizer["AfterBooking.Title"]</p>
+        @foreach (var row in State.Rows)
+        {
+            var ticked = !State.Unticked.Contains(row);
+            <button type="button" class="abq-row" role="checkbox" aria-checked="@(ticked ? "true" : "false")" disabled="@_busy" @onclick="() => Toggle(row)">
+                <span class="abq-check" aria-hidden="true">@if (ticked) {<FlowIcon Name="check" Size="16" />}</span>
+                <span class="abq-name">@row.Name</span>
+                <span class="abq-what">@Localizer[row.Kind == AfterBookingRowKind.Discipline ? "AfterBooking.Discipline" : "AfterBooking.Favourite"]</span>
+            </button>
+        }
+        @if (State.NotSaved)
+        {
+            <p class="abq-error" role="alert">@Localizer["AfterBooking.NotSaved", Names(State.Rows.Where(r => !State.Unticked.Contains(r)))]</p>
+        }
+        <div class="abq-keys">
+            <button type="button" class="abq-save" disabled="@_busy" @onclick="SaveAsync">@Localizer["AfterBooking.Save"]</button>
+            <button type="button" class="abq-later" disabled="@_busy" @onclick="Close">@Localizer["AfterBooking.NotNow"]</button>
+        </div>
+    </div>
+}
+else if (State.Saved.Count > 0)
+{
+    <div class="abq abq-done" data-block="after-booking" role="status">
+        <span class="abq-check" aria-hidden="true"><FlowIcon Name="check" Size="16" /></span>
+        <span class="abq-done-text">
+            <span class="abq-done-title">@Localizer["AfterBooking.Saved"]</span>
+            <span class="abq-what">@Names(State.Saved)</span>
+        </span>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public AfterBookingState State { get; set; } = default!;
+    [Parameter, EditorRequired] public Guid SlotId { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _busy;
+
+    private static string Names(IEnumerable<AfterBookingRow> rows) => string.Join(" · ", rows.Select(r => r.Name));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // A guest is asked nothing (D52-X109 (3)).
+        if (await SignedInAsync() is not { } actor || State.For == (actor, SlotId))
+            return;
+
+        var slot = SlotId;
+        State.Start(actor, slot);
+        try
+        {
+            var rows = await AfterBooking.GetMissingAsync(actor, slot, CancellationToken.None);
+            // The sheet may have moved to another class while this one was read.
+            if (rows.Count == 0 || State.For != (actor, slot))
+                return;
+
+            State.Rows.AddRange(rows);
+            StateHasChanged();
+            // Put is asked: a sheet closed without an answer is an answer too.
+            await AfterBooking.RememberAskedAsync(actor, rows, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            // The booking stands; the question is an offer beside it and is dropped when it cannot be read.
+            Logger.LogWarning(ex, "The question after a booking could not be read or remembered.");
+        }
+    }
+
+    private async Task<PlatformActorId?> SignedInAsync()
+    {
+        if (AuthState is null)
+            return null;
+
+        var user = (await AuthState).User;
+        var value = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value ?? user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        return Guid.TryParse(value, out var id) ? new PlatformActorId(id) : null;
+    }
+
+    private void Toggle(AfterBookingRow row)
+    {
+        if (!State.Unticked.Remove(row))
+            State.Unticked.Add(row);
+    }
+
+    private void Close() => State.Closed = true;
+
+    private async Task SaveAsync()
+    {
+        var ticked = State.Rows.Where(r => !State.Unticked.Contains(r)).ToList();
+        if (ticked.Count == 0 || State.For is not { } asked)
+        {
+            Close();
+            return;
+        }
+
+        _busy = true;
+        State.NotSaved = false;
+        IReadOnlyList<AfterBookingRow> failed;
+        try
+        {
+            failed = await AfterBooking.SaveAsync(asked.Actor, ticked, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The answer to the question after a booking was not saved.");
+            failed = ticked;
+        }
+
+        _busy = false;
+        State.Saved.AddRange(ticked.Except(failed));
+        if (failed.Count == 0)
+        {
+            State.Rows.Clear();
+            return;
+        }
+
+        // What was saved leaves the list; what was not stays ticked, to be tried again.
+        State.Rows.RemoveAll(r => ticked.Contains(r) && !failed.Contains(r));
+        State.NotSaved = true;
+    }
+}
