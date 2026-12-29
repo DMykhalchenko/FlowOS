@@ -522,6 +522,25 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--month .cls-empty")));
     }
 
+    [Fact]
+    public void AMonthWithClassesOnlyInTheNextOne_DoesNotBlameTheFilter()
+    {
+        PinClock(new DateTime(2027, 1, 13, 12, 0, 0));
+        PublicClassSlot By(Guid id, string name, DateTime start) => At(id, start) with { InstructorId = id, InstructorName = name };
+        var cut = RenderAt("month", By(OpenId, "Ada Lovelace", new DateTime(2027, 1, 13, 18, 0, 0)), By(FullId, "Grace Hopper", new DateTime(2027, 3, 3, 18, 0, 0)),
+            By(FillingId, "Grace Hopper", new DateTime(2027, 1, 14, 18, 0, 0)));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cfc-chip")));
+        cut.Find(".cfc-chip").Click();
+        cut.FindAll(".cfc-values--wide .cfc-value").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
+
+        cut.FindAll(".cls-page-btn")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--month .cls-empty-msg")));
+        Assert.Empty(cut.FindAll(".cls-empty--filter"));
+        cut.Find(".cfc-chip").Click();
+        Assert.Contains("Grace Hopper 0", Values(cut, "wide")); // the class of 3 March is not February's
+    }
+
     [Theory]
     [InlineData(1, 7)]   // January 2027 ends on a Sunday in the fifth week
     [InlineData(2, 14)]  // February 2027 is exactly four weeks

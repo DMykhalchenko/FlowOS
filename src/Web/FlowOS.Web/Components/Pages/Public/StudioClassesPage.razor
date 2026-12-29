@@ -474,7 +474,7 @@ else
     private void RebuildFilteredCache()
     {
         var filtered = _slots.Where(s => MatchesFilters(s)).ToList();
-        _agendaGroups = _slots.Where(s => MatchesFilters(s)).GroupBy(LocalDay).OrderBy(g => g.Key).ToList();
+        _agendaGroups = filtered.GroupBy(LocalDay).OrderBy(g => g.Key).ToList();
         _slotsByDay = filtered.GroupBy(LocalDay).ToDictionary(g => g.Key, g => g.OrderBy(s => s.StartUtc).ThenBy(s => s.Id).ToList()); // #11449 — classes of one start keep one order
         _facets = BuildFacets();
     }
@@ -569,17 +569,19 @@ else
         _ => "StudioClasses.FilterHall",
     }].Value;
 
-    // The seven days of the week grid, or the 42 cells of the month grid.
+    // The seven days of the week grid, or the days the month speaks of: a filter value counts no class the period would call absent.
     private bool InVisiblePeriod(PublicClassSlot slot)
     {
         var (first, days) = _view == PublicCalendarView.Month ? (MonthGridStart, 42) : (WeekStart, 7);
         var day = LocalDay(slot);
-        return day >= first && day < first.AddDays(days);
+        return day >= first && day < first.AddDays(days) && SpeaksOf(day);
     }
 
     // The current month also counts the first days of the next one: on its last evening «Найближче — завтра» leads there. Any other month speaks
     // of its own days only, since a phone does not draw the week that holds none of them.
-    private bool MonthShowsClasses => MonthCells.Any(d => (AtFirstPeriod || d.Month == _anchor.Month) && SlotsOn(d).Count > 0);
+    private bool MonthShowsClasses => MonthCells.Any(d => SpeaksOf(d) && SlotsOn(d).Count > 0);
+
+    private bool SpeaksOf(DateOnly day) => _view == PublicCalendarView.Week || AtFirstPeriod || day.Month == _anchor.Month;
 
     // The Monday after the month's last day: from here the six-week grid shows only the next month, and a phone leaves that week out (D52-K33).
     private DateOnly MonthSpareFrom
@@ -905,13 +907,13 @@ else
 
     private async Task ChooseDay(DateOnly day)
     {
+        _selectedDay = day; // before the load: the page is drawn while it runs
         if (day.Year != _anchor.Year || day.Month != _anchor.Month)
         {
             _anchor = day;
             await LoadWindowAsync();
         }
 
-        _selectedDay = day;
         _revealPanel = true;
     }
 
