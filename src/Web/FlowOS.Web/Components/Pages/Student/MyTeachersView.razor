@@ -630,8 +630,12 @@
             new DockMenuItem(Localizer["Teachers.More.Share"], "share", EventCallback.Factory.Create(this, () => ShareAsync(row, slug)), "teacher-more-share"),
             new DockMenuItem(Localizer["Teachers.More.Close"], "person_off", EventCallback.Factory.Create(this, () => Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["sees"] = "1", ["remove"] = "1" }))), "teacher-more-close"),
         ];
+        // With no public page there is neither a page to open nor an address to share.
         if (slug is null)
+        {
+            menu.RemoveAt(2);
             menu.RemoveAt(0);
+        }
         return
         [
             new DockKey(Localizer["Teachers.Key.Write"], "mail", EventCallback.Factory.Create(this, () => Go($"/me/messages/c/new?with={row.ActorId.Value}"))),

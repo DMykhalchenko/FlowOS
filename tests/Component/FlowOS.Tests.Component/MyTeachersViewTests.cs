@@ -850,7 +850,7 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
             Assert.False(keys.Single(k => k.Label == "Request").Enabled);
             Assert.False(keys.Single(k => k.Label == "Book").Enabled);
             Assert.True(keys.Single(k => k.Label == "Write").Enabled);
-            Assert.Equal(3, keys.Single(k => k.Menu is not null).Menu!.Count);
+            Assert.Equal(["teacher-more-abonements", "teacher-more-close"], keys.Single(k => k.Menu is not null).Menu!.Select(i => i.TestId).ToArray());
         });
     }
 

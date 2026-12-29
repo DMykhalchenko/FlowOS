@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Practitioner.Application.Hiding;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Queries;
-using FlowOS.Web.Practitioner;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Relationships;
@@ -26,13 +28,22 @@ public sealed class FollowedPractitionersClient : IFollowedPractitionersClient
             return [];
 
         // Sequential, not Task.WhenAll: the repositories may share one scoped context (#2953).
-        var practitioners = sp.GetRequiredService<IPractitionerClient>();
+        var profiles = sp.GetRequiredService<IPractitionerProfileRepository>();
+        var locked = await sp.GetRequiredService<IPractitionerHiddenActors>().GetAsync(HidingLevels.Everywhere, cancellationToken).ConfigureAwait(false);
         var rows = new List<FollowedPractitionerRow>(followed.Count);
         foreach (var actorId in followed)
         {
-            var profile = await practitioners.GetOwnProfileAsync(actorId, cancellationToken).ConfigureAwait(false);
-            if (profile is not null && !string.IsNullOrWhiteSpace(profile.DisplayName))
-                rows.Add(new FollowedPractitionerRow(actorId, profile.DisplayName, profile.Slug, [.. profile.Disciplines.Select(d => d.Name)]));
+            if (locked.Hides(actorId))
+                continue;
+
+            var profile = await profiles.FindByActorAsync(actorId, cancellationToken).ConfigureAwait(false);
+            if (profile is null || string.IsNullOrWhiteSpace(profile.DisplayName))
+                continue;
+
+            // #13732 — a page that is not public keeps the name, so the mark can be taken off, and nothing else.
+            rows.Add(profile.IsLinkable
+                ? new FollowedPractitionerRow(actorId, profile.DisplayName, profile.Slug.Value, [.. profile.Disciplines.Select(d => d.Name)])
+                : new FollowedPractitionerRow(actorId, profile.DisplayName));
         }
 
         return [.. rows.OrderBy(r => r.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
