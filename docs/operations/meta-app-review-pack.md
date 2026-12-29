@@ -5,7 +5,24 @@ Related: #5374 (submission), #10243 (L1+L2), DEC-401 (review account), [`meta-in
 
 What the submitter pastes into the Meta dashboard and what the videos follow. **It holds no credentials**: the reviewer's email and password go into Meta's field by the owner, never here. Rewritten 2026-12-29 from the code of that day and Meta's documentation (links in §9). The interface language of the videos is English: set it in Settings → Language.
 
-## 0. Two rounds (proposed, the owner decides)
+## 0. Publish first, review after (owner, 2026-12-29)
+
+**The order.** The owner publishes FlowOS Messaging without becoming a Tech Provider, then §0.1 is run. If it passes, Messenger needs no review and leaves round 1. If it fails, §1 and the rounds below apply to `pages_messaging` too.
+
+**Why.** Meta's Messenger overview says App Review is «not required if you only send and receive messages for your own Facebook Page», and FlowOS notifications go only from the FlowOS Page. The dialog «Become a Tech Provider» (read 2026-12-29, closed without confirming) says that the decision **cannot be reversed** and that such an app needs App Review **before** it is published: the upgrade would close this route. The same overview also says that Standard Access limits data to people with a role on the app or the Page, so only the check settles it.
+
+### 0.1 The check, on prod, after «Publish»
+
+Needs: a teacher of an ordinary studio, a phone, and a Facebook account that has **no role** in the app, the Page or the business portfolio.
+
+1. If this Facebook account is connected to another FlowOS account, disconnect it there first.
+2. On the phone: Settings → Notifications → Messengers → Facebook → «Connect» → «Open Facebook», send any message, return, «Refresh». «Connected» proves that the webhook receives messages of a person without a role.
+3. Within 24 hours somebody books a class of this teacher. The message «New booking for …» in Messenger proves that sending works too. Cancel the booking after.
+4. Passed only if both 2 and 3 hold. Write the date and the result here.
+
+If 2 fails, check first that the link was opened on a phone (§8), then read it as a refusal of access.
+
+### 0.2 Two rounds of review
 
 Meta approves a permission when the video shows the benefit a person gets from it.
 
@@ -13,7 +30,7 @@ Meta approves a permission when the video shows the benefit a person gets from i
 |---|---|---|---|
 | `public_profile`, `email` | FlowOS (Login) | sign-in with Facebook | the dashboard shows this app «In development» (2026-12-29); not part of these rounds, to be checked apart |
 | `instagram_business_basic` | FlowOS Messaging-IG | a teacher's Instagram handle is shown as confirmed | **1** |
-| `pages_messaging` | FlowOS Messaging | a person receives FlowOS notifications in Messenger | **1** |
+| `pages_messaging` | FlowOS Messaging | a teacher receives FlowOS notifications in Messenger | none if §0.1 passes, else **1** |
 | `pages_show_list`, `pages_manage_metadata` | FlowOS Messaging | what `pages_messaging` depends on in Meta's permission reference; used for the FlowOS Page only | **1**, if the form asks for them |
 | `business_management` | FlowOS Messaging | a studio connects a Page owned by a portfolio | **2** |
 | `instagram_basic` | FlowOS Messaging | the @handle linked to the studio's Page | **2** |
@@ -23,13 +40,13 @@ Meta approves a permission when the video shows the benefit a person gets from i
 
 The Login configuration «Space connect (L2)» asks for `business_management` and `instagram_basic`. It is not shown in the videos of round 1.
 
-## 1. Before anything else
+## 1. Before a submission
 
-1. **Become a Tech Provider (owner, a decision).** The dashboard of FlowOS Messaging says (read 2026-12-29): «Become a Tech Provider to submit to App Review and request access to user data and data from other businesses», and the menu has no App Review item. Meta retired the *Access Verification form* on 2026-10-09, but not this upgrade: the status «follows from you explicitly upgrading the app, or from the advanced permissions the app itself requests». Meta's post says neither what the button asks nor whether it can be undone, so read each screen before you confirm. Its App Review page says that identity verification (an ID and a selfie) may be asked for some Page messaging permissions.
+1. **Become a Tech Provider (owner, a decision).** The dashboard of FlowOS Messaging says (read 2026-12-29): «Become a Tech Provider to submit to App Review and request access to user data and data from other businesses», and the menu has no App Review item. Meta retired the *Access Verification form* on 2026-10-09, but not this upgrade: the status «follows from you explicitly upgrading the app, or from the advanced permissions the app itself requests». The dialog says that the decision cannot be reversed and that App Review must be passed before publishing. Do not confirm it before §0.1 is run; for Instagram and the studios' Pages consider a separate app, so that Messenger does not depend on their review. Its App Review page says that identity verification (an ID and a selfie) may be asked for some Page messaging permissions.
 2. **The restricted portfolio.** Business verification was approved on 2026-12-29, but the portfolio stays restricted. No page of the app opened that day named the restriction, and «Required actions» shows 0. Whether it stops the upgrade or the submission is still unknown: Meta's older page listed «no restrictions» as a condition of the retired form. If a screen of step 1 names it, stop there.
 3. **One successful API call per permission within the last 30 days.** Until then the button is grey, and a call may take up to two days to be counted. §4 gives the calls. Do them first, then record. Counted on 2026-12-29: `pages_messaging` 22, `pages_manage_metadata` 7, `business_management` 7, `pages_show_list` 0, `instagram_basic` 0; the dashboard does not say for which days.
 4. **Add `instagram_business_basic` to the Instagram use case.** On 2026-12-29 its row offers «Add»: the app does not hold it there, although «Connect» worked through «FlowOS Messaging-IG» in November. `instagram_manage_messages` is in the use case and not in this request: leave it out of the submission.
-5. **The app is Unpublished.** «Publish» is offered and all required settings are complete. Do not publish before the answer to the review.
+5. **The app is Unpublished.** «Publish» is offered and all required settings are complete. Publish it before §0.1, not after a review.
 
 ## 2. Reviewer access
 
@@ -127,6 +144,7 @@ Both apps (FlowOS Messaging, FlowOS Messaging-IG):
 | App icon | 1024×1024, without Meta's logos |
 | Category, contact email | filled in; the mailbox is read |
 
+- [ ] §0.1: the app is published without the upgrade and the check is run; the result is written there.
 - [ ] §1.1, §1.2: the app is upgraded, and the dashboard lets the permission be requested despite the restriction.
 - [ ] §1.4: `instagram_business_basic` is added to the use case.
 - [ ] Privacy policy v8 and the release with the 24-hour rule (#13767) are on prod.
@@ -163,4 +181,5 @@ Screenshots: issue #5374, comment «Screenshots» (private store).
 - Messenger changelog (message tags): https://developers.facebook.com/docs/messenger-platform/changelog
 - Access Verification retired: https://developers.facebook.com/docs/development/release/access-verification and https://developers.facebook.com/blog/post/2026/10/09/retiring-access-verification-for-tech-provider-apps
 - App Review: https://developers.facebook.com/docs/app-review
+- Messenger overview (own Page): https://developers.facebook.com/docs/messenger-platform/overview
 - The dashboard of FlowOS Messaging, read only: Dashboard, Publish, permissions of both use cases
