@@ -1,13 +1,19 @@
 /* SPDX-License-Identifier: Apache-2.0 */
+/* One link per line (boards SpaceSched, DeskSpacePublic): inline, the guide stood glued to the catalogue link. As wide as its words, so the empty right is not a target. */
 .cml {
-    display: inline-flex;
+    display: flex;
     align-items: center;
+    width: fit-content;
     min-height: 44px;
     margin-top: 6px;
     font-size: var(--text-sm);
     font-weight: 600;
     color: var(--take-ink);
     text-decoration: none;
+}
+
+.cml--guide {
+    margin-top: 0;
 }
 
 .cml-seek {

@@ -79,7 +79,7 @@ stylesheet, and a class whose rules live in another component's scope is an unst
 inherited one. So the block rendered as a bare inline `<a>`, and two inline anchors emitted by a
 `@foreach` carry no whitespace between them. This is the same defect class as #4663.
 
-A CTA renders as an inline-flex button (≥48px, the `--take` fill the platform sibling uses) with its own
+A CTA renders as an inline-flex button (≥48px, `--cta-fill` with `--cta-ink`, the pair of every green key; #13725) with its own
 margin, so adjacent CTAs separate on one line and wrap on a narrow viewport rather than sitting in a
 fixed row.
 
