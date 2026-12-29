@@ -14,8 +14,10 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Account;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Notifications;
 using FlowOS.Web.Student;
+using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Booking;
 
@@ -29,6 +31,7 @@ internal sealed class AfterBookingClient(
     IFollowClient follows,
     IHiddenBannerClient prompts,
     IAccountIdentityReader identities,
+    IStringLocalizer<SharedResource> shared,
     ILogger<AfterBookingClient> logger) : IAfterBookingClient
 {
     private static readonly string Confirmed = BookingStatus.Confirmed.ToString();
@@ -112,7 +115,9 @@ internal sealed class AfterBookingClient(
             return;
 
         var identity = await identities.ReadAsync(actorId, cancellationToken).ConfigureAwait(false);
-        await students.SetDisciplinePreferencesAsync(actorId, identity?.DisplayName ?? string.Empty, [.. studied, .. added], cancellationToken).ConfigureAwait(false);
+        // The first write makes the profile, and a profile refuses an empty name (the same fallback as the settings board).
+        var name = identity?.DisplayName is { } given && !string.IsNullOrWhiteSpace(given) ? given : shared["Facet.Student"].Value;
+        await students.SetDisciplinePreferencesAsync(actorId, name, [.. studied, .. added], cancellationToken).ConfigureAwait(false);
     }
 
     // One row that cannot be saved does not take the others with it; the person is told which one it was.
@@ -167,10 +172,20 @@ internal sealed class AfterBookingClient(
             .Where(b => b.Status == Confirmed && b.SlotId != slotId)
             .ToList();
         var withTeacher = teacher is not null && earlier.Any(b => b.InstructorActorId == teacher);
-        var inSpace = space is not null && earlier.Any(b => b.TenantId == space);
+        var slots = services.GetRequiredService<IScheduleSlotRepository>();
+
+        // A renter's class booked under the hall's client card was in the hall, not in the space (D52-X109 (5)).
+        var inSpace = false;
+        foreach (var earlierSlot in earlier.Where(b => b.TenantId == space).Select(b => b.SlotId).Distinct())
+        {
+            if (await slots.FindByIdAsync(new ScheduleSlotId(earlierSlot), cancellationToken).ConfigureAwait(false) is { } other && IsOwnClassOf(other, space))
+            {
+                inSpace = true;
+                break;
+            }
+        }
 
         var own = await services.GetRequiredService<IBookingRepository>().FindByActorSubjectAsync(actorId, cancellationToken).ConfigureAwait(false);
-        var slots = services.GetRequiredService<IScheduleSlotRepository>();
         foreach (var booking in own.Where(b => b.Status == BookingStatus.Confirmed && b.SlotId.Value != slotId))
         {
             if ((withTeacher || teacher is null) && (inSpace || space is null))
@@ -180,11 +195,14 @@ internal sealed class AfterBookingClient(
                 continue;
 
             withTeacher |= teacher is not null && (await TeacherOfAsync(services, other, cancellationToken).ConfigureAwait(false))?.Id == teacher;
-            inSpace |= space is not null && other.Owner.Kind == SlotOwnerKind.Studio && other.TenantId?.Value == space;
+            inSpace |= IsOwnClassOf(other, space);
         }
 
         return (withTeacher, inSpace);
     }
+
+    private static bool IsOwnClassOf(ScheduleSlot slot, Guid? space) =>
+        space is not null && slot.Owner.Kind == SlotOwnerKind.Studio && slot.TenantId?.Value == space;
 
     private static HiddenBannerKind PromptKindOf(AfterBookingRowKind kind) => kind switch
     {

@@ -1511,10 +1511,12 @@
 
     // D52-X109 (#13771): booked in this sheet, or just back from the checkout that the booking opened.
     private bool _justBooked;
+    // Between a booking that owes money and its pay step the question is not drawn: drawing it spends it, and it stands on the way back.
+    private bool _headingToCheckout;
     private readonly AfterBookingState _afterBooking = new();
     private const string JustBookedMark = "booked=1";
 
-    private RenderFragment? AfterBookingBlock => _justBooked
+    private RenderFragment? AfterBookingBlock => _justBooked && !_headingToCheckout
         ? @<AfterBookingQuestion State="_afterBooking" SlotId="SlotId" />
         : null;
 
@@ -2549,6 +2551,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             _joinedQueue = false;
             _joinOnRender = false;
             _justBooked = BackFromCheckout;
+            _headingToCheckout = false;
             _notice = null;
             _step = Step.None;
             _payTiming = null;
@@ -5630,6 +5633,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         var outcome = await Client.RegisterAsync(SlotId, _actor.Value, timing, AttendanceChoiceShown ? ChosenAttendanceMode : null, CancellationToken.None);
         _busy = false;
         _justBooked = outcome is RegisterOutcome.Booked or RegisterOutcome.BookedPaymentDue;
+        _headingToCheckout = outcome == RegisterOutcome.BookedPaymentDue;
         _notice = outcome switch
         {
             // Revision 2 — a successful booking adds nothing the status line does not already say, so it raises no
@@ -5662,7 +5666,10 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         // #11046 — with two online acquirers connected the payer chooses which one first (board PayTwoOnline, and DeskPay at 1440 where the step replaces the panel); with one there is nothing to
         // choose and the checkout opens at once, as before.
         // #11747 — only when nothing else took the sheet during the wait for the order (a person who opened «Скасувати запис» is not moved to the pay step).
-        if (outcome == RegisterOutcome.BookedPaymentDue && _step == Step.None && !_disposed)
+        var openPay = _headingToCheckout && _step == Step.None && !_disposed;
+        // From here the pay step covers the booked view; left without a payment, or a checkout refused, the question is drawn.
+        _headingToCheckout = false;
+        if (openPay)
         {
             if (OnlineProviders.Count > 1)
                 OpenPayWay(keepNotice: true);

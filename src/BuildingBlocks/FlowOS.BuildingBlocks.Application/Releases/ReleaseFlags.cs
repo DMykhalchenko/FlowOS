@@ -119,11 +119,6 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 2, 28),
         purpose: "The student's empty calendar: a quiet line and the link to the request (#13112). Dark until the owner has read it on staging; then the flag goes.");
 
-    /// <summary>Whose booking it is (DEC-276 items 2–4, #7480): a practitioner's class in a studio's hall is booked by the student's own actor under the hall's
-    /// tenant, with no studio <c>Client</c> minted for the person. The call points that used to ask «does the slot have a tenant» ask the owner of the slot instead.
-    /// It merges dark because the route is switched on call point by call point across several PRs, and a rented-hall booking made through the first door must
-    /// never reach a path that still resolves a host <c>Client</c>. Flipped on by the owner once every call point routes by owner and the flow is verified on staging
-    /// with the real action; until then a practitioner's class in a hall is booked as before.</summary>
     /// <summary>«Зберегти на наступний раз?» after a first booking with a teacher or a space: the discipline, the teacher and the space saved in one press (D52-X109, #13771).</summary>
     public static readonly ReleaseFlag BookingSaveForNextTime = new(
         name: "Release.Booking.SaveForNextTime",
@@ -131,6 +126,11 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The question after a first booking on the in-app sheet and on the two public booking pages (D52-X109, #13771). Dark in production until the owner says so.");
 
+    /// <summary>Whose booking it is (DEC-276 items 2–4, #7480): a practitioner's class in a studio's hall is booked by the student's own actor under the hall's
+    /// tenant, with no studio <c>Client</c> minted for the person. The call points that used to ask «does the slot have a tenant» ask the owner of the slot instead.
+    /// It merges dark because the route is switched on call point by call point across several PRs, and a rented-hall booking made through the first door must
+    /// never reach a path that still resolves a host <c>Client</c>. Flipped on by the owner once every call point routes by owner and the flow is verified on staging
+    /// with the real action; until then a practitioner's class in a hall is booked as before.</summary>
     public static readonly ReleaseFlag BookingRouteByOwner = new(
         name: "Release.Booking.RouteByOwner",
         owner: "DMykhalchenko",

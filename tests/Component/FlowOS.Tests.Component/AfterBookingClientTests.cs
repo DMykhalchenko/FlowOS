@@ -16,7 +16,9 @@ using FlowOS.Web.Account;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Notifications;
 using FlowOS.Web.Student;
+using FlowOS.Web.Localization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -38,6 +40,7 @@ public sealed class AfterBookingClientTests
     private readonly IScheduleSlotRepository _slots = Substitute.For<IScheduleSlotRepository>();
     private readonly List<string> _studied = [];
     private readonly IStudioInstructorRepository _instructors = Substitute.For<IStudioInstructorRepository>();
+    private readonly IAccountIdentityReader _identities = Substitute.For<IAccountIdentityReader>();
 
     public AfterBookingClientTests()
     {
@@ -45,7 +48,11 @@ public sealed class AfterBookingClientTests
         _bookings.GetUpcomingBookingsAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
         _bookings.GetBookingHistoryAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
         _prompts.GetAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+        Named("Оля Коваль");
     }
+
+    private void Named(string? name) =>
+        _identities.ReadAsync(Person, Arg.Any<CancellationToken>()).Returns(new AccountIdentity(Modules.Platform.Domain.Identity.AccountKeyKind.Email, null, "olia@example.test", name));
 
     [Fact]
     public async Task FlagOff_ReadsNothing()
@@ -115,6 +122,37 @@ public sealed class AfterBookingClientTests
         await _students.DidNotReceiveWithAnyArgs().SetDisciplinePreferencesAsync(default!, default!, default!, default);
     }
 
+    // A profile is made on the first write, and it refuses an empty name.
+    [Fact]
+    public async Task APersonWithNoNameYet_CanStillKeepTheDiscipline()
+    {
+        Named(null);
+        _students.GetOwnProfileAsync(Person, Arg.Any<CancellationToken>()).Returns((StudentProfileDto?)null);
+
+        var failed = await Client().SaveAsync(Person, Rows(), CancellationToken.None);
+
+        Assert.Empty(failed);
+        await _students.Received(1).SetDisciplinePreferencesAsync(Person, "Учень", Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>());
+    }
+
+    // A renter's class booked under the hall's client card is not a class of the space (D52-X109 (5)).
+    [Theory]
+    [InlineData(SlotOwnerKind.Practitioner, true)]
+    [InlineData(SlotOwnerKind.Studio, false)]
+    public async Task OnlyTheSpacesOwnClassBefore_CountsAsBeenInTheSpace(SlotOwnerKind earlierOwner, bool offered)
+    {
+        var slot = Given(SlotOwner.Studio(Hall));
+        var earlier = ScheduleSlot.CreateHistoricalFixture(
+            Hall, "Йога", new TimeRange(Start.AddDays(-7), Start.AddDays(-7).AddHours(1)), 10, "Hatha", HallId.New(),
+            ownedBy: earlierOwner == SlotOwnerKind.Studio ? SlotOwner.Studio(Hall) : SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())));
+        _slots.FindByIdAsync(earlier.Id, Arg.Any<CancellationToken>()).Returns(earlier);
+        _bookings.GetBookingHistoryAsync(Person, Arg.Any<CancellationToken>()).Returns([Booked(earlier.Id.Value) with { InstructorActorId = Teacher.Value }]);
+
+        var rows = await Client().GetMissingAsync(Person, slot, CancellationToken.None);
+
+        Assert.Equal(offered, rows.Any(r => r.Kind == AfterBookingRowKind.Space));
+    }
+
     [Fact]
     public async Task ARowThatCannotBeSaved_IsReturned_AndTheOthersAreSaved()
     {
@@ -132,6 +170,9 @@ public sealed class AfterBookingClientTests
         new(AfterBookingRowKind.Teacher, Teacher.Value.ToString("N"), Teacher.Value, "Марія Бондар"),
         new(AfterBookingRowKind.Space, Hall.Value.ToString("N"), Hall.Value, "Простір Дихання"),
     ];
+
+    private static EnrichedBookingDto Booked(Guid slotId) => new(
+        Guid.NewGuid(), Hall.Value, "Простір Дихання", slotId, "Йога", Start.AddDays(-7), Start.AddDays(-7).AddHours(1), "Confirmed", Start.AddDays(-8), null, null);
 
     private Guid Given(SlotOwner owner)
     {
@@ -154,13 +195,13 @@ public sealed class AfterBookingClientTests
             .AddSingleton(_slots).AddSingleton(tenants).AddSingleton(_instructors).AddSingleton(own)
             .AddSingleton(Substitute.For<IPractitionerProfileRepository>())
             .BuildServiceProvider();
-        var identities = Substitute.For<IAccountIdentityReader>();
-        identities.ReadAsync(Person, Arg.Any<CancellationToken>()).Returns(new AccountIdentity(Modules.Platform.Domain.Identity.AccountKeyKind.Email, null, "olia@example.test", "Оля Коваль"));
+        var shared = Substitute.For<IStringLocalizer<SharedResource>>();
+        shared["Facet.Student"].Returns(new LocalizedString("Facet.Student", "Учень"));
 
         return new AfterBookingClient(
             services.GetRequiredService<IServiceScopeFactory>(),
             on ? new OnlyReleaseFlagGate(ReleaseFlags.BookingSaveForNextTime) : new OffReleaseFlagGate(),
-            Catalogue, _students, _bookings, _follows, _prompts, identities, NullLogger<AfterBookingClient>.Instance);
+            Catalogue, _students, _bookings, _follows, _prompts, _identities, shared, NullLogger<AfterBookingClient>.Instance);
     }
 
     private static ICatalogueReader Catalogue
