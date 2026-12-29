@@ -46,6 +46,18 @@ public sealed class FlowUploadCssGuardTests
             "Use `.fu ::deep .fu-input` instead (#2821).");
     }
 
+    // #13713 — everything inside the crop stage is absolutely positioned, so in a flex column its auto margins shrink it to 0×0:
+    // from 1024 px the frame was gone and the photo lay over the sheet. The width is stated, never left to the content.
+    [Fact]
+    public void TheCropStage_StatesItsOwnWidth()
+    {
+        var css = Regex.Replace(ReadFlowUploadCss(), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+
+        var stage = Regex.Match(css, @"^\.fu-crop\s*\{(?<body>[^}]*)\}", RegexOptions.Multiline);
+
+        Assert.Matches(@"(?<![\w-])width:\s*100%", stage.Groups["body"].Value);
+    }
+
     private static string ReadFlowUploadCss()
     {
         var path = Path.Combine(
