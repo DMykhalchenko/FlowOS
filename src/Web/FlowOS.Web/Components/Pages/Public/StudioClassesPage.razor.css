@@ -96,7 +96,7 @@
     }
 
     @media (hover: hover) {
-        .cls-directions:hover {
+        .cls-map-foot a:hover {
             text-decoration: underline;
         }
     }

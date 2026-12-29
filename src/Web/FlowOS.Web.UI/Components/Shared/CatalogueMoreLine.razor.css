@@ -115,8 +115,16 @@
 }
 
 @media (hover: hover) {
+    .cml-month:hover {
+        background: var(--state-hover);
+    }
+
     .cml-quiet ::deep a:hover,
     .cml-seek:hover .cml-seek__go {
         text-decoration: underline;
     }
+}
+
+.cml-month:active {
+    background: var(--state-press);
 }
