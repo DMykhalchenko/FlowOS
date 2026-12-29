@@ -196,6 +196,19 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         Assert.EndsWith("/settings?active=profile", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
     }
 
+    [Fact]
+    public void TeachPlace_TheOpenContactItem_LeadsToTheMessengerFieldOfTheProfile()
+    {
+        TeacherVisibilityIs(new(TeacherChecklist(FlowOS.Web.SEO.VisibilityItem.Contact), null));
+        var cut = RenderPage(uri: "/settings?place=teach&open=visibility");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-item=Contact] .vcs-fix")));
+
+        cut.Find("[data-item=Contact] .vcs-fix").Click();
+
+        Assert.EndsWith("/settings?active=profile&open=contact", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
+        cut.WaitForAssertion(() => Assert.True(cut.FindComponent<FlowOS.Web.Components.Shared.Settings.PersonalInfoSettingsBody>().Instance.OpenContact));
+    }
+
     // D52-P11 (#10630): «Профіль · N з 6 ›» on the teacher's card in «Меню» lands on `?place=teach&open=visibility` — the sheet is open on arrival, and closing it keeps it closed.
     [Fact]
     public async Task TeachPlace_OpenVisibility_OpensTheSheetOnArrival_AndClosingItKeepsItClosed()
