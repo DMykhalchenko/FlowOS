@@ -13,6 +13,9 @@ What makes a local walk lie; probes and staging are in `learned-web-verify.md`. 
 
 ## Entries
 
+### A scratch SQL probe fails on a guessed column: Identity tables are PascalCase, module tables snake_case
+- **Cause / check:** `column "email" does not exist` (`"AspNetUsers"."Email"`), `b.client_id` (a booking has `subject_id` + `subject_kind`), `status<>'Cancelled'` (the enum is an integer). `\d <table>` before the query; heredoc through `podman exec -i`. · 2026-12-29 · Tesseract
+
 ### A scripted card sale and phone sign-up on a local stand stop silently in three places
 - **Cause / check:** the card is refused unless the studio has Pro and its LiqPay key does not start `flowos_placeholder_`; a made-up pair works with a POSTed, signed `/payments/callback`. The phone field prefixes +380 on key typing: set `.value` whole. Smooth scroll never ends in headless Chrome: scroll `instant`.
 - 2026-11-29 · Brushka
