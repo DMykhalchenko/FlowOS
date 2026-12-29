@@ -29,14 +29,18 @@
     <span class="pcr-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
     <span class="pcr-what">
         <span class="pcr-class">@Slot.Title</span>
-        @if (Wide && PhoneDetail(Seats(available, individual, full, cancelled, started)) is { } phoneDetail)
+        @if (Wide && Seats(available, individual, full, cancelled, started) is var phoneSeats && HasAny(phoneSeats))
         {
             @* #13724 — in a narrow panel the chosen day's row is the board SpaceClassesMonth: the seats under the title, no column of their own. *@
-            <span class="@WhoClass("phone", full)">@phoneDetail</span>
+            <span class="@WhoClass("phone", full)"><PersonSeats Person="@Slot.InstructorName" Seats="@phoneSeats" /></span>
         }
-        @if (Detail(available, individual, full, cancelled, started) is { } detail)
+        @if (Wide && PersonAndHall is { } detail)
         {
-            <span class="@WhoClass(Wide ? "desk" : null, full)">@detail</span>
+            <span class="@WhoClass("desk", full)">@detail</span>
+        }
+        @if (!Wide && SeatsWhenFew(available, individual, full, cancelled, started) is var fewSeats && HasAny(fewSeats))
+        {
+            <span class="@WhoClass(null, full)"><PersonSeats Person="@Slot.InstructorName" Seats="@fewSeats" /></span>
         }
     </span>
     @if (Wide)
@@ -97,32 +101,19 @@
             : ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", available);
     }
 
-    private string? PhoneDetail(string seats)
+    // The list's row (the sheet's rule): the seats join the person only when few are left, or none.
+    private string SeatsWhenFew(int available, bool individual, bool full, bool cancelled, bool started) =>
+        full || (!Slot.Confidential && available <= FewPlacesAtMost) ? Seats(available, individual, full, cancelled, started) : "";
+
+    private bool HasAny(string seats) => !string.IsNullOrWhiteSpace(Slot.InstructorName) || seats.Length > 0;
+
+    private string? PersonAndHall
     {
-        var parts = new[] { Slot.InstructorName, seats }.Where(part => !string.IsNullOrWhiteSpace(part)).ToList();
-        return parts.Count == 0 ? null : string.Join(" · ", parts);
-    }
-
-    private string? Detail(int available, bool individual, bool full, bool cancelled, bool started)
-    {
-        var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(Slot.InstructorName))
-            parts.Add(Slot.InstructorName);
-
-        if (Wide)
+        get
         {
-            if (!string.IsNullOrWhiteSpace(Slot.HallName))
-                parts.Add(Slot.HallName);
+            var parts = new[] { Slot.InstructorName, Slot.HallName }.Where(part => !string.IsNullOrWhiteSpace(part)).ToList();
+            return parts.Count == 0 ? null : string.Join(" · ", parts);
         }
-        else if (!cancelled && !started && !individual)
-        {
-            if (full)
-                parts.Add(Localizer[Slot.Confidential ? "Public.SeatsBitFull" : "Feed.Full"].Value);
-            else if (!Slot.Confidential && available <= FewPlacesAtMost)
-                parts.Add(ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", available));
-        }
-
-        return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
     // A priced class shows its price; a free one and an unpriced one both read «безкоштовно» — an unpriced slot is booked with
