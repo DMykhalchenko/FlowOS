@@ -9,6 +9,7 @@ using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -51,6 +52,7 @@ public sealed class FamilyBookingClientTests
         slot.OpenBooking(nowUtc: Start.AddDays(-5));
         _slotId = slot.Id.Value;
         _slots.FindByIdAsync(slot.Id, Arg.Any<CancellationToken>()).Returns(slot);
+        _slots.FindAsync(slot.Id, _space, Arg.Any<CancellationToken>()).Returns(slot);
         _clients.FindByLinkedActorAsync(_space, _actor, Arg.Any<CancellationToken>()).Returns(_owner);
         _clients.FindAsync(_child.Id, _space, Arg.Any<CancellationToken>()).Returns(_child);
         _bookings.GetByClientAsync(_space, Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.ClientId>(), 0, 200, Arg.Any<CancellationToken>()).Returns([]);
@@ -70,7 +72,35 @@ public sealed class FamilyBookingClientTests
         return membership;
     }
 
-    private FamilyBookingClient Sut(bool flag = true) => new(new ServiceCollection()
+    [Fact]
+    public async Task TheOwnersFeed_ReadsWhatIsBookedForTheirChild_WhileTheClassIsNotOver()
+    {
+        var membership = Owned();
+        await Sut().BookAsync(_slotId, _actor, [_child.Id.Value], CancellationToken.None);
+        var booked = Assert.Single(_added);
+        _clients.GetByLinkedActorAcrossTenantsAsync(_actor, Arg.Any<CancellationToken>()).Returns([_owner]);
+        _bookings.GetByMembershipAsync(_space, membership.Id.Value, Arg.Any<CancellationToken>()).Returns([booked]);
+
+        var rows = await Feed().GetChildBookingsAsync(_actor, CancellationToken.None);
+
+        var row = Assert.Single(rows);
+        Assert.Equal((booked.Id.Value, "Марко", _slotId), (row.Booking.BookingId, row.ChildName, row.Booking.SlotId));
+        Assert.Empty(await Feed(flag: false).GetChildBookingsAsync(_actor, CancellationToken.None));
+        Assert.Empty(await Feed(new TimeSpan(5, 0, 0, 0)).GetChildBookingsAsync(_actor, CancellationToken.None));
+    }
+
+    private StudentBookingClient Feed(bool flag = true) => new(Services(flag, new DayBefore()));
+
+    private StudentBookingClient Feed(TimeSpan later) => new(Services(true, new Later(later)));
+
+    private sealed class Later(TimeSpan by) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => Start + by;
+    }
+
+    private FamilyBookingClient Sut(bool flag = true) => new(Services(flag, new DayBefore()));
+
+    private IServiceScopeFactory Services(bool flag, TimeProvider clock) => new ServiceCollection()
         .AddSingleton<IReleaseFlagGate>(flag ? new OnlyReleaseFlagGate(ReleaseFlags.MembershipsShared) : new OffReleaseFlagGate())
         .AddSingleton(_bookings)
         .AddSingleton(_clients)
@@ -80,14 +110,15 @@ public sealed class FamilyBookingClientTests
         .AddSingleton(Substitute.For<FlowOS.Modules.Scheduling.Application.Queries.IHallRepository>())
         .AddSingleton<ISlotFormatLookup>(FixedSlotFormat.Group)
         .AddSingleton(new StudioTime(new ConfigurationBuilder().Build(), new DayBefore()))
-        .AddSingleton<TimeProvider>(new DayBefore())
+        .AddSingleton(clock)
+        .AddSingleton(Substitute.For<ITenantRepository>())
         .AddScoped<GetEventDetailHandler>()
         .AddScoped<CreateBookingHandler>()
         .AddScoped<GetUsableMembershipsQueryHandler>()
         .AddScoped<GetUsableMembershipQueryHandler>()
         .AddScoped<UsableMembershipLookup>()
         .BuildServiceProvider()
-        .GetRequiredService<IServiceScopeFactory>());
+        .GetRequiredService<IServiceScopeFactory>();
 
     [Fact]
     public async Task TheOwner_SeesTheirChild_AndWhatIsLeft()

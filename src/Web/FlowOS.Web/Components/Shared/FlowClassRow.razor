@@ -62,6 +62,7 @@ else
     private string? _alert;
     private string _stateText = string.Empty;
     private bool _individualWord;
+    private string? _bookedWho;
     private string _formatLabel = string.Empty;
     private string _name = string.Empty;
     private string _class = "cr";
@@ -134,7 +135,14 @@ else
             {
                 <span class="@("cr-mk cr-mk--" + MarkModifier(mark))" aria-hidden="true">@MarkGlyph(mark)</span>
             }
-            @if (_stateText.Length > 0)
+            @if (_bookedWho is not null)
+            {
+                <span class="cr-bk">
+                    <span>@_stateText</span>
+                    <span class="cr-who">@_bookedWho</span>
+                </span>
+            }
+            else if (_stateText.Length > 0)
             {
                 <span>@_stateText</span>
             }
@@ -160,6 +168,7 @@ else
         {
             _stateText = Localizer["ClassRow.StateIndividual"].Value;
         }
+        _bookedWho = _facts.State == ClassRowStateKind.Booked ? BookedWho() : null;
         _alert = AlertText();
         _formatLabel = Item.ClassFormat == ClassFormat.Online ? Localizer["ClassRow.FormatOnline"] : Localizer["ClassRow.FormatHybrid"];
         _class = "cr" + (_facts.Muted ? " cr--muted" : string.Empty) + (_facts.TimeStruck ? " cr--time-struck" : string.Empty)
@@ -168,7 +177,19 @@ else
         // payment must be read here — S1 has no payment alert line to repeat it in words (#8134).
         var marks = string.Join(", ", _facts.Marks.Select(MarkLabel));
         var format = Item.ClassFormat == ClassFormat.InPerson ? string.Empty : _formatLabel;
-        _name = string.Join(", ", new[] { _time, Item.Title, DotName, _teacher, TypeWord, ChipName, format, marks, _stateText, _alert, Note }.Where(part => !string.IsNullOrWhiteSpace(part)));
+        _name = string.Join(", ", new[] { _time, Item.Title, DotName, _teacher, TypeWord, ChipName, format, marks, _stateText, _bookedWho, _alert, Note }.Where(part => !string.IsNullOrWhiteSpace(part)));
+    }
+
+    // #13667 (board ActualChildBooked): «Марко», «ви і Марко» — who on the viewer's membership is in, on a second line under «записано».
+    private string? BookedWho()
+    {
+        if (Item.BookedChildren is not { Count: > 0 } children)
+        {
+            return null;
+        }
+
+        List<string> who = Item.BookedChildOnly ? [.. children] : [Localizer["ClassRow.BookedYou"].Value, .. children];
+        return who.Count == 1 ? who[0] : string.Format(Localizer["ClassRow.NamesLast"].Value, string.Join(", ", who.Take(who.Count - 1)), who[^1]);
     }
 
     private string StateText() => ClassRowStateText.For(_facts, Localizer);

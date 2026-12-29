@@ -71,7 +71,10 @@ public sealed record FeedEventItemDto(
     bool SeekingReplacement = false,
     // #10378 — the SPACE the class is held in, wherever the row comes from: the yellow quiet line of an alarm nearby asks the platform about the space's oblast. Distinct from
     // StudioTenantId, which only «Простори» set and which means «which studio to claim against».
-    Guid? SpaceId = null) : IEventFeedItem
+    Guid? SpaceId = null,
+    // #13667 — see IEventFeedItem.BookedChildren / BookedChildOnly.
+    IReadOnlyList<string>? BookedChildren = null,
+    bool BookedChildOnly = false) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
@@ -96,4 +99,6 @@ public sealed record FeedEventItemDto(
     int? IEventFeedItem.ViewerQueuePlace => QueuePlace;
     Guid? IEventFeedItem.ViewerQueueEntryId => QueueEntryId;
     CalendarEventRole? IEventFeedItem.CalendarRole => Role;
+    IReadOnlyList<string>? IEventFeedItem.BookedChildren => BookedChildren;
+    bool IEventFeedItem.BookedChildOnly => BookedChildOnly;
 }

@@ -180,6 +180,8 @@ already degrade; the field's *animation* is dropped, not the distinction itself.
 
 **The state — one word, by priority** (the first that applies): **now / paused** («зараз» green, «пауза» terracotta) → **yours** (the viewer's own relation: «записано», «у черзі · N», «було», «пропущено») → **capacity** («5/8», «Повно» — §6d wording; an individual session has none, #6767) → **past** (a host's «N присутні», «завершено»; «скасовано» for a cancelled class). «чернетка» is the host's state of a draft. Row height is at least 56px (a one-line row), 72px with an alert line; the hit area is the whole row.
 
+**Who of a family membership is in (#13667, boards `ActualChildBooked` / `DeskActualChildBooked`).** A class booked for a child of the viewer's shared membership is the viewer's row too: under «записано» a second line in 12px `--sumi-2` names the child («Марко», «Марко і Софія») or both («ви і Марко»). One row per class, listed until the class ends. A row where only a child is booked has no booking swipe: the child is cancelled from the class sheet.
+
 **The alert line has two sources and the row computes neither** (D14-H8):
 
 | Alert | Source | Examples |

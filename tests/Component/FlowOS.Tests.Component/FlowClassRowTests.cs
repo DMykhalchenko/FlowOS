@@ -323,4 +323,24 @@ public sealed class FlowClassRowTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".cr"));
         Assert.Empty(cut.FindAll(".fc-card"));
     }
+
+    // #13667 (board ActualChildBooked): the names stand under «booked», and the row's name says them too.
+    [Theory]
+    [InlineData(false, "you and Марко", "Марко")]
+    [InlineData(true, "Марко", "Марко")]
+    [InlineData(false, "you, Марко and Софія", "Марко,Софія")]
+    [InlineData(true, "Марко and Софія", "Марко,Софія")]
+    public void ABookingForAChild_NamesWhoIsIn(bool childOnly, string expected, string children)
+    {
+        var cut = Render(Item(bookingId: Guid.NewGuid()) with { BookedChildren = children.Split(','), BookedChildOnly = childOnly });
+
+        Assert.Equal(expected, cut.Find(".cr-who").TextContent);
+        Assert.Contains(expected, cut.Find(".cr").GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void APlainBooking_HasNoSecondLine()
+    {
+        Assert.Empty(Render(Item(bookingId: Guid.NewGuid())).FindAll(".cr-who"));
+    }
 }

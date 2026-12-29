@@ -713,7 +713,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         var bookedBySlot = commitments
             .Where(c => c.BookingId.HasValue)
             .GroupBy(c => c.Id)
-            .ToDictionary(g => g.Key, g => g.First().BookingId!.Value);
+            .ToDictionary(g => g.Key, g => g.First());
         // #8147 — the classes the person waits for: a tracked twin of one keeps its richer projection and gains the place, as a booked one gains the booking.
         var queuedBySlot = commitments
             .Where(c => c.ViewerQueuePlace is > 0)
@@ -722,7 +722,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         var trackedSlots = tracked.Select(t => t.Id).ToHashSet();
 
         var merged = tracked.Select(t =>
-            bookedBySlot.TryGetValue(t.Id, out var bookingId) ? AsBooked(t, bookingId)
+            bookedBySlot.TryGetValue(t.Id, out var booked) ? AsBooked(t, booked)
             : queuedBySlot.TryGetValue(t.Id, out var queued) ? AsQueued(t, queued.Place, queued.EntryId)
             : t);
         var ownOnly = commitments.Where(c => !trackedSlots.Contains(c.Id));
@@ -753,19 +753,21 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
 
     // Re-projects a tracked (open-slot) item as booked — keeps its richer instructor/capacity/avatar
     // projection while flagging the student's booking so the card renders the booked badge.
-    private static FeedEventItemDto AsBooked(IEventFeedItem tracked, Guid bookingId) => new(
-        SlotId: tracked.Id,
-        Title: tracked.Title,
-        StartUtc: tracked.StartUtc,
-        EndUtc: tracked.EndUtc,
-        StudioName: tracked.StudioName,
-        InstructorDisplayName: tracked.InstructorName ?? string.Empty,
-        CapacityTotal: tracked.CapacityTotal,
-        CapacityBooked: tracked.CapacityBooked,
-        InstructorPhotoUrl: tracked.InstructorPhotoUrl,
-        Location: tracked.Location,
-        BookingId: bookingId,
-        DisciplineElement: tracked.AccentElement);
+    // The person's own row (payment mark, format, alarm, the children booked) with what only the tracked one knows: who leads, the seats and the hall.
+    private static FeedEventItemDto AsBooked(IEventFeedItem tracked, IEventFeedItem booked)
+    {
+        var own = booked as FeedEventItemDto
+            ?? new FeedEventItemDto(tracked.Id, tracked.Title, tracked.StartUtc, tracked.EndUtc, tracked.StudioName, string.Empty, BookingId: booked.BookingId);
+        return own with
+        {
+            InstructorDisplayName = tracked.InstructorName ?? own.InstructorDisplayName,
+            InstructorPhotoUrl = tracked.InstructorPhotoUrl ?? own.InstructorPhotoUrl,
+            CapacityTotal = tracked.CapacityTotal,
+            CapacityBooked = tracked.CapacityBooked,
+            Location = tracked.Location ?? own.Location,
+            DisciplineElement = tracked.AccentElement ?? own.DisciplineElement,
+        };
+    }
 
     // #8147 — a tracked (open-slot) item as one the person waits for: the same projection, with their place in the line and no booking.
     private static FeedEventItemDto AsQueued(IEventFeedItem tracked, int place, Guid? entryId) => new(

@@ -5958,6 +5958,12 @@
   <data name="ClassRow.StateBooked" xml:space="preserve">
     <value>записано</value>
   </data>
+  <data name="ClassRow.BookedYou" xml:space="preserve">
+    <value>ви</value>
+  </data>
+  <data name="ClassRow.NamesLast" xml:space="preserve">
+    <value>{0} і {1}</value>
+  </data>
   <data name="ClassRow.StateQueued" xml:space="preserve">
     <value>у черзі · {0}</value>
   </data>

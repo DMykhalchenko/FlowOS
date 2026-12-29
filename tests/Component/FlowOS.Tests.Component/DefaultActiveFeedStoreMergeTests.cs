@@ -177,6 +177,24 @@ public sealed class DefaultActiveFeedStoreMergeTests
         Assert.Equal(12, item.CapacityTotal);
     }
 
+    // #13667 — the twin keeps what only the person's own row knows: the payment mark and who of their children is booked.
+    [Fact]
+    public void BookedTrackedSlot_KeepsThePaymentMark_AndTheBookedChildren()
+    {
+        var slotId = Guid.NewGuid();
+        var tracked = Item(slotId, "Vinyasa", Now.AddDays(1), instructor: "Olena", capacity: 12, bookingId: null);
+        var commitment = new FlowOS.Web.Feed.FeedEventItemDto(
+            slotId, "Vinyasa", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Studio", string.Empty, BookingId: Guid.NewGuid(),
+            PaymentMark: FlowOS.Web.Components.Shared.BookingPaymentMark.Membership, BookedChildren: ["Марко"], BookedChildOnly: true);
+
+        var item = Assert.Single(DefaultActiveFeedStore.MergeActual([commitment], [tracked]));
+
+        Assert.Equal(FlowOS.Web.Components.Shared.BookingPaymentMark.Membership, item.PaymentMark);
+        Assert.Equal(["Марко"], item.BookedChildren!);
+        Assert.True(item.BookedChildOnly);
+        Assert.Equal("Olena", item.InstructorName);
+    }
+
     // #8147 — a class the person WAITS for that is also a tracked (followed) slot keeps the tracked projection and gains the place, with no booking; a queued class nobody tracks stands alone.
     [Fact]
     public void AQueuedTrackedSlot_KeepsTheTrackedProjection_AndGainsThePlace_WithNoBooking()

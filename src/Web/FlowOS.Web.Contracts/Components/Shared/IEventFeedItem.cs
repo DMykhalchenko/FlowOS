@@ -85,6 +85,12 @@ public interface IEventFeedItem : IFeedItem
     int? ViewerQueuePlace => null;
     // #8762 layer 9 — the entry behind that place, so the row's «Вийти з черги» can leave it; null when there is no place.
     Guid? ViewerQueueEntryId => null;
+
+    // #13667 (board ActualChildBooked) — the children of the viewer's shared membership booked for this class, named under «записано»; null = none.
+    IReadOnlyList<string>? BookedChildren => null;
+
+    // #13667 — only a child is booked: BookingId is a child's, so the row offers the viewer no booking keys of their own.
+    bool BookedChildOnly => false;
     DateTimeOffset? PayByUtc => null;
 
     // #4936 / DEC-105 — whether the row's instructor is a GUEST at StudioName rather than a resident:

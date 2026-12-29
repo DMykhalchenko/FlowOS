@@ -5955,6 +5955,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="ClassRow.StateBooked" xml:space="preserve">
     <value>booked</value>
   </data>
+  <data name="ClassRow.BookedYou" xml:space="preserve">
+    <value>you</value>
+  </data>
+  <data name="ClassRow.NamesLast" xml:space="preserve">
+    <value>{0} and {1}</value>
+  </data>
   <data name="ClassRow.StateQueued" xml:space="preserve">
     <value>in queue · {0}</value>
   </data>

@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -71,9 +75,6 @@ public sealed class StudentBookingClient : IStudentBookingClient
         var sp = scope.ServiceProvider;
         var clientRepo = sp.GetRequiredService<IClientRepository>();
         var bookingsHandler = sp.GetRequiredService<GetClientBookingsAcrossTenantsQueryHandler>();
-        var tenants = sp.GetRequiredService<ITenantRepository>();
-        var slots = sp.GetRequiredService<IScheduleSlotRepository>();
-        var instructors = sp.GetRequiredService<IStudioInstructorRepository>();
 
         // #2965 — resolve the actor to every CRM client they are (one per studio they belong to); a booking
         // is stored under that per-tenant CRM client id, never the actor id. No linked client ⇒ no bookings.
@@ -92,6 +93,57 @@ public sealed class StudentBookingClient : IStudentBookingClient
         // A booking belongs to exactly one client, so the union has no real duplicates; DistinctBy is a
         // cheap guard, not a dedupe need.
         var deduped = bookings.DistinctBy(b => b.Id).ToList();
+        return await DescribeAsync(sp, deduped, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<ChildBookingDto>> GetChildBookingsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        if (sp.GetService<IReleaseFlagGate>() is not { } flags || !flags.IsEnabled(ReleaseFlags.MembershipsShared))
+            return [];
+
+        var clientRepo = sp.GetRequiredService<IClientRepository>();
+        var memberships = sp.GetRequiredService<IMembershipRepository>();
+        var bookingRepo = sp.GetRequiredService<IBookingRepository>();
+        var names = new Dictionary<Guid, string>();
+        var held = new List<TenantScopedBookingDto>();
+        foreach (var owner in await clientRepo.GetByLinkedActorAcrossTenantsAsync(actorId, cancellationToken).ConfigureAwait(false))
+        {
+            var owned = await memberships.GetByClientAsync(owner.TenantId, new MembershipClientId(owner.Id.Value), 0, 100, cancellationToken).ConfigureAwait(false);
+            foreach (var membership in owned.Where(m => m.ClientId.Value == owner.Id.Value))
+            {
+                var children = membership.Members.Where(m => m.IsChild).Select(m => m.ClientId.Value).ToHashSet();
+                if (children.Count == 0)
+                    continue;
+
+                var drawn = await bookingRepo.GetByMembershipAsync(owner.TenantId, membership.Id.Value, cancellationToken).ConfigureAwait(false);
+                foreach (var booking in drawn.Where(b => b.Status == BookingStatus.Confirmed && children.Contains(b.ClientId.Value)))
+                {
+                    if (!names.ContainsKey(booking.ClientId.Value))
+                    {
+                        var child = await clientRepo.FindAsync(new(booking.ClientId.Value), owner.TenantId, cancellationToken).ConfigureAwait(false);
+                        if (child is null)
+                            continue;
+                        names[booking.ClientId.Value] = child.FirstName;
+                    }
+
+                    held.Add(TenantScopedBookingDto.From(booking));
+                }
+            }
+        }
+
+        var childOf = held.DistinctBy(b => b.Id).ToDictionary(b => b.Id, b => names[b.ClientId]);
+        var described = await DescribeAsync(sp, [.. held.DistinctBy(b => b.Id)], cancellationToken).ConfigureAwait(false);
+        var now = (sp.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
+        return [.. described.Where(b => b.EndUtc > now).OrderBy(b => b.StartUtc).Select(b => new ChildBookingDto(b, childOf[b.BookingId]))];
+    }
+
+    private static async Task<List<EnrichedBookingDto>> DescribeAsync(IServiceProvider sp, List<TenantScopedBookingDto> deduped, CancellationToken cancellationToken)
+    {
+        var tenants = sp.GetRequiredService<ITenantRepository>();
+        var slots = sp.GetRequiredService<IScheduleSlotRepository>();
+        var instructors = sp.GetRequiredService<IStudioInstructorRepository>();
 
         var tenantNames = new Dictionary<Guid, string>();
         var slotsById = new Dictionary<Guid, ScheduleSlot?>();
