@@ -446,7 +446,8 @@
 
         var context = new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty,
-            Keys: [new DockKey(ConfirmText, "check", EventCallback.Factory.Create(this, ConfirmCropAsync), DockKeyKind.Primary, Enabled: !_applying)]);
+            Keys: [new DockKey(ConfirmText, "check", EventCallback.Factory.Create(this, ConfirmCropAsync), DockKeyKind.Primary, Enabled: !_applying)],
+            HiddenOnDesktop: true);
         if (_dockToken == 0)
             _dockToken = Dock.EnterOver(context);
         else
