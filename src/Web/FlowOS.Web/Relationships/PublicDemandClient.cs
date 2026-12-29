@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.ComponentModel;
 using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace FlowOS.Web.Relationships;
 
@@ -17,16 +18,18 @@ internal interface IPublicDemandClient
     Task<string?> FindCityOfAsync(PlatformActorId person, CancellationToken cancellationToken);
 }
 
-internal sealed class PublicDemandClient(IServiceScopeFactory scopeFactory, TimeProvider clock, IMemoryCache cache) : IPublicDemandClient
+internal sealed class PublicDemandClient(IServiceScopeFactory scopeFactory, TimeProvider clock, HybridCache cache) : IPublicDemandClient
 {
     private const string CacheKey = "public-demand-groups";
-    private static readonly TimeSpan CacheFor = TimeSpan.FromSeconds(60);
+    private static readonly HybridCacheEntryOptions CacheFor = PublicReadCache.For(TimeSpan.FromSeconds(60));
 
-    public async Task<IReadOnlyList<PublicDemandGroup>> GetAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<PublicDemandGroup>> GetAsync(CancellationToken cancellationToken) =>
+        (await cache.GetOrCreateAsync(
+            CacheKey, this, static async (self, ct) => new Groups(await self.ReadAsync(ct).ConfigureAwait(false)),
+            CacheFor, cancellationToken: cancellationToken).ConfigureAwait(false)).Items;
+
+    private async Task<IReadOnlyList<PublicDemandGroup>> ReadAsync(CancellationToken cancellationToken)
     {
-        if (cache.TryGetValue(CacheKey, out IReadOnlyList<PublicDemandGroup>? cached) && cached is not null)
-            return cached;
-
         await using var scope = scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
         IReadOnlyList<PublicDemandGroup> groups = await sp.GetRequiredService<GetPublicDemandHandler>().HandleAsync(cancellationToken).ConfigureAwait(false);
@@ -39,9 +42,11 @@ internal sealed class PublicDemandClient(IServiceScopeFactory scopeFactory, Time
             groups = [.. groups.Where(g => !PublicDemandRules.IsServed(g, classes))];
         }
 
-        cache.Set(CacheKey, groups, CacheFor);
         return groups;
     }
+
+    [ImmutableObject(true)]
+    private sealed record Groups(IReadOnlyList<PublicDemandGroup> Items);
 
     public async Task<string?> FindCityOfAsync(PlatformActorId person, CancellationToken cancellationToken)
     {

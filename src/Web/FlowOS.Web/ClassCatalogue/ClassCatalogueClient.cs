@@ -12,7 +12,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Platform;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace FlowOS.Web.ClassCatalogue;
 
@@ -41,12 +41,12 @@ public interface IClassCatalogueClient
 /// projection returns nothing, so the catalogue shows nothing rather than a hidden person).
 /// </summary>
 internal sealed class ClassCatalogueClient(
-    IServiceScopeFactory scopeFactory, TimeProvider clock, IMemoryCache cache, ILogger<ClassCatalogueClient> logger) : IClassCatalogueClient
+    IServiceScopeFactory scopeFactory, TimeProvider clock, HybridCache cache, ILogger<ClassCatalogueClient> logger) : IClassCatalogueClient
 {
     // The catalogue is read by every visitor and every crawler and by the sitemap; the platform-wide read (every listable place, every open slot of
     // a fortnight) is one for all of them. A minute is shorter than anything a class's start time or a booking changes the page by.
     private const string CacheKey = "class-catalogue-placement";
-    private static readonly TimeSpan CacheFor = TimeSpan.FromSeconds(60);
+    private static readonly HybridCacheEntryOptions CacheFor = PublicReadCache.For(TimeSpan.FromSeconds(60));
 
     public async Task<ClassCatalogueSupply> GetSupplyAsync(CancellationToken cancellationToken) =>
         (await ReadAsync(cancellationToken).ConfigureAwait(false)).Supply;
@@ -109,15 +109,10 @@ internal sealed class ClassCatalogueClient(
             rows);
     }
 
-    private async Task<ClassCataloguePlacement> ReadAsync(CancellationToken cancellationToken)
-    {
-        if (cache.TryGetValue(CacheKey, out ClassCataloguePlacement? cached) && cached is not null)
-            return cached;
-
-        var placement = await ReadUncachedAsync(cancellationToken).ConfigureAwait(false);
-        cache.Set(CacheKey, placement, CacheFor);
-        return placement;
-    }
+    private ValueTask<ClassCataloguePlacement> ReadAsync(CancellationToken cancellationToken) =>
+        cache.GetOrCreateAsync(
+            CacheKey, this, static async (self, ct) => await self.ReadUncachedAsync(ct).ConfigureAwait(false),
+            CacheFor, cancellationToken: cancellationToken);
 
     private async Task<ClassCataloguePlacement> ReadUncachedAsync(CancellationToken cancellationToken)
     {
