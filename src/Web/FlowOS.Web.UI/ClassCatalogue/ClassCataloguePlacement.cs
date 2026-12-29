@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.ComponentModel;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Platform;
 
@@ -36,6 +37,8 @@ public sealed record ClassCataloguePlaced(string City, string Group, PublicSlotD
 }
 
 /// <summary>The supply of the catalogue together with the classes behind its counts.</summary>
+// #11840: immutable, so HybridCache hands out this instance and does not serialize a copy of it on every read.
+[ImmutableObject(true)]
 public sealed record ClassCataloguePlacement(ClassCatalogueSupply Supply, IReadOnlyList<ClassCataloguePlaced> Classes)
 {
     /// <summary>The classes of the calendar's longer window (D52-C16b); <see cref="Classes"/> is its first fortnight.</summary>

@@ -38,6 +38,7 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(FlowOsRuntimePackages)" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Microsoft.Extensions.Configuration" Version="$(FlowOsRuntimePackages)" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(FlowOsRuntimePackages)" />
