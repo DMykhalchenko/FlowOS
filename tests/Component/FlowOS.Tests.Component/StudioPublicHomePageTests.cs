@@ -636,6 +636,17 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
+    // #13725 — a link shared from a phone names a sheet; on a wide screen the tab of the same name opens, and a tab in the address wins over it.
+    [Theory]
+    [InlineData("?sheet=plans", "plans")]
+    [InlineData("?tab=sched&sheet=plans", "sched")]
+    public void DeskFrame_ASheetLinkOpensTheTabOfItsName(string query, string tab)
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}{query}", plans: [Plan(Guid.NewGuid())], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Equal("page", cut.Find($".pub-desk-tab[href$='tab={tab}']").GetAttribute("aria-current")));
+    }
+
     // A link to a section this studio does not have lands on the front door, not on an empty panel.
     [Fact]
     public void DeskFrame_AnUnknownTabFallsBackToTheSchedule()
@@ -1148,7 +1159,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("/p/mariia-bondar", Assert.Single(cut.FindAll("a.stt-row")).GetAttribute("href"));
+            Assert.Equal("/p/mariia-bondar", Assert.Single(cut.FindAll(".shs-layer[data-sheet='teachers'] a.stt-row")).GetAttribute("href"));
             Assert.Equal("true", cut.Find(".shs-layer[data-sheet='teachers']").GetAttribute("data-open"));
             Assert.Equal($"/s/{Slug}?sheet=teachers", cut.Find(".pub-hero-section:not(.pub-hero-more)[href$='sheet=teachers']").GetAttribute("href"));
         });
@@ -1166,8 +1177,8 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Equal("true", cut.Find(".shs-layer[data-sheet='teachers']").GetAttribute("data-open"));
-            Assert.Empty(cut.FindAll("a.stt-row"));
-            Assert.Equal("Без сторінки", Assert.Single(cut.FindAll("span.stt-row--plain .stt-name")).TextContent);
+            Assert.Empty(cut.FindAll(".shs-layer[data-sheet='teachers'] a.stt-row"));
+            Assert.Equal("Без сторінки", Assert.Single(cut.FindAll(".shs-layer[data-sheet='teachers'] span.stt-row--plain .stt-name")).TextContent);
         });
     }
 

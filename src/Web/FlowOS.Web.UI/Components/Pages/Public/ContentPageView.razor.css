@@ -96,8 +96,8 @@
     min-height: 48px;
     padding: 0 16px;
     border-radius: 24px;
-    background: var(--take);
-    color: var(--ink-on-take);
+    background: var(--cta-fill);
+    color: var(--cta-ink);
     font-size: 0.875rem;
     font-weight: 700;
     text-decoration: none;
@@ -117,13 +117,13 @@
 .pub-content-h2 {
     font: 600 1.4rem/1.25 var(--display);
     color: var(--sumi);
-    margin: 1.5rem 0 0.5rem;
+    margin: 12px 0 -8px;
 }
 
 .pub-content-h3 {
     font: 600 1.1rem/1.3 var(--display);
     color: var(--sumi);
-    margin: 1.2rem 0 0.4rem;
+    margin: 8px 0 -8px;
 }
 
 .pub-content-h4 {
@@ -131,13 +131,26 @@
     color: var(--sumi-2);
     text-transform: uppercase;
     letter-spacing: .04em;
-    margin: 1rem 0 0.3rem;
+    margin: 4px 0 -8px;
+}
+
+.pub-content-h2:first-child {
+    margin-top: 0;
 }
 
 .pub-content-richtext {
     font-size: 1rem;
     line-height: 1.6;
     color: var(--sumi);
+}
+
+/* The body's gap already parts the blocks (board ContentPage: 12 to 16px); the paragraph's own outer margins doubled it. */
+.pub-content-richtext ::deep > :first-child {
+    margin-top: 0;
+}
+
+.pub-content-richtext ::deep > :last-child {
+    margin-bottom: 0;
 }
 
 .pub-content-cta-wrap {
@@ -148,8 +161,8 @@
     display: inline-block;
     padding: var(--space-3) var(--space-5);
     border-radius: var(--r-md);
-    background: var(--take);
-    color: var(--ink-on-take);
+    background: var(--cta-fill);
+    color: var(--cta-ink);
     font-size: 1rem;
     font-weight: 600;
     text-decoration: none;

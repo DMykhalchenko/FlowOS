@@ -2,6 +2,11 @@
 /* The «Розклад» tab of the 1440 px front door (board DeskSpacePublic). Sizes are the board's: a day 48 wide, the date 17, a row 62 high
    on a 72 / 1fr / 120 / 130 grid, the time 19, the class 16, the price pill 38 high. Colours are the page's tokens. */
 
+/* The rows look at the column, not at the screen: beside the booking sheet the column is half as wide (board DeskSpaceBook: no seats there). */
+.shd {
+    container: desk-schedule / inline-size;
+}
+
 .shd-note {
     margin: 12px 0 0;
     font-size: 13px;
@@ -144,12 +149,25 @@
     color: var(--sumi-2);
 }
 
-@media (max-width: 64rem) {
+@container desk-schedule (max-width: 560px) {
     .shd-row {
         grid-template-columns: 60px minmax(0, 1fr) auto;
     }
 
     .shd-seats {
         display: none;
+    }
+}
+
+/* At 1024px the column beside the sheet is about 250px: the key goes under the name instead of squeezing it to a word a line. */
+@container desk-schedule (max-width: 320px) {
+    .shd-row {
+        grid-template-columns: 60px minmax(0, 1fr);
+        padding: 8px 0;
+    }
+
+    .shd-row > :last-child {
+        grid-column: 2;
+        justify-self: start;
     }
 }
