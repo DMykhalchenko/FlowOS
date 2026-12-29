@@ -47,9 +47,12 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         });
     }
 
+    private bool _openOnWeek; // set before a render helper: the page is opened by a `?view=week` link
+
     private IRenderedComponent<StudioClassesPage> RenderPage(params PublicClassSlot[] slots)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient(slots));
+        if (_openOnWeek) NavigateWithQuery("week", null);
         return Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
     }
 
@@ -226,10 +229,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var cut = RenderPage(slot);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda .pcr")));
-        Assert.Empty(cut.FindAll(".pcr--wide"));
-
-        SwitchTo(cut, 1);
-        cut.WaitForAssertion(() => cut.FindAll(".cls-month-cell").First(c => c.QuerySelector(".cls-month-lines") is not null).Click());
+        Assert.Empty(cut.FindAll(".cls-view--agenda .pcr--wide"));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel .pcr--wide")));
         Assert.Equal("Ada Lovelace · Light hall", cut.Find(".cls-month-panel .pcr-who--desk").TextContent);
@@ -249,6 +249,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     [InlineData("Percent", 50, 50_001L, "first — 250.01\u00A0₴")]
     public void AClassWithItsOwnFirstClass_ShowsItUnderThePrice_InTheListAndOnTheWeekCard_WithTheStudioPolicyOff(string kind, int percent, long price, string expected)
     {
+        _openOnWeek = true;
         var cut = RenderPageWithTrial(TrialClassPolicyResult.Disabled, FirstClassSlot(kind, (byte)percent, price));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda .pcr")));
@@ -269,6 +270,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     [Fact]
     public void AClassThatOffersNothing_UnderADisabledStudioPolicy_ShowsNoMark()
     {
+        _openOnWeek = true;
         var cut = RenderPageWithTrial(TrialClassPolicyResult.Disabled, FirstClassSlot());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda .pcr")));
@@ -437,7 +439,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     [Fact]
     public void Started_ShowsBookingClosed_NoBookLink()
     {
-        // A class that already began is in the week (the default view from 1024px), not in the list, which holds what is still to come.
+        // A class that already began is in the week, not in the list, which holds what is still to come.
+        _openOnWeek = true;
         var cut = RenderPage(SlotStartedToday(OpenId, capacity: 10, booked: 3));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row")));
@@ -458,6 +461,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     [Fact]
     public void Started_TakesPriorityOverFull_StillReadsBookingClosed()
     {
+        _openOnWeek = true;
         var cut = RenderPage(SlotStartedToday(OpenId, capacity: 10, booked: 10)); // 0 left AND started
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row")));
@@ -618,6 +622,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     private IRenderedComponent<StudioClassesPage> RenderPageWithTrial(TrialClassPolicyResult trial, params PublicClassSlot[] slots)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient(slots, trial: trial));
+        if (_openOnWeek) NavigateWithQuery("week", null);
         return Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
     }
 
@@ -872,21 +877,48 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.FindAll(".cls-switcher button.seg-item")[index].Click();
     }
 
-    // D52-C14a (#10107): the list is the phone's page and is always in the DOM; the week is the default view from 1024px (CSS picks which
-    // shows); the month is in the DOM only once chosen.
+    // D52-K29 (owner 29.12, #13725): the full schedule opens on the month with today chosen and today's classes under the grid. The list stays in
+    // the HTML for the phone's first tab and a crawler; the week is in the DOM only once chosen.
     [Fact]
-    public void ListAndWeek_AreInTheDom_TheMonthIsNot()
+    public void ThePage_OpensOnTheMonth_WithTodayChosen()
     {
         var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda")));
-        Assert.Single(cut.FindAll(".cls-view--week"));
-        Assert.Single(cut.FindAll(".cls-week-grid"));
-        Assert.Empty(cut.FindAll(".cls-month-grid"));
-        Assert.Equal("week", cut.Find(".cls-shell").GetAttribute("data-view"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel .pcr")));
+        Assert.Equal("month", cut.Find(".cls-shell").GetAttribute("data-view"));
+        Assert.Equal(StudioNow.Day.ToString(), cut.Find(".cls-month-cell--selected .cls-month-num--today").TextContent.Trim());
+        Assert.Equal("Today", cut.Find(".cls-month-panel .cls-day-label").TextContent.Trim());
+        Assert.NotEmpty(cut.FindAll(".cls-view--agenda .pcr"));
+        Assert.Empty(cut.FindAll(".cls-view--week"));
     }
 
-    // #13364 — a link may open the month: `?view=month` (and `?month=yyyy-MM`); anything else is the week.
+    // The month has classes and today has none: the chosen day says so instead of standing empty.
+    [Fact]
+    public void TodayWithNoClass_IsChosenAllTheSame_AndSaysThereAreNone()
+    {
+        var other = StudioNow.Day > 14 ? -10 : 10;
+        var slot = SlotToday(OpenId, 10, 3, PublicClassStatus.Open);
+        var cut = RenderPage(slot with { StartUtc = slot.StartUtc.AddDays(other), EndUtc = slot.EndUtc.AddDays(other) });
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel .cls-day-none")));
+        Assert.Single(cut.FindAll(".cls-month-cell--selected .cls-month-num--today"));
+        Assert.Empty(cut.FindAll(".cls-month-panel .pcr"));
+    }
+
+    [Fact]
+    public void AnotherMonth_WaitsForAPress_AndTodaysMonthChoosesTodayAgain()
+    {
+        var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel")));
+
+        cut.FindAll(".cls-page-btn")[1].Click();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".cls-month-panel")));
+
+        cut.FindAll(".cls-page-btn")[0].Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel .pcr")));
+    }
+
+    // #13364 — a link may open the month: `?view=month` (and `?month=yyyy-MM`), `?view=week` the week.
     private IRenderedComponent<StudioClassesPage> RenderWithQuery(string? view, string? month)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient([SlotToday(OpenId, 10, 3, PublicClassStatus.Open)]));
@@ -915,13 +947,23 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     }
 
     [Theory]
-    [InlineData("week")]
     [InlineData("nonsense")]
     [InlineData("")]
     [InlineData(null)]
-    public void ViewQuery_WeekOrUnknown_OpensTheWeek(string? view)
+    public void ViewQuery_Unknown_OpensTheMonth(string? view)
     {
         var cut = RenderWithQuery(view, null);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-month-grid")));
+        Assert.Equal("month", cut.Find(".cls-shell").GetAttribute("data-view"));
+    }
+
+    [Theory]
+    [InlineData("week", null)]
+    [InlineData("WEEK", "2999-12")] // a month under the week is ignored
+    public void ViewQuery_Week_OpensTheWeek(string view, string? month)
+    {
+        var cut = RenderWithQuery(view, month);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-week-grid")));
         Assert.Equal("week", cut.Find(".cls-shell").GetAttribute("data-view"));
@@ -961,12 +1003,12 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void MonthQuery_Malformed_IsTheWeek()
+    public void MonthQuery_Malformed_IsTheCurrentMonth()
     {
         var cut = RenderWithQuery(null, "next-month");
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-week-grid")));
-        Assert.Equal("week", cut.Find(".cls-shell").GetAttribute("data-view"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-month-grid")));
+        Assert.Equal("month", cut.Find(".cls-shell").GetAttribute("data-view"));
     }
 
     [Fact]
@@ -986,17 +1028,17 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".cls-view--agenda .pcr"));
     }
 
-    // #13364, board SpaceClassesMonth — the phone's «Список · Місяць»: two tabs, the list selected by default; «Місяць» opens the month grid,
+    // #13364, board SpaceClassesMonth — the phone's «Список · Місяць»: two tabs, the month selected by default (D52-K29); «Місяць» opens the month grid,
     // «Список» gives the list back and reads its 30 days again.
     [Fact]
-    public void PhoneTabs_AreListAndMonth_ListSelected()
+    public void PhoneTabs_AreListAndMonth_MonthSelected()
     {
         var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open));
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-tabs .seg-item").Count));
         var tabs = cut.FindAll(".cls-tabs .seg-item");
-        Assert.Equal("true", tabs[0].GetAttribute("aria-checked"));
-        Assert.Equal("false", tabs[1].GetAttribute("aria-checked"));
+        Assert.Equal("false", tabs[0].GetAttribute("aria-checked"));
+        Assert.Equal("true", tabs[1].GetAttribute("aria-checked"));
         Assert.NotEmpty(cut.FindAll(".cls-view--agenda"));
     }
 
@@ -1126,7 +1168,9 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".cls-month-lines"));   // one day carries a class
         Assert.Single(cut.FindAll(".cls-month-line"));
 
-        // Tap the day that has classes → its agenda panel opens with the bookable row.
+        // Today is chosen; a second press closes its panel and a third opens it again.
+        cut.FindAll(".cls-month-cell").First(c => c.QuerySelector(".cls-month-lines") is not null).Click();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".cls-month-panel")));
         cut.FindAll(".cls-month-cell").First(c => c.QuerySelector(".cls-month-lines") is not null).Click();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel .pcr")));
@@ -1472,8 +1516,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             SlotWith(Guid.NewGuid(), adaId, "Ada Lovelace", "Vinyasa", "Studio A"));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pcr")));
-        Assert.Empty(cut.FindAll(".cls-filters"));
-        Assert.Empty(cut.FindAll(".cls-filter"));
+        Assert.Empty(cut.FindAll(".cfc"));
+        Assert.Empty(cut.FindAll(".cfc-slot"));
     }
 
     [Fact]
@@ -1486,12 +1530,12 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             SlotWith(Guid.NewGuid(), graceId, "Grace Hopper"));
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pcr").Count));
-        Assert.Single(cut.FindAll(".cls-filter"));
+        Assert.Single(cut.FindAll(".cfc-slot"));
 
-        cut.Find(".cls-filter-trigger").Click();
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".cls-filter-row").Count)); // Усі + 2 teachers
+        cut.Find(".cfc-chip").Click();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".cfc-values--narrow .cfc-value").Count)); // Усі + 2 teachers
 
-        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
+        cut.FindAll(".cfc-values--narrow .cfc-value").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
         Assert.Contains("Ada Lovelace", cut.Markup);
@@ -1506,12 +1550,12 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Grace Hopper"));
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pcr").Count));
-        cut.Find(".cls-filter-trigger").Click();
-        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
+        cut.Find(".cfc-chip").Click();
+        cut.FindAll(".cfc-values--narrow .cfc-value").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
 
-        cut.Find(".cls-filter-trigger").Click();
-        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Trim() == "All").Click();
+        cut.Find(".cfc-chip").Click();
+        cut.FindAll(".cfc-values--narrow .cfc-value").Single(r => r.TextContent.TrimStart().StartsWith("All")).Click();
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pcr").Count));
     }
@@ -1528,43 +1572,119 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             SlotWith(Guid.NewGuid(), graceId, "Grace Hopper", "Vinyasa"));
 
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pcr").Count));
-        Assert.Equal(2, cut.FindAll(".cls-filter").Count); // instructor + discipline (both have >1 distinct value)
+        Assert.Equal(2, cut.FindAll(".cfc-slot").Count); // instructor + discipline (both have >1 distinct value)
 
-        cut.FindAll(".cls-filter-trigger")[0].Click(); // instructor
-        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
+        cut.FindAll(".cfc-chip")[0].Click(); // instructor
+        cut.FindAll(".cfc-values--narrow .cfc-value").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pcr").Count)); // Ada's two
 
-        cut.FindAll(".cls-filter-trigger")[1].Click(); // discipline
-        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Yin")).Click();
+        cut.FindAll(".cfc-chip")[1].Click(); // discipline
+        cut.FindAll(".cfc-values--narrow .cfc-value").Single(r => r.TextContent.Contains("Yin")).Click();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr"))); // Ada AND Yin
     }
 
-    // A combination that matches nothing reuses the same period-scoped empty state — no blank grid, no
-    // new copy (canon § Filters → "Matches nothing").
+    // Board SpaceClassesFilterEmpty: a value that leaves nothing does not press, so the empty list is reached by keeping a choice while the days change.
+    // Ada teaches in the month and not in the coming 30 days: in the list, the page says it is the filter and offers to drop it.
     [Fact]
-    public void FilterCombinationMatchingNothing_ShowsThePeriodEmptyState_NotABlankGrid()
+    public void AChoiceThatLeavesTheListEmpty_SaysItIsTheFilter_AndOffersToDropIt()
+    {
+        PublicClassSlot[] SlotsFor(DateTimeOffset from, DateTimeOffset to)
+        {
+            var start = SlotWith(Guid.NewGuid()).StartUtc;
+            var grace = SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Grace Hopper") with { StartUtc = start, EndUtc = start.AddHours(1) };
+            return (to - from).TotalDays > 40
+                ? [grace, SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Ada Lovelace") with { StartUtc = start, EndUtc = start.AddHours(1) }]
+                : [grace];
+        }
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient([], slotsPerWindow: SlotsFor));
+        var cut = Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cfc-chip")));
+        cut.Find(".cfc-chip").Click();
+        cut.FindAll(".cfc-values--narrow .cfc-value").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
+        cut.FindAll(".cls-tabs button")[0].Click(); // «Список» of the phone
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda .cls-empty--filter")));
+        Assert.Empty(cut.FindAll(".cls-view--agenda .pcr"));
+        Assert.Contains("No classes match this filter.", cut.Find(".cls-view--agenda").TextContent);
+        Assert.Empty(cut.FindAll(".cls-view--agenda .cls-empty-action")); // the space HAS classes: no «nothing is planned», no way out of the page
+
+        cut.Find(".cls-view--agenda .cls-empty-reset").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda .pcr")));
+        Assert.Empty(cut.FindAll(".cfc-chip--on"));
+    }
+
+    // #13725 (D52-K27, boards SpaceClassesFilter): a value carries the classes it leaves given the OTHER chips; one that leaves none does not press.
+    [Fact]
+    public void AValueCountsWhatItLeaves_GivenTheOtherChips_AndZeroDoesNotPress()
     {
         var adaId = Guid.NewGuid();
         var graceId = Guid.NewGuid();
         var cut = RenderPage(
-            SlotWith(Guid.NewGuid(), adaId, "Ada Lovelace", hallName: "Studio A"),
-            SlotWith(Guid.NewGuid(), graceId, "Grace Hopper", hallName: "Studio B"));
+            SlotWith(Guid.NewGuid(), adaId, "Ada Lovelace", "Vinyasa"),
+            SlotWith(Guid.NewGuid(), adaId, "Ada Lovelace", "Vinyasa"),
+            SlotWith(Guid.NewGuid(), adaId, "Ada Lovelace", "Yin"),
+            SlotWith(Guid.NewGuid(), graceId, "Grace Hopper", "Yin"));
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pcr").Count));
-        Assert.Equal(2, cut.FindAll(".cls-filter").Count); // instructor + hall
+        cut.FindAll(".cfc-chip")[0].Click();
+        Assert.Equal(["All 4", "Ada Lovelace 3", "Grace Hopper 1"], Values(cut));
+        cut.Find(".cfc-values--narrow .cfc-value:nth-child(3)").Click(); // Grace
 
-        cut.FindAll(".cls-filter-trigger")[0].Click(); // instructor
-        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
+        cut.FindAll(".cfc-chip")[1].Click();
+        Assert.Equal(["All 1", "Vinyasa 0", "Yin 1"], Values(cut)); // narrowed by the teacher, not by itself
+        var none = cut.Find(".cfc-values--narrow .cfc-value:nth-child(2)");
+        Assert.Equal("true", none.GetAttribute("aria-disabled"));
 
-        cut.FindAll(".cls-filter-trigger")[1].Click(); // hall — Ada never taught in Studio B
-        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Studio B")).Click();
+        none.Click();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda .cls-empty")));
-        Assert.Empty(cut.FindAll(".pcr"));
-        Assert.Single(cut.FindAll(".cls-view--agenda .cls-empty-action")); // the existing empty state's one next action, reused
+        Assert.NotEmpty(cut.FindAll(".cfc-value")); // nothing chosen, the values stay open
+        Assert.Single(cut.FindAll(".cfc-chip--on"));
     }
+
+    // The two views count different days: the list the next 30, the grid its own week.
+    [Fact]
+    public void TheListAndTheWeek_EachCountTheirOwnDays()
+    {
+        var adaId = Guid.NewGuid();
+        _openOnWeek = true;
+        var farAway = SlotWith(Guid.NewGuid()).StartUtc.AddDays(19);
+        var cut = RenderPage(
+            SlotToday(adaId, 10, 3, PublicClassStatus.Open) with { InstructorId = adaId, InstructorName = "Ada Lovelace", StartUtc = farAway, EndUtc = farAway.AddHours(1) },
+            SlotToday(Guid.NewGuid(), 10, 3, PublicClassStatus.Open) with { InstructorId = Guid.NewGuid(), InstructorName = "Grace Hopper", StartUtc = farAway, EndUtc = farAway.AddHours(1) });
+
+        cut.Find(".cfc-chip").Click();
+
+        Assert.Equal(["All 2", "Ada Lovelace 1", "Grace Hopper 1"], Values(cut));
+        Assert.Equal(["All 0", "Ada Lovelace 0", "Grace Hopper 0"], Values(cut, "wide"));
+    }
+
+    [Fact]
+    public void AChosenChip_CarriesItsValue_AndResetDropsEveryChoice()
+    {
+        var cut = RenderPage(
+            SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Ada Lovelace"),
+            SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Grace Hopper"));
+        Assert.Equal("Teacher", cut.Find(".cfc-chip").TextContent.Trim());
+        Assert.Equal("Teacher · All", cut.Find(".cfc-chip").GetAttribute("aria-label"));
+        Assert.Empty(cut.FindAll(".cfc-reset"));
+
+        cut.Find(".cfc-chip").Click();
+        cut.FindAll(".cfc-values--narrow .cfc-value").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
+
+        Assert.Equal("Ada Lovelace", cut.Find(".cfc-chip--on").TextContent.Trim());
+        Assert.Equal("Teacher · Ada Lovelace", cut.Find(".cfc-chip").GetAttribute("aria-label"));
+        Assert.Empty(cut.FindAll(".cfc-value")); // the choice closes the values
+
+        cut.Find(".cfc-reset").Click();
+
+        Assert.Equal(2, cut.FindAll(".pcr").Count);
+        Assert.Empty(cut.FindAll(".cfc-chip--on"));
+        Assert.Empty(cut.FindAll(".cfc-reset"));
+    }
+
+    private static string[] Values(IRenderedComponent<StudioClassesPage> cut, string view = "narrow") =>
+        [.. cut.FindAll($".cfc-values--{view} .cfc-value").Select(v => string.Join(' ', v.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))];
 
     // #5470 code review — two distinct halls sharing a display name (Hall.Create/Update enforce no
     // per-tenant name uniqueness) must render as TWO filter rows, not collapse into one, and selecting
@@ -1581,13 +1701,13 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             SlotWith(Guid.NewGuid(), hallName: "Studio", hallId: studioAId) with { Title = "Room 1 class" });
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pcr").Count));
-        Assert.Single(cut.FindAll(".cls-filter")); // hall is the only dimension with >1 distinct value
+        Assert.Single(cut.FindAll(".cfc-slot")); // hall is the only dimension with >1 distinct value
 
-        cut.Find(".cls-filter-trigger").Click();
+        cut.Find(".cfc-chip").Click();
         // Усі + 2 halls — same-named halls must NOT collapse into one row.
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".cls-filter-row").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".cfc-values--narrow .cfc-value").Count));
 
-        cut.FindAll(".cls-filter-row")[1].Click(); // the first named "Studio" row = studioAId
+        cut.FindAll(".cfc-values--narrow .cfc-value")[1].Click(); // the first named "Studio" row = studioAId
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
         Assert.Contains("Room 1 class", cut.Markup);
@@ -1607,11 +1727,11 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
                 SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Алла"),
                 SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Єва"));
 
-            cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-filter-trigger")));
-            cut.Find(".cls-filter-trigger").Click();
+            cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cfc-chip")));
+            cut.Find(".cfc-chip").Click();
 
-            cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".cls-filter-row").Count));
-            Assert.Equal(["Алла", "Єва", "Іван"], cut.FindAll(".cls-filter-row").Skip(1).Select(r => r.TextContent.Trim()));
+            cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".cfc-values--narrow .cfc-value").Count));
+            Assert.Equal(["Алла 1", "Єва 1", "Іван 1"], Values(cut).Skip(1));
         }
         finally
         {
@@ -1629,14 +1749,14 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             SlotToday(graceId, 10, 3, PublicClassStatus.Open) with { InstructorId = graceId, InstructorName = "Grace Hopper" });
 
         SwitchTo(cut, 0); // Week
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-filter-trigger")));
-        cut.Find(".cls-filter-trigger").Click();
-        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
-        cut.WaitForAssertion(() => Assert.Contains("Ada Lovelace", cut.Find(".cls-filter-val").TextContent));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cfc-chip")));
+        cut.Find(".cfc-chip").Click();
+        cut.FindAll(".cfc-values--narrow .cfc-value").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
+        cut.WaitForAssertion(() => Assert.Contains("Ada Lovelace", cut.Find(".cfc-chip").TextContent));
 
         cut.FindAll(".cls-page-btn")[1].Click(); // next week
 
-        cut.WaitForAssertion(() => Assert.Contains("Ada Lovelace", cut.Find(".cls-filter-val").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains("Ada Lovelace", cut.Find(".cfc-chip").TextContent));
     }
 
     // A week fetch is 7 calendar days of the studio's zone, so across a DST change its elapsed length is
@@ -1645,101 +1765,76 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     private static bool IsWeekWindow(DateTimeOffset from, DateTimeOffset to) =>
         Math.Abs((to - from).TotalHours - 7 * 24) <= 1;
 
-    // Regression (found in review before this landed): paging into a period whose distinct-value count
-    // for the active filter's dimension drops to ≤1 must CLEAR the stale key, not silently keep
-    // excluding slots behind a trigger that has quietly disappeared.
+    // #13725 (D52-K27): the person turned the week, not the filter. The chosen teacher has no class in the next week: the chip keeps the name,
+    // the week says it is the filter, and one press brings the week's classes back.
     [Fact]
-    public void PagingIntoAPeriodWhereTheFilteredTeacherNoLongerTeaches_ClearsTheStaleFilter()
+    public void PagingIntoAWeekWhereTheChosenTeacherHasNoClass_KeepsTheChoice_AndSaysItIsTheFilter()
     {
         var adaId = Guid.NewGuid();
         var graceId = Guid.NewGuid();
 
-        // A slot inside whatever WINDOW is currently being requested (`from`), not anchored to "today" —
-        // paging changes which week is fetched, and a fixed-today slot would fall outside every window
-        // except the first, making every filtered week render zero rows regardless of the app's own
-        // behaviour. `to - from == 7 days` identifies a week fetch (vs. the agenda's own initial fetch).
+        // Slots stand inside whatever WINDOW is requested, not at "today": paging changes which week is fetched.
         DateTimeOffset? firstWeekFrom = null;
         PublicClassSlot[] SlotsFor(DateTimeOffset from, DateTimeOffset to)
         {
             if (!IsWeekWindow(from, to)) return [];
             var start = from.AddDays(1).AddHours(10);
-            if (firstWeekFrom is null)
-            {
-                firstWeekFrom = from;
-                return
-                [
-                    SlotWith(adaId, adaId, "Ada Lovelace") with { StartUtc = start, EndUtc = start.AddHours(1) },
-                    SlotWith(graceId, graceId, "Grace Hopper") with { StartUtc = start, EndUtc = start.AddHours(1) },
-                ];
-            }
-            // Week two: only Grace teaches — the instructor dimension drops to a single distinct value.
-            var graceOnlyId = Guid.NewGuid();
-            return [SlotWith(graceOnlyId, graceId, "Grace Hopper") with { StartUtc = start, EndUtc = start.AddHours(1) }];
+            var grace = SlotWith(Guid.NewGuid(), graceId, "Grace Hopper") with { StartUtc = start, EndUtc = start.AddHours(1) };
+            firstWeekFrom ??= from;
+            return from == firstWeekFrom
+                ? [SlotWith(Guid.NewGuid(), adaId, "Ada Lovelace") with { StartUtc = start, EndUtc = start.AddHours(1) }, grace]
+                : [grace];
         }
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient([], slotsPerWindow: SlotsFor));
         var cut = Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
 
         SwitchTo(cut, 0); // Week
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-filter-trigger")));
-        cut.Find(".cls-filter-trigger").Click();
-        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cfc-chip")));
+        cut.Find(".cfc-chip").Click();
+        cut.FindAll(".cfc-values--wide .cfc-value").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row")));
 
         cut.FindAll(".cls-page-btn")[1].Click(); // next week — only Grace teaches here
 
-        // The trigger disappears (one distinct teacher left)...
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".cls-filter")));
-        // ...and Grace's class renders — the stale "Ada" key must not still be excluding it (the week row
-        // itself carries no teacher name, so the count is the assertion, not the row's text).
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--week .cls-empty--filter")));
+        Assert.Equal("Ada Lovelace", cut.Find(".cfc-chip--on").TextContent.Trim());
+        cut.Find(".cfc-chip").Click();
+        Assert.Equal(["All 1", "Ada Lovelace 0", "Grace Hopper 1"], Values(cut, "wide"));
+
+        cut.Find(".cls-view--week .cls-empty-reset").Click();
+
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row")));
+        Assert.Empty(cut.FindAll(".cfc")); // one teacher left and nothing chosen: no filter to draw
     }
 
-    // The narrower case the review also flagged: the trigger STAYS visible (still >1 distinct value),
-    // but the previously-selected key is no longer among the new period's options. The label must not
-    // silently read "Усі" while still excluding slots behind the stale key.
+    // A week with no class at all is not the filter's doing: it keeps its own words.
     [Fact]
-    public void PagingIntoAPeriodWhereTheFilteredHallIsAbsent_ButAnotherHallRemains_ClearsTheStaleFilter()
+    public void AWeekWithNoClassesAtAll_KeepsItsOwnWords_ThoughAFilterIsOn()
     {
-        // See the sibling test above for why slots are built window-relative rather than "today".
         DateTimeOffset? firstWeekFrom = null;
         PublicClassSlot[] SlotsFor(DateTimeOffset from, DateTimeOffset to)
         {
             if (!IsWeekWindow(from, to)) return [];
+            firstWeekFrom ??= from;
             var start = from.AddDays(1).AddHours(10);
-            if (firstWeekFrom is null)
-            {
-                firstWeekFrom = from;
-                return
-                [
-                    SlotWith(Guid.NewGuid(), hallName: "Studio A") with { StartUtc = start, EndUtc = start.AddHours(1) },
-                    SlotWith(Guid.NewGuid(), hallName: "Studio B") with { StartUtc = start, EndUtc = start.AddHours(1) },
-                ];
-            }
-            // Week two: Studio A is gone, but Studio C shows up — still 2 distinct halls, so the trigger
-            // survives, but the previously-selected "Studio A" key names nothing in this window.
-            return
+            return from != firstWeekFrom ? [] :
             [
-                SlotWith(Guid.NewGuid(), hallName: "Studio B") with { StartUtc = start, EndUtc = start.AddHours(1) },
-                SlotWith(Guid.NewGuid(), hallName: "Studio C") with { StartUtc = start, EndUtc = start.AddHours(1) },
+                SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Ada Lovelace") with { StartUtc = start, EndUtc = start.AddHours(1) },
+                SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Grace Hopper") with { StartUtc = start, EndUtc = start.AddHours(1) },
             ];
         }
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient([], slotsPerWindow: SlotsFor));
         var cut = Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
+        SwitchTo(cut, 0);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cfc-chip")));
+        cut.Find(".cfc-chip").Click();
+        cut.FindAll(".cfc-values--wide .cfc-value").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
 
-        SwitchTo(cut, 0); // Week
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-filter-trigger")));
-        cut.Find(".cls-filter-trigger").Click();
-        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Studio A")).Click();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row")));
+        cut.FindAll(".cls-page-btn")[1].Click();
 
-        cut.FindAll(".cls-page-btn")[1].Click(); // next week — Studio A is gone, Studio B + C remain
-
-        // The trigger survives (still 2 distinct halls) and must read "All" — not the stale "Studio A" —
-        // and both of the new window's classes must render, not zero.
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-week-row").Count));
-        Assert.Single(cut.FindAll(".cls-filter"));
-        Assert.Equal("All", cut.Find(".cls-filter-val").TextContent.Trim());
-        Assert.Empty(cut.FindAll(".has-val"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--week .cls-empty-action")));
+        Assert.Empty(cut.FindAll(".cls-empty--filter"));
+        Assert.Single(cut.FindAll(".cfc-chip--on"));
     }
 
     [Fact]
@@ -1750,8 +1845,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             SlotWith(adaId, Guid.NewGuid(), "Ada Lovelace"),
             SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Grace Hopper"));
 
-        cut.Find(".cls-filter-trigger").Click();
-        cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
+        cut.Find(".cfc-chip").Click();
+        cut.FindAll(".cfc-values--narrow .cfc-value").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.pcr-chip")));
         var href = cut.Find("a.pcr-chip").GetAttribute("href");

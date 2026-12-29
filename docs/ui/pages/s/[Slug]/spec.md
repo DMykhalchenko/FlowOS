@@ -185,7 +185,7 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    affordance, and the same was true here: neither this spec nor the practitioner sibling prescribed
    one.
 
-1. **Hero** — nebula aura, studio mark, name, «Студія · <kind>», the address line (text only since #6926 — the map
+1. **Hero** — nebula aura, studio mark, name, «Простір · <район>, <місто>» (D52-K28), the address line (text only since #6926 — the map
    link moved into the action group, region 2). This answers *what is this and where* before anything else.
 
    > **One social network is centred (#6926, owner review of prod 2026-10-02).** `.sh-hero` centres its text, not its

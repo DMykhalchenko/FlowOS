@@ -445,9 +445,7 @@ else
 
     private string SchedSheetHref => $"/s/{Slug}?sheet={SchedSheet}";
 
-    private IReadOnlyList<string> HeroEyebrow => string.IsNullOrWhiteSpace(_home?.AddressLocality)
-        ? [Localizer["StudioHome.StudioLabel"].Value]
-        : [Localizer["StudioHome.StudioLabel"].Value, _home!.AddressLocality!];
+    private IReadOnlyList<string> HeroEyebrow => SpaceEyebrow.Of(Localizer, _home?.AddressLocality, _home?.Business?.District);
 
     // «найближче — сьогодні, 19:00»: the soonest class, the day in words when it is today or tomorrow. UpcomingSlots is
     // StartUtc-ordered. With booking not yet open the pill is a look, not an ask, so it promises no class.
