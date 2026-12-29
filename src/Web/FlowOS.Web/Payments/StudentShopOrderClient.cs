@@ -37,14 +37,14 @@ public sealed class StudentShopOrderClient(IServiceScopeFactory scopeFactory) : 
                 .GetByClientAsync(client.TenantId, new ShopClientId(client.Id.Value), cancellationToken).ConfigureAwait(false);
             foreach (var order in orders.Where(o => o.Status == OrderStatus.Pending))
             {
-                var due = await DueAsync(sp, order, cancellationToken).ConfigureAwait(false);
+                var (due, paid) = await DueAsync(sp, order, cancellationToken).ConfigureAwait(false);
                 if (due <= 0)
                     continue;
 
                 var space = await sp.GetRequiredService<ITenantRepository>().FindAsync(order.TenantId, cancellationToken).ConfigureAwait(false);
                 waiting.Add((order, new StudentShopOrderDto(
                     order.Id.Value, order.TenantId.Value, What(order), space?.Name ?? string.Empty, due,
-                    order.PlacedAt + ShopOrder.PaymentWindow, await CanPayOnlineAsync(sp, order.TenantId, cancellationToken).ConfigureAwait(false))));
+                    order.PlacedAt + ShopOrder.PaymentWindow, await CanPayOnlineAsync(sp, order.TenantId, cancellationToken).ConfigureAwait(false), paid)));
             }
         }
 
@@ -138,15 +138,16 @@ public sealed class StudentShopOrderClient(IServiceScopeFactory scopeFactory) : 
     }
 
     // What Payments still waits for; the order's total while its payments order is not provisioned yet.
-    private static async Task<long> DueAsync(IServiceProvider sp, ShopOrder order, CancellationToken cancellationToken)
+    private static async Task<(long Due, long Paid)> DueAsync(IServiceProvider sp, ShopOrder order, CancellationToken cancellationToken)
     {
         var payments = await sp.GetRequiredService<OrderProvisioner>()
             .FindAsync(order.TenantId, ShopOrderPaymentOrderId.For(order.Id.Value), cancellationToken).ConfigureAwait(false);
         if (payments is null)
-            return order.TotalKopecks;
+            return (order.TotalKopecks, 0);
 
         var settlements = await sp.GetRequiredService<IPaymentRepository>().GetByOrderAsync(payments.Id, order.TenantId, cancellationToken).ConfigureAwait(false);
-        return payments.OutstandingKopecks(settlements.Select(SettlementLine.From));
+        var due = payments.OutstandingKopecks(settlements.Select(SettlementLine.From));
+        return (due, Math.Max(0, payments.AmountDueKopecks - due));
     }
 
     private static async Task<bool> CanPayOnlineAsync(IServiceProvider sp, TenantId tenantId, CancellationToken cancellationToken)
