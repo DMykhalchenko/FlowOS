@@ -15,4 +15,7 @@ public enum HiddenBannerKind
 
     // D52-K24 (#13678): the hint after a class. SlotId is the class it stood under; after ✕ no hint at all for PlatformHiddenBanner.WaiterHintRest.
     WaiterHint = 5,
+
+    // D52-X108 (#13701): «Сховати» on «Наступне заняття». SlotId is the attended class the offer follows.
+    NextClass = 6,
 }

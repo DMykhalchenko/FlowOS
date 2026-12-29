@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Relationships;
@@ -32,7 +33,8 @@ internal sealed class WaiterHintClient(IServiceScopeFactory scopeFactory, ISerie
 
         // The feed's own window: a class that began this far back is still «today» to the person.
         var past = await services.GetRequiredService<StudentCommitmentFeedSource>().GetAsync(actorId, now - FeedWindowPolicy.ActualInProgressLookback, now).ConfigureAwait(false);
-        if (WaiterHintPolicy.Ended(past, now) is not { } ended)
+        // «Сховати» of «Наступне заняття» closed the offer for this class (D52-X108).
+        if (WaiterHintPolicy.Ended(past, now) is not { } ended || hidden.Any(h => h.Kind == HiddenBannerKind.NextClass && h.SlotId == ended.SlotId))
             return null;
 
         var upcoming = await services.GetRequiredService<IStudentBookingClient>().GetUpcomingBookingsAsync(actorId, cancellationToken).ConfigureAwait(false);

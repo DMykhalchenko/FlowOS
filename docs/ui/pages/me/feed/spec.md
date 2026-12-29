@@ -434,6 +434,15 @@ A tinted strip above «Потребує дії», for the person's own next book
 - **Online, before the window** (`ActualSoonOnlineWait`, D26-K2): no pill and no link, a third line «Приєднатися відкриється о HH:mm». The window is the domain's (`ScheduleSlot.MeetingLinkUnlockLead`, 30 minutes, INV-SCH-012) — the same one the class sheet reveals its link by — so the strip and the sheet cannot disagree. (The «Приєднатися» row of «Потребує дії» appears 15 minutes before the start, `JoinOnline` item `VisibleLead`; that is its own rule.)
 - **1440 px** (`DeskActualSoon`): the same strip above «Потребує дії» in the left column.
 
+## «Наступне заняття» (D52-X108; #13701; boards `ActualNext`, `DeskActualNext`, `DockPrimaryActualEmpty`)
+
+The first section of «Актуальне» for a student who attended a class and has nothing booked, behind `Release.Feed.NextClass`: the time, the name, «date · leader» and «Записатися», with «Сховати» in the section head. «Записатися» opens the ordinary class sheet and books nothing by itself.
+
+- **Which class:** the same series, then the same teacher, then the same space (`INextClassReader`); never a full, confidential or own class, and nothing after a confidential one. Only a class attended in the last 14 days leads anywhere.
+- **It goes** when anything is booked ahead, on «Сховати» (kept per attended class on every device, `HiddenBannerKind.NextClass`), or after 14 days. It does not wait for the trust answer.
+- **One offer (D52-K24):** while the hint stands under the ended class there is no row; closing either closes both for that class.
+- **While it stands** neither the «nothing to do» line of «Потребує дії», nor the empty phrase, nor the large request key is drawn.
+
 ## «Марія просить замінити» — the asked teacher's answer (DEC-255 D21-S3, #7432; board `SubstReq`)
 
 A host's request to take a class over is a row of the teacher's own «Потребує дії»: the time of the class and «<Ім'я П.> просить замінити», the pill «Відповісти». It opens a sheet over the page (`SubstitutionRequestSheet`): the class, who asks, the time large, «Записано N з M», «Відповісти до <день, час>»; the dock is «Назад · Відмовитись · Прийняти». «Прийняти» changes the leader at once and closes the item; «Відмовитись» leaves the class with the host. A request that is answered, withdrawn, lapsed or not hers says so and offers only «Назад». A request for the whole series adds the row «Що замінити — Усі в серії»; that state is not drawn on `SubstReq` (waiting for the owner).

@@ -4451,6 +4451,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Soon.JoinOpensAt" xml:space="preserve">
     <value>Joining opens at {0}</value>
   </data>
+  <data name="Actual.Next.Title" xml:space="preserve">
+    <value>Next class</value>
+  </data>
   <data name="Actual.Soon.Hide" xml:space="preserve">
     <value>Hide</value>
   </data>

@@ -187,6 +187,13 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The «Скоро» strip of the board ActualSoon at the top of «Актуальне» (#8762, DEC-273). Dark until it is verified on staging.");
 
+    /// <summary>«Наступне заняття» at the top of «Актуальне» for a student who attended a class and has nothing booked (D52-X108, #13701).</summary>
+    public static readonly ReleaseFlag FeedNextClass = new(
+        name: "Release.Feed.NextClass",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The next class offered after an attended one (D52-X108, #13701). Dark until the whole path is walked and «Зараховано» offers it too.");
+
     /// <summary>The hint under a class that has just ended (DEC-452, D52-K24, #13678): the next date of the same series, one press away from its booking sheet.</summary>
     public static readonly ReleaseFlag FeedWaiterHint = new(
         name: "Release.Feed.WaiterHint",
@@ -507,5 +514,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "Phone filter as a chip row and the dock's fourth key as the primary action (D52-K22, #13531). Dark until both layers are in and walked on staging.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [HelpChoice, ShellDockPrimaryAction, NotificationsReplyDeadlineReminder, ReleaseNotifications, NotificationsPayerPaymentReceived, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, PlatformOperatorPro, CalendarMyRequests, CalendarQuietRequest, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, FeedWaiterHint, AccountTelegramSignIn, LandingDirections, LandingClassDoors, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, SchedulingOwnDisciplineCheck, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, MembershipsPlanTerms, MembershipsShared, MembershipsTeacherGift, MembershipsTeacherSales, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, RelationshipsTeachersPage, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity, PaymentsProviderReceipt, DeveloperPlatformAppConsent, DeveloperPlatformStudioApps, DeveloperPlatformConsole, DeveloperPlatformOperator];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [HelpChoice, ShellDockPrimaryAction, NotificationsReplyDeadlineReminder, ReleaseNotifications, NotificationsPayerPaymentReceived, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, PlatformOperatorPro, CalendarMyRequests, CalendarQuietRequest, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, FeedWaiterHint, FeedNextClass, AccountTelegramSignIn, LandingDirections, LandingClassDoors, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, SchedulingOwnDisciplineCheck, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, MembershipsPlanTerms, MembershipsShared, MembershipsTeacherGift, MembershipsTeacherSales, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, RelationshipsTeachersPage, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity, PaymentsProviderReceipt, DeveloperPlatformAppConsent, DeveloperPlatformStudioApps, DeveloperPlatformConsole, DeveloperPlatformOperator];
 }

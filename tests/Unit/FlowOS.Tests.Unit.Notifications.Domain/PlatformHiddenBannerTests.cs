@@ -70,6 +70,7 @@ public sealed class PlatformHiddenBannerTests
     [Theory]
     [InlineData(HiddenBannerKind.CountdownStrip)]
     [InlineData(HiddenBannerKind.AlarmCard)]
+    [InlineData(HiddenBannerKind.NextClass)]
     public void AClassBanner_IsNotHiddenForGood(HiddenBannerKind kind) => Assert.False(PlatformHiddenBanner.IsForGood(kind));
 
     // The kind is stored by ordinal: these numbers are in the database and must never move.
@@ -81,5 +82,7 @@ public sealed class PlatformHiddenBannerTests
         Assert.Equal(2, (int)HiddenBannerKind.ProfileReminderStudent);
         Assert.Equal(3, (int)HiddenBannerKind.ProfileReminderTeacher);
         Assert.Equal(4, (int)HiddenBannerKind.ProfileReminderSpace);
+        Assert.Equal(5, (int)HiddenBannerKind.WaiterHint);
+        Assert.Equal(6, (int)HiddenBannerKind.NextClass);
     }
 }

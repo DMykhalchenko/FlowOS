@@ -1,0 +1,32 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Наступне заняття» (boards ActualNext, DeskActualNext, D52-X108, #13701): the first section of «Актуальне» for a student who attended a class and has nothing booked —
+   one row and «Сховати». «Записатися» opens the ordinary class sheet; it books nothing by itself. The page decides which class and when the section goes. *@
+@inject IStringLocalizer<SharedResource> Shared
+
+<section class="next" aria-labelledby="next-title" data-testid="next-class">
+    <div class="next-head">
+        <h2 class="next-label" id="next-title">@Shared["Actual.Next.Title"]</h2>
+        <FlowButton Class="next-hide" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Text="@Shared["Actual.Soon.Hide"]" Click="() => OnHide.InvokeAsync()" />
+    </div>
+    <div class="next-row">
+        <span class="next-time">@Time</span>
+        <span class="next-what">
+            <span class="next-name">@Title</span>
+            <span class="next-sub">@Sub</span>
+        </span>
+        <FlowButton Class="next-book" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Text="@Shared["Actual.Actions.Verb.Book"]" Click="() => OnBook.InvokeAsync()" />
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Time { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// «ср, 14 жовтня · Марія Б.» — the page composes it, because the leader may be unnamed.
+    [Parameter, EditorRequired] public string Sub { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback OnBook { get; set; }
+
+    [Parameter] public EventCallback OnHide { get; set; }
+}
