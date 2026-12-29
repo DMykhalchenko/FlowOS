@@ -796,7 +796,7 @@
     <value>Немає в наявності</value>
   </data>
   <data name="StudioShop.Lede" xml:space="preserve">
-    <value>Купити можна на рецепції.</value>
+    <value>Замовте тут — заберете на рецепції.</value>
   </data>
   <data name="StudioShop.InStock" xml:space="preserve">
     <value>в наявності</value>
@@ -6173,6 +6173,9 @@
   </data>
   <data name="Feed.ClientsOrigin.LearningPlan" xml:space="preserve">
     <value>план</value>
+  </data>
+  <data name="Feed.ClientsOrigin.Shop" xml:space="preserve">
+    <value>магазин</value>
   </data>
   <data name="Feed.ClientsMembershipLeft" xml:space="preserve">
     <value>{0} · лишилось {1}</value>
@@ -12121,5 +12124,83 @@
   </data>
   <data name="Help.Choice.Close" xml:space="preserve">
     <value>Закрити</value>
+  </data>
+  <data name="ShopOrder.Quantity" xml:space="preserve">
+    <value>Кількість</value>
+  </data>
+  <data name="ShopOrder.PickUp" xml:space="preserve">
+    <value>Забрати</value>
+  </data>
+  <data name="ShopOrder.AtReception" xml:space="preserve">
+    <value>на рецепції</value>
+  </data>
+  <data name="ShopOrder.Payment" xml:space="preserve">
+    <value>Оплата</value>
+  </data>
+  <data name="ShopOrder.PaymentValue" xml:space="preserve">
+    <value>при видачі · готівка чи картка</value>
+  </data>
+  <data name="ShopOrder.Recipient" xml:space="preserve">
+    <value>Отримувач</value>
+  </data>
+  <data name="ShopOrder.Phone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="ShopOrder.CodeFirst" xml:space="preserve">
+    <value>Підтвердимо телефон кодом.</value>
+  </data>
+  <data name="ShopOrder.Consent" xml:space="preserve">
+    <value>Замовляючи, ви погоджуєтесь з &lt;a href="{0}"&gt;умовами FlowOS&lt;/a&gt; і &lt;a href="{1}"&gt;політикою приватності&lt;/a&gt;. Простір бачить ваші імʼя й телефон, щоб видати замовлення.</value>
+  </data>
+  <data name="ShopOrder.Submit" xml:space="preserve">
+    <value>Замовити · {0}</value>
+  </data>
+  <data name="ShopOrder.CodeTitle" xml:space="preserve">
+    <value>Код із SMS</value>
+  </data>
+  <data name="ShopOrder.CodeSentTo" xml:space="preserve">
+    <value>Надіслали на {0}</value>
+  </data>
+  <data name="ShopOrder.ChangeNumber" xml:space="preserve">
+    <value>Змінити номер</value>
+  </data>
+  <data name="ShopOrder.Line" xml:space="preserve">
+    <value>{0} · {1} шт.</value>
+  </data>
+  <data name="ShopOrder.Placed" xml:space="preserve">
+    <value>Замовлення прийнято</value>
+  </data>
+  <data name="ShopOrder.HeldFor" xml:space="preserve">
+    <value>Тримаємо для вас</value>
+  </data>
+  <data name="ShopOrder.HeldUntil" xml:space="preserve">
+    <value>до {0}</value>
+  </data>
+  <data name="ShopOrder.MyPayments" xml:space="preserve">
+    <value>Мої оплати</value>
+  </data>
+  <data name="ShopOrder.MyPaymentsAction" xml:space="preserve">
+    <value>оплатити чи скасувати ›</value>
+  </data>
+  <data name="ShopOrder.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="ShopOrder.Error.OnlyLeft" xml:space="preserve">
+    <value>Залишилось лише {0} шт. Зменште кількість.</value>
+  </data>
+  <data name="ShopOrder.Error.SoldOut" xml:space="preserve">
+    <value>Товар щойно закінчився.</value>
+  </data>
+  <data name="ShopOrder.Error.Unavailable" xml:space="preserve">
+    <value>Цього товару вже немає в магазині.</value>
+  </data>
+  <data name="ShopOrder.Error.PriceChanged" xml:space="preserve">
+    <value>Ціна змінилась: тепер {0}. Перевірте й замовте ще раз.</value>
+  </data>
+  <data name="ShopOrder.Error.CodeNotSent" xml:space="preserve">
+    <value>Не вдалося надіслати код. Спробуйте ще раз або купіть на рецепції.</value>
+  </data>
+  <data name="ShopOrder.Error.Generic" xml:space="preserve">
+    <value>Не вдалося замовити. Спробуйте ще раз.</value>
   </data>
 </root>

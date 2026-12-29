@@ -182,6 +182,8 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
     public void Shop_LinksBackToTheStudioFrontDoor()
     {
         Services.AddSingleton<IPublicShopClient>(ShopWithOneProduct());
+        Services.AddSingleton<IStudioPublicHomeClient>(new FakeStudioPublicHomeClient());
+        Renderer.SetRendererInfo(new Microsoft.AspNetCore.Components.RendererInfo("Server", isInteractive: true));
 
         var cut = Render<StudioShopPage>(p => p.Add(c => c.Slug, StudioSlug));
 
@@ -197,6 +199,8 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
     public void Shop_WhenEmpty_SendsTheVisitorToTheStudio_NotToThePlatformRoot()
     {
         Services.AddSingleton<IPublicShopClient>(ShopWithNoProducts());
+        Services.AddSingleton<IStudioPublicHomeClient>(new FakeStudioPublicHomeClient());
+        Renderer.SetRendererInfo(new Microsoft.AspNetCore.Components.RendererInfo("Server", isInteractive: true));
 
         var cut = Render<StudioShopPage>(p => p.Add(c => c.Slug, StudioSlug));
 

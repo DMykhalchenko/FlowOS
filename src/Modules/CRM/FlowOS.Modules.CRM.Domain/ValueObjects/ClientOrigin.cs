@@ -20,4 +20,6 @@ public enum ClientOrigin
     Import,
     // «план» — the person started one of the studio's published learning plans before ever booking (D52-J, #12528).
     LearningPlan,
+    // «магазин» — the person ordered a product on the studio's public shop before ever booking (#13749).
+    Shop,
 }

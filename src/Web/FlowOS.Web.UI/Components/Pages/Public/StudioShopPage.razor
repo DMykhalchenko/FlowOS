@@ -3,11 +3,14 @@
 @layout LandingLayout
 @attribute [AllowAnonymous]
 @using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Shop.Application.Queries
+@using FlowOS.Web.Media
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Shop
 @inject IPublicShopClient Shop
+@inject FlowOS.Web.Scheduling.IStudioPublicHomeClient StudioHome
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
@@ -43,68 +46,129 @@ else if (!_loaded)
 }
 else
 {
-    <div class="shp-shell">
-        <div class="shp-header">
-            <a class="shp-back" href="/s/@Slug">‹ @StudioName</a>
-            <h1 class="shp-title">@Localizer["StudioShop.Subtitle"]</h1>
-            <p class="shp-lede">@Localizer["StudioShop.Lede"]</p>
+    @* Board DeskSpaceShopItem: from 48rem the photo of the space stands beside the shelf, and the page narrows while the order panel is open. LandingLayout.razor.css
+       reads `shp-frame` and `shp-frame--panel`: no site strip from 48rem, and the footer steps aside with the page. *@
+    <div class="shp-frame @(_chosen is null ? null : "shp-frame--panel")">
+        <div class="shp-photo">
+            @if (_photo is not null)
+            {
+                <img class="shp-photo-img" src="@MediaImage.Src(_photo)" srcset="@MediaImage.SrcSet(_photo)" sizes="(min-width: 48rem) 46vw, 1px"
+                     loading="lazy" decoding="async" alt="" data-cover-focus="@CoverFocusAttribute.Format(_focusX, _focusY)" />
+            }
+            else
+            {
+                <div class="shp-photo-none" aria-hidden="true">
+                    <FlowIcon Name="camera" Size="44" Decorative="true" />
+                    <span>@Localizer["StudioHome.HeroPhotoPlaceholder"]</span>
+                </div>
+            }
+            <a class="shp-brand" href="/practitioners" aria-label="FlowOS"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
         </div>
+        <div class="shp-shell">
+            <div class="shp-header">
+                <a class="shp-back" href="/s/@Slug">‹ @StudioName</a>
+                <h1 class="shp-title">@Localizer["StudioShop.Subtitle"]</h1>
+                <p class="shp-lede">@Localizer["StudioShop.Lede"]</p>
+            </div>
 
-        @if (_products.Count == 0)
-        {
-            <div class="shp-empty">
-                <p class="shp-empty-msg">@Localizer["StudioShop.Empty"]</p>
-                <a class="shp-empty-action" href="/s/@Slug">@Localizer["StudioClasses.BackToStudio"]</a>
-            </div>
-        }
-        else
-        {
-            <div class="shp-cards">
-                @foreach (var product in _products)
-                {
-                    var outOfStock = product.StockCount <= 0;
-                    <div class="shp-card @(outOfStock ? "shp-card--out" : "")">
-                        <div class="shp-img">
-                            @if (product.ImageRef is { Length: > 0 } imageRef)
-                            {
-                                <img src="/media/@imageRef" alt="" />
-                            }
-                            else
-                            {
-                                <FlowIcon Name="image" Size="44" Decorative="true" />
-                            }
-                        </div>
-                        <p class="shp-name">@product.Name</p>
-                        <p class="shp-price">@PublicPriceDisplay.Format(product.PriceKopecks)</p>
-                        <p class="shp-stock">@StockText(product.StockCount)</p>
-                    </div>
-                }
-            </div>
-        }
+            @if (_products.Count == 0)
+            {
+                <div class="shp-empty">
+                    <p class="shp-empty-msg">@Localizer["StudioShop.Empty"]</p>
+                    <a class="shp-empty-action" href="/s/@Slug">@Localizer["StudioClasses.BackToStudio"]</a>
+                </div>
+            }
+            else
+            {
+                <div class="shp-cards">
+                    @foreach (var product in _products)
+                    {
+                        @* A link, not a key: the open product has an address, so «Назад» closes the sheet. What is sold out cannot be ordered and is not pressable. *@
+                        if (product.StockCount > 0)
+                        {
+                            <a class="shp-card" href="@ShopHref?product=@product.Id">@CardBody(product)</a>
+                        }
+                        else
+                        {
+                            <div class="shp-card shp-card--out">@CardBody(product)</div>
+                        }
+                    }
+                </div>
+            }
+        </div>
     </div>
+    @* Drawn once the circuit is up: a form pressed before that would leave through the address bar with the phone in it. *@
+    @if (_chosen is not null && RendererInfo.IsInteractive)
+    {
+        <ShopOrderSheet @key="_chosen.Id" Slug="@Slug" Product="_chosen" Person="_person" OnClose="CloseSheet" OnShelfChanged="ReadShelfAsync" />
+    }
 }
 
 @code {
     [Parameter] public string Slug { get; set; } = "";
 
+    /// <summary>The product whose order sheet is open.</summary>
+    [SupplyParameterFromQuery(Name = "product")] private string? ProductQuery { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
     private string? StudioName { get; set; }
     private bool _notFound;
     private bool _loaded;
+    private string? _loadedSlug;
     private IReadOnlyList<ProductDto> _products = [];
+    // As it stood when it was pressed: the sheet keeps its own newer reading, and a product that sells out does not pull the sheet away.
+    private ProductDto? _chosen;
+    private PlatformActorId? _person;
+    private string? _photo;
+    private double? _focusX;
+    private double? _focusY;
 
     private const int LowStockThreshold = 5;
 
-    private string StockText(int stock) => stock switch
+    private string ShopHref => $"/s/{Slug}/shop";
+
+    internal static string StockText(IStringLocalizer<PublicResource> localizer, int stock) => stock switch
     {
-        <= 0 => Localizer["StudioShop.OutOfStock"],
-        <= LowStockThreshold => string.Format(CultureInfo.CurrentCulture, Localizer["StudioShop.Left"].Value, stock),
-        _ => Localizer["StudioShop.InStock"],
+        <= 0 => localizer["StudioShop.OutOfStock"],
+        <= LowStockThreshold => string.Format(CultureInfo.CurrentCulture, localizer["StudioShop.Left"].Value, stock),
+        _ => localizer["StudioShop.InStock"],
     };
+
+    private RenderFragment CardBody(ProductDto product) =>
+        @<text>
+            <div class="shp-img">
+                @if (product.ImageRef is { Length: > 0 } imageRef)
+                {
+                    <img src="/media/@imageRef" alt="" />
+                }
+                else
+                {
+                    <FlowIcon Name="image" Size="44" Decorative="true" />
+                }
+            </div>
+            <p class="shp-name">@product.Name</p>
+            <p class="shp-price">@PublicPriceDisplay.Format(product.PriceKopecks)</p>
+            <p class="shp-stock">@StockText(Localizer, product.StockCount)</p>
+        </text>;
 
     protected override async Task OnParametersSetAsync()
     {
+        // Opening and closing the sheet changes only the query: the shelf stays as it is.
+        if (_loadedSlug != Slug)
+            await LoadAsync();
+
+        _chosen = _chosen is { } open && open.Id.ToString() == ProductQuery
+            ? open
+            : _products.FirstOrDefault(p => p.StockCount > 0 && p.Id.ToString() == ProductQuery);
+    }
+
+    private async Task LoadAsync()
+    {
         _loaded = false;
         _notFound = false;
+        _loadedSlug = Slug;
+        _chosen = null;
 
         var (name, products) = await Shop.GetPublicProductsAsync(Slug, CancellationToken.None);
         if (name is null)
@@ -115,9 +179,23 @@ else
         {
             StudioName = name;
             _products = products;
+            // The same picture as on /s/{slug} and its classes (#13502).
+            var home = await StudioHome.GetAsync(Slug, CancellationToken.None);
+            _photo = home?.GalleryImagesOrEmpty.FirstOrDefault();
+            (_focusX, _focusY) = (home?.CoverFocusX, home?.CoverFocusY);
+            var user = AuthState is null ? null : (await AuthState).User;
+            _person = Guid.TryParse(user?.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var id) ? PlatformActorId.From(id) : null;
         }
 
         _loaded = true;
     }
 
+    private async Task ReadShelfAsync()
+    {
+        var (name, products) = await Shop.GetPublicProductsAsync(Slug, CancellationToken.None);
+        if (name is not null)
+            _products = products;
+    }
+
+    private void CloseSheet() => Nav.NavigateTo(ShopHref, replace: true);
 }

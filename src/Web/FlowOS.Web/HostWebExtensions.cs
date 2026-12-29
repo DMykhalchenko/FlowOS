@@ -412,6 +412,7 @@ public static class HostWebExtensions
     public static IServiceCollection AddHostWebPart18(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<IPublicShopClient, PublicShopClient>();
+        services.AddScoped<IPublicShopOrderClient, PublicShopOrderClient>();
 
         services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
 

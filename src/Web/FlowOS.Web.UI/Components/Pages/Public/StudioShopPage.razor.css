@@ -78,6 +78,26 @@
     }
 }
 
+.shp-card {
+    display: block;
+    border-radius: 16px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.shp-card:focus-visible,
+.shp-brand:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+@media (hover: hover) {
+    a.shp-card:hover .shp-name {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+}
+
 .shp-card--out .shp-img {
     opacity: .5;
 }
@@ -121,6 +141,99 @@
     font-family: var(--sans);
     font-size: 12px;
     color: var(--sumi-2);
+}
+
+.shp-photo { display: none; }
+
+/* Board DeskSpaceShopItem: the photo beside the shelf, 46 % of the page and 40 % while the order panel narrows it — the frame of the other public pages. */
+@media (min-width: 48rem) {
+    .shp-frame {
+        display: grid;
+        grid-template-columns: 46% minmax(0, 1fr);
+        min-height: 100svh;
+    }
+
+    .shp-frame .shp-shell {
+        width: 100%;
+        max-width: none;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 44px 32px 24px;
+    }
+
+    .shp-frame .shp-back {
+        min-height: 44px;
+        margin: -12px 0 0;
+    }
+
+    .shp-frame .shp-title {
+        font-size: 48px;
+        line-height: 1;
+    }
+
+    .shp-frame .shp-lede {
+        margin-top: 6px;
+        font-size: 15px;
+    }
+
+    .shp-frame .shp-cards {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 14px 12px;
+        margin-top: 8px;
+    }
+
+    .shp-photo {
+        position: sticky;
+        top: 0;
+        display: block;
+        height: 100svh;
+        overflow: hidden;
+        background: radial-gradient(120% 70% at 60% 35%, var(--cover-1) 0%, var(--cover-2) 38%, var(--cover-3) 72%, var(--cover-4) 100%);
+        color: var(--cover-ink);
+    }
+
+    .shp-photo-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .shp-photo-none {
+        position: absolute;
+        inset: 44% 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        font: 400 12px/1 var(--sans);
+        letter-spacing: .14em;
+        text-transform: uppercase;
+        color: color-mix(in srgb, var(--cover-ink) 55%, transparent);
+    }
+
+    .shp-brand {
+        position: absolute;
+        top: 20px;
+        left: 24px;
+        color: var(--cover-ink);
+        text-decoration: none;
+    }
+
+    .shp-brand ::deep svg {
+        display: block;
+        width: auto;
+        height: 30px;
+        color: var(--cover-ink);
+    }
+}
+
+@media (min-width: 64rem) {
+    .shp-frame--panel {
+        grid-template-columns: 40% minmax(0, 1fr);
+        margin-right: 456px;
+    }
 }
 
 .shp-empty {
