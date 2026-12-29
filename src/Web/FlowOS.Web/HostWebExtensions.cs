@@ -504,6 +504,7 @@ public static class HostWebExtensions
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddScoped<FlowOS.Web.Media.IMediaReferenceScanner, FlowOS.Web.Media.PostgresMediaReferenceScanner>();
+        services.AddScoped<FlowOS.Web.Media.PublicPagePhotoRepublisher>();
 
         services.AddScoped<FlowOS.Web.Media.PlatformMediaOrphanSweep>();
 

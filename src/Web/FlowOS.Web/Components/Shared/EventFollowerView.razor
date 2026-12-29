@@ -40,7 +40,7 @@
 
     <h3 class="efv-label">@Localizer["EventFollower.Leads"]</h3>
     <div class="efv-row">
-        <span class="efv-face" aria-hidden="true">@if (!string.IsNullOrEmpty(TeacherAvatarRef)) {<img class="efv-photo" src="@($"/media/{TeacherAvatarRef}")" alt="" loading="lazy" decoding="async" />} else {@Initials}</span>
+        <span class="efv-face" aria-hidden="true">@if (!string.IsNullOrEmpty(TeacherAvatarRef)) {<img data-initials="@Initials" class="efv-photo" src="@($"/media/{TeacherAvatarRef}")" alt="" loading="lazy" decoding="async" />} else {@Initials}</span>
         <span class="efv-row-tx">@TeacherName</span>
         @if (!string.IsNullOrEmpty(TeacherProfileSlug))
         {

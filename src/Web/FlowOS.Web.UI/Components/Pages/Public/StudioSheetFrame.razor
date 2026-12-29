@@ -23,7 +23,7 @@
         <span class="shs-mark" aria-hidden="true">
             @if (Home.LogoRef is { } logoRef)
             {
-                <img class="shs-mark-img" src="/media/@logoRef" alt="" loading="lazy" decoding="async" />
+                <img data-initials="@NameInitials.Of(Home.Name, 2)" class="shs-mark-img" src="/media/@logoRef" alt="" loading="lazy" decoding="async" />
             }
             else
             {

@@ -5,7 +5,7 @@
 <span class="@("wza wza--" + Kind.ToString().ToLowerInvariant())" aria-hidden="true">
     @if (!string.IsNullOrWhiteSpace(ImageUrl))
     {
-        <img src="@ImageUrl" alt="" />
+        <img data-initials="@Initials" src="@ImageUrl" alt="" />
     }
     else
     {

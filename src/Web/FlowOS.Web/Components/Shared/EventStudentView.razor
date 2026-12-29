@@ -177,7 +177,7 @@
             <span class="esv-face" aria-hidden="true">
                 @if (!string.IsNullOrEmpty(TeacherAvatarRef))
                 {
-                    <img class="esv-face-img" src="@($"/media/{TeacherAvatarRef}")" alt="" loading="lazy" decoding="async" />
+                    <img data-initials="@Initials(TeacherName)" class="esv-face-img" src="@($"/media/{TeacherAvatarRef}")" alt="" loading="lazy" decoding="async" />
                 }
                 else
                 {
@@ -199,7 +199,7 @@
             <span class="esv-face" aria-hidden="true">
                 @if (!string.IsNullOrEmpty(TeacherAvatarRef))
                 {
-                    <img class="esv-face-img" src="@($"/media/{TeacherAvatarRef}")" alt="" loading="lazy" decoding="async" />
+                    <img data-initials="@Initials(TeacherName)" class="esv-face-img" src="@($"/media/{TeacherAvatarRef}")" alt="" loading="lazy" decoding="async" />
                 }
                 else
                 {

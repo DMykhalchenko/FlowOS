@@ -53,6 +53,7 @@ passkey | host | - | #5325 — the browser half of the passkey ceremonies. Face 
 passkey-prompt | host | - | #5619 (component-canon §15) — a narrow bridge that reads CookieConsent's decided state so
 password-rules | host | - | DEC-294 item 3 / D33-D3 — the rules of a new password tick as it is typed. Delegated on document like auth-cod
 phone-format | host | - | #5116 — a phone field produces the international shape itself, instead of a caption below it asking
+photo-fallback | host | - | #13784 — a face or a logo whose file does not load shows the initials named in data-initials. Delegated on document
 places-autocomplete | module | yes | #3519 — Places Autocomplete for the Studio Settings address row.
 plan-intent | module | yes | #12528 (D52-J) — the sign of a TAP behind a guest's «Почати» on a published plan. The tap opens the sheet of w
 poster-print | module | web-only | window.print of the A5 poster; a native webview has no print window

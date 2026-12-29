@@ -79,9 +79,11 @@
     gap: 12px;
 }
 
+/* The avatar's core is the theme's paper, so its letter is the theme's ink and not the cover's cream (#13784). */
 .cc-av {
     flex-shrink: 0;
     line-height: 0;
+    color: var(--sumi);
 }
 
 /* A space's sign is a cream square (the board's «ПД»): a logo or an initial sits on paper, never on the dark cover. */

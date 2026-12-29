@@ -21,9 +21,8 @@ namespace FlowOS.Tests.Integration.Web;
 
 /// <summary>
 /// End-to-end coverage for the first real media consumer (#1183): a Shop product image is
-/// uploaded (POST /products/{id}/image), stored under a tenant-scoped key, set inline on the
-/// product, served via GET /media/{ref} to the owning tenant, and denied (404) to a foreign
-/// tenant. ShopDbContext runs on EF in-memory so the test needs no container.
+/// uploaded (POST /products/{id}/image), stored under a public key of the space, set inline on the
+/// product, and served via GET /media/{ref} to anyone, because the shop page is public (#13784). ShopDbContext runs on EF in-memory so the test needs no container.
 /// </summary>
 public sealed class ShopProductImageEndpointTests(ShopMediaWebFactory factory) : IClassFixture<ShopMediaWebFactory>
 {
@@ -31,7 +30,7 @@ public sealed class ShopProductImageEndpointTests(ShopMediaWebFactory factory) :
 
 
     [Fact]
-    public async Task ProductImage_UploadsServesToOwner_AndIsDeniedToForeignTenant()
+    public async Task ProductImage_IsReadByItsOwner_AnotherSpace_AndAGuest()
     {
         var tenant = Guid.NewGuid();
         using var owner = _factory.CreateClient();
@@ -51,7 +50,12 @@ public sealed class ShopProductImageEndpointTests(ShopMediaWebFactory factory) :
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, await ownerRead.Content.ReadAsByteArrayAsync());
 
         var foreignRead = await owner.SendAsync(Get($"/media/{imageRef}", Guid.NewGuid()));
-        Assert.Equal(HttpStatusCode.NotFound, foreignRead.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, foreignRead.StatusCode);
+
+        // #13784 — /s/{slug}/shop is public: a guest reads the photo too.
+        using var guest = _factory.CreateClient();
+        var guestRead = await guest.GetAsync($"/media/{imageRef}", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, guestRead.StatusCode);
     }
 
     [Fact]

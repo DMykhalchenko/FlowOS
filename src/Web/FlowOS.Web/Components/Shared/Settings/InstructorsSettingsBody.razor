@@ -57,7 +57,7 @@
                             <button type="button" class="ld-main" name="leader-request-open" @onclick="() => OpenRequest(request)">
                                 @if (request.AvatarRef is not null)
                                 {
-                                    <img class="ld-avatar" src="@($"/media/{request.AvatarRef}")" alt="" loading="lazy" />
+                                    <img data-initials="@Initials(request.DisplayName)" class="ld-avatar" src="@($"/media/{request.AvatarRef}")" alt="" loading="lazy" />
                                 }
                                 else
                                 {
@@ -339,7 +339,7 @@ else
                             <button type="button" class="ld-main" name="leader-open" @onclick="() => OpenLeader(leader)">
                                 @if (leader.AvatarUrl is not null)
                                 {
-                                    <img class="ld-avatar" src="@leader.AvatarUrl" alt="" loading="lazy" />
+                                    <img data-initials="@Initials(leader.DisplayName)" class="ld-avatar" src="@leader.AvatarUrl" alt="" loading="lazy" />
                                 }
                                 else
                                 {
@@ -368,7 +368,7 @@ else
                         <button type="button" class="ld-main" name="leader-invited-open" @onclick="() => OpenInvited(teacher)">
                             @if (teacher.AvatarRef is not null)
                             {
-                                <img class="ld-avatar" src="@($"/media/{teacher.AvatarRef}")" alt="" loading="lazy" />
+                                <img data-initials="@Initials(teacher.DisplayName)" class="ld-avatar" src="@($"/media/{teacher.AvatarRef}")" alt="" loading="lazy" />
                             }
                             else
                             {

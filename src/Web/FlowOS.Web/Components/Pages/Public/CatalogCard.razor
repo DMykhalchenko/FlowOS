@@ -31,7 +31,7 @@
                 <span class="cc-av cc-av--sq">
                     @if (!string.IsNullOrWhiteSpace(ImageSrc))
                     {
-                        <img class="cc-logo" src="@MediaImage.Src(ImageSrc, MediaVariant.Thumbnail)" alt="" loading="lazy" decoding="async" />
+                        <img data-initials="@Initials" class="cc-logo" src="@MediaImage.Src(ImageSrc, MediaVariant.Thumbnail)" alt="" loading="lazy" decoding="async" />
                     }
                     else
                     {

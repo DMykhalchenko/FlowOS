@@ -42,7 +42,7 @@
                     <li class="lsk-row" data-testid="leaders-seek-responder">
                         @if (person.AvatarRef is not null)
                         {
-                            <img class="lsk-avatar" src="@($"/media/{person.AvatarRef}")" alt="" loading="lazy" />
+                            <img data-initials="@Initials(person.DisplayName)" class="lsk-avatar" src="@($"/media/{person.AvatarRef}")" alt="" loading="lazy" />
                         }
                         else
                         {

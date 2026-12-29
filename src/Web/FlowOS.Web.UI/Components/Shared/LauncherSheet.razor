@@ -194,7 +194,7 @@ else
                             }
                             else
                             {
-                                <img class="dp-photo" src="@me.PhotoSrc" alt="" />
+                                <img data-initials="@me.Initial" class="dp-photo" src="@me.PhotoSrc" alt="" />
                             }
                             <nav class="dp-btns" aria-label="@Shared["Menu.Personal"]">
                                 <a class="dp-btn" href="@NotificationsHref" aria-label="@Shared["Account.Notifications"]" title="@Shared["Account.Notifications"]" @onclick="NavigateAsync"><FlowIcon Name="bell" Size="20" Decorative="true" /></a>
@@ -549,7 +549,7 @@ else
                     {
                         if (!string.IsNullOrEmpty(space.LogoRef))
                         {
-                            <img class="dp-space-logo" src="@($"/media/{space.LogoRef}")" alt="" loading="lazy" decoding="async" />
+                            <img data-initials="@ShellSpaceNameState.Monogram(space.Name)" class="dp-space-logo" src="@($"/media/{space.LogoRef}")" alt="" loading="lazy" decoding="async" />
                         }
                         else
                         {

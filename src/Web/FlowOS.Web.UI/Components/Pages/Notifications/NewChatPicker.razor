@@ -47,7 +47,7 @@
                     <li>
                         <a class="nc-row" href="@RouteOf(row)" data-testid="new-chat-row">
                             @* The same photo as the chat head and the list (`/media/{key}`), the initial when there is none. *@
-                            <span class="nc-avatar" aria-hidden="true">@Initial(row)@if (!string.IsNullOrEmpty(row.AvatarRef)) {<img class="nc-photo" src="@($"/media/{row.AvatarRef}")" alt="" loading="lazy" />}</span>
+                            <span class="nc-avatar" aria-hidden="true">@Initial(row)@if (!string.IsNullOrEmpty(row.AvatarRef)) {<img data-initials="" class="nc-photo" src="@($"/media/{row.AvatarRef}")" alt="" loading="lazy" />}</span>
                             <span class="nc-main">
                                 @* The name is the one the chat head shows (the profile's, else the space's own record). With no name at all the e-mail is the LAST fallback — a second line, never the name. *@
                                 <span class="nc-name">@(row.Name ?? relation)</span>

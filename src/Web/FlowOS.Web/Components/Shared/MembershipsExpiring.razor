@@ -20,7 +20,7 @@
                     <span class="mexp-av" aria-hidden="true">
                         @if (!string.IsNullOrEmpty(row.Item.FaceRef))
                         {
-                            <img src="@row.Item.FaceRef" alt="" />
+                            <img data-initials="@Initial(row.Item)" src="@($"/media/{row.Item.FaceRef}")" alt="" />
                         }
                         else
                         {

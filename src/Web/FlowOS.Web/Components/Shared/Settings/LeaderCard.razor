@@ -44,7 +44,7 @@
             <div class="lc-head">
                 @if (leader.AvatarUrl is not null)
                 {
-                    <img class="lc-disc" src="@leader.AvatarUrl" alt="" />
+                    <img data-initials="@Initials(leader.DisplayName)" class="lc-disc" src="@leader.AvatarUrl" alt="" />
                 }
                 else
                 {

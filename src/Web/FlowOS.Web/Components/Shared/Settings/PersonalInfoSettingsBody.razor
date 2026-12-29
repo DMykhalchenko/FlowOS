@@ -458,7 +458,7 @@
     private RenderFragment AvatarMark => @<span class="pinf-avatar-mark" aria-hidden="true">
         @if (AvatarUrl is { } avatarUrl)
         {
-            <img class="pinf-avatar-img" src="@avatarUrl" alt="" />
+            <img data-initials="@AvatarInitial" class="pinf-avatar-img" src="@avatarUrl" alt="" />
         }
         else
         {

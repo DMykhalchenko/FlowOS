@@ -27,7 +27,7 @@
         <div class="cs-head">
             @if (!string.IsNullOrEmpty(Collaboration.TenantLogoRef))
             {
-                <img class="cs-tile" src="@($"/media/{Collaboration.TenantLogoRef}")" alt="" />
+                <img data-initials="@SpaceInitials.Of(Name)" class="cs-tile" src="@($"/media/{Collaboration.TenantLogoRef}")" alt="" />
             }
             else
             {

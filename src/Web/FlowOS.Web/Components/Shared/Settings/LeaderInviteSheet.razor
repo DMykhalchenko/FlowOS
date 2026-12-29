@@ -44,7 +44,7 @@
                     <li class="lis-row">
                         @if (row.AvatarRef is not null)
                         {
-                            <img class="lis-ava" src="@($"/media/{row.AvatarRef}")" alt="" loading="lazy" />
+                            <img data-initials="@Initials(row.DisplayName)" class="lis-ava" src="@($"/media/{row.AvatarRef}")" alt="" loading="lazy" />
                         }
                         else
                         {

@@ -49,7 +49,7 @@
             var spoken = difference is null ? name : $"{name}, {difference}";
             <li class="wcl-row @(lockKey is not null ? "wcl-row--lock" : "")" data-part="@row.PartId">
                 <div class="wcl-line">
-                    <span class="wcl-avatar" aria-hidden="true">@if (!string.IsNullOrEmpty(row.AvatarRef)) {<img class="wcl-photo" src="@($"/media/{row.AvatarRef}")" alt="" loading="lazy" />} else {@Initial(name)}</span>
+                    <span class="wcl-avatar" aria-hidden="true">@if (!string.IsNullOrEmpty(row.AvatarRef)) {<img data-initials="@Initial(name)" class="wcl-photo" src="@($"/media/{row.AvatarRef}")" alt="" loading="lazy" />} else {@Initial(name)}</span>
                     <span class="wcl-name">@name@if (difference is not null) {<span class="wcl-namesake" data-testid="wcl-namesake">@difference</span>}</span>
                     @if (Correcting && row.CommitKind == CommitKind.WalkIn && row.BookingId is null)
                     {

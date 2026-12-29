@@ -1001,35 +1001,6 @@ window.flowosSubmitForm = function (id) {
     if (form) form.requestSubmit();
 };
 
-// #7381 — an <img data-hide-on-error> whose request failed (a missing blob, a blocked or dropped request) is marked data-load-failed, and the
-// component's own CSS removes it: a failed image is then exactly an image that was never there. Delegated and in the CAPTURE phase because `error`
-// does not bubble; a plain listener rather than an inline onerror because CSP `script-src 'self'` forbids that and the public pages are static SSR
-// with no circuit. The sweep covers an image that failed before this script ran (its error event is gone). The attribute is not one Blazor tracks,
-// so a re-render does not undo it.
-(function () {
-    function markFailed(img) {
-        img.setAttribute('data-load-failed', '');
-    }
-
-    document.addEventListener('error', function (e) {
-        var t = e.target;
-        if (t instanceof HTMLImageElement && t.hasAttribute('data-hide-on-error'))
-            markFailed(t);
-    }, true);
-
-    function sweep() {
-        var images = document.querySelectorAll('img[data-hide-on-error]');
-        for (var i = 0; i < images.length; i++) {
-            var img = images[i];
-            if (img.complete && img.naturalWidth === 0 && img.getAttribute('src'))
-                markFailed(img);
-        }
-    }
-
-    document.addEventListener('DOMContentLoaded', sweep);
-    window.addEventListener('load', sweep);
-}());
-
 // FlowSegmented (D52-K10): the arrow keys choose the next segment and the focus follows it — Blazor re-renders the buttons, the browser keeps the old one focused otherwise.
 // #10923 — the raised pill of the view switch sits under the chosen cell as MEASURED, not as an equal slot: the cells are as wide as their labels (a system text scale, a long label), and a switch that does
 // not fit its box scrolls, keeping the chosen cell in view. Re-measured when the group or a cell changes size. The custom properties are set through CSSOM (a style ATTRIBUTE in markup is refused by CSP).

@@ -44,7 +44,7 @@
         @* Boards MyStudentFollower / DeskMyStudentFollower (#13035): a person who only follows the teacher — the name, «Написати» while the channel is open, and why they are listed. Nothing of a student's record. *@
         <span class="tc-kicker" data-testid="my-student-card-kicker">@Shared["MyStudents.FollowerKicker"]</span>
         <div class="tc-head">
-            <span class="tc-disc" aria-hidden="true">@if (!string.IsNullOrEmpty(follower.AvatarUrl)) {<img class="tc-photo" src="@follower.AvatarUrl" alt="" loading="lazy" />} else {@Initials(follower)}</span>
+            <span class="tc-disc" aria-hidden="true">@if (!string.IsNullOrEmpty(follower.AvatarUrl)) {<img data-initials="@Initials(follower)" class="tc-photo" src="@follower.AvatarUrl" alt="" loading="lazy" />} else {@Initials(follower)}</span>
             <span class="tc-who">
                 <h1 class="tc-name" data-testid="my-student-card-name">@NameOf(follower)</h1>
                 <span class="tc-sub tc-sub--follower" data-testid="my-student-card-sub">@Shared["MyStudents.FollowerSub"]</span>
@@ -71,7 +71,7 @@
     else
     {
         <div class="tc-head">
-            <span class="tc-disc" aria-hidden="true">@if (!string.IsNullOrEmpty(row.AvatarUrl)) {<img class="tc-photo" src="@row.AvatarUrl" alt="" loading="lazy" />} else {@Initials(row)}</span>
+            <span class="tc-disc" aria-hidden="true">@if (!string.IsNullOrEmpty(row.AvatarUrl)) {<img data-initials="@Initials(row)" class="tc-photo" src="@row.AvatarUrl" alt="" loading="lazy" />} else {@Initials(row)}</span>
             <span class="tc-who">
                 <h1 class="tc-name" data-testid="my-student-card-name">@NameOf(row)</h1>
                 @if (SubLine(row) is { Length: > 0 } sub)

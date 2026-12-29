@@ -347,7 +347,7 @@
                                 }
                                 else
                                 {
-                                    <img class="prd-studio-logo-img" src="@($"/media/{studio.LogoRef}")" alt="" loading="lazy" decoding="async" />
+                                    <img data-initials="@NameInitials.Of(studio.Name)" class="prd-studio-logo-img" src="@($"/media/{studio.LogoRef}")" alt="" loading="lazy" decoding="async" />
                                 }
                             </span>
                             <span class="prd-studio-title">@studio.Name</span>

@@ -242,7 +242,8 @@
     // an arbitrary external URL typed into an Image block is not something the picker can offer back.
     private IReadOnlyList<string> PageImageRefs => _blocks
         .SelectMany(BlockImageRefs)
-        .Where(r => r.StartsWith("/media/", StringComparison.Ordinal))
+        .Select(FlowOS.Web.Media.ContentImageUrl.Of)
+        .OfType<string>()
         .Distinct()
         .ToList();
 

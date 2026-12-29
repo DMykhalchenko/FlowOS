@@ -368,7 +368,7 @@
     {
         if (!string.IsNullOrEmpty(mediaRef))
         {
-            <img class="eov-photo" src="@($"/media/{mediaRef}")" alt="" loading="lazy" decoding="async" />
+            <img data-initials="@initials" class="eov-photo" src="@($"/media/{mediaRef}")" alt="" loading="lazy" decoding="async" />
         }
         else
         {
