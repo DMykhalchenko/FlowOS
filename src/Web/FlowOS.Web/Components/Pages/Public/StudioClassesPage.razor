@@ -173,26 +173,12 @@ else
 
         @* #5594 — owner ruling 2026-09-14: the trial offer is a STUDIO fact, stated once instead of repeated on every card (canon §
            Trial offer mark). The boards put it under the header in the list and beside the period in the week and the month. *@
-        @* #5454 — the filter row, present in EVERY view (unlike the switcher beside it, which is desktop-only): filters are not hidden on
-           mobile, since agenda-on-mobile is exactly the surface a second-teacher schedule needs narrowing on. Built from distinct values
-           in the CURRENTLY LOADED window; a dimension with only one distinct value renders no trigger (canon § Filters). *@
+        @* #13725 (D52-K27) — the filter, one row of chips in EVERY view: the list on a phone is exactly what a second teacher's schedule needs
+           narrowed. Built from the values of the loaded window; a dimension with one value draws no chip unless it is the chosen one. *@
         <div class="cls-toolbar">
-            @if (_instructorFilterOptions.Count > 1 || _disciplineFilterOptions.Count > 1 || _hallFilterOptions.Count > 1)
+            @if (_facets.Count > 0)
             {
-                <div class="cls-filters">
-                    @if (_instructorFilterOptions.Count > 1)
-                    {
-                        @FilterTrigger(FilterKind.Instructor, Localizer["StudioClasses.FilterInstructor"].Value, _instructorFilterOptions, _filterInstructorKey)
-                    }
-                    @if (_disciplineFilterOptions.Count > 1)
-                    {
-                        @FilterTrigger(FilterKind.Discipline, Localizer["StudioClasses.FilterDiscipline"].Value, _disciplineFilterOptions, _filterDisciplineKey)
-                    }
-                    @if (_hallFilterOptions.Count > 1)
-                    {
-                        @FilterTrigger(FilterKind.Hall, Localizer["StudioClasses.FilterHall"].Value, _hallFilterOptions, _filterHallKey)
-                    }
-                </div>
+                <ClassFilterChips Facets="_facets" OnPick="PickFilter" OnReset="ResetFilter" />
             }
             @* View switcher — from 1024px only, «Тиждень · Місяць» (D52-C14a, #10107). Below it the page has no switch and the list is the view. *@
             <div class="cls-switcher">
@@ -207,7 +193,7 @@ else
         </div>
 
         @* The list is always in the DOM — it is the phone's page (below 1024px, where there is no switch), and the HTML a crawler reads
-           whatever the visible view is. From 1024px CSS hides it and the active grid (week by default, or month) shows instead: the
+           whatever the visible view is. From 1024px CSS hides it and the active grid (month by default, or week) shows instead: the
            server does not know the viewport, so the choice is made by CSS, not by a device check (D52-C14a, #10107). *@
         <div class="cls-view cls-view--agenda">
             @if (AgendaGroups.Count == 0)
@@ -217,10 +203,7 @@ else
                    came for this studio out of it entirely, and on an empty page it was the only visible
                    way onward (the header's name-link carries no affordance at rest). The not-found
                    branch above still goes to `/`, correctly — there no studio exists to return to. *@
-                <div class="cls-empty">
-                    <p class="cls-empty-msg">@Localizer["StudioClasses.Empty"]</p>
-                    <a class="cls-empty-action" href="@($"/s/{Slug}")">@Localizer["StudioClasses.BackToStudio"]</a>
-                </div>
+                @EmptyPeriod("StudioClasses.Empty", filteredOut: _upcoming.Count > 0)
             }
             else
             {
@@ -260,10 +243,7 @@ else
                stays, because paging is the way onward here. *@
             @if (WeekDays.All(d => SlotsOn(d).Count == 0))
             {
-                <div class="cls-empty">
-                    <p class="cls-empty-msg">@Localizer["StudioClasses.WeekEmpty"]</p>
-                    <a class="cls-empty-action" href="@($"/s/{Slug}")">@Localizer["StudioClasses.BackToStudio"]</a>
-                </div>
+                @EmptyPeriod("StudioClasses.WeekEmpty", filteredOut: PeriodHasClasses)
             }
             else
             {
@@ -312,12 +292,9 @@ else
             @* #3667 — same as the week above: a month with nothing in it rendered a full grid of `disabled`
                cells and said nothing at all. Nothing is lost by replacing the grid — every cell in an empty
                month is already inert, and the period label names the month the grid would have named. *@
-            @if (MonthCells.All(d => SlotsOn(d).Count == 0))
+            @if (!MonthShowsClasses)
             {
-                <div class="cls-empty">
-                    <p class="cls-empty-msg">@Localizer["StudioClasses.MonthEmpty"]</p>
-                    <a class="cls-empty-action" href="@($"/s/{Slug}")">@Localizer["StudioClasses.BackToStudio"]</a>
-                </div>
+                @EmptyPeriod("StudioClasses.MonthEmpty", filteredOut: PeriodHasClasses)
             }
             else
             {
@@ -362,11 +339,15 @@ else
                 }
             </div>
             }
-            @if (_selectedDay is { } sel)
+            @if (_selectedDay is { } sel && MonthShowsClasses)
             {
                 <div class="cls-month-panel">
                     <h2 class="cls-day-label">@FormatDay(sel)</h2>
                     <div class="cls-rows">
+                        @if (SlotsOn(sel).Count == 0)
+                        {
+                            <p class="cls-day-none">@Localizer["StudioSheet.EmptyDay"]</p>
+                        }
                         @foreach (var slot in SlotsOn(sel))
                         {
                             @AgendaRow(slot, wide: true)
@@ -426,8 +407,8 @@ else
     // is missing, MapEmbedUrl is already null and this flag is never consulted.
     private bool _mapsKeyUsable = true;
 
-    private PublicCalendarView _view = PublicCalendarView.Week;
-    private int _viewIndex = 0; // Тиждень — the default from 1024px; the list is not a mode of the switch, it is the page below 1024px.
+    private PublicCalendarView _view = PublicCalendarView.Month; // the page opens on the month with today chosen, at every width (D52-K29, owner 29.12)
+    private int _viewIndex = 1;
     // No initialiser: OnParametersSetAsync sets this to Today before the first render, and Today needs
     // the injected StudioTime, which a field initialiser does not have. The old `DateTime.Today` here
     // was the studio/server clock mix this page was fixed for (#5253).
@@ -461,7 +442,7 @@ else
     // that re-ran `_slots.Where(MatchesFilters)` on every read paid the whole filter pass repeatedly on
     // exactly the interaction (a filter click) this feature exists to make feel instant. Rebuilt once
     // per state change that can alter the result — RebuildFilteredCache(), called from
-    // RecomputeFilterOptions (after `_slots` changes) and from SelectFilter (after a filter key changes).
+    // RecomputeFilterOptions (after `_slots` changes) and from PickFilter / ResetFilter.
     private List<IGrouping<DateOnly, PublicClassSlot>> _agendaGroups = [];
     private Dictionary<DateOnly, List<PublicClassSlot>> _slotsByDay = [];
 
@@ -475,9 +456,10 @@ else
 
     private void RebuildFilteredCache()
     {
-        var filtered = _slots.Where(MatchesFilters).ToList();
-        _agendaGroups = _upcoming.Where(MatchesFilters).GroupBy(LocalDay).OrderBy(g => g.Key).ToList();
+        var filtered = _slots.Where(s => MatchesFilters(s)).ToList();
+        _agendaGroups = _upcoming.Where(s => MatchesFilters(s)).GroupBy(LocalDay).OrderBy(g => g.Key).ToList();
         _slotsByDay = filtered.GroupBy(LocalDay).ToDictionary(g => g.Key, g => g.OrderBy(s => s.StartUtc).ThenBy(s => s.Id).ToList()); // #11449 — classes of one start keep one order
+        _facets = BuildFacets();
     }
 
     // ── #5454: filters (canon § Filters) ──
@@ -485,124 +467,137 @@ else
     // Component-local state, never the URL query string: this matches the view switcher's own existing
     // precedent (the page's only query keys are `view` and `month`, #13364, read into the view and anchor and nowhere else) and structurally removes the leak
     // the task's DoD forbids — a card's book link and the JSON-LD ServiceList are both built from _slots
-    // (the unfiltered read) and never see FilteredSlots or the filter keys below.
+    // (the unfiltered read) and never see the chosen values below.
     private enum FilterKind { Instructor, Discipline, Hall }
 
-    private string? _filterInstructorKey;   // InstructorId, as a string (a stable key; two teachers can share a name).
-    private string? _filterDisciplineKey;   // Discipline SLUG — never the display label.
-    private string? _filterHallKey;         // HallId, as a string (a stable key; two halls can share a name — #5470 code review).
-    private FilterKind? _openFilter;
+    // The key of an instructor and a hall is the id (two can share a name — #5470 code review), of a discipline its SLUG. The label is kept with
+    // the key: the choice outlives the window it was made in, and a chip must still name it where nobody by that name teaches (#13725).
+    private sealed record FilterValue(string Key, string Label);
 
-    // Distinct values PRESENT IN THE LOADED WINDOW (not the platform taxonomy) — in-view filtering only.
-    // Cached fields, recomputed once per window load (RecomputeFilterOptions, called from LoadWindowAsync)
-    // rather than live getters: the markup reads each list twice per render (once in the `@if` count
-    // guard, once again as the FilterTrigger argument), and a getter would re-scan `_slots` — plus
-    // re-fetch the taxonomy for the discipline list — on every one of those reads.
-    private List<(string Key, string Label)> _instructorFilterOptions = [];
-    private List<(string Key, string Label)> _disciplineFilterOptions = [];
-    private List<(string Key, string Label)> _hallFilterOptions = [];
+    private readonly Dictionary<FilterKind, FilterValue> _chosen = [];
 
-    private IEnumerable<PublicClassSlot> FilteredSlots => _slots.Where(MatchesFilters);
+    // Distinct values of the LOADED window, not the platform taxonomy; recomputed once per load.
+    private Dictionary<FilterKind, List<FilterValue>> _filterValues = [];
+    private IReadOnlyList<ClassFilterFacet> _facets = [];
 
-    private bool MatchesFilters(PublicClassSlot slot) =>
-        (_filterInstructorKey is null || slot.InstructorId?.ToString() == _filterInstructorKey) &&
-        (_filterDisciplineKey is null || string.Equals(slot.Discipline, _filterDisciplineKey, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(slot.SecondDiscipline, _filterDisciplineKey, StringComparison.OrdinalIgnoreCase)) && // #7669: a class of two answers to either
-        (_filterHallKey is null || slot.HallId?.ToString() == _filterHallKey);
+    private bool MatchesFilters(PublicClassSlot slot, FilterKind? except = null) =>
+        _chosen.All(c => c.Key == except || HasValue(slot, c.Key, c.Value.Key));
 
-    private static List<(string Key, string Label)> DistinctOptions(IEnumerable<(string Key, string Label)> raw) =>
+    private static bool HasValue(PublicClassSlot slot, FilterKind kind, string key) => kind switch
+    {
+        FilterKind.Instructor => slot.InstructorId?.ToString() == key,
+        FilterKind.Discipline => SameKey(slot.Discipline, key) || SameKey(slot.SecondDiscipline, key), // #7669: a class of two answers to either
+        _ => slot.HallId?.ToString() == key,
+    };
+
+    private static bool SameKey(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    private static List<FilterValue> Ordered(IEnumerable<FilterValue> raw) =>
         raw.Distinct().OrderBy(o => o.Label, StringComparer.CurrentCultureIgnoreCase).ThenBy(o => o.Key, StringComparer.Ordinal).ToList(); // #11449 (L1) — the alphabet of the reader, the key last
 
-    // Recomputes the three option lists from the just-loaded `_slots`, then drops any active filter key
-    // that no longer names one of them — a stale key would otherwise keep silently excluding slots after
-    // paging into a period (or switching view) where that value no longer applies, invisibly (the
-    // trigger for a dimension with ≤1 remaining distinct value disappears entirely) or misleadingly (a
-    // trigger that stays visible would show «Усі» — its fallback for an unmatched key — while still
-    // filtering, contradicting its own `has-val` accent). Must run AFTER _slots is reassigned and BEFORE
-    // any render reads the option lists or MatchesFilters.
+    // Must run AFTER _slots is reassigned and BEFORE any render reads the facets. A chosen value the new window does not have is KEPT
+    // (#13725): the person turned the week, not the filter, and the chip and «Скинути» stay in sight to say why the week is empty.
     private void RecomputeFilterOptions()
     {
-        _instructorFilterOptions = DistinctOptions(_slots
-            .Where(s => s.InstructorId is not null && !string.IsNullOrWhiteSpace(s.InstructorName))
-            .Select(s => (Key: s.InstructorId!.Value.ToString(), Label: s.InstructorName!)));
-
         var taxonomy = Taxonomy.GetAll();
-        _disciplineFilterOptions = DistinctOptions(_slots
-            .SelectMany(s => new[] { s.Discipline, s.SecondDiscipline })
-            .OfType<string>()
-            .Where(d => !string.IsNullOrWhiteSpace(d))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Select(slug => (Key: slug, Label: DisciplineDisplayName.Resolve(slug, taxonomy))));
-
-        _hallFilterOptions = DistinctOptions(_slots
-            .Where(s => s.HallId is not null && !string.IsNullOrWhiteSpace(s.HallName))
-            .Select(s => (Key: s.HallId!.Value.ToString(), Label: s.HallName!)));
-
-        if (_filterInstructorKey is not null && !_instructorFilterOptions.Any(o => o.Key == _filterInstructorKey))
-            _filterInstructorKey = null;
-        if (_filterDisciplineKey is not null && !_disciplineFilterOptions.Any(o => o.Key == _filterDisciplineKey))
-            _filterDisciplineKey = null;
-        if (_filterHallKey is not null && !_hallFilterOptions.Any(o => o.Key == _filterHallKey))
-            _filterHallKey = null;
-
-        RebuildFilteredCache();
-    }
-
-    private void ToggleFilter(FilterKind kind) => _openFilter = _openFilter == kind ? null : kind;
-    private void CloseFilter() => _openFilter = null;
-
-    private void SelectFilter(FilterKind kind, string? key)
-    {
-        switch (kind)
+        _filterValues = new()
         {
-            case FilterKind.Instructor: _filterInstructorKey = key; break;
-            case FilterKind.Discipline: _filterDisciplineKey = key; break;
-            case FilterKind.Hall: _filterHallKey = key; break;
-        }
-        _openFilter = null;
+            [FilterKind.Instructor] = Ordered(_slots
+                .Where(s => s.InstructorId is not null && !string.IsNullOrWhiteSpace(s.InstructorName))
+                .Select(s => new FilterValue(s.InstructorId!.Value.ToString(), s.InstructorName!))),
+            [FilterKind.Discipline] = Ordered(_slots
+                .SelectMany(s => new[] { s.Discipline, s.SecondDiscipline })
+                .OfType<string>()
+                .Where(d => !string.IsNullOrWhiteSpace(d))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(slug => new FilterValue(slug, DisciplineDisplayName.Resolve(slug, taxonomy)))),
+            [FilterKind.Hall] = Ordered(_slots
+                .Where(s => s.HallId is not null && !string.IsNullOrWhiteSpace(s.HallName))
+                .Select(s => new FilterValue(s.HallId!.Value.ToString(), s.HallName!))),
+        };
+
         RebuildFilteredCache();
     }
 
-    private void OnFilterKeyDown(KeyboardEventArgs e)
+    private IReadOnlyList<ClassFilterFacet> BuildFacets()
     {
-        if (e.Key == "Escape")
-            CloseFilter();
+        var facets = new List<ClassFilterFacet>();
+        foreach (var kind in Enum.GetValues<FilterKind>())
+        {
+            var chosen = _chosen.GetValueOrDefault(kind);
+            var values = _filterValues.GetValueOrDefault(kind) ?? [];
+            if (chosen is not null && !values.Any(v => SameKey(v.Key, chosen.Key)))
+                values = Ordered(values.Append(chosen));
+            if (values.Count <= 1 && chosen is null)
+                continue;
+
+            // What each value would leave given the OTHER facets, in the days of the view the person sees.
+            var wide = _slots.Where(s => InVisiblePeriod(s) && MatchesFilters(s, except: kind)).ToList();
+            var narrow = _view == PublicCalendarView.Month ? wide : _upcoming.Where(s => MatchesFilters(s, except: kind)).ToList();
+            var options = values
+                .Select(v => new ClassFilterOption(v.Key, v.Label, narrow.Count(s => HasValue(s, kind, v.Key)), wide.Count(s => HasValue(s, kind, v.Key))))
+                .Prepend(new ClassFilterOption(null, Localizer["StudioClasses.FilterAll"].Value, narrow.Count, wide.Count))
+                .ToList();
+            var selected = chosen is null ? null : values.First(v => SameKey(v.Key, chosen.Key)).Key;
+            facets.Add(new ClassFilterFacet(kind.ToString(), FacetLabel(kind), options, selected));
+        }
+
+        return facets;
     }
 
-    private RenderFragment FilterTrigger(FilterKind kind, string label, List<(string Key, string Label)> options, string? selected) => @<text>
-        @{
-            var open = _openFilter == kind;
-            var selectedLabel = selected is null
-                ? Localizer["StudioClasses.FilterAll"].Value
-                : options.FirstOrDefault(o => o.Key == selected) is { Label: { } l } ? l : Localizer["StudioClasses.FilterAll"].Value;
-        }
-        <div class="cls-filter">
-            <button type="button"
-                    class="cls-filter-trigger @(open ? "cls-filter-open" : "") @(selected is not null ? "has-val" : "")"
-                    aria-haspopup="true" aria-expanded="@(open ? "true" : "false")"
-                    @onclick="() => ToggleFilter(kind)">
-                <span class="cls-filter-label">@label</span>
-                <span class="cls-filter-val">@selectedLabel</span>
-                @FilterChevron
-            </button>
-            @if (open)
-            {
-                <div class="cls-filter-catch" @onclick="CloseFilter" aria-hidden="true"></div>
-                <div class="cls-filter-panel" role="dialog" aria-label="@label" @onkeydown="OnFilterKeyDown">
-                    <button type="button" class="cls-filter-row @(selected is null ? "cls-filter-row--on" : "")" @onclick="() => SelectFilter(kind, null)">@Localizer["StudioClasses.FilterAll"]</button>
-                    @foreach (var opt in options)
-                    {
-                        <button type="button" class="cls-filter-row @(selected == opt.Key ? "cls-filter-row--on" : "")" @onclick="() => SelectFilter(kind, opt.Key)">@opt.Label</button>
-                    }
-                </div>
-            }
-        </div>
-    </text>;
+    private string FacetLabel(FilterKind kind) => Localizer[kind switch
+    {
+        FilterKind.Instructor => "StudioClasses.FilterInstructor",
+        FilterKind.Discipline => "StudioClasses.FilterDiscipline",
+        _ => "StudioClasses.FilterHall",
+    }].Value;
 
-    // Same glyph as DisciplineMultiSelect's own trigger chevron (component-canon §2 Select shape).
-    private static readonly MarkupString FilterChevron = new(
-        "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" " +
-        "stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 9l6 6 6-6\"/></svg>");
+    // The seven days of the week grid, or the 42 cells of the month grid.
+    private bool InVisiblePeriod(PublicClassSlot slot)
+    {
+        var (first, days) = _view == PublicCalendarView.Month ? (MonthGridStart, 42) : (WeekStart, 7);
+        var day = LocalDay(slot);
+        return day >= first && day < first.AddDays(days);
+    }
+
+    private bool MonthShowsClasses => MonthCells.Any(d => SlotsOn(d).Count > 0);
+
+    private bool PeriodHasClasses => _slots.Any(InVisiblePeriod);
+
+    private void PickFilter((string FacetId, string? Key) pick)
+    {
+        var kind = Enum.Parse<FilterKind>(pick.FacetId);
+        if (pick.Key is null)
+            _chosen.Remove(kind);
+        else
+            _chosen[kind] = new FilterValue(pick.Key, _facets.First(f => f.Id == pick.FacetId).Options.First(o => o.Key == pick.Key).Label);
+        RebuildFilteredCache();
+    }
+
+    private void ResetFilter()
+    {
+        _chosen.Clear();
+        RebuildFilteredCache();
+    }
+
+    // Board SpaceClassesFilterEmpty: where the period has classes and the filter hides them all, the page says it is the filter and offers to
+    // drop it. #3720/#3667 — a period with no classes at all keeps its own words and the way back to the space.
+    private RenderFragment EmptyPeriod(string messageKey, bool filteredOut) => @<text>
+        @if (filteredOut && _chosen.Count > 0)
+        {
+            <div class="cls-empty cls-empty--filter" role="status">
+                <p class="cls-empty-filter-msg">@Localizer["StudioClasses.FilterEmpty"]</p>
+                <FlowButton Class="cls-empty-reset" Style="FlowButtonStyle.Secondary" Text="@Localizer["StudioClasses.FilterReset"]" Click="ResetFilter" />
+            </div>
+        }
+        else
+        {
+            <div class="cls-empty">
+                <p class="cls-empty-msg">@Localizer[messageKey]</p>
+                <a class="cls-empty-action" href="@($"/s/{Slug}")">@Localizer["StudioClasses.BackToStudio"]</a>
+            </div>
+        }
+    </text>;
 
     private DateOnly LocalDay(PublicClassSlot slot) =>
         DateOnly.FromDateTime(StudioTime.ToDisplay(slot.StartUtc).DateTime);
@@ -637,9 +632,7 @@ else
 
     private string StudioInitials => NameInitials.Of(StudioName, 2);
 
-    private IReadOnlyList<string> HeroEyebrow => string.IsNullOrWhiteSpace(_nap?.AddressLocality)
-        ? [Localizer["StudioHome.StudioLabel"].Value]
-        : [Localizer["StudioHome.StudioLabel"].Value, _nap!.AddressLocality!];
+    private IReadOnlyList<string> HeroEyebrow => SpaceEyebrow.Of(Localizer, _nap?.AddressLocality, _nap?.Business?.District);
 
     private IJSObjectReference? _shareModule;
     private bool _justCopied;
@@ -727,17 +720,14 @@ else
         _loaded = false;
         _notFound = false;
         _anchor = Today;
-        _view = PublicCalendarView.Week;
-        _viewIndex = 0;
+        _view = PublicCalendarView.Month;
+        _viewIndex = 1;
         ApplyViewQuery();
-        _selectedDay = null;
+        ChooseToday();
         // #5454 — reset on a fresh Slug (a new studio's window has different teachers/disciplines/halls);
         // OnViewChanged/Prev·NextWeek/Month never call this, so paging and the switcher preserve the
         // active filter, per canon § Filters → Interaction with period nav/the view switcher.
-        _filterInstructorKey = null;
-        _filterDisciplineKey = null;
-        _filterHallKey = null;
-        _openFilter = null;
+        _chosen.Clear();
         _galleryPhoto = null;
 
         var name = await LoadWindowAsync(coverAgendaToo: true);
@@ -760,16 +750,17 @@ else
         _loaded = true;
     }
 
-    // #13364 — `?view=month` opens the month, `?view=week` (and any other value) the week; `?month=2026-01` names the month, clamped to
-    // [this month, this month + MonthLinkMaxMonthsAhead]. A month with no `view` opens the month view; a month under `view=week` is ignored.
+    // #13364, D52-K29 — `?view=week` opens the week (on a phone the list), any other value or none the month; `?month=2026-01` names the month,
+    // clamped to [this month, this month + MonthLinkMaxMonthsAhead], and is ignored under `view=week`.
     private void ApplyViewQuery()
     {
-        var wantsMonth = string.Equals(ViewQuery, "month", StringComparison.OrdinalIgnoreCase)
-            || (string.IsNullOrEmpty(ViewQuery) && TryParseMonth(MonthQuery, out _));
-        if (!wantsMonth) return;
+        if (string.Equals(ViewQuery, "week", StringComparison.OrdinalIgnoreCase))
+        {
+            _view = PublicCalendarView.Week;
+            _viewIndex = 0;
+            return;
+        }
 
-        _view = PublicCalendarView.Month;
-        _viewIndex = 1;
         if (!TryParseMonth(MonthQuery, out var month)) return;
 
         var first = new DateOnly(Today.Year, Today.Month, 1);
@@ -822,7 +813,7 @@ else
         _upcoming = slots.Where(s => s.StartUtc >= now).OrderBy(s => s.StartUtc).ThenBy(s => s.Id).ToList();
         _trial = trial;
         // #5454 — every LoadWindowAsync caller (OnParametersSetAsync, OnViewChanged, Prev/NextWeek/Month)
-        // gets its option lists refreshed and any now-stale filter key cleared from this one place.
+        // gets its facets refreshed from this one place; the chosen values stay.
         RecomputeFilterOptions();
         return name;
     }
@@ -837,7 +828,7 @@ else
         _viewIndex = index;
         _view = index switch { 0 => PublicCalendarView.Week, _ => PublicCalendarView.Month };
         _anchor = Today;
-        _selectedDay = null;
+        ChooseToday();
         await LoadWindowAsync();
     }
 
@@ -850,14 +841,18 @@ else
         _view = month ? PublicCalendarView.Month : PublicCalendarView.Week;
         _viewIndex = month ? 1 : 0;
         _anchor = Today;
-        _selectedDay = null;
+        ChooseToday();
         await LoadWindowAsync(coverAgendaToo: !month);
     }
 
     private async Task PrevWeek() { _anchor = WeekStart.AddDays(-7); await LoadWindowAsync(); }
     private async Task NextWeek() { _anchor = WeekStart.AddDays(7); await LoadWindowAsync(); }
-    private async Task PrevMonth() { _anchor = MonthStart.AddMonths(-1); _selectedDay = null; await LoadWindowAsync(); }
-    private async Task NextMonth() { _anchor = MonthStart.AddMonths(1); _selectedDay = null; await LoadWindowAsync(); }
+    private async Task PrevMonth() { _anchor = MonthStart.AddMonths(-1); ChooseToday(); await LoadWindowAsync(); }
+    private async Task NextMonth() { _anchor = MonthStart.AddMonths(1); ChooseToday(); await LoadWindowAsync(); }
+    // The month that holds today opens on today's classes; another month waits for a press.
+    private void ChooseToday() =>
+        _selectedDay = _view == PublicCalendarView.Month && MonthStart == new DateOnly(Today.Year, Today.Month, 1) ? Today : null;
+
     private void SelectDay(DateOnly day) => _selectedDay = _selectedDay == day ? null : day;
 
     private string FormatDay(DateOnly date)

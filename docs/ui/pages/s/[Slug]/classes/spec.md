@@ -37,7 +37,7 @@ A class of two disciplines answers to either of them in the discipline filter, a
 
 A studio's public, bookable-class listing — the tenant-scoped counterpart to the practitioner's `/p/{slug}` public profile (page-canon §6 "Content Hub: hosted pages" — studio side, `/s/{slug}`). This is the **discovery** surface: an anonymous visitor browses what is on and taps a class to book. Booking a specific class hands off to [`../book/[SlotId]/spec.md`](../book/[SlotId]/spec.md).
 
-**#2846 (Blueprint Part B) upgrades it from a flat date-grouped list to a tenant-branded public discovery calendar** with three views — **agenda** (the page below 1024px, not a mode of the switch; D52-C14a), **week** (the default from 1024px), and **month** (day-cell density + tap-day → that day's agenda). This does NOT touch the authenticated feed; it is the public/marketing surface only.
+**#2846 (Blueprint Part B) upgrades it from a flat date-grouped list to a tenant-branded public discovery calendar** with three views — **agenda** («Список», the phone's first tab; D52-C14a), **week** (from 1024px), and **month** (day-cell density + tap-day → that day's agenda), **which the page opens on, with today chosen, at every width** (D52-K29). This does NOT touch the authenticated feed; it is the public/marketing surface only.
 
 > **Supersedes** the earlier spec's note that this route "is explicitly listed as *not* expected to become a feed/calendar projection." That was true for the *authenticated feed* collapse; the blueprint's Part B ratifies the **public** calendar as a distinct, wanted discovery surface (epic #2845 AC 2).
 
@@ -450,9 +450,9 @@ on prod 2026-09-09: no calendar subscription of any kind on the public schedule.
 
 ## Views (component inventory)
 
-- **Agenda** (the page below 1024px — the **only** view there, with no switch; **not offered from 1024px**, D52-C14a/#10107; and the fallback if week/month can't render) — the existing flat, day-grouped chronological list, upgraded to the four capacity states above and a real loading skeleton. Studio header (avatar-initials + name + subtitle + optional GBP link) unchanged, followed by the map (above) when applicable. Each slot is a `cls-card`: an optional leading cover thumbnail (§ *Cover image*) beside a text column of time range · title · teacher (#3635) · footer line (price · capacity state · book/waitlist affordance) — inert and imageless when cancelled.
-- **Week** (the default from 1024px) — seven day-columns across the current week, each listing its slots as compact rows carrying the same capacity state; prev/next week paging. Below 1024px the **agenda** shows instead (CSS, never `if(IsMobile)`).
-- **Month** — a day-cell grid (same §5 month-grid law as `FlowCalendar`: rounded cells, fixed day number, up to N stacked event lines + `+N` overflow) showing per-day **density**; **tapping a day → that day's agenda** (in-place panel, the same drill the admin calendar uses). Collapses to agenda on mobile.
+- **Agenda** (below 1024px, the tab «Список» of «Список · Місяць»; always in the HTML; **not offered from 1024px**, D52-C14a/#10107; and the fallback if week/month can't render) — the existing flat, day-grouped chronological list, upgraded to the four capacity states above and a real loading skeleton. Studio header (avatar-initials + name + subtitle + optional GBP link) unchanged, followed by the map (above) when applicable. Each slot is a `cls-card`: an optional leading cover thumbnail (§ *Cover image*) beside a text column of time range · title · teacher (#3635) · footer line (price · capacity state · book/waitlist affordance) — inert and imageless when cancelled.
+- **Week** (from 1024px, the switch's «Тиждень») — seven day-columns across the current week, each listing its slots as compact rows carrying the same capacity state; prev/next week paging. Below 1024px the **agenda** shows instead (CSS, never `if(IsMobile)`).
+- **Month** — a day-cell grid (same §5 month-grid law as `FlowCalendar`: rounded cells, fixed day number, up to N stacked event lines + `+N` overflow) showing per-day **density**; **tapping a day → that day's agenda** (in-place panel, the same drill the admin calendar uses). **The page opens here** (D52-K29, owner 29.12): the month that holds today has today chosen, its classes under the grid, or «На цей день занять немає»; another month waits for a press. Drawn at every width.
   - **Line colour (#5592).** `FlowCalendar`'s own lines colour by feed **kind** (розклад/оплата/учні, §5) — a distinction this page has no use for, since every item here is a class. Instead each line colours by the **same capacity-state precedence the agenda/week rows already render as text** (Cancelled → Started → Full → Filling up → Spots left, § *Capacity / status states*): `--take` (open), `--ouchre-ink` (filling up), `--sumi-3` (full/started, plus cancelled at `.6` opacity) — reusing the tones those rows already use rather than a fifth palette. `MonthMaxLines = 3`, fixed (not FlowCalendar's DesktopMaxLines/MobileMaxLines 5/3 responsive split): `.cls-month-cell` is a much smaller square than FlowCalendar's 56px admin cell, in a fixed 7-column grid at every width, so one conservative cap is used instead of a breakpoint. The `+N` overflow reuses `Calendar.MoreEvents` (already in `PublicResource`, the same string FlowCalendar's own admin grid shows) rather than a new key. The lines are `aria-hidden`; the exact count stays screen-reader-visible via the cell button's own `aria-label` (`StudioClasses.MonthDayCount`).
 - **View switcher** — a `FlowSegmented` of two items (Тиждень · Місяць), from 1024px only; below it there is no switch and the agenda is the page (D52-C14a, owner 11.11, #10107). No dock (public surface).
 - **Empty schedule → the studio, not the platform root (#3720)** — when the agenda has no classes, the
@@ -486,7 +486,7 @@ So S3 builds bespoke public `week`/`month` grids that reuse the **S2 agenda card
 
 ## A link that opens the month (#13364)
 
-`/s/{Slug}/classes?view=month` opens the month view and `?view=week` the week; any other value is the week. `&month=2026-01` names the month: it is read as `yyyy-MM`, a month before the current one opens the current one, a month further than twelve months ahead opens the twelfth, a malformed one is ignored. A month with no `view` opens the month view. The two keys are read into the page's view and anchor only: no other query key (`utm_*`, anything unknown) reaches the filters, the JSON-LD or a card's book link, and the canonical address stays `/s/{Slug}/classes`. A month that the list's 30 days do not touch is read in a second window, so the list is never empty because of the link. The phone's month grid (board `SpaceClassesMonth`) is a later layer of the same issue.
+`/s/{Slug}/classes?view=month` opens the month view and `?view=week` the week (below 1024px the list); any other value, or none, is the month (D52-K29). `&month=2026-01` names the month: it is read as `yyyy-MM`, a month before the current one opens the current one, a month further than twelve months ahead opens the twelfth, a malformed one is ignored. A month under `view=week` is ignored. The two keys are read into the page's view and anchor only: no other query key (`utm_*`, anything unknown) reaches the filters, the JSON-LD or a card's book link, and the canonical address stays `/s/{Slug}/classes`. A month that the list's 30 days do not touch is read in a second window, so the list is never empty because of the link. The phone's month grid (board `SpaceClassesMonth`) is a later layer of the same issue.
 
 ## Filters (#5454)
 
@@ -516,34 +516,28 @@ straight, trailing-optional projection addition to `PublicClassSlot` — the sam
 No filter is added for anything not already true of `ScheduleSlot` — this stays within the domain as
 it exists.
 
-**2. Filter control — one row of three independent single-select triggers**, not the form-context
-`Chips`/`DisciplineMultiSelect` pattern (component-canon, those are multi-select, form-hosted). A
-visitor narrows to *one* teacher, discipline or hall at a time, and the three dimensions combine by
-AND (e.g. Ada Lovelace + Vinyasa together). Each trigger reuses the canon **Select shape** already
-named for `DisciplineMultiSelect`'s trigger (line + chevron, small label above, no box — §0 flatten
-law) and the same no-JS-interop bool-flip panel idiom (`FlowAccountMenu`/`CreateMenu`/
-`DisciplineMultiSelect`: a bool flips, a full-viewport catch-click + Escape + re-click close it, no
-portaling). The panel content is a flat list of single-select rows built from the **distinct values
-present in the currently-loaded window** (not the full platform taxonomy — in-view filtering only)
-plus an **«Усі»** row at the top that clears that one dimension. A dimension with only one distinct
-value in the window renders no trigger at all — for the reference tenant today, none of the three
-triggers render, which is the correct zero-cost behaviour the issue asks for.
+**2. Filter control — one row of chips** (D52-K27, boards `SpaceClassesFilter`, `SpaceClassesFiltered`, `DeskSpaceClassesFilter`;
+component `ClassFilterChips`). «Викладач · Дисципліна · Кімната», each a single choice, combined by AND. At rest a chip names the
+facet; chosen, it carries the value on green, and «Скинути» stands after the row while anything is chosen. A press opens the values:
+below 1024px the shared `FlowSheet` with the facet as its title, from 1024px the same sheet as a 330px panel under the chip, without a
+title. The values are the distinct ones of the loaded window, «Усі» first, and each carries the number of classes it leaves **given
+the other chips**, in the days of the visible view (the list its 30 days, a grid its week or month). The server does not know the
+width, so both counts are in the sheet and CSS shows one. A value that leaves none is pale and does not press. A dimension with one
+value draws no chip unless it is the chosen one.
 
 - **Placement, all views**: the filter row sits directly under the studio header (below the map/
   directions block when present, above `.cls-period-nav`/the view switcher) — one row, present in
   **every** view including agenda-on-mobile. Unlike the `FlowSegmented` view switcher (desktop-only,
   §*Views*), filters are not hidden on mobile: the mobile-only agenda default is exactly the surface
   where a second-teacher schedule needs narrowing most.
-- **Mobile**: the three triggers sit in a single horizontally-scrollable row (`overflow-x: auto`,
-  no visible scrollbar chrome per Rule 0/§2's tonal-only law) rather than wrapping — three short
-  labels fit most widths without scrolling; scrolling is the overflow case, not the default one.
-- **Desktop**: the same row, same triggers, left-aligned above the switcher; no new breakpoint
-  behaviour beyond what the row's own contents need.
+- **Overflow**: the row scrolls sideways under a fade at its right edge when it does not fit; «Скинути» stays in sight beside it.
+- **Desktop**: the row shares the toolbar with the switcher.
 - **Interaction with the view switcher**: independent controls, same row-group visually adjacent but
   not coupled — switching Agenda ⇄ Week ⇄ Month preserves the active filter selection.
 - **Interaction with period nav**: filters are orthogonal to period navigation. Prev/next
   week/month (and the agenda's own rolling window) change *which slots are loaded*; the active
-  filter then narrows *which of those* render. Changing period never resets an active filter, and
+  filter then narrows *which of those* render. Changing period never resets an active filter, not even when the new
+  period has nobody of that name: the chip keeps its label (D52-K27); and
   changing a filter never resets period position.
 
 **3. State: component-local, not the URL query string.** This matches the page's own existing
@@ -558,14 +552,9 @@ and is untouched by this feature; every card's book link is built from `slot.Id`
 filter state by construction. A shareable "link to a teacher's classes" would need query-string state
 instead and is left as a follow-up, not bundled into this task.
 
-**4. "Matches nothing" — reuse, never invent copy.** A filter (or filter combination) that leaves
-zero slots in the current period reuses the **same period-scoped empty states §*Views* already
-defines** — `StudioClasses.WeekEmpty`/`StudioClasses.MonthEmpty`/the agenda's empty-with-action
-state — with no new copy keys: "no classes match" and "no classes this period" are the same
-visitor-facing fact (nothing to show right now), and the existing states already carry period-scoped
-phrasing plus the one relevant next action (paging, or the studio link). No new "clear filters"
-affordance is added as a fourth action — the existing per-trigger **«Усі»** row already clears one
-dimension, and that stays the single source of filter-clearing.
+**4. "Matches nothing" says it is the filter** (board `SpaceClassesFilterEmpty`). Where the period has classes and the filter hides
+them all, the page says «За цим фільтром занять немає.» with the key «Скинути фільтр», in the list, the week and the month. A period
+with no classes at all keeps its own words and the way back to the space, though a filter is on.
 
 - A filter narrowing a **week or month grid** to fewer, but not zero, matching days behaves exactly
   as an ordinary sparse period does today — a day column/cell with no matching slots renders empty
@@ -609,7 +598,7 @@ No mutation states — booking happens on the child route.
 - A bookable slot card's affordance deep-links to `/s/{slug}/book/{slotId}`; a cancelled card has none.
 - Not-found + empty-with-action + loading-skeleton states.
 - Booking gate closed (#3745): no card in any capacity state renders a book affordance; the honest «Простір відкривається <дата>. Тоді ж відкриється запис на заняття.» line renders; the gate-open control case (a tenant with no gate) renders book affordances exactly as before.
-- Filters (#5454): each dimension in isolation narrows the rendered set in agenda, week and month; two filters combined narrow by AND, not OR; a filter/combination matching nothing in the active period renders the existing period-scoped empty state (`WeekEmpty`/`MonthEmpty`/agenda empty-with-action), not a blank grid and not new copy; clearing a filter («Усі») restores the full period's slots; a dimension with only one distinct value in the loaded window renders no trigger; a card's book link carries no filter-related query string in any filtered state; the JSON-LD `ServiceList` is identical with and without an active filter; changing period preserves the active filter selection.
+- Filters (#5454): each dimension in isolation narrows the rendered set in agenda, week and month; two filters combined narrow by AND, not OR; a choice that hides every class of the period says so and offers the reset, and a period with no classes keeps its own words; the choice survives a period without it; each value carries its count given the other chips; clearing a filter («Усі») restores the full period's slots; a dimension with only one distinct value in the loaded window renders no trigger; a card's book link carries no filter-related query string in any filtered state; the JSON-LD `ServiceList` is identical with and without an active filter; changing period preserves the active filter selection.
 - Calendar subscription (#5456): a studio with an active feed renders one subscribe link in the header row, pointing at the exact URL the read returns (an opaque `.ics` URL, never a bare token or a practitioner-scoped one); a studio with no active feed (`GetStudioFeedSubscribeUrlAsync` → `null`) renders no link and no "enable" prompt; the link's presence is independent of the GBP link and Directions (each renders or omits on its own condition).
 
 ## Slice plan (#2846 → S1–S3, proposed)

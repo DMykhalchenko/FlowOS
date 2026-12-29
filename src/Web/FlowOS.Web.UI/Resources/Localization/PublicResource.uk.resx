@@ -771,6 +771,12 @@
   <data name="StudioClasses.FilterAll" xml:space="preserve">
     <value>Усі</value>
   </data>
+  <data name="StudioClasses.FilterEmpty" xml:space="preserve">
+    <value>За цим фільтром занять немає.</value>
+  </data>
+  <data name="StudioClasses.FilterReset" xml:space="preserve">
+    <value>Скинути фільтр</value>
+  </data>
   <data name="StudioShop.PageTitleSuffix" xml:space="preserve">
     <value> — Магазин</value>
   </data>

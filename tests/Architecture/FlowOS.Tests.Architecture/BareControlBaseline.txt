@@ -105,7 +105,8 @@ src/Web/FlowOS.Web/Components/Pages/Public/PractitionerDirectoryPage.razor	14	2	
 src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Pages/Public/PractitionerScheduleByDay.razor	1	0	0
 src/Web/FlowOS.Web/Components/Pages/Public/SeekFormPage.razor	14	1	0
-src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor	8	0	0
+src/Web/FlowOS.Web.UI/Components/Pages/Public/ClassFilterChips.razor	3	0	0
+src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor	5	0	0
 src/Web/FlowOS.Web.UI/Components/Pages/Public/StudioRequestSheet.razor	2	0	0
 src/Web/FlowOS.Web/Components/Pages/Public/TeacherGiftBuyPage.razor	2	0	0
 src/Web/FlowOS.Web/Components/Pages/Public/VenuelessBookingPage.razor	5	0	0

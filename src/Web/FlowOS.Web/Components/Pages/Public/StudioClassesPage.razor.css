@@ -181,6 +181,44 @@
         .cls-empty-action:hover { text-decoration: underline; }
     }
 
+    /* Board SpaceClassesFilterEmpty (#13725): the filter hides every class of the period. */
+    .cls-day-none {
+        margin: 0;
+        padding: 12px 0;
+        font: 400 14px var(--sans);
+        color: var(--sumi-2);
+    }
+
+    .cls-empty--filter {
+        gap: 12px;
+        padding: 44px 24px 28px;
+    }
+
+    .cls-empty-filter-msg {
+        margin: 0;
+        font: 600 15px var(--sans);
+        color: var(--sumi);
+    }
+
+    .cls-empty--filter ::deep .cls-empty-reset {
+        display: inline-flex;
+        align-items: center;
+        height: 44px;
+        padding: 0 16px;
+        border: 1px solid color-mix(in srgb, var(--sumi) 16%, transparent);
+        border-radius: 999px;
+        background: none;
+        font: 600 14px var(--sans);
+        color: var(--sumi);
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+    .cls-empty--filter ::deep .cls-empty-reset:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
+    }
+
     /* margin-bottom, not a container gap: the day-groups are a plain @foreach with no flex wrapper
        (mockup.html's own .cls-day-group rule, never carried over into the shipped CSS — #5510). */
     .cls-day-group {
@@ -264,172 +302,6 @@
         .cls-shell {
             padding: 20px 0 max(20px, env(safe-area-inset-bottom));
         }
-    }
-
-    /* ══════════ #5454 — filter row (teacher / discipline / hall) ══════════
-       Present in EVERY view, mobile included (unlike the switcher below, which is desktop-only) — canon
-       § Filters. Trigger = the same canon Select shape DisciplineMultiSelect's trigger uses (line + small
-       label above, no box); panel = the same catch/panel bool-flip idiom (FlowAccountMenu/
-       DisciplineMultiSelect), reimplemented locally rather than importing that component: this page is
-       the Tenant-Mobile public archetype (no FlowDock, no Radzen, no auth-coupled shared chrome), and the
-       shared component pulls in multi-select/search machinery this single-select row does not need. */
-    /* #5504 — `overflow-x: auto` with no `overflow-y` stated does not leave overflow-y at `visible`:
-       the CSS Overflow spec computes it to `auto` too (any axis left `visible` while the other is
-       not gets forced to `auto`), so this row was ALSO clipping on the y-axis to its own ~44px
-       trigger height — clipping every open `.cls-filter-panel` dropdown to zero visible expansion,
-       confirmed both by a live screenshot and by an isolated `getComputedStyle` probe (overflow-x:
-       auto + overflow-y: visible still computes to auto/auto in this engine — an explicit `visible`
-       does NOT survive the override). And the override cannot be escaped on this one element: a
-       horizontally-scrolling row and a vertically-escaping popup are structurally incompatible on
-       the SAME box under this rule. `:has(.cls-filter-open)` breaks that coupling in time instead —
-       the row keeps `overflow-x: auto` (its mobile horizontal-scroll requirement, canon § Filters)
-       whenever no panel is open, and drops to `overflow: visible` only while one is, since scrolling
-       the row and reading an open panel are not something a visitor does at the same moment. */
-    .cls-filters {
-        display: flex;
-        gap: 16px;
-        margin-top: 16px;
-        overflow-x: auto;
-        overflow-y: hidden;
-        scrollbar-width: none;
-    }
-
-    .cls-filters:has(.cls-filter-open) {
-        overflow: visible;
-    }
-
-    .cls-filters::-webkit-scrollbar { display: none; }
-
-    .cls-filter {
-        position: relative;
-        flex-shrink: 0;
-    }
-
-    /* #5470 code review — `position: relative` + a z-index ABOVE `.cls-filter-catch` (60): a
-       non-positioned element always paints below a positioned one in the same stacking context
-       regardless of DOM order, so with no position/z-index here the OPEN filter's full-viewport catch
-       painted over every OTHER filter's trigger — clicking Discipline while Instructor was open hit
-       the catch first (closing Instructor) instead of opening Discipline, reading as unresponsive. */
-    .cls-filter-trigger {
-        position: relative;
-        z-index: 62;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-items: center;
-        column-gap: 8px;
-        min-width: 104px;
-        min-height: 44px;
-        padding: 0 0 6px;
-        border: 0;
-        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
-        background: transparent;
-        font-family: inherit;
-        text-align: left;
-        cursor: pointer;
-        white-space: nowrap;
-    }
-
-    .cls-filter-trigger.has-val {
-        border-bottom-color: var(--take);
-    }
-
-    .cls-filter-trigger:focus-visible {
-        outline: var(--focus-ring);
-        outline-offset: var(--focus-ring-offset);
-    }
-
-    .cls-filter-trigger.cls-filter-open {
-        border-bottom: 2px solid var(--sumi);
-    }
-
-    .cls-filter-label {
-        grid-column: 1 / -1;
-        font-size: 11px;
-        font-weight: 600;
-        color: var(--sumi-2);
-    }
-
-    .cls-filter-val {
-        font-size: 15px;
-        color: var(--sumi);
-        font-weight: 600;
-    }
-
-    /* #9202 — the chevron is a MarkupString, so Blazor never stamps it with this component's scope
-       attribute; without ::deep the rule compiles to `svg[b-…]` and matches nothing at all. */
-    .cls-filter-trigger ::deep svg {
-        width: 14px;
-        height: 14px;
-        stroke: var(--sumi-2);
-        stroke-width: 2;
-        flex-shrink: 0;
-        transition: transform .15s;
-    }
-
-    .cls-filter-trigger.cls-filter-open ::deep svg {
-        transform: rotate(180deg);
-    }
-
-    .cls-filter-catch {
-        position: fixed;
-        inset: 0;
-        z-index: 60;
-        background: transparent;
-        border: none;
-        cursor: default;
-    }
-
-    .cls-filter-panel {
-        position: absolute;
-        top: calc(100% + 6px);
-        left: 0;
-        z-index: 61;
-        width: 220px;
-        max-height: 280px;
-        overflow-y: auto;
-        overflow-x: hidden;
-        display: flex;
-        flex-direction: column;
-        padding: 6px 0;
-        border-radius: 16px;
-        background: var(--sheet-grad);
-        border: 1px solid var(--line-soft);
-        box-shadow: 8px 10px 30px color-mix(in srgb, var(--sumi) 18%, transparent);
-    }
-
-    .cls-filter-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        width: 100%;
-        min-height: 44px;
-        padding: 0 16px;
-        border: none;
-        background: none;
-        font-family: inherit;
-        font-size: 15px;
-        font-weight: 500;
-        text-align: left;
-        color: var(--sumi);
-        cursor: pointer;
-    }
-
-    @media (hover: hover) {
-        .cls-filter-row:hover { background: var(--paper-2); }
-    }
-
-    .cls-filter-row:focus-visible {
-        outline: var(--focus-ring);
-        outline-offset: -2px;
-    }
-
-    .cls-filter-row--on {
-        font-weight: 700;
-        color: var(--take-ink);
-    }
-
-    .cls-filter-row--on::after {
-        content: "✓";
     }
 
     /* ══════════ #2846 S3 — view switcher + week/month grids ══════════
@@ -640,10 +512,6 @@
             margin-top: 26px;
             border-bottom: 1px solid var(--line-soft);
         }
-
-        .cls-filters { margin-top: 0; }
-
-        .cls-filter-trigger { min-width: 112px; }
 
         .cls-map { height: 220px; margin-top: 32px; }
 
