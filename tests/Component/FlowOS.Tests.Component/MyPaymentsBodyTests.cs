@@ -499,6 +499,26 @@ public sealed class MyPaymentsBodyTests : FlowOSTestContext
         });
     }
 
+    [Theory]
+    [InlineData(true, "500 ₴ of 850 ₴ paid")]
+    [InlineData(false, "500 ₴ of 850 ₴ paid, the rest at the space")]
+    public void APartlyPaidOrder_SaysWhatIsLeftAndPaid_AndNamesNoDate(bool online, string line)
+    {
+        _orders.Waiting = [Order(online) with { DueKopecks = 35_000, PaidKopecks = 50_000 }];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var card = cut.Find(".mp-order");
+            Assert.Contains("Order · 350 ₴", card.TextContent);
+            Assert.Contains(line, card.TextContent);
+            Assert.DoesNotContain("23 November", card.TextContent);
+            Assert.Equal(online, card.QuerySelector(".mp-act-pay") is not null);
+            Assert.NotNull(card.QuerySelector(".mp-act-cancel"));
+        });
+    }
+
     [Fact]
     public void AnOrderOfASpaceWithoutACardRail_IsPaidAtTheSpace_WithNoPayKey()
     {

@@ -13604,6 +13604,12 @@
   <data name="MyPayments.Order" xml:space="preserve">
     <value>Order · {0}</value>
   </data>
+  <data name="MyPayments.Order.PartPaid" xml:space="preserve">
+    <value>{0} of {1} paid</value>
+  </data>
+  <data name="MyPayments.Order.PartPaidAtSpace" xml:space="preserve">
+    <value>{0} of {1} paid, the rest at the space</value>
+  </data>
   <data name="MyPayments.Order.PayBy" xml:space="preserve">
     <value>Awaiting payment until {0}</value>
   </data>
