@@ -34,6 +34,9 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         var spyPractitioner = new SpyPractitionerClient();
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spyPractitioner);
 
+        var told = 0;
+        Services.GetRequiredService<FlowOS.Web.Shell.ShellAccountSignal>().Changed += () => told++;
+
         var cut = Render<PersonalInfoSettingsBody>();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='DisplayName']")));
 
@@ -42,6 +45,7 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Equal("New Name", spyPractitioner.LastDisplayName);
+            Assert.Equal(1, told); // #13722 — the rail is told
             Assert.Contains("flow-inline-message-success", cut.Markup);
         });
     }
@@ -640,6 +644,9 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         var avatar = new FakePersonAvatarClient(new Dictionary<Guid, string> { [user.Id] = "ref-123" });
         Services.AddSingleton<FlowOS.Web.Profile.IPersonAvatarClient>(avatar);
 
+        var told = 0;
+        Services.GetRequiredService<FlowOS.Web.Shell.ShellAccountSignal>().Changed += () => told++;
+
         var cut = Render<PersonalInfoSettingsBody>();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button[name='avatar-open']")));
         cut.Find("button[name='avatar-open']").Click();
@@ -649,6 +656,7 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Equal(1, avatar.ClearCalls);
+            Assert.Equal(1, told); // #13722 — the rail is told
             Assert.Empty(cut.FindAll(".pinf-avatar-img"));
             Assert.Empty(cut.FindAll("[role=alert]"));   // the new preview is the confirmation, no «Збережено» banner
         });

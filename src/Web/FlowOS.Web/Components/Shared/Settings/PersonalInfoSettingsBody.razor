@@ -31,6 +31,7 @@
 @using Microsoft.JSInterop
 @inject IPersonalInfoIdentityClient PersonalInfoIdentity
 @inject AuthenticationStateProvider AuthState
+@inject FlowOS.Web.Shell.ShellAccountSignal AccountSignal
 @inject FlowOS.Web.Practitioner.IPractitionerClient PractitionerClient
 @inject FlowOS.Web.Student.IStudentClient StudentClient
 @inject NavigationManager Nav
@@ -305,6 +306,7 @@
         }
 
         _displayName = value;
+        AccountSignal.Raise();
         _message = Localizer["SecuritySettings.Status.DisplayNameChanged"].Value;
         _isError = false;
     }
@@ -523,6 +525,7 @@
         try
         {
             await write(PlatformActorId.From(_userId));
+            AccountSignal.Raise();
             _message = Localizer["Settings.Status.ProfileSaved"].Value;
             _isError = false;
         }
