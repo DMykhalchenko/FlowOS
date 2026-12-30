@@ -547,11 +547,20 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 ## The first screen of the app: the upcoming bookings (net11 3.9a, #13817)
 
 - **What moved to the library.** `FlowClassRow`, `FlowDayHead` (cut out of `FeedPage`) and the rules they read (`ClassRowStateText`, `FeedDayMarkerRule`, `FeedEventItemDto`, `FeedEyebrowPolicy`, `StudentOwnPayRow`, `StudentBookingRow`). `FeedPage` draws the same rows and day heads from there.
-- **The screen.** `UpcomingBookings` (library) reads `IStudentBookingClient` and knows no host; the app's `/me/feed` gives it the person and answers a spent session by signing out. It reads the network each time: nothing is kept for offline. A row opens nothing, and the keys of the board that lead to screens the app does not have are not drawn.
+- **The screen.** `UpcomingBookings` (library) reads `IStudentBookingClient` and knows no host; the app's `/me/feed` gives it the person and answers a spent session by signing out. It reads the network each time: nothing is kept for offline. The keys of the board that lead to screens the app does not have are not drawn. A row opens the booked class (next section) when the host takes `OnOpen`.
 - **The payment state** comes with the booking: `GET /api/me/bookings` carries an additive `payment` (mark, sum due, pay-by moment, on-site only).
 - **A launch with no answer from the server** is not «signed out»: `ShellSession.RestoreUnanswered` keeps the tokens and the start page offers the retry instead of the sign-in.
 - **Time zone.** Android 10 does not know `Europe/Kyiv`; `StudioTime` falls back to the former name `Europe/Kiev`.
 - **Theme.** The page follows the phone's theme (`shell-page.js`, `setTheme`), at the start and when it changes while the app is open.
+
+## The second screen: a booked class and its cancellation (net11 3.9b, #13825)
+
+- **What moved to the library.** `EventStudentView` (the sheet's body) and the words that were in `EventDetail`: `BookedClassText` reads one record, `BookedClassDto`, and `BookedClassFacts` fills it from the event detail. The web's sheet and the app's draw the same view with the same words; the web's markup did not change.
+- **The facts.** `IBookedClassClient` answers the person's own booking of a class or nothing. The server's own implementation reads the same clients as `EventDetail`; the app's is `GET /api/me/classes/{slotId}/booking`, 404 for a class the caller holds no booking of. The cancellation is the existing `DELETE /api/me/bookings/{bookingId}`.
+- **The sheet.** `BookedClass` (library) is the app's host of that view, with its loading, not-found and error states, the key that opens the confirmation step and the step itself. A link `/me/event/{SlotId}` becomes `/me/feed?event={SlotId}` in `ShellDeepLink`, before the router: the library's page of that address is drawn in the web's `MainLayout`, whose services the app does not have; the sheet lies over the list; the phone's «back» closes it.
+- **A link at a cold start.** `ShellLinks` keeps the link until the launch knows who the person is and the router is drawn (`SetRouterReady`, from `Routes`); the push token is asked for behind the person (`ShellSession.RegisterPushAsync`), so neither the first screen nor the link waits for it.
+- **Not in the app.** Writing to the teacher, «Зберегти як», moving, the other dates, the note, paying, and a copy for offline: their keys are not drawn.
+- **Scripts.** The confirmation step, the sheet's focus and its swipe import three host scripts by name; the app links those files from the web host, as it does the fonts.
 
 ## Localization (net11 Л0, #11850)
 

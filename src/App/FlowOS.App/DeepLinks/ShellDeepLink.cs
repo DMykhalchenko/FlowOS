@@ -6,6 +6,7 @@ namespace FlowOS.App.DeepLinks;
 public static class ShellDeepLink
 {
     public const string Host = "flowos.in.ua";
+    private const string ClassPath = "/me/event/";
 
     public static string? TryToRelative(string? link)
     {
@@ -15,6 +16,10 @@ public static class ShellDeepLink
         if (uri.Scheme != Uri.UriSchemeHttps || !string.Equals(uri.Host, Host, StringComparison.OrdinalIgnoreCase) || !uri.IsDefaultPort)
             return null;
 
-        return uri.PathAndQuery;
+        return Guid.TryParse(ClassOf(uri.AbsolutePath), out var slot) ? $"/me/feed?event={slot}" : uri.PathAndQuery;
     }
+
+    // The link of a booked class goes straight to the sheet over the list. The library's page of that address does the same step, but it is drawn in the web's layout, whose services the shell does not have (#13825).
+    private static string? ClassOf(string path) =>
+        path.StartsWith(ClassPath, StringComparison.OrdinalIgnoreCase) ? path[ClassPath.Length..].TrimEnd('/') : null;
 }

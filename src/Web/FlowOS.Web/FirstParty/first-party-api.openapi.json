@@ -637,6 +637,72 @@
         ]
       }
     },
+    "/api/me/classes/{slotId}/booking": {
+      "get": {
+        "summary": "The facts of the person's own booking of a class, for the booked sheet. No booking of theirs is 404, whether or not the class exists.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The booking.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookedClass"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The caller holds no booking of this class.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/me/studios/{slug}/classes": {
       "get": {
         "summary": "One studio's public schedule (at most 31 days; two weeks from now by default).",
@@ -991,8 +1057,12 @@
           "payment": {
             "description": "Sent by GET /api/me/bookings; null or absent elsewhere. BookingPaymentFacts of the same contracts.",
             "oneOf": [
-              { "$ref": "#/components/schemas/BookingPayment" },
-              { "type": "null" }
+              {
+                "$ref": "#/components/schemas/BookingPayment"
+              },
+              {
+                "type": "null"
+              }
             ]
           }
         },
@@ -1001,18 +1071,33 @@
       "BookingPayment": {
         "type": "object",
         "description": "What the person owes for the booking. dueKopecks and payByUtc are set only while the mark is AwaitingPayment; onSiteOnly means the money is handed over at the place.",
-        "required": ["mark", "onSiteOnly"],
+        "required": [
+          "mark",
+          "onSiteOnly"
+        ],
         "properties": {
           "mark": {
             "type": "string",
-            "enum": ["None", "Paid", "AwaitingPayment", "Membership", "Refunded"]
+            "enum": [
+              "None",
+              "Paid",
+              "AwaitingPayment",
+              "Membership",
+              "Refunded"
+            ]
           },
           "dueKopecks": {
-            "type": ["integer", "null"],
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64"
           },
           "payByUtc": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "onSiteOnly": {
@@ -1038,6 +1123,213 @@
             "type": "string",
             "maxLength": 1024,
             "description": "The registration string the operating system handed the shell. Treated as a secret: never logged."
+          }
+        }
+      },
+      "BookedClass": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts BookedClassDto as FirstPartyJson writes it. For a booking, payment.dueKopecks is set while something is owed, online or at the place.",
+        "required": [
+          "bookingId",
+          "slotId",
+          "title",
+          "startUtc",
+          "endUtc",
+          "freeCancelUntilUtc"
+        ],
+        "properties": {
+          "bookingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "startUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "freeCancelUntilUtc": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Until this moment a cancellation costs nothing."
+          },
+          "movedLate": {
+            "type": "boolean",
+            "description": "The booking was moved after the deadline of the class it left: cancelling returns nothing."
+          },
+          "isCancelled": {
+            "type": "boolean"
+          },
+          "inAlarm": {
+            "type": "boolean"
+          },
+          "spaceName": {
+            "type": "string"
+          },
+          "hallName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "routableAddress": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The address without the floor or the yard, for a router."
+          },
+          "isOnline": {
+            "type": "boolean"
+          },
+          "conditions": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "whatToBring": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "teacherName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "disciplines": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "isIndividual": {
+            "type": "boolean"
+          },
+          "capacity": {
+            "type": "integer"
+          },
+          "booked": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Null when the class does not say who else is in."
+          },
+          "payment": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BookingPayment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isTrial": {
+            "type": "boolean"
+          },
+          "trialIsDiscounted": {
+            "type": "boolean"
+          },
+          "membership": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "leftAfter": {
+                    "type": "integer"
+                  },
+                  "total": {
+                    "type": "integer"
+                  },
+                  "validUntil": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "leader": {
+            "oneOf": [
+              {
+                "type": "object",
+                "description": "Set when the leader changed after the booking.",
+                "properties": {
+                  "leaderName": {
+                    "type": "string"
+                  },
+                  "originalLeaderName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "autoCancelMin": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "autoCancelCheckUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "powerOutage": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "windows": {
+                    "type": "string"
+                  },
+                  "hasGenerator": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       }

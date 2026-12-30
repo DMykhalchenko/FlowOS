@@ -54,6 +54,32 @@ public sealed class UpcomingBookingsTests : FlowOSTestContext
         Assert.True(text.IndexOf("Evening class", StringComparison.Ordinal) < text.IndexOf("Tomorrow class", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void ARow_OpensItsClass_OnlyWhenTheHostTakesIt()
+    {
+        var row = Booking("Noon class", 2);
+        Answer(row);
+        Assert.Empty(Draw().FindAll("[role=button], button"));
+
+        var opened = Guid.Empty;
+        var cut = Render<UpcomingBookings>(p => p.Add(x => x.ActorId, _actor).Add(x => x.OnOpen, slot => opened = slot));
+        cut.Find("[role=button], button").Click();
+
+        Assert.Equal(row.SlotId, opened);
+    }
+
+    [Fact]
+    public async Task ReadAgain_TheListLosesABookingThatIsGone()
+    {
+        Answer(Booking("Noon class", 2));
+        var cut = Draw();
+        Answer();
+
+        await cut.Instance.ReloadAsync();
+
+        cut.Find("[data-testid=upcoming-empty]");
+    }
+
     // A single day keeps its header: the row says the hour only, so without it nothing would say which day the class is on.
     [Fact]
     public void ASingleDay_IsNamedToo()

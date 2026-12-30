@@ -12,7 +12,7 @@ public sealed class EventDetailBookedNameCssGuardTests
     [Fact]
     public void TheTeacherName_WrapsOnASecondLine_NeverCutWithAnEllipsis()
     {
-        var css = ReadCss("src", "Web", "FlowOS.Web", "Components", "Shared", "EventStudentView.razor.css");
+        var css = ReadCss("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "EventStudentView.razor.css");
 
         var name = Rule(css, @"\n\.esv-row-name\s*\{");
 
@@ -24,7 +24,7 @@ public sealed class EventDetailBookedNameCssGuardTests
     [Fact]
     public void TheRowActionPill_KeepsItsFullWidth()
     {
-        var css = ReadCss("src", "Web", "FlowOS.Web", "Components", "Shared", "EventStudentView.razor.css");
+        var css = ReadCss("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "EventStudentView.razor.css");
 
         var pill = Rule(css, @"\n\.esv-route\s*\{");
 

@@ -6,6 +6,7 @@ using FlowOS.App.PlatformServices;
 using FlowOS.ClientHttp;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Components;
 using FlowOS.Web.PlatformServices;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Shell;
@@ -45,6 +46,10 @@ public static class MauiProgram
         builder.Services.AddSingleton<ILanguageSwitch, ShellLanguageSwitch>();
         builder.Services.AddSingleton<IReleaseFlagGate, ShellReleaseFlagGate>();
 
+        // What an open sheet tells the shell: its keys and what is said aloud after an action (scoped: the navigation they read belongs to the web view).
+        builder.Services.AddScoped<ShellDockState>();
+        builder.Services.AddScoped<ShellNotices>();
+
         // Sign-in and the pipeline of requests that carry the person's tokens (net11 3.6, ADR-0032). The base address and the client id are the defaults of FirstPartyHttpOptions.
         var http = new FirstPartyHttpOptions();
 #if DEBUG
@@ -77,6 +82,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IShellPush, ShellPushRegistration>();
         builder.Services.AddSingleton<ShellSession>();
         builder.Services.AddSingleton<IStudentBookingClient>(sp => new HttpStudentBookingClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<IBookedClassClient>(sp => new HttpBookedClassClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<IPublicScheduleClient>(sp => new HttpPublicScheduleClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<IEventDetailClient>(sp => new HttpEventDetailClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
 

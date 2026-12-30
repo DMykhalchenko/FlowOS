@@ -4,6 +4,7 @@
    and «Скасувати». No cover, no strip with dots. It is handed only what a not-booked student may see, and the dock stays EventDetail's own — the board draws «Записатися» alone and the sheet
    closes by swipe, scrim or Esc. *@
 @using FlowOS.Web.Payments
+@using Microsoft.Extensions.DependencyInjection
 @inject IServiceProvider Services
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -501,7 +502,7 @@
             {
                 0 => Localizer["EventStudent.Today"].Value,
                 1 => Localizer["EventStudent.Tomorrow"].Value,
-                _ => start.ToString("ddd, d MMMM"),
+                _ => start.ToString("ddd, d MMMM", System.Globalization.CultureInfo.CurrentUICulture),
             };
             return $"{day} · {start:HH:mm}–{end:HH:mm}";
         }

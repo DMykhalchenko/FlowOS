@@ -300,21 +300,21 @@
             <PageTitle>@_model.Title</PageTitle>
             <EventStudentView IsBooked="true" AfterBooking="AfterBookingBlock" Title="@_model.Title" Disciplines="@_model.Disciplines"
                               StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
-                              StateEyebrow="@($"{Localizer[UnpaidBannerShown || OnSiteBannerShown ? "Detail.YouAreBooked" : "Detail.Booked.Booked"].Value} · {BookedWhen}")" StateIsBooked="@(!UnpaidBannerShown && !OnSiteBannerShown)"
-                              OnSiteLine="@(OnSiteBannerShown ? OnSiteBannerText : null)"
-                              UnpaidLine="@(UnpaidBannerShown ? UnpaidBannerText : null)" UnpaidSub="@(UnpaidBannerShown ? AutoCancelLine ?? (_paymentState?.PayByUtc is not null ? Localizer["Detail.Booked.PayBySub"].Value : null) : null)"
-                              AutoCancelLine="@(UnpaidBannerShown ? null : AutoCancelLine)"
-                              AlarmLine="@(BookedInAlarm ? Localizer["Detail.Booked.AlarmLine"].Value : null)" AlarmRouteHref="@BookedShelterRouteHref" AlarmRouteLabel="@Localizer["Detail.Booked.AlarmRoute"].Value"
+                              StateEyebrow="@Booked.Eyebrow" StateIsBooked="@(!UnpaidBannerShown && !OnSiteBannerShown)"
+                              OnSiteLine="@(OnSiteBannerShown ? Booked.OnSite : null)"
+                              UnpaidLine="@(UnpaidBannerShown ? UnpaidBannerText : null)" UnpaidSub="@(UnpaidBannerShown ? Booked.UnpaidSub : null)"
+                              AutoCancelLine="@(UnpaidBannerShown ? null : Booked.AutoCancel)"
+                              AlarmLine="@(Booked.InAlarm ? Localizer["Detail.Booked.AlarmLine"].Value : null)" AlarmRouteHref="@BookedShelterRouteHref" AlarmRouteLabel="@Localizer["Detail.Booked.AlarmRoute"].Value"
                               SeriesLinkLabel="@(SeriesLinkShown ? Localizer["Detail.SeriesAllDates"].Value : null)" OnSeriesDates="OpenSeriesDates"
-                              SpaceName="@_model.StudioName" HallName="@_model.HallName" Address="@BookedAddress" RouteHref="@BookedRouteHref" Conditions="@_model.ConditionBadges"
+                              SpaceName="@_model.StudioName" HallName="@_model.HallName" Address="@BookedAddress" RouteHref="@Booked.RouteHref" Conditions="@_model.ConditionBadges"
                               BringLine="@_model.WhatToBring"
                               Note="@_myNote" OnNoteEdit="OpenNoteEdit"
                               Tags="@BookedTags"
                               TeacherName="@(BookedTeacherName ?? string.Empty)" TeacherAvatarRef="@_model.TeacherAvatarRef" WriteHref="@BookedWriteHref"
-                              OthersLine="@(!_model.IsIndividual && _model.Capacity > 0 && _bookedCountVisible ? BookedOthersLine : null)"
-                              CancelLine="@BookedCancelLine" CancelSub="@BookedCancelSub" CancelLate="@CancelIsBarredByLateMove"
-                              MembershipLine="@(FamilyHasChildBooked ? null : BookedMembershipLine)" Family="@FamilyList"
-                              LeaderLine="@BookedLeaderLine" PowerLine="@BookedPowerLine"
+                              OthersLine="@Booked.Others"
+                              CancelLine="@Booked.CancelLine" CancelSub="@Booked.CancelSub" CancelLate="@CancelIsBarredByLateMove"
+                              MembershipLine="@(FamilyHasChildBooked ? null : Booked.Membership)" Family="@FamilyList"
+                              LeaderLine="@Booked.Leader" PowerLine="@Booked.Power"
                               PowerSourceHref="@FlowOS.Modules.Integrations.Application.PowerSchedule.PowerScheduleSource.Url" PowerSourceLabel="@Localizer["PowerOutage.Source"].Value" />
         }
 
@@ -532,7 +532,7 @@
                         }
                         <div>@StudioTime.ToDisplay(_model.StartUtc).ToString("ddd, d MMM · HH:mm")@(string.IsNullOrWhiteSpace(_model.StudioName) ? null : " · " + _model.StudioName)</div>
                     </Facts>
-                    <Consequences>@(_cancelChild is null ? BookedCancelConsequence : ChildCancelConsequence)</Consequences>
+                    <Consequences>@(_cancelChild is null ? Booked.CancelConsequence : ChildCancelConsequence)</Consequences>
                 </FlowConfirmStep>
             </div>
         }
@@ -1863,14 +1863,9 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
     // «вул. Ярославів Вал, 8 · до укриття 3 хв»: the space's public address and the walk to its shelter, the facts `/s/{Slug}` shows; a venue-less event has its typed place instead.
     // D52-P8: the space's «Уточнення» follows the address after « · » («вул. Сагайдачного, 12, Київ · 2 поверх»); a typed place has none.
-    private string? FollowerAddress => _model is null ? null
-        : FlowOS.Web.Geo.SpaceAddress.Line(_model.StreetAddress, _model.AddressLocality, _model.AddressNote) is { } address ? address
-        : string.IsNullOrWhiteSpace(_model.Location) ? null : _model.Location;
+    private string? FollowerAddress => _model is null ? null : BookedClassFacts.AddressOf(_model);
 
-    // What a router or a map search can use: the same address WITHOUT the floor or the yard — a clarification is for a person walking in, not for a geocoder.
-    private string? FollowerRoutableAddress => _model is null ? null
-        : FlowOS.Web.Geo.SpaceAddress.Line(_model.StreetAddress, _model.AddressLocality, null) is { } address ? address
-        : string.IsNullOrWhiteSpace(_model.Location) ? null : _model.Location;
+    private string? FollowerRoutableAddress => _model is null ? null : BookedClassFacts.RoutableAddressOf(_model);
 
     private string? FollowerAddressLine => _model is null ? null
         : string.Join(" · ", new[] { FollowerAddress, _model.ShelterMinutes is { } minutes ? string.Format(PlaceWords["Conditions.Shelter"].Value, minutes) : null }.Where(p => !string.IsNullOrWhiteSpace(p))) is { Length: > 0 } line ? line : null;
@@ -2052,31 +2047,16 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     private string BookedTimeRange =>
         $"{StudioTime.ToDisplay(_model!.StartUtc):HH:mm} – {StudioTime.ToDisplay(_model.EndUtc):HH:mm}";
 
-    // #7362 — a booked class held by an air alarm that has not ended: its time block says «тривога» in place of the count to a start that is behind it.
-    private bool BookedInAlarm => _model is { Status: nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Alarm) } && _model.EndUtc > CancelClockUtc;
+    // #13825 — the facts of the viewer's own booking and every sentence about it: the app's sheet says the same through the same two types.
+    private BookedClassText Booked => new(
+        BookedClassFacts.From(_model!, _myBookingId ?? Guid.Empty, _paymentState, _myMode == AttendanceMode.Online, _myBookingId is not null && _myBookingMovedLate,
+            (_myBookingIsTrial, _trialIsDiscounted), _bookedCountVisible, _bookedMembership, _leaderOffer,
+            ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingMinBookingsCancel)),
+        StudioTime, Localizer, CancelClockUtc);
 
-    private string BookedWhen => BookedInAlarm ? Localizer["ClassRow.StateAlarm"].Value : BookedCountdown;
+    private string BookedWhen => Booked.When;
 
-    // A shelter is a note in the space's declaration, not an address, so the route is a search for one near the class (DEC-359), as the feed's alarm card does.
-    private string? BookedShelterRouteHref => _model is null || _model.IsOnline || string.IsNullOrWhiteSpace(FollowerRoutableAddress)
-        ? null
-        : StudioDirections.BuildAddressUrl(string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Detail.Booked.ShelterQuery"].Value, FollowerRoutableAddress));
-
-    // «через 45 хв» · «через 3 год» · «через 2 дні»: the count to the start, floored, in the unit that reads best.
-    private string BookedCountdown
-    {
-        get
-        {
-            var left = _model!.StartUtc - CancelClockUtc;
-            if (left < TimeSpan.FromMinutes(1))
-                return Localizer["Detail.Booked.InMinutes", 1].Value;
-            if (left < TimeSpan.FromHours(1))
-                return Localizer["Detail.Booked.InMinutes", (int)left.TotalMinutes].Value;
-            if (left < TimeSpan.FromHours(24))
-                return Localizer["Detail.Booked.InHours", (int)Math.Round(left.TotalHours, MidpointRounding.AwayFromZero)].Value;
-            return FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "EventFollower.InDays", (int)left.TotalDays);
-        }
-    }
+    private string? BookedShelterRouteHref => _model is null || _model.IsOnline ? null : BookedClassText.ShelterRoute(FollowerRoutableAddress, Localizer);
 
     // The day is named only when it is not today: the board draws the time alone for a class that starts soon.
     private string? BookedDateLine
@@ -2110,33 +2090,14 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     // #7673 (D52-X10, R3) — «Записано X з Y» is the count of who else is in; EventAccess takes it from a student of a confidential class. True where nothing says otherwise.
     private bool _bookedCountVisible = true;
 
-    private string BookedOthersLine
-    {
-        get
-        {
-            var line = Localizer["Detail.Booked.OthersCount", _model!.Booked, _model.Capacity].Value;
-            return _model.Remaining > 0
-                ? $"{line} · {FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "Detail.Booked.SeatsLeft", _model.Remaining)}"
-                : line;
-        }
-    }
-
     // An online class has no address to walk to: its place is the word «Онлайн», with no «Маршрут» (the join strip carries the way in).
-    private string? BookedAddress => _model is null ? null : BookedOnline ? Localizer["Detail.FactOnline"].Value : FollowerAddress;
+    private string? BookedAddress => _model is null ? null : Booked.Address;
 
     // An online-only class, or a hybrid one the student moved online (#7377): the booked «Де» then says «Онлайн» and has no route.
     private bool BookedOnline => _model is { } m && (m.IsOnline || (m.IsHybrid && _myMode == AttendanceMode.Online));
-    private string? BookedRouteHref => _model is null || BookedOnline ? null : StudioDirections.BuildAddressUrl(FollowerRoutableAddress);
 
     // The same value that gates the key (CancellationWindow, the slot OWNER's — #7475): the line and the key cannot drift.
-    private string CancelFreeUntil => FormatCancelMoment(_model!.StartUtc - _model.CancellationWindow);
-    private string CancelWindowClosedAt => StudioTime.ToDisplay(_model!.StartUtc - _model.CancellationWindow).ToString("HH:mm");
-
-    private string FormatCancelMoment(DateTimeOffset utc)
-    {
-        var local = StudioTime.ToDisplay(utc);
-        return local.Date == StudioTime.ToDisplay(_model!.StartUtc).Date ? local.ToString("HH:mm") : local.ToString("d MMM, HH:mm");
-    }
+    private string CancelFreeUntil => Booked.FreeUntil;
 
     private enum SaveAsView { Closed, Options, Calendar }
     private SaveAsView _saveAs;
@@ -2231,12 +2192,11 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _model is not null && CancelClockUtc < _model.StartUtc;
 
     // The window has passed but the class has not begun: the same key, worded «без повернення» (D26-K4).
-    private bool CancelIsWithoutRefund =>
-        CanCancelBooking && (CancelIsBarredByLateMove || CancelClockUtc >= _model!.StartUtc - _model.CancellationWindow);
+    private bool CancelIsWithoutRefund => _model is not null && Booked.WithoutRefund;
 
     // D52-X70 (#12332): the viewer moved this booking after the deadline of the class they left, so the new class's own deadline returns nothing.
     private bool _myBookingMovedLate;
-    private bool CancelIsBarredByLateMove => _myBookingId is not null && _myBookingMovedLate && CanCancelBooking;
+    private bool CancelIsBarredByLateMove => _model is not null && Booked.BarredByLateMove;
 
     // #4344 — the cancellation terms, stated once: for a viewer who CAN book or already HOLDS a booking, on a
     // class that has not begun. «Безкоштовне скасування до {дата, HH:mm}» while CanCancelBooking's own window is
@@ -2377,9 +2337,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     // D52-X44 (#13219) — the membership the viewer's booking is on; null for any other booking.
     private FlowOS.Web.Memberships.BookedMembershipView? _bookedMembership;
 
-    private string? BookedMembershipLine => _bookedMembership is { } on
-        ? Localizer["EventStudent.MembershipAfter", on.LeftAfter, on.Total, on.ValidUntil.UtcDateTime.ToString("d MMM", System.Globalization.CultureInfo.CurrentCulture)].Value
-        : null;
     private string? _noteDraft;
     private bool _noteSaving;
     private bool _noteFailed;
@@ -5304,85 +5261,15 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     private bool TrialBadgeShown => (_trialEligible || _myBookingIsTrial) && _model?.PriceKopecks is > 0;
 
     // #12799 (D52-X86, EventStudentBookedOffer) — offers, then the payment mark, in one row under the date. A debt has its own block there, so «awaiting» is not repeated.
-    private IReadOnlyList<string> BookedTags
-    {
-        get
-        {
-            var tags = new List<string>(2);
-            if (TrialBadgeShown) tags.Add(Localizer[_trialIsDiscounted ? "Detail.DiscountedTrialBadge" : "Detail.TrialBadge"].Value);
-            if (_paymentState is { Mark: not (BookingPaymentMark.None or BookingPaymentMark.AwaitingPayment) } paid) tags.Add(PaymentMarkLabel(paid.Mark));
-            return tags;
-        }
-    }
+    private IReadOnlyList<string> BookedTags => BookedClassText.Tags(TrialBadgeShown, _trialIsDiscounted, _paymentState?.Mark, Localizer);
 
-    private string? BookedCancelLine => CancelIsBarredByLateMove ? Localizer["Detail.Booked.CancelMovedLate"].Value
-        : CancelIsWithoutRefund ? Localizer["Detail.Booked.CancelNoRefund", CancelWindowClosedAt].Value
-        : Localizer[CancelFreeIsOnTheDay ? "Detail.Booked.CancelFreeOnTheDay" : "Detail.Booked.CancelFree", CancelFreeUntil].Value;
-
-    // #12490 (EventStudentBooked, DeskEventStudentBooked) — each case is one sentence of the section; only a late move keeps a second line until its board is redrawn.
-    private string? BookedCancelSub => CancelIsBarredByLateMove ? Localizer["Detail.Booked.CancelMovedLateSub"].Value : null;
-
-    private bool CancelFreeIsOnTheDay =>
-        StudioTime.ToDisplay(_model!.StartUtc - _model.CancellationWindow).Date == StudioTime.ToDisplay(_model.StartUtc).Date;
-
-    // The two facts the booked sheet has besides its sections: the leader changed after the booking (DEC-255) and the planned outage inside the class (DEC-409, #10379).
-    private string? BookedLeaderLine => _leaderOffer is { } o
-        ? (o.OriginalLeaderName is { } was
-            ? string.Format(Localizer["Detail.LeaderReplaced.LeadsInstead"].Value, o.LeaderName, was)
-            : string.Format(Localizer["Detail.LeaderReplaced.Leads"].Value, o.LeaderName)) + " · " + Localizer["Detail.LeaderReplaced.Stays"].Value
-        : null;
-
-    private string? BookedPowerLine => _model is { PowerOutage: { } p } && !BookedOnline
-        ? string.Format(Localizer["Detail.Booked.PowerWindow"].Value, p.Windows) + (p.HasGenerator ? " · " + Localizer["Detail.Booked.PowerGenerator"].Value : string.Empty)
-        : null;
-
-    private bool UnpaidBannerShown => BookedHeadShown && _paymentState is { OwesPayment: true };
+    private bool UnpaidBannerShown => BookedHeadShown && Booked.OwesOnline;
 
     // #12800 (boards EventStudentBookedOnSite, EventStudentBookedOnSiteFirst): the space takes the money at the place, so nothing is owed on screen — the sheet says where the money goes, in the quiet ink, and
     // the dock has no «Оплатити». Once the space marks the payment the debt is gone and the sheet is the paid one.
-    private bool OnSiteBannerShown => BookedHeadShown && _paymentState is { Flow: BookingPayFlow.StudioOnly, HasOutstandingDebt: true } && PayDueKopecks > 0;
+    private bool OnSiteBannerShown => BookedHeadShown && Booked.OwesOnSite;
 
-    private string OnSiteBannerText
-    {
-        get
-        {
-            var culture = System.Globalization.CultureInfo.CurrentCulture;
-            var sum = FlowOS.Web.Feed.ClassMoneyText.Sum(PayDueKopecks, culture);
-            return string.Format(culture, Localizer[_myBookingIsTrial ? "Detail.Booked.PayOnSiteFirst" : "Detail.Booked.PayOnSite"].Value, sum);
-        }
-    }
-
-    // #13513 (boards EventStudentBookedAutoCancel, EventStudentUnpaidAutoCancel): a paid class that may still be cancelled for too few bookings says when that is decided.
-    private string? AutoCancelLine
-    {
-        get
-        {
-            if (_model is not { AutoCancelMin: { } min, AutoCancelCheckUtc: { } check, PriceKopecks: > 0 } || IsCancelledClass || check <= StudioTime.UtcNow
-                || !ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingMinBookingsCancel))
-                return null;
-
-            var culture = System.Globalization.CultureInfo.CurrentCulture;
-            var local = StudioTime.ToDisplay(check);
-            return string.Format(culture, Localizer["Detail.Booked.AutoCancel"].Value, min, local.ToString("ddd", culture), local.ToString("HH:mm", culture));
-        }
-    }
-
-    private string UnpaidBannerText
-    {
-        get
-        {
-            var culture = System.Globalization.CultureInfo.CurrentCulture;
-            var sum = FlowOS.Web.Feed.ClassMoneyText.Sum(PayDueKopecks, culture);
-            if (_paymentState?.PayByUtc is not { } due)
-                return string.Format(culture, Localizer["ClassRow.AlertPay"].Value, sum);
-
-            var local = StudioTime.ToDisplay(due);
-            var when = local.Date == StudioTime.Today
-                ? local.ToString("HH:mm", culture)
-                : $"{local.ToString("ddd", culture)} {local.ToString("HH:mm", culture)}";
-            return string.Format(culture, Localizer["ClassRow.AlertPayBy"].Value, when, sum);
-        }
-    }
+    private string UnpaidBannerText => Booked.Unpaid;
 
     private string? PayByText => _paymentState?.PayByUtc is { } due
         ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Detail.PayWay.By"].Value,
@@ -6262,14 +6149,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _ => "paid",
     };
 
-    private string PaymentMarkLabel(BookingPaymentMark mark) => mark switch
-    {
-        BookingPaymentMark.Paid => Localizer["Feed.PaymentPaid"],
-        BookingPaymentMark.AwaitingPayment => Localizer["Feed.PaymentAwaiting"],
-        BookingPaymentMark.Membership => Localizer["Feed.PaymentMembership"],
-        BookingPaymentMark.Refunded => Localizer["Feed.PaymentRefunded"],
-        _ => string.Empty,
-    };
+    private string PaymentMarkLabel(BookingPaymentMark mark) => BookedClassText.PaymentMark(mark, Localizer);
 
     // D52-R11 (#8762 layer 9): the way out of a queue is taken at once, with no dialog; «Скасувати» on the toast gives the place back because the command never left. It goes when
     // the toast ends. Commit and cancel run later and elsewhere, so they hold only the client and the ids, never this component.
@@ -6382,39 +6262,6 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         return true;
     }
 
-    // #10945 — what the booked student's cancel step tells her about the money, by how the booking was paid (boards BookedCancel — card, BookedCancelPlan — membership, BookedCancelUnpaid — nothing
-    // paid; owner 2026-11-19): inside the free window the card payment is returned and a membership gets its visit back, after it the card payment is kept and the membership gives one visit
-    // (DEC-420). Anything else — nothing paid, still awaiting payment, already refunded, or a payment state that was not read — says nothing about money: a refund that will not come is never promised.
-    private string BookedCancelConsequence
-    {
-        get
-        {
-            if (_model is null)
-                return string.Empty;
-
-            var until = StudioTime.ToDisplay(_model.StartUtc - _model.CancellationWindow).ToString("HH:mm");
-            // D52-X70 (#12332, boards BookedCancelMovedLate, BookedCancelPlanMovedLate): the new class's own deadline is not named, it returns nothing.
-            if (CancelIsBarredByLateMove)
-            {
-                return _paymentState?.Mark switch
-                {
-                    BookingPaymentMark.Paid => Localizer["Detail.CancelBookingMovedLateConsequence"].Value,
-                    BookingPaymentMark.Membership => Localizer["Detail.CancelBookingMovedLatePlanConsequence"].Value,
-                    _ => Localizer["Detail.CancelBookingUnpaidConsequence"].Value,
-                };
-            }
-
-            return (_paymentState?.Mark, CancelIsWithoutRefund) switch
-            {
-                (BookingPaymentMark.Paid, false) => Localizer["Detail.CancelBookingFreeConsequence", until].Value,
-                (BookingPaymentMark.Paid, true) => Localizer["Detail.CancelBookingLateConsequence", until].Value,
-                (BookingPaymentMark.Membership, false) => Localizer["Detail.CancelBookingFreePlanConsequence", until].Value,
-                (BookingPaymentMark.Membership, true) => Localizer["Detail.CancelBookingLatePlanConsequence", until].Value,
-                _ => Localizer["Detail.CancelBookingUnpaidConsequence"].Value,
-            };
-        }
-    }
-
     // #13667 / DEC-451, D52-X107 — the owner of a shared membership with a child books for the household from the class sheet.
     private FlowOS.Web.Scheduling.FamilyBooking? _family;
     private bool _familySheetOpen;
@@ -6431,8 +6278,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     private string FamilyClassLine => _model is null ? string.Empty
         : string.Join(" · ", new[] { _model.Title, StudioTime.ToDisplay(_model.StartUtc).ToString("ddd d MMM · HH:mm"), _model.StudioName }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
-    private string? ChildCancelLine => CancelIsWithoutRefund ? Localizer["Detail.Booked.CancelNoRefund", CancelWindowClosedAt].Value
-        : Localizer[CancelFreeIsOnTheDay ? "Detail.Booked.CancelFreeOnTheDay" : "Detail.Booked.CancelFree", CancelFreeUntil].Value;
+    private string? ChildCancelLine => Booked.CancelLine;
 
     private string ChildCancelConsequence => Localizer[CancelIsWithoutRefund ? "Detail.CancelBookingLatePlanConsequence" : "Detail.CancelBookingFreePlanConsequence",
         StudioTime.ToDisplay(_model!.StartUtc - _model.CancellationWindow).ToString("HH:mm")].Value;

@@ -9,6 +9,7 @@ namespace FlowOS.App;
 
 public partial class MainPage : ContentPage
 {
+    private bool _restoring;
     private bool _restored;
 
     public MainPage()
@@ -46,25 +47,27 @@ public partial class MainPage : ContentPage
 
     private async void OnLinkArrived()
     {
-        if (ShellLinks.Take() is not { } link)
+        // The link waits until the launch knows who the person is and the router is drawn; whichever comes last calls here again.
+        if (!_restored || !ShellLinks.RouterReady || ShellLinks.Take() is not { } link)
             return;
 
         // The sign-in's answer is a link of the product's host too: it goes to the session, not to the router.
         if (await Services().GetRequiredService<ShellSession>().TryHandleLinkAsync(new Uri(link), CancellationToken.None))
             return;
 
-        // The view may not be ready yet (a cold start): the link goes back and the initialised event takes it again.
+        // The view may be closing under the call: the link goes back and waits for the next one.
         if (ShellDeepLink.TryToRelative(link) is not { } relative || !await MainThread.InvokeOnMainThreadAsync(() => NavigateAsync(relative)))
-            ShellLinks.Offer(link);
+            ShellLinks.PutBack(link);
     }
 
     // A launch asks the server whether the person who signed in last time still is (net11 3.6); once, when the web view is first ready.
     private async void OnViewInitialized()
     {
-        if (!_restored)
+        if (!_restoring)
         {
-            _restored = true;
+            _restoring = true;
             await Services().GetRequiredService<ShellSession>().RestoreAsync(CancellationToken.None);
+            _restored = true;
         }
 
         OnLinkArrived();

@@ -1,7 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The person's own upcoming classes as one list under day headers (boards ActualStudent, ActualEmpty) — the first screen of the app (net11 3.9, #13817). It reads through the
    client contract, so it knows no host: the app gives it the HTTP client. The web keeps FeedPage, which draws the same rows and headers beside the other cells.
-   Keys of the boards that lead to screens the app does not have yet (search, calendar, menu) are not drawn, and a row opens nothing. *@
+   Keys of the boards that lead to screens the app does not have yet (search, calendar, menu) are not drawn. A row opens the booked class when the host takes OnOpen (#13825). *@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Booking
@@ -39,13 +39,14 @@
             @for (var i = 0; i < _rows.Count; i++)
             {
                 IEventFeedItem row = _rows[i];
+                var slot = _rows[i].SlotId;
                 @* Always marked, also for one day: a row says its time only, and without the header nothing would say which day it is. *@
                 @if (FeedDayMarkerRule.DayLabel(_rows, i, StudioTime) is not null)
                 {
                     var (word, date) = FeedDayMarkerRule.DayParts(_rows, i, StudioTime, Localizer["Feed.DayToday"], Localizer["Feed.DayTomorrow"]);
                     <FlowDayHead Word="@word" Date="@date" />
                 }
-                <FlowClassRow @key="row.BookingId" Item="row" Now="now" HideEyebrow="!_mixesStudios"
+                <FlowClassRow @key="row.BookingId" Item="row" Now="now" HideEyebrow="!_mixesStudios" OnOpen="@(OnOpen.HasDelegate ? EventCallback.Factory.Create(this, () => OnOpen.InvokeAsync(slot)) : default)"
                               Alert="@(StudentOwnPayRow.AsksForPayment(row, now) ? ClassMoneyText.PayBy(row.PaymentDueKopecks!.Value, row.PayByUtc, StudioTime, Localizer, culture) : null)"
                               AlertKind="ClassRowAlertKind.Unpaid"
                               Note="@StudentOwnPayRow.OnSiteNote(row, now, Localizer, culture)" />
@@ -63,12 +64,22 @@
     /// <summary>A failure the host answers itself (the app: the session has ended, so it sends the person to sign in). True = answered, and no error is drawn.</summary>
     [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
 
+    /// <summary>A row was pressed: the class it is about. Unset = a row opens nothing.</summary>
+    [Parameter] public EventCallback<Guid> OnOpen { get; set; }
+
     private readonly CancellationTokenSource _gone = new();
     private List<FeedEventItemDto>? _rows;
     private bool _mixesStudios;
     private bool _failed;
 
     protected override Task OnInitializedAsync() => LoadAsync();
+
+    /// <summary>Reads the list again, after the host changed a booking of it.</summary>
+    public Task ReloadAsync() => InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
 
     private async Task LoadAsync()
     {
