@@ -347,7 +347,7 @@ Sites whose whole expression is a busy, saving, loading or mutating state. The c
 | `Shared/SocialLinks.razor` | 3 |
 | `Shared/SubstitutionHostSheet.razor` | 1 |
 | `Shared/TeacherSaleDetail.razor` | 1 |
-| `Shared/TrustReflectionSheet.razor` | 2 |
+| `Shared/TrustReflectionSheet.razor` (in `FlowOS.Web.UI`) | 2 |
 | `Shared/WhoCameList.razor` | 3 |
 | `Shared/WriteToBookedStep.razor` | 2 |
 

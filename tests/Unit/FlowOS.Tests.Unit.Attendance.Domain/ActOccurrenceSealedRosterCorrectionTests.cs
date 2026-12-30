@@ -147,6 +147,8 @@ public sealed class ActOccurrenceSealedRosterCorrectionTests
         var (occ, _, teacher) = AClassWithTeacher(TenantId.New());
         var walkIn = ASubject();
         occ.RecordStudentPresent(walkIn, teacher, CommitKind.WalkIn);
+        // Their own payment wakes the edge; a sleeping one takes no signal (#13864).
+        occ.RecordOwnPaymentSettled(occ.Parts.Single(p => p.Subject == walkIn).Id, ClassEnd);
         occ.Seal(teacher, Assembled);
         occ.IssueTrustSignal(teacher, walkIn, ActRole.Student, TrustSentiment.Strengthened, InsideWindow);
 

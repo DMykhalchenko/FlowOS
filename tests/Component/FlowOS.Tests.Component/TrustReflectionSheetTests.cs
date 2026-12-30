@@ -129,7 +129,7 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
             Edges =
             [
                 new ReflectionEdgeView(TeacherSubject, ActRole.Teacher, "Олена Кравець", "знання й практика"),
-                new ReflectionEdgeView(HostSubject, ActRole.Host, "My Studio", "умови й безпека", "logo-ref-1"),
+                new ReflectionEdgeView(HostSubject, ActRole.Host, "My Studio", "умови й безпека", "/media/logo-ref-1"),
             ],
         };
         var cut = RenderSheet(occurrenceId);
@@ -439,6 +439,39 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => cut.Find("[data-testid=trust-reflection-credit-streak]"));
         Assert.Empty(cut.FindAll("[data-testid=trust-reflection-next]"));
         Assert.Equal(DockKeyKind.Primary, DoneKey(Services.GetRequiredService<ShellDockState>()).Kind);
+    }
+
+    // #13864 — a host with no dock: the keys are inside the sheet, and pressing the one there answers.
+    [Fact]
+    public void Without_A_Dock_The_Key_Of_The_Sheet_Answers()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        Assert.Empty(RenderSheet(occurrenceId).FindAll(".trs--keys"));
+        var cut = Render<TrustReflectionSheet>(p => p.Add(x => x.Actor, Guid.NewGuid()).Add(x => x.OccurrenceId, occurrenceId).Add(x => x.KeysInside, true)
+            .Add(x => x.OnDone, EventCallback.Factory.Create(this, () => { _done++; })));
+
+        cut.WaitForElement(".trs--keys .trs-foot button").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal((1, 1), (_done, _client.FinishCalls)));
+    }
+
+    // The app takes a person whose session has ended to the sign-in; the sheet hands every failure over first.
+    [Fact]
+    public async Task A_Failure_Is_Offered_To_The_Host_First()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        _client.FinishFails = true;
+        var seen = new List<Exception>();
+        var cut = Render<TrustReflectionSheet>(p => p.Add(x => x.Actor, Guid.NewGuid()).Add(x => x.OccurrenceId, occurrenceId)
+            .Add(x => x.OnFailure, e => { seen.Add(e); return true; }).Add(x => x.OnDone, EventCallback.Factory.Create(this, () => { _done++; })));
+        cut.WaitForElement("[data-testid=trust-reflection-no]");
+
+        await cut.InvokeAsync(() => DoneKey(Services.GetRequiredService<ShellDockState>()).OnClick.InvokeAsync());
+
+        Assert.Equal("finish failed", Assert.Single(seen).Message);
+        Assert.Equal(0, _done);
     }
 
     private IRenderedComponent<TrustReflectionSheet> RenderSheet(Guid occurrenceId, Func<Task<NextClass?>> readNext, Action<NextClass> book)
