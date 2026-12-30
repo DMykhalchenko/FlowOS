@@ -900,7 +900,6 @@
     text-decoration: none;
 }
 
-.dp-gear,
 .dp-head ::deep .dp-back {
     display: grid;
     place-items: center;
@@ -914,7 +913,9 @@
     cursor: pointer;
 }
 
+/* D52-K2 / D52-N21 (#13796): the settings key is a raised round key, the `.dp-btn` of the person's card. */
 .dp-gear {
+    flex: none;
     margin-left: auto;
 }
 
@@ -925,7 +926,6 @@
     color: var(--sumi);
 }
 
-.dp-gear:focus-visible,
 .dp-head ::deep .dp-back:focus-visible,
 .dp-create:focus-visible {
     outline: var(--focus-ring);
@@ -1053,7 +1053,7 @@
     background: var(--take);
 }
 
-/* The glyphs of the tiles and pills are the drawings of the boards (FlowIcon cases `heart`, `compass`, `hryvnia`, `wallet-out`, `key-rental`, `hall-door`, `cap`, `monitor`, `gear-rays`, `dots`); a heart is soft, a compass take-ink, a pill's glyph soft. */
+/* The glyphs of the tiles and pills are the drawings of the boards (FlowIcon cases `heart`, `compass`, `hryvnia`, `wallet-out`, `key-rental`, `hall-door`, `cap`, `monitor`, `dots`); a heart is soft, a compass take-ink, a pill's glyph soft. */
 .dp-i {
     display: inline-flex;
 }

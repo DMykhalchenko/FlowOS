@@ -106,6 +106,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
             "/me/feed?group=studio-relations&view=leases", "/me/feed?group=payments", "/practitioner/content", "/practitioner/learning-paths"], PlaceHrefs(cut));
         Assert.Equal("/admin/schedule/new", cut.Find("a.dp-create").GetAttribute("href"));
         Assert.Equal("/settings?place=teach", cut.Find("a.dp-gear").GetAttribute("href"));
+        AssertSettingsKeyIsTheRaisedGear(cut);
         Assert.Empty(cut.FindAll("a.dp-start"));                              // the doors live under «+», not in the place
         cut.FindAll(".dp-row .dp-pl").Last().Click();
         Assert.Equal(["/onboarding/host"], cut.FindAll("a.dp-start").Select(a => a.GetAttribute("href")!).ToArray());   // «Стати викладачем» is not offered to one who teaches
@@ -218,6 +219,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Contains("/admin/learning-paths", hrefs);
         Assert.Contains("/me/feed?group=studio&view=halls", hrefs);                                        // «Приміщення»
         Assert.Equal("/settings?place=space", cut.Find("a.dp-gear").GetAttribute("href"));
+        AssertSettingsKeyIsTheRaisedGear(cut);
 
         cut.Find("button[data-tile='money']").Click();
         Assert.Equal(Shared()["Menu.D.GroupMoney"].Value, cut.Find("#dp-h-tile").FirstChild!.TextContent.Trim());
@@ -1074,5 +1076,13 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(PersonIn(null, PersonSurface("Марія") with { DisplayName = "   " }, personRequested: true));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='menu-name-missing']")));
+    }
+
+    // #13796 (D52-K2, D52-N21): the raised round key with the toothed gear; the flat rays read as a sun.
+    private static void AssertSettingsKeyIsTheRaisedGear<T>(IRenderedComponent<T> cut) where T : Microsoft.AspNetCore.Components.IComponent
+    {
+        var key = cut.Find("a.dp-gear");
+        Assert.True(key.ClassList.Contains("dp-btn"));
+        Assert.StartsWith("M12,2 L13,5", key.QuerySelector("svg path")!.GetAttribute("d"));
     }
 }

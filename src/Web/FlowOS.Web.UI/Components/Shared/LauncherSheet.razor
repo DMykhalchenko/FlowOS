@@ -508,7 +508,7 @@ else
         <span class="dp-t-face"><span class="dp-t-name">@tile.Title</span><span class="dp-t-sub">@tile.Sub</span></span>
     };
 
-    private RenderFragment SettingsGear(MenuPlaceKind place) => @<a class="dp-gear" href="@SettingsPlaces.Href(place == MenuPlaceKind.Space ? SettingsPlace.Space : SettingsPlace.Teach)" aria-label="@Shared["Nav.Settings"]" title="@Shared["Nav.Settings"]" @onclick="NavigateAsync"><FlowIcon Name="gear-rays" Size="20" Decorative="true" /></a>;
+    private RenderFragment SettingsGear(MenuPlaceKind place) => @<a class="dp-btn dp-gear" href="@SettingsPlaces.Href(place == MenuPlaceKind.Space ? SettingsPlace.Space : SettingsPlace.Teach)" aria-label="@Shared["Nav.Settings"]" title="@Shared["Nav.Settings"]" @onclick="NavigateAsync"><FlowIcon Name="settings" Size="20" Decorative="true" /></a>;
 
     // #11641 — «Запити на оренду» with requests waiting leads to them (the space's «Зали», where each has «Підтвердити»); with none, to the space's leases as before.
     private static string RentRequestsHref(int waiting) =>
