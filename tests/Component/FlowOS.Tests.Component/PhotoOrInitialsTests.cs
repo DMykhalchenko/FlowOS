@@ -18,6 +18,17 @@ public sealed class PhotoOrInitialsTests : FlowOSTestContext
         Assert.Equal(string.Empty, img.GetAttribute("alt"));
     }
 
+    // D52-P12 (#13803): the light ground of the dark theme is for the logo of a space, not for the photo of a person.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheGroundOfALogo_IsAskedForByASpaceOnly(bool isSpace)
+    {
+        var img = Render<PhotoOrInitials>(p => p.Add(x => x.MediaRef, "logo.abc").Add(x => x.Initials, "ПД").Add(x => x.IsSpace, isSpace)).Find("img");
+
+        Assert.Equal(isSpace, img.ClassList.Contains("space-logo"));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

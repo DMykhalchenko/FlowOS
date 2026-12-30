@@ -2899,3 +2899,13 @@ html.lp-menu-open { overflow: hidden; }
     flex: 1 1 auto;
     min-width: 0;
 }
+
+/* D52-P12 (#13803): in the dark theme the logo of a space lies on a light ground, or a dark transparent logo is lost on a dark mark. Every <img> that draws a space logo on a themed mark
+   carries this class. The drawing of the initials that photo-fallback.js puts in place of a file that did not load is left on the mark itself: its letters are in the light ink. */
+.space-logo[data-initials=""]:not([src^="data:image/svg+xml,"]) {
+    background: inherit; /* the initials stand under the logo here (the message lists), and a transparent logo let them through */
+}
+
+[data-theme="dark"] .space-logo:not([src^="data:image/svg+xml,"]) {
+    background: var(--avatar-space);
+}

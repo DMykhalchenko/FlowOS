@@ -733,6 +733,12 @@
     box-shadow: var(--glyph-sunk);
 }
 
+/* D52-P12: in the dark theme the logo has its own light ground, which hides the pressed shadow of the key under it. */
+[data-theme="dark"] .dp-pl.is-on .dp-space-logo:not([src^="data:image/svg+xml,"]),
+[data-theme="dark"] .dp-pl:active .dp-space-logo:not([src^="data:image/svg+xml,"]) {
+    box-shadow: var(--avatar-space-press);
+}
+
 .dp-pl-dot {
     position: absolute;
     top: -3px;

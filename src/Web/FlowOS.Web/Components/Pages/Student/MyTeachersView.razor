@@ -1069,7 +1069,7 @@
         var cls = $"mtv-avatar{(big ? " mtv-avatar--big" : null)}{(space ? " mtv-avatar--space" : null)}";
         if (!string.IsNullOrEmpty(photo))
         {
-            <span class="@cls mtv-avatar--photo" aria-hidden="true"><img data-initials="@Initials(name)" src="@MediaImage.Src(photo, MediaVariant.Thumbnail)" alt="" loading="lazy" decoding="async" /></span>
+            <span class="@cls mtv-avatar--photo" aria-hidden="true"><img data-initials="@Initials(name)" class="@(space ? "space-logo" : null)" src="@MediaImage.Src(photo, MediaVariant.Thumbnail)" alt="" loading="lazy" decoding="async" /></span>
         }
         else
         {
