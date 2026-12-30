@@ -66,8 +66,10 @@
 
     protected override void OnParametersSet()
     {
-        var firstRichTextMarkdown = Blocks?.FirstOrDefault(b => b.BlockType == "RichText")?.Markdown;
-        var firstImageMediaRef = Blocks?.FirstOrDefault(b => b.BlockType == "Image")?.ImageMediaRef;
+        // The same choice as ContentBlockListExtensions makes for the public page: by Order, an empty text block passed over.
+        var ordered = Blocks?.OrderBy(b => b.Order).ToList() ?? [];
+        var firstRichTextMarkdown = ordered.Where(b => b.BlockType == "RichText").Select(b => b.Markdown).FirstOrDefault(MarkdownExcerpt.HasText);
+        var firstImageMediaRef = ordered.FirstOrDefault(b => b.BlockType == "Image")?.ImageMediaRef;
         _effective = new SeoMetadata(MetaTitle, MetaDescription, OgImageUrl)
             .Effective(Title, firstRichTextMarkdown, firstImageMediaRef);
     }
