@@ -318,6 +318,10 @@ public static class OutboxHandlersWebExtensions
 
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.FreeClassMembershipOnRewardRuleGrantedHandler>();
 
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.DiscountCouponOnRewardRuleGrantedHandler>();
+
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.DiscountCouponOnOrderVoidedHandler>();
+
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentReminderRequestedHandler>();
 
         // #3871 — the studio side of BookingCancelled: until this, a seat was seen to be taken and never seen to

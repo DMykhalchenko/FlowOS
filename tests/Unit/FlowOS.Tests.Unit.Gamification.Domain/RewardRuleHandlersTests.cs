@@ -25,7 +25,7 @@ public sealed class RewardRuleHandlersTests
     private readonly InMemoryRewardGrantRepository _grants = new();
 
     private AwardForLearningPlanHandler Awards() =>
-        new(new OwnerRewardRuleSource(_rules, new DefaultRewardRuleSource()), new RuleRewardGiver(new AwardPointsHandler(_points), new GrantRuleBadgeHandler(_grants), new GrantRuleFreeClassHandler(_grants)));
+        new(new OwnerRewardRuleSource(_rules, new DefaultRewardRuleSource()), new RuleRewardGiver(new AwardPointsHandler(_points), new GrantRuleBadgeHandler(_grants), new GrantRuleFreeClassHandler(_grants), new GrantRuleDiscountHandler(_grants)));
 
     private ReverseLearningPlanAwardsHandler Reversal() => new(_points);
 
@@ -307,17 +307,31 @@ public sealed class RewardRuleHandlersTests
         Assert.Empty(_grants.Store);
     }
 
-    [Theory]
-    [InlineData(RewardKind.Discount, 15)]
-    public async Task ADiscountRule_IsStored_ButGivesNothingYet(RewardKind kind, int value)
+    // #8074 — the coupon itself is Payments', made from this event.
+    [Fact]
+    public async Task ADiscountRule_GivesOneGrantWithItsPercent_AndARedeliveryGivesNoSecond()
     {
-        await CreatePlanRule(Studio, kind, value);
+        var ruleId = await CreatePlanRule(Studio, RewardKind.Discount, 15);
+        var enrollment = Guid.NewGuid();
 
-        await Awards().HandleAsync(Completed(Studio, Client, Guid.NewGuid()), CancellationToken.None);
+        await Awards().HandleAsync(Completed(Studio, Client, enrollment), CancellationToken.None);
+        await Awards().HandleAsync(Completed(Studio, Client, enrollment), CancellationToken.None);
 
-        Assert.Single(_rules.Store);
+        var grant = Assert.Single(_grants.Store);
+        Assert.True(RewardRule.IsFulfilled(RewardKind.Discount));
+        Assert.Equal((RewardKind.Discount, Tenant), (grant.RuleKind, grant.TenantId));
+        var raised = Assert.IsType<FlowOS.Modules.Gamification.Domain.Events.RuleDiscountGranted>(Assert.Single(grant.DomainEvents));
+        Assert.Equal((15, ruleId, Client), (raised.Percent, raised.RuleId, raised.Subject));
         Assert.Empty(_points.Store);
-        Assert.Empty(_grants.Store);
+    }
+
+    [Fact]
+    public void ADiscountForAPlatformActor_IsRefusedByTheDomain()
+    {
+        Assert.Equal(
+            "gamification.subject_tenant_mismatch",
+            Assert.Throws<InvalidOperationException>(() =>
+                RewardGrant.GrantDiscountFromRule(Tenant, Student, RewardRuleId.New(), 10, "src", new DateTimeOffset(2026, 12, 30, 10, 0, 0, TimeSpan.Zero))).Message);
     }
 
     // ---- withdrawal -----------------------------------------------------------------------------------------------------------

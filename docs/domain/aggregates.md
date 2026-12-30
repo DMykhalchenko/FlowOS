@@ -513,6 +513,13 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - StoredPaymentMethodSaved
   - StoredPaymentMethodRevoked
 
+### Aggregate: DiscountCoupon
+- Purpose: a percent off the client's next paid single class, given by a studio's reward rule (#8074, DEC-455). Tenant-owned; held by a CRM client.
+- State: `Percent`, `SourceGrantId`, `IssuedAt`, `ExpiresAt` (90 days after), `OrderId` (the order it was spent on), `ReleasedAt`.
+- Invariants: INV-PAY-042
+- Behaviors: issue, redeem (when the order of a class is created, in the same save), release (that order was voided), reclaim (a voided order was reopened by a late payment), move to the surviving client of a merge. Erasing the client deletes it.
+- Events: none — nothing reacts to a coupon.
+
 ### Aggregate: TenantPaymentPolicy
 - Purpose: one row per tenant holding the studio's payment settings (the tenant is its identity). An absent row reads as the defaults, so a studio that never touched a setting behaves as before.
 - State: `TimingPolicy` (#2949, booking payment timing), `CashAccepted` (DEC-260 D23-K7, «приймаємо готівку», default **true**), `RefundDestination` (DEC-260 D23-K8, «Куди повертаємо», default `SameWay`; `Cash` — persisted by ordinal, append-only).

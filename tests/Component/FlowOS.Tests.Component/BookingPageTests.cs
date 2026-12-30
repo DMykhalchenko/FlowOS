@@ -207,6 +207,9 @@ public sealed class BookingPageTests : FlowOSTestContext
         var clients = clientRepository ?? Substitute.For<IClientRepository>();
         Services.AddScoped(_ => clients);
         Services.AddScoped<IPaymentPayerResolver>(_ => new PaymentPayerResolver(clients));
+        Services.AddScoped<BookingCouponCharge>();
+        Services.AddSingleton(Substitute.For<IBookingRepository>());
+        Services.AddSingleton(Substitute.For<IDiscountCouponRepository>());
         Services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
         Services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup>(_ => new FixedLinkedClientCommandLookup());
         // #6215 — the guest booking form's own commands. Never exercised by a test that doesn't click
@@ -1774,6 +1777,9 @@ public sealed class BookingPageTests : FlowOSTestContext
             .Returns(linkedClient);
         Services.AddScoped(_ => clients);
         Services.AddScoped<IPaymentPayerResolver>(_ => new PaymentPayerResolver(clients));
+        Services.AddScoped<BookingCouponCharge>();
+        Services.AddSingleton(Substitute.For<IBookingRepository>());
+        Services.AddSingleton(Substitute.For<IDiscountCouponRepository>());
         Services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
         Services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup>(_ => new FixedLinkedClientCommandLookup());
         // #6215 — see RenderWithLookup's own comment: @inject resolves these at component creation
@@ -1816,8 +1822,9 @@ public sealed class BookingPageTests : FlowOSTestContext
                 new EmptyPaymentProviderConnectionRepository(), AlwaysProEntitlement())));
         Services.AddScoped(_ => new IsActorSlotInstructorHandler(
             Substitute.For<IScheduleSlotRepository>(), Substitute.For<IStudioInstructorRepository>()));
-        Services.AddScoped(_ => new GetPaymentStatusByOrderIdQueryHandler(
-            Substitute.For<IPaymentRepository>(), Substitute.For<IOrderRepository>()));
+        Services.AddSingleton(new CouponedOrders(Substitute.For<IOrderRepository>()));
+        Services.AddScoped(sp => new GetPaymentStatusByOrderIdQueryHandler(
+            Substitute.For<IPaymentRepository>(), sp.GetRequiredService<CouponedOrders>().Orders));
         Services.AddScoped(_ => new GetBookingByIdQueryHandler(Substitute.For<IBookingRepository>()));
 
         var memberships = Substitute.For<IMembershipRepository>();
@@ -2097,6 +2104,28 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => resolver.ReceivedWithAnyArgs().ResolveAsync(default!, default, default));
     }
+
+    // #8074 (DEC-455) — a coupon that covers the whole class: the order owes nothing, so no checkout opens and the visitor reads that they are booked.
+    [Fact]
+    public void ACouponThatCoversTheClass_ReportsTheBooking_AndOpensNoCheckout()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var resolver = DemoCredentialResolver();
+        var cut = RenderReady(trialPolicy: null, credentialResolver: resolver);
+        var orders = Services.GetRequiredService<CouponedOrders>().Orders;
+        orders.FindBySubjectRefAsync(Tenant, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+            Order.Create(Tenant, ConnectionOwner.Studio(Tenant), PaymentClientId.ForCrmClient(Guid.NewGuid()), call.ArgAt<string>(1), 0, "Хатха",
+                new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero)));
+
+        cut.Find(".bk-pay-way:not(.bk-pay-way--muted)").Click();
+        cut.Find(".bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        Assert.Empty(cut.FindAll(".bk-error-box"));
+        resolver.DidNotReceiveWithAnyArgs().ResolveAsync(default!, default, default);
+    }
+
+    private sealed record CouponedOrders(IOrderRepository Orders);
 
     [Fact]
     public void SignedInSheet_WithAChoiceOfWays_ChoosesNothingForTheVisitor_UntilTheyPick()

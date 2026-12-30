@@ -73,6 +73,7 @@ public sealed class PaymentsErasureEndpointAuditReproTests
         builder.Services.AddSingleton(methods);
         builder.Services.AddSingleton(orders);
         builder.Services.AddSingleton(payments);
+        builder.Services.AddSingleton(Substitute.For<FlowOS.Modules.Payments.Application.Queries.IDiscountCouponRepository>());
         builder.Services.AddSingleton<TimeProvider>(new FixedClock());
         builder.Services.AddScoped<EraseClientDataHandler>();
         builder.Services.AddScoped<GetClientQueryHandler>();

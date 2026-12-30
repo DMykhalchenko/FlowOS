@@ -22,7 +22,9 @@ public sealed class ErasePaymentRecordsForClientHandlerTests
     private readonly SeedableOrderRepository _orders = new();
     private readonly SeedablePaymentRepository _payments = new();
 
-    private ErasePaymentRecordsForClientHandler Handler => new(_orders, _payments, new FixedClock(Now));
+    private readonly InMemoryDiscountCoupons _coupons = new();
+
+    private ErasePaymentRecordsForClientHandler Handler => new(_orders, _payments, _coupons, new FixedClock(Now));
 
     private (Order Order, Payment Payment) Seed(TenantId tenant, PaymentClientId client)
     {
@@ -130,5 +132,17 @@ public sealed class ErasePaymentRecordsForClientHandlerTests
         Assert.Equal(before, order.OutstandingKopecks([Line()]));
         Assert.Equal(30000, order.AmountDueKopecks);
         Assert.Equal(30000, payment.AmountKopecks);
+    }
+
+    [Fact]
+    public async Task Erase_DeletesTheCouponsOfTheClient_InThisStudioOnly()
+    {
+        var client = Guid.NewGuid();
+        var foreign = DiscountCoupon.Issue(TenantId.New(), client, 10, Guid.NewGuid(), Now);
+        _coupons.Store.AddRange([DiscountCoupon.Issue(Studio, client, 10, Guid.NewGuid(), Now), foreign]);
+
+        await Handler.HandleAsync(new ErasePaymentRecordsForClientCommand(Studio, PaymentClientId.ForCrmClient(client)), CancellationToken.None);
+
+        Assert.Same(foreign, Assert.Single(_coupons.Store));
     }
 }

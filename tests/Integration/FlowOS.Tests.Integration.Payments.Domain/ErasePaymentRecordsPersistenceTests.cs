@@ -50,7 +50,7 @@ public sealed class ErasePaymentRecordsPersistenceTests(SharedPostgresContainer 
     private async Task<ErasePaymentRecordsResult> EraseAsync(TenantId tenant, PaymentClientId client)
     {
         await using var ctx = new PaymentsDbContext(Options());
-        var handler = new ErasePaymentRecordsForClientHandler(new OrderRepository(ctx), new PaymentRepository(ctx), TimeProvider.System);
+        var handler = new ErasePaymentRecordsForClientHandler(new OrderRepository(ctx), new PaymentRepository(ctx), new DiscountCouponRepository(ctx), TimeProvider.System);
         return await handler.HandleAsync(new ErasePaymentRecordsForClientCommand(tenant, client), default);
     }
 

@@ -2194,7 +2194,28 @@ else
             // TrialEligibility read that decided this is a discounted trial, never Slot.PriceKopecks (the
             // class's full price): the two now diverge for exactly this claim, and pricing off the slot
             // would silently overcharge the newcomer this feature exists to protect.
-            var amountDueKopecks = trial.IsDiscounted ? trial.DiscountedPriceKopecks!.Value : Slot.PriceKopecks!.Value;
+            long amountDueKopecks;
+            if (trial.IsDiscounted)
+            {
+                amountDueKopecks = trial.DiscountedPriceKopecks!.Value;
+            }
+            else
+            {
+                // #8074 — less the client's coupon. A coupon that covers the whole class leaves nothing to charge; an order that never came is a refusal
+                // of the payment, not of the booking, and the catch below says so.
+                await using var chargeScope = ScopeFactory.CreateAsyncScope();
+                var due = await chargeScope.ServiceProvider.GetRequiredService<BookingCouponCharge>()
+                    .ResolveAsync(Slot.TenantId, held.BookingId, Slot.Owner, Slot.PriceKopecks!.Value, CancellationToken.None)
+                    ?? throw new InvalidOperationException("payment.order_not_found");
+                if (due <= 0)
+                {
+                    _state = BookState.Success;
+                    return;
+                }
+
+                amountDueKopecks = due;
+            }
+
             var baseUrl = PublicSite.Origin(Nav.BaseUri);
             var orderId = BookingPaymentOrderId.For(held.BookingId);
             // #4638 — through the shared policy, not a raw actor id: this must agree with whatever

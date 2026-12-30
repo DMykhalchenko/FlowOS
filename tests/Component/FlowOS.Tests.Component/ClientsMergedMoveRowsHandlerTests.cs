@@ -143,6 +143,7 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         services.AddSingleton(new WaitlistSeatOfferer(new PromoteFromWaitlistHandler(waitlist, bookings), new GetClassAvailabilityQueryHandler(slots), bookings));
         services.AddScoped<ReassignAttendanceParticipantsOnClientsMergedHandler>();
         services.AddScoped<MoveMembershipsOnClientsMergedHandler>();
+        services.AddSingleton(Substitute.For<IDiscountCouponRepository>());
         services.AddScoped<RepointPaymentRecordsOnClientsMergedHandler>();
         services.AddScoped<MoveShopOrdersOnClientsMergedHandler>();
         services.AddScoped<MoveEnrollmentsOnClientsMergedHandler>();

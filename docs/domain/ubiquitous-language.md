@@ -197,6 +197,12 @@ The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, 
 - Related terms: Slot Owner (the organiser resolves to it), StudioCollaboration, SlotHostingRequest (the `HostStudio` confirmation lifecycle, DEC-249 D21-K1).
 - Must not be confused with: Slot Owner (the organiser is the richer intent; `OwnSpace` and `HostStudio` resolve to the same `Studio` owner) or the Instructor/leader «Веде» (DEC-254 — an instructor without an account is never an organiser).
 - Example: "«Особисто» organiser → the class is owned by the practitioner, even in a studio's rented hall."
+## Discount Coupon
+- Definition: a percent off the client's next paid single class in one studio, given by a reward rule of kind Discount; applies by itself, once, within 90 days (DEC-455).
+- Context: Payments.
+- Related terms: Reward Rule, Order.
+- Must not be confused with: a discounted trial (a studio's trial price) or a free class (a membership of one visit).
+
 ## Payment Terms
 - Meaning: a slot-level pair (DEC-250) — the payment **Timing** (`Prepay | OnSite`) and the **Trial offer** (`None | Free | Percent(n)`, n ∈ 1..99; trial price = slot price × (1 − n%)). Set in the wizard, locked after the first booking.
 - Context: Scheduling (`PaymentTerms` on `ScheduleSlot`); read by Booking/Payments to charge (#7424).

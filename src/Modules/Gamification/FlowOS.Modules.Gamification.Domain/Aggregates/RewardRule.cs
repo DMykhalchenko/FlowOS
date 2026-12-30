@@ -85,8 +85,8 @@ public sealed class RewardRule : INullableTenantOwned, IHasDomainEvents
     public static bool IsAvailable(RewardTrigger trigger) =>
         trigger is RewardTrigger.PlanCompleted or RewardTrigger.Attendances or RewardTrigger.StreakWeeks;
 
-    /// <summary>Whether granting the kind is built. A free class is fulfilled by a one-membership grant (#7400); a discount is stored as a rule and fulfilled by Payments, not yet.</summary>
-    public static bool IsFulfilled(RewardKind kind) => kind is RewardKind.Points or RewardKind.Badge or RewardKind.FreeClass;
+    /// <summary>Whether granting the kind is built. A free class is fulfilled by a one-membership grant (#7400), a discount by a coupon in Payments (#8074).</summary>
+    public static bool IsFulfilled(RewardKind kind) => kind is RewardKind.Points or RewardKind.Badge or RewardKind.FreeClass or RewardKind.Discount;
 
     public static RewardRule Create(
         RewardOwner owner, RewardTrigger trigger, int threshold, RewardKind kind, int value, BadgeSpec? badge, DateTimeOffset now)
