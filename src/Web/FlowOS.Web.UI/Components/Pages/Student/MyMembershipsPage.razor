@@ -458,6 +458,7 @@
                     <span class="mm-link-label">@Localizer["MyMemberships.Child.Name"]</span>
                     <FlowInput Name="child-name" Class="mm-input" @bind-Value="_childName" />
                 </label>
+                <p class="mm-consent">@Localizer["MyMemberships.Child.ConsentBefore"]<a href="/privacy" target="_blank" rel="noopener">@Localizer["MyMemberships.Child.ConsentLink"]</a>.</p>
                 <span data-action="confirm-child"><FlowButton Style="FlowButtonStyle.Primary" Class="mm-key" Disabled="@_busy" Text="@Localizer["MyMemberships.Child.Add"]" Click="@(() => AddChildAsync(row.MembershipId))" /></span>
             }
             else if (_step == SharedStep.Leave)

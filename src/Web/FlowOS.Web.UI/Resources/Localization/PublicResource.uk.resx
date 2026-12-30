@@ -12025,6 +12025,8 @@
   <data name="MyMemberships.Child.Lead" xml:space="preserve"><value>Без облікового запису й телефону. Записуєте її ви, і всі її заняття видно вам.</value></data>
   <data name="MyMemberships.Child.Name" xml:space="preserve"><value>Імʼя та прізвище</value></data>
   <data name="MyMemberships.Child.Add" xml:space="preserve"><value>Додати</value></data>
+  <data name="MyMemberships.Child.ConsentBefore" xml:space="preserve"><value>Додаючи дитину, ви підтверджуєте, що ви її батько, мати чи інший законний представник. Що ми про неї зберігаємо — у </value></data>
+  <data name="MyMemberships.Child.ConsentLink" xml:space="preserve"><value>політиці приватності</value></data>
   <data name="MyMemberships.Leave.Title" xml:space="preserve"><value>Вийти з абонемента?</value></data>
   <data name="MyMemberships.Leave.Lead" xml:space="preserve"><value>Записи на заняття залишаться, але з цього абонемента вони не спишуться. Уже списані заняття не повертаються.</value></data>
   <data name="MyMemberships.Leave.Confirm" xml:space="preserve"><value>Вийти</value></data>

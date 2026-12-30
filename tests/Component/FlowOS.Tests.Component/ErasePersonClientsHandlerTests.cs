@@ -30,7 +30,8 @@ public sealed class ErasePersonClientsHandlerTests
 
     private static (ErasePersonClientsHandler Handler, IClientRepository Clients, IOrderRepository Orders, IPaymentRepository Payments)
         Build(PlatformActorId actor, IReadOnlyList<Client> linked, PaymentClientId billedUnder, Order order, Payment payment,
-              IReadOnlyList<Client>? guarded = null, IReadOnlyList<Membership>? owned = null, IReadOnlyList<Client>? others = null)
+              IReadOnlyList<Client>? guarded = null, IReadOnlyList<Membership>? owned = null, IReadOnlyList<Client>? others = null,
+              IReadOnlyList<Membership>? sharedWithThem = null)
     {
         var clients = Substitute.For<IClientRepository>();
         clients.GetByLinkedActorAcrossTenantsAsync(actor, Arg.Any<CancellationToken>())
@@ -41,7 +42,10 @@ public sealed class ErasePersonClientsHandlerTests
             clients.FindAsync(c.Id, c.TenantId, Arg.Any<CancellationToken>()).Returns(c);
         var memberships = Substitute.For<IMembershipRepository>();
         memberships.GetByClientsAcrossTenantsAsync(Arg.Any<IReadOnlyCollection<MembershipClientId>>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(owned ?? []));
+            .Returns(call => Task.FromResult<IReadOnlyList<Membership>>(
+                [.. (owned ?? []).Where(m => call.Arg<IReadOnlyCollection<MembershipClientId>>().Contains(m.ClientId))]));
+        memberships.GetSharedAcrossTenantsAsync(Arg.Any<IReadOnlyCollection<MembershipClientId>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(sharedWithThem ?? []));
 
         var methods = Substitute.For<IStoredPaymentMethodRepository>();
         methods.GetByClientAsync(Arg.Any<TenantId>(), Arg.Any<PaymentClientId>(), Arg.Any<CancellationToken>())
@@ -132,6 +136,28 @@ public sealed class ErasePersonClientsHandlerTests
         Assert.True(earlier.IsErased);
         Assert.False(grown.IsErased);
         Assert.False(byTheSpace.IsErased);
+    }
+
+    [Fact]
+    public async Task AChildOnAMembershipThePersonOnlySharesIn_IsNotTheirs_AndStays()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var space = TenantId.New();
+        var member = Client.CreateLinked(space, actor, "ann@example.com", "Ann Teststudent");
+        var owner = Client.CreateLinked(space, PlatformActorId.New(), "owner@example.com", "Owner Teststudent");
+        var child = Client.Create(space, "Child", string.Empty, gdprConsentGiven: true, lastNameOptional: true);
+        var membership = Membership.Create(space, new MembershipClientId(owner.Id.Value), "Family", 8, Now, Now.AddDays(30), seats: 4, allowsChildren: true);
+        membership.AddMember(new MembershipClientId(member.Id.Value), isChild: false, Now);
+        membership.AddMember(new MembershipClientId(child.Id.Value), isChild: true, Now);
+        var payer = PaymentClientId.ForPlatformActor(actor);
+        var order = Order.Create(space, ConnectionOwner.Studio(space), payer, "booking-13852-m", 10000, "Йога", Now, "Ann Teststudent");
+        var payment = Payment.Create(space, order.Id, payer, "order-13852-m", 10000, "Йога", clientDisplayName: "Ann Teststudent");
+        var (handler, _, _, _) = Build(actor, [member], payer, order, payment, others: [owner, child], sharedWithThem: [membership]);
+
+        var erased = await handler.HandleAsync(actor, CancellationToken.None);
+
+        Assert.Equal(1, erased);
+        Assert.False(child.IsErased);
     }
 
     [Fact]
