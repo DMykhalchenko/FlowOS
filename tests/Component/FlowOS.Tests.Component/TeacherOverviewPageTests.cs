@@ -80,6 +80,19 @@ public sealed class TeacherOverviewPageTests : FlowOSTestContext
         Assert.DoesNotContain("Capacity", cut.Markup);
     }
 
+    [Theory]
+    [InlineData(1, "1 новий")]
+    [InlineData(5, "5 нових")]
+    public void TheRequestsRow_DeclinesItsCount(int requests, string expected)
+    {
+        InUkrainian(() =>
+        {
+            var cut = RenderPage(new FakeClient(Full()), requests: requests);
+
+            cut.WaitForAssertion(() => Assert.Contains(expected, cut.Find("[data-testid=overview-demand]").TextContent));
+        });
+    }
+
     [Fact]
     public void TheRequestsRow_CarriesTheNumberOfOpenRequests_AndLeadsToTheirList()
     {

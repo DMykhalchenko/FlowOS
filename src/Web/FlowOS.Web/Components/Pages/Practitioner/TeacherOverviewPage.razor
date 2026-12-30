@@ -48,7 +48,7 @@
             <OverviewBody Attendance="shown.Attendance" Fill="shown.Fill" Income="shown.Income?.Kopecks" PreviousIncome="shown.Income?.Previous" IncomeNote="@Localizer["Overview.IncomeNoteTeacher"]"
                           Students="shown.NewStudents" Weeks="shown.Weeks" WeeksMonth="@OverviewFormatter.MonthName(shown.Current.FirstDay, Culture)" Since="@Since(shown)"
                           RowsTitle="@Localizer["Overview.Places"]" RowsAside="@Localizer["Overview.PlacesNote"]" Rows="@PlaceRows(shown)"
-                          LeadHref="/me/feed?group=bookings&view=interest" LeadName="@Localizer["Overview.Requests"]" LeadText="@(_newRequests is > 0 ? string.Format(Localizer["Overview.RequestsNew"].Value, _newRequests) : null)" />
+                          LeadHref="/me/feed?group=bookings&view=interest" LeadName="@Localizer["Overview.Requests"]" LeadText="@(_newRequests is > 0 and var count ? UkrainianPlurals.Plural(Localizer, "Overview.RequestsNew", count) : null)" />
         }
     </ChildContent>
 </OverviewFrame>

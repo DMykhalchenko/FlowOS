@@ -54,6 +54,62 @@ public sealed class AnalyticsPageTests : FlowOSTestContext
         });
     }
 
+    // #13830 — a screen reader hears the bar's label, so the word follows the number.
+    [Theory]
+    [InlineData(1, "1 відвідування")]
+    [InlineData(2, "2 відвідування")]
+    [InlineData(5, "5 відвідувань")]
+    [InlineData(11, "11 відвідувань")]
+    [InlineData(21, "21 відвідування")]
+    public void AWeekBar_IsReadOutWithTheWordDeclined(int visits, string expected)
+    {
+        InUkrainian(() =>
+        {
+            var cut = RenderPage(new FakeOverviewClient(Full() with { Weeks = [Week(1, visits), Week(8, visits, unfinished: true)] }));
+
+            cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ov-bar-col").Count));
+            var labels = cut.FindAll(".ov-bar-col").Select(b => b.GetAttribute("aria-label")!).ToList();
+            Assert.EndsWith(": " + expected, labels[0]);
+            Assert.Contains(": " + expected + ", ", labels[1]);
+        });
+    }
+
+    [Theory]
+    [InlineData(1, "1 visit")]
+    [InlineData(21, "21 visits")]
+    public void AWeekBar_InEnglish_HasASingular(int visits, string expected)
+    {
+        var original = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo("en");
+            var cut = RenderPage(new FakeOverviewClient(Full() with { Weeks = [Week(1, visits)] }));
+
+            cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ov-bar-col")));
+            Assert.EndsWith(": " + expected, cut.Find(".ov-bar-col").GetAttribute("aria-label"));
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = original;
+        }
+    }
+
+    [Theory]
+    [InlineData(1, "1 повернувся", "з них повернувся 1")]
+    [InlineData(2, "2 повернулися", "з них повернулись 2")]
+    [InlineData(21, "21 повернувся", "з них повернувся 21")]
+    public void TheReturnedStudents_AreDeclined(int returned, string phone, string desk)
+    {
+        InUkrainian(() =>
+        {
+            var cut = RenderPage(new FakeOverviewClient(Full() with { NewStudents = new OverviewNewStudents(14, returned, 11) }));
+
+            cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=overview-students]")));
+            Assert.Equal(phone, cut.Find("[data-testid=overview-students] .ov-ph-only").TextContent);
+            Assert.Equal(desk, cut.Find("[data-testid=overview-students] .ov-note.ov-dk-only").TextContent);
+        });
+    }
+
     [Fact]
     public void TheWeeks_AreBarsOfOneColour_AndTheUnfinishedWeekIsLighter()
     {
