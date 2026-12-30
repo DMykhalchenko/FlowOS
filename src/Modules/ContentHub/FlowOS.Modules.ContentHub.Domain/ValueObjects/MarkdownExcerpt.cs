@@ -24,6 +24,9 @@ public static class MarkdownExcerpt
     private static readonly Regex BlankLinePattern = new(@"\r?\n[ \t]*\r?\n", RegexOptions.Compiled);
     private static readonly Regex HeadingLinePattern = new(@"^\s{0,3}#{1,6}\s.*$", RegexOptions.Compiled | RegexOptions.Multiline);
 
+    /// <summary>Whether any text is left once the markup is taken away: an empty block, or one with only an image, has nothing to cut a line from.</summary>
+    public static bool HasText(string? markdown) => Of(markdown, int.MaxValue) is not null;
+
     /// <summary>The start of the text without markup, cut at a word to at most <paramref name="maxLength"/> characters and closed with «…» when it was cut; null when there is no text.</summary>
     public static string? Of(string? markdown, int maxLength)
     {
