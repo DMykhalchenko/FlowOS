@@ -542,7 +542,7 @@ as one that is green and wrong.
 `tests/Device/FlowOS.Tests.Device.Android` runs inside an app of its own on a phone or an emulator. It holds only what the unit tests of the shell
 (`tests/Unit/FlowOS.Tests.Unit.App`) cannot show, because they put a dictionary in place of the device: the Android Keystore behind `SecureStorage`, and `Preferences`.
 
-- It runs in no gate and is not in `FlowOS.sln`: it needs the workload `maui-android`, the Android SDK, a JDK and a device. Where mobile builds run is the open decision В6 (DEC-438).
+- It runs in no gate and is not in `FlowOS.sln`: it needs the workload `maui-android`, the Android SDK, a JDK and a device. The weekly build of the app (below) compiles the app, not these tests.
 - It is MSTest, not xUnit: the SDK's `androidtest` template runs MSTest inside the Android instrumentation.
 - Its package id is `ua.in.flowos.app.devicetests`, so a run never touches the installed app or its data. Remove it with `adb uninstall ua.in.flowos.app.devicetests`.
 
@@ -553,6 +553,17 @@ ANDROID_HOME=<sdk> JAVA_HOME=<jdk> dotnet test --project FlowOS.Tests.Device.And
 ```
 
 iOS has no such project: the shell has no iOS target until the owner decides it (DEC-438, В4).
+
+### The weekly Android build (#11875)
+
+`.github/workflows/android.yml` builds `src/App/FlowOS.App` in Release every Sunday at 11:30 UTC and on `workflow_dispatch` (В6, owner 2026-12-30). It is not a required check. A pull request
+runs it only when it changes the workflow itself.
+
+- The app is outside `FlowOS.sln`, so no other run compiles it.
+- The run page shows the size of the APK and of the App Bundle; both files are in the artifact `flowos-android` for 14 days. A run that left no file fails.
+- Both files carry a debug key made on the runner. They are not for a store, and an APK of one run does not install over an APK of another: uninstall the old one first.
+- Push is off in these builds: `google-services.json` is not in the repository.
+- The cold start is not measured there: a runner has no phone.
 
 ### Signing in from the shell on a phone (#13812)
 

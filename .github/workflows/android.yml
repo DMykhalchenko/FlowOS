@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# FlowOS#11875 — the weekly build of the Android app (src/App/FlowOS.App), Release, as an APK and an App Bundle, with their
+# sizes on the run page. The app is outside FlowOS.sln, so no other run compiles it: without this one a change of the UI
+# library that breaks the app would be found by hand.
+#
+# Not a gate and not a required check (owner, 2026-12-30: once a week and by hand). The pull_request trigger runs it only
+# for a change to this file, so the change is exercised before it merges.
+#
+# Nothing here is a release: no signing key and no store. The SDK signs both files with a throwaway debug key made on the
+# runner, so an APK of one run does not install over an APK of another. google-services.json is not in the repository, so push is off.
+name: Weekly Android build
+
+"on":
+  schedule:
+    # Sunday 11:30 UTC, after the other weekly runs (the last is the security report, 09:30).
+    - cron: "30 11 * * 0"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/android.yml
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ github.event.repository.private && 'ubicloud-standard-4-ubuntu-2404' || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          global-json-file: src/App/global.json
+          cache: false
+
+      # The current workload set of the SDK's band, not a pinned one: its version is on the run page.
+      - name: Install the maui-android workload
+        working-directory: src/App/FlowOS.App
+        run: dotnet workload install maui-android
+
+      # The runner's own Android SDK does not promise the platform this workload targets; the target installs what is missing.
+      - name: Install the Android SDK parts the app needs
+        working-directory: src/App/FlowOS.App
+        run: >-
+          dotnet build -t:InstallAndroidDependencies -c Release
+          -p:AcceptAndroidSDKLicenses=true
+          -p:AndroidSdkDirectory="$ANDROID_HOME"
+          -p:JavaSdkDirectory="$JAVA_HOME_21_X64"
+
+      - name: Build the APK and the App Bundle
+        working-directory: src/App/FlowOS.App
+        run: >-
+          dotnet build -c Release
+          '-p:AndroidPackageFormats=apk%3Baab'
+          -p:AndroidSdkDirectory="$ANDROID_HOME"
+          -p:JavaSdkDirectory="$JAVA_HOME_21_X64"
+
+      # A build that left no file is a failed run, never a green one with an empty table.
+      - name: Collect the files and report their sizes
+        run: |
+          mkdir -p artifacts/android
+          workload=$(cd src/App/FlowOS.App && dotnet workload --version)
+          {
+            echo "### Android app, Release, ${GITHUB_SHA::9}, workload set ${workload}"
+            echo
+            echo "| File | MB |"
+            echo "|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for kind in apk aab; do
+            file=$(find src/App/FlowOS.App/bin/Release -name "*-Signed.$kind" -print -quit)
+            if [ -z "$file" ]; then
+              echo "::error::the build left no signed .$kind file"
+              exit 1
+            fi
+            cp "$file" "artifacts/android/flowos-debug-key.$kind"
+            mb=$(stat -c %s "$file" | awk '{ printf "%.1f", $1 / 1048576 }')
+            echo "| $kind | $mb |" >> "$GITHUB_STEP_SUMMARY"
+            echo "$kind $mb MB"
+          done
+
+      - name: Upload the app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: flowos-android
+          path: artifacts/android
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
