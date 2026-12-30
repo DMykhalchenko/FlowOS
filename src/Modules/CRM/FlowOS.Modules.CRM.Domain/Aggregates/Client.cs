@@ -77,6 +77,10 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     // Never set unilaterally by the studio (anti-capture, Article II).
     public PlatformActorId? LinkedActorId { get; private set; }
 
+    // #13852 — the person who added this record as their child on a family membership. The child has no account, so this is the only thing that
+    // ties the card to whoever answers for it: deleting that account erases the card too. It ends when the card gets an account of its own.
+    public PlatformActorId? GuardianActorId { get; private set; }
+
     // DEC-277 D27-S1 — how this person came onto the list. Set once, at creation, by the path that created the
     // record; linking an existing record later (Link) does not change it. Null for a row created before the field
     // existed and not derivable from facts: no chip, not a guessed one.
@@ -129,7 +133,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         bool gdprConsentGiven = false,
         bool lastNameOptional = false,
         ClientOrigin? origin = null,
-        bool phoneUnconfirmed = false)
+        bool phoneUnconfirmed = false,
+        PlatformActorId? guardian = null)
     {
         if (string.IsNullOrWhiteSpace(firstName))
             throw new InvalidOperationException("crm.client_name_required");
@@ -157,7 +162,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
             GdprConsentAt = DateTimeOffset.UtcNow,
             RelationshipStartedAt = DateTimeOffset.UtcNow,
             Origin = origin,
-            IsPhoneUnconfirmed = phoneUnconfirmed
+            IsPhoneUnconfirmed = phoneUnconfirmed,
+            GuardianActorId = guardian
         };
 
         client._events.Add(new ClientCreated(
@@ -433,6 +439,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("crm.client_blocked");
 
         LinkedActorId = actorId;
+        GuardianActorId = null;
 
         if (string.IsNullOrWhiteSpace(Phone) && !string.IsNullOrWhiteSpace(phone))
         {
@@ -506,6 +513,19 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         _events.Add(new ClientLinkedActorMovedOnMerge(TenantId, Id, newActorId, previous, DateTimeOffset.UtcNow));
     }
 
+    // #13852 — a child taken off a membership keeps the tie to the person who added them. A card with its own account answers for itself.
+    public void RecordGuardian(PlatformActorId guardian)
+    {
+        if (!IsErased && LinkedActorId is null)
+            GuardianActorId = guardian;
+    }
+
+    public void MoveGuardianOnMerge(PlatformActorId newGuardian)
+    {
+        if (GuardianActorId is not null)
+            GuardianActorId = newGuardian;
+    }
+
     public void Erase(DateTimeOffset now)
     {
         if (IsErased)
@@ -519,6 +539,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         Phone = null;
         PhoneFromAccount = false;
         LinkedActorId = null;
+        GuardianActorId = null;
         PrivateNote = null;
         MarketingConsent = null;
         IsErased = true;
@@ -558,6 +579,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
             RelationshipStartedAt = retired.RelationshipStartedAt;
 
         var retiredActorId = retired.LinkedActorId;
+        // The same child under two cards stays somebody's child; a card with an account is nobody's.
+        GuardianActorId = LinkedActorId is null ? GuardianActorId ?? retired.GuardianActorId : null;
         retired.BecomeTombstone(Id);
         _events.Add(new ClientsMerged(TenantId, Id, retired.Id, now, retiredActorId));
     }
@@ -611,6 +634,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         Phone = null;
         PhoneFromAccount = false;
         LinkedActorId = null;
+        GuardianActorId = null;
         PrivateNote = null;
         MarketingConsent = null;
         IsErased = true;

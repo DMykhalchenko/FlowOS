@@ -194,6 +194,9 @@ public sealed class StudentPaymentMethodsClientTests
         public Task AddAsync(Client client, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 
+        public Task<IReadOnlyList<Client>> GetByGuardianAcrossTenantsAsync(PlatformActorId guardian, CancellationToken cancellationToken)
+            => throw new NotImplementedException();
+
         public Task<IReadOnlyList<FlowOS.Modules.CRM.Domain.Aggregates.Client>> GetByLinkedActorAcrossTenantsAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Modules.CRM.Domain.Aggregates.Client>>([]);
     }

@@ -187,6 +187,9 @@ public sealed class StudentBookingClientTests
 
     private sealed class FakeClientRepository(PlatformActorId actor, Client? linked) : IClientRepository
     {
+        public Task<IReadOnlyList<Client>> GetByGuardianAcrossTenantsAsync(PlatformActorId guardian, CancellationToken cancellationToken)
+            => throw new NotImplementedException();
+
         public Task<IReadOnlyList<Client>> GetByLinkedActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<Client>>(linked is not null && actorId == actor ? [linked] : []);
 
