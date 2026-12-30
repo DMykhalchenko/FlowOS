@@ -289,6 +289,65 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
         Assert.DoesNotContain($"{BaseUrl}/s/empty-studio/shop", _locations);
     }
 
+    // #13859 — the IndexNow sweep in the real host over the real table: exactly the sitemap's addresses go out once, and a second sweep, in a new scope, has nothing to say.
+    [Fact]
+    public async Task The_IndexNow_sweep_announces_the_sitemap_once_and_remembers_it()
+    {
+        var submitter = new AcceptingSubmitter();
+        using var factory = new SitemapWebFactory(world.ConnectionString, await SitemapActivityAsync());
+        using var host = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<FlowOS.Web.SEO.IndexNow.IIndexNowSubmitter>();
+            services.AddSingleton<FlowOS.Web.SEO.IndexNow.IIndexNowSubmitter>(submitter);
+        }));
+
+        var first = await SweepAsync(host.Services);
+        Assert.True(first > 0);
+        Assert.Contains("/pricing", submitter.Paths);
+        Assert.Contains("/en/pricing", submitter.Paths);
+        Assert.Contains("/s/syntez", submitter.Paths);
+        Assert.Contains("/p/anna-yoga", submitter.Paths);
+        Assert.DoesNotContain("/p/borys-draft", submitter.Paths);
+        Assert.Equal(_locations.Count, submitter.Paths.Count);
+
+        submitter.Paths.Clear();
+        Assert.Equal(0, await SweepAsync(host.Services));
+        Assert.Empty(submitter.Paths);
+    }
+
+    private static async Task<int> SweepAsync(IServiceProvider services)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var entries = await SitemapEndpoints.CollectAsync(scope.ServiceProvider, CancellationToken.None);
+        return await scope.ServiceProvider.GetRequiredService<FlowOS.Web.SEO.IndexNow.IndexNowSitemapAnnouncer>().AnnounceAsync(entries, CancellationToken.None);
+    }
+
+    private sealed class AcceptingSubmitter : FlowOS.Web.SEO.IndexNow.IIndexNowSubmitter
+    {
+        public List<string> Paths { get; } = [];
+
+        public Task SubmitAsync(string path, CancellationToken ct) => SubmitManyAsync([path], ct);
+
+        public Task<bool> SubmitManyAsync(IReadOnlyList<string> paths, CancellationToken ct)
+        {
+            Paths.AddRange(paths);
+            return Task.FromResult(true);
+        }
+    }
+
+    // The activity the seed returned, rebuilt from the seeded rows: the fixture caches only the document.
+    private async Task<PublicClassActivity> SitemapActivityAsync()
+    {
+        await using var practitioner = new PractitionerDbContext(world.OptionsFor<PractitionerDbContext>());
+        await using var platform = new PlatformDbContext(world.OptionsFor<PlatformDbContext>());
+        var profiles = await practitioner.PractitionerProfiles.AsNoTracking().OrderBy(p => p.DisplayName).ToListAsync();
+        var tenants = await platform.Tenants.AsNoTracking().OrderBy(t => t.Name).ToListAsync();
+
+        return new PublicClassActivity(
+            profiles.Where(p => p.DisplayName is "Anna Yoga" or "Borys Draft" or "FlowOS Harness" or "Oksana Host" or "Short Bio").Select(p => p.ActorId.Value).ToHashSet(),
+            tenants.Where(t => t.Name is "Синтез Йога" or "Quiet Studio").Select(t => t.Id.Value).ToHashSet());
+    }
+
     private static async Task<PublicClassActivity> SeedAsync(ScenarioWorld world)
     {
         var now = DateTimeOffset.UtcNow;

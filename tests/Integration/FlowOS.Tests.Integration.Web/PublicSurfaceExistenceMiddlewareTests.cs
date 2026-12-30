@@ -607,6 +607,24 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         Assert.Equal("Real Practitioner", crumbs[2].GetProperty("name").GetString());
     }
 
+    // #13859 — the four public pages one level below home name that level in the markup, in the page's own language.
+    [Theory]
+    [InlineData("/s/real-studio", "/", "/s/real-studio", "Real Studio")]
+    [InlineData("/practitioners", "/", "/practitioners", "Викладачі")]
+    [InlineData("/partners", "/", "/partners", "Партнерам")]
+    [InlineData("/pricing", "/", "/pricing", "Тарифи")]
+    [InlineData("/en/pricing", "/en", "/en/pricing", "Pricing")]
+    public async Task APageOneLevelBelowHome_HasATwoStepBreadcrumb(string path, string home, string self, string name)
+    {
+        var docs = await AllJsonLdAsync(path);
+
+        var crumbs = docs.Single(d => d.GetProperty("@type").GetString() == "BreadcrumbList").GetProperty("itemListElement").EnumerateArray().ToList();
+        Assert.Equal(2, crumbs.Count);
+        Assert.Equal(home, new Uri(crumbs[0].GetProperty("item").GetString()!).AbsolutePath);
+        Assert.Equal(self, new Uri(crumbs[1].GetProperty("item").GetString()!).AbsolutePath);
+        Assert.Equal(name, crumbs[1].GetProperty("name").GetString());
+    }
+
     private async Task<List<System.Text.Json.JsonElement>> AllJsonLdAsync(string path)
     {
         var response = await _client.GetAsync(path);

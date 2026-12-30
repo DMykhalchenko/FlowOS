@@ -259,7 +259,8 @@ The list of marketing routes stays **one list, in code** (`AnalyticsRoutes`), wi
 | Shared conversion-event taxonomy and funnel emission | 🔧 Code shipped (#2636, #5627) — taxonomy above emitted from booking (begin/complete), conversion-form (`generate_lead`), signup (`signup_complete`), and the four public storefront/profile surfaces (`view_storefront`, #5627). `start_trial`/`subscribe` still to wire (blocked on the platform funnel itself, not on tagging — see coverage audit). Payment conversion (server-side, per #5627's owner ruling) blocked on GA4 MP credentials + a client_id attribution carrier — see coverage audit. Live verification pending with the row above. |
 | UTM/referrer attribution persisted to converting records | ✅ Done (#2634) — first-touch only; last-touch and the GTM/GA4 tag layer remain pending (#1314 siblings) |
 | Search Console verification + sitemap submission | ✅ Done — `https://flowos.in.ua/` is a verified URL-prefix resource under the product's administrative Google account; sitemap submitted 2026-09-02. Linked to the GA4 prod stream on 2026-10-03 (#6935), which is what puts search queries into the GA4 reports. |
-| Bing Webmaster verification + sitemap submission | 🔧 Verified 2026-09-14 by import from Search Console, sitemap submitted (#5628). **Re-check recorded 2026-11-09** (baseline §2.2): sitemap read 2026-11-06, 20 URLs discovered, 0 clicks / 0 impressions, Site Explorer empty. **Still open there:** IndexNow (code shipped, #5692) has no `Seo__IndexNow__Key` in any tracked deploy configuration, so it is off. |
+| Bing Webmaster verification + sitemap submission | 🔧 Verified 2026-09-14 by import from Search Console, sitemap submitted (#5628). **Re-check recorded 2026-12-30** (#13859): Bing had last read the sitemap on 2026-11-10 (33 URLs), had never crawled the home page and had received one IndexNow address in all (2026-11-13). The sitemap was submitted again and is now read as 93 URLs, the 93 addresses were submitted by hand, and the home page stands as "Discovered but not crawled"; **nothing is indexed yet**. Next look: about 2027-01-10. |
+| IndexNow | ✅ A content page and a practitioner profile are announced when they are published (#5692). Everything else in the sitemap is announced by `IndexNowSitemapWorker` (#13859): hourly, an address (with its English version) goes out when it first appears and again when its `lastmod` moves, at most once a day; an address without a `lastmod` goes out once. What was accepted is kept in `platform.search_announcements`, so a refused submission is sent again on the next sweep. Off without `Seo__IndexNow__Key`. The key is public by design (the site serves it as a file); the owner reported it set on prod on 2026-11-11 (#10080), and it was not read back here. |
 
 ## GA4 / GTM Topology
 
@@ -312,7 +313,7 @@ a diagnostic would be an ADR amendment, not a tagging fix.
 - *Measurement Protocol API secret*: not created — it is a secret that must go straight into the
   stand's secret store, and it is useless before the `client_id` carrier described under *Payment
   conversion* above exists.
-- *IndexNow key on prod* and the *old staging stream* — see the rows and bullets above.
+- *Old staging stream* — see the bullets above.
 
 See `docs/architecture/seo-geo-local-discovery-guide.md` for the SEO/structured-data implementation details.
 

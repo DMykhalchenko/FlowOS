@@ -11,6 +11,11 @@ internal interface IIndexNowSubmitter
     /// Submit one site-root-relative path, e.g. <c>/pages/syntez/pro-prostir</c>. Never throws.
     /// </summary>
     Task SubmitAsync(string path, CancellationToken ct);
+
+    /// <summary>
+    /// Submit several paths in one request (#13859). True only when the API accepted them, so the caller knows what to send again. Throws only on cancellation.
+    /// </summary>
+    Task<bool> SubmitManyAsync(IReadOnlyList<string> paths, CancellationToken ct);
 }
 
 /// <inheritdoc />
@@ -33,12 +38,19 @@ internal sealed class IndexNowSubmitter : IIndexNowSubmitter
         _logger = logger;
     }
 
-    public async Task SubmitAsync(string path, CancellationToken ct)
+    public Task SubmitAsync(string path, CancellationToken ct) => SubmitManyAsync([path], ct);
+
+    public async Task<bool> SubmitManyAsync(IReadOnlyList<string> paths, CancellationToken ct)
     {
+        if (paths.Count == 0)
+            return true;
+
         // Configured-ness is re-checked here and not only at registration, because this type is also
         // reachable from a test and from a future caller that did not read the registration code.
         if (!_options.IsConfigured)
-            return;
+            return false;
+
+        var path = paths.Count == 1 ? paths[0] : $"{paths[0]} and {paths.Count - 1} more";
 
         // Seo:BaseUrl, not the request host: this runs on the outbox worker, where there is no request.
         // Without it there is no absolute URL to announce and nothing honest to do — announcing a path
@@ -50,7 +62,7 @@ internal sealed class IndexNowSubmitter : IIndexNowSubmitter
                 "IndexNow key is configured but Seo:BaseUrl is not, so {Path} cannot be announced. "
                 + "The key is only meaningful for the host that serves it.",
                 path);
-            return;
+            return false;
         }
 
         var host = new Uri(baseUrl).Host;
@@ -58,7 +70,7 @@ internal sealed class IndexNowSubmitter : IIndexNowSubmitter
             Host: host,
             Key: _options.Key,
             KeyLocation: $"{baseUrl}/{_options.Key}.txt",
-            UrlList: [$"{baseUrl}{path}"]);
+            UrlList: [.. paths.Select(p => baseUrl + p)]);
 
         try
         {
@@ -75,14 +87,18 @@ internal sealed class IndexNowSubmitter : IIndexNowSubmitter
                     "IndexNow refused {Path} with {Status}. 403 means the key file is not reachable at "
                     + "{KeyLocation}; 422 means the key or the URL does not match this host.",
                     path, (int)response.StatusCode, payload.KeyLocation);
+
+            return response.IsSuccessStatusCode;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        // An HTTP timeout arrives as a cancellation nobody asked for, so the token decides and not the exception type.
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             // Deliberately swallowed, and this is the load-bearing line in the file. This runs inside an
             // outbox handler, and an outbox handler that throws takes down EVERY co-subscriber of that
             // same message — so a search-engine ping failing would stop a notification from being sent.
             // A missed announcement costs a slower crawl; a thrown one costs unrelated features.
             _logger.LogWarning(ex, "IndexNow submission for {Path} failed. The page is unaffected.", path);
+            return false;
         }
     }
 

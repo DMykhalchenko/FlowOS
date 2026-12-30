@@ -32,7 +32,36 @@ public sealed class PublicPageMetaTests : FlowOSTestContext
         });
     }
 
-    private IRenderedComponent<IComponent> RenderMeta(string title, string description) =>
+    // #13859 — home, then this page.
+    [Fact]
+    public void APageThatNamesItsBreadcrumb_GetsTheMarkup()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/pricing?utm_source=ads");
+
+        var with = RenderMeta("Тарифи — FlowOS", "Опис", "Тарифи");
+        with.WaitForAssertion(() =>
+        {
+            var json = System.Text.Json.JsonElement.Parse(with.Find("script[type='application/ld+json']").TextContent);
+            Assert.Equal("BreadcrumbList", json.GetProperty("@type").GetString());
+            var steps = json.GetProperty("itemListElement").EnumerateArray().ToList();
+            Assert.Equal(2, steps.Count);
+            Assert.Equal("Тарифи", steps[1].GetProperty("name").GetString());
+            Assert.Equal(with.Find("link[rel='canonical']").GetAttribute("href"), steps[1].GetProperty("item").GetString());
+        });
+    }
+
+    [Fact]
+    public void APageThatNamesNoBreadcrumb_GetsNoMarkup()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var without = RenderMeta("Контакти — FlowOS", "Опис");
+        without.WaitForAssertion(() => Assert.NotNull(without.Find("link[rel='canonical']")));
+        Assert.Empty(without.FindAll("script[type='application/ld+json']"));
+    }
+
+    private IRenderedComponent<IComponent> RenderMeta(string title, string description, string? breadcrumb = null) =>
         Render(builder =>
         {
             builder.OpenComponent<HeadOutlet>(0);
@@ -40,6 +69,7 @@ public sealed class PublicPageMetaTests : FlowOSTestContext
             builder.OpenComponent<PublicPageMeta>(1);
             builder.AddComponentParameter(2, nameof(PublicPageMeta.Title), title);
             builder.AddComponentParameter(3, nameof(PublicPageMeta.Description), description);
+            builder.AddComponentParameter(4, nameof(PublicPageMeta.BreadcrumbName), breadcrumb);
             builder.CloseComponent();
         });
 }

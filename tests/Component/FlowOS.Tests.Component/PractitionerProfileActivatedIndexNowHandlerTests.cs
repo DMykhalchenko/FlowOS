@@ -145,5 +145,11 @@ public sealed class PractitionerProfileActivatedIndexNowHandlerTests
             announced.Add(path);
             return Task.CompletedTask;
         }
+
+        public Task<bool> SubmitManyAsync(IReadOnlyList<string> paths, CancellationToken ct)
+        {
+            announced.AddRange(paths);
+            return Task.FromResult(true);
+        }
     }
 }

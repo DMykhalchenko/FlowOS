@@ -70,6 +70,7 @@ PlatformDbContext.KnownDevice	held by unique index uq_known_devices_actor_device
 PlatformDbContext.DeviceSession	held by the owner's own session: its changes are monotonic or idempotent (last_used moves forward, Revoke keeps the first reason) and the one race that matters, the rotation of a refresh token, is held by xmin on first_party_tokens - ADR-0032 (#11867)
 PlatformDbContext.PlaceCharacteristics	unclassified - no token, no mechanism named yet
 PlatformDbContext.ReleasePublication	unclassified - no token, no mechanism named yet
+PlatformDbContext.SearchAnnouncement	primary key (path): one row per public address, written only by the hourly IndexNow sweep; two hosts sweeping at once (a deploy) either lose the insert to the key and sweep again, or write the same fact twice (#13859)
 PlatformDbContext.Tenant	unclassified - no token, no mechanism named yet
 PractitionerDbContext.DisciplineMastery	unclassified - no token, no mechanism named yet
 PractitionerDbContext.HostFacetActivation	unclassified - no token, no mechanism named yet

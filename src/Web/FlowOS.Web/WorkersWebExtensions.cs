@@ -80,6 +80,10 @@ public static class WorkersWebExtensions
         services.AddHeartbeatWorker<FlowOS.Web.Legal.LegalDocumentActivationWorker>(
             "legal-document-activation", FlowOS.Web.Legal.LegalDocumentActivationWorker.SweepInterval);
 
+        // #13859 — new and changed addresses of the sitemap, announced to the search engines.
+        services.AddHeartbeatWorker<FlowOS.Web.SEO.IndexNow.IndexNowSitemapWorker>(
+            "indexnow-sitemap", FlowOS.Web.SEO.IndexNow.IndexNowSitemapWorker.SweepInterval);
+
         services.AddHeartbeatWorker<FlowOS.Web.Memberships.MembershipGiftExpiryWorker>(
             "memberships-gift-expiry", FlowOS.Web.Memberships.MembershipGiftExpiryWorker.SweepInterval);
 

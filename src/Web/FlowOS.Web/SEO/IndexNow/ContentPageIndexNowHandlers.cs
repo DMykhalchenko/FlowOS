@@ -16,12 +16,8 @@ namespace FlowOS.Web.SEO.IndexNow;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Why these two events and not more.</b> IndexNow's value is highest where a public URL appears or
-/// changes far more often than a crawler would revisit, and on FlowOS that is the Content Hub — a studio
-/// or a practitioner publishing their own page. The other public URL families move on a different clock:
-/// a studio's storefront and its class list change constantly but at addresses a crawler already knows,
-/// and the static marketing pages change on deploy. Adding them is additive and needs no new mechanism;
-/// leaving them out of the first slice is a scope decision, written here so it reads as one.
+/// <b>Why these two events and not more.</b> They announce a page the moment it is published. Every other public address, and a later edit of these two, is announced by the hourly sweep over the
+/// sitemap (<see cref="IndexNowSitemapWorker"/>, #13859), because a guide, a storefront or a catalogue page has no event of its own.
 /// </para>
 /// <para>
 /// <b>Both handlers re-check visibility rather than trusting the event.</b> An event says what happened
