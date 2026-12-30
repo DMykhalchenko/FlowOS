@@ -626,6 +626,7 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<FlowOS.Web.Notifications.INotificationLabelResolver, FlowOS.Web.Notifications.NotificationLabelResolver>();
         // D52-E8 — the detail of an event in «Події» says its full text through the template registry, as the email and the push do.
         Services.AddScoped<FlowOS.Web.Notifications.IEmailTemplateResolver, FlowOS.Web.Notifications.EmailTemplateResolver>();
+        Services.AddScoped<FlowOS.Web.Notifications.IMyEventRows, FlowOS.Web.Notifications.MyEventRows>();
 
         // #2876 — MainLayout injects the first-run nudge seeder. The real service is safe under test: it
         // opens its own scope and swallows a missing RequestNotificationHandler, so its EnsureAsync no-ops

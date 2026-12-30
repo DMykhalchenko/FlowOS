@@ -55,36 +55,8 @@
                         @* DEC-389 (#9140): two keys, each with its own count — the envelope «Повідомлення» (unread conversations) and, right of it, the bell «Події»
                            (unread events). The name of a key carries its count («Події, 3 нових»); the visible badge is aria-hidden so the number is not read twice.
                            The key of the page that is open is tinted and aria-current (boards Inbox, InboxMsgs). *@
-                        <span class="flow-header-badge-wrap">
-                            <a href="/me/messages"
-                               class="flow-hact @(OnMessagesRoute ? "flow-hact--on" : "")"
-                               aria-label="@MessagesName"
-                               aria-current="@(OnMessagesRoute ? "page" : null)">
-                                <span class="s-crest"><FlowIcon Name="mail" Size="24" /></span>
-                                <span class="flow-hact-lb">@Localizer["Nav.Messages"]</span>
-                            </a>
-                            @if (_conversationUnread > 0)
-                            {
-                                <span class="flow-notification-badge" aria-hidden="true">
-                                    @(_conversationUnread > 99 ? "99+" : _conversationUnread.ToString())
-                                </span>
-                            }
-                        </span>
-                        <span class="flow-header-badge-wrap">
-                            <a href="/me/notifications"
-                               class="flow-hact @(OnEventsRoute ? "flow-hact--on" : "")"
-                               aria-label="@EventsName"
-                               aria-current="@(OnEventsRoute ? "page" : null)">
-                                <span class="s-crest"><FlowIcon Name="bell" Size="24" /></span>
-                                <span class="flow-hact-lb">@Localizer["Nav.Events"]</span>
-                            </a>
-                            @if (_unreadCount > 0)
-                            {
-                                <span class="flow-notification-badge" aria-hidden="true">
-                                    @(_unreadCount > 99 ? "99+" : _unreadCount.ToString())
-                                </span>
-                            }
-                        </span>
+                        <FlowHeadLink Href="/me/messages" Icon="mail" Name="@MessagesName" Label="@Localizer["Nav.Messages"]" Count="_conversationUnread" Current="OnMessagesRoute" />
+                        <FlowHeadLink Href="/me/notifications" Icon="bell" Name="@EventsName" Label="@Localizer["Nav.Events"]" Count="_unreadCount" Current="OnEventsRoute" />
                         <FlowAccountMenu AriaLabel="@Localizer["Header.Account"]"
                                          AvatarInitial="@_avatarInitial"
                                          AvatarSrc="@_avatarSrc" />

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using System.Net.Http.Headers;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -9,6 +10,8 @@ using FlowOS.Modules.Platform.Application.DeviceSessions;
 using FlowOS.Web.Booking;
 using FlowOS.Web.DeveloperPlatform;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Localization;
+using FlowOS.Web.Notifications;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Security;
@@ -37,6 +40,11 @@ public static class FirstPartyApiEndpoints
         app.MapGet("/api/me/classes/{slotId:guid}", ReadOpenClassAsync).AllowAnonymous();
         app.MapGet("/api/me/classes/{slotId:guid}/booking", ReadBookedClassAsync).AllowAnonymous();
         app.MapGet("/api/me/studios/{slug}/classes", ListStudioClassesAsync).AllowAnonymous();
+        app.MapGet("/api/me/events", ListEventsAsync).AllowAnonymous();
+        app.MapGet("/api/me/events/unread", CountNewEventsAsync).AllowAnonymous();
+        app.MapPost("/api/me/events/read", ReadAllEventsAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapPost("/api/me/events/{id:guid}/read", ReadEventAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapDelete("/api/me/events/{id:guid}", HideEventAsync).AllowAnonymous();
         app.MapPut("/api/me/push-token", RegisterPushTokenAsync).AllowAnonymous().DisableAntiforgery();
         app.MapDelete("/api/me/push-token", RemovePushTokenAsync).AllowAnonymous();
         return app;
@@ -270,6 +278,70 @@ public static class FirstPartyApiEndpoints
             return refusal!;
 
         await remove.HandleAsync(new RemoveDevicePushTokenCommand(caller.ActorId, caller.SessionId), http.RequestAborted);
+        return Results.NoContent();
+    }
+
+    // «Події» (#13850): the caller's own events, in the language the request asks for.
+    private static async Task<IResult> ListEventsAsync(
+        HttpContext http, ResolveFirstPartyCallerHandler callers, IMyEventsClient events, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        SpeakAsAsked(http);
+        return Results.Json(await events.GetAsync(caller.ActorId, http.RequestAborted), FirstPartyJson.Options);
+    }
+
+    // The pages of the web ignore Accept-Language on purpose (#2909: a browser's header is not a choice). A shell names the language its person chose in it, so here it is the answer's.
+    private static void SpeakAsAsked(HttpContext http)
+    {
+        var asked = http.Request.GetTypedHeaders().AcceptLanguage
+            .OrderByDescending(l => l.Quality ?? 1)
+            .Select(l => l.Value.ToString().Split('-')[0].ToLowerInvariant())
+            .FirstOrDefault(SupportedCultures.Codes.Contains);
+        if (asked is not null)
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo(asked);
+    }
+
+    private static async Task<IResult> CountNewEventsAsync(
+        HttpContext http, ResolveFirstPartyCallerHandler callers, IMyEventsClient events, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        return caller is null ? refusal! : Results.Json(new Dictionary<string, int> { ["count"] = await events.CountNewAsync(caller.ActorId, http.RequestAborted) });
+    }
+
+    private static async Task<IResult> ReadAllEventsAsync(
+        HttpContext http, ResolveFirstPartyCallerHandler callers, IMyEventsClient events, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        await events.ReadAllAsync(caller.ActorId, http.RequestAborted);
+        return Results.NoContent();
+    }
+
+    // An event of another person is left alone and answered as one's own: the answer says nothing about whether it exists.
+    private static async Task<IResult> ReadEventAsync(
+        Guid id, HttpContext http, ResolveFirstPartyCallerHandler callers, IMyEventsClient events, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        await events.ReadAsync(caller.ActorId, id, http.RequestAborted);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> HideEventAsync(
+        Guid id, HttpContext http, ResolveFirstPartyCallerHandler callers, IMyEventsClient events, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        await events.HideAsync(caller.ActorId, id, http.RequestAborted);
         return Results.NoContent();
     }
 

@@ -89,6 +89,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<FlowOS.Web.Feed.INextClassClient>(sp => new HttpNextClassClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<IPersonFactsReader>(sp => new HttpPersonFactsReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<ShellPerson>();
+        builder.Services.AddSingleton<FlowOS.Web.Notifications.IMyEventsClient>(sp => new HttpMyEventsClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<ShellNewEvents>();
         builder.Services.AddSingleton<IPublicScheduleClient>(sp => new HttpPublicScheduleClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<IEventDetailClient>(sp => new HttpEventDetailClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
 
