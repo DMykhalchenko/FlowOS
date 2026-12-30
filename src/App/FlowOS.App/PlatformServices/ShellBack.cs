@@ -4,7 +4,7 @@ namespace FlowOS.App.PlatformServices;
 // What the phone's «back» closes when the web view has no step back to offer (#13839). A sheet opened by a link stands over a list the person never touched, and the
 // engine leaves such a step out of its history: it says it cannot go back, and the system closes the app with the sheet still open.
 // Kept by page, because the page that comes speaks before the one that goes is disposed.
-public sealed class ShellBack
+public class ShellBack
 {
     private object? _page;
     private Func<Task>? _close;

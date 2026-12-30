@@ -54,6 +54,43 @@ public sealed class FlowDockActionsKeyTests : FlowOSTestContext
         Assert.Contains("dock--four", cut.Find(".dock").GetAttribute("class") ?? string.Empty);
     }
 
+    // #13874 — the app has no launcher sheet, so its dock has no key for it.
+    [Fact]
+    public void WithoutMenu_TheDockHasTheTwoScreensAndTheActions()
+    {
+        Register(true, new DockPageAction("Записати платіж", "plus", Create: true));
+
+        var cut = Render<FlowDock>(p => p.Add(d => d.WithMenu, false));
+
+        Assert.Equal(["/me/feed", "/calendar"], cut.FindAll("a.dk-key").Select(k => k.GetAttribute("href")));
+        Assert.Empty(cut.FindAll(".dk-key--menu"));
+        Assert.Single(cut.FindAll(".dk-key--actions"));
+    }
+
+    // #13874 — the system «back» of the app closes the column one step at a time, and the host hears when there is nothing left to close.
+    [Fact]
+    public async Task StepBack_LeavesTheFilter_ThenTheColumn_AndTheHostHearsIt()
+    {
+        Register(true, new DockPageAction("Записати платіж", "plus", Create: true));
+        List<bool> told = [];
+        var cut = Render<FlowDock>(p => p.Add(d => d.OnColumn, open => told.Add(open)));
+
+        await cut.InvokeAsync(cut.Instance.StepBack);
+        Assert.Empty(told);
+
+        cut.Find(".dk-key--actions").Click();
+        cut.FindAll(".dka-plaque").Last().Click();
+        Assert.Equal([true], told);
+
+        await cut.InvokeAsync(cut.Instance.StepBack);
+        Assert.Contains(cut.FindAll(".dka-plaque"), p => p.TextContent == "Записати платіж");
+        Assert.Equal([true], told);
+
+        await cut.InvokeAsync(cut.Instance.StepBack);
+        Assert.Empty(cut.FindAll(".dka-plaque"));
+        Assert.Equal([true, false], told);
+    }
+
     [Fact]
     public void Tapping_TheKey_RaisesTheColumn_PageActionsFirst_FilterLast_AndTheKeyIsPressed()
     {

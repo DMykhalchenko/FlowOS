@@ -139,7 +139,8 @@ else
         _disciplines = HasDiscipline
             ? new Dictionary<string, double> { [e is not null && Array.IndexOf(Elements, e) >= 0 ? e : DeriveElement(Title + Detail)] = 1.0 }
             : new Dictionary<string, double>();
-        _photoUrl = string.IsNullOrEmpty(AvatarRef) ? null : $"/media/{AvatarRef}";
+        // The app is not the server that keeps the photo, so its rows bring the whole address (#13874).
+        _photoUrl = string.IsNullOrEmpty(AvatarRef) ? null : AvatarRef.StartsWith("http", StringComparison.Ordinal) ? AvatarRef : $"/media/{AvatarRef}";
         _ariaLabel = Title;
         // Boards Calendar / CalendarMonth / DeskCalWeek: a timed class is the one-line class row (#8135, #8258).
         _classRow = Item is { Kind: FeedItemKind.Schedule, HasTime: true };

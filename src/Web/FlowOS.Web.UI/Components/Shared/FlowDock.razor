@@ -32,7 +32,7 @@
 @if (!Sheets.DockHidden)
 {
 <div class="dock-fade @(MenuOpen || Typing ? "is-hidden" : "") @(UnderBareSheet ? "dock--under-sheet" : "")" aria-hidden="true"></div>
-<nav class="dock-wrap flow-bottom-bar @(UnderBareSheet ? "dock--under-sheet" : "") @(IsLocked ? "is-locked" : "") @(Dock.ContextActive ? "has-context" : "") @(ActionsOpen ? "is-actions-open" : "") @(Typing ? "dock--typing" : "") @(Dock.ContextActive && Dock.Current!.HiddenOnDesktop ? "dock-wrap--panel-acts" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(IsLocked ? "true" : null)" @onkeydown="OnDockKeyDown">
+<nav class="dock-wrap flow-bottom-bar @(WithMenu ? "" : "dock-wrap--no-menu") @(UnderBareSheet ? "dock--under-sheet" : "") @(IsLocked ? "is-locked" : "") @(Dock.ContextActive ? "has-context" : "") @(ActionsOpen ? "is-actions-open" : "") @(Typing ? "dock--typing" : "") @(Dock.ContextActive && Dock.Current!.HiddenOnDesktop ? "dock-wrap--panel-acts" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(IsLocked ? "true" : null)" @onkeydown="OnDockKeyDown">
     @if (IsLocked)
     {
         @* #6289 — the hint is an accessible name, not a title=: a title on an aria-hidden node reached
@@ -86,6 +86,8 @@
                     </div>
                 </a>
             </div>
+            @if (WithMenu)
+            {
             <div class="dk-wrap">
                 @* A button, not a link — a tap raises the sheet and never navigates. It is lit while the sheet is up, and (D52-K17) on a page the sheet's tiles opened, where
                    it names where the person is. Disabled under a hard gate: the sheet cannot be raised past it (FlowDock spec → Locked). *@
@@ -103,6 +105,7 @@
                     </div>
                 </button>
             </div>
+            }
             @* D52-K5 (boards DockActions*): the fourth key «Дії» — only on a screen that handed the dock page actions, and only below 768 px (the stylesheet hides it from there). It is pressed in and shows ✕ while its column is up. *@
             @* D52-K5b: the slot is always in the DOM — a page without actions leaves it invisible (opacity only, same width), so the dock never changes from three slots to four and the nav keys never move. *@
                 <div class="@("dk-wrap dk-wrap--actions" + (HasActionsKey ? null : " dk-wrap--idle"))" aria-hidden="@(HasActionsKey ? null : "true")">
@@ -222,6 +225,14 @@ else if (_warmMenu)
     // dock dims with a lock glyph until the mandatory gate is satisfied. A contextual (settings) dock
     // is never lock-dimmed — its own Close key carries the gate (disabled during a hard gate).
     [Parameter] public bool Locked { get; set; }
+
+    // The app has no launcher sheet yet (#13874), so its dock has no «Меню» key and never reads the sheet's places.
+    [Parameter] public bool WithMenu { get; set; } = true;
+
+    // Told when the column of «Дії» / «Фільтр» opens and closes. A host with a system «back» of its own closes the column with it (StepBack).
+    [Parameter] public EventCallback<bool> OnColumn { get; set; }
+    private bool _columnTold;
+
     // Falls back to the localized default when the caller doesn't override it (#2557).
     [Parameter] public string? LockedHint { get; set; }
 
@@ -250,7 +261,7 @@ else if (_warmMenu)
     protected override void OnInitialized()
     {
         // #8497 — a person who has just become a teacher lands with «Меню» up, where the teaching sections are (board BecomeTeacherDone).
-        _menuOpen = TeacherWelcome.SlugFrom(Nav) is not null;
+        _menuOpen = WithMenu && TeacherWelcome.SlugFrom(Nav) is not null;
         _personRequested = _menuOpen && FlowRail.MenuPersonRequested(Nav);
         _actionsPath = PathOf(Nav.Uri);
         Dock.Changed += OnDockChanged;
@@ -391,8 +402,14 @@ else if (_warmMenu)
     {
         if (firstRender)
         {
-            _warmMenu = true;
+            _warmMenu = WithMenu;
             StateHasChanged();
+        }
+
+        if (_columnTold != ActionsOpen)
+        {
+            _columnTold = ActionsOpen;
+            await OnColumn.InvokeAsync(_columnTold);
         }
 
         if (_focusSearch)
@@ -516,6 +533,16 @@ else if (_warmMenu)
         _inFilter = _actionsOpen && FilterOnly;
         _facet = null;
         _focusCol = _actionsOpen;
+    }
+
+    /// <summary>One step back, as a press of the open column's own key: from the filter to the actions, and out of the column.</summary>
+    public void StepBack()
+    {
+        if (!ActionsOpen)
+            return;
+
+        ToggleActions();
+        StateHasChanged();
     }
 
     // «‹ Назад» — from the facet column to the actions; a screen with no actions has nowhere to go back to, so it closes.

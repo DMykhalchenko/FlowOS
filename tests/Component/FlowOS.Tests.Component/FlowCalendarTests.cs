@@ -2038,8 +2038,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         // hours before now, which for the three hours after midnight in Kyiv is the previous studio day —
         // outside the week the component windows, so only two of the three rows ever rendered and the
         // wait timed out. The marked row is derived here rather than hardcoded, so the assertion states
-        // the rule (nearest to now wins) instead of a name that depends on the clock.
-        var now = DateTimeOffset.UtcNow;
+        // the rule (nearest to now wins) instead of a name that depends on the clock. «Now» is the calendar's own (StudioTime, #13874).
+        var now = StudioClock.UtcNow;
         var noon = StudioNoonUtc();
         var past = new TestCalItem(Guid.NewGuid(), "Past", noon.AddHours(-2), noon.AddHours(-1), "Studio", "wood", 0, null, null, FeedItemKind.Schedule);
         var future = new TestCalItem(Guid.NewGuid(), "Future", noon.AddHours(3), noon.AddHours(4), "Studio", "wood", 0, null, null, FeedItemKind.Schedule);

@@ -37,6 +37,8 @@
     <Compile Include="..\..\..\src\App\FlowOS.App\Auth\ShellSession.cs" Link="Shell\ShellSession.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\Auth\ShellDeviceId.cs" Link="Shell\ShellDeviceId.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellReleaseFlagGate.cs" Link="Shell\ShellReleaseFlagGate.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellDisciplines.cs" Link="Shell\ShellDisciplines.cs" />
+    <EmbeddedResource Include="..\..\..\config\disciplines\taxonomy.json" LogicalName="disciplines.json" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Web\FlowOS.Web.Contracts\FlowOS.Web.Contracts.csproj" />

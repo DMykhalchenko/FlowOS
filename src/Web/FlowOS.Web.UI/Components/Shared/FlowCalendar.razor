@@ -142,7 +142,7 @@
                 {
                     var stripDay = sd;
                     <button type="button" class="fcal-wstrip-day @(stripDay.Date == StripDay ? "fcal-wstrip-day--sel" : null)" aria-pressed="@(stripDay.Date == StripDay)"
-                            aria-label="@stripDay.Date.ToString("d MMMM")" @onclick="() => PickStripDay(stripDay)">
+                            aria-label="@stripDay.Date.ToString("d MMMM", CultureInfo.CurrentUICulture)" @onclick="() => PickStripDay(stripDay)">
                         <span class="fcal-wstrip-name">@stripDay.DayName</span>
                         <span class="fcal-wstrip-num">@stripDay.DayNum</span>
                         <span class="fcal-wstrip-dot @(stripDay.Items.Count > 0 ? "fcal-wstrip-dot--on" : null)"></span>
@@ -307,7 +307,7 @@
                             @foreach (var it in c.Items.Take(DeskRowsMax))
                             {
                                 var row = it;
-                                <button type="button" class="fcal-ev @(row.EndUtc < DateTimeOffset.UtcNow ? "fcal-ev--past" : null) @(row.CalendarRole == CalendarEventRole.Following ? "fcal-ev--following" : null) @(IsNearby(row) ? "fcal-ev--nearby" : null) @(HighlightId == row.Id ? "fcal-ev--created" : null)"
+                                <button type="button" class="fcal-ev @(row.EndUtc < StudioTime.UtcNow ? "fcal-ev--past" : null) @(row.CalendarRole == CalendarEventRole.Following ? "fcal-ev--following" : null) @(IsNearby(row) ? "fcal-ev--nearby" : null) @(HighlightId == row.Id ? "fcal-ev--created" : null)"
                                         @onclick="() => SelectItem(row)" @onclick:stopPropagation="true">
                                     <span class="fcal-ev-dot @RoleDotClass(row)" aria-hidden="true"></span>
                                     <time class="fcal-ev-time" datetime="@row.StartUtc.ToString("O")">@StudioTime.ToDisplay(row.StartUtc).ToString("HH:mm", CultureInfo.InvariantCulture)</time>
@@ -337,7 +337,7 @@
                         <div class="fcal-pop-head">
                             <span class="fcal-pop-disc" aria-hidden="true">@popCell.Date.Day</span>
                             <span class="fcal-pop-date">@popCell.Date.ToString("ddd, d MMMM", popCulture)</span>
-                            <span class="fcal-pop-count">· @FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "StudioClasses.MonthDayCount", popCell.Items.Count)</span>
+                            <span class="fcal-pop-count">· @UkrainianPlurals.Plural(Localizer, "StudioClasses.MonthDayCount", popCell.Items.Count)</span>
                             <button type="button" class="fcal-pop-close" aria-label="@Shared["Common.Close"]" @onclick="CloseDayPopover">&#x2715;</button>
                         </div>
                         @foreach (var popItem in popCell.Items)
@@ -497,7 +497,7 @@
                 @foreach (var col in _weekDays)
                 {
                     var column = col;
-                    <div class="fcal-wcol @(column.IsToday ? "fcal-wcol--today" : null)" role="list" aria-label="@column.Date.ToString("dddd d MMMM")"
+                    <div class="fcal-wcol @(column.IsToday ? "fcal-wcol--today" : null)" role="list" aria-label="@column.Date.ToString("dddd d MMMM", CultureInfo.CurrentUICulture)"
                          data-date="@column.Date.ToString("yyyy-MM-dd")" data-from="@CreateFromHour(column.Date)">
                         @foreach (var block in WeekBlocks(column))
                         {
@@ -516,7 +516,7 @@
                                 <span class="fcal-wev-title">@b.Item.Title</span>
                             </button>
                         }
-                        @if (column.IsToday && StudioTime.ToDisplay(DateTimeOffset.UtcNow) is var nowLocal && nowLocal.Hour >= WeekStartHour && nowLocal.Hour < WeekEndHour)
+                        @if (column.IsToday && StudioTime.ToDisplay(StudioTime.UtcNow) is var nowLocal && nowLocal.Hour >= WeekStartHour && nowLocal.Hour < WeekEndHour)
                         {
                             <span class="fcal-wnow" aria-hidden="true" data-top="@(((nowLocal.Hour - WeekStartHour) + nowLocal.Minute / 60.0).ToString("0.###", CultureInfo.InvariantCulture))"></span>
                         }
@@ -728,7 +728,7 @@
         return [.. Enumerable.Range(0, 7).Select(d =>
         {
             var day = start.AddDays(d);
-            return new WeekDay(day.ToString("ddd", CultureInfo.CurrentCulture), day.Day.ToString(), DateOnly.FromDateTime(day), day == today, []);
+            return new WeekDay(day.ToString("ddd", CultureInfo.CurrentUICulture), day.Day.ToString(), DateOnly.FromDateTime(day), day == today, []);
         })];
     }
 
@@ -759,7 +759,7 @@
     private string CreateFromHour(DateOnly day)
     {
         var today = DateOnly.FromDateTime(StudioTime.Today);
-        var from = day < today ? 999 : day > today ? 0 : Math.Max(0, StudioTime.ToDisplay(DateTimeOffset.UtcNow).Hour + 1 - WeekStartHour);
+        var from = day < today ? 999 : day > today ? 0 : Math.Max(0, StudioTime.ToDisplay(StudioTime.UtcNow).Hour + 1 - WeekStartHour);
         return from.ToString(CultureInfo.InvariantCulture);
     }
 
@@ -772,7 +772,7 @@
             || !TimeOnly.TryParseExact(time, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at))
             return;
         var start = day.ToDateTime(at);
-        if (start < StudioTime.ToDisplay(DateTimeOffset.UtcNow).DateTime)
+        if (start < StudioTime.ToDisplay(StudioTime.UtcNow).DateTime)
             return;
         Nav.NavigateTo(CreateUrl($"date={day:yyyy-MM-dd}&time={at.ToString("HH:mm", CultureInfo.InvariantCulture)}"));
     });
@@ -1249,7 +1249,7 @@
 
     private string CellLabel(DayCell cell)
     {
-        var date = cell.Date.ToString("d MMMM");
+        var date = cell.Date.ToString("d MMMM", CultureInfo.CurrentUICulture);
         return cell.IsCurrentMonth && Ordered(cell) is [{ DisciplineKey: not null, SecondDisciplineKey: not null }, ..] ordered && ElementOf is not null
             ? $"{date}, {Localizer["Calendar.CellTwoDisciplines", ordered.Count].Value}"
             : date;
@@ -1324,7 +1324,7 @@
 
     private static string[] DayHeaders =>
         Enumerable.Range(0, 7)
-            .Select(i => CultureInfo.CurrentCulture.DateTimeFormat
+            .Select(i => CultureInfo.CurrentUICulture.DateTimeFormat
                 .GetAbbreviatedDayName((DayOfWeek)((i + 1) % 7)))
             .ToArray();
 
@@ -1338,7 +1338,7 @@
             var anchor = _mode == CalendarMode.Month
                 ? new DateOnly(_year, _month, 1)
                 : DateOnly.FromDateTime(StudioTime.ToDisplay(_weekStart).Date);
-            return Capitalize(anchor.ToString("MMMM yyyy", CultureInfo.CurrentCulture));
+            return Capitalize(anchor.ToString("MMMM yyyy", CultureInfo.CurrentUICulture));
         }
     }
 
@@ -1352,15 +1352,15 @@
 
             var first = DateOnly.FromDateTime(StudioTime.ToDisplay(_weekStart).Date);
             var last = first.AddDays(6);
-            var month = Capitalize(first.ToString("MMMM", CultureInfo.CurrentCulture));
+            var month = Capitalize(first.ToString("MMMM", CultureInfo.CurrentUICulture));
             return last.Month == first.Month
                 ? $"{month} · {first.Day}–{last.Day}"
-                : $"{month} {first.Day} – {Capitalize(last.ToString("MMMM", CultureInfo.CurrentCulture))} {last.Day}";
+                : $"{month} {first.Day} – {Capitalize(last.ToString("MMMM", CultureInfo.CurrentUICulture))} {last.Day}";
         }
     }
 
     private static string Capitalize(string value) =>
-        string.IsNullOrEmpty(value) ? value : char.ToUpper(value[0], CultureInfo.CurrentCulture) + value[1..];
+        string.IsNullOrEmpty(value) ? value : char.ToUpper(value[0], CultureInfo.CurrentUICulture) + value[1..];
 
     // The LoadItems delegate the current window was loaded with. #3309 — the window used to be loaded
     // ONCE, from OnInitializedAsync, so a host page that rebuilds its loader when its own state resolves
@@ -1896,7 +1896,7 @@
         // has a row to mark as the focus when the drum's own animation cannot run.
         _weekNowItemId = items.Count == 0
             ? null
-            : items.MinBy(i => Math.Abs((i.FeedTime - DateTimeOffset.UtcNow).Ticks))!.Id;
+            : items.MinBy(i => Math.Abs((i.FeedTime - StudioTime.UtcNow).Ticks))!.Id;
         return Enumerable.Range(0, 7)
             .Select(d =>
             {
@@ -1911,7 +1911,7 @@
                     .OrderBy(i => i.FeedTime).ThenBy(i => i.Id) // #11449
                     .ToList();
                 return new WeekDay(
-                    day.ToString("ddd", CultureInfo.CurrentCulture),
+                    day.ToString("ddd", CultureInfo.CurrentUICulture),
                     day.Day.ToString(),
                     DateOnly.FromDateTime(day),
                     day == today,

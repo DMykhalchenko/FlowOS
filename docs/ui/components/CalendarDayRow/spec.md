@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `CalendarDayRow` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/CalendarDayRow.razor` (+ `.razor.css`) |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/CalendarDayRow.razor` (+ `.razor.css`) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6 — the **light interactive sibling** of `FlowFeedItem` (`FlowCard`), alongside `ProfileEventRow` |
 | **Vocabulary** | FeedItem (calendar picked-day variant) |
 | **Board** | `canvas/Calendar.html`, `canvas/CalendarMonth.html`, `canvas/DeskCalWeek.html`, `canvas/DeskCalMonth.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |

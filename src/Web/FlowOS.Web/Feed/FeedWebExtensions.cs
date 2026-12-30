@@ -66,6 +66,9 @@ public static class FeedWebExtensions
 
         services.AddScoped<FlowOS.Web.Feed.IActiveFeedStore, FlowOS.Web.Feed.DefaultActiveFeedStore>();
 
+        // #13874 — the same loaders for the native shell, which has no circuit.
+        services.AddScoped<FlowOS.Web.Feed.IMyCalendarClient, FlowOS.Web.Feed.MyCalendarClient>();
+
         // #6172 — the header search; owns a child scope per call, so it never shares the circuit's DbContexts.
         services.AddScoped<FlowOS.Web.Feed.CrossFeedSearch>();
 

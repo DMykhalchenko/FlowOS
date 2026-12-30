@@ -29,6 +29,7 @@ public sealed class FeedItemMetaIconLawTests : FlowOSTestContext
             ["PractitionerFeedItemDto"] = "a practitioner: the detail is their city",
             ["SlotFeedItem"] = "no detail line (Location is null)",
             ["ScheduleSlotFeedItem"] = "no detail line (Location is null)",
+            ["CalendarClass"] = "a row of the calendar: it draws no detail line with a glyph",
             ["ClientFeedItem"] = "no detail line (Location is null)",
             ["MembershipFeedItem"] = "no detail line (Location is null)",
             ["TrustReflectionFeedItem"] = "no detail line (Location is null)",

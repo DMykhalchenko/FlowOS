@@ -2,6 +2,8 @@
 
 > **D13 (DEC-207, owner 2026-10-12):** the views are Тиждень · Місяць at every width, default Тиждень (the week is the list). **D52-C14 (owner 2026-11-11, #10088) removed «Список»** — D13 had it from 768 as a third item, and it was why the phone drew three items and then two when JS reported the width. «Роль» (Викладаю · Мій простір · Відвідую) is a filter category. See page-canon §4.
 
+> **The app (#13874)** draws this page's phone boards with the same component. Not there yet: «поруч», «Мої запити» and «Шукаю заняття». A class the person leads or hosts and «Створити заняття» open on the web.
+
 ## Redesign by the boards (owner 2026-10-21, 15:00 — P1, #8201)
 
 > **A class of two disciplines (D52-X85, #7669, board `CalendarMonthTwoDisciplines`):** in the phone month cell the role dot of that class's role is replaced by two element-colour dots, one per discipline; the day panel is unchanged.

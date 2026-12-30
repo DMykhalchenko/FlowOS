@@ -353,15 +353,22 @@
 
 /* The column stands on the «Дії» key's vertical axis: the key's centre is 40 px in from the right edge of the four-key row (338 px wide, centred), and a 52 px key is centred on it — one x, not a right margin. Its foot is 40 px above the dock's circles. */
 .dka-col {
+    --dock-row: 338px;
+
     contain: layout;
     position: absolute;
-    right: calc((100% - 338px) / 2 + 14px);
-    max-width: calc(100% - 16px - (100% - 338px) / 2 - 14px);
+    right: calc((100% - var(--dock-row)) / 2 + 14px);
+    max-width: calc(100% - 16px - (100% - var(--dock-row)) / 2 - 14px);
     bottom: calc(var(--dock-h) + 40px);
     display: flex;
     flex-direction: column;
     gap: 16px;
     z-index: 1;
+}
+
+/* The app's dock has no «Меню» (#13874): three cells of 80 with a gap of 6. */
+.dock-wrap--no-menu .dka-col {
+    --dock-row: 252px;
 }
 
 .dka-row {

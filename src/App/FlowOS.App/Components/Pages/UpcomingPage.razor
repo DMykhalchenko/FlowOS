@@ -3,25 +3,21 @@
    `?event=` opens the class over the list, as there: the booked one (#13825) or one still to book (#13836), `?close=` the question «як пройшло?» of a finished class (#13864; a link to `/me/close/{id}` leads to it, see ShellTarget), `?menu=me` the person's card (#13842), as the avatar of the web does. The address holds what is open, so the phone's «back» closes the sheet. *@
 @page "/me/feed"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits SheetPage
 @using FlowOS.App.Auth
 @using FlowOS.App.PlatformServices
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.ClientHttp
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Feed
-@inject IShellIdentity Identity
-@inject NavigationManager Navigation
-@inject IJSRuntime JS
 @inject ShellBrowser Browser
-@inject ShellBack Back
 @inject ShellPerson Person
 @inject ShellSession Session
 @inject FirstPartyHttpOptions Host
 @inject INextClassClient NextClasses
 @inject ILogger<UpcomingPage> Logger
-@implements IDisposable
 
-@if (_actor is { } actor)
+@if (Actor is { } actor)
 {
     <FlowMasterDetail Sheet="true" DetailOpen="@(Event is not null)" OnDismiss="CloseAsync">
         <Master>
@@ -50,8 +46,6 @@
 }
 
 @code {
-    [CascadingParameter] private Task<AuthenticationState> Authentication { get; set; } = default!;
-
     [SupplyParameterFromQuery(Name = "event")] private Guid? Event { get; set; }
 
     [SupplyParameterFromQuery(Name = "close")] private Guid? Close { get; set; }
@@ -60,14 +54,16 @@
 
     private bool CardOpen => Menu == "me";
 
+    protected override string Address => "/me/feed";
+
+    protected override bool SheetOpen => Event is not null || Close is not null || CardOpen;
+
     private bool _cardWasOpen;
     private bool _signingOut;
     private bool _drawn;
 
-    private Guid? _actor;
     private UpcomingBookings? _list;
     private BookedClass? _sheet;
-    private bool _openedHere;
     private int _returns;
 
     protected override async Task OnInitializedAsync()
@@ -75,21 +71,21 @@
         Browser.CameBack += ReadAgain;
         Browser.InFront += AskWhatWaits;
         Person.Changed += Redraw;
-        _actor = Guid.TryParse((await Authentication).User.FindFirst(ShellSession.ActorClaim)?.Value, out var actor) ? actor : null;
+        await base.OnInitializedAsync();
     }
 
     protected override void OnParametersSet()
     {
-        Back.Set(this, Event is not null || Close is not null || CardOpen ? () => InvokeAsync(CloseAsync) : null);
+        base.OnParametersSet();
         var opened = CardOpen && !_cardWasOpen;
         _cardWasOpen = CardOpen;
         if (!opened)
             return;
 
         // The avatar is a link of the head, so the page learns of it from the address; one it began with has no list behind it.
-        _openedHere = _drawn;
+        OpenedHere = _drawn;
         // The head reads the person once; a read that failed then is made again when the card is asked for.
-        if (_actor is { } actor && Person.Current is null)
+        if (Actor is { } actor && Person.Current is null)
             _ = Person.ReadAsync(actor, CancellationToken.None);
     }
 
@@ -107,17 +103,9 @@
 
     private void Redraw() => _ = InvokeAsync(StateHasChanged);
 
-    private void Open(Guid slot)
-    {
-        _openedHere = true;
-        Navigation.NavigateTo($"/me/feed?event={slot}");
-    }
+    private void Open(Guid slot) => OpenSheet("event", slot);
 
-    private void Reflect(Guid finished)
-    {
-        _openedHere = true;
-        Navigation.NavigateTo($"/me/feed?close={finished}");
-    }
+    private void Reflect(Guid finished) => OpenSheet("close", finished);
 
     // The question is answered, so the class takes its place in the history: «back» from it leads to the list. Nothing is booked by itself.
     private async Task OpenOffered(NextClass next)
@@ -132,7 +120,7 @@
     {
         try
         {
-            return _actor is { } actor ? await NextClasses.GetAsync(new PlatformActorId(actor), CancellationToken.None) : null;
+            return Actor is { } actor ? await NextClasses.GetAsync(new PlatformActorId(actor), CancellationToken.None) : null;
         }
         catch (Exception e)
         {
@@ -140,27 +128,6 @@
                 Logger.LogWarning(e, "The next class could not be read.");
             return null;
         }
-    }
-
-    // A sheet opened from the list is one step of the history, so closing it takes that step back; one opened by a link has no list behind it and is replaced by it.
-    private async Task CloseAsync()
-    {
-        var stepBack = _openedHere;
-        _openedHere = false;
-        if (stepBack)
-        {
-            try
-            {
-                await JS.InvokeVoidAsync("history.back");
-                return;
-            }
-            catch (JSException)
-            {
-                // The list is still reached by its own address, below.
-            }
-        }
-
-        Navigation.NavigateTo("/me/feed", replace: true);
     }
 
     private async Task CloseAndReloadAsync()
@@ -195,21 +162,10 @@
             _ = list.ReloadActionsAsync();
     }
 
-    public void Dispose()
+    protected override void Leave()
     {
-        Back.Set(this, null);
         Browser.CameBack -= ReadAgain;
         Browser.InFront -= AskWhatWaits;
         Person.Changed -= Redraw;
-    }
-
-    // The session was ended elsewhere («Мої пристрої») or its refresh token is spent: the person becomes signed out, and the router takes them to the sign-in.
-    private bool EndWhenSignedOut(Exception e)
-    {
-        if (e is not FirstPartySignedOutException)
-            return false;
-
-        Identity.SignOut();
-        return true;
     }
 }

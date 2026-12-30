@@ -39,6 +39,8 @@ public sealed class FirstPartyApiEndpointTests
         { "GET", "/api/me" },
         { "GET", "/api/me/person" },
         { "GET", "/api/me/actions" },
+        { "GET", "/api/me/calendar" },
+        { "GET", "/api/me/calendar/followed" },
         { "GET", "/api/me/reflections/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "POST", "/api/me/reflections/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/presence" },
         { "POST", "/api/me/reflections/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/signals" },
@@ -478,6 +480,56 @@ public sealed class FirstPartyApiEndpointTests
         await occurrences.SaveChangesAsync(CancellationToken.None);
         return occurrence.Id.Value;
     }
+
+    // #13874 — a class a person books stands in their own calendar and in nobody else's; who leads and hosts classes is told apart from who only comes to them.
+    [Fact]
+    public async Task TheCalendar_IsTheTokensOwn_AndSaysWhoCreates()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var host = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        var other = await SignInAsync(factory, client);
+        using var schedule = await Json(await SendAsync(client, "GET", "/api/me/studios/demo-stand/classes", student.Access));
+        var slot = schedule.RootElement.GetProperty("slots").EnumerateArray().First();
+        var slotId = slot.GetProperty("id").GetGuid();
+        var start = slot.GetProperty("startUtc").GetDateTimeOffset();
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slotId}\"}}")).StatusCode);
+        var window = $"/api/me/calendar?from={At(start.AddDays(-1))}&to={At(start.AddDays(1))}";
+
+        using var hers = await Json(await SendAsync(client, "GET", window, student.Access));
+        using var hosts = await Json(await SendAsync(client, "GET", window, host.Access));
+        using var theirs = await Json(await SendAsync(client, "GET", window, other.Access));
+
+        var booked = Assert.Single(Classes(hers), c => c.GetProperty("id").GetGuid() == slotId);
+        Assert.Equal("Attending", booked.GetProperty("calendarRole").GetString());
+        Assert.Equal(JsonValueKind.String, booked.GetProperty("bookingId").ValueKind);
+        Assert.False(hers.RootElement.GetProperty("creates").GetBoolean());
+        Assert.True(hosts.RootElement.GetProperty("creates").GetBoolean());
+        Assert.Contains(Classes(hosts), c => c.GetProperty("id").GetGuid() == slotId && c.GetProperty("calendarRole").GetString() is "Teaching" or "OwnSpace");
+        Assert.Empty(Classes(theirs));
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", window.Replace("/calendar?", "/calendar/followed?", StringComparison.Ordinal), student.Access)).StatusCode);
+
+        static IEnumerable<JsonElement> Classes(JsonDocument answer) => answer.RootElement.GetProperty("classes").EnumerateArray();
+    }
+
+    [Theory]
+    [InlineData("/api/me/calendar")]
+    [InlineData("/api/me/calendar/followed")]
+    public async Task ACalendarWithNoWindow_OrWithAYear_IsRefused(string path)
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var person = await SignInAsync(factory, client);
+        var from = new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(client, "GET", path, person.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(client, "GET", $"{path}?from={At(from)}&to={At(from.AddYears(1))}", person.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(client, "GET", $"{path}?from={At(from)}&to={At(from)}", person.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", $"{path}?from={At(from)}&to={At(from.AddDays(42))}", person.Access)).StatusCode);
+    }
+
+    private static string At(DateTimeOffset instant) => Uri.EscapeDataString(instant.ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture));
 
     // #13842 — the card says the person of the token and nobody else: the stand's student has given no name and does not teach, the stand's teacher has and does.
     [Fact]

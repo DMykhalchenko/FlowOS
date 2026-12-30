@@ -2,68 +2,35 @@
 @* «Події» of the app (net11 3.9e, #13850), at the web's own address. `?item=` is the opened event, so the phone's «back» closes its sheet. *@
 @page "/me/notifications"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
-@using FlowOS.App.Auth
+@inherits SheetPage
 @using FlowOS.App.DeepLinks
 @using FlowOS.App.PlatformServices
-@using FlowOS.ClientHttp
 @using FlowOS.Web.Components.Pages.Notifications
-@inject IShellIdentity Identity
-@inject NavigationManager Navigation
-@inject IJSRuntime JS
 @inject ShellBrowser Browser
-@inject ShellBack Back
 @inject ShellNewEvents NewEvents
-@implements IDisposable
 
-@if (_actor is { } actor)
+@if (Actor is { } actor)
 {
     <MyEvents @ref="_list" ActorId="actor" Selected="Item" OnSelect="Open" OnClose="CloseAsync" OnTarget="OpenTargetAsync"
               OnNewChanged="() => NewEvents.ReadAsync(actor, CancellationToken.None)" OnFailure="EndWhenSignedOut" />
 }
 
 @code {
-    [CascadingParameter] private Task<AuthenticationState> Authentication { get; set; } = default!;
-
     [SupplyParameterFromQuery(Name = "item")] private Guid? Item { get; set; }
 
-    private Guid? _actor;
     private MyEvents? _list;
-    private bool _openedHere;
 
     protected override async Task OnInitializedAsync()
     {
         Browser.InFront += ReadAgain;
-        _actor = Guid.TryParse((await Authentication).User.FindFirst(ShellSession.ActorClaim)?.Value, out var actor) ? actor : null;
+        await base.OnInitializedAsync();
     }
 
-    protected override void OnParametersSet() => Back.Set(this, Item is not null ? () => InvokeAsync(CloseAsync) : null);
+    protected override string Address => "/me/notifications";
 
-    private void Open(Guid item)
-    {
-        _openedHere = true;
-        Navigation.NavigateTo($"/me/notifications?item={item}");
-    }
+    protected override bool SheetOpen => Item is not null;
 
-    // A sheet opened from the list is one step of the history, so closing it takes that step back; one opened by a link has no list behind it and is replaced by it.
-    private async Task CloseAsync()
-    {
-        var stepBack = _openedHere;
-        _openedHere = false;
-        if (stepBack)
-        {
-            try
-            {
-                await JS.InvokeVoidAsync("history.back");
-                return;
-            }
-            catch (JSException)
-            {
-                // The list is still reached by its own address, below.
-            }
-        }
-
-        Navigation.NavigateTo("/me/notifications", replace: true);
-    }
+    private void Open(Guid item) => OpenSheet("item", item);
 
     // The sheet stays in the history under the class, so «back» from the class returns to the event.
     private Task OpenTargetAsync(string href)
@@ -78,18 +45,5 @@
     // An action may have been taken on the web, or something new has come while the app was behind.
     private void ReadAgain() => _ = _list?.ReloadAsync();
 
-    private bool EndWhenSignedOut(Exception e)
-    {
-        if (e is not FirstPartySignedOutException)
-            return false;
-
-        Identity.SignOut();
-        return true;
-    }
-
-    public void Dispose()
-    {
-        Back.Set(this, null);
-        Browser.InFront -= ReadAgain;
-    }
+    protected override void Leave() => Browser.InFront -= ReadAgain;
 }

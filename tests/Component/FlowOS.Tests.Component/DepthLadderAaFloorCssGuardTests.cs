@@ -204,8 +204,8 @@ public sealed class DepthLadderAaFloorCssGuardTests
             .ToList();
 
     private static string ReadCss(params string[] relative) =>
-        StripComments(File.ReadAllText(Path.Combine(
-            new[] { RepoRoot(), "src", "Web", "FlowOS.Web" }.Concat(relative).ToArray())));
+        StripComments(File.ReadAllText(WebSources.Resolve(Path.Combine(
+            new[] { RepoRoot(), "src", "Web", "FlowOS.Web" }.Concat(relative).ToArray()))));
 
     private static string StripComments(string css) =>
         Regex.Replace(css, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);

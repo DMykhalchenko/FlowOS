@@ -44,6 +44,8 @@ public static class FirstPartyApiEndpoints
         app.MapGet("/api/me/classes/{slotId:guid}/booking", ReadBookedClassAsync).AllowAnonymous();
         app.MapGet("/api/me/studios/{slug}/classes", ListStudioClassesAsync).AllowAnonymous();
         app.MapGet("/api/me/actions", ListActionsAsync).AllowAnonymous();
+        app.MapGet("/api/me/calendar", ReadCalendarAsync).AllowAnonymous();
+        app.MapGet("/api/me/calendar/followed", ListFollowedClassesAsync).AllowAnonymous();
         app.MapGet("/api/me/reflections/{occurrenceId:guid}", ReadReflectionAsync).AllowAnonymous();
         app.MapPost("/api/me/reflections/{occurrenceId:guid}/presence", ConfirmPresenceAsync).AllowAnonymous().DisableAntiforgery();
         app.MapPost("/api/me/reflections/{occurrenceId:guid}/signals", IssueTrustSignalAsync).AllowAnonymous().DisableAntiforgery();
@@ -313,6 +315,36 @@ public static class FirstPartyApiEndpoints
         SpeakAsAsked(http);
         return Results.Json(await actions.GetAsync(caller.ActorId, http.RequestAborted), FirstPartyJson.Options);
     }
+
+    // The calendar (#13874): the caller's own classes of the window, in the language the request asks for.
+    private static async Task<IResult> ReadCalendarAsync(
+        DateTimeOffset? from, DateTimeOffset? to, HttpContext http, ResolveFirstPartyCallerHandler callers, IMyCalendarClient calendar, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+        if (!IsCalendarWindow(from, to))
+            return Refused("invalid_request", StatusCodes.Status400BadRequest);
+
+        SpeakAsAsked(http);
+        return Results.Json(await calendar.GetAsync(caller.ActorId, from!.Value, to!.Value, http.RequestAborted), FirstPartyJson.Options);
+    }
+
+    private static async Task<IResult> ListFollowedClassesAsync(
+        DateTimeOffset? from, DateTimeOffset? to, HttpContext http, ResolveFirstPartyCallerHandler callers, IMyCalendarClient calendar, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+        if (!IsCalendarWindow(from, to))
+            return Refused("invalid_request", StatusCodes.Status400BadRequest);
+
+        SpeakAsAsked(http);
+        return Results.Json(await calendar.GetFollowedAsync(caller.ActorId, from!.Value, to!.Value, http.RequestAborted), FirstPartyJson.Options);
+    }
+
+    // The largest window a calendar draws is six weeks of a month; a day more is room for a change of the clock.
+    private static bool IsCalendarWindow(DateTimeOffset? from, DateTimeOffset? to) => from < to && to - from <= TimeSpan.FromDays(43);
 
     // «Як пройшло?» (#13864): the question about a finished class, asked of the caller alone. Nothing to answer (another person's class, a closed window, an answered question) is 404.
     private static async Task<IResult> ReadReflectionAsync(
