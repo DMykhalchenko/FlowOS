@@ -49,10 +49,11 @@ jobs:
         run: dotnet workload install maui-android
 
       # The runner's own Android SDK does not promise the platform this workload targets; the target installs what is missing.
+      # `-f` is needed: the project lists its frameworks, and the target exists only inside one of them.
       - name: Install the Android SDK parts the app needs
         working-directory: src/App/FlowOS.App
         run: >-
-          dotnet build -t:InstallAndroidDependencies -c Release
+          dotnet build -t:InstallAndroidDependencies -f net11.0-android -c Release
           -p:AcceptAndroidSDKLicenses=true
           -p:AndroidSdkDirectory="$ANDROID_HOME"
           -p:JavaSdkDirectory="$JAVA_HOME_21_X64"
