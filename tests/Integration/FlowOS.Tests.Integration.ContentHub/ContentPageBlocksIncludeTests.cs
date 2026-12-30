@@ -69,6 +69,39 @@ public sealed class ContentPageBlocksIncludeTests(SharedPostgresContainer postgr
         }
     }
 
+    // #13881 — the stored rows come back sorted by a random id, so the last block of the page can be the first in memory. The
+    // empty block at the end is given an id below the text's, which is the state the live prices page was found in.
+    [Fact]
+    public async Task FindBySlugAsync_WhenTheRowsComeBackOutOfOrder_StillDescribesThePageByItsFirstText()
+    {
+        await using (var ctx = new ContentHubDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var tenantId = TenantId.New();
+        var slug = Slug.Create("tsiny");
+        var text = ContentBlock.CreateRichText(1, new RichTextPayload("Пробне заняття — 300 грн."));
+        var empty = ContentBlock.CreateRichText(2, new RichTextPayload(""));
+        while (string.CompareOrdinal(empty.Id.Value.ToString("N"), text.Id.Value.ToString("N")) > 0)
+            empty = ContentBlock.CreateRichText(2, new RichTextPayload(""));
+
+        await using (var ctx = new ContentHubDbContext(Options()))
+        {
+            var repo = new ContentPageRepository(ctx);
+            await repo.AddAsync(
+                ContentPage.Create(tenantId, slug, "Ціни", [ContentBlock.CreateHeading(0, new HeadingPayload("Ціни", 2)), text, empty], DateTimeOffset.UnixEpoch),
+                CancellationToken.None);
+            await repo.SaveChangesAsync(CancellationToken.None);
+        }
+
+        await using (var ctx = new ContentHubDbContext(Options()))
+        {
+            var loaded = await new ContentPageRepository(ctx).FindBySlugAsync(tenantId, slug, CancellationToken.None);
+
+            Assert.Equal(empty.Id, loaded!.Blocks.First(b => b.BlockType == BlockType.RichText).Id);
+            Assert.Equal("Пробне заняття — 300 грн.", loaded.EffectiveSeo.Description);
+        }
+    }
+
     [Fact]
     public async Task FindBySlugAsync_OnAFreshDbContext_LoadsTheBlocks()
     {

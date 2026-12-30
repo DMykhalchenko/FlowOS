@@ -21,7 +21,7 @@ public readonly record struct SeoMetadata(
     /// <summary>
     /// A filled field always wins over anything derived (invariant). A blank <see cref="MetaTitle"/>
     /// falls back to the page title; a blank <see cref="MetaDescription"/> falls back to an excerpt of
-    /// the page's first rich-text block, and to the title only when the page has no text at all; a
+    /// the page's first rich-text block that has text, and to the title only when the page has no text at all; a
     /// blank <see cref="OgImageUrl"/> falls back to the page's first image block. The fields then read
     /// as override, not as invent.
     /// </summary>
