@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.sh {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+}
+
+.sh-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    padding: env(safe-area-inset-top) 6px 0 16px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+}
+
+.sh-brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--sumi);
+}
+
+.sh-main {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+}

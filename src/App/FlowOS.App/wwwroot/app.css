@@ -1,9 +1,4 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-html, body {
-    margin: 0;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-
 .status-bar-safe-area {
     display: none;
 }
@@ -20,6 +15,16 @@ html, body {
 
 .shell-body {
     padding: 16px;
+}
+
+/* The first screen's title, before that screen can open: the measures of UpcomingBookings (.ub-title). */
+.shell-title {
+    margin: -2px 0 0;
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--sumi);
 }
 
 #blazor-error-ui {

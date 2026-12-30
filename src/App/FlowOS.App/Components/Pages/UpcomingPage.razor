@@ -1,0 +1,32 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The first screen of a signed-in person (net11 3.9, #13817). The address is the web's own («Актуальне»), so a link to it opens the same place here. *@
+@page "/me/feed"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using FlowOS.App.Auth
+@using FlowOS.ClientHttp
+@using FlowOS.Web.Components.Shared
+@inject IShellIdentity Identity
+
+@if (_actor is { } actor)
+{
+    <UpcomingBookings ActorId="actor" OnFailure="EndWhenSignedOut" />
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> Authentication { get; set; } = default!;
+
+    private Guid? _actor;
+
+    protected override async Task OnInitializedAsync() =>
+        _actor = Guid.TryParse((await Authentication).User.FindFirst(ShellSession.ActorClaim)?.Value, out var actor) ? actor : null;
+
+    // The session was ended elsewhere («Мої пристрої») or its refresh token is spent: the person becomes signed out, and the router takes them to the sign-in.
+    private bool EndWhenSignedOut(Exception e)
+    {
+        if (e is not FirstPartySignedOutException)
+            return false;
+
+        Identity.SignOut();
+        return true;
+    }
+}

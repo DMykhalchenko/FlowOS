@@ -1,0 +1,7 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* What the router draws for a page a signed-out person may not see: the way to the sign-in. *@
+@inject NavigationManager Nav
+
+@code {
+    protected override void OnInitialized() => Nav.NavigateTo("/", replace: true);
+}

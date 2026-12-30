@@ -42,7 +42,7 @@ public sealed record SlotFeedItem(ScheduleSlotDto Slot, string StatusLabel, stri
     bool IEventFeedItem.IsIndividual => Slot.EventType == nameof(Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
 
     // #7315 — the facts the one-line class row reads, straight off the slot (ScheduleSlotDto.Status / Format / OriginalStart / ResumeAtUtc).
-    FlowOS.BuildingBlocks.Domain.Online.ClassFormat IEventFeedItem.ClassFormat => FlowOS.Web.Feed.FeedSlotMapper.ParseFormat(Slot.Format);
+    FlowOS.BuildingBlocks.Domain.Online.ClassFormat IEventFeedItem.ClassFormat => FlowOS.Web.Feed.ClassFormatName.Parse(Slot.Format);
     bool IEventFeedItem.IsCancelled => Slot.Status == nameof(Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Cancelled);
     bool IEventFeedItem.IsDraft => Slot.Status == nameof(Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Draft);
     DateTimeOffset? IEventFeedItem.OriginalStartUtc => Slot.OriginalStart;

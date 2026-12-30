@@ -4,6 +4,7 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.ClientHttp;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.FirstParty;
 using Xunit;
 
@@ -16,7 +17,8 @@ public sealed class HttpStudentBookingClientTests
     private static EnrichedBookingDto Booking() => new(
         Guid.NewGuid(), Guid.NewGuid(), "Studio", Guid.NewGuid(), "Hatha", new DateTimeOffset(2026, 12, 28, 9, 0, 0, TimeSpan.Zero),
         new DateTimeOffset(2026, 12, 28, 10, 0, 0, TimeSpan.Zero), "Confirmed", null, null, null, InstructorDisplayName: "Ola",
-        MembershipId: Guid.NewGuid(), IsIndividual: true, Format: "Hybrid", SlotCancelled: true, StudioAddress: "Street 1", Discipline: "yoga", SecondDiscipline: "pilates");
+        MembershipId: Guid.NewGuid(), IsIndividual: true, Format: "Hybrid", SlotCancelled: true, StudioAddress: "Street 1", Discipline: "yoga", SecondDiscipline: "pilates",
+        Payment: new BookingPaymentFacts(BookingPaymentMark.AwaitingPayment, 35000, new DateTimeOffset(2026, 12, 28, 7, 0, 0, TimeSpan.Zero), OnSiteOnly: true));
 
     private static (HttpStudentBookingClient Client, ScriptedServer Server) Build(params Func<HttpRequestMessage, HttpResponseMessage>[] answers)
     {

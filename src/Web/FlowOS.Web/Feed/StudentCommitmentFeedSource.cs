@@ -126,31 +126,6 @@ internal sealed class StudentCommitmentFeedSource
             ? avatarRef
             : null;
 
-        return new FeedEventItemDto(
-            SlotId: b.SlotId,
-            Title: b.SlotTitle,
-            StartUtc: b.StartUtc,
-            EndUtc: b.EndUtc,
-            StudioName: b.TenantName,
-            InstructorDisplayName: b.InstructorDisplayName,
-            // A bare media ref, not a URL — FlowCard builds /media/{ref} itself (#3328).
-            InstructorPhotoUrl: face,
-            BookingId: b.BookingId,
-            PastMark: pastMark,
-            PaymentMark: payments.Marks.GetValueOrDefault(b.BookingId, BookingPaymentMark.None),
-            DueKopecks: payments.Dues.TryGetValue(b.BookingId, out var due) ? due.OutstandingKopecks : null,
-            PayBy: payments.Dues.TryGetValue(b.BookingId, out var dueBy) ? dueBy.PayByUtc : null,
-            OnSiteOnly: payments.OnSiteOnly?.Contains(b.BookingId) ?? false,
-            IsIndividual: b.IsIndividual,
-            Format: FeedSlotMapper.ParseFormat(b.Format),
-            OriginalStart: b.OriginalStart,
-            ResumeAt: b.ResumeAtUtc,
-            Cancelled: b.SlotCancelled,
-            InAlarm: b.SlotInAlarm,
-            StudioAddress: b.StudioAddress,
-            LeaderReplaced: b.LeaderReplaced,
-            SpaceId: b.TenantId,
-            DisciplineKey: b.Discipline,
-            SecondDisciplineKey: b.SecondDiscipline);
+        return StudentBookingRow.From(b, payments.FactsFor(b.BookingId), face, pastMark);
     }
 }

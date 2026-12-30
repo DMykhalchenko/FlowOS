@@ -1,6 +1,9 @@
-﻿<ContentPage xmlns:local="clr-namespace:FlowOS.App"
+<ContentPage xmlns:local="clr-namespace:FlowOS.App"
              xmlns:components="clr-namespace:FlowOS.App.Components"
-             x:Class="FlowOS.App.MainPage">
+             x:Class="FlowOS.App.MainPage"
+             SafeAreaEdges="Container"
+             BackgroundColor="{AppThemeBinding Light=#D2C2A4, Dark=#2F3727}">
+    <!-- The page keeps clear of the status bar and the gesture bar, and shows the top tone of the library's paper (bg-top) behind them. -->
 
     <BlazorWebView x:Name="blazorWebView" HostPage="wwwroot/index.html">
         <BlazorWebView.RootComponents>

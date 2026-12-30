@@ -31,6 +31,9 @@ public static class MauiProgram
 
         // The platform seams of the UI library (net11 3.5): what the web gets from the request, the cookie and the document, the shell gets from the device.
         builder.Services.AddSingleton(TimeProvider.System);
+        // The library's strings (its resources sit under Resources/, as in the host) and the studio's clock the class rows are drawn by.
+        builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
+        builder.Services.AddSingleton<StudioTime>();
         builder.Services.AddSingleton<IShellKeyValueStore, PreferencesKeyValueStore>();
         builder.Services.AddSingleton<ShellCookieJar>();
         builder.Services.AddSingleton<ShellRequestContext>();

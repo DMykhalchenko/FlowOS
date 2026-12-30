@@ -4,3 +4,8 @@
 export function setLanguage(lang) {
     document.documentElement.lang = lang;
 }
+
+// The theme of the library's tokens; the host writes the same attribute on the server.
+export function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+}

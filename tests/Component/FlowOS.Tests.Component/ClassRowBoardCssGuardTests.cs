@@ -13,7 +13,7 @@ public sealed class ClassRowBoardCssGuardTests
     [Fact]
     public void TheRowAtRest_IsFlat_52px_NoRadius_AndKeepsItsLine()
     {
-        var css = ReadCss("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowClassRow.razor.css");
+        var css = ReadCss("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowClassRow.razor.css");
 
         var row = Rule(css, @"\n\.cr\s*\{");
         Assert.Contains("min-height: 52px", row);
@@ -24,7 +24,7 @@ public sealed class ClassRowBoardCssGuardTests
     [Fact]
     public void ThePlate_IsOnlyTheHoverAndThePress()
     {
-        var css = ReadCss("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowClassRow.razor.css");
+        var css = ReadCss("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowClassRow.razor.css");
 
         Assert.Contains("border-radius: 12px", Rule(css, @"\.cr--clickable:hover\s*\{"));
         Assert.Contains("border-radius: 12px", Rule(css, @"\.cr--clickable:active\s*\{"));
@@ -33,7 +33,7 @@ public sealed class ClassRowBoardCssGuardTests
     [Fact]
     public void TheHallCell_IsHiddenInTheRow_AndDrawnOnlyByTheWideFeed()
     {
-        var row = ReadCss("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowClassRow.razor.css");
+        var row = ReadCss("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowClassRow.razor.css");
         var feed = ReadCss("src", "Web", "FlowOS.Web", "Components", "Pages", "Student", "FeedPage.razor.css");
 
         Assert.Contains("display: none", Rule(row, @"\.cr-h\s*\{"));

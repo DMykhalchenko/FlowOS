@@ -217,6 +217,36 @@ public sealed class FirstPartyApiEndpointTests
             (await PostJsonAsync(client, "/api/me/bookings", ann.Access, $"{{\"slot_id\":\"{Guid.NewGuid()}\"}}")).StatusCode);
     }
 
+    // #13817 — the app's row says «Оплатіть до …» from this answer. The order is made by the host's own outbox worker, so the test waits for it, as the app would on a refresh.
+    [Fact]
+    public async Task TheBookings_SayWhatIsOwed_AndByWhen()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        using var calendar = await Json(await SendAsync(client, "GET", "/api/me/studios/demo-stand/classes", student.Access));
+        var slotId = calendar.RootElement.GetProperty("slots").EnumerateArray().First().GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slotId}\"}}")).StatusCode);
+
+        var (mark, due) = (string.Empty, 0L);
+        for (var i = 0; i < 60 && mark != "AwaitingPayment"; i++)
+        {
+            using var list = await Json(await SendAsync(client, "GET", "/api/me/bookings", student.Access));
+            var payment = Assert.Single(list.RootElement.EnumerateArray().ToList()).GetProperty("payment");
+            mark = payment.GetProperty("mark").GetString()!;
+            if (payment.GetProperty("dueKopecks") is { ValueKind: JsonValueKind.Number } owed)
+                due = owed.GetInt64();
+            if (mark != "AwaitingPayment")
+                await Task.Delay(500);
+        }
+
+        Assert.Equal("AwaitingPayment", mark);
+        Assert.True(due > 0);
+
+        using var history = await Json(await SendAsync(client, "GET", "/api/me/bookings/history", student.Access));
+        Assert.All(history.RootElement.EnumerateArray().ToList(), b => Assert.Equal(JsonValueKind.Null, b.GetProperty("payment").ValueKind));
+    }
+
     [Fact]
     public async Task CancellingABookingThatIsNotTheCallers_IsNotFound()
     {

@@ -55,6 +55,8 @@ public sealed class StudioTime : IScheduleTimeZone, FlowOS.Modules.Gamification.
     /// </summary>
     public const string DefaultTimeZoneId = Tenant.DefaultTimeZoneId;
 
+    private const string FormerDefaultTimeZoneId = "Europe/Kiev";
+
     private readonly TimeZoneInfo _zone;
     private readonly TimeProvider _clock;
 
@@ -176,18 +178,25 @@ public sealed class StudioTime : IScheduleTimeZone, FlowOS.Modules.Gamification.
     public DateTimeOffset StartOfMonth(int year, int month) => StartOfDay(new DateTime(year, month, 1));
 
 
-    private static TimeZoneInfo Resolve(string id)
+    private static TimeZoneInfo Resolve(string id) => Resolve(id, TimeZoneInfo.FindSystemTimeZoneById);
+
+    internal static TimeZoneInfo Resolve(string id, Func<string, TimeZoneInfo> find)
     {
         try
         {
-            return TimeZoneInfo.FindSystemTimeZoneById(id);
+            return find(id);
         }
-        catch (TimeZoneNotFoundException)
+        catch (TimeZoneNotFoundException) when (id != DefaultTimeZoneId)
         {
             // Failing loudly here would take the whole app down over a config typo; falling back to UTC
             // silently would reinstate exactly the bug this class exists to end. Name it and carry on
             // with the intended default, which is right for every studio that exists today.
-            return TimeZoneInfo.FindSystemTimeZoneById(DefaultTimeZoneId);
+            return Resolve(DefaultTimeZoneId, find);
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            // Workaround: a device whose time zone data is older than 2022b (Android 10, #13817) knows Kyiv only by its former name — remove when the app's lowest Android carries the new one.
+            return find(FormerDefaultTimeZoneId);
         }
     }
 }

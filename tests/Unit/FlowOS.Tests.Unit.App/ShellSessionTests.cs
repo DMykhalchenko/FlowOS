@@ -331,8 +331,42 @@ public sealed class ShellSessionTests
         await session.RestoreAsync(CancellationToken.None);
 
         Assert.Equal("network", session.LastError);
+        Assert.True(session.RestoreUnanswered);
         Assert.Equal(0, rig.Identity.SignOuts);
         Assert.NotNull(await rig.Tokens.ReadAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AtLaunch_ATimeout_IsNoNetwork_AndDoesNotEndTheLaunch()
+    {
+        var rig = new Rig { Me = () => throw new TaskCanceledException("timeout") };
+        await rig.Tokens.WriteAsync(new FirstPartyTokens("a", "r", DateTimeOffset.MaxValue), CancellationToken.None);
+        var session = rig.Build();
+
+        await session.RestoreAsync(CancellationToken.None);
+
+        Assert.Equal("network", session.LastError);
+        Assert.True(session.RestoreUnanswered);
+    }
+
+    [Fact]
+    public async Task ARetriedRestore_ThatIsAnswered_SignsThePersonIn_AndAsksNothingMore()
+    {
+        var answers = false;
+        var rig = new Rig();
+        var answered = rig.Me;
+        rig = new Rig { Me = () => answers ? answered() : throw new HttpRequestException("offline") };
+        await rig.Tokens.WriteAsync(new FirstPartyTokens("a", "r", DateTimeOffset.MaxValue), CancellationToken.None);
+        var session = rig.Build();
+        await session.RestoreAsync(CancellationToken.None);
+        Assert.Null(rig.Identity.User);
+
+        answers = true;
+        await session.RestoreAsync(CancellationToken.None);
+
+        Assert.NotNull(rig.Identity.User);
+        Assert.False(session.RestoreUnanswered);
+        Assert.Null(session.LastError);
     }
 
     [Fact]

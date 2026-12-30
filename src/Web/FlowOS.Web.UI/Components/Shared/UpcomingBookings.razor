@@ -1,0 +1,102 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The person's own upcoming classes as one list under day headers (boards ActualStudent, ActualEmpty) — the first screen of the app (net11 3.9, #13817). It reads through the
+   client contract, so it knows no host: the app gives it the HTTP client. The web keeps FeedPage, which draws the same rows and headers beside the other cells.
+   Keys of the boards that lead to screens the app does not have yet (search, calendar, menu) are not drawn, and a row opens nothing. *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Booking
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Scheduling
+@inject IStudentBookingClient Bookings
+@inject StudioTime StudioTime
+@inject TimeProvider Clock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<UpcomingBookings> Logger
+@implements IDisposable
+
+<section class="@(_rows is { Count: 0 } ? "ub ub--empty" : "ub")">
+    <h1 class="ub-title">@Localizer["Feed.GroupActual"]</h1>
+    @if (_failed)
+    {
+        <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadAsync" RetryText="@Localizer["Feed.Retry"]" />
+    }
+    else if (_rows is null)
+    {
+        <div class="ub-load"><FlowSkeleton Lines="4" /></div>
+    }
+    else if (_rows.Count == 0)
+    {
+        <div class="ub-none" data-testid="upcoming-empty">
+            <h2 class="ub-none-title">@Localizer["Feed.ActualEmptyTitle"]</h2>
+            <p class="ub-none-body">@Localizer["Feed.ActualEmptyBody"]</p>
+        </div>
+    }
+    else
+    {
+        var now = Clock.GetUtcNow();
+        var culture = CultureInfo.CurrentUICulture;
+        <div class="ub-list" data-testid="upcoming-list">
+            @for (var i = 0; i < _rows.Count; i++)
+            {
+                IEventFeedItem row = _rows[i];
+                @* Always marked, also for one day: a row says its time only, and without the header nothing would say which day it is. *@
+                @if (FeedDayMarkerRule.DayLabel(_rows, i, StudioTime) is not null)
+                {
+                    var (word, date) = FeedDayMarkerRule.DayParts(_rows, i, StudioTime, Localizer["Feed.DayToday"], Localizer["Feed.DayTomorrow"]);
+                    <FlowDayHead Word="@word" Date="@date" />
+                }
+                <FlowClassRow @key="row.BookingId" Item="row" Now="now" HideEyebrow="!_mixesStudios"
+                              Alert="@(StudentOwnPayRow.AsksForPayment(row, now) ? ClassMoneyText.PayBy(row.PaymentDueKopecks!.Value, row.PayByUtc, StudioTime, Localizer, culture) : null)"
+                              AlertKind="ClassRowAlertKind.Unpaid"
+                              Note="@StudentOwnPayRow.OnSiteNote(row, now, Localizer, culture)" />
+            }
+        </div>
+    }
+</section>
+
+@code {
+    // BookingStatus.Confirmed by its name, as the contract carries it: a requested or a cancelled booking is not a class the person is going to.
+    private const string Confirmed = "Confirmed";
+
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    /// <summary>A failure the host answers itself (the app: the session has ended, so it sends the person to sign in). True = answered, and no error is drawn.</summary>
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private List<FeedEventItemDto>? _rows;
+    private bool _mixesStudios;
+    private bool _failed;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _failed = false;
+        _rows = null;
+        try
+        {
+            var upcoming = await Bookings.GetUpcomingBookingsAsync(new PlatformActorId(ActorId), _gone.Token);
+            _rows = [.. upcoming.Where(b => b.Status == Confirmed).OrderBy(b => b.StartUtc).Select(b => StudentBookingRow.From(b, b.Payment))];
+            _mixesStudios = FeedEyebrowPolicy.MixesStudios(_rows);
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The person left the screen; there is nobody to tell.
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The upcoming bookings could not be read.");
+            _failed = true;
+        }
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}
