@@ -1160,6 +1160,9 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         if (signallerPart is null)
             throw new InvalidOperationException("act.signaller_not_participant");
 
+        if (subject == signaller)
+            throw new InvalidOperationException("act.trust_signal_to_self");
+
         var subjectPart = _parts.FirstOrDefault(p => p.Subject.HasValue && p.Subject.Value == subject && p.Fulfilment == PartFulfilment.Present);
         if (subjectPart is null)
             throw new InvalidOperationException("act.subject_not_participant");
@@ -1182,6 +1185,10 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         // One signal per (signaller, subject, edge) — reflection is a single judgement, not a tally.
         if (_issuedSignals.Any(s => s.Signaller == signaller && s.Subject == subject && s.EdgeKind == edgeKind))
             throw new InvalidOperationException("act.trust_signal_already_issued");
+
+        // The rule that keeps the edge off the form (#3089, #3241) holds for a caller that names the edge itself (#13864). After the repeat, so a retry is still told that its answer was taken.
+        if (IsDormant(signallerPart, subjectPart))
+            throw new InvalidOperationException("act.trust_edge_dormant");
 
         _issuedSignals.Add(new IssuedTrustSignal(signaller, subject, edgeKind, sentiment, now));
         _domainEvents.Add(new TrustSignalIssued(Id.Value, signaller, subject, edgeKind, sentiment, now));

@@ -52,7 +52,7 @@ internal sealed class MyActionsClient(
 
         return
         [
-            .. closed.OfType<TrustReflectionFeedItem>().Select(r => words.Of(r) with { Href = $"/me/close/{r.OccurrenceId}" }),
+            .. closed.OfType<TrustReflectionFeedItem>().Select(r => words.Of(r) with { Href = $"/me/close/{r.OccurrenceId}", ReflectOn = r.OccurrenceId }),
             .. OwnUnpaidActions.MergeInto(stored, booked, now, CultureInfo.CurrentUICulture).Select(Complete),
             .. ending.Select(words.Of),
             .. await ReadAsync("reminders", () => ReadRemindersAsync(actor, cancellationToken)),

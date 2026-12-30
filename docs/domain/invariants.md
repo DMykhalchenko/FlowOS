@@ -923,10 +923,10 @@ This is a source of truth for:
 ### INV-ACT-018
 - Context: Attendance — the reflection signal (#8665, AUD-ATT-013; DEC-042)
 - Aggregate: ActOccurrence
-- Rule: `IssueTrustSignal` is a reflection between two people who were both there. The signaller and the subject must each hold a `Present` part (`act.signaller_not_participant`, `act.subject_not_participant`); the subject must be platform-rooted (INV-ACT-003); two students never signal one another (`act.student_student_edge_forbidden`, the hard anti-gaming rule of DEC-042); the edge must match the subject's role — a Teacher is signalled as knowledge, a Host as space (`act.edge_nature_mismatch`); and one (signaller, subject, edge) is signalled once (`act.trust_signal_already_issued`), because reflection is a single judgement and not a tally. The occurrence must be `Sealed` (`act.occurrence_not_sealed`) and the window of INV-ACT-014 open before any of this is asked.
+- Rule: `IssueTrustSignal` is a reflection between two people who were both there. The signaller and the subject must each hold a `Present` part (`act.signaller_not_participant`, `act.subject_not_participant`); the subject must be platform-rooted (INV-ACT-003); two students never signal one another (`act.student_student_edge_forbidden`, the hard anti-gaming rule of DEC-042); the edge must match the subject's role — a Teacher is signalled as knowledge, a Host as space (`act.edge_nature_mismatch`); one (signaller, subject, edge) is signalled once (`act.trust_signal_already_issued`), because reflection is a single judgement and not a tally; nobody signals themselves (`act.trust_signal_to_self`); and a dormant edge takes no signal until one end is corroborated (`act.trust_edge_dormant`, the same predicate that keeps it off the form). The occurrence must be `Sealed` (`act.occurrence_not_sealed`) and the window of INV-ACT-014 open before any of this is asked.
 - Severity: High
-- Error Code: `act.signaller_not_participant`, `act.subject_not_participant`, `act.student_student_edge_forbidden`, `act.edge_nature_mismatch`, `act.trust_signal_already_issued`
-- Notes: the guards run in this order in the aggregate: sealed, window, signaller, subject, platform-rooted, student–student, nature, repeat.
+- Error Code: `act.signaller_not_participant`, `act.subject_not_participant`, `act.student_student_edge_forbidden`, `act.edge_nature_mismatch`, `act.trust_signal_already_issued`, `act.trust_signal_to_self`, `act.trust_edge_dormant`
+- Notes: the guards run in this order in the aggregate: sealed, window, signaller, self, subject, platform-rooted, student–student, nature, repeat, dormant.
 
 ### INV-ACT-019
 - Context: Attendance — the dormant walk-in (#8665, AUD-ATT-013; DEC-148)
