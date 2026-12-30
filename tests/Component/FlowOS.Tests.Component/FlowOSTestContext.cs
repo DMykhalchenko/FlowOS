@@ -225,6 +225,7 @@ public abstract class FlowOSTestContext : BunitContext
         // #13678 — no class has just ended in a fresh test.
         Services.TryAddScoped<FlowOS.Web.Feed.IWaiterHintClient>(_ => new NoWaiterHint());
         Services.TryAddScoped<FlowOS.Web.Feed.INextClassReader>(_ => new NoNextClass());
+        Services.TryAddScoped<FlowOS.Web.Feed.INextClassClient>(_ => new NoNextClassOffer());
         Services.TryAddScoped<FlowOS.Web.Relationships.ISeriesDatesClient>(_ => new EmptySeriesDatesClient());
         // #10379 — the premises wizard reads the outage queues of the typed city's region: by default no city resolves and no schedule is held, so the row is never drawn.
         Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>(new NoCities());
@@ -958,6 +959,13 @@ public abstract class FlowOSTestContext : BunitContext
     private sealed class NoNextClass : FlowOS.Web.Feed.INextClassReader
     {
         public Task<FlowOS.Web.Feed.NextClass?> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.Feed.NextClass?>(null);
+    }
+
+    private sealed class NoNextClassOffer : FlowOS.Web.Feed.INextClassClient
+    {
+        public Task<FlowOS.Web.Feed.NextClass?> GetAsync(PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.Feed.NextClass?>(null);
+
+        public Task HideAsync(PlatformActorId actor, Guid afterSlotId, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     // Renders nothing and sends nothing — a test that exercises the send sheet registers its own.

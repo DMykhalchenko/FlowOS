@@ -33,6 +33,9 @@ public sealed class FirstPartyApiEndpointTests
         { "GET", "/api/me/bookings/history" },
         { "POST", "/api/me/bookings" },
         { "DELETE", "/api/me/bookings/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "GET", "/api/me/next-class" },
+        { "DELETE", "/api/me/next-class/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "GET", "/api/me/classes/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "GET", "/api/me/classes/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/booking" },
         { "GET", "/api/me/studios/any-studio/classes" },
         { "PUT", "/api/me/push-token" },
@@ -261,6 +264,12 @@ public sealed class FirstPartyApiEndpointTests
         var path = $"/api/me/classes/{slot.GetProperty("id").GetGuid()}/booking";
 
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, student.Access)).StatusCode);
+        // #13836 — before the booking the class itself is answered, and there is nothing to come back to.
+        using (var open = await Json(await SendAsync(client, "GET", path[..^"/booking".Length], student.Access)))
+            Assert.Equal("Book", open.RootElement.GetProperty("action").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", "/api/me/classes/" + Guid.NewGuid(), student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "GET", "/api/me/next-class", student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "DELETE", "/api/me/next-class/" + Guid.NewGuid(), student.Access)).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slot.GetProperty("id").GetGuid()}\"}}")).StatusCode);
 
         using var mine = await Json(await SendAsync(client, "GET", path, student.Access));

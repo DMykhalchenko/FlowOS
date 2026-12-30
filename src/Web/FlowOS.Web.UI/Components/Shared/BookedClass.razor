@@ -24,7 +24,7 @@ else if (_loading)
 {
     <FlowSkeleton Lines="6" />
 }
-else if (_booked is not { } class_ && NotBooked is not null)
+else if (_booked is null && NotBooked is not null)
 {
     @NotBooked
 }
