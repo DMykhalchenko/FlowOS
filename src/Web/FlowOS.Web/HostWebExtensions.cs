@@ -70,6 +70,7 @@ public static class HostWebExtensions
         services.AddOptions<PublicApiRateLimitOptions>().BindConfiguration(PublicApiRateLimitOptions.SectionName);
 
         services.AddSingleton<PublicApiLimits>();
+        services.AddOptions<FlowOS.Web.FirstParty.AndroidAppLinkOptions>().BindConfiguration(FlowOS.Web.FirstParty.AndroidAppLinkOptions.SectionName);
         services.AddOptions<FlowOS.Web.FirstParty.FirstPartyRateLimitOptions>().BindConfiguration(FlowOS.Web.FirstParty.FirstPartyRateLimitOptions.SectionName);
         services.AddSingleton<FlowOS.Web.FirstParty.FirstPartyLimits>();
 

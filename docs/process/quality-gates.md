@@ -554,6 +554,24 @@ ANDROID_HOME=<sdk> JAVA_HOME=<jdk> dotnet test --project FlowOS.Tests.Device.And
 
 iOS has no such project: the shell has no iOS target until the owner decides it (DEC-438, В4).
 
+### Signing in from the shell on a phone (#13812)
+
+A debug build can talk to a stand instead of the product's host. The stand must list the client `flowos-shell-android` with the redirect
+`https://flowos.in.ua/app-link/callback` in `FirstPartyAuth:Clients`: `appsettings.Staging.json` does, a local server takes it from the environment. In `src/App/FlowOS.App`:
+
+```bash
+dotnet build -c Debug -p:EmbedAssembliesIntoApk=true -p:FlowOsShellHost=http://localhost:5000 -p:AndroidSdkDirectory=<sdk> -p:JavaSdkDirectory=<jdk>
+adb reverse tcp:5000 tcp:5000
+adb shell pm set-app-link --user 0 ua.in.flowos.app always
+```
+
+- `FlowOsShellHost` and plain http exist in a Debug build only; a Release build ignores the property.
+- Staging is behind Cloudflare Access. The browser can pass it, the app's own requests cannot, so reach staging through a loopback tunnel to its web container and point `adb reverse` at that.
+- `set-app-link` stands in for the file Android would have verified. Without either, Android 10 opens the answer in the browser as an ordinary page and the app never gets the code (measured
+  on a Galaxy S9). Put it back afterwards with `ask`: while it says `always`, every `flowos.in.ua` link on that phone opens in the app.
+- The real file is `/.well-known/assetlinks.json`, written from `FirstPartyAuth:AndroidApps` (package name and SHA-256 of the signing certificate) and absent while nothing is listed.
+  A release certificate is listed there once the app has one (В5). Never list a debug certificate on production.
+
 ## CI change scope (flowos-ops#2537, A1)
 
 `ci` is main's required check, so it must start and report for every pull request — a workflow-level
