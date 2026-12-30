@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -62,6 +63,41 @@ public sealed class GamificationPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Contains("14", cut.Find("[data-testid=rewards-issued]").TextContent));
+    }
+
+    [Theory]
+    [InlineData("uk", 1, "За 1 відвідування", "→ 1 бал", "1 тиждень поспіль")]
+    [InlineData("uk", 2, "За 2 відвідування", "→ 2 бали", "2 тижні поспіль")]
+    [InlineData("uk", 5, "За 5 відвідувань", "→ 5 балів", "5 тижнів поспіль")]
+    [InlineData("uk", 11, "За 11 відвідувань", "→ 11 балів", "11 тижнів поспіль")]
+    [InlineData("uk", 21, "За 21 відвідування", "→ 21 бал", "21 тиждень поспіль")]
+    [InlineData("en", 1, "For 1 visit", "→ 1 point", "1 week in a row")]
+    [InlineData("en", 21, "For 21 visits", "→ 21 points", "21 weeks in a row")]
+    public void ARow_DeclinesItsCounts(string culture, int count, string visits, string points, string weeks)
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.GamificationOwnerRules));
+        _rules.GetRulesAsync(Arg.Any<RewardOwner>(), Arg.Any<CancellationToken>()).Returns(
+        [
+            new(Guid.NewGuid(), RewardTrigger.Attendances, count, RewardKind.Points, count, null, true, DateTimeOffset.UnixEpoch),
+            new(Guid.NewGuid(), RewardTrigger.StreakWeeks, count, RewardKind.Points, count, null, true, DateTimeOffset.UnixEpoch),
+        ]);
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo(culture);
+
+            var cut = RenderPage();
+
+            cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=reward-rule]").Count));
+            var texts = cut.FindAll("[data-testid=reward-rule] *").Select(e => e.TextContent.Trim()).ToList();
+            Assert.Contains(visits, texts);
+            Assert.Contains(points, texts);
+            Assert.Contains(weeks, texts);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     [Fact]

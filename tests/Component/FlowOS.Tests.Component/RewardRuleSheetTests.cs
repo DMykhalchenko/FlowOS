@@ -1,3 +1,4 @@
+using System.Globalization;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Gamification.Application.Queries;
 using FlowOS.Modules.Gamification.Domain.ValueObjects;
@@ -81,6 +82,31 @@ public sealed class RewardRuleSheetTests : FlowOSTestContext
         Assert.Single(cut.FindAll("[data-testid=rewards-frozen]"));
         Assert.Contains("For 10 visits", cut.Markup);
         Assert.Equal("50", cut.Find("input[name=rewards-points]").GetAttribute("value"));
+    }
+
+    [Theory]
+    [InlineData("uk", RewardTrigger.Attendances, 1, "За 1 відвідування", "Учень отримує 1 бал.")]
+    [InlineData("uk", RewardTrigger.Attendances, 2, "За 2 відвідування", "Учень отримує 2 бали.")]
+    [InlineData("uk", RewardTrigger.Attendances, 11, "За 11 відвідувань", "Учень отримує 11 балів.")]
+    [InlineData("uk", RewardTrigger.StreakWeeks, 21, "21 тиждень поспіль", "Учень отримує 21 бал.")]
+    [InlineData("uk", RewardTrigger.StreakWeeks, 5, "5 тижнів поспіль", "Учень отримує 5 балів.")]
+    [InlineData("en", RewardTrigger.StreakWeeks, 1, "1 week in a row", "The student gets 1 point.")]
+    public void TheTitleAndTheSummary_DeclineTheirCounts(string culture, RewardTrigger trigger, int count, string title, string summary)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo(culture);
+
+            var cut = Render(Existing(trigger, count, RewardKind.Points, count));
+
+            Assert.Equal(title, cut.Find(".rrs-title").TextContent);
+            Assert.Equal(summary, cut.Find(".rrs-sub").TextContent);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     [Fact]
