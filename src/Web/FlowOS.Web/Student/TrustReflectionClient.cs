@@ -27,89 +27,6 @@ using WeightConfigVersion = FlowOS.Modules.Practitioner.Domain.TrustLedger.Weigh
 
 namespace FlowOS.Web.Student;
 
-// One edge the student may still appraise on a finished act, already named for display. Subject is the
-// opaque PlatformActorId of the teacher/host; Sentiment is chosen on the page (null = no signal).
-public sealed record ReflectionEdgeView(Guid Subject, ActRole EdgeKind, string DisplayName, string About, string? MediaRef = null);
-
-// The participant's presence state on a sealed act, which decides whether the closing form shows the
-// presence gate first and, if so, which post-seal path «Так» takes (#3144/#3155).
-public enum ClosingPresence
-{
-    // Already recorded Present (a host roster mark, or an earlier self-attest). The presence gate is
-    // SKIPPED — the host is the arbiter — and the form opens straight on the trust question.
-    Settled,
-
-    // A TIMEOUT recorded this participant NotFulfilled (no one confirmed before the class sealed). «Так»
-    // → SelfAttestAfterSeal raises their own part to Present. A HOST-recorded non-fulfilment never
-    // classifies here — the host's word is final and is not the participant's to reopen.
-    SelfAttestable,
-
-    // The participant holds a confirmed booking but no part was ever laid (the roster was not
-    // pre-populated from the booking). «Так» → JoinBySelfAttest stands up their Present part.
-    Joinable,
-
-    // A Present, host-marked walk-in whose trust edges are still DORMANT (#3241/#3089 anti-gaming — a
-    // walk-in's host-mark is the sole source AND the beneficiary). «Так» → CorroborateWalkInAfterSeal
-    // (#4068) wakes the edges. Routing this case to Settled instead would show an empty trust step
-    // (PendingReflectionEdgesFor yields nothing while dormant) and never wake anything.
-    WalkInCorroborable,
-}
-
-// The outcome of a presence confirmation, so the page knows whether to advance to the trust gate.
-public enum ConfirmPresenceOutcome
-{
-    Confirmed,          // presence recorded (or already was) — reload and show the trust gate
-    NotSelfCorrectable, // a host-recorded absence the participant may not overturn here (#3088)
-    Unavailable,        // not sealed, window closed, or the act is gone — treat as "nothing to process"
-    Failed,             // an unexpected refusal; keep the participant on the gate with a notice
-}
-
-// The trust-reflection surface, now the CLOSING FORM (#3144): the event recap stitched from Scheduling,
-// a retroactive presence gate (#3155 post-seal self-attest), and the self-only trust edges. Presence is
-// settled here first, because trust on a class you were not at is meaningless.
-public sealed record TrustReflectionViewModel(
-    Guid OccurrenceId,
-    string Discipline,
-    DateTimeOffset StartUtc,
-    DateTimeOffset EndUtc,
-    string StudioName,
-    string TeacherName,
-    int Attendees,
-    IReadOnlyList<ReflectionEdgeView> Edges,
-    ClosingPresence Presence);
-
-public interface ITrustReflectionClient
-{
-    // Self-only: the recap + presence state + any pending trust edges for this occurrence, or null when
-    // there is nothing to process (not sealed, window closed, or the caller is not a participant of it).
-    Task<TrustReflectionViewModel?> GetAsync(Guid selfActor, Guid occurrenceId, CancellationToken cancellationToken);
-
-    // The presence gate's «Так» — records the participant present on the sealed act (self-attest, or a
-    // join for a confirmed booker with no part). «Ні» records nothing about presence: it only finishes the reflection.
-    Task<ConfirmPresenceOutcome> ConfirmPresenceAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken);
-
-    Task IssueAsync(Guid occurrenceId, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken);
-
-    // The person answered, whatever the answer: this class is not asked about again (#13699). Safe to repeat.
-    Task FinishAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken);
-
-    // «Зараховано» (D20-T9): what this class gave the person — only what changed; empty means the sheet just closes.
-    Task<ClassCreditView> GetCreditAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken);
-}
-
-public sealed record CreditedBadgeView(string Name, string? Description);
-
-public sealed record CreditedStepView(string PlanTitle, int Done, int Total);
-
-public sealed record ClassCreditView(int? StreakWeeks, IReadOnlyList<CreditedBadgeView> Badges, IReadOnlyList<CreditedStepView>? Steps = null)
-{
-    public static ClassCreditView None { get; } = new(null, []);
-
-    public IReadOnlyList<CreditedStepView> StepList => Steps ?? [];
-
-    public bool IsEmpty => StreakWeeks is null && Badges.Count == 0 && StepList.Count == 0;
-}
-
 public sealed class TrustReflectionClient : ITrustReflectionClient
 {
     // Trust-ledger weight config version — pinned the same way the demo seeders pin it (D3/DEC-027
@@ -231,7 +148,8 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
                     e.Subject.Opaque, e.EdgeKind,
                     await StudentNameAsync(scope.ServiceProvider, e.Subject.Opaque, cancellationToken).ConfigureAwait(false),
                     AdminText.Get("TrustReflection.EdgeStudent")),
-                _ => new ReflectionEdgeView(e.Subject.Opaque, e.EdgeKind, studioName, AdminText.Get("TrustReflection.EdgeHost"), recap?.StudioLogoRef),
+                _ => new ReflectionEdgeView(e.Subject.Opaque, e.EdgeKind, studioName, AdminText.Get("TrustReflection.EdgeHost"),
+                    recap?.StudioLogoRef is { Length: > 0 } logo ? $"/media/{logo}" : null),
             });
 
         // Present co-participants exist but this person has no edge to give — a student beside only other

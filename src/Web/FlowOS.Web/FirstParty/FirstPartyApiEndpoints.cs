@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Globalization;
 using System.Net.Http.Headers;
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.Aggregates;
@@ -16,6 +18,7 @@ using FlowOS.Web.Payments;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Security;
 using FlowOS.Web.Shell;
+using FlowOS.Web.Student;
 
 namespace FlowOS.Web.FirstParty;
 
@@ -41,6 +44,11 @@ public static class FirstPartyApiEndpoints
         app.MapGet("/api/me/classes/{slotId:guid}/booking", ReadBookedClassAsync).AllowAnonymous();
         app.MapGet("/api/me/studios/{slug}/classes", ListStudioClassesAsync).AllowAnonymous();
         app.MapGet("/api/me/actions", ListActionsAsync).AllowAnonymous();
+        app.MapGet("/api/me/reflections/{occurrenceId:guid}", ReadReflectionAsync).AllowAnonymous();
+        app.MapPost("/api/me/reflections/{occurrenceId:guid}/presence", ConfirmPresenceAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapPost("/api/me/reflections/{occurrenceId:guid}/signals", IssueTrustSignalAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapPost("/api/me/reflections/{occurrenceId:guid}/finish", FinishReflectionAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapGet("/api/me/reflections/{occurrenceId:guid}/credit", ReadClassCreditAsync).AllowAnonymous();
         app.MapGet("/api/me/events", ListEventsAsync).AllowAnonymous();
         app.MapGet("/api/me/events/unread", CountNewEventsAsync).AllowAnonymous();
         app.MapPost("/api/me/events/read", ReadAllEventsAsync).AllowAnonymous().DisableAntiforgery();
@@ -306,6 +314,83 @@ public static class FirstPartyApiEndpoints
         return Results.Json(await actions.GetAsync(caller.ActorId, http.RequestAborted), FirstPartyJson.Options);
     }
 
+    // «Як пройшло?» (#13864): the question about a finished class, asked of the caller alone. Nothing to answer (another person's class, a closed window, an answered question) is 404.
+    private static async Task<IResult> ReadReflectionAsync(
+        Guid occurrenceId, HttpContext http, ResolveFirstPartyCallerHandler callers, ITrustReflectionClient reflections, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        SpeakAsAsked(http);
+        return await reflections.GetAsync(caller.ActorId.Value, occurrenceId, http.RequestAborted) is { } question
+            ? Results.Json(question, FirstPartyJson.Options)
+            : Refused("not_found", StatusCodes.Status404NotFound);
+    }
+
+    private static async Task<IResult> ConfirmPresenceAsync(
+        Guid occurrenceId, HttpContext http, ResolveFirstPartyCallerHandler callers, ITrustReflectionClient reflections, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        var outcome = await reflections.ConfirmPresenceAsync(occurrenceId, caller.ActorId.Value, http.RequestAborted);
+        return Results.Json(new Dictionary<string, string> { ["outcome"] = outcome.ToString() });
+    }
+
+    // Whom the signal is about comes from the body; the aggregate takes it only for an edge that is pending for the caller. One already given says so in its own word: an answer lost on
+    // the way back is sent again by the person, and that is not a failure.
+    private static async Task<IResult> IssueTrustSignalAsync(
+        Guid occurrenceId, HttpContext http, ResolveFirstPartyCallerHandler callers, ITrustReflectionClient reflections, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        TrustSignalRequest? request;
+        try
+        {
+            request = await http.Request.ReadFromJsonAsync<TrustSignalRequest>(FirstPartyJson.Options, http.RequestAborted);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            request = null;
+        }
+
+        if (request is not { Subject: { } subject, EdgeKind: { } edge, Sentiment: { } sentiment } || !Enum.IsDefined(edge) || !Enum.IsDefined(sentiment))
+            return Refused("invalid_request", StatusCodes.Status400BadRequest);
+
+        return await AnswerAsync(() => reflections.IssueAsync(occurrenceId, caller.ActorId.Value, subject, edge, sentiment, http.RequestAborted));
+    }
+
+    private static async Task<IResult> FinishReflectionAsync(
+        Guid occurrenceId, HttpContext http, ResolveFirstPartyCallerHandler callers, ITrustReflectionClient reflections, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        return caller is null ? refusal! : await AnswerAsync(() => reflections.FinishAsync(occurrenceId, caller.ActorId.Value, http.RequestAborted));
+    }
+
+    private static async Task<IResult> ReadClassCreditAsync(
+        Guid occurrenceId, HttpContext http, ResolveFirstPartyCallerHandler callers, ITrustReflectionClient reflections, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        return caller is null ? refusal! : Results.Json(await reflections.GetCreditAsync(occurrenceId, caller.ActorId.Value, http.RequestAborted), FirstPartyJson.Options);
+    }
+
+    private static async Task<IResult> AnswerAsync(Func<Task> answer)
+    {
+        try
+        {
+            await answer();
+            return Results.NoContent();
+        }
+        catch (InvalidOperationException e) when (DomainErrorLocalizer.IsDomainErrorCode(e.Message))
+        {
+            return Refused(e.Message == "act.trust_signal_already_issued" ? "already_answered" : "reflection_refused", StatusCodes.Status409Conflict);
+        }
+    }
+
     // The pages of the web ignore Accept-Language on purpose (#2909: a browser's header is not a choice). A shell names the language its person chose in it, so here it is the answer's.
     private static void SpeakAsAsked(HttpContext http)
     {
@@ -377,6 +462,8 @@ public static class FirstPartyApiEndpoints
     private sealed record PushTokenRequest(
         [property: System.Text.Json.Serialization.JsonPropertyName("provider")] string? Provider,
         [property: System.Text.Json.Serialization.JsonPropertyName("token")] string? Token);
+
+    private sealed record TrustSignalRequest(Guid? Subject, ActRole? EdgeKind, TrustSentiment? Sentiment);
 
     private sealed record BookRequest([property: System.Text.Json.Serialization.JsonPropertyName("slot_id")] Guid SlotId);
 

@@ -11,7 +11,12 @@ public sealed class ShellTargetTests
     public void AClass_OpensInTheApp() =>
         Assert.Equal("/me/feed?event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", ShellTarget.InApp("/me/event/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b"));
 
+    [Fact]
+    public void HowItWent_OpensInTheApp() =>
+        Assert.Equal("/me/feed?close=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", ShellTarget.InApp("/me/close/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b"));
+
     [Theory]
+    [InlineData("/me/close/not-a-class")]
     [InlineData("/me/event/not-a-class")]
     [InlineData("/me/feed?group=studio&event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/me/notifications")]
