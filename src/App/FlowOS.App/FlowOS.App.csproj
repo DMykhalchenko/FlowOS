@@ -52,6 +52,12 @@
     </ItemGroup>
 
     <ItemGroup>
+        <!-- The faces the boards are drawn in. The stylesheets of the library name them at /fonts; the files live in the host, which serves them to the web. -->
+        <Content Include="..\..\Web\FlowOS.Web\wwwroot\fonts\golos-text-*.woff2;..\..\Web\FlowOS.Web\wwwroot\fonts\cormorant-garamond-*.woff2"
+                 Link="wwwroot\fonts\%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <ItemGroup>
         <!-- The UI library, built for the shell's own framework. FlowOsTfm is the repo's one switch for the target (Directory.Build.props at the root). -->
         <ProjectReference Include="..\..\Web\FlowOS.Web.UI\FlowOS.Web.UI.csproj" />
         <ProjectReference Include="..\..\Client\FlowOS.Client.Http\FlowOS.Client.Http.csproj" />

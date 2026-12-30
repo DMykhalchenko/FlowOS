@@ -12,7 +12,7 @@ public sealed class FlowClassRowStateTokensCssGuardTests
     [Fact]
     public void ClassRow_HoverAndPress_UseTheStateTokens_NotKeyPress()
     {
-        var row = ReadCss("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowClassRow.razor.css");
+        var row = ReadCss("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowClassRow.razor.css");
         var theme = ReadCss("src", "Web", "FlowOS.Web.UI", "wwwroot", "css", "radzen-theme.css");
 
         Assert.Matches(@"\.cr--clickable:hover\s*\{\s*background:\s*var\(--state-hover\);", row);

@@ -16,6 +16,9 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
     // The reason the last attempt did not sign the person in, or null: «refused», «state_mismatch», «no_code», «not_waiting», «network», «server».
     public string? LastError { get; private set; }
 
+    // The person signed in before and the server could not be asked whether they still are. It is not «signed out»: the screen offers to ask again, not to sign in.
+    public bool RestoreUnanswered { get; private set; }
+
     public event Action? Changed;
 
     public Task BeginAsync(CancellationToken cancellationToken)
@@ -36,6 +39,7 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
             await LoadIdentityAsync(cancellationToken).ConfigureAwait(false);
             await push.SignedInAsync(cancellationToken).ConfigureAwait(false);
             LastError = null;
+            RestoreUnanswered = false;
         }
         catch (FirstPartySignInException e)
         {
@@ -76,6 +80,8 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
         if (await tokens.ReadAsync(cancellationToken).ConfigureAwait(false) is null)
             return;
 
+        RestoreUnanswered = false;
+        LastError = null;
         try
         {
             await LoadIdentityAsync(cancellationToken).ConfigureAwait(false);
@@ -89,6 +95,11 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
         {
             LastError = "network";
         }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // HttpClient reports a timeout as a cancellation the caller did not ask for.
+            LastError = "network";
+        }
         catch (FirstPartyApiException)
         {
             LastError = "server";
@@ -99,6 +110,7 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
             LastError = "failed";
         }
 
+        RestoreUnanswered = LastError is "network" or "server";
         Changed?.Invoke();
     }
 
@@ -109,6 +121,7 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
         var endedOnServer = await signIn.SignOutAsync(cancellationToken).ConfigureAwait(false);
         identity.SignOut();
         LastError = null;
+        RestoreUnanswered = false;
         Changed?.Invoke();
         return endedOnServer;
     }

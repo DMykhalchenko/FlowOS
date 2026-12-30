@@ -14,6 +14,14 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+        // The page is drawn behind the gesture bar; without this Android lays an opaque white strip there in both themes.
+        // From 35 the system draws no bar of its own and the setter does nothing.
+        if (OperatingSystem.IsAndroidVersionAtLeast(29) && !OperatingSystem.IsAndroidVersionAtLeast(35) && Window is { } window)
+        {
+            window.NavigationBarContrastEnforced = false;
+            window.SetNavigationBarColor(Android.Graphics.Color.Transparent);
+        }
+
         ShellLinks.Offer(Intent?.DataString);
     }
 

@@ -987,9 +987,38 @@
           },
           "status": {
             "type": "string"
+          },
+          "payment": {
+            "description": "Sent by GET /api/me/bookings; null or absent elsewhere. BookingPaymentFacts of the same contracts.",
+            "oneOf": [
+              { "$ref": "#/components/schemas/BookingPayment" },
+              { "type": "null" }
+            ]
           }
         },
         "additionalProperties": true
+      },
+      "BookingPayment": {
+        "type": "object",
+        "description": "What the person owes for the booking. dueKopecks and payByUtc are set only while the mark is AwaitingPayment; onSiteOnly means the money is handed over at the place.",
+        "required": ["mark", "onSiteOnly"],
+        "properties": {
+          "mark": {
+            "type": "string",
+            "enum": ["None", "Paid", "AwaitingPayment", "Membership", "Refunded"]
+          },
+          "dueKopecks": {
+            "type": ["integer", "null"],
+            "format": "int64"
+          },
+          "payByUtc": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "onSiteOnly": {
+            "type": "boolean"
+          }
+        }
       },
       "PushTokenRequest": {
         "type": "object",

@@ -3,12 +3,14 @@
    «/» is the shell's own (Home.razor): the host keeps its landing, and the library does not declare it, so the two routers never meet on one template. *@
 @inject Microsoft.JSInterop.IJSRuntime JS
 @inject FlowOS.Web.Shell.ICultureSource Culture
+@inject FlowOS.Web.PlatformServices.IThemePreference Theme
+@implements IDisposable
 <CascadingAuthenticationState>
     <Router AppAssembly="typeof(MauiProgram).Assembly" AdditionalAssemblies="s_additionalAssemblies" NotFoundPage="typeof(Pages.NotFound)">
         <Found Context="routeData">
             <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.ShellLayout)">
                 <NotAuthorized>
-                    <p>Sign-in is not wired in this build (net11 3.6).</p>
+                    <ToSignIn />
                 </NotAuthorized>
             </AuthorizeRouteView>
             <FocusOnNavigate RouteData="routeData" Selector="h1" />
@@ -17,12 +19,34 @@
 </CascadingAuthenticationState>
 
 @code {
+    protected override void OnInitialized() => Application.Current!.RequestedThemeChanged += OnThemeChanged;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
-        await using var module = await JS.InvokeAsync<Microsoft.JSInterop.IJSObjectReference>("import", "./js/shell-lang.js");
+        await using var module = await PageScriptAsync();
         await module.InvokeVoidAsync("setLanguage", Culture.Language);
+        await module.InvokeVoidAsync("setTheme", Theme.Current);
     }
+
+    // The phone's theme can change while the app is open; the system bars follow it at once, so the page has to follow too.
+    private void OnThemeChanged(object? sender, AppThemeChangedEventArgs e) => _ = InvokeAsync(async () =>
+    {
+        try
+        {
+            await using var module = await PageScriptAsync();
+            await module.InvokeVoidAsync("setTheme", Theme.Current);
+        }
+        catch (Microsoft.JSInterop.JSException)
+        {
+            // The page is being loaded afresh: its first render sets the theme.
+        }
+    });
+
+    private ValueTask<Microsoft.JSInterop.IJSObjectReference> PageScriptAsync() =>
+        JS.InvokeAsync<Microsoft.JSInterop.IJSObjectReference>("import", "./js/shell-page.js");
+
+    public void Dispose() => Application.Current!.RequestedThemeChanged -= OnThemeChanged;
 
     private static readonly System.Reflection.Assembly[] s_additionalAssemblies = [typeof(FlowOS.Web.Components.Shared.FlowWordmark).Assembly];
 }
