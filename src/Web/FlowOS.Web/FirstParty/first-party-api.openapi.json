@@ -387,6 +387,363 @@
         ]
       }
     },
+    "/api/me/reflections/{occurrenceId}": {
+      "get": {
+        "summary": "The question about a finished class of the caller («Як пройшло?»), in the language Accept-Language asks for.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The question.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reflection"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing to answer: not the caller's class, the window is closed, or it is answered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrenceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/reflections/{occurrenceId}/presence": {
+      "post": {
+        "summary": "«Так» to «Ви були на занятті?». «Ні» is only the finish.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "What came of it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "outcome"
+                  ],
+                  "properties": {
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "Confirmed",
+                        "NotSelfCorrectable",
+                        "Unavailable",
+                        "Failed"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrenceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/reflections/{occurrenceId}/signals": {
+      "post": {
+        "summary": "One choice about one person or space. It is stored once and not changed.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Stored."
+          },
+          "400": {
+            "description": "Not a signal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "already_answered: this signal is stored already. reflection_refused: the class does not take it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrenceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "subject",
+                  "edgeKind",
+                  "sentiment"
+                ],
+                "properties": {
+                  "subject": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Of an edge of the question."
+                  },
+                  "edgeKind": {
+                    "type": "string",
+                    "enum": [
+                      "Host",
+                      "Teacher",
+                      "Student"
+                    ]
+                  },
+                  "sentiment": {
+                    "type": "string",
+                    "enum": [
+                      "Strengthened",
+                      "Weakened"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/reflections/{occurrenceId}/finish": {
+      "post": {
+        "summary": "The question is answered and is not asked again. Safe to repeat.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Answered, or there was nothing to answer."
+          },
+          "409": {
+            "description": "reflection_refused: the class does not take it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrenceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/reflections/{occurrenceId}/credit": {
+      "get": {
+        "summary": "What the class gave the caller («Зараховано»): only what changed.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The credit; everything in it may be empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassCredit"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrenceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/me/events": {
       "get": {
         "summary": "The caller's events, newest first: notifications, live actions and closed ones, in the language Accept-Language asks for.",
@@ -2227,6 +2584,14 @@
               "null"
             ],
             "description": "The page of the web a press opens."
+          },
+          "reflectOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The finished class a Reflection asks about: /api/me/reflections/{reflectOn}."
           }
         }
       },
@@ -2428,6 +2793,157 @@
               "null"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "Reflection": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts TrustReflectionViewModel as FirstPartyJson writes it.",
+        "required": [
+          "occurrenceId",
+          "discipline",
+          "startUtc",
+          "endUtc",
+          "studioName",
+          "teacherName",
+          "attendees",
+          "edges",
+          "presence"
+        ],
+        "properties": {
+          "occurrenceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "discipline": {
+            "type": "string"
+          },
+          "startUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "studioName": {
+            "type": "string"
+          },
+          "teacherName": {
+            "type": "string"
+          },
+          "attendees": {
+            "type": "integer"
+          },
+          "edges": {
+            "type": "array",
+            "description": "Empty until the presence is settled.",
+            "items": {
+              "type": "object",
+              "required": [
+                "subject",
+                "edgeKind",
+                "displayName",
+                "about"
+              ],
+              "properties": {
+                "subject": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "edgeKind": {
+                  "type": "string",
+                  "enum": [
+                    "Host",
+                    "Teacher",
+                    "Student"
+                  ]
+                },
+                "displayName": {
+                  "type": "string"
+                },
+                "about": {
+                  "type": "string"
+                },
+                "photoSrc": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "A path of this host."
+                }
+              }
+            }
+          },
+          "presence": {
+            "type": "string",
+            "enum": [
+              "Settled",
+              "SelfAttestable",
+              "Joinable",
+              "WalkInCorroborable"
+            ],
+            "description": "Settled: the presence is not asked."
+          }
+        }
+      },
+      "ClassCredit": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts ClassCreditView as FirstPartyJson writes it.",
+        "required": [
+          "badges"
+        ],
+        "properties": {
+          "streakWeeks": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "badges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "steps": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "required": [
+                "planTitle",
+                "done",
+                "total"
+              ],
+              "properties": {
+                "planTitle": {
+                  "type": "string"
+                },
+                "done": {
+                  "type": "integer"
+                },
+                "total": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         }
       }

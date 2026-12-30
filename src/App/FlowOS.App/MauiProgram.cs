@@ -49,6 +49,7 @@ public static class MauiProgram
 
         // What an open sheet tells the shell: its keys and what is said aloud after an action (scoped: the navigation they read belongs to the web view).
         builder.Services.AddScoped<ShellDockState>();
+        builder.Services.AddScoped<SheetHostState>();
         builder.Services.AddScoped<ShellNotices>();
 
         // Sign-in and the pipeline of requests that carry the person's tokens (net11 3.6, ADR-0032). The base address and the client id are the defaults of FirstPartyHttpOptions.
@@ -92,6 +93,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<FlowOS.Web.Notifications.IMyEventsClient>(sp => new HttpMyEventsClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<ShellNewEvents>();
         builder.Services.AddSingleton<FlowOS.Web.Notifications.IMyActionsClient>(sp => new HttpMyActionsClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<FlowOS.Web.Student.ITrustReflectionClient>(sp => new HttpTrustReflectionClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<IPublicScheduleClient>(sp => new HttpPublicScheduleClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<IEventDetailClient>(sp => new HttpEventDetailClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
 

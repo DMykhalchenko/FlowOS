@@ -75,7 +75,7 @@ The names are read in one batch per module, never one per row (Scheduling: slot 
 `UpcomingBookings` draws the same frame and rows above the classes, from `GET /api/me/actions`: the same rows, order and words, composed by the server in the language of the app.
 
 - **The rows of a device stay on the web.** «Сповіщення на цьому пристрої» and «Розклад без інтернету» are about a browser, so the API never answers them.
-- **Where a press leads.** A class the person comes to (their unpaid booking, a kept place, a match of their request, a changed leader) opens in the app. Every other row opens its page of the web: a class they lead or join online its own page, «Як пройшло?» its form, a row with a sheet «Актуальне», which has it. The list is read again on the return, and the actions alone every time the app comes to the front.
+- **Where a press leads.** A class the person comes to (their unpaid booking, a kept place, a match of their request, a changed leader) opens in the app, and so does «Як пройшло?» (#13864). Every other row opens its page of the web: a class they lead or join online its own page, a row with a sheet «Актуальне», which has it. The list is read again on the return, and the actions alone every time the app comes to the front.
 - **«✓ Усі важливі справи зроблено»** stands over classes only (`ActualDone`). It is not said beside «Наступне заняття», nor with no classes at all, where the phrase of `ActualEmpty` says it; a row that waits takes the place of that phrase.
 - **A failed read** of the actions leaves the classes in place and the block as the last read left it, or out.
 

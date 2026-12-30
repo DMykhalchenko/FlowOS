@@ -28,6 +28,11 @@
     .trs-foot { display: block; margin: 24px -20px 0; }
 }
 
+/* A host with no dock (the app): the keys are the foot of the sheet on a phone too. The body gives up the room it kept for the dock, and the panel its own bottom. */
+.trs--keys { padding-bottom: 0; }
+.trs--keys .trs-foot { display: block; margin: 20px -36px 0; }
+.trs--keys .trs-foot ::deep .fpa { display: block; margin: 0; border-top: 0; }
+
 .trs-credit { margin-top: 12px; border-top: 1px solid var(--line-row); }
 .trs-credit-row { display: flex; align-items: baseline; gap: 10px; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--line-row); }
 .trs-credit-text { flex: 1 1 0; min-width: 0; }

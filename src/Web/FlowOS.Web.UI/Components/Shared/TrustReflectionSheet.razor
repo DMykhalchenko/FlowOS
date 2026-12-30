@@ -1,6 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.Modules.Attendance.Domain.ValueObjects
-@using FlowOS.Web.Components
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Student
@@ -14,9 +13,10 @@
 
 @* «Як пройшло» (boards Reflect, ReflectDark, ReflectNo, ReflectPresence, DeskReflect; D20-T1…T8, #9482): the sheet that replaced the page /me/close/{id}. ONE question at a time, and what is known is not asked:
    presence only when the participant was not marked (the host's record stands), then «Чи вплинуло заняття на довіру? Ні · Так» — «Ні» by default and writing nothing — and only after «Так» the table, one row per
-   person or space with two circles «Зміцнило» / «Послабило», one choice per row, a second tap clears it. The one key «Готово» is the sheet's own dock key (the commands are the page's: ConfirmPresence, IssueTrustSignal). *@
+   person or space with two circles «Зміцнило» / «Послабило», one choice per row, a second tap clears it. The one key «Готово» is the sheet's own dock key (the commands are the page's: ConfirmPresence, IssueTrustSignal).
+   The app draws the same sheet (#13864); a host with no dock says so with KeysInside, and the keys are the foot of the sheet at every width. *@
 <FlowSheet Label="@Localizer["TrustReflection.SheetLabel"].Value" OnClose="CloseAsync">
-    <div class="trs" data-testid="trust-reflection-sheet">
+    <div class="@(KeysInside ? "trs trs--keys" : "trs")" data-testid="trust-reflection-sheet">
         @if (_loading)
         {
             <p class="trs-muted" role="status">@Localizer["TrustReflection.SheetLoading"]</p>
@@ -118,7 +118,7 @@
                     @foreach (var choice in _choices)
                     {
                         <div class="trs-row" role="radiogroup" aria-label="@choice.Edge.DisplayName" data-testid="trust-reflection-edge">
-                            <span class="trs-avatar @(choice.Edge.EdgeKind == ActRole.Host ? "trs-avatar--space" : "")" aria-hidden="true">@if (!string.IsNullOrEmpty(choice.Edge.MediaRef)) {<img data-initials="@Initials(choice.Edge)" class="trs-photo" src="@($"/media/{choice.Edge.MediaRef}")" alt="" loading="lazy" decoding="async" />} else {@Initials(choice.Edge)}</span>
+                            <span class="trs-avatar @(choice.Edge.EdgeKind == ActRole.Host ? "trs-avatar--space" : "")" aria-hidden="true">@if (choice.Edge.PhotoSrc is { } photo) {<img data-initials="@Initials(choice.Edge)" class="trs-photo" src="@photo" alt="" loading="lazy" decoding="async" />} else {@Initials(choice.Edge)}</span>
                             <span class="trs-name">@choice.Edge.DisplayName</span>
                             <span class="trs-cell">
                                 <button type="button" role="radio" aria-checked="@Checked(choice.Choice == TrustSentiment.Strengthened)" aria-label="@Localizer["TrustReflection.SheetStrengthened"]"
@@ -165,6 +165,12 @@
     /// <summary>«Записатися» of the offered class: the page opens the ordinary class sheet.</summary>
     [Parameter] public EventCallback<NextClass> OnBook { get; set; }
 
+    /// <summary>The host draws no dock, so the sheet shows its keys itself on a phone too.</summary>
+    [Parameter] public bool KeysInside { get; set; }
+
+    /// <summary>A failure the host answers itself (the app: the session has ended). True = answered, and no error is drawn.</summary>
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
     private enum Step { Presence, Trust, Credited }
 
     private TrustReflectionViewModel? _model;
@@ -204,7 +210,7 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Loading the trust reflection failed for occurrence {OccurrenceId}", OccurrenceId);
+            Report(ex, "read");
             _failed = true;
         }
         finally
@@ -243,7 +249,7 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Confirming presence failed for occurrence {OccurrenceId}", OccurrenceId);
+            Report(ex, "presence answer");
             _notice = Localizer["TrustReflection.PresenceFailed"];
         }
 
@@ -266,13 +272,20 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Finishing the trust reflection failed for occurrence {OccurrenceId}", OccurrenceId);
+            Report(ex, "finish");
             _notice = Localizer["TrustReflection.SaveFailed"];
         }
         finally
         {
             _busy = false;
         }
+    }
+
+    // The sheet stays with what was chosen; where the host answers the failure itself it takes the person away from here.
+    private void Report(Exception e, string step)
+    {
+        if (OnFailure?.Invoke(e) != true)
+            Logger.LogError(e, "The trust reflection of occurrence {OccurrenceId} failed at its {Step}", OccurrenceId, step);
     }
 
     private void SetChanged(bool changed)
@@ -315,7 +328,7 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Saving the trust reflection failed for occurrence {OccurrenceId}", OccurrenceId);
+            Report(ex, "save");
             _notice = Localizer["TrustReflection.SaveFailed"];
         }
         finally
@@ -335,7 +348,7 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Reading what the class credited failed for occurrence {OccurrenceId}", OccurrenceId);
+            Report(ex, "credit read");
             credit = ClassCreditView.None;
         }
 

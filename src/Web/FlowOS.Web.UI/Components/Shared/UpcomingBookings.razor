@@ -3,7 +3,7 @@
    client contract, so it knows no host: the app gives it the HTTP client. The web keeps FeedPage, which draws the same rows and headers beside the other cells.
    Keys of the boards that lead to screens the app does not have yet (search, calendar, menu) are not drawn. A row opens the booked class when the host takes OnOpen (#13825).
    With nothing booked ahead the class to come back to stands first (board ActualNext, #13836); the empty phrase is not said beside it.
-   «Потребує дії» stands above the classes, as on the web, when the host takes OnWeb: only a class opens here, the rest of what waits is done on a page of the web (#13856). *@
+   «Потребує дії» stands above the classes, as on the web, when the host takes OnWeb: a class opens here, and so does «як пройшло?» when the host takes OnReflect (#13864); the rest of what waits is done on a page of the web (#13856). *@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Booking
@@ -94,6 +94,9 @@
     /// <summary>A row of «Потребує дії» leads to this page of the web. Unset = the host has no such pages to open, and what waits is not read.</summary>
     [Parameter] public EventCallback<string> OnWeb { get; set; }
 
+    /// <summary>«Як пройшло?» was pressed: the finished class it asks about. Unset = the question is a page of the web.</summary>
+    [Parameter] public EventCallback<Guid> OnReflect { get; set; }
+
     private readonly CancellationTokenSource _gone = new();
     private List<FeedEventItemDto>? _rows;
     private NextClass? _next;
@@ -141,6 +144,7 @@
 
     private Task OpenActionAsync(MyAction action) => action switch
     {
+        { ReflectOn: { } finished } when OnReflect.HasDelegate => OnReflect.InvokeAsync(finished),
         { ClassId: { } slot } => OnOpen.InvokeAsync(slot),
         { Href: { } page } => OnWeb.InvokeAsync(page),
         _ => Task.CompletedTask,
