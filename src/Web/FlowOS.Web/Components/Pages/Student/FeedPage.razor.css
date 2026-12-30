@@ -270,46 +270,13 @@
 /* One line language, as the boards draw it (Actual, DeskActual, Payments, Statuses; audit-item-styles T3).
    A row's line is its own: FlowCard and the class row each carry a flat 1px .13 bottom border, and the
    list adds nothing to it. No second line under the row, no lit or converging line, no depth fade and no
-   gap between rows: the rows stack flush and the 1px border is the whole separator.
-   The day header is 13/700 with the day word on the left, the date (12, muted) on the right, and a .45
-   line under it. It scrolls with the content; it does not stick. */
-.fd-day {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    /* 16px inline, text and line alike: the boards draw every hairline of the list from x = 16 to the right margin (ActualStudent 16–374, #10117). */
-    margin-inline: 16px;
-    padding: 16px 0 7px;
-    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
-    color: var(--sumi);
-}
-
+   gap between rows: the rows stack flush and the 1px border is the whole separator. The day header is FlowDayHead. */
 /* #8307 — the section label «Плани» of the board Learning: 13/700 over a hairline of the ink at 45%. */
 .fd-plans-label {
     margin: 0 16px;
     padding: 0 0 7px;
     border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
     font: 700 13px/1.2 var(--sans);
-}
-
-.fd-day-word {
-    font: 700 13px/1.2 var(--sans);
-}
-
-.fd-day-date {
-    font: 400 12px/1.2 var(--sans);
-    color: var(--sumi-2);
-}
-
-/* #7354, board Payments: the day's sum stands at the right of the header, the date keeps its place beside the word. */
-.fd-day--sum .fd-day-date {
-    margin-inline: 8px auto;
-}
-
-.fd-day-sum {
-    font: 400 12px/1.2 var(--sans);
-    font-variant-numeric: tabular-nums;
-    color: var(--sumi-2);
 }
 
 /* #8757 — «Потребує дії · N» over the rows of «Оплати» that ask for a move (ListRow board: 13px/700 title, the count at 12px on the right, one line at the ink's 45%).

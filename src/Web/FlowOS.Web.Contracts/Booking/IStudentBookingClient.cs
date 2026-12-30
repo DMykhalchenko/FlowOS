@@ -8,6 +8,7 @@ using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Components.Shared;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Booking;
@@ -47,7 +48,12 @@ public sealed record EnrichedBookingDto(
     bool LeaderReplaced = false,
     // D49-D8 (#7669): the class's discipline slug and, for a class of two, the other one — the calendar's two dots and the discipline filter.
     string? Discipline = null,
-    string? SecondDiscipline = null);
+    string? SecondDiscipline = null,
+    // #13817 — what the person still owes for this booking. Filled by GET /api/me/bookings for the app; on the web the feed reads it from Payments itself, so null here means «not asked».
+    BookingPaymentFacts? Payment = null);
+
+/// <summary>#13817 — the payment state of one booking, as the class row draws it.</summary>
+public sealed record BookingPaymentFacts(BookingPaymentMark Mark, long? DueKopecks = null, DateTimeOffset? PayByUtc = null, bool OnSiteOnly = false);
 
 /// <summary>#13667 — a class booked for a child of a shared membership the viewer owns: the child has no account, so only the owner can see it.</summary>
 public sealed record ChildBookingDto(EnrichedBookingDto Booking, string ChildName);

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The system bars take the top tone of the library's paper (bg-top of radzen-theme.css), so the head runs into them. -->
 <resources>
-    <color name="colorPrimary">#512BD4</color>
-    <color name="colorPrimaryDark">#2B0B98</color>
-    <color name="colorAccent">#2B0B98</color>
+    <color name="colorPrimary">#D2C2A4</color>
+    <color name="colorPrimaryDark">#D2C2A4</color>
+    <color name="colorAccent">#58733A</color>
 </resources>

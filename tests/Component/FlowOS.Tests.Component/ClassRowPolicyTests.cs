@@ -320,12 +320,12 @@ public sealed class ClassRowPolicyTests
     [Fact]
     public void TheFormatOfAClass_ReachesTheItemFromTheMapper()
     {
-        Assert.Equal(ClassFormat.Online, FeedSlotMapper.ParseFormat("Online"));
-        Assert.Equal(ClassFormat.Hybrid, FeedSlotMapper.ParseFormat("Hybrid"));
-        Assert.Equal(ClassFormat.InPerson, FeedSlotMapper.ParseFormat("InPerson"));
-        Assert.Equal(ClassFormat.InPerson, FeedSlotMapper.ParseFormat("a name a later build wrote"));
-        Assert.Equal(ClassFormat.InPerson, FeedSlotMapper.ParseFormat("1")); // a number is not a name: Enum.TryParse would have said Online
-        Assert.Equal(ClassFormat.InPerson, FeedSlotMapper.ParseFormat("Online, Hybrid"));
+        Assert.Equal(ClassFormat.Online, ClassFormatName.Parse("Online"));
+        Assert.Equal(ClassFormat.Hybrid, ClassFormatName.Parse("Hybrid"));
+        Assert.Equal(ClassFormat.InPerson, ClassFormatName.Parse("InPerson"));
+        Assert.Equal(ClassFormat.InPerson, ClassFormatName.Parse("a name a later build wrote"));
+        Assert.Equal(ClassFormat.InPerson, ClassFormatName.Parse("1")); // a number is not a name: Enum.TryParse would have said Online
+        Assert.Equal(ClassFormat.InPerson, ClassFormatName.Parse("Online, Hybrid"));
     }
 
     // #7347 / DEC-385 — a class moved after an alarm keeps its place on the day and says «перенесено» until its host chooses a time; its old time is behind it, but

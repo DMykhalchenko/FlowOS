@@ -1,0 +1,33 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The day header is 13/700 with the day word on the left, the date (12, muted) on the right, and a .45
+   line under it. It scrolls with the content; it does not stick. */
+.fd-day {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    /* 16px inline, text and line alike: the boards draw every hairline of the list from x = 16 to the right margin (ActualStudent 16–374, #10117). */
+    margin-inline: 16px;
+    padding: 16px 0 7px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    color: var(--sumi);
+}
+
+.fd-day-word {
+    font: 700 13px/1.2 var(--sans);
+}
+
+.fd-day-date {
+    font: 400 12px/1.2 var(--sans);
+    color: var(--sumi-2);
+}
+
+/* #7354, board Payments: the day's sum stands at the right of the header, the date keeps its place beside the word. */
+.fd-day--sum .fd-day-date {
+    margin-inline: 8px auto;
+}
+
+.fd-day-sum {
+    font: 400 12px/1.2 var(--sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--sumi-2);
+}

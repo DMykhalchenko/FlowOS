@@ -1,4 +1,10 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components.Shared
 @inherits LayoutComponentBase
-@* The product's own MainLayout needs the shell clients (net11 3.3) and the platform seams (3.5); until they exist the shell draws the body alone. *@
-<div class="shell-body">@Body</div>
+@* The head of the boards (ActualStudent): the wordmark alone, because the keys beside it (messages, events, profile) lead to screens the app does not have yet. *@
+<div class="sh">
+    <header class="sh-head">
+        <a class="sh-brand" href="/shell"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
+    </header>
+    <main class="sh-main">@Body</main>
+</div>

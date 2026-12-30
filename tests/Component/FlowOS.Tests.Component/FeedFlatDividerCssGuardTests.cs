@@ -22,7 +22,7 @@ public sealed class FeedFlatDividerCssGuardTests
     {
         var feed = ReadCss("src", "Web", "FlowOS.Web", "Components", "Pages", "Student", "FeedPage.razor.css");
         var card = ReadCss("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowCard.razor.css");
-        var row = ReadCss("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowClassRow.razor.css");
+        var row = ReadCss("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowClassRow.razor.css");
 
         // The positive halves, in the same test (verify gate 3): the rows' own lines must be found by the same kind of
         // pattern, or "the feed draws none" is passing because the instrument found nothing.
@@ -42,7 +42,7 @@ public sealed class FeedFlatDividerCssGuardTests
     [Fact]
     public void DayHeader_IsTheBoardsHeader_WordLeftDateRightAndALineAtPoint45()
     {
-        var css = ReadCss("src", "Web", "FlowOS.Web", "Components", "Pages", "Student", "FeedPage.razor.css");
+        var css = ReadCss("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowDayHead.razor.css");
 
         var header = Rule(css, @"\.fd-day\s*\{");
         Assert.Contains("justify-content: space-between", header);
@@ -62,7 +62,7 @@ public sealed class FeedFlatDividerCssGuardTests
         Assert.DoesNotContain("fd-depth", css);
         Assert.DoesNotContain("view-timeline", css);
         Assert.DoesNotContain("animation", Rule(css, @"\.fd-item\s*\{"));
-        Assert.DoesNotContain("animation", Rule(css, @"\.fd-day\s*\{"));
+        Assert.DoesNotContain("animation", Rule(ReadCss("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowDayHead.razor.css"), @"\.fd-day\s*\{"));
         Assert.DoesNotContain("mask", list);
         Assert.DoesNotContain("gap", list);
     }

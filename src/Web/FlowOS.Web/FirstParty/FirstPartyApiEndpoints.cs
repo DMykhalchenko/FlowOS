@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Net.Http.Headers;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.Aggregates;
@@ -7,6 +8,7 @@ using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.DeviceSessions;
 using FlowOS.Web.Booking;
 using FlowOS.Web.DeveloperPlatform;
+using FlowOS.Web.Payments;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Security;
 
@@ -67,15 +69,18 @@ public static class FirstPartyApiEndpoints
         return await devices.EndAsync(caller, id, http.RequestAborted) ? Results.NoContent() : Refused("not_found", StatusCodes.Status404NotFound);
     }
 
+    // #13817 — with the payment state of each, so the app's row can say «Оплатіть до …» as the web feed does. The history stays without it: nothing there asks for money.
     private static async Task<IResult> ListBookingsAsync(
-        HttpContext http, ResolveFirstPartyCallerHandler callers, IStudentBookingClient bookings, PublicApiLimits ipLimits, FirstPartyLimits limits)
+        HttpContext http, ResolveFirstPartyCallerHandler callers, IStudentBookingClient bookings, IBookingPaymentMarkClient payments, PublicApiLimits ipLimits,
+        FirstPartyLimits limits)
     {
         var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
         if (caller is null)
             return refusal!;
 
         var upcoming = await bookings.GetUpcomingBookingsAsync(caller.ActorId, http.RequestAborted);
-        return Results.Json(upcoming, FirstPartyJson.Options);
+        var read = await payments.ReadManyAsync([.. upcoming.Select(b => (new TenantId(b.TenantId), b.BookingId, b.MembershipId.HasValue))], http.RequestAborted);
+        return Results.Json(upcoming.Select(b => b with { Payment = read.FactsFor(b.BookingId) }), FirstPartyJson.Options);
     }
 
     private static async Task<IResult> ListBookingHistoryAsync(

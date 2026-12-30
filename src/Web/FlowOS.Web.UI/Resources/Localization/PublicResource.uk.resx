@@ -1564,6 +1564,12 @@
   <data name="Feed.ScheduleEmpty" xml:space="preserve">
     <value>Розклад порожній</value>
   </data>
+  <data name="Feed.ActualEmptyTitle" xml:space="preserve">
+    <value>Поки що порожньо</value>
+  </data>
+  <data name="Feed.ActualEmptyBody" xml:space="preserve">
+    <value>Тут зʼявляться ваші заняття й те, що потребує дії.</value>
+  </data>
   <data name="Feed.Empty" xml:space="preserve">
     <value>Ваша стрічка ще порожня.</value>
   </data>
