@@ -309,6 +309,9 @@ public sealed class MyMembershipsPageTests : FlowOSTestContext
             return;
 
         cut.Find("[data-action=add-child]").Click();
+        // #13852 (board MembershipInviteChild): who may add a child is said before the key, with the way to the policy.
+        Assert.Equal("/privacy", cut.Find(".mm-consent a").GetAttribute("href"));
+        Assert.NotEmpty(cut.Find(".mm-consent").TextContent.Trim());
         cut.Find("input[name=child-name]").Change("Марко Коваль");
         cut.Find("[data-action=confirm-child] button").Click();
         cut.WaitForAssertion(() => _client.Received(1).AddChildAsync(Arg.Any<PlatformActorId>(), row.MembershipId, "Марко Коваль", Arg.Any<CancellationToken>()));
