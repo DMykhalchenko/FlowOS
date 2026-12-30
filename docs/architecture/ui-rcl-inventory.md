@@ -529,7 +529,7 @@ Why these stay, by kind: (1) a client or row model whose interface is `internal`
 |---|---|---|
 | `IRequestContext` | the HTTP request of the page | `ShellRequestContext`: `HasRequest` false, no headers, no query; `GetCookie` reads the cookie jar |
 | `IClientStorage` | sealed HttpOnly cookie | the same `ShellRequestContext`, writing `ShellCookieJar` over `Preferences` (MaxAge kept as an expiry; Path means nothing, the shell is one origin). `SecureStorage` has no synchronous API, so it cannot sit behind `TrySet`: a token goes there in 3.6 |
-| `IThemePreference` | the echoed theme cookie | `ShellThemePreference`: the system theme (`AppInfo.RequestedTheme`) |
+| `IThemePreference` | the echoed theme cookie | `ShellThemePreference`: the theme the person chose in the card «я» (`ShellThemeChoice` over the cookie jar), the system theme until they choose |
 | share (`share.js`, web-only module) | `navigator.share`, clipboard | `wwwroot/js/share.js` of the shell, same exports (`ui-js-web-only-contract.txt`), calling `ShellShare` (system share sheet, clipboard as the fallback) |
 | external navigation | the browser | `MainPage.UrlLoading`: the app's own origin stays, the product's own host is routed inside the app, anything else opens in the system browser |
 | deep link | the URL | `ShellDeepLink`: an https link of the product's host only (ADR-0032, no custom scheme), an Android intent filter with `autoVerify`, delivered through `ShellLinks` and `MainPage.NavigateAsync` |
@@ -561,6 +561,15 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **A link at a cold start.** `ShellLinks` keeps the link until the launch knows who the person is and the router is drawn (`SetRouterReady`, from `Routes`); the push token is asked for behind the person (`ShellSession.RegisterPushAsync`), so neither the first screen nor the link waits for it.
 - **Not in the app.** Writing to the teacher, «Зберегти як», moving, the other dates, the note, paying, and a copy for offline: their keys are not drawn.
 - **Scripts.** The confirmation step, the sheet's focus and its swipe import three host scripts by name; the app links those files from the web host, as it does the fonts.
+
+## The card «я» behind the avatar (net11 3.9d, #13842)
+
+- **What moved.** `PersonCard` is cut from `LauncherSheet` unchanged in markup: the photo or the initial, the role word, the name or «Вкажіть ім'я», the public link or the e-mail, the keys and the sign-out. The web draws it in the «Меню» panel, the app in `PersonSheet` (library), a sheet of its own at `/me/feed?menu=me`. The darker tone of the card without a photo is drawn from 1024px only, as on the boards.
+- **The facts.** `IPersonFactsReader` answers `PersonFacts`; the server's implementation reads the person of the principal, the app's is `GET /api/me/person`, which takes no id. `ShellPerson` holds the last answer and reads it again when the app comes back to the front, so a name given in the browser is on the card on return.
+- **Pages the app does not have.** Notifications, settings, the name and the public page open in the browser.
+- **Theme and language.** `wwwroot/js/theme.js` of the shell answers the same `flowosTheme` calls as the host's and hands the choice to `ShellThemePreference`, which also sets the native theme (the system bars). The language is applied to the whole page by a reload; the culture is set synchronously on the UI thread, because a culture set inside asynchronous code is undone when that code returns.
+- **Sign-out** is the card's key only; the build page has none. It does not wait for the push service (#13834).
+- **A photo that does not load.** The app links the host's `photo-fallback.js`, so the initials stand in its place as on the web.
 
 ## Localization (net11 Л0, #11850)
 

@@ -40,6 +40,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<ShellRequestContext>();
         builder.Services.AddSingleton<IRequestContext>(sp => sp.GetRequiredService<ShellRequestContext>());
         builder.Services.AddSingleton<IClientStorage>(sp => sp.GetRequiredService<ShellRequestContext>());
+        builder.Services.AddSingleton<ShellThemeChoice>();
         builder.Services.AddSingleton<IThemePreference, ShellThemePreference>();
         builder.Services.AddSingleton<ShellCulture>();
         builder.Services.AddSingleton<ICultureSource, ShellCultureSource>();
@@ -86,6 +87,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<IBookedClassClient>(sp => new HttpBookedClassClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<IOpenClassClient>(sp => new HttpOpenClassClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Feed.INextClassClient>(sp => new HttpNextClassClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<IPersonFactsReader>(sp => new HttpPersonFactsReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<ShellPerson>();
         builder.Services.AddSingleton<IPublicScheduleClient>(sp => new HttpPublicScheduleClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<IEventDetailClient>(sp => new HttpEventDetailClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
 

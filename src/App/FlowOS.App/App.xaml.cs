@@ -11,6 +11,7 @@ public partial class App : Application
     {
         _browser = browser;
         InitializeComponent();
+        ShellThemePreference.Apply(this);
     }
 
     protected override Window CreateWindow(IActivationState? activationState)

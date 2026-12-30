@@ -33,4 +33,21 @@ public sealed class FlowThemeSwitchTests : FlowOSTestContext
         Assert.Equal("moon", icon.Instance.Name);
         Assert.Contains("Switch to dark theme", cut.Find("button").GetAttribute("aria-label"));
     }
+
+    // #13842 — the system can change the theme of the page after the glyph was drawn.
+    [Fact]
+    public void APress_TurnsTheThemeOnScreen_NotTheOneTheGlyphWasDrawnFor()
+    {
+        JSInterop.Setup<string>("flowosTheme.get").SetResult("dark");
+        var set = JSInterop.SetupVoid("flowosTheme.set", _ => true);
+        set.SetVoidResult();
+        var cut = Render<FlowThemeSwitch>();
+        cut.WaitForAssertion(() => Assert.Equal("theme-toggle", cut.FindComponent<FlowIcon>().Instance.Name));
+
+        JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
+        cut.Find("button").Click();
+
+        Assert.Equal("dark", Assert.Single(set.Invocations).Arguments[0]);
+        Assert.Equal("theme-toggle", cut.FindComponent<FlowIcon>().Instance.Name);
+    }
 }

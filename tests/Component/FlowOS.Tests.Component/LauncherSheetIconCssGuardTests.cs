@@ -12,7 +12,7 @@ public sealed class LauncherSheetIconCssGuardTests
     [Fact]
     public void PersonCard_LanguageKeyUsesTheSansFont_AndTheEmailIs500()
     {
-        var css = Regex.Replace(ReadLauncherCss(), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var css = Regex.Replace(ReadCardCss(), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
         var ctl = Regex.Match(css, @"\.dp-btn--ctl ::deep button,\s*\.dp-btn--ctl ::deep \.flow-lang-cycle\s*\{(?<body>[^}]*)\}", RegexOptions.Singleline);
         Assert.True(ctl.Success);
@@ -23,11 +23,11 @@ public sealed class LauncherSheetIconCssGuardTests
         Assert.Contains("font-weight: 500", mail.Groups["body"].Value);
     }
 
-    private static string ReadLauncherCss()
+    private static string ReadCardCss()
     {
         var path = Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "LauncherSheet.razor.css");
-        Assert.True(File.Exists(path), $"LauncherSheet.razor.css not found at {path}");
+            FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "PersonCard.razor.css");
+        Assert.True(File.Exists(path), $"PersonCard.razor.css not found at {path}");
         return File.ReadAllText(path);
     }
 

@@ -1,18 +1,21 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> Shared
 
 @* #1962 — onto the shared FlowIcon washi system (was a custom 16x16 hand-drawn SVG pair,
    mismatched glyph source/weight against the bell/gear/logout cluster next to it). *@
 <button class="flow-theme-switch"
         @onclick="Toggle"
-        title="@(_isDark ? "Switch to light theme" : "Switch to dark theme")"
-        aria-label="@(_isDark ? "Switch to light theme" : "Switch to dark theme")"
+        title="@Label"
+        aria-label="@Label"
         type="button">
     <span class="s-crest"><FlowIcon Name="@(_isDark ? "theme-toggle" : "moon")" Size="24" /></span>
 </button>
 
 @code {
     private bool _isDark;
+
+    private string Label => Shared[_isDark ? "Header.ThemeToLight" : "Header.ThemeToDark"].Value;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -34,8 +37,9 @@
 
     private async Task Toggle()
     {
-        _isDark = !_isDark;
 #pragma warning disable BL0016 // #11152 — runs from a click: a closed circuit has no event to handle, so there is no disconnect to guard against
+        // The page may have followed the system since the glyph was drawn: a press turns what is on screen, not what was (#13842).
+        _isDark = await JS.InvokeAsync<string>("flowosTheme.get") != "dark";
         await JS.InvokeVoidAsync("flowosTheme.set", _isDark ? "dark" : "light");
 #pragma warning restore BL0016
     }

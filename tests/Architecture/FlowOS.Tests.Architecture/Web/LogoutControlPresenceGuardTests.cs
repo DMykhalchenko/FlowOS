@@ -22,6 +22,9 @@ public sealed class LogoutControlPresenceGuardTests
     private static readonly string LauncherSheet = Path.Combine(
         FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "LauncherSheet.razor");
 
+    private static readonly string PersonCard = Path.Combine(
+        FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "PersonCard.razor");
+
     private static readonly string AccountPage = Path.Combine(
         FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Account", "AccountPage.razor");
 
@@ -36,11 +39,12 @@ public sealed class LogoutControlPresenceGuardTests
     [Fact]
     public void ThePersonsPartOfTheMenu_ExposesASignOutControl()
     {
-        var markup = File.ReadAllText(LauncherSheet);
+        // The web's sheet takes no OnSignOut, so the card's form is the one that is posted (#13842).
+        Assert.Matches(@"<PersonCard\b(?![^>]*OnSignOut)", File.ReadAllText(LauncherSheet));
 
         Assert.True(
-            LogoutForm.IsMatch(markup),
-            "LauncherSheet.razor (the person's part of «Меню», where the avatar leads) must expose a sign-out control — a " +
+            LogoutForm.IsMatch(File.ReadAllText(PersonCard)),
+            "PersonCard.razor (the person's part of «Меню», where the avatar leads) must expose a sign-out control — a " +
             "<form method=\"post\" action=\"/account/logout\"> (#791, relocated by #2609, #7655 and #8861).");
     }
 

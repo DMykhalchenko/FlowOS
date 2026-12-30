@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using FlowOS.App.Auth;
 using FlowOS.App.DeepLinks;
+using FlowOS.App.PlatformServices;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.WebView;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,11 +48,16 @@ public partial class MainPage : ContentPage
         e.UrlLoadingStrategy = UrlLoadingStrategy.OpenExternally;
     }
 
-    // The page is loaded afresh so the components are built in the language just chosen.
-    private async void OnReloadRequested() =>
-        await MainThread.InvokeOnMainThreadAsync(() =>
-            blazorWebView.TryDispatchAsync(services =>
-                services.GetRequiredService<NavigationManager>().Refresh(forceReload: true)));
+    // The page is loaded afresh so the components are built in the language just chosen. The culture flows with an asynchronous call and what such a call sets is undone when it
+    // returns, so the language is applied from the thread's own queue and by a method that is not async: from the handler of the key the page came back in the old one (#13842).
+    private void OnReloadRequested() => Dispatcher.Dispatch(() =>
+    {
+        Services().GetRequiredService<ShellCulture>().Apply(CultureInfo.CurrentCulture);
+        _ = ReloadAsync();
+    });
+
+    private Task ReloadAsync() =>
+        blazorWebView.TryDispatchAsync(services => services.GetRequiredService<NavigationManager>().Refresh(forceReload: true));
 
     private async void OnLinkArrived()
     {

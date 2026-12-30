@@ -16,7 +16,6 @@
 @inject IJSRuntime JS
 @inject ILogger<LauncherSheet> Logger
 @inject IStringLocalizer<SharedResource> Shared
-@inject IStringLocalizer<PublicResource> PublicText
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.Practitioner.IPractitionerClient Practitioner
 @inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
@@ -187,67 +186,7 @@ else
                 @if (_menu.Person is { } me)
                 {
                     <aside class="dp-me" aria-label="@Shared["Menu.Personal"]">
-                        <div class="@("dp-card" + (me.PhotoSrc is null ? " dp-card--bare" : string.Empty))">
-                            @if (me.PhotoSrc is null)
-                            {
-                                <span class="dp-initial" aria-hidden="true">@me.Initial</span>
-                            }
-                            else
-                            {
-                                <img data-initials="@me.Initial" class="dp-photo" src="@me.PhotoSrc" alt="" />
-                            }
-                            <nav class="dp-btns" aria-label="@Shared["Menu.Personal"]">
-                                <a class="dp-btn" href="@NotificationsHref" aria-label="@Shared["Account.Notifications"]" title="@Shared["Account.Notifications"]" @onclick="NavigateAsync"><FlowIcon Name="bell" Size="20" Decorative="true" /></a>
-                                <span class="dp-btn dp-btn--ctl"><FlowThemeSwitch /></span>
-                                <span class="dp-btn dp-btn--ctl"><FlowLanguageSwitcher /></span>
-                                <a class="dp-btn" href="@FacetRoutes.Settings" aria-label="@Shared["Nav.Settings"]" title="@Shared["Nav.Settings"]" @onclick="NavigateAsync"><FlowIcon Name="settings" Size="20" Decorative="true" /></a>
-                                @if (Surface?.ProKeyHref is { } proHref)
-                                {
-                                    @* Boards MeTeacherPro, DeskMenuTeacherPro (#11996): a teacher with no space of her own and no Pro has the crown key after «Налаштування», to her plans page. *@
-                                    <a class="dp-btn" href="@proHref" aria-label="@PublicText["FeedAssist.ProUpgrade.Title"]" title="@PublicText["FeedAssist.ProUpgrade.Title"]" @onclick="NavigateAsync"><FlowIcon Name="crown" Size="20" Decorative="true" /></a>
-                                }
-                                @foreach (var link in Surface?.PlatformLinks ?? [])
-                                {
-                                    <a class="dp-btn" href="@link.Href" aria-label="@link.Label" title="@link.Label" @onclick="NavigateAsync"><FlowIcon Name="@link.Icon" Size="20" Decorative="true" /></a>
-                                }
-                            </nav>
-                            <div class="dp-id">
-                                @if (string.IsNullOrWhiteSpace(me.Name))
-                                {
-                                    @* Boards MeStudentNoName, MeStudentNoNameDark, DeskMenuStudentNoName (#12980): a person with no name set is asked for it where the name would be; the line leads to the name field and is gone once a name is saved. *@
-                                    <a class="dp-who dp-who--missing" href="@NameFieldHref" aria-label="@Shared["Menu.NameMissingLabel"]" data-testid="menu-name-missing" @onclick="NavigateAsync">
-                                        <span class="dp-eyebrow">@me.Eyebrow</span>
-                                        <span class="dp-name dp-name--missing">@Shared["Menu.NameMissing"]</span>
-                                        <span class="dp-go" aria-hidden="true"><FlowIcon Name="chevron-right" Size="20" Decorative="true" /></span>
-                                    </a>
-                                }
-                                else if (me.OwnProfileHref is { } ownProfile)
-                                {
-                                    @* Board MeOwner* (#9580, owner 2026-11-05): the plate itself is the way into the own profile; the «›» is the affordance. A person with no teacher profile gets no link — no dead door. *@
-                                    <a class="dp-who" href="@ownProfile" aria-label="@(Shared["Menu.OwnProfile"].Value + ": " + me.Name)" @onclick="NavigateAsync">
-                                        <span class="dp-eyebrow">@me.Eyebrow</span>
-                                        <span class="dp-name">@me.Name</span>
-                                        <span class="dp-go" aria-hidden="true"><FlowIcon Name="chevron-right" Size="20" Decorative="true" /></span>
-                                    </a>
-                                }
-                                else
-                                {
-                                    <p class="dp-eyebrow">@me.Eyebrow</p>
-                                    <p class="dp-name">@me.Name</p>
-                                }
-                                @if (me.PublicHref is { } publicHref)
-                                {
-                                    <a class="dp-link" href="@publicHref" @onclick="NavigateAsync">@PublicLinkText(publicHref)<FlowIcon Name="share" Size="14" Decorative="true" /></a>
-                                }
-                                else if (me.Email is { Length: > 0 } email)
-                                {
-                                    <p class="dp-mail">@email</p>
-                                }
-                            </div>
-                            <form class="dp-out" method="post" action="/account/logout">
-                                <button type="submit" class="dp-btn dp-btn--out" aria-label="@Shared["Header.SignOut"]" title="@Shared["Header.SignOut"]"><FlowIcon Name="power" Size="22" Decorative="true" /></button>
-                            </form>
-                        </div>
+                        <PersonCard Person="me" Lit="PersonRequested" ProKeyHref="@Surface?.ProKeyHref" PlatformLinks="@(Surface?.PlatformLinks ?? [])" OnNavigate="NavigateAsync" />
                     </aside>
                 }
             </div>
@@ -307,12 +246,7 @@ else
     // The head of a space block is its mark — the logo when the space has one, its monogram otherwise (#9147); the name is the mark's label.
     private sealed record MenuSpace(string Name, string? LogoRef, MenuAll All, int PaymentsWaiting = 0, bool ViewerIsAdministrator = false);
 
-    // The right part of the panel: the person as the practitioner page draws them (photo or an initial, role · city, name, the public link — or the e-mail for one with no public page).
-    private static readonly string NameFieldHref = StudentProfileChecklist.FixHref(StudentProfileItem.FullName);
-
-    private sealed record MenuPerson(string Name, string Initial, string? PhotoSrc, string Eyebrow, string? PublicHref, string? Email, string? OwnProfileHref = null);
-
-    private sealed record MenuModel(MenuSpace? Space, MenuAll? Teaching, bool Teaches = false, MenuPerson? Person = null, MenuFacts? FactsRead = null, bool CanFindHall = false,
+    private sealed record MenuModel(MenuSpace? Space, MenuAll? Teaching, bool Teaches = false, FlowOS.Web.Shell.PersonFacts? Person = null, MenuFacts? FactsRead = null, bool CanFindHall = false,
         ProfileCount? LearnProfile = null, ProfileCount? TeachProfile = null, ProfileCount? SpaceProfile = null)
     {
         public static readonly MenuModel Empty = new(null, null);
@@ -337,8 +271,6 @@ else
         }
     };
 
-    private static string NotificationsHref => $"{FacetRoutes.Settings}?active=notifications";
-
     // #8935 — the header avatar asks for the person alone (`?menu=me`; on a desktop the way /me/account lands): the personal block is the one lit. It is the OWNER's
     // word, passed in — not read back from the address — because the address outlives the sheet, and a sheet the «Меню» key opens afterwards must show the places.
     [Parameter] public bool PersonRequested { get; set; }
@@ -349,8 +281,6 @@ else
 
     [CascadingParameter]
     private AccountSurface? Surface { get; set; }
-
-    private string PublicLinkText(string href) => $"{Nav.ToAbsoluteUri(href).Authority}{href}";
 
     private static string Group(string id) => $"/me/feed?group={id}";
 
@@ -746,11 +676,13 @@ else
         timings.Lap("profile");
         if (Surface is { } surface)
         {
-            // Role word and city as the practitioner page eyebrow has them: «Викладач · Київ». The city is the profile's own (Location), absent for a student.
-            var eyebrow = Shared[holdsTeacher ? "Facet.Teacher" : "Facet.Student"].Value + (string.IsNullOrWhiteSpace(profile?.Location) ? string.Empty : " · " + profile!.Location);
             // #12190 — the address under the name is a CONFIRMED one only, never the e-mail claim (it may be an address never confirmed).
             var confirmedEmail = (await Identities.ReadAsync(actorId, CancellationToken.None))?.ConfirmedEmail;
-            menu = menu with { Person = new(surface.DisplayName, surface.AvatarInitial, surface.AvatarSrc, eyebrow, surface.PublicProfileHref, confirmedEmail, holdsTeacher && profile?.Slug is not null ? FacetRoutes.Profile(AppFacet.Teacher) : null) };
+            menu = menu with
+            {
+                Person = new(surface.DisplayName, surface.AvatarInitial, surface.AvatarSrc, holdsTeacher, string.IsNullOrWhiteSpace(profile?.Location) ? null : profile.Location,
+                    surface.PublicProfileHref, confirmedEmail, holdsTeacher && profile?.Slug is not null ? FacetRoutes.Profile(AppFacet.Teacher) : null),
+            };
         }
 
         // A newer LoadAsync (started while this run was still awaiting the store) has
