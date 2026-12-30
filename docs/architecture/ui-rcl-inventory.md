@@ -579,6 +579,7 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **The language.** The host ignores `Accept-Language` on purpose (#2909), so `GET /api/me/events` alone reads it: the app names the language chosen in it.
 - **The screen.** `MyEvents` (library) is the list with «Прочитати все», the detail sheet, the deferred «Сховати» and the empty, loading and failed states; the app gives it the person at `/me/notifications`, and `?item=` is the opened event, so the phone's «back» closes the sheet.
 - **Where a key leads.** `ShellTarget`: a class (`/me/event/{id}`) opens in the app, any other page in the browser. The same rule holds for every address, a link from another app included (#13832): `Routes.razor` asks `ShellTarget.Draws` before each move, and a page the app does not draw opens in the browser. An action that is taken in a sheet of the web opens «Події» there.
+- **«Back» over a sheet a link opened (#13839).** The web view offers «back» only a step the person made by a touch, so after a start from a link it offers none and the system closed the app. A page with an open sheet says so to `ShellBack`; `MainActivity` asks it after the web view, and the sheet closes to its list.
 - **The bell.** `ShellNewEvents` reads the count at the sign-in, on every move between screens, after a change in the list and when the app comes back to the front.
 
 ## «Потребує дії» above the classes (net11 3.9f, #13856)

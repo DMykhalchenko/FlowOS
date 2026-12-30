@@ -11,6 +11,7 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject ShellBrowser Browser
+@inject ShellBack Back
 @inject ShellPerson Person
 @inject ShellSession Session
 @inject FirstPartyHttpOptions Host
@@ -68,6 +69,7 @@
 
     protected override void OnParametersSet()
     {
+        Back.Set(this, Event is not null || CardOpen ? () => InvokeAsync(CloseAsync) : null);
         var opened = CardOpen && !_cardWasOpen;
         _cardWasOpen = CardOpen;
         if (!opened)
@@ -155,6 +157,7 @@
 
     public void Dispose()
     {
+        Back.Set(this, null);
         Browser.CameBack -= ReadAgain;
         Browser.InFront -= AskWhatWaits;
         Person.Changed -= Redraw;
