@@ -22,8 +22,17 @@ internal static class SitemapEndpoints
         return endpoints;
     }
 
+    private static async Task HandleAsync(HttpRequest request, IConfiguration configuration, CancellationToken ct)
+    {
+        var entries = await CollectAsync(request.HttpContext.RequestServices, ct);
+
+        var xml = SitemapGenerator.Build(ResolveBaseUrl(request, configuration), entries);
+        request.HttpContext.Response.ContentType = "application/xml; charset=utf-8";
+        await request.HttpContext.Response.WriteAsync(xml, ct);
+    }
+
     /// <summary>
-    /// Builds the advertised public surface (#3726).
+    /// Builds the advertised public surface (#3726), sorted by path. The one list behind <c>/sitemap.xml</c> and the IndexNow sweep (#13859), so nothing can be announced that the sitemap leaves out. Needs a scope, not a request.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -42,25 +51,21 @@ internal static class SitemapEndpoints
     /// Deleted ones that <c>/p/{slug}</c> itself hides.
     /// </para>
     /// </remarks>
-    private static async Task HandleAsync(
-        HttpRequest request,
-        IPublicStudioDirectoryClient studios,
-        IContentPageRepository tenantPages,
-        IPlatformContentPageRepository actorPages,
-        IPractitionerProfileRepository practitioners,
-        ILegalDocumentRepository legalDocuments,
-        FlowOS.Web.Help.IHelpCatalogue help,
-        FlowOS.Web.Guides.IGuideCatalogue guides,
-        FlowOS.Web.ClassCatalogue.IClassCatalogueResolver classCatalogue,
-        IPublicClassActivity classActivity,
-        FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate releaseFlags,
-        FlowOS.Web.Relationships.IPublicDemandClient demand,
-        FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference cities,
-        FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader disciplines,
-        IConfiguration configuration,
-        CancellationToken ct)
+    internal static async Task<IReadOnlyList<SitemapEntry>> CollectAsync(IServiceProvider services, CancellationToken ct)
     {
-        var baseUrl = ResolveBaseUrl(request, configuration);
+        var studios = services.GetRequiredService<IPublicStudioDirectoryClient>();
+        var tenantPages = services.GetRequiredService<IContentPageRepository>();
+        var actorPages = services.GetRequiredService<IPlatformContentPageRepository>();
+        var practitioners = services.GetRequiredService<IPractitionerProfileRepository>();
+        var legalDocuments = services.GetRequiredService<ILegalDocumentRepository>();
+        var help = services.GetRequiredService<FlowOS.Web.Help.IHelpCatalogue>();
+        var guides = services.GetRequiredService<FlowOS.Web.Guides.IGuideCatalogue>();
+        var classCatalogue = services.GetRequiredService<FlowOS.Web.ClassCatalogue.IClassCatalogueResolver>();
+        var classActivity = services.GetRequiredService<IPublicClassActivity>();
+        var releaseFlags = services.GetRequiredService<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
+        var demand = services.GetRequiredService<FlowOS.Web.Relationships.IPublicDemandClient>();
+        var cities = services.GetRequiredService<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>();
+        var disciplines = services.GetRequiredService<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>();
 
         // Each of the four reads applies its own module's public-visibility rule, and none of them
         // restates one here. That is the whole design: a predicate copied into this file is a predicate
@@ -215,11 +220,7 @@ internal static class SitemapEndpoints
         // document makes a diff between two fetches readable — and sorting each enumeration separately
         // would have sorted content pages by PAGE slug while the URL leads with the TENANT slug, which
         // looks ordered and is not.
-        var xml = SitemapGenerator.Build(
-            baseUrl,
-            entries.OrderBy(entry => entry.Path, StringComparer.Ordinal).ToList());
-        request.HttpContext.Response.ContentType = "application/xml; charset=utf-8";
-        await request.HttpContext.Response.WriteAsync(xml, ct);
+        return [.. entries.OrderBy(entry => entry.Path, StringComparer.Ordinal)];
     }
 
     /// <summary>

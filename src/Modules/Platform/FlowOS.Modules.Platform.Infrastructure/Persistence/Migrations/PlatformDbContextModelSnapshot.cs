@@ -18,7 +18,7 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227062355_PrivacyRequestRowVersion";
+    public override string LastMigrationId => "20261230181623_AddSearchAnnouncements";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1380,6 +1380,26 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("release_publications", "platform");
+            });
+
+        modelBuilder.Entity("FlowOS.Modules.Platform.Domain.SearchEngines.SearchAnnouncement", b =>
+            {
+                b.Property<string>("Path")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)")
+                    .HasColumnName("path");
+
+                b.Property<DateTimeOffset>("AnnouncedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("announced_at_utc");
+
+                b.Property<DateTimeOffset?>("ContentModifiedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("content_modified_at_utc");
+
+                b.HasKey("Path");
+
+                b.ToTable("search_announcements", "platform");
             });
 
         modelBuilder.Entity("FlowOS.Modules.Platform.Domain.SignInProviders.SignInProviderVerification", b =>
