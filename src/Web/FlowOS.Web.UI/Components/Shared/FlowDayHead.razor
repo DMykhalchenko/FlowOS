@@ -1,0 +1,22 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The day header of a list of rows (boards ActualStudent, Payments): the word on the left, the date or the day's sum on the right, a line under both.
+   Which row starts a day is FeedDayMarkerRule's. *@
+<div class="@(Sum is null ? "fd-day" : "fd-day fd-day--sum")" role="separator" aria-label="@(Date is null ? null : $"{Word}, {Date}")" data-testid="@TestId">
+    <span class="fd-day-word">@Word</span>
+    @if (Date is not null)
+    {
+        <span class="fd-day-date">@Date</span>
+    }
+    @if (Sum is not null)
+    {
+        <span class="fd-day-sum" data-testid="@SumTestId">@Sum</span>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Word { get; set; } = string.Empty;
+    [Parameter] public string? Date { get; set; }
+    [Parameter] public string? Sum { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public string? SumTestId { get; set; }
+}

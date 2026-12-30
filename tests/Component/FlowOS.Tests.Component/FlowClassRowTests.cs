@@ -179,7 +179,7 @@ public sealed class FlowClassRowTests : FlowOSTestContext
     [Fact]
     public void TheDashedPendingMark_IsInTheCss()
     {
-        var css = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowClassRow.razor.css"));
+        var css = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowClassRow.razor.css"));
 
         Assert.Contains("border-style: dashed", css[css.IndexOf(".cr-mk--pending", StringComparison.Ordinal)..]);
     }

@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Web.Booking;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Components.Shared;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,7 +21,15 @@ public readonly record struct BookingPaymentDue(long OutstandingKopecks, DateTim
 
 // The marks and, for the bookings that await payment, what they owe — one Payments read per booking serves both.
 // #12800 — OnSiteOnly: the awaiting bookings whose payee has no online rail that can charge (the flow resolves to StudioOnly), so the money is handed over at the place and nothing can be paid on screen.
-public sealed record BookingPaymentRead(IReadOnlyDictionary<Guid, BookingPaymentMark> Marks, IReadOnlyDictionary<Guid, BookingPaymentDue> Dues, IReadOnlySet<Guid>? OnSiteOnly = null);
+public sealed record BookingPaymentRead(IReadOnlyDictionary<Guid, BookingPaymentMark> Marks, IReadOnlyDictionary<Guid, BookingPaymentDue> Dues, IReadOnlySet<Guid>? OnSiteOnly = null)
+{
+    // One booking's part of the read, as the class row and the first-party API (#13817) take it.
+    public BookingPaymentFacts FactsFor(Guid bookingId) => new(
+        Marks.GetValueOrDefault(bookingId, BookingPaymentMark.None),
+        Dues.TryGetValue(bookingId, out var due) ? due.OutstandingKopecks : null,
+        Dues.TryGetValue(bookingId, out var dueBy) ? dueBy.PayByUtc : null,
+        OnSiteOnly?.Contains(bookingId) ?? false);
+}
 
 public interface IBookingPaymentMarkClient
 {

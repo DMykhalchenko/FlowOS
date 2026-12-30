@@ -445,9 +445,7 @@
                             @if (DayLabel(rows, i) is { } day)
                             {
                                 var (dayWord, dayDate) = DayParts(rows, i);
-                                <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
-                                    <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
-                                </div>
+                                <FlowDayHead Word="@dayWord" Date="@dayDate" />
                             }
                             <div class="fd-item" role="listitem" aria-current="@OpenMark(item)">
                                 <FlowCard Item="@item" OnOpen="@(() => OpenPractitioner(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -532,9 +530,7 @@
                         @if (DayLabel(rows, i) is { } day)
                         {
                             var (dayWord, dayDate) = DayParts(rows, i);
-                            <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
-                                <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
-                            </div>
+                            <FlowDayHead Word="@dayWord" Date="@dayDate" />
                         }
                         <div class="fd-item" role="listitem" data-fd-now="@(item.SlotId == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
                             <FlowCard Item="@item" OnOpen="@(() => OpenSpace(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -575,10 +571,7 @@
                             var row = historyRows[i];
                             @if (i == 0 || RentWeekStart(historyRows[i - 1].About) != RentWeekStart(row.About))
                             {
-                                <div class="fd-day fd-day--sum" role="separator" data-testid="rent-week">
-                                    <span class="fd-day-word">@RentWeekWord(row.About)</span>
-                                    <span class="fd-day-sum">@AdminMoneyDisplay.FormatCompact(RentWeekReceived(historyRows, row.About))</span>
-                                </div>
+                                <FlowDayHead Word="@RentWeekWord(row.About)" Sum="@AdminMoneyDisplay.FormatCompact(RentWeekReceived(historyRows, row.About))" TestId="rent-week" />
                             }
                             <div class="fd-item" role="listitem" aria-current="@OpenMark(row)">
                                 <FlowCard Item="@row" OnOpen="@(() => OpenRentCharge(row.AsChargeRow()))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -682,10 +675,7 @@
                                 @if (i >= asking.Count && DayLabel(history, i - asking.Count) is { } day)
                                 {
                                     var (dayWord, dayDate) = DayParts(history, i - asking.Count);
-                                    <div class="fd-day fd-day--sum" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
-                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
-                                        <span class="fd-day-sum" data-testid="payments-day-sum">@AdminMoneyDisplay.FormatCompact(PaymentsWeek.DaySum(historyPayments, i - asking.Count, StudioTime.ToDisplay))</span>
-                                    </div>
+                                    <FlowDayHead Word="@dayWord" Date="@dayDate" Sum="@AdminMoneyDisplay.FormatCompact(PaymentsWeek.DaySum(historyPayments, i - asking.Count, StudioTime.ToDisplay))" SumTestId="payments-day-sum" />
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Id == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
                                     @if (item is DebtFeedItem debt)
@@ -770,9 +760,7 @@
                             @if (DayLabel(rows, i) is { } day)
                             {
                                 var (dayWord, dayDate) = DayParts(rows, i);
-                                <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
-                                    <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
-                                </div>
+                                <FlowDayHead Word="@dayWord" Date="@dayDate" />
                             }
                             <div class="fd-item" role="listitem" aria-current="@OpenMark(item)">
                                 <FlowCard Item="@item" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -936,9 +924,7 @@
                                 @if (DayLabel(rows, i) is { } day)
                                 {
                                     var (dayWord, dayDate) = DayParts(rows, i);
-                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
-                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
-                                    </div>
+                                    <FlowDayHead Word="@dayWord" Date="@dayDate" />
                                 }
                                 <div class="fd-item @(item.Membership.MembershipId == CreatedId ? "fd-item--created" : null)" role="listitem" data-fd-now="@(item.Membership.MembershipId == _nowItemId ? "true" : null)">
                                     <FlowSwipeRow Keys="MembershipSwipeKeys(item)"><FlowCard Item="@item" OnOpen="@(() => OpenMembership(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" /></FlowSwipeRow>
@@ -1001,9 +987,7 @@
                                 @if (DayLabel(rows, i) is { } day)
                                 {
                                     var (dayWord, dayDate) = DayParts(rows, i);
-                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
-                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
-                                    </div>
+                                    <FlowDayHead Word="@dayWord" Date="@dayDate" />
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Slot.Id == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
                                     <FlowSwipeRow Keys="SlotSwipeKeys(item)"><FlowCard Item="@item" OnOpen="@(() => OpenSlot(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" ClassAlert="@ClassAlertFor(item)" ClassAlertKind="@ClassAlertKindFor(item)" ClassNote="@ClassNoteOf(item)" /></FlowSwipeRow>
@@ -1094,9 +1078,7 @@
                                 @if (DayLabel(rows, i) is { } day)
                                 {
                                     var (dayWord, dayDate) = DayParts(rows, i);
-                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
-                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
-                                    </div>
+                                    <FlowDayHead Word="@dayWord" Date="@dayDate" />
                                 }
                                 <div class="fd-item @(item.Lease.Id == CreatedId ? "fd-item--created" : null)" role="listitem" data-fd-now="@(item.Lease.Id == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenHostLease(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -1327,9 +1309,7 @@
                         @if (DayLabel(rows, i) is { } day)
                         {
                             var (dayWord, dayDate) = DayParts(rows, i);
-                            <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
-                                <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
-                            </div>
+                            <FlowDayHead Word="@dayWord" Date="@dayDate" />
                         }
                         <div class="fd-item" data-fd-now="@(item.Id == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
                             <FlowSwipeRow Keys="SwipeKeysOf(item)">

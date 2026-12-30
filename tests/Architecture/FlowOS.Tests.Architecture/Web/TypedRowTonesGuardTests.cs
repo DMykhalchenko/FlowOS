@@ -21,7 +21,7 @@ public sealed class TypedRowTonesGuardTests
     [InlineData("Components/Shared/NeedsActionBlock.razor.css", @"\.na-disc--neutral\s*\{\s*color:\s*var\(--sumi-2\);")]
     public void TheTerracottaRule_IsHeld(string file, string pattern)
     {
-        var css = File.ReadAllText(Path.Combine(Web, file));
+        var css = File.ReadAllText(WebSources.Resolve(Path.Combine(Web, file)));
 
         Assert.Matches(pattern, css);
     }
@@ -29,7 +29,7 @@ public sealed class TypedRowTonesGuardTests
     [Fact]
     public void AMovedClassAndAPausedClass_DoNotShareARule()
     {
-        var css = File.ReadAllText(Path.Combine(Web, "Components/Shared/FlowClassRow.razor.css"));
+        var css = File.ReadAllText(WebSources.Resolve(Path.Combine(Web, "Components/Shared/FlowClassRow.razor.css")));
 
         Assert.DoesNotMatch(new Regex(@"\.cr-s--paused\s*,\s*\.cr-s--movedpending"), css);
     }

@@ -1,5 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/"
+@page "/shell"
 @using System.Reflection
 @using FlowOS.App.Auth
 @using FlowOS.Web.Components.Shared
@@ -7,8 +8,21 @@
 @implements IDisposable
 @inject AuthenticationStateProvider Authentication
 @inject ShellSession Session
+@inject NavigationManager Nav
+@inject Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource> Localizer
 @* What this page proves on a device: the app starts, the BlazorWebView renders a component, the UI library is loaded into it, and the person can sign in and out (net11 3.6).
-   It is the shell's own start page and is replaced by the product's screens in 3.9; the strings here are the build's, not the product's. *@
+   It is the shell's own start page; the strings here are the build's, not the product's. «/» sends a signed-in person on to their classes (#13817); «/shell», behind the wordmark,
+   is the same page without that step, because signing out is only here. *@
+@if (!_signedIn && Session.RestoreUnanswered && IsStart)
+{
+    @* Signed in before, and the server did not answer: the first screen's own error with its retry, never an invitation to sign in again. *@
+    <div class="shell-body" data-testid="shell-restore-unanswered">
+        <h1 class="shell-title">@Localizer["Feed.GroupActual"]</h1>
+        <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="RestoreAsync" RetryText="@Localizer["Feed.Retry"]" />
+    </div>
+    return;
+}
+<div class="shell-body">
 <h1>FlowOS</h1>
 <p data-testid="shell-ui-library">UI library: @_library.GetName().Name @_library.GetName().Version</p>
 <p data-testid="shell-routes">Routable pages from the library: @_routable</p>
@@ -25,6 +39,7 @@ else
 {
     <p role="alert" data-testid="shell-sign-in-error">Sign-in did not complete: @error</p>
 }
+</div>
 
 @code {
     private static readonly Assembly _library = typeof(FlowOS.Web.Components.Shared.FlowWordmark).Assembly;
@@ -36,7 +51,15 @@ else
         Authentication.AuthenticationStateChanged += OnStateChanged;
         Session.Changed += OnSessionChanged;
         _signedIn = (await Authentication.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated == true;
+        if (_signedIn && IsStart)
+            ToClasses();
     }
+
+    private bool IsStart => Nav.ToBaseRelativePath(Nav.Uri).Length == 0;
+
+    private Task RestoreAsync() => Session.RestoreAsync(CancellationToken.None);
+
+    private void ToClasses() => Nav.NavigateTo("/me/feed", replace: true);
 
     private Task SignInAsync(MouseEventArgs _) => Session.BeginAsync(CancellationToken.None);
 
@@ -47,7 +70,10 @@ else
         var signedIn = (await state).User.Identity?.IsAuthenticated == true;
         await InvokeAsync(() =>
         {
+            var arrived = signedIn && !_signedIn;
             _signedIn = signedIn;
+            if (arrived)
+                ToClasses();
             StateHasChanged();
         });
     }
