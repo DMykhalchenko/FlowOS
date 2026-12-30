@@ -690,8 +690,9 @@ else
         if (TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var hostTenant) && hostTenant.Value == tenantId) return;
 
         _viewerId = new PlatformActorId(actor);
-        _canFollow = true;
-        _isFollowing = await FollowClient.IsFollowingStudioAsync(_viewerId.Value, new TenantId(tenantId), CancellationToken.None);
+        // Both at once: the page is on screen while this is read, and a key drawn first would claim «not following».
+        var following = await FollowClient.IsFollowingStudioAsync(_viewerId.Value, new TenantId(tenantId), CancellationToken.None);
+        (_canFollow, _isFollowing) = (true, following);
     }
 
     private async Task ToggleFollowAsync()

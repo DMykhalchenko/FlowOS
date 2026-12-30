@@ -76,6 +76,8 @@ public sealed class StudioPublicHomeFollowTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".pub-desk-name"));
         // The learning plans came with the handoff: their key stays on the screen instead of leaving and coming back.
         Assert.NotEmpty(cut.FindAll("a[href*='sheet=learning']"));
+        // No follow key until its state is read: an unpressed key would tell a follower they are not one, and a tap would follow again.
+        Assert.Empty(cut.FindAll("button.pub-desk-fav"));
 
         follow.Pending.SetResult(true);
         cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("button.pub-desk-fav").GetAttribute("aria-pressed")));
