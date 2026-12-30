@@ -48,7 +48,7 @@ public sealed class ErasePersonClientsHandlerTests
         var handler = new ErasePersonClientsHandler(
             clients, resolver,
             new EraseStoredPaymentTokensHandler(methods),
-            new ErasePaymentRecordsForClientHandler(orders, payments, new FixedClock()),
+            new ErasePaymentRecordsForClientHandler(orders, payments, Substitute.For<IDiscountCouponRepository>(), new FixedClock()),
             new EraseClientDataHandler(clients, new FixedClock()));
         return (handler, clients, orders, payments);
     }

@@ -501,6 +501,9 @@ public static class DomainErrorCodes
         // #7329 — the host's manual «Нагадати» (RequestReminder). Each names why there is nothing to remind about, or why not yet.
         public const string OrderNotFound = "payment.order_not_found";
         public const string OrderVoided = "payment.order_voided";
+        public const string CouponAlreadyUsed = "payment.coupon_already_used";
+        public const string CouponExpired = "payment.coupon_expired";
+        public const string CouponPercentInvalid = "payment.coupon_percent_invalid";
         public const string OrderHasSettlements = "payment.order_has_settlements";
         public const string OrderLapsed = "payment.order_lapsed";
         public const string OrderRefunded = "payment.order_refunded";
@@ -1181,6 +1184,7 @@ public static class DomainErrorCodes
         public const string RuleNotActive = "gamification.rule_not_active";
         public const string RuleThresholdInvalid = "gamification.rule_threshold_invalid";
         public const string RuleValueInvalid = "gamification.rule_value_invalid";
+        public const string DiscountNeedsClient = "gamification.discount_needs_client";
         public const string RuleBadgeRequired = "gamification.rule_badge_required";
         public const string BadgeNameInvalid = "gamification.badge_name_invalid";
         public const string BadgeIconInvalid = "gamification.badge_icon_invalid";

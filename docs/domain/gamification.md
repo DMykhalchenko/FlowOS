@@ -3,7 +3,7 @@
 Trace IDs: TRC-GAMIFICATION-001
 Related: #330
 
-> **D20 (DEC-247, DEC-248, owner 2026-10-12).** The leaderboard is **withdrawn** (a student sees only their own data; `GET /gamification/leaderboard` is removed). The owner configures reward rules «за що → що» in a reduced `RewardRule {Trigger, Threshold, RewardKind, Value, Owner}` with `RewardOwner = Studio | Practitioner`; triggers of the MVP are attendances, a completed plan and a streak of weeks, rewards are a free class (a one-visit membership), a discount (a coupon, later) and a badge. A trust signal is never a trigger (RES-007). The `Program` / `Rule` model below is built only in this reduced form.
+> **D20 (DEC-247, DEC-248, owner 2026-10-12).** The leaderboard is **withdrawn** (a student sees only their own data; `GET /gamification/leaderboard` is removed). The owner configures reward rules «за що → що» in a reduced `RewardRule {Trigger, Threshold, RewardKind, Value, Owner}` with `RewardOwner = Studio | Practitioner`; triggers of the MVP are attendances, a completed plan and a streak of weeks, rewards are a free class (a one-visit membership), a discount (a coupon, DEC-455) and a badge. A trust signal is never a trigger (RES-007). The `Program` / `Rule` model below is built only in this reduced form.
 
 ## Purpose
 
@@ -95,13 +95,13 @@ ADR-0019).
 | | Built | Not built (separate Task each) |
 |---|---|---|
 | Triggers | **a plan completed** (any plan of the owner, threshold 1), **N attendances** (#7398) and **a streak of N weeks** (#7335, DEC-403), both counted from the attended-visit ledger below | — |
-| Rewards | **points** (what the plan consumers already award, now rules) and a **badge** | **a free class** (a membership of the rule's visits, Memberships, #7400) is **fulfilled** for a studio's client: the rule raises `RuleFreeClassGranted`, and a Web-composed outbox handler makes the membership once per grant (90 days, covers individual sessions); **a discount** (a coupon, Payments) is stored as a rule and **fulfilled by nothing yet** — a rule of that kind gives nothing |
+| Rewards | **points** (what the plan consumers already award, now rules) and a **badge** | **a free class** (a membership of the rule's visits, Memberships, #7400) is **fulfilled** for a studio's client: the rule raises `RuleFreeClassGranted`, and a Web-composed outbox handler makes the membership once per grant (90 days, covers individual sessions); **a discount** (#8074, DEC-455) is **fulfilled** the same way: `RuleDiscountGranted` makes one coupon per grant in Payments. The form that creates a rule does not offer it yet |
 | Owner | a studio: every kind; a teacher with no studio: points and badges only | a teacher's free class or discount — needs a payment subject and a membership with no tenant; one row of `RewardRule.AllowedKinds` changes then |
 
 - **A rule replaces the default for its trigger; it never adds to it.** The default applies only while the owner has *never* made a rule
   for that trigger — a deactivated rule counts as made — so an owner can switch an award off and the default does not come back.
-  A consequence the rule editor must make visible: adding **one** rule of any kind on a trigger — a badge, or a discount, which gives nothing
-  yet — ends the default points for that trigger, so an owner who wants both a badge and points makes two rules.
+  A consequence the rule editor must make visible: adding **one** rule of any kind on a trigger — a badge, or a discount
+  — ends the default points for that trigger, so an owner who wants both a badge and points makes two rules.
 - **`Trigger` and `RewardKind` never change.** An award is keyed by the rule that made it, so a rule that changed meaning would be a
   different rule under one key. Edit the threshold, the value or the badge; to change the trigger or the kind, deactivate and create. An
   edit is prospective: it applies to facts that arrive afterwards, and a badge already given keeps its snapshot of the badge.

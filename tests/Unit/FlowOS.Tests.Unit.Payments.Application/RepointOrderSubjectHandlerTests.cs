@@ -34,7 +34,7 @@ public sealed class RepointOrderSubjectHandlerTests
         var orders = new SeedableOrderRepository();
         var order = SeedOrder(orders, "booking-a");
 
-        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository())
+        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository(), new InMemoryDiscountCoupons())
             .HandleAsync(Command("booking-a", "booking-b", 10_000), CancellationToken.None);
 
         Assert.Equal(["booking-a", "booking-b"], order.SubjectRefs);
@@ -47,7 +47,7 @@ public sealed class RepointOrderSubjectHandlerTests
         var orders = new SeedableOrderRepository();
         var order = SeedOrder(orders, "booking-a", amountDueKopecks: 25_000);
 
-        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository())
+        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository(), new InMemoryDiscountCoupons())
             .HandleAsync(Command("booking-a", "booking-b", 25_000), CancellationToken.None);
 
         Assert.Equal(25_000, order.AmountDueKopecks);
@@ -62,7 +62,7 @@ public sealed class RepointOrderSubjectHandlerTests
         var payments = new SeedablePaymentRepository();
         var order = SeedOrder(orders, "booking-a", amountDueKopecks: 25_000);
 
-        await new RepointOrderSubjectHandler(orders, payments)
+        await new RepointOrderSubjectHandler(orders, payments, new InMemoryDiscountCoupons())
             .HandleAsync(Command("booking-a", "booking-b", 40_000, "Аштанга-йога"), CancellationToken.None);
 
         Assert.Equal(40_000, order.AmountDueKopecks);
@@ -82,7 +82,7 @@ public sealed class RepointOrderSubjectHandlerTests
         charge.MarkCompleted("{}", DateTimeOffset.UtcNow);
         payments.Seed(charge);
 
-        await new RepointOrderSubjectHandler(orders, payments)
+        await new RepointOrderSubjectHandler(orders, payments, new InMemoryDiscountCoupons())
             .HandleAsync(Command("booking-a", "booking-b", 25_000), CancellationToken.None);
 
         Assert.Equal(25_000, order.AmountDueKopecks);
@@ -111,7 +111,7 @@ public sealed class RepointOrderSubjectHandlerTests
         charge.MarkCompleted("{}", Paid);
         payments.Seed(charge);
 
-        await new RepointOrderSubjectHandler(orders, payments)
+        await new RepointOrderSubjectHandler(orders, payments, new InMemoryDiscountCoupons())
             .HandleAsync(Command("booking-a", "booking-b", newPrice), CancellationToken.None);
 
         Assert.Equal(expectedBack, charge.RefundOwedKopecks);
@@ -128,7 +128,7 @@ public sealed class RepointOrderSubjectHandlerTests
         charge.MarkCompleted("{}", Paid);
         payments.Seed(charge);
 
-        await new RepointOrderSubjectHandler(orders, payments)
+        await new RepointOrderSubjectHandler(orders, payments, new InMemoryDiscountCoupons())
             .HandleAsync(Command("booking-a", "booking-b", 30_000), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Completed, charge.Status);
@@ -143,7 +143,7 @@ public sealed class RepointOrderSubjectHandlerTests
         var payments = new SeedablePaymentRepository();
         var order = SeedOrder(orders, "booking-a", amountDueKopecks: 40_000);
 
-        await new RepointOrderSubjectHandler(orders, payments)
+        await new RepointOrderSubjectHandler(orders, payments, new InMemoryDiscountCoupons())
             .HandleAsync(Command("booking-a", "booking-b", 25_000), CancellationToken.None);
 
         Assert.Equal(25_000, order.AmountDueKopecks);
@@ -157,7 +157,7 @@ public sealed class RepointOrderSubjectHandlerTests
         // minting one here would invent a debt the studio never charged.
         var orders = new SeedableOrderRepository();
 
-        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository())
+        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository(), new InMemoryDiscountCoupons())
             .HandleAsync(Command("booking-a", "booking-b", 10_000), CancellationToken.None);
 
         Assert.Null(await orders.FindBySubjectRefAsync(Tenant, "booking-b", CancellationToken.None));
@@ -171,7 +171,7 @@ public sealed class RepointOrderSubjectHandlerTests
         var other = Order.Create(otherTenant, ConnectionOwner.Studio(otherTenant), Client, "booking-a", 10_000, "class", DateTimeOffset.UtcNow);
         orders.Seed(other);
 
-        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository())
+        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository(), new InMemoryDiscountCoupons())
             .HandleAsync(Command("booking-a", "booking-b", 10_000), CancellationToken.None);
 
         Assert.Equal(["booking-a"], other.SubjectRefs);
@@ -183,7 +183,7 @@ public sealed class RepointOrderSubjectHandlerTests
         var orders = new SeedableOrderRepository();
         var order = SeedOrder(orders, "booking-a");
         var payments = new SeedablePaymentRepository();
-        var handler = new RepointOrderSubjectHandler(orders, payments);
+        var handler = new RepointOrderSubjectHandler(orders, payments, new InMemoryDiscountCoupons());
         var command = Command("booking-a", "booking-b", 10_000);
 
         await handler.HandleAsync(command, CancellationToken.None);
@@ -206,7 +206,7 @@ public sealed class RepointOrderSubjectHandlerTests
         var charge = Payment.Create(Tenant, order.Id, Client, "booking-a", 40_000, "class");
         charge.MarkCompleted("{}", DateTimeOffset.UtcNow);
         payments.Seed(charge);
-        var handler = new RepointOrderSubjectHandler(orders, payments);
+        var handler = new RepointOrderSubjectHandler(orders, payments, new InMemoryDiscountCoupons());
         var command = Command("booking-a", "booking-b", 25_000);
 
         await handler.HandleAsync(command, CancellationToken.None);
@@ -223,7 +223,7 @@ public sealed class RepointOrderSubjectHandlerTests
         var orders = new SeedableOrderRepository();
         var order = SeedOrder(orders, "booking-a", amountDueKopecks: 15_000);
 
-        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository())
+        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository(), new InMemoryDiscountCoupons())
             .HandleAsync(Command("booking-a", "booking-b", 35_000) with { PriorSubjectListPriceKopecks = 35_000 }, CancellationToken.None);
 
         Assert.Equal(15_000, order.AmountDueKopecks);
@@ -235,7 +235,7 @@ public sealed class RepointOrderSubjectHandlerTests
         var orders = new SeedableOrderRepository();
         var order = SeedOrder(orders, "booking-a", amountDueKopecks: 15_000);
 
-        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository())
+        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository(), new InMemoryDiscountCoupons())
             .HandleAsync(Command("booking-a", "booking-b", 45_000) with { PriorSubjectListPriceKopecks = 35_000 }, CancellationToken.None);
 
         Assert.Equal(25_000, order.AmountDueKopecks);
@@ -247,7 +247,7 @@ public sealed class RepointOrderSubjectHandlerTests
         var orders = new SeedableOrderRepository();
         var order = SeedOrder(orders, "booking-a", amountDueKopecks: 15_000);
 
-        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository())
+        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository(), new InMemoryDiscountCoupons())
             .HandleAsync(Command("booking-a", "booking-b", 10_000) with { PriorSubjectListPriceKopecks = 35_000 }, CancellationToken.None);
 
         Assert.Equal(0, order.AmountDueKopecks);
@@ -259,7 +259,7 @@ public sealed class RepointOrderSubjectHandlerTests
         var orders = new SeedableOrderRepository();
         var order = SeedOrder(orders, "booking-a", amountDueKopecks: 15_000);
 
-        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository())
+        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository(), new InMemoryDiscountCoupons())
             .HandleAsync(Command("booking-a", "booking-b", 35_000), CancellationToken.None);
 
         Assert.Equal(35_000, order.AmountDueKopecks);
@@ -276,7 +276,7 @@ public sealed class RepointOrderSubjectHandlerTests
         charge.MarkCompleted("{}", Paid);
         payments.Seed(charge);
 
-        var owed = await new RepointOrderSubjectHandler(orders, payments)
+        var owed = await new RepointOrderSubjectHandler(orders, payments, new InMemoryDiscountCoupons())
             .HandleAsync(Command("booking-a", "booking-b", 25_000), CancellationToken.None);
 
         var row = Assert.Single(owed);
@@ -301,7 +301,7 @@ public sealed class RepointOrderSubjectHandlerTests
         payments.Seed(older);
         payments.Seed(newer);
 
-        var owed = await new RepointOrderSubjectHandler(orders, payments)
+        var owed = await new RepointOrderSubjectHandler(orders, payments, new InMemoryDiscountCoupons())
             .HandleAsync(Command("booking-a", "booking-b", 5_000), CancellationToken.None);
 
         Assert.Equal([newer.Id, older.Id], owed.Select(o => o.PaymentId));
@@ -325,7 +325,7 @@ public sealed class RepointOrderSubjectHandlerTests
         payments.Seed(charge);
         payments.Seed(earlier);
 
-        var owed = await new RepointOrderSubjectHandler(orders, payments)
+        var owed = await new RepointOrderSubjectHandler(orders, payments, new InMemoryDiscountCoupons())
             .HandleAsync(Command("booking-a", "booking-b", 10_000), CancellationToken.None);
 
         var row = Assert.Single(owed);
@@ -351,7 +351,7 @@ public sealed class RepointOrderSubjectHandlerTests
             payments.Seed(charge);
         }
 
-        await new RepointOrderSubjectHandler(orders, payments)
+        await new RepointOrderSubjectHandler(orders, payments, new InMemoryDiscountCoupons())
             .HandleAsync(Command("booking-a", "booking-b", 10_000), CancellationToken.None);
 
         Assert.Equal(voided, second.IsVoided);
@@ -367,7 +367,7 @@ public sealed class RepointOrderSubjectHandlerTests
         var charge = Payment.Create(Tenant, order.Id, Client, "booking-a", 40_000, "class", provider: PaymentProvider.LiqPay);
         charge.MarkCompleted("{}", Paid);
         payments.Seed(charge);
-        var handler = new RepointOrderSubjectHandler(orders, payments);
+        var handler = new RepointOrderSubjectHandler(orders, payments, new InMemoryDiscountCoupons());
         await handler.HandleAsync(Command("booking-a", "booking-b", 30_000), CancellationToken.None);
 
         var owed = await handler.HandleAsync(Command("booking-b", "booking-c", 25_000), CancellationToken.None);

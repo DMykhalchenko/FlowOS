@@ -52,6 +52,7 @@ public static class GamificationInfrastructureExtensions
         services.AddScoped<CountOwnerRewardsIssuedQueryHandler>();
         services.AddScoped<GrantRuleBadgeHandler>();
         services.AddScoped<GrantRuleFreeClassHandler>();
+        services.AddScoped<GrantRuleDiscountHandler>();
         services.AddScoped<RuleRewardGiver>();
         services.AddScoped<AwardForLearningPlanHandler>();
         services.AddScoped<ReverseLearningPlanAwardsHandler>();

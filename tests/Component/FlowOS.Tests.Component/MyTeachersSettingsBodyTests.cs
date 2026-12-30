@@ -186,7 +186,7 @@ public sealed class MyTeachersSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("Could not save", Text(cut));
+            Assert.Contains("The contact with this teacher is closed", Text(cut));
             Assert.Contains("teacher=", Services.GetRequiredService<NavigationManager>().Uri);
         });
     }

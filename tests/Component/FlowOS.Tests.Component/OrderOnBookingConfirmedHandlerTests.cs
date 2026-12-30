@@ -87,7 +87,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         paymentPolicies.FindByTenantAsync(_tenant, Arg.Any<CancellationToken>())
             .Returns(TenantPaymentPolicy.Create(_tenant, PaymentTimingPolicy.Required, new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero)));
         var handler = new OrderOnBookingConfirmedHandler(
-            orders, new OrderProvisioner(orders), slots, new PaymentPayerResolver(clients),
+            orders, new OrderProvisioner(orders), Couponed(orders), slots, new PaymentPayerResolver(clients),
             Substitute.For<ITenantTrialPolicyRepository>(), paymentPolicies, Substitute.For<IPractitionerPaymentPolicyRepository>(), clients,
             Substitute.For<IBookingRepository>(), NoPayments(),
             NullLogger<OrderOnBookingConfirmedHandler>.Instance);
@@ -139,6 +139,9 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         {
             orders.LockSubjectAsync(_tenant, subject, Arg.Any<CancellationToken>());
             orders.FindBySubjectRefAsync(_tenant, subject, Arg.Any<CancellationToken>());
+            // #8074 — the coupon is looked for between the two: the lock is re-entrant, and the provisioner's own pair stays its guard.
+            orders.LockSubjectAsync(_tenant, subject, Arg.Any<CancellationToken>());
+            orders.FindBySubjectRefAsync(_tenant, subject, Arg.Any<CancellationToken>());
             orders.SaveChangesAsync(Arg.Any<CancellationToken>());
         });
         await orders.DidNotReceive().AbandonUnitOfWorkAsync();
@@ -187,7 +190,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
             .Returns(PricedSlot(25000, SlotOwner.Practitioner(practitioner)));
         var clients = Substitute.For<IClientRepository>();
         var handler = new OrderOnBookingConfirmedHandler(
-            orders, new OrderProvisioner(orders), slots, new PaymentPayerResolver(clients),
+            orders, new OrderProvisioner(orders), Couponed(orders), slots, new PaymentPayerResolver(clients),
             Substitute.For<ITenantTrialPolicyRepository>(), Substitute.For<ITenantPaymentPolicyRepository>(), Substitute.For<IPractitionerPaymentPolicyRepository>(), clients,
             Substitute.For<IBookingRepository>(), NoPayments(),
             NullLogger<OrderOnBookingConfirmedHandler>.Instance);
@@ -502,7 +505,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         }
 
         return new OrderOnBookingConfirmedHandler(
-            orders, new OrderProvisioner(orders), slots, new PaymentPayerResolver(clients),
+            orders, new OrderProvisioner(orders), Couponed(orders), slots, new PaymentPayerResolver(clients),
             trialPolicies ?? Substitute.For<ITenantTrialPolicyRepository>(),
             paymentPolicies,
             teacherPolicies ?? Substitute.For<IPractitionerPaymentPolicyRepository>(),
@@ -510,6 +513,47 @@ public sealed class OrderOnBookingConfirmedHandlerTests
             bookings ?? Substitute.For<IBookingRepository>(),
             payments ?? NoPayments(),
             NullLogger<OrderOnBookingConfirmedHandler>.Instance);
+    }
+
+    private DiscountCoupon? _coupon;
+
+    private CouponOrderProvisioner Couponed(IOrderRepository orders)
+    {
+        var coupons = Substitute.For<IDiscountCouponRepository>();
+        coupons.FindUsableAsync(_tenant, _clientId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(_ => _coupon);
+        return new CouponOrderProvisioner(orders, new OrderProvisioner(orders), coupons, TimeProvider.System);
+    }
+
+    // #8074 (DEC-455) — the coupon takes its percent off a class the studio sells, and nothing else.
+    [Fact]
+    public async Task ACoupon_TakesItsPercentOffTheClass_AndIsSpentOnItsOrder()
+    {
+        var orders = OrderRepository();
+        _coupon = DiscountCoupon.Issue(_tenant, _clientId, 20, Guid.NewGuid(), TimeProvider.System.GetUtcNow());
+
+        await Handler(orders, PricedSlot(25000)).HandleAsync(Message(), CancellationToken.None);
+
+        var order = Captured(orders);
+        Assert.Equal(20000, order.AmountDueKopecks);
+        Assert.Equal(order.Id, _coupon.OrderId);
+        await orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("membership", 0)]
+    [InlineData("trial", 0)]
+    [InlineData("practitioner", 25000)]
+    public async Task ACoupon_IsNotTaken_ByAMembershipVisit_ATrial_OrAClassTheStudioDoesNotSell(string shape, long due)
+    {
+        var orders = OrderRepository();
+        _coupon = DiscountCoupon.Issue(_tenant, _clientId, 20, Guid.NewGuid(), TimeProvider.System.GetUtcNow());
+        var slot = shape == "practitioner" ? PricedSlot(25000, SlotOwner.Practitioner(PlatformActorId.New())) : PricedSlot(25000);
+
+        await Handler(orders, slot).HandleAsync(
+            Message(membershipId: shape == "membership" ? Guid.NewGuid() : null, isTrial: shape == "trial"), CancellationToken.None);
+
+        Assert.Equal(due, Captured(orders).AmountDueKopecks);
+        Assert.False(_coupon.IsRedeemed);
     }
 
     private static IPaymentRepository NoPayments(params Payment[] rows)

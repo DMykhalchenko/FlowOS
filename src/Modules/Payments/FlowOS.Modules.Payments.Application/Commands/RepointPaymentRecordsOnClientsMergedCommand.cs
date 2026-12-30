@@ -27,14 +27,16 @@ public sealed class RepointPaymentRecordsOnClientsMergedHandler
     private readonly IOrderRepository _orders;
     private readonly IPaymentRepository _payments;
     private readonly IStoredPaymentMethodRepository _methods;
+    private readonly IDiscountCouponRepository _coupons;
     private readonly TimeProvider _clock;
 
     public RepointPaymentRecordsOnClientsMergedHandler(
-        IOrderRepository orders, IPaymentRepository payments, IStoredPaymentMethodRepository methods, TimeProvider clock)
+        IOrderRepository orders, IPaymentRepository payments, IStoredPaymentMethodRepository methods, IDiscountCouponRepository coupons, TimeProvider clock)
     {
         _orders = orders;
         _payments = payments;
         _methods = methods;
+        _coupons = coupons;
         _clock = clock;
     }
 
@@ -75,6 +77,13 @@ public sealed class RepointPaymentRecordsOnClientsMergedHandler
 
             await _methods.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
+
+        // #8074 — coupons are held by the client, not by the payer, so they move onto the surviving client's id.
+        var coupons = await _coupons.GetByClientAsync(command.TenantId, command.RetiredClientId, cancellationToken).ConfigureAwait(false);
+        foreach (var coupon in coupons)
+            coupon.MoveToClient(command.SurvivorClientId);
+        if (coupons.Count > 0)
+            await _coupons.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return new RepointPaymentRecordsOnClientsMergedResult(orders.Count, payments.Count, methods.Count);
     }
