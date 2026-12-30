@@ -74,7 +74,37 @@ def is_ignored(repo_root, rel):
         return False
 
 
-def decide(path, cwd):
+def context_path(session_id=""):
+    """This session's work context, picked as the CLI and the git hooks pick it (flowos-ops#3482, #3484).
+
+    A session with a chat name of its own has `context-<name>.json`, whether or not that file exists yet; the
+    host identity, a terminal and a session with no record have `context.json`.
+    """
+    home = os.path.expanduser("~")
+    data = os.path.join(
+        os.environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share"),
+        "flowos-ops",
+    )
+
+    def read(path, key):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                return (json.load(fh).get(key) or "").lower()
+        except Exception:
+            return ""
+
+    session = session_id or os.environ.get("CLAUDE_CODE_SESSION_ID") or "none"
+    name = read(os.path.join(data, "session-names", session + ".json"), "name")
+    host = read(
+        os.path.join(home, ".config", "flowos-ops", "config.json"), "displayName"
+    )
+    if name and name != host:
+        safe = "".join(c if c.isalnum() or c in "-_" else "-" for c in name)
+        return os.path.join(data, f"context-{safe}.json")
+    return os.path.join(data, "context.json")
+
+
+def decide(path, cwd, session_id=""):
     """(exit_code, message). Exit 2 blocks; 0 allows, optionally with a note."""
     if not path:
         return 0, ""
@@ -113,11 +143,7 @@ def decide(path, cwd):
     # always fires is one nobody reads.
     issue = re.search(r"(\d+)$", branch)
     if issue:
-        ctx = os.path.join(
-            os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"),
-            "flowos-ops",
-            "context.json",
-        )
+        ctx = context_path(session_id)
         if not os.path.exists(ctx):
             return (
                 0,
@@ -148,7 +174,7 @@ def main():
     path = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
     cwd = payload.get("cwd") or os.getcwd()
 
-    code, message = decide(path, cwd)
+    code, message = decide(path, cwd, payload.get("session_id") or "")
     if message:
         print(message, file=sys.stderr)
     return code

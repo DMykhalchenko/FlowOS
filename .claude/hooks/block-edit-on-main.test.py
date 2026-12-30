@@ -9,6 +9,7 @@ a commit reached this repo's main that way on 2026-07-19.
 """
 
 import importlib.util
+import json
 import os
 import pathlib
 import subprocess
@@ -135,6 +136,79 @@ with tempfile.TemporaryDirectory() as tmp:
 
     code, _ = guard.decide("", session_repo)
     check("no path decides nothing", code == 0)
+
+print("\nthe work context is this session's own (flowos-ops#3484)")
+
+
+def write_json(path, value):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(value, fh)
+
+
+with tempfile.TemporaryDirectory() as home:
+    os.environ["GIT_CEILING_DIRECTORIES"] = os.path.dirname(home)
+    saved = {
+        k: os.environ.get(k)
+        for k in ("HOME", "XDG_DATA_HOME", "CLAUDE_CODE_SESSION_ID")
+    }
+    os.environ["HOME"] = home
+    os.environ.pop("XDG_DATA_HOME", None)
+    os.environ.pop("CLAUDE_CODE_SESSION_ID", None)
+    try:
+        data = os.path.join(home, ".local", "share", "flowos-ops")
+        write_json(
+            os.path.join(home, ".config", "flowos-ops", "config.json"),
+            {"displayName": "Host"},
+        )
+        write_json(
+            os.path.join(data, "session-names", "s-second.json"),
+            {"name": "Second Agent"},
+        )
+        write_json(os.path.join(data, "session-names", "s-host.json"), {"name": "Host"})
+
+        own = os.path.join(data, "context-second-agent.json")
+        shared = os.path.join(data, "context.json")
+        check(
+            "a session with its own name has its own file",
+            guard.context_path("s-second") == own,
+        )
+        check(
+            "the host identity has context.json", guard.context_path("s-host") == shared
+        )
+        check(
+            "a session with no record has context.json",
+            guard.context_path("s-unknown") == shared,
+        )
+        os.environ["CLAUDE_CODE_SESSION_ID"] = "s-second"
+        check(
+            "without a payload id the environment names the session",
+            guard.context_path() == own,
+        )
+        del os.environ["CLAUDE_CODE_SESSION_ID"]
+
+        repo = make_repo(home, "second-repo", "fix/thing-2")
+        target = os.path.join(repo, "file.txt")
+        write_json(shared, {"issueNumber": 9})
+        write_json(own, {"issueNumber": 2})
+        _, msg = guard.decide(target, repo, "s-second")
+        check("the host's context does not warn a second session", msg == "")
+        _, msg = guard.decide(target, repo, "s-host")
+        check(
+            "the host session is still told its context points elsewhere", "#9" in msg
+        )
+
+        os.environ["XDG_DATA_HOME"] = os.path.join(home, "xdg")
+        check(
+            "XDG_DATA_HOME moves the data root, as it does for the CLI",
+            guard.context_path("s-unknown")
+            == os.path.join(home, "xdg", "flowos-ops", "context.json"),
+        )
+    finally:
+        for key, value in saved.items():
+            os.environ.pop(key, None) if value is None else os.environ.update(
+                {key: value}
+            )
 
 print("\ncontrol: a genuinely broken guard is still caught")
 check("a broken guard (never blocks) is detected by this suite", run_control_case())
