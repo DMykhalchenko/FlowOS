@@ -98,7 +98,7 @@
                             @foreach (var space in _choices.Spaces)
                             {
                                 <button type="button" class="pss-row" data-testid="propose-space" @onclick="() => OpenSpace(space)">
-                                    <span class="pss-mark pss-mark--space" aria-hidden="true">@Initials(space.Name)</span>
+                                    <span class="pss-mark pss-mark--space" aria-hidden="true"><PhotoOrInitials MediaRef="@space.LogoRef" Initials="@Initials(space.Name)" /></span>
                                     <span class="pss-row-text">
                                         <span class="pss-row-name">@space.Name</span>
                                         <span class="pss-row-meta">@UkrainianPlurals.Plural(Localizer, "Propose.TeacherCount", space.Teachers.Count)</span>

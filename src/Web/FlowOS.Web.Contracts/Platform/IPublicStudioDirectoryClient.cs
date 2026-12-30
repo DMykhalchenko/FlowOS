@@ -96,4 +96,4 @@ public interface IPublicStudioDirectoryClient
 /// </remarks>
 public sealed record ListableStudioRef(TenantId TenantId, string Slug);
 
-public sealed record ListablePlaceRef(TenantId TenantId, string Slug, string Name, string? StreetAddress, string? AddressLocality, string? AddressDistrict = null);
+public sealed record ListablePlaceRef(TenantId TenantId, string Slug, string Name, string? StreetAddress, string? AddressLocality, string? AddressDistrict = null, string? LogoRef = null);

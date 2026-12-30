@@ -33,7 +33,7 @@
     @if (_space is { } space)
     {
         <a class="rwd-chip" href="@SettingsPlaces.Href(SettingsPlace.Space)" data-testid="rewards-space">
-            <span class="rwd-chip-mark" aria-hidden="true">@ShellSpaceNameState.Monogram(space.Name)</span>@space.Name
+            <span class="rwd-chip-mark" aria-hidden="true"><PhotoOrInitials MediaRef="@space.LogoRef" Initials="@ShellSpaceNameState.Monogram(space.Name)" /></span>@space.Name
         </a>
     }
     <h1 id="rwd-title" class="rwd-title">@Localizer["Rewards.Page.Title"]</h1>

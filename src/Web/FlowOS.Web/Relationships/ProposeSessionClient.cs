@@ -108,7 +108,7 @@ public sealed class ProposeSessionClient : IProposeSessionClient
 
                 // A space through which no request can reach anyone is not a way to a teacher.
                 if (teachers.Count > 0)
-                    spaces.Add(new ProposeSpace(studio.Value, tenant.Name, [.. teachers.OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)]));
+                    spaces.Add(new ProposeSpace(studio.Value, tenant.Name, [.. teachers.OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)], tenant.LogoRef));
             }
         }
 

@@ -73,6 +73,7 @@ public sealed class PublicTeacherSeekTests : FlowOSTestContext
     public async Task TheRead_ListsOpenRequestsWithTheSpacesName_AndLeavesOutAWithheldOrUnknownSpace()
     {
         var shown = Space("Простір Дихання", null);
+        shown.SetLogo("logo.abc");
         var withheld = Space("Прихований", null);
         var unknown = TenantId.New();
         using var provider = Provider(true, [Request(shown.Id), Request(withheld.Id), Request(unknown)],
@@ -82,6 +83,7 @@ public sealed class PublicTeacherSeekTests : FlowOSTestContext
 
         var card = Assert.Single(cards);
         Assert.Equal("Простір Дихання", card.SpaceName);
+        Assert.Equal("logo.abc", card.LogoRef);
         Assert.Equal("Vinyasa", card.Discipline);
         Assert.Equal(SessionFormat.Group, card.Format);
         Assert.Equal(TeacherSeekArrangement.Discuss, card.Arrangement);
@@ -106,10 +108,12 @@ public sealed class PublicTeacherSeekTests : FlowOSTestContext
         Services.AddSingleton(Cities);
         Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.RelationshipsSeekTeacher));
         Services.AddSingleton<IPublicTeacherSeekClient>(new FakeSeeks(
-            Card("Простір Дихання", "Звукотерапія"), Card("Синтез", "Пілатес")));
+            Card("Простір Дихання", "Звукотерапія") with { LogoRef = "logo.abc" }, Card("Синтез", "Пілатес")));
 
         var all = Render<SpaceSeekPublicPage>();
         Assert.Equal(2, all.FindAll("[data-testid=space-seek-card]").Count);
+        Assert.StartsWith("/media/logo.abc", all.FindAll(".sks-avatar")[0].QuerySelector("img")!.GetAttribute("src"), StringComparison.Ordinal);
+        Assert.Equal("С", all.FindAll(".sks-avatar")[1].TextContent);
         Assert.Equal("/activate", all.FindAll("[data-testid=space-seek-respond]")[0].GetAttribute("href"));
 
         var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();

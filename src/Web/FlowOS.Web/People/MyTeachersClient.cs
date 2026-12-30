@@ -88,7 +88,7 @@ public sealed class MyTeachersClient : IMyTeachersClient
         {
             var tenant = await tenants.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
             if (tenant is not null)
-                spaces.Add(new MySpaceRowDto(tenantId.Value, tenant.Name, tenant.Slug, PlaceOf(tenant, sp.GetService<ICityReference>())));
+                spaces.Add(new MySpaceRowDto(tenantId.Value, tenant.Name, tenant.Slug, PlaceOf(tenant, sp.GetService<ICityReference>()), tenant.LogoRef));
         }
 
         // D52-V1: the same rule a space's client card reads (no profile yet: the phone, as before the switch).

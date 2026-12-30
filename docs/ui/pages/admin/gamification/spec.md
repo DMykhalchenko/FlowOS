@@ -8,7 +8,7 @@
 | **Route** | `/admin/gamification` — «Нагороди»: the owner's reward rules (D52-X45). Behind `Release.Gamification.OwnerRules`; with the flag off it stays a redirect to «Навчання» |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Gamification/GamificationPage.razor` |
 | **Entry** | Меню → Простір → Усе про простір → Люди → «Нагороди», a row after «Ведучі» (never a tile, D52-N18) — D52-X45 |
-| **Layout** | the standard shell: the space chip, the title «Нагороди», the tab line «Правила · за що → що», rows of 60 px with a switch |
+| **Layout** | the standard shell: the space chip (its logo, or its initials when there is none, D52-P7, #13789), the title «Нагороди», the tab line «Правила · за що → що», rows of 60 px with a switch |
 | **Auth** | auth (gate); a studio's rules for a tenant claim, a practitioner's own otherwise |
 | **Archetype** | list with a side sheet — boards `RewardRules` (390), `RewardRuleNew`, `RewardRuleNewBadge`, `RewardRuleEdit` (sheets) and `DeskRewardRuleNew` (the 1440 panel) |
 | **Canon** | the boards above and `docs/ui/redesign/decisions-D52-owner-chat.md` (D52-X45); [`../../me/feed/spec.md`](../../me/feed/spec.md) → «Навчання» for what a student earns |

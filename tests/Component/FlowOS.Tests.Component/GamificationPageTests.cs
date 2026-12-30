@@ -127,4 +127,18 @@ public sealed class GamificationPageTests : FlowOSTestContext
             .Add(p => p.Value, authState)
             .AddChildContent<GamificationPage>());
     }
+
+    [Fact]
+    public void TheChipOfTheSpace_ShowsItsLogo()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.GamificationOwnerRules));
+        var settings = Substitute.For<FlowOS.Web.Admin.IStudioSettingsClient>();
+        settings.GetAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(new FlowOS.Web.Admin.StudioSettingsDto("Простір Дихання", null, null, null, null, "Europe/Kyiv", false, false, LogoRef: "logo.abc"));
+        Services.AddSingleton(settings);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.StartsWith("/media/logo.abc", cut.Find(".rwd-chip-mark img").GetAttribute("src"), StringComparison.Ordinal));
+    }
 }

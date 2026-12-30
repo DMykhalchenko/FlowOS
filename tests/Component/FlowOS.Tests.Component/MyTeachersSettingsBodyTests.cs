@@ -259,4 +259,14 @@ public sealed class MyTeachersSettingsBodyTests : FlowOSTestContext
             return Task.CompletedTask;
         }
     }
+
+    [Fact]
+    public void ASpace_ShowsItsLogo()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар")], [new MySpaceRowDto(Guid.NewGuid(), "Простір Дихання", LogoRef: "logo.abc")]);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.StartsWith("/media/logo.abc", cut.Find(".mt-avatar--space img").GetAttribute("src"), StringComparison.Ordinal));
+    }
 }

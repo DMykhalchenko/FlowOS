@@ -22,7 +22,10 @@ public sealed class SearchSpacesByDisciplinesHandlerTests
         foreach (var name in new[] { "Ґама", "Бета", "альфа", "Бета" })
         {
             var id = TenantId.New();
-            tenants.Add(Tenant.Create(id, name, $"slug-{Guid.NewGuid():N}"));
+            var tenant = Tenant.Create(id, name, $"slug-{Guid.NewGuid():N}");
+            if (name == "альфа")
+                tenant.SetLogo("logo.abc");
+            tenants.Add(tenant);
             places.Add(WelcomingYoga(id));
         }
 
@@ -35,6 +38,7 @@ public sealed class SearchSpacesByDisciplinesHandlerTests
             .HandleAsync(new SearchSpacesByDisciplinesQuery(["Yoga"]), CancellationToken.None);
 
         Assert.Equal(["альфа", "Бета", "Бета", "Ґама"], result.Select(r => r.TenantName));
+        Assert.Equal(["logo.abc", null, null, null], result.Select(r => r.LogoRef));
         var twins = result.Where(r => r.TenantName == "Бета").Select(r => r.TenantId).ToList();
         Assert.Equal(twins.Order(), twins);
     }

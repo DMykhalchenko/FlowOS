@@ -10,7 +10,7 @@ namespace FlowOS.Web.Relationships;
 // Disciplines are catalogue KEYS (ADR-0027) and only those of the teacher — the sheet names them in the reader's language.
 public sealed record ProposeTeacher(PlatformActorId ActorId, string Name, IReadOnlyList<string> Disciplines, Guid? SpaceId = null, string? SpaceName = null);
 
-public sealed record ProposeSpace(Guid TenantId, string Name, IReadOnlyList<ProposeTeacher> Teachers);
+public sealed record ProposeSpace(Guid TenantId, string Name, IReadOnlyList<ProposeTeacher> Teachers, string? LogoRef = null);
 
 public sealed record ProposeChoices(IReadOnlyList<ProposeTeacher> MyTeachers, IReadOnlyList<ProposeSpace> Spaces)
 {

@@ -1,0 +1,19 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* What stands inside the mark of a space or of a person (#13789, D52-P7): the logo or the photo when there is one, the initials otherwise. The host draws the mark itself (size, shape, ground) and hides it from
+   assistive technology, because the name stands beside it; a file that does not load leaves the same initials (photo-fallback.js, #13784). MediaRef is the opaque media key, never an address. *@
+@using FlowOS.BuildingBlocks.Domain.Media
+@using FlowOS.Web.Media
+@if (string.IsNullOrEmpty(MediaRef))
+{
+    @Initials
+}
+else
+{
+    <img class="poi-img" data-initials="@Initials" src="@MediaImage.Src($"/media/{MediaRef}", MediaVariant.Thumbnail)" alt="" loading="lazy" decoding="async" />
+}
+
+@code {
+    [Parameter] public string? MediaRef { get; set; }
+
+    [Parameter, EditorRequired] public string Initials { get; set; } = string.Empty;
+}

@@ -743,4 +743,20 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         public Task<CollaborationDto> GrantPorukaAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, bool isEmergingTalent, FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationParty grantedBy, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
+
+    // #13789 — the logo of the space stands in its mark, in the list and on the pinned recommendation; a space without one keeps its letters.
+    [Fact]
+    public void ASpaceWithALogo_ShowsIt_AndOneWithoutKeepsItsLetters()
+    {
+        var recommended = ARecommendedStudio(Guid.NewGuid()) with { StudioLogoRef = "logo.pinned" };
+
+        var cut = RenderRecommended(
+            new RecordingRecommendationClient(recommended),
+            [new SpaceSearchResultDto(Guid.NewGuid(), "Обрій", "obrii", ["Yoga"], "logo.abc"), new SpaceSearchResultDto(Guid.NewGuid(), "Лінія", "liniia", ["Yoga"])]);
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fsp-avatar").Count));
+        var sources = cut.FindAll(".fsp-avatar img").Select(i => i.GetAttribute("src")!.Split('?')[0]);
+        Assert.Equal(["/media/logo.pinned", "/media/logo.abc"], sources);
+        Assert.Equal("Л", cut.FindAll(".fsp-avatar")[2].TextContent);
+    }
 }

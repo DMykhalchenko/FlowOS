@@ -23,7 +23,7 @@
     <FlowSheet Label="@(peek.Teacher?.Name ?? peek.Space!.Name)" HidesDock="true" OnClose="OnClose">
         <div class="cc-peek">
             <div class="cc-peek-head">
-                <span class="cc-peek-avatar" aria-hidden="true">@Initials(peek.Teacher?.Name ?? peek.Space!.Name)</span>
+                <span class="cc-peek-avatar" aria-hidden="true"><PhotoOrInitials MediaRef="@(peek.Teacher is { } person ? person.PhotoRef : peek.Space!.LogoRef)" Initials="@Initials(peek.Teacher?.Name ?? peek.Space!.Name)" /></span>
                 <span class="cc-peek-who">
                     @if (Role(peek) is { Length: > 0 } role)
                     {

@@ -205,7 +205,7 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
 
         return listable
             .Where(t => !string.IsNullOrWhiteSpace(t.Slug))
-            .Select(t => new ListablePlaceRef(t.Id, t.Slug, t.Name, t.StreetAddress, t.AddressLocality, t.AddressDistrict))
+            .Select(t => new ListablePlaceRef(t.Id, t.Slug, t.Name, t.StreetAddress, t.AddressLocality, t.AddressDistrict, t.LogoRef))
             .ToList();
     }
 

@@ -478,6 +478,7 @@ public sealed class MyTeachersClientGetTests
         var tenant = Tenant.Create(studio, "Простір А", "prostir-a");
         tenant.ChangeAddress("owner", null, "Київ", null, null, Anchor);
         tenant.ChangeDistrict("owner", district, Anchor);
+        tenant.SetLogo("logo.abc");
         _tenants.FindAsync(studio, Arg.Any<CancellationToken>()).Returns(tenant);
         _linked.Add(Client.Create(studio, "Ніна", "Клієнт", "nina@example.com", gdprConsentGiven: true));
         _cities.TryResolveLocality("Київ", out Arg.Any<City>()).Returns(call =>
@@ -492,6 +493,7 @@ public sealed class MyTeachersClientGetTests
         {
             var space = Assert.Single((await Sut().GetAsync(Student, CancellationToken.None)).Spaces);
             Assert.Equal(expected, space.Place);
+            Assert.Equal("logo.abc", space.LogoRef);
         }
         finally
         {

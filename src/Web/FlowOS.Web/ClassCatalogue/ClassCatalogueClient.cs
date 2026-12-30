@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
@@ -12,6 +13,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Platform;
+using FlowOS.Web.Profile;
 using Microsoft.Extensions.Caching.Hybrid;
 
 namespace FlowOS.Web.ClassCatalogue;
@@ -86,7 +88,7 @@ internal sealed class ClassCatalogueClient(
                 null,
                 new ClassCataloguePeekSpace(
                     place.Name, place.StreetAddress, place.AddressLocality, inPerson?.City, inPerson?.District,
-                    theirs.Any(c => c.HasShelter), theirs.Any(c => c.HasGenerator)),
+                    theirs.Any(c => c.HasShelter), theirs.Any(c => c.HasGenerator), place.LogoRef),
                 rows);
         }
 
@@ -96,6 +98,8 @@ internal sealed class ClassCatalogueClient(
         if (profile is null)
             return null;
 
+        var photo = await scope.ServiceProvider.GetRequiredService<IPersonAvatarClient>()
+            .GetAsync(new PlatformActorId(profile.ActorId), cancellationToken).ConfigureAwait(false);
         var taxonomy = scope.ServiceProvider.GetRequiredService<IDisciplineTaxonomyReader>().GetAll();
         return new ClassCataloguePeek(
             new ClassCataloguePeekTeacher(
@@ -104,7 +108,7 @@ internal sealed class ClassCatalogueClient(
                 profile.YearsOfPractice(clock.GetUtcNow().Year),
                 [.. profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, taxonomy))],
                 theirs.Any(c => c.City == ICityReference.OnlineSlug),
-                [.. theirs.Where(c => c.District is not null).Select(c => new ClassCataloguePeekDistrict(c.City, c.District!)).Distinct()]),
+                [.. theirs.Where(c => c.District is not null).Select(c => new ClassCataloguePeekDistrict(c.City, c.District!)).Distinct()], photo),
             null,
             rows);
     }

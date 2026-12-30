@@ -69,6 +69,7 @@ public sealed class ProposeSessionClientTests
     {
         var id = TenantId.New();
         var tenant = Tenant.Create(id, name, "s-" + Guid.NewGuid().ToString("N")[..8]);
+        tenant.SetLogo("logo.abc");
         if (!active)
             tenant.Suspend("operator", "Suspended for the test of a space that is not active.", DateTimeOffset.UnixEpoch);
         _tenants.FindAsync(id, Arg.Any<CancellationToken>()).Returns(tenant);
@@ -107,6 +108,7 @@ public sealed class ProposeSessionClientTests
 
         var only = Assert.Single(choices.Spaces);
         Assert.Equal("Простір Дихання", only.Name);
+        Assert.Equal("logo.abc", only.LogoRef);
         Assert.Equal(["Андрій", "Марія"], only.Teachers.Select(t => t.Name));
         Assert.Equal(["Hatha"], only.Teachers[1].Disciplines);
         Assert.Equal(space.Value, only.Teachers[1].SpaceId);

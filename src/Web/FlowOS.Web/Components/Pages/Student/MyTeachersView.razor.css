@@ -32,10 +32,11 @@
 @media (hover: hover) { .mtv-row:not(.mtv-row--static):hover { background: var(--state-hover); } }
 
 .mtv-avatar { width: 34px; height: 34px; flex: none; border-radius: 17px; background: var(--take-lo); color: var(--sumi); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
-.mtv-avatar--space { border-radius: 9px; background: var(--paper-deep); }
+.mtv-avatar--space { border-radius: 10px; background: var(--paper-deep); }
 .mtv-avatar--photo { overflow: hidden; padding: 0; }
 .mtv-avatar--photo > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .mtv-avatar--big { width: 56px; height: 56px; border-radius: 28px; font-size: 18px; }
+.mtv-avatar--big.mtv-avatar--space { border-radius: 16px; }
 .mtv-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 .mtv-name { font-size: 16px; }
 .mtv-sub { font-size: 13px; color: var(--sumi-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
