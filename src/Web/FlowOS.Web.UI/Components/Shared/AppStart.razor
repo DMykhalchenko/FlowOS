@@ -1,0 +1,35 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@* #13846 — the app's screen before the sign-in (boards AppStart, AppStartError): one key, because the way to sign in is chosen in the browser it opens. *@
+<div class="as-page" data-testid="app-start">
+    <div class="as-brand">
+        <FlowWordmark Size="FlowWordmarkSize.Splash" />
+        <h1 class="as-slogan">@Localizer["Home.HeroTitle"]</h1>
+        <p class="as-lede">@Localizer["Account.Panel.Tagline"]</p>
+    </div>
+    @if (!Asking)
+    {
+        <div class="as-door">
+            @if (Failed)
+            {
+                <p class="as-failed" role="alert" data-testid="app-start-failed">@Shared["App.SignInFailed"]</p>
+            }
+            <FlowButton Text="@Shared["Common.SignIn"]" Class="as-key" Click="@(() => OnSignIn.InvokeAsync())" />
+            <p class="as-note">@Shared["App.SignInInBrowser"]</p>
+        </div>
+        <AppLegalLinks OnElsewhere="OnElsewhere" />
+        <div class="as-lang"><FlowLanguageSwitcher Separated="true" /></div>
+    }
+</div>
+
+@code {
+    // Whether the person is signed in is not known yet: nobody is invited to sign in again before the answer.
+    [Parameter] public bool Asking { get; set; }
+
+    [Parameter] public bool Failed { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnSignIn { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback<string> OnElsewhere { get; set; }
+}
