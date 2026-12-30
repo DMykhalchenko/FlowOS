@@ -11502,7 +11502,7 @@
     <value>→ безкоштовне заняття</value>
   </data>
   <data name="Rewards.Gives.Discount" xml:space="preserve">
-    <value>→ знижка {0}%</value>
+    <value>→ знижка {0} % на заняття</value>
   </data>
   <data name="Rewards.Gives.Badge" xml:space="preserve">
     <value>→ значок «{0}»</value>
@@ -11584,6 +11584,24 @@
   </data>
   <data name="Rewards.Sheet.EditBadge" xml:space="preserve">
     <value>Учень отримує значок «{0}».</value>
+  </data>
+  <data name="Rewards.Sheet.KindDiscount" xml:space="preserve">
+    <value>Знижка</value>
+  </data>
+  <data name="Rewards.Sheet.Percent" xml:space="preserve">
+    <value>Знижка, %</value>
+  </data>
+  <data name="Rewards.Sheet.DiscountNote" xml:space="preserve">
+    <value>Знижка діє 90 днів і сама врахується в наступному платному записі на заняття вашого простору. Не діє на абонементи, пробні заняття й заняття викладачів, які орендують зал.</value>
+  </data>
+  <data name="Rewards.Sheet.PlanReplacesDiscount" xml:space="preserve">
+    <value>Без ваших правил за завершений план учень отримує 50 балів. Це правило їх замінить, тож щоб давати і бали, і знижку, створіть ще одне правило з балами.</value>
+  </data>
+  <data name="Rewards.Sheet.EditDiscount" xml:space="preserve">
+    <value>Учень отримує знижку {0} % на одне заняття.</value>
+  </data>
+  <data name="Rewards.Sheet.DiscountsKept" xml:space="preserve">
+    <value>Уже видані знижки лишаються, як були.</value>
   </data>
   <data name="Rewards.Sheet.Create" xml:space="preserve">
     <value>Створити</value>

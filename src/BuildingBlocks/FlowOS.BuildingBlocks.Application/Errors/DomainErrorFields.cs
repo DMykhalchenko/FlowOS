@@ -228,6 +228,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Gamification.RuleNotActive] = Names.General,
         [DomainErrorCodes.Gamification.RuleThresholdInvalid] = Names.Quantity,
         [DomainErrorCodes.Gamification.RuleValueInvalid] = Names.Amount,
+        [DomainErrorCodes.Gamification.RulePercentInvalid] = Names.Amount,
         [DomainErrorCodes.Gamification.DiscountNeedsClient] = Names.General,
         [DomainErrorCodes.Gamification.RuleBadgeRequired] = Names.Name,
         [DomainErrorCodes.Gamification.BadgeNameInvalid] = Names.Name,

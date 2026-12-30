@@ -35,6 +35,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [HallRentalDeclinedNotificationHandler.TemplateKey] = "Notifications.Type.RentalDeclined",
             // D52-X39e (#11551) — the buyer's notice that their gift was activated.
             [MembershipGiftActivatedNotificationHandler.TemplateKey] = "Notifications.Type.GiftActivated",
+            [RewardDiscountGrantedNotificationHandler.TemplateKey] = "Notifications.Type.RewardDiscount",
             [MembershipGiftIssuedNotificationHandler.TemplateKey] = "Notifications.Type.GiftReady",
             [TeacherGiftLapsedNotificationHandler.TemplateKey] = "Notifications.Type.TeacherGiftLapsed",
             // #6233 — registered with the handler that dispatches it, for the reason every entry here states.
@@ -233,6 +234,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [NewSignInNotificationHandler.TemplateKey] = ["Device", "When"],
             [PaymentRefundOverpaidNotificationHandler.TemplateKey] = ["Returned", "Asked"],
             [MembershipGiftActivatedNotificationHandler.TemplateKey] = ["Name", "Plan", "Space"],
+            [RewardDiscountGrantedNotificationHandler.TemplateKey] = ["Percent", "Space", "Until"],
             [MembershipGiftIssuedNotificationHandler.TemplateKey] = ["Name", "Plan", "Space"],
             [TeacherGiftLapsedNotificationHandler.TemplateKey] = ["Name", "Plan"],
             [HallRentalConfirmedNotificationHandler.TemplateKey] = ["Name", "Window", "Price"],

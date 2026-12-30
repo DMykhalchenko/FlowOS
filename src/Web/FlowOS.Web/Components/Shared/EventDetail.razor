@@ -246,6 +246,8 @@
                           PayOnSiteOnly="@StudentPayOnSiteOnly"
                           FirstFree="@(_trialEligible && !_trialIsDiscounted && _model.PriceKopecks is > 0)"
                           FirstPriceKopecks="@TrialPriceKopecks()"
+                          Coupon="@(StudentViewShown ? CouponTaken : null)"
+                          PayOnlineOrOnSite="@(PayTimings.Any(t => t.Timing == BookingPayTiming.PayNow) && PayTimings.Any(t => t.Timing == BookingPayTiming.PayAfter))"
                           IsOnline="@_model.IsOnline" IsHybrid="@_model.IsHybrid"
                           TeacherName="@(_what is null ? string.Empty : _who)"
                           WriteHref="@(ClosedViewShown && _myBookingId is not null ? BookedWriteHref : null)"
@@ -1893,6 +1895,10 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     private bool _trialIsDiscounted;
     private long? _trialDiscountedPriceKopecks;
 
+    // #13818 (DEC-455) — the viewer's own discount, which the order of a seat taken from here will take; the first class and a membership visit take none.
+    private FlowOS.Web.Booking.CouponOffer? _coupon;
+    private FlowOS.Web.Booking.CouponOffer? CouponTaken => _trialEligible || _hasMembership ? null : _coupon;
+
     // #5893 — the trial price the viewer will pay: the shared eligibility read for a newcomer, the booking's
     // own order for a viewer who already holds the discounted trial. Null (list price shown) when it is not a
     // Discounted trial or the price is unknown.
@@ -1907,7 +1913,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     private long? NewcomerPriceKopecks => _model?.PriceKopecks is not { } price ? null
         : price > 0 && _trialEligible && !_trialIsDiscounted ? 0
         : _trialEligible && _trialIsDiscounted && _trialDiscountedPriceKopecks is { } discounted ? Math.Min(discounted, price)
-        : price;
+        : CouponTaken?.PriceKopecks ?? price;
 
     // Host/owner edit gate (#2173): the current user is a Host and the resolved tenant matches the slot's
     // own tenant. Resolved once from claims; _canEdit is finalised after the slot loads.
@@ -2702,6 +2708,9 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             var trial = model?.TenantId is not null && _actor is not null
                 ? await Client.GetTrialEligibilityAsync(SlotId, _actor.Value, CancellationToken.None)
                 : FlowOS.Web.Booking.TrialEligibility.None;
+            var coupon = model is { TenantId: not null, PriceKopecks: > 0 } && bookingId is null && !trial.TrialApplies && _actor is { } couponViewer
+                ? await Client.GetCouponOfferAsync(SlotId, couponViewer, CancellationToken.None)
+                : null;
             // #3674 — whether the viewer's OWN booking (if any) is itself a trial, so the badge survives
             // past the point where GetTrialEligibilityAsync correctly stops offering a new one.
             var myBookingTrial = bookingId is { } bidForTrial && _actor is not null
@@ -2820,6 +2829,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             _myBookingIsTrial = myBookingTrial.IsTrial;
             _trialIsDiscounted = trial.IsDiscounted || myBookingTrial.IsDiscounted;
             _trialDiscountedPriceKopecks = trial.DiscountedPriceKopecks;
+            _coupon = coupon;
             _calendarConflict = calendarConflict;
             _past = past;
             _mayConduct = mayConduct;

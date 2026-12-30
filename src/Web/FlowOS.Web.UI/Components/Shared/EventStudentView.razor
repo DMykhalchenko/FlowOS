@@ -222,7 +222,11 @@
         <div class="esv-row" data-testid="esv-price">
             <span class="esv-row-tx">
                 <span class="esv-row-name">@PriceText(price)</span>
-                @if (PayOnSiteOnly)
+                @if (Coupon is not null)
+                {
+                    <span class="esv-row-sub" data-testid="esv-coupon">@Localizer["EventStudent.CouponWithout", PublicPriceDisplay.Format(price)] @CouponWays</span>
+                }
+                else if (PayOnSiteOnly)
                 {
                     <span class="esv-row-sub" data-testid="esv-pay-onsite">@Localizer["EventStudent.PayOnSite"]</span>
                 }
@@ -406,6 +410,10 @@
     [Parameter] public long? PriceKopecks { get; set; }
     [Parameter] public bool FirstFree { get; set; }
     [Parameter] public long? FirstPriceKopecks { get; set; }
+
+    // #13818 (boards DetailCoupon, DeskDetailCoupon) — the student's own discount on this class; the list price and the ways to pay move to the line under it.
+    [Parameter] public FlowOS.Web.Booking.CouponOffer? Coupon { get; set; }
+    [Parameter] public bool PayOnlineOrOnSite { get; set; }
     [Parameter] public bool IsOnline { get; set; }
 
     // #7377 — a hybrid class: the places above are the HALL's (the caller passes the in-person bookings as Booked), and the format cell says both.
@@ -465,8 +473,15 @@
         IsHybrid ? Localizer["EventStudent.FormatHybrid"].Value : null,
     }.Where(p => !string.IsNullOrWhiteSpace(p)));
 
+    private string? CouponWays => PayOnSiteOnly ? Localizer["EventStudent.CouponOnSite"].Value
+        : PayOnlineOrOnSite ? Localizer["EventStudent.CouponAnyWay"].Value
+        : null;
+
     private string PriceText(long price)
     {
+        if (Coupon is { } coupon)
+            return Localizer["EventStudent.CouponPrice", PublicPriceDisplay.Format(coupon.PriceKopecks), coupon.Percent].Value;
+
         var first = FirstFree || price == 0 ? 0 : FirstPriceKopecks ?? price;
         return FirstFree || FirstPriceKopecks is not null
             ? string.Format(Localizer["EventStudent.PriceFirstThen"].Value, PublicPriceDisplay.Format(first), PublicPriceDisplay.Format(price))

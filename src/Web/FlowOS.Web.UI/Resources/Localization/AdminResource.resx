@@ -11502,7 +11502,7 @@
     <value>→ a free class</value>
   </data>
   <data name="Rewards.Gives.Discount" xml:space="preserve">
-    <value>→ {0}% off</value>
+    <value>→ {0}% off a class</value>
   </data>
   <data name="Rewards.Gives.Badge" xml:space="preserve">
     <value>→ the badge “{0}”</value>
@@ -11584,6 +11584,24 @@
   </data>
   <data name="Rewards.Sheet.EditBadge" xml:space="preserve">
     <value>The student gets the badge “{0}”.</value>
+  </data>
+  <data name="Rewards.Sheet.KindDiscount" xml:space="preserve">
+    <value>Discount</value>
+  </data>
+  <data name="Rewards.Sheet.Percent" xml:space="preserve">
+    <value>Discount, %</value>
+  </data>
+  <data name="Rewards.Sheet.DiscountNote" xml:space="preserve">
+    <value>The discount lasts 90 days and applies itself to the next paid booking of a class of your space. It does not apply to memberships, trial classes or classes of teachers who rent the hall.</value>
+  </data>
+  <data name="Rewards.Sheet.PlanReplacesDiscount" xml:space="preserve">
+    <value>Without your own rules a student gets 50 points for a finished plan. This rule replaces them, so to give both points and a discount, create another rule with points.</value>
+  </data>
+  <data name="Rewards.Sheet.EditDiscount" xml:space="preserve">
+    <value>The student gets {0}% off one class.</value>
+  </data>
+  <data name="Rewards.Sheet.DiscountsKept" xml:space="preserve">
+    <value>Discounts already given stay as they were.</value>
   </data>
   <data name="Rewards.Sheet.Create" xml:space="preserve">
     <value>Create</value>

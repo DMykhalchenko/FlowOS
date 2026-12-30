@@ -1184,6 +1184,7 @@ public static class DomainErrorCodes
         public const string RuleNotActive = "gamification.rule_not_active";
         public const string RuleThresholdInvalid = "gamification.rule_threshold_invalid";
         public const string RuleValueInvalid = "gamification.rule_value_invalid";
+        public const string RulePercentInvalid = "gamification.rule_percent_invalid";
         public const string DiscountNeedsClient = "gamification.discount_needs_client";
         public const string RuleBadgeRequired = "gamification.rule_badge_required";
         public const string BadgeNameInvalid = "gamification.badge_name_invalid";

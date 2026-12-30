@@ -223,6 +223,9 @@ internal static class DemoPeople
         var create = services.GetRequiredService<CreateScheduleSlotHandler>();
         var today = studioTime.Today;
 
+        if (instructor is { } leader)
+            await EnsureLeaderTeachesAsync(services, tenantId, leader, specs, cancellationToken).ConfigureAwait(false);
+
         foreach (var spec in specs)
         {
             var startUtc = studioTime.StartOfDay(today.AddDays(spec.DayOffset)).AddHours(spec.HourLocal);
@@ -237,6 +240,28 @@ internal static class DemoPeople
                     CoverImageUrl: await UploadCoverAsync(services, tenantId, spec.CoverFile, cancellationToken).ConfigureAwait(false)),
                 cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    // #13819 — a studio seeded before #13243 has a host who teaches only part of what its classes are, and a class
+    // takes its discipline from its leader's own list: the list is completed before a class is created.
+    private static async Task EnsureLeaderTeachesAsync(
+        IServiceProvider services, TenantId tenantId, StudioInstructorId leader, IReadOnlyList<ClassSpec> specs,
+        CancellationToken cancellationToken)
+    {
+        var onRoster = await services.GetRequiredService<IStudioInstructorRepository>()
+            .FindAsync(leader, tenantId, cancellationToken).ConfigureAwait(false);
+        if (onRoster?.LinkedActorId is not { } actor)
+            return;
+        if (await services.GetRequiredService<IPractitionerProfileRepository>()
+                .FindByActorAsync(actor, cancellationToken).ConfigureAwait(false) is not { } profile)
+            return;
+
+        var missing = specs.Select(s => s.Discipline).Distinct()
+            .Where(name => !profile.Disciplines.Any(own => string.Equals(own.Name, name, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+        var add = services.GetRequiredService<AddDisciplineHandler>();
+        foreach (var name in missing)
+            await add.HandleAsync(new AddDisciplineCommand(profile.Id, name, "Yoga"), cancellationToken).ConfigureAwait(false);
     }
 
     // The outbox's newest sequence number NOW, taken before a scenario creates anything. Handed back to

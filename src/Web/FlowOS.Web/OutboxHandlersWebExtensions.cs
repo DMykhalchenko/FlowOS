@@ -320,6 +320,9 @@ public static class OutboxHandlersWebExtensions
 
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.DiscountCouponOnRewardRuleGrantedHandler>();
 
+        // After the line above: it reads the coupon that one makes.
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.RewardDiscountGrantedNotificationHandler>();
+
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.DiscountCouponOnOrderVoidedHandler>();
 
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentReminderRequestedHandler>();

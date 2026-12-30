@@ -428,6 +428,19 @@ public sealed class EventDetailClient : IEventDetailClient
             .ConfigureAwait(false);
     }
 
+    public async Task<FlowOS.Web.Booking.CouponOffer?> GetCouponOfferAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        return detail?.TenantId is null
+            ? null
+            : await sp.GetRequiredService<BookingCouponCharge>()
+                .FindOfferAsync(RequireTenantId(detail), actor, detail.Owner, detail.PriceKopecks, cancellationToken).ConfigureAwait(false);
+    }
+
     public Task<RegisterOutcome> RegisterAsync(
         Guid slotId, PlatformActorId actor, BookingPayTiming timing, CancellationToken cancellationToken)
         => RegisterAsync(slotId, actor, timing, attendanceMode: null, cancellationToken);

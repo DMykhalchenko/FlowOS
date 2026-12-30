@@ -10502,6 +10502,21 @@
   <data name="EventStudent.SeatsNoNames" xml:space="preserve">
     <value>Імен учнів не показуємо.</value>
   </data>
+  <data name="Booking.Coupon.Badge" xml:space="preserve">
+    <value>Ваша знижка {0} %</value>
+  </data>
+  <data name="EventStudent.CouponPrice" xml:space="preserve">
+    <value>{0} з вашою знижкою {1} %</value>
+  </data>
+  <data name="EventStudent.CouponWithout" xml:space="preserve">
+    <value>Без знижки {0}.</value>
+  </data>
+  <data name="EventStudent.CouponAnyWay" xml:space="preserve">
+    <value>Онлайн або на місці.</value>
+  </data>
+  <data name="EventStudent.CouponOnSite" xml:space="preserve">
+    <value>Оплата на місці.</value>
+  </data>
   <data name="EventStudent.PriceFirstThen" xml:space="preserve">
     <value>Перше заняття — {0}, далі {1}</value>
   </data>

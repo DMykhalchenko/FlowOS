@@ -5321,6 +5321,18 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.Type.GiftReady.Templated" xml:space="preserve">
     <value>Gift ready · For: {Name} · {Plan} · {Space}</value>
   </data>
+  <data name="Notifications.Type.RewardDiscount" xml:space="preserve">
+    <value>A discount on a class</value>
+  </data>
+  <data name="Notifications.Type.RewardDiscount.Templated" xml:space="preserve">
+    <value>{Percent}% off · {Space} · one class · until {Until}</value>
+  </data>
+  <data name="Notifications.Row.Discount" xml:space="preserve">
+    <value>{0}% off</value>
+  </data>
+  <data name="Notifications.Row.DiscountOneClass" xml:space="preserve">
+    <value>{0} · one class · until {1}</value>
+  </data>
   <data name="Notifications.Type.GiftActivated" xml:space="preserve">
     <value>Gift activated</value>
   </data>

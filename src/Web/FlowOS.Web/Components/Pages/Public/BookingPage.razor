@@ -664,6 +664,10 @@ else
                 {
                     <p class="bk-price-changed"><span class="bk-trial-badge">@Localizer["Detail.DiscountedTrialBadge"]</span></p>
                 }
+                @if (CouponTaken is { } taken)
+                {
+                    <p class="bk-price-changed"><span class="bk-trial-badge" data-testid="bk-coupon">@Localizer["Booking.Coupon.Badge", taken.Percent]</span></p>
+                }
 
                 @if (ShowWays)
                 {
@@ -739,7 +743,7 @@ else
                                             <span class="bk-pay-way-why">@Localizer["Booking.PrepayRequired"]</span>
                                         }
                                     </span>
-                                    <span class="bk-pay-way-amount">@FullPriceDisplay</span>
+                                    @WayAmount
                                 </button>
                             }
                             @if (PayFlow is BookingPayFlow.Choice or BookingPayFlow.StudioOnly)
@@ -756,7 +760,7 @@ else
                                             <span class="bk-pay-way-why">@Localizer["Booking.PayInPersonNote"]</span>
                                         }
                                     </span>
-                                    <span class="bk-pay-way-amount">@FullPriceDisplay</span>
+                                    @WayAmount
                                 </button>
                             }
                         }
@@ -1422,7 +1426,16 @@ else
     // resumed, a guest). The pay step names this figure and never re-derives one: the held-seat path opens
     // its checkout before _trial is read, so a price derived here showed a trial's 300 as the class's 500.
     private long? _checkoutKopecks;
-    private long? EffectivePriceKopecks => _checkoutKopecks ?? (TrialChosen && _trial.IsDiscounted ? _trial.DiscountedPriceKopecks : Slot?.PriceKopecks);
+    private long? EffectivePriceKopecks => _checkoutKopecks
+        ?? (TrialChosen && _trial.IsDiscounted ? _trial.DiscountedPriceKopecks : CouponTaken?.PriceKopecks ?? Slot?.PriceKopecks);
+
+    // #13818 (DEC-455, board SpaceBookSignedInCoupon) — the student's own discount: a way that pays for the class takes it, the first class and a membership visit do not.
+    private FlowOS.Web.Booking.CouponOffer? _coupon;
+    private FlowOS.Web.Booking.CouponOffer? CouponTaken => TrialChosen || _hasMembership ? null : _coupon;
+
+    private RenderFragment WayAmount => _hasMembership || _coupon is not { } coupon
+        ? @<span class="bk-pay-way-amount">@FullPriceDisplay</span>
+        : @<text><s class="bk-pay-way-amount bk-pay-way-amount--was" aria-label="@Localizer["Detail.ListPriceAria"]">@FullPriceDisplay</s><span class="bk-pay-way-amount bk-pay-way-amount--free">@PublicPriceDisplay.Format(coupon.PriceKopecks)</span></text>;
     // K14 B4 (#9877, D52-K14a): «від N ₴» — the cheapest ACTIVE, priced plan of this space that covers THIS class (a plan covers a group class always, an
     // individual session only when the plan says so — the rule MembershipValidationAdapter enforces on booking). None covers (or the read fails) → null:
     // the guest is not offered the way, and no amount is ever made up.
@@ -1487,7 +1500,7 @@ else
     private string ConfirmLabel => PayFlow switch
     {
         _ when !IsPriced || _hasMembership => Localizer["Booking.Sheet.Book"],
-        _ when FreeTrialApplies => Localizer["Booking.Sheet.BookFree"],
+        _ when FreeTrialApplies || CouponTaken is { PriceKopecks: 0 } => Localizer["Booking.Sheet.BookFree"],
         BookingPayFlow.OnlineRequired => Localizer["Booking.PayAndBook"],
         BookingPayFlow.Choice when _payChoice == PayChoice.Online => Localizer["Booking.PayAndBook"],
         _ => Localizer["Booking.Sheet.BookPaid", PriceDisplay],
@@ -1838,6 +1851,7 @@ else
         // ConfirmAsync's own membership lookup (UsableMembership.FindForAsync) would answer differently.
         _hasMembership = await ResolveHasMembershipAsync();
         _trial = await ResolveTrialEligibilityAsync();
+        _coupon = await ResolveCouponAsync();
         _asksConsentAgain = await ResolveAsksConsentAgainAsync();
         DefaultFirstClassWay();
 
@@ -2054,6 +2068,22 @@ else
         var client = await Clients.FindByLinkedActorAsync(Slot.TenantId, new PlatformActorId(actorGuid), CancellationToken.None);
         return await TrialEligibility.ResolveAsync(
             Slot.TenantId, client?.Id.Value ?? Guid.Empty, Slot.Id, Slot.Discipline, Slot.PriceKopecks, Slot.EventType, CancellationToken.None);
+    }
+
+    private async Task<FlowOS.Web.Booking.CouponOffer?> ResolveCouponAsync()
+    {
+        if (Slot is null || Slot.ActorRoute || !IsPriced || AuthenticationStateTask is null)
+            return null;
+
+        var auth = await AuthenticationStateTask;
+        var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
+            ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (!Guid.TryParse(actorRaw, out var actorGuid))
+            return null;
+
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<BookingCouponCharge>()
+            .FindOfferAsync(Slot.TenantId, new PlatformActorId(actorGuid), Slot.Owner, Slot.PriceKopecks, CancellationToken.None);
     }
 
     // #9365 — a guest has no history to read, so the offer is the studio's policy alone: asked as a newcomer
@@ -2351,6 +2381,17 @@ else
             _declineTrial = false;
             _errorKey = "booking.trial_offer_changed";
             return null;
+        }
+
+        // #13818 — a discount that is gone since the sheet was drawn (spent on another class, or out of its 90 days) would charge more than the student was shown.
+        if (CouponTaken is { } shown)
+        {
+            _coupon = await ResolveCouponAsync();
+            if ((_coupon?.PriceKopecks ?? Slot.PriceKopecks) > shown.PriceKopecks)
+            {
+                _errorKey = "booking.payment_terms_changed";
+                return null;
+            }
         }
 
         // A declined offer is an ordinary class: the trial facts do not ride the booking and the full price is due.

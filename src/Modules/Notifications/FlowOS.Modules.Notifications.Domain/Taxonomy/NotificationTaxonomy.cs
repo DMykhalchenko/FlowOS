@@ -137,6 +137,8 @@ public static class NotificationTaxonomy
         ["memberships.gift_activated"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         // D52-X39g (#11551) — and that the gift they paid for is ready: the same quiet in-app fact.
         ["memberships.gift_ready"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // #13818 — a rule of the space gave the student a discount on one class: the same quiet in-app fact.
+        ["gamification.discount_granted"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         // D52-X88 (#12603) — the teacher did not confirm the money in seven days and the gift order lapsed: one quiet fact to the buyer, in the app.
         ["memberships.teacher_gift_lapsed"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
