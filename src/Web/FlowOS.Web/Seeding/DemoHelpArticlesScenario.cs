@@ -18,6 +18,7 @@ using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Web.Relationships;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -70,6 +71,9 @@ internal sealed class DemoHelpArticlesScenario : ISeedScenario
         await SeedDemandAsync(services, cancellationToken).ConfigureAwait(false);
         await SeedHallsAsync(services, cancellationToken).ConfigureAwait(false);
         await SeedStudioAppAsync(services, cancellationToken).ConfigureAwait(false);
+
+        // The row «Переглянути» of a teacher comes from a sweep every few minutes, and a capture starts right after the reset: without this the step was photographed only when a tick happened to fall in between.
+        await services.GetRequiredService<TeacherSeekSweep>().RunAsync(cancellationToken).ConfigureAwait(false);
     }
 
     // «Застосунки простору» (#10626) walks an app the studio allowed: a private app of the demo-s7 host, installed in their own studio (the one install a private app can have). A reset makes a new host and studio, so both are made

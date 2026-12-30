@@ -34,6 +34,7 @@ public sealed class HelpCaptureStatesTests : IAsyncLifetime
         _connectionString = _postgres.GetConnectionString(_databaseName);
 
         SetEnvironment("FLOWOS_APPLY_MIGRATIONS", "true");
+        SetEnvironment("Release__Relationships__SeekTeacher", "true");
         SetEnvironment("Media__Filesystem__RootPath", Path.Combine(Path.GetTempPath(), "flowos-returning-seed-media", Guid.NewGuid().ToString("N")));
         SetEnvironment("ConnectionStrings__Platform", _connectionString);
         SetEnvironment("ConnectionStrings__Integrations", _connectionString);
@@ -93,6 +94,20 @@ public sealed class HelpCaptureStatesTests : IAsyncLifetime
         Assert.Equal(1, await CountAsync(
             "developer_platform.tenant_app_installations i join platform.tenants t on t.id = i.tenant_id "
             + $"where t.slug = '{DemoHostActivationScenario.TenantSlug}' and i.revoked_at is null"));
+    }
+
+    // «Як відгукнутися, коли простір шукає викладача»: the row is there when the reset ends, with no tick of the sweep to wait for.
+    [Fact]
+    public async Task TheHelpOverlay_LeavesTheTeacherOfTheFirstDay_TheRequestOfTheOtherSpace()
+    {
+        await SeedAsync(new DemoCollaborationScenario());
+        await SeedAsync(new DemoHostActivationScenario());
+        await DrainTheOutboxAsync();
+        await SeedAsync(new DemoHelpArticlesScenario());
+
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var teacher = await scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>().FindByEmailAsync(DemoHostActivationScenario.HostEmail);
+        Assert.Equal(1, await CountAsync($"notifications.action_items where type = 'TeacherSeekRequest' and recipient_ref = 'actor:{teacher!.Id}'"));
     }
 
     // «Як продати абонемент своєму учневі»: an abonement on sale and a sale that waits for its money.
