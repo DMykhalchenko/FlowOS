@@ -1,12 +1,12 @@
-FlowOS is software that studios, teachers and students use to organise classes. This policy
-describes what personal data the platform handles, why, and what you can do about it. It describes
+FlowOS is software that studios, teachers and students use to organise classes, on the website
+flowos.in.ua and in the FlowOS mobile app. This policy describes what personal data the platform handles, why, and what you can do about it. It describes
 what the software actually does today — not what it may do later.
 
 ## Who handles your data
 
 There are two different roles, and which one applies changes who decides what happens to your data.
 
-- **Your FlowOS account** — your email address, your password, the language and theme you chose.
+- **Your FlowOS account** — your phone number, your email address, your password, the language and theme you chose.
   This is held by the platform.
 - **A studio's record of you** — if you attend a studio, that studio keeps its own client record
   about you: your name, contact details, your bookings, attendance and payments. **The studio decides
@@ -15,9 +15,9 @@ There are two different roles, and which one applies changes who decides what ha
 
 ## What the platform collects
 
-**To give you an account:** your email address (which is also your sign-in name), a password stored
-only as a cryptographic hash, and — if you set one — a profile picture and display name. Your email
-address is not currently verified by a confirmation link.
+**To give you an account:** the phone number or the email address you sign in with. The phone is
+confirmed with a code and the email address with a message sent to it. If you add them, the platform also stores a
+password (only as a cryptographic hash), a display name and a profile picture.
 
 **How you found us:** if you arrived through a campaign link, the platform stores the campaign
 parameters and the *host name* of the referring site. It does not store your IP address, your browser
@@ -61,6 +61,29 @@ here, is not transferred to others except as needed for those features, as requi
 your consent, is not used for advertising, and is not read by humans except with your consent, for
 security, or to comply with the law.
 
+## The mobile app
+
+The FlowOS app for Android shows the classes of your account. Sign-in, payment and settings open on the
+FlowOS website in your phone's browser, and everything in this policy applies to them.
+
+**What the app sends to the platform:**
+
+- **The phone you signed in from:** a random number the app creates after it is installed, and the
+  maker and model of the phone, for example "Samsung SM-G960F". The platform keeps a hash of that
+  number, the model name, the time of the sign-in and the time of the latest request. This is needed to
+  keep you signed in and to end the sign-in when you sign out. The app does not read the number of the
+  device itself (IMEI) or an advertising identifier.
+- **What you do:** bookings and their cancellations.
+- **An address for notifications (a push token):** Google Firebase Cloud Messaging gives it to the
+  phone, so that notifications about your classes can reach this phone.
+
+**What stays on the phone:** the sign-in keys in Android's protected storage, the language and theme
+you chose, and the same random number. The sign-in keys are erased when you sign out. The rest goes
+with the app when you remove it.
+
+**What the app does not have:** ads, analytics, or access to your location, contacts, camera, photos or
+files. Card details are not entered in it.
+
 ## Cookies and local storage
 
 The platform sets these in your browser:
@@ -94,6 +117,12 @@ you accept. You can reopen those settings at any time from the cookie-settings l
   This data goes to Google alone: the platform does not forward, sell, or otherwise disclose Google
   user data to any other party, does not use it for advertising or for training AI/ML models, and does
   not use it for anything beyond the scheduling features described above.
+- **Google Firebase** — only in the mobile app, to deliver notifications to the phone. Google receives
+  the push token, the installation number of the app, the phone model, the versions of Android and of the
+  app, and the text of a notification when one is sent. Google processes them on the platform's behalf
+  and may do so in data centres in different countries.
+- **TurboSMS** — your phone number and the text of the message, when the platform sends you a code by SMS.
+- **The email service** — your address and the text of the email, when the platform sends you one.
 - **The network provider** that carries traffic to the site, which necessarily sees connection
   metadata.
 - **Analytics** — only where a studio operates the platform with analytics enabled, and only after
@@ -121,6 +150,11 @@ product.
 ## How long it is kept
 
 **Records of the devices you sign in from** are deleted 90 days after the latest sign-in from the device, and together with the account.
+
+**Data of the mobile app.** A sign-in lasts 30 days from the app's latest request to the platform. When
+you sign out, the sign-in ends and the push token is deleted from the platform. Records of sign-ins from
+the app and push tokens are deleted together with the account. The installation number that Firebase
+creates is kept by Google.
 
 Your account data is kept while your account exists. Records of payments are kept for as long as
 accounting and tax obligations require, which is longer than the rest. Booking and attendance
@@ -231,6 +265,10 @@ also remove FlowOS in the settings of your Facebook or Instagram account, under 
 websites you have connected: that ends the access, but does not delete your FlowOS account.
 
 ## Your rights
+
+You can also ask for your account to be deleted without the app, on the
+[data deletion page](/data-deletion). You need to sign in for that. For questions about your data, write
+to the address on the [contacts page](/contacts).
 
 You can ask for a copy of your data, or ask for your account to be deleted, from the **Privacy** tab
 in your account settings. The request is recorded and handled by the operator; it is not an instant
