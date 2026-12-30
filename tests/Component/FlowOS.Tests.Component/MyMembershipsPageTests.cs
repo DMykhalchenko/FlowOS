@@ -311,6 +311,8 @@ public sealed class MyMembershipsPageTests : FlowOSTestContext
         cut.Find("[data-action=add-child]").Click();
         // #13852 (board MembershipInviteChild): who may add a child is said before the key, with the way to the policy.
         Assert.Equal("/privacy", cut.Find(".mm-consent a").GetAttribute("href"));
+        // The policy opens beside the sheet, so the name already typed stays.
+        Assert.Equal("_blank", cut.Find(".mm-consent a").GetAttribute("target"));
         Assert.NotEmpty(cut.Find(".mm-consent").TextContent.Trim());
         cut.Find("input[name=child-name]").Change("Марко Коваль");
         cut.Find("[data-action=confirm-child] button").Click();
