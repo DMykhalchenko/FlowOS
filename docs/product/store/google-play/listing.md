@@ -77,7 +77,7 @@ Do you teach or run a studio? The schedule, students and payments are on flowos.
 | Phone number | Yes | No | Required | Account management | Web sign-in, `SignInPage.razor` |
 | E-mail address, name | Yes | No | Optional | Account management | Web account |
 | User IDs | Yes | No | Required | App functionality, account management | Bearer token, `FirstPartyTokenHandler.cs` |
-| Device or other IDs | Yes | No | Required | App functionality, security | Random install id (`ShellDeviceId.cs`) and push token (`HttpShellPushTokens.cs`) |
+| Device or other IDs | Yes | No | Required | App functionality, security | Random install id (`ShellDeviceId.cs`), push token (`HttpShellPushTokens.cs`), and the installation id the Firebase library makes for itself |
 | App activity, other actions | Yes | No | Optional | App functionality | Bookings and cancellations, `HttpEventDetailClient.cs` |
 | Purchase history | Yes | No | Optional | App functionality | Payments made on the site, shown as the state of a booking |
 
@@ -90,7 +90,7 @@ Not collected: location, contacts, photos, files, messages, calendar, audio, car
 | Can an account be made in the app? | Yes, by the web sign-in the app opens |
 | Independent security review? | No |
 
-Before sending, compare «Device or other IDs» with the data disclosure page of Firebase for Android: what the Firebase library itself sends is written there, not in our code.
+Firebase Cloud Messaging sends its installation id, the app version and the phone's model and Android version to Google, which handles them on our behalf, so they are not «shared». This is Firebase's own data disclosure, read on 2026-12-30; read it again when the library is updated.
 
 ## App access
 
@@ -106,7 +106,7 @@ Tap "Sign in". The browser opens. Tap "Other ways to sign in", then "E-mail", an
 |---|---|---|
 | Ads | No | No ad library, no `AD_ID` permission in the merged manifest |
 | Advertising ID | Not used | Same |
-| Target audience | 18 and over | The policy and the terms name no age, so the app is not offered to children |
+| Target audience | 18 and over | Accounts are for adults (privacy policy v9, «Дані дітей»). A child has no account and does not use the app: a parent adds the child's name to a family membership on the website and books for them |
 | Content rating: category | All other app types | Not a game, not a social network |
 | Content rating: violence, sex, language, drugs, gambling | No | None in the app |
 | Content rating: people interact or share content | No | The app has no chat, reviews or uploads. Studios and teachers write the class texts |

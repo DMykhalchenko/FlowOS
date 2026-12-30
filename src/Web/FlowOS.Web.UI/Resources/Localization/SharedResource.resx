@@ -7107,4 +7107,16 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Booking.AlreadyBookedNamed" xml:space="preserve">
     <value>{0} is already booked for this class.</value>
   </data>
+  <data name="App.LegalLinks" xml:space="preserve">
+    <value>Legal pages</value>
+  </data>
+  <data name="App.DeleteAccount" xml:space="preserve">
+    <value>Delete account</value>
+  </data>
+  <data name="App.SignInInBrowser" xml:space="preserve">
+    <value>Sign-in opens in the browser</value>
+  </data>
+  <data name="App.SignInFailed" xml:space="preserve">
+    <value>Sign-in did not work. Try again.</value>
+  </data>
 </root>
