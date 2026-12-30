@@ -1374,6 +1374,28 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal([items.OfType<RentLedgerRowItem>().First(r => r.Asking).Charge.Id], rentClient.Settled));
     }
 
+    // #13165 (board RentLedger) — the month's figure is a door: the press opens the summary of THAT month of THIS space, and a charge opened after it takes its place.
+    [Fact]
+    public void RentView_TheMonthFigure_OpensTheSummaryOfThatMonth()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var months = NSubstitute.Substitute.For<IRentMonthClient>();
+        Services.AddSingleton(months);
+        var cut = RenderRentView(RentLedgerItems(), new FakeRentLedgerClient());
+        Assert.Empty(cut.FindAll("[data-testid=rent-month]"));
+        Assert.StartsWith("Підсумок оренди за листопад, отримано", cut.Find("[name=open-rent-month]").GetAttribute("aria-label"));
+
+        cut.Find("[name=open-rent-month]").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Листопад 2026", cut.Find("[data-testid=rent-month-name]").TextContent));
+        NSubstitute.SubstituteExtensions.Received(months).GetAsync(new TenantId(TenantGuid), 2026, 11, NSubstitute.Arg.Any<CancellationToken>());
+
+        cut.Find(".lr--lead .lr-open").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".rc-shell")));
+        Assert.Empty(cut.FindAll("[data-testid=rent-month]"));
+    }
+
     [Fact]
     public void PaymentsCell_OfAHost_CarriesTheSwitchFromStudentsAndRent()
     {

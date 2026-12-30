@@ -9416,6 +9416,96 @@
   <data name="Rent.Ledger.MonthReceived" xml:space="preserve">
     <value>{0}, отримано</value>
   </data>
+  <data name="Rent.Ledger.OpenMonth" xml:space="preserve">
+    <value>Підсумок оренди за {0}, отримано {1}</value>
+  </data>
+  <data name="Rent.Month.Title" xml:space="preserve">
+    <value>Оренда за місяць</value>
+  </data>
+  <data name="Rent.Month.Prev" xml:space="preserve">
+    <value>Попередній місяць</value>
+  </data>
+  <data name="Rent.Month.Next" xml:space="preserve">
+    <value>Наступний місяць</value>
+  </data>
+  <data name="Rent.Month.Sum" xml:space="preserve">
+    <value>За заняття місяця</value>
+  </data>
+  <data name="Rent.Month.Split" xml:space="preserve">
+    <value>отримано {0} · чекає {1}</value>
+  </data>
+  <data name="Rent.Month.Rented" xml:space="preserve">
+    <value>Орендовано</value>
+  </data>
+  <data name="Rent.Month.Hours" xml:space="preserve">
+    <value>{0} год</value>
+  </data>
+  <data name="Rent.Month.Halls" xml:space="preserve">
+    <value>Зали</value>
+  </data>
+  <data name="Rent.Month.OtherHall" xml:space="preserve">
+    <value>Зал не вказано</value>
+  </data>
+  <data name="Rent.Month.People.One" xml:space="preserve">
+    <value>{0} людина</value>
+  </data>
+  <data name="Rent.Month.People.Few" xml:space="preserve">
+    <value>{0} людини</value>
+  </data>
+  <data name="Rent.Month.People.Many" xml:space="preserve">
+    <value>{0} людей</value>
+  </data>
+  <data name="Rent.Month.FewOnly" xml:space="preserve">
+    <value>менше {0} людей</value>
+  </data>
+  <data name="Rent.Month.FewOnOne" xml:space="preserve">
+    <value>на одному менше {0}</value>
+  </data>
+  <data name="Rent.Month.FewOnSome" xml:space="preserve">
+    <value>на {0} менше {1}</value>
+  </data>
+  <data name="Rent.Month.Note" xml:space="preserve">
+    <value>Людей рахуємо за відмітками викладачів, без імен. Якщо на занятті було менше трьох, точного числа не показуємо.</value>
+  </data>
+  <data name="Rent.Month.Empty" xml:space="preserve">
+    <value>{0} зали не орендували.</value>
+  </data>
+  <data name="Rent.Month.LoadError" xml:space="preserve">
+    <value>Не вдалося відкрити підсумок місяця</value>
+  </data>
+  <data name="Rent.Month.Csv" xml:space="preserve">
+    <value>Завантажити CSV</value>
+  </data>
+  <data name="Rent.Month.CsvError" xml:space="preserve">
+    <value>Не вдалося зберегти файл. Спробуйте ще раз.</value>
+  </data>
+  <data name="Rent.Month.Csv.Hall" xml:space="preserve">
+    <value>Зал</value>
+  </data>
+  <data name="Rent.Month.Csv.Hours" xml:space="preserve">
+    <value>Години</value>
+  </data>
+  <data name="Rent.Month.Csv.Sum" xml:space="preserve">
+    <value>Сума, грн</value>
+  </data>
+  <data name="Rent.Month.Csv.Received" xml:space="preserve">
+    <value>Отримано, грн</value>
+  </data>
+  <data name="Rent.Month.Csv.Due" xml:space="preserve">
+    <value>Чекає, грн</value>
+  </data>
+  <data name="Rent.Month.Csv.Classes" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Rent.Month.Csv.People" xml:space="preserve">
+    <value>Люди (заняття від {0} людей)</value>
+  </data>
+  <data name="Rent.Month.Csv.Small" xml:space="preserve">
+    <value>Заняття, де менше {0} людей</value>
+  </data>
+  <data name="Rent.Month.Csv.Total" xml:space="preserve">
+    <value>Разом</value>
+  </data>
   <data name="Rent.Row.Free" xml:space="preserve">
     <value>безкоштовно</value>
   </data>

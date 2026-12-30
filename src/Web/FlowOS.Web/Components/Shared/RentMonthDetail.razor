@@ -1,0 +1,207 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* RentMonthDetail — «Оренда за місяць» (#13165, D52-P13; boards RentMonth, RentMonthEmpty, DeskRentMonth, DeskRentMonthEmpty): what each hall brought in the month, opened from the month's figure in
+   «Оплати → Оренда». Read-only; its one key saves the same rows as a file. People are a total without names, and a class of fewer than three is said in words. *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Privacy
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Leasing
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@inject IRentMonthClient Months
+@inject ShellDockState Dock
+@inject IJSRuntime JS
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject ILogger<RentMonthDetail> Logger
+@implements IAsyncDisposable
+
+<div class="rmd" data-testid="rent-month">
+    <h2 class="rmd-title">@AdminLocalizer["Rent.Month.Title"]</h2>
+    <span class="rmd-space">@_month?.SpaceName</span>
+
+    <div class="rmd-months">
+        <FlowButton Class="rmd-step" Style="FlowButtonStyle.Ghost" Icon="chevron-left" AriaLabel="@AdminLocalizer["Rent.Month.Prev"]" Click="@(() => StepAsync(-1))" />
+        <span class="rmd-month" aria-live="polite" data-testid="rent-month-name">@MonthName</span>
+        <FlowButton Class="rmd-step" Style="FlowButtonStyle.Ghost" Icon="chevron-right" AriaLabel="@AdminLocalizer["Rent.Month.Next"]" Disabled="_isCurrent" Click="@(() => StepAsync(1))" />
+    </div>
+
+    @if (_failed)
+    {
+        <FlowErrorState Title="@AdminLocalizer["Rent.Month.LoadError"]" OnRetry="LoadAsync" />
+    }
+    else if (_loading || _month is null)
+    {
+        <div aria-busy="true"><FlowSkeleton Lines="4" /></div>
+    }
+    else if (_month.Halls.Count == 0)
+    {
+        <p class="rmd-empty" role="status" data-testid="rent-month-empty">@EmptyText</p>
+    }
+    else
+    {
+        <div class="rmd-totals">
+            <div>
+                <div class="rmd-caption">@AdminLocalizer["Rent.Month.Sum"]</div>
+                <div class="rmd-sum" data-testid="rent-month-sum">@Money(_month.SumKopecks)</div>
+                <div class="rmd-split" data-testid="rent-month-split">@AdminLocalizer["Rent.Month.Split", Money(_month.ReceivedKopecks), Money(_month.DueKopecks)]</div>
+            </div>
+            <div class="rmd-rented">
+                <div class="rmd-caption">@AdminLocalizer["Rent.Month.Rented"]</div>
+                <div class="rmd-hours" data-testid="rent-month-hours">@Hours(_month.Rented)</div>
+            </div>
+        </div>
+
+        <h3 class="rmd-section"><span>@AdminLocalizer["Rent.Month.Halls"]</span><span class="rmd-count">@_month.Halls.Count</span></h3>
+        <ul class="rmd-halls">
+            @foreach (var hall in _month.Halls)
+            {
+                <li class="rmd-hall" data-testid="rent-month-hall">
+                    <div class="rmd-line">
+                        <span class="rmd-name">@(hall.Name.Length == 0 ? AdminLocalizer["Rent.Month.OtherHall"].Value : hall.Name)</span>
+                        <span class="rmd-amount">@Money(hall.SumKopecks)</span>
+                    </div>
+                    <div class="rmd-facts">@Facts(hall)</div>
+                </li>
+            }
+        </ul>
+        <p class="rmd-note">@AdminLocalizer["Rent.Month.Note"]</p>
+    }
+
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid LandlordTenantId { get; set; }
+
+    // The month the head of the ledger names: the summary opens on the figure that was tapped.
+    [Parameter, EditorRequired] public int Year { get; set; }
+
+    [Parameter, EditorRequired] public int Month { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private DateOnly _shown;
+    private RentMonthDto? _month;
+    private bool _loading = true;
+    private bool _failed;
+    // Nothing is after the month that runs now; until the first read answers, the step ahead stays closed.
+    private bool _isCurrent = true;
+    private string? _notice;
+    private int _dockToken;
+    private int _read;
+    private IJSObjectReference? _download;
+
+    private string MonthName => Capitalised(_shown.ToString("MMMM yyyy", CultureInfo.CurrentUICulture));
+
+    private string EmptyText => AdminLocalizer["Rent.Month.Empty", Capitalised(AdminLocalizer[$"Settings.Leaders.Card.InMonth.{_shown.Month}"])];
+
+    private static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpper(text[0], CultureInfo.CurrentUICulture) + text[1..];
+
+    protected override Task OnInitializedAsync()
+    {
+        _shown = new DateOnly(Year, Month, 1);
+        return LoadAsync();
+    }
+
+    private Task StepAsync(int months)
+    {
+        if (months > 0 && _isCurrent)
+            return Task.CompletedTask;
+
+        _shown = _shown.AddMonths(months);
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var read = ++_read;
+        _loading = true;
+        _failed = false;
+        _notice = null;
+        RefreshDock();
+
+        RentMonthDto? month = null;
+        try
+        {
+            month = await Months.GetAsync(new TenantId(LandlordTenantId), _shown.Year, _shown.Month, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading the rental summary of {Month} failed", _shown);
+        }
+
+        // A month stepped to while this one was read keeps its own answer; a sheet closed meanwhile takes no dock back.
+        if (read != _read)
+            return;
+
+        _loading = false;
+        _failed = month is null;
+        if (month is not null)
+        {
+            _month = month;
+            _isCurrent = month.IsCurrent;
+        }
+
+        RefreshDock();
+    }
+
+    // The sign never goes to the next line without its number.
+    private static string Money(long kopecks) => AdminMoneyDisplay.FormatCompact(kopecks).Replace(' ', '\u00a0');
+
+    private string Hours(TimeSpan time) => AdminLocalizer["Rent.Month.Hours", time.TotalHours.ToString("0.##", CultureInfo.CurrentCulture)];
+
+    // «4 год · 3 заняття · 14 людей, на одному менше 3»
+    private string Facts(RentMonthHall hall)
+    {
+        var parts = new List<string> { Hours(hall.Rented) };
+        if (hall.Classes > 0)
+            parts.Add(UkrainianPlurals.Plural(AdminLocalizer, "Settings.Leaders.Classes", hall.Classes));
+
+        const int least = AggregateDisclosure.MinimumGroupSize;
+        var people = hall.People > 0 ? UkrainianPlurals.Plural(AdminLocalizer, "Rent.Month.People", hall.People) : null;
+        var few = hall.SmallClasses switch
+        {
+            0 => null,
+            1 when people is null => AdminLocalizer["Rent.Month.FewOnly", least].Value,
+            1 => AdminLocalizer["Rent.Month.FewOnOne", least].Value,
+            _ => AdminLocalizer["Rent.Month.FewOnSome", hall.SmallClasses, least].Value,
+        };
+        if (people is not null || few is not null)
+            parts.Add(string.Join(", ", new[] { people, few }.Where(p => p is not null)));
+
+        return string.Join(" · ", parts);
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, () => OnClose.InvokeAsync())) };
+        if (!_loading && !_failed && _month is { Halls.Count: > 0 })
+            keys.Add(new DockKey(AdminLocalizer["Rent.Month.Csv"].Value, "download", EventCallback.Factory.Create(this, SaveCsvAsync)));
+
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private async Task SaveCsvAsync()
+    {
+        if (_month is not { Halls.Count: > 0 } month)
+            return;
+
+        _notice = null;
+        _download ??= await OptionalJsModule.ImportAsync(JS, "file-download", Logger);
+        if (!await OptionalJsModule.InvokeVoidAsync(_download, Logger, "downloadText", RentMonthCsv.FileName(month), "text/csv", RentMonthCsv.Build(month, AdminLocalizer)))
+            _notice = AdminLocalizer["Rent.Month.CsvError"];
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _read++;
+        Dock.Exit(_dockToken);
+        if (_download is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(async () => await _download.DisposeAsync());
+    }
+}
