@@ -1716,6 +1716,55 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.DoesNotContain("Booking.Error.", box.TextContent, StringComparison.Ordinal);
     }
 
+    // #13818 (DEC-455, board SpaceBookSignedInCoupon) — the student sees their own discount before the booking, at the price the order will carry.
+    [Fact]
+    public void ACoupon_NamesItself_StrikesTheListPrice_AndTheKeyNamesThePriceWithIt()
+    {
+        var cut = RenderReady(trialPolicy: null, providerConnected: false, couponNow: () => 10);
+        var list = PublicPriceDisplay.Format(FullPriceKopecks);
+        var reduced = PublicPriceDisplay.Format(31_500);
+
+        Assert.Equal("Your 10% discount", cut.Find("[data-testid=bk-coupon]").TextContent);
+        Assert.Equal(list, cut.Find("s.bk-pay-way-amount--was").TextContent);
+        Assert.Equal(reduced, cut.Find(".bk-pay-way-amount--free").TextContent);
+        Assert.Contains(reduced, cut.Find(".bk-confirm-btn").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NoCoupon_ShowsTheListPriceAlone()
+    {
+        var cut = RenderReady(trialPolicy: null, providerConnected: false, couponNow: () => null);
+
+        Assert.Empty(cut.FindAll("[data-testid=bk-coupon], s.bk-pay-way-amount--was"));
+        Assert.NotEmpty(cut.FindAll(".bk-pay-way-amount"));
+    }
+
+    [Fact]
+    public void AMembershipVisit_TakesNoCoupon()
+    {
+        var cut = RenderReady(trialPolicy: null, hasMembership: true, couponNow: () => 10);
+
+        Assert.NotEmpty(cut.FindAll(".bk-pay-ways"));
+        Assert.Empty(cut.FindAll("[data-testid=bk-coupon], s.bk-pay-way-amount--was"));
+    }
+
+    // Spent on another class while the sheet stood open: nothing is booked at a price the student was not shown.
+    [Fact]
+    public async Task ACouponGoneByTheConfirm_BooksNothing_AndRedrawsTheListPrice()
+    {
+        int? percent = 10;
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var cut = RenderReady(trialPolicy: null, providerConnected: false, couponNow: () => percent);
+        Assert.NotEmpty(cut.FindAll("[data-testid=bk-coupon]"));
+        percent = null;
+
+        await cut.Find(".bk-confirm-btn").ClickAsync(new());
+
+        Assert.NotEmpty(cut.FindAll(".bk-error-box"));
+        Assert.Empty(cut.FindAll("[data-testid=bk-coupon], s.bk-pay-way-amount--was"));
+        Assert.NotEmpty(cut.FindAll(".bk-confirm-btn"));
+    }
+
     private IRenderedComponent<BookingPage> RenderReady(
         TenantTrialPolicy? trialPolicy, IPaymentProviderCredentialResolver? credentialResolver = null,
         bool hasMembership = false, PaymentProvider connectedProvider = PaymentProvider.LiqPay,
@@ -1723,7 +1772,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         IPaymentProviderConnectionsClient? paymentsClient = null,
         bool individualSession = false, bool membershipCoversIndividual = false,
         bool bookingOpen = true, string? returnHref = null, bool changesAtConfirm = false, TenantTrialPolicy? trialPolicyAtConfirm = null,
-        Func<bool>? membershipHeldNow = null)
+        Func<bool>? membershipHeldNow = null, Func<int?>? couponNow = null)
     {
         AddSpacePageServices();
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient());
@@ -1770,7 +1819,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         // #4022 — a member is a returning client this actor is already linked to; FindByLinkedActorAsync is
         // the read-only lookup ResolveHasMembershipAsync uses (never ResolveOrCreateLinkedClientHandler,
         // which would mint one just to check).
-        var linkedClient = hasMembership || membershipHeldNow is not null
+        var linkedClient = hasMembership || membershipHeldNow is not null || couponNow is not null
             ? Client.CreateLinked(Tenant, new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(ActorId), "student@example.com")
             : null;
         clients.FindByLinkedActorAsync(Tenant, Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), Arg.Any<CancellationToken>())
@@ -1779,7 +1828,11 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddScoped<IPaymentPayerResolver>(_ => new PaymentPayerResolver(clients));
         Services.AddScoped<BookingCouponCharge>();
         Services.AddSingleton(Substitute.For<IBookingRepository>());
-        Services.AddSingleton(Substitute.For<IDiscountCouponRepository>());
+        var coupons = Substitute.For<IDiscountCouponRepository>();
+        if (couponNow is not null)
+            coupons.FindUsableAsync(Tenant, linkedClient!.Id.Value, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+                .Returns(_ => couponNow() is { } percent ? FlowOS.Modules.Payments.Domain.Aggregates.DiscountCoupon.Issue(Tenant, linkedClient.Id.Value, percent, Guid.NewGuid(), DateTimeOffset.UnixEpoch) : null);
+        Services.AddSingleton(coupons);
         Services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
         Services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup>(_ => new FixedLinkedClientCommandLookup());
         // #6215 — see RenderWithLookup's own comment: @inject resolves these at component creation

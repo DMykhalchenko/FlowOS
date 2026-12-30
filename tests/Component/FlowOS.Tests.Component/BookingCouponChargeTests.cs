@@ -27,6 +27,7 @@ public sealed class BookingCouponChargeTests
     private readonly Guid _client = Guid.NewGuid();
     private readonly IOrderRepository _orders = Substitute.For<IOrderRepository>();
     private readonly IDiscountCouponRepository _coupons = Substitute.For<IDiscountCouponRepository>();
+    private readonly FlowOS.Modules.CRM.Application.Queries.IClientRepository _clients = Substitute.For<FlowOS.Modules.CRM.Application.Queries.IClientRepository>();
 
     private sealed class FixedClock : TimeProvider
     {
@@ -54,6 +55,7 @@ public sealed class BookingCouponChargeTests
         services.AddSingleton(bookings);
         services.AddSingleton(_coupons);
         services.AddSingleton(_orders);
+        services.AddSingleton(_clients);
         services.AddSingleton(Substitute.For<IPaymentRepository>());
         services.AddSingleton<TimeProvider>(new FixedClock());
         services.AddScoped<GetPaymentStatusByOrderIdQueryHandler>();
@@ -91,6 +93,29 @@ public sealed class BookingCouponChargeTests
         var (status, isDiscounted) = await BookingCouponCharge.WithPriceKnownAsync(services, _tenant, before, booking, SlotOwner.Studio(_tenant), CancellationToken.None);
 
         Assert.Equal(45_000, FlowOS.Web.Scheduling.EventDetailClient.ChargeKopecks(status, isDiscounted, ListPrice));
+    }
+
+    // #13818 — the price named before the booking is the price its order will carry.
+    [Theory]
+    [InlineData(false, true, true, 45_000L)]
+    [InlineData(true, true, true, null)]    // a teacher's own class
+    [InlineData(false, false, true, null)]  // nobody of this space
+    [InlineData(false, true, false, null)]  // no coupon
+    public async Task TheOfferBeforeABooking_IsThePriceWithTheCoupon_OnlyWhereTheOrderTakesOne(bool teachersClass, bool isClient, bool hasCoupon, long? expected)
+    {
+        var actor = PlatformActorId.New();
+        var client = FlowOS.Modules.CRM.Domain.Aggregates.Client.CreateLinked(_tenant, actor, "student@example.com");
+        if (isClient)
+            _clients.FindByLinkedActorAsync(_tenant, actor, Arg.Any<CancellationToken>()).Returns(client);
+        if (hasCoupon)
+            _coupons.FindUsableAsync(_tenant, client.Id.Value, Now, Arg.Any<CancellationToken>()).Returns(DiscountCoupon.Issue(_tenant, client.Id.Value, 10, Guid.NewGuid(), Now));
+        var charge = new BookingCouponCharge(Host().Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<BookingCouponCharge>.Instance);
+
+        var offer = await charge.FindOfferAsync(
+            _tenant, actor, teachersClass ? SlotOwner.Practitioner(PlatformActorId.New()) : SlotOwner.Studio(_tenant), ListPrice, CancellationToken.None);
+
+        Assert.Equal(expected, offer?.PriceKopecks);
+        Assert.Equal(expected is null ? null : 10, offer?.Percent);
     }
 
     // Found live: the background worker held the booking's event, the inline drain skipped it, and the page read «booked» with no way to pay.

@@ -10499,6 +10499,21 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="EventStudent.SeatsNoNames" xml:space="preserve">
     <value>We do not show who is booked.</value>
   </data>
+  <data name="Booking.Coupon.Badge" xml:space="preserve">
+    <value>Your {0}% discount</value>
+  </data>
+  <data name="EventStudent.CouponPrice" xml:space="preserve">
+    <value>{0} with your {1}% discount</value>
+  </data>
+  <data name="EventStudent.CouponWithout" xml:space="preserve">
+    <value>{0} without the discount.</value>
+  </data>
+  <data name="EventStudent.CouponAnyWay" xml:space="preserve">
+    <value>Online or on the spot.</value>
+  </data>
+  <data name="EventStudent.CouponOnSite" xml:space="preserve">
+    <value>Pay on the spot.</value>
+  </data>
   <data name="EventStudent.PriceFirstThen" xml:space="preserve">
     <value>First class — {0}, then {1}</value>
   </data>

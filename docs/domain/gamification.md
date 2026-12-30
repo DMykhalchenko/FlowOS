@@ -95,7 +95,7 @@ ADR-0019).
 | | Built | Not built (separate Task each) |
 |---|---|---|
 | Triggers | **a plan completed** (any plan of the owner, threshold 1), **N attendances** (#7398) and **a streak of N weeks** (#7335, DEC-403), both counted from the attended-visit ledger below | — |
-| Rewards | **points** (what the plan consumers already award, now rules) and a **badge** | **a free class** (a membership of the rule's visits, Memberships, #7400) is **fulfilled** for a studio's client: the rule raises `RuleFreeClassGranted`, and a Web-composed outbox handler makes the membership once per grant (90 days, covers individual sessions); **a discount** (#8074, DEC-455) is **fulfilled** the same way: `RuleDiscountGranted` makes one coupon per grant in Payments. The form that creates a rule does not offer it yet |
+| Rewards | **points** (what the plan consumers already award, now rules) and a **badge** | **a free class** (a membership of the rule's visits, Memberships, #7400) is **fulfilled** for a studio's client: the rule raises `RuleFreeClassGranted`, and a Web-composed outbox handler makes the membership once per grant (90 days, covers individual sessions); **a discount** (#8074, DEC-455) is **fulfilled** the same way: `RuleDiscountGranted` makes one coupon per grant in Payments, and the client is told in the app (#13818). The form offers it to a studio only |
 | Owner | a studio: every kind; a teacher with no studio: points and badges only | a teacher's free class or discount — needs a payment subject and a membership with no tenant; one row of `RewardRule.AllowedKinds` changes then |
 
 - **A rule replaces the default for its trigger; it never adds to it.** The default applies only while the owner has *never* made a rule

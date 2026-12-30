@@ -13020,5 +13020,5 @@ broken one (#4788).
   5. One order takes one coupon, the one that expires first. A moved booking keeps the percent, of the new class's price.
   6. An unpaid booking that is cancelled returns the coupon with the expiry it had. A paid one that is refunded does not.
   7. The amount is fixed on the order when it is created, so a checkout opened before that waits for the order instead of charging the list price.
-- Consequences: the discount is not yet offered in the reward form, and the price before booking is the full one; both need boards first.
+- Consequences: the reward form offers the discount to a studio, the student sees the price with it before the booking, and one in-app row tells them of it, never a push or an e-mail (#13818, boards of PR #13822).
 - Impacted Docs: `docs/domain/gamification.md`, `docs/domain/events.md`, `docs/domain/aggregates.md`, `docs/domain/invariants.md`, `docs/domain/ubiquitous-language.md`.

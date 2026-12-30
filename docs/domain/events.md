@@ -1382,7 +1382,7 @@ Note (#8688): `NotificationRequested`, `NotificationSent` and `NotificationFaile
 - Classification: Domain Event
 - Description: A discount was given to a studio's client because the studio's reward rule fired (#8074, DEC-455). Raised by `RewardGrant.GrantDiscountFromRule`; `Percent` is the rule's value.
 - Producer Context: Gamification
-- Consumer Contexts: Payments (Web `DiscountCouponOnRewardRuleGrantedHandler` — makes one `DiscountCoupon` of `Percent`, 90 days)
+- Consumer Contexts: Payments (Web `DiscountCouponOnRewardRuleGrantedHandler` — makes one `DiscountCoupon` of `Percent`, 90 days); Notifications (Web `RewardDiscountGrantedNotificationHandler`, after it — one in-app row for the client with the coupon's last day, #13818)
 - Required Data: TenantId, Subject (Kind = Client, Id), GrantId, RuleId, Percent, OccurredAt
 - Tenant Requirements: TenantId always present — a teacher without a studio gives no discount (DEC-248 item 6)
 - Idempotency Considerations: the grant is deduped by (tenant, subject, source); the coupon by the grant id (unique per tenant), so a redelivery makes no second one

@@ -67,6 +67,8 @@ public sealed class HttpEventDetailClient(HttpClient http) : IEventDetailClient
 
     public Task<TrialEligibility> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken) => NoRoute<TrialEligibility>();
 
+    public Task<CouponOffer?> GetCouponOfferAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken) => NoRoute<CouponOffer?>();
+
     public Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken) => NoRoute<BookingPaymentState?>();
 
     public Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(

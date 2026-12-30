@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
@@ -52,7 +55,23 @@ public sealed class BookingCouponCharge
         return await OwedAsync(sp, tenantId, bookingId, cancellationToken).ConfigureAwait(false);
     }
 
-    // Only a class the studio sells takes a coupon, the same line OrderOnBookingConfirmedHandler draws.
+    // #13818 — the price shown BEFORE the booking: the coupon the order of this class will take, in a scope of its own (a circuit's page asks it while drawing).
+    // A trial and a membership visit take none; the caller knows which of them the student is offered.
+    public async Task<FlowOS.Web.Booking.CouponOffer?> FindOfferAsync(
+        TenantId tenantId, PlatformActorId actor, SlotOwner owner, long? listPriceKopecks, CancellationToken cancellationToken)
+    {
+        if (listPriceKopecks is not { } list || list <= 0 || !IsSoldByStudio(owner))
+            return null;
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        if (await sp.GetRequiredService<IClientRepository>().FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false) is not { } client)
+            return null;
+
+        var coupon = await FindUsableAsync(sp, tenantId, client.Id.Value, cancellationToken).ConfigureAwait(false);
+        return coupon is null ? null : new(coupon.Percent, coupon.PriceFor(list));
+    }
+
     // For a caller that read the status before the coupon: an order committed between the two reads has already spent the coupon, so «no order and no
     // coupon» is believed only after the order was looked for once more. IsDiscounted means the list price is known to be wrong and no order names the right one yet.
     internal static async Task<(PaymentStatusView Status, bool IsDiscounted)> WithPriceKnownAsync(
@@ -66,12 +85,18 @@ public sealed class BookingCouponCharge
         return (await StatusAsync(sp, tenantId, booking.Id.Value, cancellationToken).ConfigureAwait(false), false);
     }
 
+    // Only a class the studio sells takes a coupon, the same line OrderOnBookingConfirmedHandler draws.
+    private static bool IsSoldByStudio(SlotOwner owner) => owner.ToPayee().Kind == ConnectionOwnerKind.Studio;
+
+    private static Task<DiscountCoupon?> FindUsableAsync(IServiceProvider sp, TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+        => sp.GetRequiredService<IDiscountCouponRepository>()
+            .FindUsableAsync(tenantId, clientId, sp.GetRequiredService<TimeProvider>().GetUtcNow(), cancellationToken);
+
     internal static async Task<bool> HoldsUsableAsync(
         IServiceProvider sp, TenantId tenantId, FlowOS.Modules.Booking.Domain.Entities.Booking booking, SlotOwner owner, CancellationToken cancellationToken)
         => booking.SubjectKind == BookingSubjectKind.Client
-            && owner.ToPayee().Kind == ConnectionOwnerKind.Studio
-            && await sp.GetRequiredService<IDiscountCouponRepository>()
-                .FindUsableAsync(tenantId, booking.ClientId.Value, sp.GetRequiredService<TimeProvider>().GetUtcNow(), cancellationToken).ConfigureAwait(false) is not null;
+            && IsSoldByStudio(owner)
+            && await FindUsableAsync(sp, tenantId, booking.ClientId.Value, cancellationToken).ConfigureAwait(false) is not null;
 
     private static async Task<long?> OwedAsync(IServiceProvider sp, TenantId tenantId, Guid bookingId, CancellationToken cancellationToken)
         => (await StatusAsync(sp, tenantId, bookingId, cancellationToken).ConfigureAwait(false)).OutstandingKopecks;

@@ -31,6 +31,14 @@ internal static class NotificationEventLine
                 : null;
         }
 
+        // #13818 (board InboxDiscount): the bold part is the discount, not a person.
+        if (templateKey == RewardDiscountGrantedNotificationHandler.TemplateKey)
+        {
+            return Param(parameters, "Percent") is { } percent && Param(parameters, "Space") is { } space && Param(parameters, "Until") is { } until
+                ? new EventLine(shared["Notifications.Row.Discount", percent].Value, shared["Notifications.Row.DiscountOneClass", space, until].Value)
+                : null;
+        }
+
         var (key, whoParameter) = templateKey switch
         {
             "booking.host_notified" => ("Notifications.Row.Booked", "Name"),
