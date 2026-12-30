@@ -14,7 +14,7 @@ public sealed class StudioHomeHandoff(TimeProvider clock)
 
     private readonly ConcurrentDictionary<string, Entry> _entries = new(StringComparer.OrdinalIgnoreCase);
 
-    public void Put(string slug, StudioPublicHome? home, PublicSpaceStatus? off, IReadOnlyList<ContentHub.StudioContentPageLink> pages)
+    public void Put(string slug, StudioPublicHome? home, PublicSpaceStatus? off, IReadOnlyList<ContentHub.StudioContentPageLink> pages, IReadOnlyList<LearningPaths.PublicPlanView> plans)
     {
         var now = clock.GetUtcNow();
         if (_entries.Count >= MaxEntries)
@@ -25,20 +25,20 @@ public sealed class StudioHomeHandoff(TimeProvider clock)
                 return;
         }
 
-        _entries[slug] = new Entry(home, off, pages, now);
+        _entries[slug] = new Entry(home, off, pages, plans, now);
     }
 
-    public bool TryTake(string slug, out StudioPublicHome? home, out PublicSpaceStatus? off, out IReadOnlyList<ContentHub.StudioContentPageLink> pages)
+    public bool TryTake(string slug, out StudioPublicHome? home, out PublicSpaceStatus? off, out IReadOnlyList<ContentHub.StudioContentPageLink> pages, out IReadOnlyList<LearningPaths.PublicPlanView> plans)
     {
         if (_entries.TryRemove(slug, out var entry) && clock.GetUtcNow() - entry.At <= Lifetime)
         {
-            (home, off, pages) = (entry.Home, entry.Off, entry.Pages);
+            (home, off, pages, plans) = (entry.Home, entry.Off, entry.Pages, entry.Plans);
             return true;
         }
 
-        (home, off, pages) = (null, null, []);
+        (home, off, pages, plans) = (null, null, [], []);
         return false;
     }
 
-    private sealed record Entry(StudioPublicHome? Home, PublicSpaceStatus? Off, IReadOnlyList<ContentHub.StudioContentPageLink> Pages, DateTimeOffset At);
+    private sealed record Entry(StudioPublicHome? Home, PublicSpaceStatus? Off, IReadOnlyList<ContentHub.StudioContentPageLink> Pages, IReadOnlyList<LearningPaths.PublicPlanView> Plans, DateTimeOffset At);
 }
