@@ -1,0 +1,246 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Події» of a reader that is not the page of the web (#13850): the same rows by day (EventDays), the title with «Прочитати все» on its line (board DockPrimaryNotifications: pale while nothing is new),
+   and the detail of the chosen event as the sheet over them (board EventDetailSheet). It reads through the client contract, so it knows no host. Which event is open is the host's to say: the app keeps it in the address. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Notifications
+@inject IMyEventsClient Client
+@inject ShellNotices Notices
+@inject IStringLocalizer<SharedResource> Localizer
+@inject ILogger<MyEvents> Logger
+@implements IDisposable
+
+<FlowMasterDetail Sheet="true" DetailOpen="@(Detail is not null)" OnDismiss="OnClose">
+    <Master>
+        <section class="@(Shown is { Count: 0 } && !_failed ? "me me--empty" : "me")">
+            <header class="me-head">
+                <h1 class="me-title">@Localizer["MyNotifications.Title"]</h1>
+                <button type="button" class="me-all" aria-label="@Localizer["MyNotifications.MarkAllRead"]" disabled="@(!HasNew || _readingAll)" @onclick="ReadAllAsync">@Localizer["MyNotifications.MarkAllRead.Short"]</button>
+            </header>
+            @if (_failed)
+            {
+                <FlowErrorState Title="@Localizer["MyNotifications.ErrorTitle"]" OnRetry="LoadAsync" RetryText="@Localizer["Common.Retry"]" />
+            }
+            else if (_events is null)
+            {
+                <div class="me-load" aria-busy="true"><FlowSkeleton Lines="4" /></div>
+            }
+            else if (Shown.Count == 0)
+            {
+                <FlowEmptyState Sign="✓" Message="@Localizer["MyNotifications.EmptyTitle"]" />
+            }
+            else
+            {
+                <EventDays Events="Shown" OnOpen="OpenAsync" OnRead="ReadAsync" OnHide="Hide" />
+            }
+        </section>
+    </Master>
+    <Detail>
+        @if (Detail is { } detail)
+        {
+            <EventDetailPanel @key="Selected" Model="detail" OnClose="OnClose" OnHide="HideOpenAsync" OnOpenTarget="OnTarget" />
+        }
+    </Detail>
+</FlowMasterDetail>
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    /// <summary>The event whose detail is open.</summary>
+    [Parameter] public Guid? Selected { get; set; }
+
+    [Parameter] public EventCallback<Guid> OnSelect { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The main key of a detail, or a row that has none: the page the event is about, as the web addresses it.</summary>
+    [Parameter] public EventCallback<string> OnTarget { get; set; }
+
+    /// <summary>What is new changed here: the count of the bell is read again.</summary>
+    [Parameter] public EventCallback OnNewChanged { get; set; }
+
+    /// <summary>A failure the host answers itself (the session has ended, so it sends the person to sign in). True = answered, and nothing is said here.</summary>
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private readonly HashSet<Guid> _hiding = [];
+    private IReadOnlyList<MyEvent>? _events;
+    private bool _failed;
+    private bool _readingAll;
+    private Guid? _readFor;
+
+    private IReadOnlyList<MyEvent> Shown => _hiding.Count == 0 ? _events ?? [] : [.. (_events ?? []).Where(e => !_hiding.Contains(e.Id))];
+
+    private bool HasNew => Shown.Any(e => !e.IsRead);
+
+    private EventDetailModel? Detail => Selected is { } id ? Shown.FirstOrDefault(e => e.Id == id)?.Detail : null;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    protected override Task OnParametersSetAsync() => ReadSelectedAsync();
+
+    /// <summary>Reads the list again and keeps it on screen meanwhile.</summary>
+    public Task ReloadAsync() => InvokeAsync(async () =>
+    {
+        await ReadListAsync();
+        StateHasChanged();
+    });
+
+    private Task LoadAsync()
+    {
+        _failed = false;
+        _events = null;
+        return ReadListAsync();
+    }
+
+    private async Task ReadListAsync()
+    {
+        try
+        {
+            _events = await Client.GetAsync(new PlatformActorId(ActorId), _gone.Token);
+            _failed = false;
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The person left the screen; there is nobody to tell.
+            return;
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The events could not be read.");
+            // A list already on screen is still true enough to use; only an empty screen says the failure.
+            _failed = _events is null;
+            return;
+        }
+
+        await ReadSelectedAsync();
+    }
+
+    // An opened event is a read one, whether a press or a link opened it.
+    private async Task ReadSelectedAsync()
+    {
+        if (Selected == _readFor || (Selected is not null && _events is null))
+            return;
+
+        _readFor = Selected;
+        if (_events?.FirstOrDefault(e => e.Id == Selected) is { } opened)
+            await ReadAsync(opened);
+    }
+
+    private Task OpenAsync(MyEvent row) => row switch
+    {
+        { Detail: not null } => OnSelect.InvokeAsync(row.Id),
+        { Href: { } href } => OnTarget.InvokeAsync(href),
+        _ => Task.CompletedTask,
+    };
+
+    private async Task ReadAsync(MyEvent row)
+    {
+        if (row.Kind != MyEventKind.Notification || row.IsRead)
+            return;
+
+        MarkRead(e => e.Id == row.Id);
+        await TellAsync(() => Client.ReadAsync(new PlatformActorId(ActorId), row.Id, CancellationToken.None));
+    }
+
+    private async Task ReadAllAsync()
+    {
+        if (_readingAll)
+            return;
+
+        _readingAll = true;
+        try
+        {
+            if (await TellAsync(() => Client.ReadAllAsync(new PlatformActorId(ActorId), CancellationToken.None)))
+                MarkRead(_ => true);
+        }
+        finally
+        {
+            _readingAll = false;
+        }
+    }
+
+    private void MarkRead(Func<MyEvent, bool> which) => _events = [.. (_events ?? []).Select(e => !e.IsRead && which(e) ? e with { IsRead = true } : e)];
+
+    // A change the server did not take is said, and the list is read again so it shows what is true.
+    private async Task<bool> TellAsync(Func<Task> change)
+    {
+        try
+        {
+            await change();
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return false;
+
+            Logger.LogWarning(e, "The change of the events was not kept.");
+            Notices.Announce(Localizer["Common.UnexpectedError"].Value);
+            await ReadListAsync();
+            return false;
+        }
+
+        await OnNewChanged.InvokeAsync();
+        return true;
+    }
+
+    private async Task HideOpenAsync()
+    {
+        var opened = Shown.FirstOrDefault(e => e.Id == Selected);
+        await OnClose.InvokeAsync();
+        if (opened is not null)
+            Hide(opened);
+    }
+
+    // «Сховати» (D52-R11): the row goes now and the command goes when the toast ends, so «Скасувати» on the toast gives it back.
+    private void Hide(MyEvent row)
+    {
+        _hiding.Add(row.Id);
+        Notices.ShowDeferredToast(
+            Localizer["Swipe.Hidden"].Value,
+            Localizer["Common.Cancel"].Value,
+            commit: () => CommitHideAsync(row.Id),
+            cancel: () => InvokeAsync(() =>
+            {
+                _hiding.Remove(row.Id);
+                StateHasChanged();
+            }));
+    }
+
+    private async Task CommitHideAsync(Guid id)
+    {
+        Exception? refused = null;
+        try
+        {
+            await Client.HideAsync(new PlatformActorId(ActorId), id, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            refused = e;
+            Logger.LogWarning(e, "The event was not hidden.");
+        }
+
+        // The command goes also when the person has left the screen; then there is nothing to redraw.
+        if (_gone.IsCancellationRequested)
+            return;
+
+        await InvokeAsync(async () =>
+        {
+            if (refused is null)
+                _events = [.. (_events ?? []).Where(e => e.Id != id)];
+            else if (OnFailure?.Invoke(refused) != true)
+                Notices.Announce(Localizer["Common.UnexpectedError"].Value);
+            _hiding.Remove(id);
+            await OnNewChanged.InvokeAsync();
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}

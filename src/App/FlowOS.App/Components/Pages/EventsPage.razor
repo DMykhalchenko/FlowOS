@@ -1,0 +1,88 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Події» of the app (net11 3.9e, #13850), at the web's own address. `?item=` is the opened event, so the phone's «back» closes its sheet. *@
+@page "/me/notifications"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using FlowOS.App.Auth
+@using FlowOS.App.DeepLinks
+@using FlowOS.App.PlatformServices
+@using FlowOS.ClientHttp
+@using FlowOS.Web.Components.Pages.Notifications
+@inject IShellIdentity Identity
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject ShellBrowser Browser
+@inject ShellNewEvents NewEvents
+@implements IDisposable
+
+@if (_actor is { } actor)
+{
+    <MyEvents @ref="_list" ActorId="actor" Selected="Item" OnSelect="Open" OnClose="CloseAsync" OnTarget="OpenTargetAsync"
+              OnNewChanged="() => NewEvents.ReadAsync(actor, CancellationToken.None)" OnFailure="EndWhenSignedOut" />
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> Authentication { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "item")] private Guid? Item { get; set; }
+
+    private Guid? _actor;
+    private MyEvents? _list;
+    private bool _openedHere;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Browser.InFront += ReadAgain;
+        _actor = Guid.TryParse((await Authentication).User.FindFirst(ShellSession.ActorClaim)?.Value, out var actor) ? actor : null;
+    }
+
+    private void Open(Guid item)
+    {
+        _openedHere = true;
+        Navigation.NavigateTo($"/me/notifications?item={item}");
+    }
+
+    // A sheet opened from the list is one step of the history, so closing it takes that step back; one opened by a link has no list behind it and is replaced by it.
+    private async Task CloseAsync()
+    {
+        var stepBack = _openedHere;
+        _openedHere = false;
+        if (stepBack)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("history.back");
+                return;
+            }
+            catch (JSException)
+            {
+                // The list is still reached by its own address, below.
+            }
+        }
+
+        Navigation.NavigateTo("/me/notifications", replace: true);
+    }
+
+    // The sheet stays in the history under the class, so «back» from the class returns to the event.
+    private Task OpenTargetAsync(string href)
+    {
+        if (ShellTarget.InApp(href) is not { } address)
+            return Browser.OpenPageAsync(href);
+
+        Navigation.NavigateTo(address);
+        return Task.CompletedTask;
+    }
+
+    // An action may have been taken on the web, or something new has come while the app was behind.
+    private void ReadAgain() => _ = _list?.ReloadAsync();
+
+    private bool EndWhenSignedOut(Exception e)
+    {
+        if (e is not FirstPartySignedOutException)
+            return false;
+
+        Identity.SignOut();
+        return true;
+    }
+
+    public void Dispose() => Browser.InFront -= ReadAgain;
+}

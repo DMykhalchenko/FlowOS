@@ -1,0 +1,103 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Web.Notifications
+@using FlowOS.Web.Scheduling
+@inject StudioTime StudioTime
+
+@* One row of «Події» (boards Inbox, InboxDark, InboxDelivery): the 36 px type mark, who and what on one line, then the pill while an action is live, otherwise the time. Unread is a dot on the mark, never bold.
+   The page of the web and the list of the app (#13850) draw the same row; the words come ready in MyEvent. *@
+<div class="@RowClass" data-action-type="@(Event.Opens ? null : Event.ActionType)">
+    @if (Event.Opens)
+    {
+        <button type="button" class="@(Event.Kind == MyEventKind.Notification ? "mn-card-open mn-row-open" : "mn-row-open")" data-action-type="@Event.ActionType" @onclick="OnOpen">@Inner</button>
+    }
+    else
+    {
+        @* Nothing to open yet (a payment, a hall request — #7311 slice 2): the row says it and is not a control. *@
+        <div class="mn-row-open">@Inner</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public MyEvent Event { get; set; } = default!;
+
+    [Parameter] public EventCallback OnOpen { get; set; }
+
+    private string RowClass => Event.Kind switch
+    {
+        MyEventKind.Notification => Event.IsRead ? "mn-card mn-row mn-card--read" : "mn-card mn-row",
+        MyEventKind.ClosedAction => "mn-row mn-row--closed",
+        _ => Event.Opens ? "mn-row mn-row--action" : "mn-row mn-row--action mn-row--static",
+    };
+
+    private RenderFragment Inner => @<text>
+        <span class="mn-mark mn-mark--@Event.Tone" aria-hidden="true">
+            @if (Event.Icon is { } icon)
+            {
+                <FlowIcon Name="@icon" Size="18" />
+            }
+            else
+            {
+                <span class="mn-glyph">@Event.Glyph</span>
+            }
+            @if (!Event.IsRead)
+            {
+                <span class="mn-new"></span>
+            }
+        </span>
+        @if (Event.Kind == MyEventKind.Notification)
+        {
+            <span class="mn-what mn-what--stack">
+                @if (Event.Strong is { } who)
+                {
+                    <span class="mn-template"><strong class="mn-who">@who</strong> <span class="mn-did">@(Event.Dot ? "· " : null)@Event.Text</span></span>
+                }
+                else
+                {
+                    <span class="mn-template">@Event.Text</span>
+                }
+                @* #3672 / #6279 / #7212 — the delivery state, stated, and ONLY when it needs attention: a card that arrived everywhere carries just its time. Failed, retrying, undeliverable and pending
+                   keep a quiet line under the label (the board has none for the ordinary row; this is the one place it must not be silent — a dead delivery read as a delivered one for weeks). *@
+                @foreach (var line in Event.Deliveries)
+                {
+                    <span class="mn-card-meta">
+                        @if (line.State == EventDeliveryState.Failed)
+                        {
+                            <span class="mn-delivery mn-delivery--failed" role="status">@line.Text</span>
+                        }
+                        else
+                        {
+                            <span class="mn-delivery @(line.State == EventDeliveryState.Retrying ? "mn-delivery--retrying" : "")">@line.Text</span>
+                        }
+                    </span>
+                    @foreach (var reason in line.Reasons)
+                    {
+                        <span class="mn-delivery-reason">@reason</span>
+                    }
+                }
+            </span>
+        }
+        else
+        {
+            <span class="mn-what">
+                @if (!string.IsNullOrEmpty(Event.Strong))
+                {
+                    <span class="@(Event.Kind == MyEventKind.OpenAction ? "mn-when" : "mn-name mn-name--strong")">@Event.Strong</span>
+                }
+                @if (!string.IsNullOrEmpty(Event.Text))
+                {
+                    <span class="mn-name">@Event.Text</span>
+                }
+            </span>
+        }
+        @if (Event.Pill is { } pill)
+        {
+            <span class="mn-pill">@pill</span>
+        }
+        else
+        {
+            @* The clock of the app's own language, as the words of the row: the web has one culture for both. *@
+            <span class="mn-time">@StudioTime.ToDisplay(Event.AtUtc).ToString("t", CultureInfo.CurrentUICulture)</span>
+        }
+    </text>;
+}

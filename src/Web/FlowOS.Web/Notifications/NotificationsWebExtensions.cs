@@ -56,6 +56,8 @@ public static class NotificationsWebExtensions
 
         // #2907 — one human-label resolver shared by the inbox and the «Сповіщення» feed cell (§8: no raw key to UI).
         services.AddScoped<FlowOS.Web.Notifications.INotificationLabelResolver, FlowOS.Web.Notifications.NotificationLabelResolver>();
+        services.AddScoped<FlowOS.Web.Notifications.IMyEventRows, FlowOS.Web.Notifications.MyEventRows>();
+        services.AddScoped<FlowOS.Web.Notifications.IMyEventsClient, FlowOS.Web.Notifications.MyEventsClient>();
 
         // #2876 — first-run "next step" nudge seeder, invoked from MainLayout after the active facet resolves.
         services.AddScoped<FlowOS.Web.Notifications.FirstRunNudgeService>();

@@ -34,7 +34,9 @@ Total at the time of writing: 879 buttons, 126 inputs, 16 textareas in 265 files
 | `src/Web/FlowOS.Web/Components/Pages/Notifications/InboxConversation.razor` | 5 | 0 | 1 | — | FlowButton, FlowTextarea |
 | `src/Web/FlowOS.Web/Components/Pages/Notifications/InboxMessagesTab.razor` | 0 | 1 | 0 | search 1 | FlowInput |
 | `src/Web/FlowOS.Web/Components/Pages/Notifications/NewChatPicker.razor` | 0 | 1 | 0 | search 1 | FlowInput |
-| `src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor` | 4 | 0 | 0 | — | FlowButton |
+| `src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor` | 1 | 0 | 0 | — | FlowButton |
+| `src/Web/FlowOS.Web.UI/Components/Pages/Notifications/EventRow.razor` | 1 | 0 | 0 | — | FlowButton |
+| `src/Web/FlowOS.Web.UI/Components/Pages/Notifications/MyEvents.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Notifications/TeamChatPane.razor` | 5 | 0 | 1 | — | FlowButton, FlowTextarea |
 | `src/Web/FlowOS.Web/Components/Pages/Platform/Audit/AuditLogPage.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Platform/Billing/SubscriptionActionSheet.razor` | 1 | 3 | 0 | number 2, text 1 | FlowButton, FlowStepper, FlowInput |

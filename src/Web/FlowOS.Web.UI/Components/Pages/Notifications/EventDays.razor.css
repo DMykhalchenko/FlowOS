@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The day: the name on the left, the date on the right, a 45 % rule under the full width (boards Inbox, DeskEvents). */
+.mn-day-heading {
+    margin: 18px 0 0;
+    padding-bottom: 7px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+.mn-day-date {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sumi-2);
+}
+
+.mn-list {
+    display: flex;
+    flex-direction: column;
+    /* #8468 — a notification that arrives on InboxChanged is inserted above; the browser holds the reading position. */
+    overflow-anchor: auto;
+}

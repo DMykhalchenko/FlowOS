@@ -571,6 +571,16 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **Sign-out** is the card's key only; the build page has none. It does not wait for the push service (#13834).
 - **A photo that does not load.** The app links the host's `photo-fallback.js`, so the initials stand in its place as on the web.
 
+## «Події» behind the bell (net11 3.9e, #13850)
+
+- **What moved.** `EventRow` (one row with its mark, words, pill and delivery lines) and `EventDays` (the days and the swipe keys) are cut from `NotificationsPage`, unchanged in markup; `FlowHeadLink` is the round key of the header with its count, cut from `MainLayout`. The web's page and the app's list draw the same three. The one difference: the change of colour on hover of that key takes the shared token (`--dur-hover`, 120 ms) in place of a literal 150 ms.
+- **The words are the server's.** `MyEventRows` (host) turns a notification or an action item into a `MyEvent` with its texts ready: the resources, the deadlines and the delivery verdicts behind them stay in one place, and the app holds none of them.
+- **The client.** `IMyEventsClient` answers the list, the number of new ones, and takes «read all», «read» and «hide». The app's is `/api/me/events*`. Every route takes the person from the token; an event of another person is left as it was and answered like one's own (204).
+- **The language.** The host ignores `Accept-Language` on purpose (#2909), so `GET /api/me/events` alone reads it: the app names the language chosen in it.
+- **The screen.** `MyEvents` (library) is the list with «Прочитати все», the detail sheet, the deferred «Сховати» and the empty, loading and failed states; the app gives it the person at `/me/notifications`, and `?item=` is the opened event, so the phone's «back» closes the sheet.
+- **Where a key leads.** `ShellTarget`: a class (`/me/event/{id}`) opens in the app, any other page in the browser. An action that is taken in a sheet of the web opens «Події» there.
+- **The bell.** `ShellNewEvents` reads the count at the sign-in, on every move between screens, after a change in the list and when the app comes back to the front.
+
 ## Localization (net11 Л0, #11850)
 
 Snapshot of `main` at `43f619f4`, a text scan of `src/` and `pro/`. Built-in .NET 11 validation localization was not tried here.

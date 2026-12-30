@@ -1,0 +1,51 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.me {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    box-sizing: border-box;
+    padding: 14px 16px max(24px, env(safe-area-inset-bottom));
+}
+
+.me-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 24px;
+}
+
+.me-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+
+/* The text key of the title line (board DockPrimaryNotifications): pale and still in its place while nothing is new. */
+.me-all {
+    min-height: 44px;
+    padding: 0;
+    background: none;
+    border: none;
+    font: 700 14px/1 var(--sans);
+    color: var(--take-ink);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.me-all:disabled {
+    cursor: default;
+    color: var(--sumi-3);
+}
+
+.me-all:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.me-load {
+    padding-top: 24px;
+}

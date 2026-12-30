@@ -21,10 +21,12 @@ src/Web/FlowOS.Web.UI/Components/Pages/Help/HelpArticleView.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Pages/Help/HelpFrame.razor	0	1	0
 src/Web/FlowOS.Web.UI/Components/Pages/Notifications/ChatSearchBar.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Pages/Notifications/ChatSearchField.razor	2	1	0
+src/Web/FlowOS.Web.UI/Components/Pages/Notifications/EventRow.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Pages/Notifications/InboxConversation.razor	5	0	1
 src/Web/FlowOS.Web.UI/Components/Pages/Notifications/InboxMessagesTab.razor	0	1	0
+src/Web/FlowOS.Web.UI/Components/Pages/Notifications/MyEvents.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Pages/Notifications/NewChatPicker.razor	0	1	0
-src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor	4	0	0
+src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Pages/Notifications/TeamChatPane.razor	5	0	1
 src/Web/FlowOS.Web/Components/Pages/Platform/Audit/AuditLogPage.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Pages/Platform/Billing/SubscriptionActionSheet.razor	1	3	0

@@ -28,6 +28,11 @@ public sealed class FirstPartyApiEndpointTests
     {
         { "GET", "/api/me" },
         { "GET", "/api/me/person" },
+        { "GET", "/api/me/events" },
+        { "GET", "/api/me/events/unread" },
+        { "POST", "/api/me/events/read" },
+        { "POST", "/api/me/events/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/read" },
+        { "DELETE", "/api/me/events/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "GET", "/api/me/devices" },
         { "DELETE", "/api/me/devices/" + "6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "GET", "/api/me/bookings" },
@@ -283,6 +288,78 @@ public sealed class FirstPartyApiEndpointTests
 
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "DELETE", "/api/me/bookings/" + booked.GetProperty("bookingId").GetGuid(), student.Access)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, student.Access)).StatusCode);
+    }
+
+    // #13850 — «Події» are the token's own: what another person marks, hides or reads leaves them as they were. The booking's event is written by the host's own outbox worker, so the test waits for it.
+    [Fact]
+    public async Task TheEvents_AreReadMarkedAndHidden_ByTheirPersonOnly()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var other = await SignInAsync(factory, client);
+        using var calendar = await Json(await SendAsync(client, "GET", "/api/me/studios/demo-stand/classes", student.Access));
+        var slotId = calendar.RootElement.GetProperty("slots").EnumerateArray().First().GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slotId}\"}}")).StatusCode);
+
+        for (var i = 0; i < 60 && await CountAsync(student.Access) == 0; i++)
+            await Task.Delay(500);
+        var before = await ListAsync(student.Access);
+        var told = before.First(e => e.GetProperty("kind").GetString() == "Notification" && !e.GetProperty("isRead").GetBoolean());
+        var id = told.GetProperty("id").GetGuid();
+        Assert.Equal($"/me/event/{slotId}", told.GetProperty("detail").GetProperty("targetHref").GetString());
+
+        Assert.DoesNotContain(await ListAsync(other.Access), e => e.GetProperty("id").GetGuid() == id);
+        await TellAsync("POST", $"/api/me/events/{id}/read", other.Access);
+        await TellAsync("POST", "/api/me/events/read", other.Access);
+        await TellAsync("DELETE", $"/api/me/events/{id}", other.Access);
+        Assert.Contains(await ListAsync(student.Access), e => e.GetProperty("id").GetGuid() == id && !e.GetProperty("isRead").GetBoolean());
+
+        await TellAsync("POST", $"/api/me/events/{id}/read", student.Access);
+        Assert.Contains(await ListAsync(student.Access), e => e.GetProperty("id").GetGuid() == id && e.GetProperty("isRead").GetBoolean());
+        await TellAsync("DELETE", $"/api/me/events/{id}", student.Access);
+        Assert.DoesNotContain(await ListAsync(student.Access), e => e.GetProperty("id").GetGuid() == id);
+
+        async Task<int> CountAsync(string token)
+        {
+            using var count = await Json(await SendAsync(client, "GET", "/api/me/events/unread", token));
+            return count.RootElement.GetProperty("count").GetInt32();
+        }
+
+        async Task<List<JsonElement>> ListAsync(string token)
+        {
+            using var list = await Json(await SendAsync(client, "GET", "/api/me/events", token));
+            return [.. list.RootElement.EnumerateArray().Select(e => e.Clone())];
+        }
+
+        async Task TellAsync(string method, string path, string token) =>
+            Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, method, path, token)).StatusCode);
+    }
+
+    // The words are the server's, so the caller says in which language.
+    [Theory]
+    [InlineData("uk")]
+    [InlineData("en")]
+    public async Task TheEvents_AreInTheLanguageAskedFor(string language)
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        using var calendar = await Json(await SendAsync(client, "GET", "/api/me/studios/demo-stand/classes", student.Access));
+        var slotId = calendar.RootElement.GetProperty("slots").EnumerateArray().First().GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slotId}\"}}")).StatusCode);
+
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(language);
+        JsonElement? detail = null;
+        for (var i = 0; i < 60 && detail is null; i++)
+        {
+            using var list = await Json(await SendAsync(client, "GET", "/api/me/events", student.Access));
+            detail = list.RootElement.EnumerateArray().Where(e => e.GetProperty("detail").ValueKind == JsonValueKind.Object).Select(e => (JsonElement?)e.GetProperty("detail").Clone()).FirstOrDefault();
+            if (detail is null)
+                await Task.Delay(500);
+        }
+
+        Assert.StartsWith(language == "uk" ? "Подія · " : "Event · ", detail!.Value.GetProperty("when").GetString(), StringComparison.Ordinal);
     }
 
     // #13842 — the card says the person of the token and nobody else: the stand's student has given no name and does not teach, the stand's teacher has and does.

@@ -12,6 +12,9 @@ public sealed class ShellBrowser(FirstPartyHttpOptions options)
 
     public event Action? CameBack;
 
+    // Every return of the app to the front, from the web or from anywhere else: what counts new things asks again (#13850).
+    public event Action? InFront;
+
     public Task OpenPageAsync(string path)
     {
         Away = true;
@@ -24,6 +27,7 @@ public sealed class ShellBrowser(FirstPartyHttpOptions options)
     // The app's window is in front again.
     public void Resumed()
     {
+        InFront?.Invoke();
         if (!Away)
             return;
 
