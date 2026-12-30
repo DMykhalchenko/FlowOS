@@ -77,7 +77,7 @@ public sealed class MigrationSqlDoesNotCrossModuleSchemaGuardTests
             violations.Count == 0,
             "These migrations read or write another module's schema in raw SQL, a crossing the architecture tests "
             + "that inspect project references cannot see (#4644): " + string.Join("; ", violations) + ". "
-            + "Move the cross-module read into a one-time Web task instead (see ClientKindClassificationBackfillJob), "
+            + "Move the cross-module read into a one-time Web task instead (see CRM/ClientOriginBackfillJob), "
             + "or add a named, reasoned entry to GrandfatheredCrossings if this is a genuine one-time data translation.");
     }
 
