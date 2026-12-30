@@ -46,8 +46,10 @@ public sealed class ShellBrowser(FirstPartyHttpOptions options)
             return false;
 
         using var builder = new AndroidX.Browser.CustomTabs.CustomTabsIntent.Builder();
-        var tab = builder.SetShowTitle(true).SetSendToExternalDefaultHandlerEnabled(answersTheApp).Build();
-        tab.Intent.SetPackage(browser);
+        if (builder.SetShowTitle(true)?.SetSendToExternalDefaultHandlerEnabled(answersTheApp)?.Build() is not { Intent: { } intent } tab)
+            return false;
+
+        intent.SetPackage(browser);
         tab.LaunchUrl(activity, Android.Net.Uri.Parse(address.AbsoluteUri)!);
         return true;
     }

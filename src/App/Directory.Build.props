@@ -7,5 +7,17 @@
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
+
+    <!-- The rule of the repo-wide file, repeated because that file is not imported here (#11875): a warning is advice in a local Debug build and fails a Release one, which is what the Android workflow builds.
+         Force either way with -p:FlowOsStrictWarnings=true|false. -->
+    <TreatWarningsAsErrors Condition="'$(FlowOsStrictWarnings)' != ''">$(FlowOsStrictWarnings)</TreatWarningsAsErrors>
+    <TreatWarningsAsErrors Condition="'$(FlowOsStrictWarnings)' == '' and '$(Configuration)' == 'Release'">true</TreatWarningsAsErrors>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- The same analyzer the solution has, so a file of the app that no test project compiles is held to the same rules. Versions are not managed centrally here: keep it equal to Directory.Packages.props. -->
+    <PackageReference Include="Roslynator.Analyzers" Version="5.1.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
 </Project>

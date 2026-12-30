@@ -1,9 +1,11 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The shell's router (net11 3.4). The pages of the product live in the UI library; the shell has only what a native host owns: the start page and the 404.
    «/» is the shell's own (Home.razor): the host keeps its landing, and the library does not declare it, so the two routers never meet on one template. *@
+@using Microsoft.Extensions.Logging
 @inject Microsoft.JSInterop.IJSRuntime JS
 @inject FlowOS.Web.Shell.ICultureSource Culture
 @inject FlowOS.Web.PlatformServices.IThemePreference Theme
+@inject ILogger<Routes> Logger
 @implements IDisposable
 <CascadingAuthenticationState>
     <Router AppAssembly="typeof(MauiProgram).Assembly" AdditionalAssemblies="s_additionalAssemblies" NotFoundPage="typeof(Pages.NotFound)">
@@ -25,27 +27,27 @@
     {
         if (!firstRender) return;
         FlowOS.App.DeepLinks.ShellLinks.SetRouterReady(true);
-        await using var module = await PageScriptAsync();
-        await module.InvokeVoidAsync("setLanguage", Culture.Language);
-        await module.InvokeVoidAsync("setTheme", Theme.Current);
+        await ApplyToPageAsync(withLanguage: true);
     }
 
     // The phone's theme can change while the app is open; the system bars follow it at once, so the page has to follow too.
-    private void OnThemeChanged(object? sender, AppThemeChangedEventArgs e) => _ = InvokeAsync(async () =>
+    private void OnThemeChanged(object? sender, AppThemeChangedEventArgs e) => _ = InvokeAsync(() => ApplyToPageAsync(withLanguage: false));
+
+    // A failure leaves the page in the colours and the language it was loaded with; it must not take the screen down.
+    private async Task ApplyToPageAsync(bool withLanguage)
     {
         try
         {
-            await using var module = await PageScriptAsync();
+            await using var module = await JS.InvokeAsync<Microsoft.JSInterop.IJSObjectReference>("import", "./js/shell-page.js");
+            if (withLanguage)
+                await module.InvokeVoidAsync("setLanguage", Culture.Language);
             await module.InvokeVoidAsync("setTheme", Theme.Current);
         }
-        catch (Microsoft.JSInterop.JSException)
+        catch (Microsoft.JSInterop.JSException ex)
         {
-            // The page is being loaded afresh: its first render sets the theme.
+            Logger.LogWarning(ex, "The page did not take the theme or the language of the phone");
         }
-    });
-
-    private ValueTask<Microsoft.JSInterop.IJSObjectReference> PageScriptAsync() =>
-        JS.InvokeAsync<Microsoft.JSInterop.IJSObjectReference>("import", "./js/shell-page.js");
+    }
 
     public void Dispose()
     {
