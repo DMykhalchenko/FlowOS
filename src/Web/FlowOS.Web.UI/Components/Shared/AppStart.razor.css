@@ -1,0 +1,81 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.as-page {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-height: 100%;
+    padding: calc(16px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom));
+}
+
+.as-brand {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+}
+
+.as-slogan {
+    margin: 18px 0 0;
+    font-family: var(--display);
+    font-size: 26px;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--sumi);
+}
+
+.as-lede {
+    margin: 10px 0 0;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.as-door {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.as-door ::deep .as-key {
+    width: 100%;
+    min-height: 52px;
+    border: 1px solid var(--take-pill-line);
+    border-radius: 26px;
+    background: var(--take-pill-bg);
+    color: var(--take-ink);
+    font-size: 15px;
+    font-weight: 700;
+    text-shadow: none;
+}
+
+.as-note {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: center;
+    color: var(--sumi-2);
+}
+
+.as-failed {
+    margin: 0 0 4px;
+    font-size: 14px;
+    line-height: 1.45;
+    text-align: center;
+    color: var(--key-rose);
+}
+
+.as-lang {
+    display: flex;
+    justify-content: center;
+}
+
+.as-lang ::deep .flow-lang-switch--sep {
+    align-items: center;
+    min-height: 44px;
+}
+
+.as-lang ::deep .flow-lang-opt:not(.flow-lang-opt--on) {
+    font-weight: 400;
+}
