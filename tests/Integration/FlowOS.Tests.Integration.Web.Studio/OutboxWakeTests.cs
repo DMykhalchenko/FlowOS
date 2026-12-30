@@ -29,7 +29,7 @@ public sealed class OutboxWakeTests(ScenarioWorld world) : IClassFixture<Scenari
     [Fact]
     public async Task AnInsertIntoTheOutbox_IsFollowedByANotify()
     {
-        using var factory = new PublicRoutesWebFactory(world.ConnectionString);
+        using var factory = new PublicRoutesWebFactory(world.ConnectionString) { RunsBackgroundWork = true };
         await using var listener = await ListenAsync();
 
         await InsertAsync(factory, new PlatformActorId(Guid.NewGuid()));
@@ -42,7 +42,7 @@ public sealed class OutboxWakeTests(ScenarioWorld world) : IClassFixture<Scenari
     [Fact]
     public async Task ARolledBackInsert_NotifiesNobody()
     {
-        using var factory = new PublicRoutesWebFactory(world.ConnectionString);
+        using var factory = new PublicRoutesWebFactory(world.ConnectionString) { RunsBackgroundWork = true };
         await using var listener = await ListenAsync();
 
         // The host starts on first use and writes into the outbox while it does; those are real notifications and would
@@ -70,7 +70,7 @@ public sealed class OutboxWakeTests(ScenarioWorld world) : IClassFixture<Scenari
     [Fact]
     public async Task AKilledListenerConnection_IsRestored_AndTheDrainStillDeliversMeanwhile()
     {
-        using var factory = new PublicRoutesWebFactory(world.ConnectionString);
+        using var factory = new PublicRoutesWebFactory(world.ConnectionString) { RunsBackgroundWork = true };
         var signals = factory.Services.GetRequiredService<ILiveSignals>();
         var actor = new PlatformActorId(Guid.NewGuid());
         var arrived = new SemaphoreSlim(0);
