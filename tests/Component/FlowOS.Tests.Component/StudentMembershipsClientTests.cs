@@ -6,8 +6,10 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
@@ -72,7 +74,10 @@ public sealed class StudentMembershipsClientTests
             .AddSingleton(_bookings)
             .AddSingleton(TimeProvider.System)
             .AddScoped<GetVisitSlotsQueryHandler>()
-            .AddScoped<GetSlotsByIdsQueryHandler>();
+            .AddScoped<GetSlotsByIdsQueryHandler>()
+            .AddScoped<CreateClientHandler>()
+            .AddScoped<AddMembershipChildHandler>()
+            .AddScoped<RemoveMembershipMemberHandler>();
         return new StudentMembershipsClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
 
@@ -224,6 +229,49 @@ public sealed class StudentMembershipsClientTests
 
         var asked = Assert.Single(_asked);
         Assert.Equal(new[] { inYoga.Id.Value, inDance.Id.Value }.Order(), asked.Select(c => c.Value).Order());
+    }
+
+    // #13852 — the card of a child is tied to the person who added it, and stays tied when the child leaves the membership.
+    [Fact]
+    public async Task AChild_IsAddedAsThePersonsChild()
+    {
+        var space = TenantId.New();
+        var mine = LinkedClient(space, "Лотос");
+        var family = Family(space, mine);
+        Client? added = null;
+        await _clients.AddAsync(Arg.Do<Client>(c => added = c), Arg.Any<CancellationToken>());
+
+        await Sut().AddChildAsync(Person, family.Id.Value, "Марко", CancellationToken.None);
+
+        Assert.Equal(Person, added!.GuardianActorId);
+    }
+
+    [Fact]
+    public async Task AChildTakenOffTheMembership_StaysThePersonsChild_AndAnAdultDoesNot()
+    {
+        var space = TenantId.New();
+        var mine = LinkedClient(space, "Лотос");
+        var family = Family(space, mine);
+        var child = Client.Create(space, "Марко", string.Empty, gdprConsentGiven: true, lastNameOptional: true);
+        var adult = Client.Create(space, "Ірина", string.Empty, gdprConsentGiven: true, lastNameOptional: true);
+        family.AddMember(new MembershipClientId(child.Id.Value), isChild: true, LongAgo);
+        family.AddMember(new MembershipClientId(adult.Id.Value), isChild: false, LongAgo);
+        _clients.FindAsync(child.Id, space, Arg.Any<CancellationToken>()).Returns(child);
+        _clients.FindAsync(adult.Id, space, Arg.Any<CancellationToken>()).Returns(adult);
+
+        await Sut().RemoveMemberAsync(Person, family.Id.Value, child.Id.Value, CancellationToken.None);
+        await Sut().RemoveMemberAsync(Person, family.Id.Value, adult.Id.Value, CancellationToken.None);
+
+        Assert.Equal(Person, child.GuardianActorId);
+        Assert.Null(adult.GuardianActorId);
+        await _clients.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    private Membership Family(TenantId tenant, Client owner)
+    {
+        var family = Membership.Create(tenant, new MembershipClientId(owner.Id.Value), "Сімейний", 8, LongAgo, new DateTimeOffset(2099, 3, 1, 0, 0, 0, TimeSpan.Zero), seats: 4, allowsChildren: true);
+        _memberships.FindAsync(family.Id, tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Membership?>(family));
+        return family;
     }
 
     [Fact]

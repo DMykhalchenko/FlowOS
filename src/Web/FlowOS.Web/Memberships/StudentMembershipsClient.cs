@@ -145,7 +145,7 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
         var parts = name.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
         var child = await sp.GetRequiredService<CreateClientHandler>()
             .HandleAsync(new CreateClientCommand(membership.TenantId, parts.FirstOrDefault() ?? string.Empty, parts.Length > 1 ? parts[1].Trim() : string.Empty,
-                Email: null, Phone: null, GdprConsentGiven: true, LastNameOptional: true, Origin: ClientOrigin.Membership), cancellationToken)
+                Email: null, Phone: null, GdprConsentGiven: true, LastNameOptional: true, Origin: ClientOrigin.Membership, GuardianActorId: actorId), cancellationToken)
             .ConfigureAwait(false);
         await sp.GetRequiredService<AddMembershipChildHandler>()
             .HandleAsync(new AddMembershipChildCommand(membership.TenantId, membership.Id, new MembershipClientId(child.Id), mine), cancellationToken)
@@ -157,6 +157,17 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
         var (membership, mine) = await OwnCardAsync(sp, actorId, new MembershipId(membershipId), cancellationToken).ConfigureAwait(false);
+        // #13852 — recorded before the child leaves the membership: afterwards nothing says whose child the card is.
+        if (memberClientId is { } child && membership.ClientId == mine && membership.Members.Any(m => m.IsChild && m.ClientId.Value == child))
+        {
+            var cards = sp.GetRequiredService<IClientRepository>();
+            if (await cards.FindAsync(new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(child), membership.TenantId, cancellationToken).ConfigureAwait(false) is { } card)
+            {
+                card.RecordGuardian(actorId);
+                await cards.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+
         await sp.GetRequiredService<RemoveMembershipMemberHandler>()
             .HandleAsync(new RemoveMembershipMemberCommand(membership.TenantId, membership.Id, memberClientId is { } other ? new MembershipClientId(other) : mine, mine), cancellationToken)
             .ConfigureAwait(false);

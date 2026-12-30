@@ -33,6 +33,13 @@ public sealed class ClientRepository : IClientRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<Client>> GetByGuardianAcrossTenantsAsync(PlatformActorId guardian, CancellationToken cancellationToken)
+        => await _db.Clients
+            .Where(c => c.GuardianActorId == guardian && !c.IsErased)
+            .OrderBy(c => c.TenantId).ThenBy(c => c.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken cancellationToken)
         => _db.Clients.FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Email == email, cancellationToken);
 

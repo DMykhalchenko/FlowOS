@@ -4,6 +4,9 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -26,13 +29,19 @@ public sealed class ErasePersonClientsHandlerTests
     }
 
     private static (ErasePersonClientsHandler Handler, IClientRepository Clients, IOrderRepository Orders, IPaymentRepository Payments)
-        Build(PlatformActorId actor, IReadOnlyList<Client> linked, PaymentClientId billedUnder, Order order, Payment payment)
+        Build(PlatformActorId actor, IReadOnlyList<Client> linked, PaymentClientId billedUnder, Order order, Payment payment,
+              IReadOnlyList<Client>? guarded = null, IReadOnlyList<Membership>? owned = null, IReadOnlyList<Client>? others = null)
     {
         var clients = Substitute.For<IClientRepository>();
         clients.GetByLinkedActorAcrossTenantsAsync(actor, Arg.Any<CancellationToken>())
             .Returns(call => Task.FromResult<IReadOnlyList<Client>>([.. linked.Where(c => !c.IsErased)]));
-        foreach (var c in linked)
+        clients.GetByGuardianAcrossTenantsAsync(actor, Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult<IReadOnlyList<Client>>([.. (guarded ?? []).Where(c => !c.IsErased)]));
+        foreach (var c in linked.Concat(guarded ?? []).Concat(others ?? []))
             clients.FindAsync(c.Id, c.TenantId, Arg.Any<CancellationToken>()).Returns(c);
+        var memberships = Substitute.For<IMembershipRepository>();
+        memberships.GetByClientsAcrossTenantsAsync(Arg.Any<IReadOnlyCollection<MembershipClientId>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(owned ?? []));
 
         var methods = Substitute.For<IStoredPaymentMethodRepository>();
         methods.GetByClientAsync(Arg.Any<TenantId>(), Arg.Any<PaymentClientId>(), Arg.Any<CancellationToken>())
@@ -46,7 +55,7 @@ public sealed class ErasePersonClientsHandlerTests
 
         var resolver = new PaymentPayerResolver(clients);
         var handler = new ErasePersonClientsHandler(
-            clients, resolver,
+            clients, memberships, resolver,
             new EraseStoredPaymentTokensHandler(methods),
             new ErasePaymentRecordsForClientHandler(orders, payments, Substitute.For<IDiscountCouponRepository>(), new FixedClock()),
             new EraseClientDataHandler(clients, new FixedClock()));
@@ -93,6 +102,36 @@ public sealed class ErasePersonClientsHandlerTests
         Assert.True(client.IsErased);
         Assert.Equal(string.Empty, order.Description);
         Assert.Null(payment.ClientDisplayName);
+    }
+
+    [Fact]
+    public async Task TheChildrenThePersonAdded_AreErasedWithThem_AndNobodyTheSpaceAdded()
+    {
+        // #13852 — one child marked with the person (already off the membership), one only on the membership (added before the mark), one who since got an account.
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var space = TenantId.New();
+        var parent = Client.CreateLinked(space, actor, "ann@example.com", "Ann Teststudent");
+        var removed = Client.Create(space, "Removed", string.Empty, gdprConsentGiven: true, lastNameOptional: true, guardian: actor);
+        var earlier = Client.Create(space, "Earlier", string.Empty, gdprConsentGiven: true, lastNameOptional: true);
+        var grown = Client.CreateLinked(space, PlatformActorId.New(), "grown@example.com", "Grown Teststudent");
+        var byTheSpace = Client.Create(space, "Space", string.Empty, gdprConsentGiven: true, lastNameOptional: true);
+        var membership = Membership.Create(space, new MembershipClientId(parent.Id.Value), "Family", 8, Now, Now.AddDays(30), seats: 4, allowsChildren: true);
+        membership.AddMember(new MembershipClientId(earlier.Id.Value), isChild: true, Now);
+        membership.AddMember(new MembershipClientId(grown.Id.Value), isChild: true, Now);
+        membership.AddMember(new MembershipClientId(byTheSpace.Id.Value), isChild: false, Now);
+        var payer = PaymentClientId.ForPlatformActor(actor);
+        var order = Order.Create(space, ConnectionOwner.Studio(space), payer, "booking-13852", 10000, "Йога", Now, "Ann Teststudent");
+        var payment = Payment.Create(space, order.Id, payer, "order-13852", 10000, "Йога", clientDisplayName: "Ann Teststudent");
+        var (handler, _, _, _) = Build(actor, [parent], payer, order, payment, guarded: [removed], owned: [membership], others: [earlier, grown, byTheSpace]);
+
+        var erased = await handler.HandleAsync(actor, CancellationToken.None);
+
+        Assert.Equal(3, erased);
+        Assert.True(parent.IsErased);
+        Assert.True(removed.IsErased);
+        Assert.True(earlier.IsErased);
+        Assert.False(grown.IsErased);
+        Assert.False(byTheSpace.IsErased);
     }
 
     [Fact]
