@@ -191,7 +191,7 @@ else
                 @* #7149 — the studio's logo in the avatar disc (the bell is the fallback); the indicator is icon +
                    label only and draws a channel only once it is connected — a not-connected Telegram is told in
                    the «⋯» menu. *@
-                <AssistRow Variant="Settings" Icon="home" ImageSrc="@row.LogoUrl" Title="@(row.Name ?? Shared["Notifications.Channels.Title"].Value)">
+                <AssistRow Variant="Settings" Icon="home" ImageSrc="@row.LogoUrl" ImageIsSpaceLogo="true" Title="@(row.Name ?? Shared["Notifications.Channels.Title"].Value)">
                     <DetailContent>
                         <span class="ns-chans ns-chans-end">
                             @if (row.Telegram?.IsConnected == true)

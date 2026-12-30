@@ -69,7 +69,7 @@ else
                     <a class="ib-row ib-row--team @(t.ChatId is { } id && id == SelectedId ? "ib-row--selected" : "")"
                        href="@PinnedRoute(t)"
                        aria-current="@(t.ChatId is { } current && current == SelectedId ? "true" : null)">
-                        <span class="ib-avatar ib-avatar--space" aria-hidden="true">@PinnedInitials(t)@if (!string.IsNullOrEmpty(t.LogoRef)) {<img data-initials="" class="ib-photo" src="@($"/media/{t.LogoRef}")" alt="" />}</span>
+                        <span class="ib-avatar ib-avatar--space" aria-hidden="true">@PinnedInitials(t)@if (!string.IsNullOrEmpty(t.LogoRef)) {<img data-initials="" class="ib-photo space-logo" src="@($"/media/{t.LogoRef}")" alt="" />}</span>
                         <span class="ib-main">
                             <span class="ib-line">
                                 <span class="ib-name">@Localizer["TeamChat.Title", PinnedSpaceName(t)]</span>
