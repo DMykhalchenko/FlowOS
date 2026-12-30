@@ -50,6 +50,8 @@
     @* Canonical is the UNFILTERED route on purpose: the filter permutations are views of one page,
        not pages of their own (spec.md → SEO). *@
     <link rel="canonical" href="@CanonicalUrl" />
+    @* #13859 — the same two steps a teacher's own page names above itself. *@
+    <script type="application/ld+json">@((MarkupString)FlowOS.Web.SEO.JsonLdSchemas.BreadcrumbList([(Localizer["PractitionerPublic.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)), (Localizer["PractitionerPublic.BreadcrumbTeachers"].Value, CanonicalUrl)]))</script>
 </HeadContent>
 
 <div class="pd-shell">

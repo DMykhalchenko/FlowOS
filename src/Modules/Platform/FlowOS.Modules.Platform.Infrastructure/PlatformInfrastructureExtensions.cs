@@ -298,6 +298,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.SignInProviders.SignInProviderVerificationHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IPlatformAdminSignInProviderRepository, FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.PlatformAdminSignInProviderRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetSignInProvidersForOperatorHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.SearchEngines.ISearchAnnouncementStore, FlowOS.Modules.Platform.Infrastructure.SearchEngines.SearchAnnouncementStore>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Hiding.ISubjectHidingStore, FlowOS.Modules.Platform.Infrastructure.Hiding.SubjectHidingStore>();
         services.AddScoped<IPlatformAdminLookupAuditRepository, FlowOS.Modules.Platform.Infrastructure.Audit.PlatformAdminLookupAuditRepository>();
         services.AddScoped<RecordPlatformAdminLookupHandler>();
