@@ -61,6 +61,22 @@ here, is not transferred to others except as needed for those features, as requi
 your consent, is not used for advertising, and is not read by humans except with your consent, for
 security, or to comply with the law.
 
+## Children's data
+
+A FlowOS account is meant for adults. A child attends without one: a parent or another legal guardian
+adds the child to their family membership and books the classes.
+
+**What is kept about a child:** the first name, the last name if you gave it, bookings, attendance and
+the visits drawn from the membership. The child's phone, email, date of birth or photo are not needed
+for this.
+
+**Who sees it:** you, the space where the membership is valid, and the teachers of the classes the
+child is booked for. Notifications about the child's classes come to you.
+
+**How to change or erase it:** the space keeps the child's record. If you remove the child from the
+membership or delete your own account, that record stays with the space. To correct or erase it, ask the
+space, or write to us at the address on the [contacts page](/contacts).
+
 ## The mobile app
 
 The FlowOS app for Android shows the classes of your account. Sign-in, payment and settings open on the
