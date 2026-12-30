@@ -438,6 +438,8 @@ internal sealed class ScopeGraphWebFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Test");
+        // The guards over this graph read every registration, the workers included (a test host drops them by default, #13880).
+        builder.UseSetting("Testing:BackgroundWork", "true");
         builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(FakeConnectionStrings));
         builder.ConfigureTestServices(services => _captured = services);
     }

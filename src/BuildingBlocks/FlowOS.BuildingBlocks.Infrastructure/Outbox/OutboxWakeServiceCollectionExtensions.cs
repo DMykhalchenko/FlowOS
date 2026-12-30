@@ -17,7 +17,7 @@ public static class OutboxWakeServiceCollectionExtensions
     public static IServiceCollection AddOutboxWake(this IServiceCollection services, Func<IServiceProvider, string> connectionString)
     {
         services.TryAddSingleton<OutboxWake>();
-        services.AddSingleton<IHostedService>(sp => new OutboxNotifyListener(
+        services.AddHostedService(sp => new OutboxNotifyListener(
             connectionString(sp),
             sp.GetRequiredService<OutboxWake>(),
             sp.GetRequiredService<ILogger<OutboxNotifyListener>>()));
