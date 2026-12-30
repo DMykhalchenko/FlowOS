@@ -179,6 +179,24 @@ public sealed class MyEventsTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task AHideSentAfterTheScreenWasLeft_StillTellsTheHostToCount()
+    {
+        var row = Told("Moved");
+        Answer(row);
+        var counted = 0;
+        var cut = Draw(p => p.Add(x => x.OnNewChanged, () => counted++));
+        await cut.InvokeAsync(() => cut.FindComponent<EventDays>().Instance.OnHide.InvokeAsync(row));
+        var commit = Services.GetRequiredService<ShellNotices>().Toast!.Commit!;
+
+        await DisposeComponentsAsync();
+        Assert.Equal(0, counted);
+        await commit();
+
+        await _events.Received(1).HideAsync(Actor, row.Id, Arg.Any<CancellationToken>());
+        Assert.Equal(1, counted);
+    }
+
+    [Fact]
     public async Task AHideThatFailed_GivesTheRowBack()
     {
         var row = Told("Moved");
