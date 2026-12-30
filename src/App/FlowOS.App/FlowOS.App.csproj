@@ -17,10 +17,24 @@
         <!-- The package id cannot change after a store release (В5): this is a working value, chosen from the product's own domain. -->
         <ApplicationId>ua.in.flowos.app</ApplicationId>
         <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
+        <!-- The store takes each number once and only upwards, so a store build brings its own (.github/workflows/android.yml). -->
         <ApplicationVersion>1</ApplicationVersion>
+        <ApplicationVersion Condition="'$(FLOWOS_ANDROID_VERSION_CODE)' != ''">$(FLOWOS_ANDROID_VERSION_CODE)</ApplicationVersion>
 
         <!-- The plan (net11 3.4): Android API 24 and up. -->
         <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+    </PropertyGroup>
+
+    <!-- The upload key of Google Play. It is never in the repository: a store build names the file and the alias in the environment, and the tools read the password from there themselves (`env:`), so it reaches no
+         command line and no build log. That holds for the App Bundle alone, the only thing the store takes: an APK made beside it goes through bundletool, which gets the password in the open (measured, #13846),
+         so nothing else is built with this key. Without the file the SDK signs with its debug key, as before, and the store refuses that bundle. -->
+    <PropertyGroup Condition="'$(FLOWOS_ANDROID_KEYSTORE)' != ''">
+        <AndroidPackageFormats>aab</AndroidPackageFormats>
+        <AndroidKeyStore>true</AndroidKeyStore>
+        <AndroidSigningKeyStore>$(FLOWOS_ANDROID_KEYSTORE)</AndroidSigningKeyStore>
+        <AndroidSigningKeyAlias>$(FLOWOS_ANDROID_KEY_ALIAS)</AndroidSigningKeyAlias>
+        <AndroidSigningStorePass>env:FLOWOS_ANDROID_KEYSTORE_PASSWORD</AndroidSigningStorePass>
+        <AndroidSigningKeyPass>env:FLOWOS_ANDROID_KEYSTORE_PASSWORD</AndroidSigningKeyPass>
     </PropertyGroup>
 
     <!-- A debug build may talk to another stand: `-p:FlowOsShellHost=http://localhost:5000` with `adb reverse tcp:5000 tcp:5000`. A Release build ignores it and knows only the product's host. -->
@@ -29,8 +43,10 @@
     </ItemGroup>
 
     <ItemGroup>
-        <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
-        <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
+        <!-- Made by scripts/tooling/app-icons.py from the mark of the board AppIcons. The margin of the adaptive icon is inside the SVG, so the scale is 1. -->
+        <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" ForegroundScale="1" Color="#E8DDC8" />
+        <!-- The dark theme has its own ground and mark: Platforms/Android/Resources/values-night and drawable-night. -->
+        <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#E8DDC8" BaseSize="216,216" />
         <MauiFont Include="Resources\Fonts\*" />
     </ItemGroup>
 
