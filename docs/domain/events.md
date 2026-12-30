@@ -1378,6 +1378,15 @@ Note (#8688): `NotificationRequested`, `NotificationSent` and `NotificationFaile
 - Tenant Requirements: TenantId always present — a free class is a studio's, and a teacher without a studio gets none (DEC-248 item 6)
 - Idempotency Considerations: the grant is deduped by (tenant, subject, source); the membership by the grant id (stored in `source_booking_id`, unique per tenant), so a redelivery makes no second one
 
+### RuleDiscountGranted
+- Classification: Domain Event
+- Description: A discount was given to a studio's client because the studio's reward rule fired (#8074, DEC-455). Raised by `RewardGrant.GrantDiscountFromRule`; `Percent` is the rule's value.
+- Producer Context: Gamification
+- Consumer Contexts: Payments (Web `DiscountCouponOnRewardRuleGrantedHandler` — makes one `DiscountCoupon` of `Percent`, 90 days)
+- Required Data: TenantId, Subject (Kind = Client, Id), GrantId, RuleId, Percent, OccurredAt
+- Tenant Requirements: TenantId always present — a teacher without a studio gives no discount (DEC-248 item 6)
+- Idempotency Considerations: the grant is deduped by (tenant, subject, source); the coupon by the grant id (unique per tenant), so a redelivery makes no second one
+
 ### RewardRuleCreated / RewardRuleUpdated / RewardRuleDeactivated
 - Classification: Domain Event
 - Description: An owner created, edited or switched off a reward rule (#7397).

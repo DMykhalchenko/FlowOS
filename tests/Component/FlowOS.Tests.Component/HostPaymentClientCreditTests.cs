@@ -39,7 +39,7 @@ public sealed class HostPaymentClientCreditTests
         public required IOrderRepository Orders { get; init; }
     }
 
-    private static Rig Build(string subjectRef, Func<BookingAggregate?> booking, bool voided = false, ScheduleSlot? slot = null, int confirmedInSlot = 0, MembershipPurchase? purchase = null, string voidReason = "booking.cancelled", Guid? signedInActor = null, bool pendingRefund = false, bool refundedMeanwhile = false)
+    private static Rig Build(string subjectRef, Func<BookingAggregate?> booking, bool voided = false, ScheduleSlot? slot = null, int confirmedInSlot = 0, MembershipPurchase? purchase = null, string voidReason = "booking.cancelled", Guid? signedInActor = null, bool pendingRefund = false, bool refundedMeanwhile = false, DiscountCoupon? coupon = null)
     {
         var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), PaymentClientId.ForCrmClient(Guid.NewGuid()), subjectRef, 50000, "Йога", Moment);
         if (voided)
@@ -76,6 +76,15 @@ public sealed class HostPaymentClientCreditTests
         var services = new ServiceCollection();
         services.AddSingleton(payments);
         services.AddSingleton(orders);
+        var coupons = Substitute.For<FlowOS.Modules.Payments.Application.Queries.IDiscountCouponRepository>();
+        coupons.FindByOrderAsync(Tenant, order.Id, Arg.Any<CancellationToken>()).Returns(coupon);
+        if (coupon is not null)
+        {
+            coupon.Redeem(order.Id, Moment);
+            coupon.Release(order.Id, Moment);
+        }
+
+        services.AddSingleton(coupons);
         services.AddSingleton(bookings);
         services.AddSingleton(slots);
         var purchases = Substitute.For<IMembershipPurchaseRepository>();
@@ -179,6 +188,20 @@ public sealed class HostPaymentClientCreditTests
         Assert.Equal(FlowOS.Modules.Booking.Domain.Entities.BookingStatus.Confirmed, booking.Status);
         Assert.Equal(PaymentStatus.Completed, rig.Payment.Status);
         Assert.Contains(booking.DomainEvents, e => e is FlowOS.Modules.Booking.Domain.Events.BookingConfirmed);
+    }
+
+    // #8074 — the order comes back at its discounted amount, so the coupon that made that amount is spent again.
+    [Fact]
+    public async Task AVoidedOrderReopened_SpendsItsCouponAgain()
+    {
+        var booking = CancelledBy("payment_failed");
+        var coupon = DiscountCoupon.Issue(Tenant, Guid.NewGuid(), 10, Guid.NewGuid(), Moment);
+        var rig = Build(BookingPaymentOrderId.For(booking.Id.Value), () => booking, voided: true, slot: FutureSlot(capacity: 2), confirmedInSlot: 1, coupon: coupon);
+        Assert.False(coupon.IsRedeemed);
+
+        await rig.Client.CreditLateSettlementAsync(Tenant.Value, rig.Payment.Id.Value, CancellationToken.None);
+
+        Assert.True(coupon.IsRedeemed);
     }
 
     [Fact]

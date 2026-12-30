@@ -34,6 +34,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
 {
     private readonly IOrderRepository _orders;
     private readonly OrderProvisioner _provisioner;
+    private readonly CouponOrderProvisioner _couponProvisioner;
     private readonly IScheduleSlotRepository _slots;
     private readonly IPaymentPayerResolver _payerResolver;
     private readonly ITenantTrialPolicyRepository _trialPolicies;
@@ -47,6 +48,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
     public OrderOnBookingConfirmedHandler(
         IOrderRepository orders,
         OrderProvisioner provisioner,
+        CouponOrderProvisioner couponProvisioner,
         IScheduleSlotRepository slots,
         IPaymentPayerResolver payerResolver,
         ITenantTrialPolicyRepository trialPolicies,
@@ -59,6 +61,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
     {
         _orders = orders;
         _provisioner = provisioner;
+        _couponProvisioner = couponProvisioner;
         _slots = slots;
         _payerResolver = payerResolver;
         _trialPolicies = trialPolicies;
@@ -211,18 +214,25 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         // #9172 — EnsureAsync takes the subject lock and the save commits it; a drain batch shares this scope across messages, so a
         // failure in between must release it here rather than leave the next handlers' writes inside its transaction.
         var subjectRef = BookingPaymentOrderId.For(payload.BookingId.Value);
+        long owedKopecks;
         try
         {
-            var order = await _provisioner.EnsureAsync(
-                tenantId,
-                payee,
-                payer,
-                subjectRef,
-                amountDueKopecks,
-                description,
-                cancellationToken,
-                clientDisplayName,
-                payByUtc).ConfigureAwait(false);
+            // #8074 (DEC-455) — a coupon takes its percent off a class the STUDIO sells at its own price: not a trial, not a visit of a membership,
+            // not a class a practitioner is paid for.
+            var takesACoupon = amountDueKopecks > 0 && !payload.IsTrial && !rentedActor && payee.Kind == ConnectionOwnerKind.Studio;
+            var order = takesACoupon
+                ? await _couponProvisioner.EnsureAsync(
+                    tenantId, payload.ClientId!.Value, payer, subjectRef, amountDueKopecks, description, clientDisplayName, payByUtc, cancellationToken).ConfigureAwait(false)
+                : await _provisioner.EnsureAsync(
+                    tenantId,
+                    payee,
+                    payer,
+                    subjectRef,
+                    amountDueKopecks,
+                    description,
+                    cancellationToken,
+                    clientDisplayName,
+                    payByUtc).ConfigureAwait(false);
 
             // #12371 — the cancellation may already have been handled, finding no order.
             var booking = await _bookings.FindAsync(new BookingId(payload.BookingId.Value), tenantId, cancellationToken).ConfigureAwait(false);
@@ -230,6 +240,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
                 await DebtOfCancelledSubject.VoidIfNothingSettledAsync(order, subjectRef, _payments, "booking.cancelled", now, cancellationToken).ConfigureAwait(false);
 
             await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            owedKopecks = order.AmountDueKopecks;
         }
         catch
         {
@@ -239,7 +250,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
 
         _logger.LogInformation(
             "Order provisioned for confirmed booking {BookingId} on slot {SlotId}: {AmountKopecks} kopecks owed.",
-            payload.BookingId.Value, payload.SlotId.Value, amountDueKopecks);
+            payload.BookingId.Value, payload.SlotId.Value, owedKopecks);
     }
 
     // TenantId and ClientId are nullable HERE and non-nullable on the event's in-memory facade

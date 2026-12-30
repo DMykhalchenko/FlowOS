@@ -45,11 +45,13 @@ public sealed class RepointOrderSubjectHandler
 {
     private readonly IOrderRepository _orders;
     private readonly IPaymentRepository _payments;
+    private readonly IDiscountCouponRepository _coupons;
 
-    public RepointOrderSubjectHandler(IOrderRepository orders, IPaymentRepository payments)
+    public RepointOrderSubjectHandler(IOrderRepository orders, IPaymentRepository payments, IDiscountCouponRepository coupons)
     {
         _orders = orders;
         _payments = payments;
+        _coupons = coupons;
     }
 
     public async Task<IReadOnlyList<TransferDifferenceOwed>> HandleAsync(RepointOrderSubjectCommand command, CancellationToken cancellationToken)
@@ -94,6 +96,13 @@ public sealed class RepointOrderSubjectHandler
         second.Void(rows.Select(SettlementLine.From), MovedBookingVoidReason, now);
     }
 
+    // #8074 — a class booked with a coupon keeps the percent when it moves: the discount belongs to the order, whichever class it stands for.
+    private async Task<long> LessTheCouponOfAsync(Order order, long listPriceKopecks, CancellationToken cancellationToken)
+    {
+        var coupon = await _coupons.FindByOrderAsync(order.TenantId, order.Id, cancellationToken).ConfigureAwait(false);
+        return coupon is { IsRedeemed: true } ? coupon.PriceFor(listPriceKopecks) : listPriceKopecks;
+    }
+
     private async Task<IReadOnlyList<TransferDifferenceOwed>> RepointAsync(Order order, RepointOrderSubjectCommand command, CancellationToken cancellationToken)
     {
         var settlements = await _payments
@@ -105,7 +114,7 @@ public sealed class RepointOrderSubjectHandler
         var now = DateTimeOffset.UtcNow;
         var newAmountDue = command.PriorSubjectListPriceKopecks is { } priorList
             ? Math.Max(0, order.AmountDueKopecks + command.NewAmountDueKopecks - priorList)
-            : command.NewAmountDueKopecks;
+            : await LessTheCouponOfAsync(order, command.NewAmountDueKopecks, cancellationToken).ConfigureAwait(false);
         var owed = new List<TransferDifferenceOwed>();
         await VoidSecondOrderAsync(order, command, now, cancellationToken).ConfigureAwait(false);
         var result = order.RepointSubject(command.ToSubjectRef, newAmountDue, command.NewDescription, now);

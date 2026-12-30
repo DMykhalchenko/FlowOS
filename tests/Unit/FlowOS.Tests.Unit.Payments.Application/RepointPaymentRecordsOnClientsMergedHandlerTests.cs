@@ -55,7 +55,7 @@ public sealed class RepointPaymentRecordsOnClientsMergedHandlerTests
         StoredPaymentMethod.Save(tenant, client, PaymentProvider.Monobank, new ProviderToken($"cipher-{hash}"), hash, new MaskedCardDisplay("Visa", "1902", null, null), Now);
 
     private static RepointPaymentRecordsOnClientsMergedHandler Handler(SeedableOrderRepository orders, SeedablePaymentRepository payments, IStoredPaymentMethodRepository methods) =>
-        new(orders, payments, methods, new FixedClock());
+        new(orders, payments, methods, new InMemoryDiscountCoupons(), new FixedClock());
 
     private static RepointPaymentRecordsOnClientsMergedCommand Merge(TenantId tenant) => new(tenant, SurvivorId, RetiredId, Survivor);
 
@@ -215,5 +215,22 @@ public sealed class RepointPaymentRecordsOnClientsMergedHandlerTests
 
         Assert.Equal(StoredPaymentMethodStatus.Active, held.Status);
         Assert.Equal(StoredPaymentMethodStatus.Revoked, duplicate.Status);
+    }
+
+    // #8074 — the holder of a coupon is the client, so it follows the client id, and only within the tenant.
+    [Fact]
+    public async Task ACouponOfTheRetiredClient_MovesToTheSurvivor()
+    {
+        var tenant = TenantId.New();
+        var coupons = new InMemoryDiscountCoupons();
+        var moved = DiscountCoupon.Issue(tenant, RetiredId, 10, Guid.NewGuid(), Now);
+        var foreign = DiscountCoupon.Issue(TenantId.New(), RetiredId, 10, Guid.NewGuid(), Now);
+        coupons.Store.AddRange([moved, foreign]);
+
+        await new RepointPaymentRecordsOnClientsMergedHandler(
+                new SeedableOrderRepository(), new SeedablePaymentRepository(), new MethodRepository([]), coupons, new FixedClock())
+            .HandleAsync(Merge(tenant), CancellationToken.None);
+
+        Assert.Equal((SurvivorId, RetiredId), (moved.ClientId, foreign.ClientId));
     }
 }

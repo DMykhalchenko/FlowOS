@@ -128,6 +128,7 @@ public sealed class PaymentsDbContext : DbContext
     public DbSet<TenantPaymentPolicy> TenantPaymentPolicies => Set<TenantPaymentPolicy>();
     public DbSet<PractitionerPaymentPolicy> PractitionerPaymentPolicies => Set<PractitionerPaymentPolicy>();
     public DbSet<TenantTrialPolicy> TenantTrialPolicies => Set<TenantTrialPolicy>();
+    public DbSet<DiscountCoupon> DiscountCoupons => Set<DiscountCoupon>();
     public DbSet<TrialPolicyChangeAudit> TrialPolicyChangeAudits => Set<TrialPolicyChangeAudit>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -520,6 +521,34 @@ public sealed class PaymentsDbContext : DbContext
             // Mapping hygiene (#3187): a List<object> is not a column. The outbox interceptor reads the
             // events off the tracked instance at SaveChanges, so ignoring the column still publishes them.
             b.Ignore(p => p.DomainEvents);
+        });
+
+        // #8074 — a percent off one single class, given by a studio's reward rule.
+        builder.Entity<DiscountCoupon>(b =>
+        {
+            b.ToTable("discount_coupons", "payments");
+            b.HasKey(c => c.Id);
+            b.Property(c => c.Id)
+             .HasConversion(id => id.Value, raw => new DiscountCouponId(raw))
+             .HasColumnName("id");
+            b.Property(c => c.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(c => c.ClientId).HasColumnName("client_id");
+            b.Property(c => c.Percent).HasColumnName("percent");
+            b.Property(c => c.SourceGrantId).HasColumnName("source_grant_id");
+            b.Property(c => c.IssuedAt).HasColumnName("issued_at");
+            b.Property(c => c.ExpiresAt).HasColumnName("expires_at");
+            b.Property(c => c.OrderId)
+             .HasConversion(id => id.HasValue ? id.Value.Value : (Guid?)null, raw => raw.HasValue ? new OrderId(raw.Value) : (OrderId?)null)
+             .HasColumnName("order_id");
+            b.Property(c => c.ReleasedAt).HasColumnName("released_at");
+            b.Ignore(c => c.IsRedeemed);
+            // Two bookings confirmed at once must not both take one coupon: the second save throws and its delivery is retried.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.HasIndex(c => new { c.TenantId, c.SourceGrantId }).IsUnique().HasDatabaseName("uq_discount_coupons_tenant_grant");
+            b.HasIndex(c => new { c.TenantId, c.ClientId }).HasDatabaseName("ix_discount_coupons_tenant_client");
+            b.HasIndex(c => c.OrderId).HasDatabaseName("ix_discount_coupons_order");
         });
 
         // #3250 — the trial-policy-change audit trail. Infrastructure bookkeeping, keyed by a surrogate id;

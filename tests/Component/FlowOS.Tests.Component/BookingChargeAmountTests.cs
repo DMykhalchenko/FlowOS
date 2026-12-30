@@ -21,31 +21,31 @@ public sealed class BookingChargeAmountTests
     [Fact]
     public void ChargeKopecks_DiscountedTrialOrder_ChargesWhatTheOrderOwes_NotTheListPrice()
     {
-        Assert.Equal(TrialPrice, EventDetailClient.ChargeKopecks(OrderOwing(TrialPrice), isDiscountedTrial: true, ListPrice));
+        Assert.Equal(TrialPrice, EventDetailClient.ChargeKopecks(OrderOwing(TrialPrice), isDiscounted: true, ListPrice));
     }
 
     [Fact]
     public void ChargeKopecks_FullPriceOrder_ChargesTheOrderAmount()
     {
-        Assert.Equal(ListPrice, EventDetailClient.ChargeKopecks(OrderOwing(ListPrice), isDiscountedTrial: false, ListPrice));
+        Assert.Equal(ListPrice, EventDetailClient.ChargeKopecks(OrderOwing(ListPrice), isDiscounted: false, ListPrice));
     }
 
     [Fact]
     public void ChargeKopecks_PartlySettledOrder_ChargesTheRemainderOnly()
     {
-        Assert.Equal(20_000, EventDetailClient.ChargeKopecks(OrderOwing(20_000), isDiscountedTrial: false, ListPrice));
+        Assert.Equal(20_000, EventDetailClient.ChargeKopecks(OrderOwing(20_000), isDiscounted: false, ListPrice));
     }
 
     [Fact]
     public void ChargeKopecks_NoOrderYet_FullPriceClass_FallsBackToTheListPrice()
     {
-        Assert.Equal(ListPrice, EventDetailClient.ChargeKopecks(NoOrderYet(), isDiscountedTrial: false, ListPrice));
+        Assert.Equal(ListPrice, EventDetailClient.ChargeKopecks(NoOrderYet(), isDiscounted: false, ListPrice));
     }
 
     [Fact]
     public void ChargeKopecks_NoOrderYet_DiscountedTrial_RefusesRatherThanChargeTheListPrice()
     {
-        Assert.Null(EventDetailClient.ChargeKopecks(NoOrderYet(), isDiscountedTrial: true, ListPrice));
+        Assert.Null(EventDetailClient.ChargeKopecks(NoOrderYet(), isDiscounted: true, ListPrice));
     }
 
     [Fact]

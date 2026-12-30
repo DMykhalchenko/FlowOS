@@ -58,7 +58,7 @@ public sealed class PaymentOrderSubjectLookupTests(SharedPostgresContainer postg
 
         await using (var ctx = new PaymentsDbContext(Options()))
         {
-            await new RepointOrderSubjectHandler(new OrderRepository(ctx), new PaymentRepository(ctx))
+            await new RepointOrderSubjectHandler(new OrderRepository(ctx), new PaymentRepository(ctx), new DiscountCouponRepository(ctx))
                 .HandleAsync(new RepointOrderSubjectCommand(tenantA, first, rescheduledTo, 30000, "Хатха-йога"), CancellationToken.None);
         }
 

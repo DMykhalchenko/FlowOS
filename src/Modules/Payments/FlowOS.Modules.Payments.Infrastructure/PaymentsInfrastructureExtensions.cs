@@ -132,6 +132,11 @@ public static class PaymentsInfrastructureExtensions
             "payments-liqpay-callback-replay", LiqPayCallbackReplayWorker.SweepInterval);
         services.AddScoped<RecordOfflinePaymentHandler>();
         services.AddScoped<RecordCompHandler>();
+        // #8074 — the discount coupon a studio's reward rule gives, and the order that takes it.
+        services.AddScoped<IDiscountCouponRepository, DiscountCouponRepository>();
+        services.AddScoped<CouponOrderProvisioner>();
+        services.AddScoped<IssueDiscountCouponHandler>();
+        services.AddScoped<ReleaseDiscountCouponHandler>();
         // #3443 — resolved by RescheduleClient, which moves the order onto the new booking instead of
         // recording a second settled row against it.
         services.AddScoped<RepointOrderSubjectHandler>();

@@ -815,7 +815,7 @@ public sealed class RescheduleClientTests
                 sp.GetRequiredService<IPaymentRepository>(), sp.GetRequiredService<IOrderRepository>(), new RefundProviderRegistry([refundProvider])));
         }
 
-        services.AddScoped(sp => new RepointOrderSubjectHandler(sp.GetRequiredService<IOrderRepository>(), sp.GetRequiredService<IPaymentRepository>()));
+        services.AddScoped(sp => new RepointOrderSubjectHandler(sp.GetRequiredService<IOrderRepository>(), sp.GetRequiredService<IPaymentRepository>(), Substitute.For<IDiscountCouponRepository>()));
 
         // #3096 — the reschedulers here hold no memberships, so the lookup answers null: pay-per-class.
         var memberships = NSubstitute.Substitute.For<FlowOS.Modules.Memberships.Application.Queries.IMembershipRepository>();

@@ -19,6 +19,8 @@ public static class PaymentsWebExtensions
 
         // #4638 — the one policy that decides whether a payment bills a CRM client or its linked platform actor.
         services.AddScoped<FlowOS.Web.Payments.IPaymentPayerResolver, FlowOS.Web.Payments.PaymentPayerResolver>();
+        // #8074 — what a class booked a moment ago costs, less the coupon of the client.
+        services.AddScoped<FlowOS.Web.Payments.BookingCouponCharge>();
 
         services.AddScoped<FlowOS.Web.Payments.IOnlinePaymentLimitReminderClient, FlowOS.Web.Payments.OnlinePaymentLimitReminderClient>();
 
