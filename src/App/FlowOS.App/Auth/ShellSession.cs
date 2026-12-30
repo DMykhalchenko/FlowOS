@@ -127,17 +127,9 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
     }
 
     // Behind the person, never before them: the push service can take many seconds to hand out a token, and the first screen and the link that opened the app must not wait for it (#13825).
-    private async Task RegisterPushAsync()
-    {
-        try
-        {
-            await push.SignedInAsync(CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception)
-        {
-            // The next launch, sign-in or rotation of the token registers again.
-        }
-    }
+    // A failure is let go: the next launch, sign-in or rotation of the token registers again.
+    private async Task RegisterPushAsync() =>
+        await push.SignedInAsync(CancellationToken.None).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
     private async Task LoadIdentityAsync(CancellationToken cancellationToken)
     {
