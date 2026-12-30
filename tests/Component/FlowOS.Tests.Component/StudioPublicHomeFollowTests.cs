@@ -60,6 +60,30 @@ public sealed class StudioPublicHomeFollowTests : FlowOSTestContext
         Assert.Equal((actor, Tenant, true), (call.Actor, call.Tenant, call.Follow));
     }
 
+    // #12499 — the circuit takes what the prerender read: nothing it still waits for may put «Завантаження…» over the page on screen.
+    [Fact]
+    public void TheCircuitsFirstPass_KeepsThePage_WhileTheFollowStateIsStillBeingRead()
+    {
+        var follow = Setup();
+        follow.Pending = new TaskCompletionSource<bool>();
+        var handoff = new StudioHomeHandoff(TimeProvider.System);
+        handoff.Put("demo", new StudioPublicHome("Demo Studio", "demo", null, null, null, null, [], [], [], TenantId: Tenant), null, [], [Plan()]);
+        Services.AddSingleton(handoff);
+
+        var cut = RenderAs(Viewer(Guid.NewGuid()));
+
+        Assert.Empty(cut.FindAll(".sh-loading"));
+        Assert.NotEmpty(cut.FindAll(".pub-desk-name"));
+        // The learning plans came with the handoff: their key stays on the screen instead of leaving and coming back.
+        Assert.NotEmpty(cut.FindAll("a[href*='sheet=learning']"));
+
+        follow.Pending.SetResult(true);
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("button.pub-desk-fav").GetAttribute("aria-pressed")));
+    }
+
+    private static FlowOS.Web.LearningPaths.PublicPlanView Plan() =>
+        new(Guid.NewGuid(), "pershyi", "Перший рік", FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathForm.Levels, null, null, 1, null, 0, []);
+
     // Controls for the test above: each of these must be able to say «no» for its own reason, or a page that
     // simply renders no follow control for everyone would pass all three.
     [Fact]
@@ -119,11 +143,12 @@ public sealed class StudioPublicHomeFollowTests : FlowOSTestContext
     private sealed class RecordingFollowClient : FlowOS.Web.Student.IFollowClient
     {
         public bool AlreadyFollowingStudio { get; set; }
+        public TaskCompletionSource<bool>? Pending { get; set; }
         public List<(Guid Actor, Guid Tenant, bool Follow)> StudioWrites { get; } = [];
 
         public Task<bool> IsFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task SetFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
-        public Task<bool> IsFollowingStudioAsync(PlatformActorId student, TenantId studio, CancellationToken cancellationToken) => Task.FromResult(AlreadyFollowingStudio);
+        public Task<bool> IsFollowingStudioAsync(PlatformActorId student, TenantId studio, CancellationToken cancellationToken) => Pending?.Task ?? Task.FromResult(AlreadyFollowingStudio);
         public Task SetFollowingStudioAsync(PlatformActorId student, TenantId studio, bool follow, CancellationToken cancellationToken)
         {
             StudioWrites.Add((student.Value, studio.Value, follow));
