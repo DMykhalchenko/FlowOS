@@ -33,12 +33,12 @@
         <div class="ov-label">@Localizer["Overview.NewStudents"]</div>
         @if (Students is not null)
         {
-            <div class="ov-trend ov-trend--plain ov-ph-only">@string.Format(Localizer["Overview.Returned"].Value, Students.Returned)</div>
+            <div class="ov-trend ov-trend--plain ov-ph-only">@UkrainianPlurals.Plural(Localizer, "Overview.Returned", Students.Returned)</div>
             @if (Students.PreviousNew is { } before && Students.New != before)
             {
                 <div class="@(TrendClass(Students.New > before ? OverviewFormatter.Trend.Up : OverviewFormatter.Trend.Down) + " ov-dk-only")">@(Students.New > before ? "↑" : "↓") @Math.Abs(Students.New - before)</div>
             }
-            <div class="ov-note ov-dk-only">@string.Format(Localizer["Overview.ReturnedDesk"].Value, Students.Returned)</div>
+            <div class="ov-note ov-dk-only">@UkrainianPlurals.Plural(Localizer, "Overview.ReturnedDesk", Students.Returned)</div>
         }
     </div>
 </div>
@@ -71,7 +71,7 @@
                 <span class="ov-bars">
                     @foreach (var week in Weeks)
                     {
-                        var aria = string.Format(Localizer["Overview.WeekAria"].Value, OverviewFormatter.WeekLong(week, Culture), week.Attendance) + (week.IsUnfinished ? ", " + Localizer["Overview.WeekUnfinished"].Value : string.Empty);
+                        var aria = UkrainianPlurals.Plural(Localizer, "Overview.WeekAria", week.Attendance, OverviewFormatter.WeekLong(week, Culture)) + (week.IsUnfinished ? ", " + Localizer["Overview.WeekUnfinished"].Value : string.Empty);
                         <span class="ov-bar-col" role="img" aria-label="@aria">
                             <span class="ov-bar-val">@week.Attendance</span>
                             <span class="@("ov-bar ov-h-" + (week.Attendance * 100 / max) + (week.IsUnfinished ? " ov-bar--unfinished" : string.Empty))"></span>

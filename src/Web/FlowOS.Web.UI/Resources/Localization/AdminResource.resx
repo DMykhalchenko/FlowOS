@@ -10592,10 +10592,22 @@
   <data name="Overview.NewStudents" xml:space="preserve">
     <value>new students</value>
   </data>
-  <data name="Overview.Returned" xml:space="preserve">
+  <data name="Overview.Returned.One" xml:space="preserve">
     <value>{0} came back</value>
   </data>
-  <data name="Overview.ReturnedDesk" xml:space="preserve">
+  <data name="Overview.Returned.Few" xml:space="preserve">
+    <value>{0} came back</value>
+  </data>
+  <data name="Overview.Returned.Many" xml:space="preserve">
+    <value>{0} came back</value>
+  </data>
+  <data name="Overview.ReturnedDesk.One" xml:space="preserve">
+    <value>of them {0} came back</value>
+  </data>
+  <data name="Overview.ReturnedDesk.Few" xml:space="preserve">
+    <value>of them {0} came back</value>
+  </data>
+  <data name="Overview.ReturnedDesk.Many" xml:space="preserve">
     <value>of them {0} came back</value>
   </data>
   <data name="Overview.Same" xml:space="preserve">
@@ -10616,8 +10628,14 @@
   <data name="Overview.Weeks" xml:space="preserve">
     <value>Visits by week</value>
   </data>
-  <data name="Overview.WeekAria" xml:space="preserve">
-    <value>{0}: {1} visits</value>
+  <data name="Overview.WeekAria.One" xml:space="preserve">
+    <value>{1}: {0} visit</value>
+  </data>
+  <data name="Overview.WeekAria.Few" xml:space="preserve">
+    <value>{1}: {0} visits</value>
+  </data>
+  <data name="Overview.WeekAria.Many" xml:space="preserve">
+    <value>{1}: {0} visits</value>
   </data>
   <data name="Overview.WeekUnfinished" xml:space="preserve">
     <value>the week is not over</value>
@@ -10706,7 +10724,13 @@
   <data name="Overview.Requests" xml:space="preserve">
     <value>Class requests</value>
   </data>
-  <data name="Overview.RequestsNew" xml:space="preserve">
+  <data name="Overview.RequestsNew.One" xml:space="preserve">
+    <value>{0} new</value>
+  </data>
+  <data name="Overview.RequestsNew.Few" xml:space="preserve">
+    <value>{0} new</value>
+  </data>
+  <data name="Overview.RequestsNew.Many" xml:space="preserve">
     <value>{0} new</value>
   </data>
   <data name="Overview.TeacherForbidden" xml:space="preserve">
