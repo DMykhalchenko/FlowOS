@@ -18,7 +18,8 @@ No parameters — self-contained. Reads/sets theme via `IJSRuntime` on first ren
 ## Behaviour
 
 - Light active → **moon** glyph (tap = go dark); dark active → **sun** glyph (tap = go light). `currentColor`, thin line (matches `FlowIcon`).
-- `aria-label`/`title` state the action. No fill; press = tone (keyed-surface language where docked).
+- A press turns the theme that is on screen, read at the press: the system may have changed it since the glyph was drawn (#13842).
+- `aria-label`/`title` state the action, in the page's language. No fill; press = tone (keyed-surface language where docked).
 
 ## Composition
 
