@@ -22,6 +22,7 @@ FlowOS показує ваші заняття у студіях і виклад�
 • найближчі заняття: коли, де і з ким;
 • запис на заняття і скасування запису;
 • адреса, ціна і скільки занять лишилося в абонементі;
+• події: що змінилося у ваших заняттях і записах;
 • світла і темна тема, українська й англійська мови.
 
 Вхід за номером телефону. Якщо ви вже користуєтеся flowos.in.ua, у застосунку той самий обліковий запис.
@@ -40,6 +41,7 @@ In the app:
 • upcoming classes: when, where and with whom;
 • booking a class and cancelling a booking;
 • the address, the price and the visits left on your membership;
+• events: what has changed in your classes and bookings;
 • light and dark theme, Ukrainian and English.
 
 Sign in with your phone number. If you already use flowos.in.ua, the app has the same account.
@@ -67,6 +69,9 @@ Do you teach or run a studio? The schedule, students and payments are on flowos.
 |---|---|
 | [`icon-512.png`](icon-512.png) | App icon, 512×512: the web's maskable icon, since the store rounds the corners itself |
 | [`feature-graphic.png`](feature-graphic.png) | Feature graphic, 1024×500, drawn from [`feature-graphic.html`](feature-graphic.html) |
+| [`phone/`](phone/) | Phone screenshots, five, 1080×2103, in this order: the classes ahead, a booked class, the person's card with the privacy policy and the account deletion, the classes in the dark theme, the start screen |
+
+The screenshots are the app's own page on a real phone (Galaxy S9, 2026-12-30), without the phone's status bar. The person, the studio and the classes are made up. The store takes 2 to 8 of them, no side longer than twice the other. The English listing may use the same five until there are its own.
 
 ## Data safety
 
@@ -90,7 +95,7 @@ Not collected: location, contacts, photos, files, messages, calendar, audio, car
 | Can an account be made in the app? | Yes, by the web sign-in the app opens |
 | Independent security review? | No |
 
-Firebase Cloud Messaging sends its installation id, the app version and the phone's model and Android version to Google, which handles them on our behalf, so they are not «shared». This is Firebase's own data disclosure, read on 2026-12-30; read it again when the library is updated.
+What the Firebase library sends by itself, by [Firebase's disclosure page](https://firebase.google.com/docs/android/play-data-disclosure) read on 2026-12-30: its installation id, the app version, and a technical string with the device metadata, the install source and the library versions, which Firebase says it does not link to a person or a device. It goes over https and only to those who help Google run Firebase, so the answer to «shared» is no. The page has no date and names no way to switch this off: read it again when the library is updated.
 
 ## App access
 
