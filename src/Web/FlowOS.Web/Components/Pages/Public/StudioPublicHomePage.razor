@@ -620,12 +620,12 @@ else
     protected override async Task OnParametersSetAsync()
     {
         // #12499 — the circuit's first pass takes what the prerender read, so the page on screen is not swapped for «Завантаження…» and back.
-        if (!RequestContext.HasRequest && Handoff.TryTake(Slug, out var home, out var off, out var pages))
+        if (!RequestContext.HasRequest && Handoff.TryTake(Slug, out var home, out var off, out var pages, out var plans))
         {
-            (_home, _off, _pages) = (home, off, pages);
-            await LoadLearningPlansAsync();
-            await ResolveFollowStateAsync();
+            (_home, _off, _pages, _learningPlans) = (home, off, pages, plans);
+            // Before anything is awaited: a render while a read is pending would put «Завантаження…» over the page on screen.
             _loading = false;
+            await ResolveFollowStateAsync();
             return;
         }
 
@@ -658,10 +658,9 @@ else
                 ? []
                 : await PublicContent.ListPublishedPagesAsync(Slug, CancellationToken.None);
 
-            if (RequestContext.HasRequest)
-                Handoff.Put(Slug, _home, _off, _pages);
-
             await LoadLearningPlansAsync();
+            if (RequestContext.HasRequest)
+                Handoff.Put(Slug, _home, _off, _pages, _learningPlans);
             if (Embedded && _home is not null)
                 BeneathCache.PutExtras(Slug, _pages, _learningPlans);
         }
@@ -691,8 +690,9 @@ else
         if (TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var hostTenant) && hostTenant.Value == tenantId) return;
 
         _viewerId = new PlatformActorId(actor);
-        _canFollow = true;
-        _isFollowing = await FollowClient.IsFollowingStudioAsync(_viewerId.Value, new TenantId(tenantId), CancellationToken.None);
+        // Both at once: the page is on screen while this is read, and a key drawn first would claim «not following».
+        var following = await FollowClient.IsFollowingStudioAsync(_viewerId.Value, new TenantId(tenantId), CancellationToken.None);
+        (_canFollow, _isFollowing) = (true, following);
     }
 
     private async Task ToggleFollowAsync()

@@ -13,12 +13,12 @@ public sealed class StudioHomeHandoffTests
     public void WhatThePrerenderRead_IsTakenOnce_ByTheCircuit()
     {
         var handoff = new StudioHomeHandoff(new MovableClock());
-        handoff.Put("Demo", null, Off, Pages);
+        handoff.Put("Demo", null, Off, Pages, []);
 
-        Assert.True(handoff.TryTake("demo", out _, out var off, out var pages));
+        Assert.True(handoff.TryTake("demo", out _, out var off, out var pages, out _));
         Assert.Equal(Off, off);
         Assert.Single(pages);
-        Assert.False(handoff.TryTake("demo", out _, out _, out _));
+        Assert.False(handoff.TryTake("demo", out _, out _, out _, out _));
     }
 
     [Fact]
@@ -26,20 +26,20 @@ public sealed class StudioHomeHandoffTests
     {
         var clock = new MovableClock();
         var handoff = new StudioHomeHandoff(clock);
-        handoff.Put("demo", null, Off, Pages);
+        handoff.Put("demo", null, Off, Pages, []);
 
         clock.Advance(TimeSpan.FromMinutes(3));
 
-        Assert.False(handoff.TryTake("demo", out _, out _, out _));
+        Assert.False(handoff.TryTake("demo", out _, out _, out _, out _));
     }
 
     [Fact]
     public void AnotherSlug_IsNotHandedOver()
     {
         var handoff = new StudioHomeHandoff(new MovableClock());
-        handoff.Put("demo", null, Off, Pages);
+        handoff.Put("demo", null, Off, Pages, []);
 
-        Assert.False(handoff.TryTake("other", out _, out _, out _));
+        Assert.False(handoff.TryTake("other", out _, out _, out _, out _));
     }
 
     private sealed class MovableClock : TimeProvider
