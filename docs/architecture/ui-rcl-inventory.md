@@ -578,7 +578,7 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **The client.** `IMyEventsClient` answers the list, the number of new ones, and takes «read all», «read» and «hide». The app's is `/api/me/events*`. Every route takes the person from the token; an event of another person is left as it was and answered like one's own (204).
 - **The language.** The host ignores `Accept-Language` on purpose (#2909), so `GET /api/me/events` alone reads it: the app names the language chosen in it.
 - **The screen.** `MyEvents` (library) is the list with «Прочитати все», the detail sheet, the deferred «Сховати» and the empty, loading and failed states; the app gives it the person at `/me/notifications`, and `?item=` is the opened event, so the phone's «back» closes the sheet.
-- **Where a key leads.** `ShellTarget`: a class (`/me/event/{id}`) opens in the app, any other page in the browser. An action that is taken in a sheet of the web opens «Події» there.
+- **Where a key leads.** `ShellTarget`: a class (`/me/event/{id}`) opens in the app, any other page in the browser. The same rule holds for every address, a link from another app included (#13832): `Routes.razor` asks `ShellTarget.Draws` before each move, and a page the app does not draw opens in the browser. An action that is taken in a sheet of the web opens «Події» there.
 - **The bell.** `ShellNewEvents` reads the count at the sign-in, on every move between screens, after a change in the list and when the app comes back to the front.
 
 ## Localization (net11 Л0, #11850)

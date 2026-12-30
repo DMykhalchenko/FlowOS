@@ -17,4 +17,44 @@ public sealed class ShellTargetTests
     [InlineData("/me/notifications")]
     [InlineData("/me/payments")]
     public void AnyOtherPage_IsTheWebs(string href) => Assert.Null(ShellTarget.InApp(href));
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/me/feed")]
+    [InlineData("/me/feed/")]
+    [InlineData("/Me/Notifications")]
+    public void ThePagesOfTheApp_StayInIt(string path) => Assert.True(ShellTarget.Draws(path));
+
+    [Theory]
+    [InlineData("/me/settings")]
+    [InlineData("/me/messages")]
+    [InlineData("/me/feed/more")]
+    [InlineData("/s/lotus")]
+    [InlineData("/privacy")]
+    public void APageTheAppDoesNotHave_IsTheWebs(string path) => Assert.False(ShellTarget.Draws(path));
+
+    // #13832: a page added to the app and not to the rule would open in the browser.
+    [Fact]
+    public void EveryPageOfTheApp_IsKnownToTheRule()
+    {
+        var pages = Directory.EnumerateFiles(Path.Combine(RepoRoot(), "src", "App", "FlowOS.App", "Components", "Pages"), "*.razor")
+            .SelectMany(File.ReadLines)
+            .Where(line => line.StartsWith("@page ", StringComparison.Ordinal))
+            .Select(line => line.Split('"')[1])
+            .ToList();
+
+        Assert.Contains("/me/feed", pages);
+        Assert.All(pages, page => Assert.True(ShellTarget.Draws(page), page));
+    }
+
+    private static string RepoRoot()
+    {
+        for (var at = new DirectoryInfo(AppContext.BaseDirectory); at is not null; at = at.Parent)
+        {
+            if (File.Exists(Path.Combine(at.FullName, "FlowOS.sln")))
+                return at.FullName;
+        }
+
+        throw new InvalidOperationException("The repository root was not found.");
+    }
 }

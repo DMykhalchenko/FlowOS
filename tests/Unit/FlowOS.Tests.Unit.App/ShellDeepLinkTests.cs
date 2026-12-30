@@ -10,8 +10,8 @@ public sealed class ShellDeepLinkTests
     [InlineData("https://flowos.in.ua/", "/")]
     [InlineData("https://flowos.in.ua/s/olena", "/s/olena")]
     [InlineData("https://FLOWOS.IN.UA/classes?day=2026-12-22", "/classes?day=2026-12-22")]
-    [InlineData("https://flowos.in.ua/me/messages#last", "/me/messages")]
-    public void ALinkOfTheProductsOwnHost_BecomesItsRelativePathAndQuery(string link, string expected) =>
+    [InlineData("https://flowos.in.ua/me/messages#last", "/me/messages#last")]
+    public void ALinkOfTheProductsOwnHost_BecomesItsRelativeAddress(string link, string expected) =>
         Assert.Equal(expected, ShellDeepLink.TryToRelative(link));
 
     [Theory]

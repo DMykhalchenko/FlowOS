@@ -6,6 +6,8 @@
 @inject FlowOS.Web.Shell.ICultureSource Culture
 @inject FlowOS.Web.PlatformServices.IThemePreference Theme
 @inject ILogger<Routes> Logger
+@inject NavigationManager Navigation
+@inject FlowOS.App.PlatformServices.ShellBrowser Browser
 @implements IDisposable
 <CascadingAuthenticationState>
     <Router AppAssembly="typeof(MauiProgram).Assembly" AdditionalAssemblies="s_additionalAssemblies" NotFoundPage="typeof(Pages.NotFound)">
@@ -21,7 +23,24 @@
 </CascadingAuthenticationState>
 
 @code {
-    protected override void OnInitialized() => Application.Current!.RequestedThemeChanged += OnThemeChanged;
+    private IDisposable? _leaving;
+
+    protected override void OnInitialized()
+    {
+        Application.Current!.RequestedThemeChanged += OnThemeChanged;
+        _leaving = Navigation.RegisterLocationChangingHandler(OnLocationChangingAsync);
+    }
+
+    // Every way to a page passes here, a link from outside and a key inside alike: a page the app does not draw opens in the browser, and the app stays where it was (#13832).
+    private async ValueTask OnLocationChangingAsync(LocationChangingContext context)
+    {
+        var target = Navigation.ToAbsoluteUri(context.TargetLocation);
+        if (!new Uri(Navigation.BaseUri).IsBaseOf(target) || FlowOS.App.DeepLinks.ShellTarget.Draws(target.AbsolutePath))
+            return;
+
+        context.PreventNavigation();
+        await Browser.OpenPageAsync(target.PathAndQuery + target.Fragment);
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -51,6 +70,7 @@
 
     public void Dispose()
     {
+        _leaving?.Dispose();
         Application.Current!.RequestedThemeChanged -= OnThemeChanged;
         FlowOS.App.DeepLinks.ShellLinks.SetRouterReady(false);
     }
