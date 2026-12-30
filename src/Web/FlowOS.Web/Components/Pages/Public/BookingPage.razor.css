@@ -723,6 +723,9 @@
 
 .bk-pay-way-amount--free { color: var(--take-ink); }
 
+/* #13818 (board SpaceBookSignedInCoupon) — the list price, struck, beside the price with the student's discount. */
+.bk-pay-way-amount--was { color: var(--sumi-2); text-decoration: line-through; }
+
 /* #9277 (D13-W5, board SpaceBookSignedInDiscount) — how the discounted first class is paid: an underlined segment
    under the chosen row, aligned to the row's label. The row above gives its own bottom line to the segment. */
 .bk-pay-way--open { border-bottom-color: transparent; }

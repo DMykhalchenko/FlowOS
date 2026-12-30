@@ -65,6 +65,8 @@ public sealed class EmailLetterComposerTests
                // D52-X39e (#11551) — the buyer's notice that their gift was activated is «Інфо»: in the app only.
                or MembershipGiftActivatedNotificationHandler.TemplateKey
                or MembershipGiftIssuedNotificationHandler.TemplateKey
+               // #13818 — a discount from a reward rule is «Інфо»: in the app only.
+               or RewardDiscountGrantedNotificationHandler.TemplateKey
                or TeacherGiftLapsedNotificationHandler.TemplateKey
                // D52-X73 п. 1 (#12415) — the bank returned more than was asked: one line in «Події», no letter.
                or PaymentRefundOverpaidNotificationHandler.TemplateKey

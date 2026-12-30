@@ -59,6 +59,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     private bool _myBookingByActor;
 
     private FlowOS.Modules.Attendance.Application.Queries.StudentMark _myMark;
+    private FlowOS.Web.Booking.CouponOffer? _coupon;
 
     private void UseClient(
         EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false,
@@ -71,6 +72,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         {
             LeaderOffer = leaderOffer,
             MyMark = _myMark,
+            Coupon = _coupon,
             BookingMovedLate = () => _myBookingMovedLate,
             MyQueueEntry = myQueueEntry,
             MyOffer = myOffer,
@@ -3904,12 +3906,12 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     // #5893 — the price row shows the price the viewer will pay, not the list price the pay step then contradicts.
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderTrialPrice(
         long listKopecks, long? trialPrice = null, BookingPaymentState? paymentState = null, Guid? myBooking = null,
-        bool eligible = true, bool ownTrial = false, bool discounted = true, bool past = false)
+        bool eligible = true, bool ownTrial = false, bool discounted = true, bool past = false, bool membership = false)
     {
         var id = Guid.NewGuid();
         UseClient(
             new EventDetailViewModel(id, "Ранкова Hatha", past ? Start : Upcoming, (past ? Start : Upcoming).AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, listKopecks, EventType: "Individual"),
-            myBooking: myBooking, trialEligible: eligible, myBookingIsTrial: ownTrial, trialIsDiscounted: discounted,
+            myBooking: myBooking, hasMembership: membership, trialEligible: eligible, myBookingIsTrial: ownTrial, trialIsDiscounted: discounted,
             trialDiscountedPriceKopecks: trialPrice, paymentState: paymentState);
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
@@ -3924,6 +3926,20 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         // The student sheet names the first class and then the list price (board EventStudent): «First class — 300, then 500».
         cut.WaitForAssertion(() => Assert.StartsWith("First class — 300", Flat(cut.Find("[data-testid=esv-price]").TextContent)));
         Assert.EndsWith("then 500", Flat(cut.Find("[data-testid=esv-price]").TextContent));
+    }
+
+    // #13818 (DEC-455) — the viewer's discount is the price; the first class and a membership visit take none.
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void Price_WithADiscountOfTheViewer(bool firstClass, bool membership, bool shown)
+    {
+        _coupon = new FlowOS.Web.Booking.CouponOffer(10, 45_000);
+        var cut = RenderTrialPrice(50000, eligible: firstClass, discounted: false, membership: membership);
+
+        cut.WaitForAssertion(() => Assert.Contains("500", cut.Find("[data-testid=esv-price]").TextContent));
+        Assert.Equal(shown, cut.Find("[data-testid=esv-price]").TextContent.Contains("with your 10% discount", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -5792,6 +5808,10 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
     private sealed class FakeEventDetailClient : IEventDetailClient
     {
+        public FlowOS.Web.Booking.CouponOffer? Coupon { get; init; }
+
+        public Task<FlowOS.Web.Booking.CouponOffer?> GetCouponOfferAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(Coupon);
+
         public FlowOS.Modules.Attendance.Application.Queries.StudentMark MyMark { get; init; }
 
         public Task<FlowOS.Modules.Attendance.Application.Queries.StudentMark> GetMyMarkAsync(Guid slotId, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(MyMark);

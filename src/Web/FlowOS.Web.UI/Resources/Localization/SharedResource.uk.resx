@@ -5294,6 +5294,18 @@ Email: {Email}
   <data name="Notifications.Type.GiftReady.Templated" xml:space="preserve">
     <value>Подарунок готовий · Кому: {Name} · {Plan} · {Space}</value>
   </data>
+  <data name="Notifications.Type.RewardDiscount" xml:space="preserve">
+    <value>Знижка на заняття</value>
+  </data>
+  <data name="Notifications.Type.RewardDiscount.Templated" xml:space="preserve">
+    <value>Знижка {Percent} % · {Space} · одне заняття · до {Until}</value>
+  </data>
+  <data name="Notifications.Row.Discount" xml:space="preserve">
+    <value>Знижка {0} %</value>
+  </data>
+  <data name="Notifications.Row.DiscountOneClass" xml:space="preserve">
+    <value>{0} · одне заняття · до {1}</value>
+  </data>
   <data name="Notifications.Type.GiftActivated" xml:space="preserve">
     <value>Подарунок активовано</value>
   </data>

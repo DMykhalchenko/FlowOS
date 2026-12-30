@@ -167,7 +167,7 @@ public sealed class RewardRule : INullableTenantOwned, IHasDomainEvents
             _ => false,
         };
         if (!valueValid)
-            throw new InvalidOperationException("gamification.rule_value_invalid");
+            throw new InvalidOperationException(kind == RewardKind.Discount ? "gamification.rule_percent_invalid" : "gamification.rule_value_invalid");
 
         if (kind == RewardKind.Badge && badge is null)
             throw new InvalidOperationException("gamification.rule_badge_required");

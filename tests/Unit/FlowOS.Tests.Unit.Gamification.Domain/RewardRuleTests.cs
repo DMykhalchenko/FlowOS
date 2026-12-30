@@ -145,7 +145,7 @@ public sealed class RewardRuleTests
     [InlineData(RewardKind.Discount, 101)]
     public void AValueOutsideTheKindsRange_IsRefused(RewardKind kind, int value)
     {
-        Assert.Equal("gamification.rule_value_invalid", KeyOf(() =>
+        Assert.Equal(kind == RewardKind.Discount ? "gamification.rule_percent_invalid" : "gamification.rule_value_invalid", KeyOf(() =>
             RewardRule.Create(Studio, RewardTrigger.PlanCompleted, 1, kind, value, null, Now)));
     }
 

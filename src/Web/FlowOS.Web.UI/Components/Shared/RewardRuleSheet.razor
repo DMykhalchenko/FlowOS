@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.Web.Errors
 @using FlowOS.Modules.Gamification.Application.Queries
+@using FlowOS.Modules.Gamification.Domain.Aggregates
 @using FlowOS.Modules.Gamification.Domain.ValueObjects
 @using FlowOS.Web.Gamification
 @inject IRewardRulesClient Rules
@@ -8,9 +9,9 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<RewardRuleSheet> Logger
 
-@* «Нове правило» / the rule's own sheet (boards RewardRuleNew, RewardRuleNewBadge, RewardRuleEdit, DeskRewardRuleNew; D52-X45, #6274): from 1024 px the right panel, below it a
-   sheet. A NEW rule picks what it counts («За що») and what the student gets («Що учень отримає»: points or a badge); an EXISTING one changes only the count, the
-   points and the badge — what it counts and what it gives never change, a different one is a new rule (DEC-369), and a rule that is off is not edited at all. *@
+@* «Нове правило» / the rule's own sheet (boards RewardRuleNew, RewardRuleNewBadge, RewardRuleNewDiscount, RewardRuleEdit, RewardRuleEditDiscount, DeskRewardRuleNew; D52-X45, #6274, #13818): from 1024 px the right panel, below it a
+   sheet. A NEW rule picks what it counts («За що») and what the student gets («Що учень отримає»: points, a badge or, for a space, a discount on one class); an EXISTING one changes only the count, the
+   points, the badge or the percent — what it counts and what it gives never change, a different one is a new rule (DEC-369), and a rule that is off is not edited at all. *@
 <FlowSheet Label="@Title" LabelledBy="rrs-title" OnClose="OnClose" CssClass="rrs-sheet" HidesDock="true">
     <h2 class="rrs-title" id="rrs-title">@Title</h2>
     @if (Rule is not null)
@@ -47,6 +48,18 @@
     {
         <FlowLineField Label="@Localizer["Rewards.Sheet.Points"].Value" Name="rewards-points" Type="number" @bind-Value="_points" />
     }
+    else if (Kind == RewardKind.Discount)
+    {
+        <FlowLineField Label="@Localizer["Rewards.Sheet.Percent"].Value" Name="rewards-percent" Type="number" @bind-Value="_percent" />
+        @if (Rule is null)
+        {
+            @if (Trigger == RewardTrigger.PlanCompleted)
+            {
+                <p class="rrs-note rrs-note--warn" data-testid="rewards-plan-replaces">@Localizer["Rewards.Sheet.PlanReplacesDiscount"]</p>
+            }
+            <p class="rrs-note" data-testid="rewards-discount-note">@Localizer["Rewards.Sheet.DiscountNote"]</p>
+        }
+    }
     else
     {
         @if (Rule is null && Trigger == RewardTrigger.PlanCompleted)
@@ -75,9 +88,9 @@
     }
     else if (Rule is not null)
     {
-        @if (Trigger == RewardTrigger.Attendances)
+        @if (EditNote is { } editNote)
         {
-            <p class="rrs-note">@Localizer["Rewards.Sheet.EditNote"]</p>
+            <p class="rrs-note" data-testid="rewards-edit-note">@editNote</p>
         }
         <p class="rrs-note" data-testid="rewards-frozen">@Localizer["Rewards.Sheet.Frozen"]</p>
     }
@@ -107,6 +120,7 @@
     private int _kindIndex;
     private int _threshold = 10;
     private string? _points = "50";
+    private string? _percent = "10";
     private string? _badgeName;
     private string? _icon = BadgeSpec.IconKeys[0];
     private string? _description;
@@ -118,11 +132,19 @@
 
     private RewardTrigger Trigger => Rule?.Trigger ?? Triggers[_triggerIndex];
 
-    private RewardKind Kind => Rule?.Kind ?? (_kindIndex == 0 ? RewardKind.Points : RewardKind.Badge);
+    // The kinds in the order of the board, less what this owner may not give: a teacher with no studio has no discount (DEC-369).
+    private RewardKind[] Kinds => [.. new[] { RewardKind.Points, RewardKind.Badge, RewardKind.Discount }.Where(RewardRule.AllowedKinds(Owner.Kind).Contains)];
+
+    private RewardKind Kind => Rule?.Kind ?? Kinds[_kindIndex];
 
     private string[] TriggerItems => [Localizer["Rewards.Sheet.TriggerPlan"].Value, Localizer["Rewards.Sheet.TriggerAttendances"].Value, Localizer["Rewards.Sheet.TriggerStreak"].Value];
 
-    private string[] KindItems => [Localizer["Rewards.Sheet.KindPoints"].Value, Localizer["Rewards.Sheet.KindBadge"].Value];
+    private string[] KindItems => [.. Kinds.Select(kind => kind switch
+    {
+        RewardKind.Points => Localizer["Rewards.Sheet.KindPoints"].Value,
+        RewardKind.Badge => Localizer["Rewards.Sheet.KindBadge"].Value,
+        _ => Localizer["Rewards.Sheet.KindDiscount"].Value,
+    })];
 
     private string Title => Rule is null
         ? Localizer["Rewards.Sheet.New"].Value
@@ -133,9 +155,20 @@
             _ => Localizer["Rewards.When.PlanCompleted"].Value,
         };
 
-    private string Summary => Rule is { Kind: RewardKind.Badge } badge
-        ? Localizer["Rewards.Sheet.EditBadge", badge.Badge?.Name ?? string.Empty].Value
-        : Localizer["Rewards.Sheet.EditPoints", Rule?.Value ?? 0].Value;
+    private string Summary => Rule switch
+    {
+        { Kind: RewardKind.Badge } badge => Localizer["Rewards.Sheet.EditBadge", badge.Badge?.Name ?? string.Empty].Value,
+        { Kind: RewardKind.Discount } discount => Localizer["Rewards.Sheet.EditDiscount", discount.Value].Value,
+        _ => Localizer["Rewards.Sheet.EditPoints", Rule?.Value ?? 0].Value,
+    };
+
+    private string? EditNote => (Trigger == RewardTrigger.Attendances, Kind == RewardKind.Discount) switch
+    {
+        (true, true) => $"{Localizer["Rewards.Sheet.EditNote"].Value} {Localizer["Rewards.Sheet.DiscountsKept"].Value}",
+        (true, false) => Localizer["Rewards.Sheet.EditNote"].Value,
+        (false, true) => Localizer["Rewards.Sheet.DiscountsKept"].Value,
+        _ => null,
+    };
 
     protected override void OnParametersSet()
     {
@@ -146,6 +179,7 @@
         _loadedFor = rule.Id;
         _threshold = rule.Threshold;
         _points = rule.Value.ToString();
+        _percent = rule.Value.ToString();
         _badgeName = rule.Badge?.Name;
         _icon = rule.Badge?.IconKey ?? BadgeSpec.IconKeys[0];
         _description = rule.Badge?.Description;
@@ -163,8 +197,9 @@
         if (_busy)
             return;
 
-        if (!int.TryParse(_points, out var points))
-            points = 0;
+        // What was typed, or 0 for no number: the domain refuses it and its words are shown.
+        var typed = Kind switch { RewardKind.Points => _points, RewardKind.Discount => _percent, _ => null };
+        var value = int.TryParse(typed, out var number) ? number : 0;
 
         _busy = true;
         _message = null;
@@ -173,7 +208,6 @@
             var rejection = await DomainAction.TryAsync(async () =>
             {
                 var badge = Kind == RewardKind.Badge ? BadgeSpec.Create(_badgeName ?? string.Empty, _icon ?? string.Empty, _description) : (BadgeSpec?)null;
-                var value = Kind == RewardKind.Points ? points : 0;
                 var threshold = Trigger == RewardTrigger.PlanCompleted ? 1 : _threshold;
                 if (Rule is { } existing)
                     await Rules.UpdateAsync(Owner, existing.Id, threshold, value, badge, CancellationToken.None);

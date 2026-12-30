@@ -350,6 +350,10 @@ public interface IEventDetailClient
     // (Detail.DiscountedTrialBadge) from a Free-mode one (Detail.TrialBadge), matching BookingPage.razor.
     Task<FlowOS.Web.Booking.TrialEligibility> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
 
+    // #13818 (DEC-455) — the viewer's own discount this class would take, read before they book. Null: none, or a class that takes none. Read-only.
+    Task<FlowOS.Web.Booking.CouponOffer?> GetCouponOfferAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+        => Task.FromResult<FlowOS.Web.Booking.CouponOffer?>(null);
+
     // #3402 — whether an existing booking on this slot still needs an online payment. Returns null when
     // there is no active booking to ask about (mirrors GetMyBookingIdAsync's null-means-nothing shape).
     Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken);

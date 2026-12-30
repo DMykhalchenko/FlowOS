@@ -27,9 +27,9 @@ public sealed class RewardRuleSheetTests : FlowOSTestContext
         sheetSwipe.SetupVoid("detach", _ => true).SetVoidResult();
     }
 
-    private IRenderedComponent<RewardRuleSheet> Render(RewardRuleDto? rule = null) =>
+    private IRenderedComponent<RewardRuleSheet> Render(RewardRuleDto? rule = null, RewardOwner? owner = null) =>
         Render<RewardRuleSheet>(p => p
-            .Add(c => c.Owner, _owner)
+            .Add(c => c.Owner, owner ?? _owner)
             .Add(c => c.Rule, rule)
             .Add(c => c.OnClose, () => { })
             .Add(c => c.OnSaved, () => { _saved++; }));
@@ -95,6 +95,58 @@ public sealed class RewardRuleSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => _rules.Received(1).UpdateAsync(_owner, rule.Id, 9, 75, null, Arg.Any<CancellationToken>()));
         _rules.DidNotReceiveWithAnyArgs().CreateAsync(default, default, default, default, default, default, default);
+    }
+
+    // #13818 (boards RewardRuleNewDiscount, RewardRuleEditDiscount)
+    [Fact]
+    public void ADiscountForVisits_IsCreatedWithThePercentTyped_AndSaysWhereItApplies()
+    {
+        var cut = Render();
+        cut.FindAll("button").First(b => b.TextContent.Trim() == "Visits").Click();
+        cut.FindAll("button").First(b => b.TextContent.Trim() == "Discount").Click();
+        Assert.Equal("10", cut.Find("input[name=rewards-percent]").GetAttribute("value"));
+        Assert.Contains("90 days", cut.Find("[data-testid=rewards-discount-note]").TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=rewards-plan-replaces]"));
+        Assert.Empty(cut.FindAll("input[name=rewards-badge-name], input[name=rewards-points]"));
+        cut.Find("input[name=rewards-percent]").Change("15");
+
+        cut.Find("button.rrs-key").Click();
+
+        cut.WaitForAssertion(() => _rules.Received(1).CreateAsync(_owner, RewardTrigger.Attendances, 10, RewardKind.Discount, 15, null, Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
+    public void ADiscountForAFinishedPlan_SaysItReplacesTheDefaultPoints()
+    {
+        var cut = Render();
+        cut.FindAll("button").First(b => b.TextContent.Trim() == "Discount").Click();
+
+        Assert.Contains("both points and a discount", cut.Find("[data-testid=rewards-plan-replaces]").TextContent);
+    }
+
+    [Fact]
+    public void ATeacherWithNoStudio_IsOfferedPointsAndABadge_ButNoDiscount()
+    {
+        var cut = Render(owner: RewardOwner.Practitioner(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New()));
+
+        var offered = cut.FindAll("button").Select(b => b.TextContent.Trim()).ToList();
+        Assert.Contains("Points", offered);
+        Assert.Contains("Badge", offered);
+        Assert.DoesNotContain("Discount", offered);
+    }
+
+    [Fact]
+    public void AnExistingDiscountRule_ShowsAndSavesItsPercent_AndSaysWhatWasGivenStays()
+    {
+        var rule = Existing(RewardTrigger.Attendances, 10, RewardKind.Discount, 10);
+        var cut = Render(rule);
+        Assert.Contains("The student gets 10% off one class.", cut.Markup);
+        Assert.Contains("already given stay", cut.Find("[data-testid=rewards-edit-note]").TextContent);
+        cut.Find("input[name=rewards-percent]").Change("20");
+
+        cut.Find("button.rrs-key").Click();
+
+        cut.WaitForAssertion(() => _rules.Received(1).UpdateAsync(_owner, rule.Id, 10, 20, null, Arg.Any<CancellationToken>()));
     }
 
     [Fact]

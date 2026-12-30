@@ -41,6 +41,24 @@ public sealed class EventStudentViewTests : FlowOSTestContext
             return cut.Find(".esv");
         });
 
+    // #13818 (boards DetailCoupon, DeskDetailCoupon)
+    [Theory]
+    [InlineData(true, false, "Без знижки 350 ₴. Онлайн або на місці.")]
+    [InlineData(false, true, "Без знижки 350 ₴. Оплата на місці.")]
+    [InlineData(false, false, "Без знижки 350 ₴.")]
+    public void AStudentsDiscount_IsThePrice_AndTheListPriceIsTheLineUnderIt(bool anyWay, bool onSiteOnly, string under)
+    {
+        var row = InUk(() => Render<EventStudentView>(p => p
+            .Add(c => c.Title, "Вечірня віньяса").Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddMinutes(75))
+            .Add(c => c.SpaceName, "Простір Дихання").Add(c => c.Capacity, 12).Add(c => c.Booked, 1).Add(c => c.TeacherName, "Марія Бондар")
+            .Add(c => c.PriceKopecks, 35_000).Add(c => c.Coupon, new FlowOS.Web.Booking.CouponOffer(10, 31_500))
+            .Add(c => c.PayOnlineOrOnSite, anyWay).Add(c => c.PayOnSiteOnly, onSiteOnly)).Find("[data-testid=esv-price]"));
+
+        Assert.Equal("315 ₴ з вашою знижкою 10 %", row.QuerySelector(".esv-row-name")!.TextContent.Replace('\u00a0', ' '));
+        Assert.Equal(under, row.QuerySelector("[data-testid=esv-coupon]")!.TextContent.Replace('\u00a0', ' ').Trim());
+        Assert.Empty(row.QuerySelectorAll("[data-testid=esv-pay-onsite]"));
+    }
+
     [Fact]
     public void TheCancelBlock_DrawsNoStrayBrace()
     {
