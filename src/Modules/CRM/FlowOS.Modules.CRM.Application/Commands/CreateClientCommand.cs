@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
@@ -7,7 +8,7 @@ using FlowOS.Modules.CRM.Domain.ValueObjects;
 
 namespace FlowOS.Modules.CRM.Application.Commands;
 
-public sealed record CreateClientCommand(TenantId TenantId, string FirstName, string LastName, string? Email, string? Phone, bool GdprConsentGiven = false, bool LastNameOptional = false, ClientOrigin Origin = ClientOrigin.Manual);
+public sealed record CreateClientCommand(TenantId TenantId, string FirstName, string LastName, string? Email, string? Phone, bool GdprConsentGiven = false, bool LastNameOptional = false, ClientOrigin Origin = ClientOrigin.Manual, PlatformActorId? GuardianActorId = null);
 
 public sealed class CreateClientHandler
 {
@@ -27,7 +28,7 @@ public sealed class CreateClientHandler
             throw new InvalidOperationException(DomainErrorCodes.Crm.ClientPhoneDuplicate);
         }
 
-        var client = Client.Create(command.TenantId, command.FirstName, command.LastName, command.Email, command.Phone, command.GdprConsentGiven, command.LastNameOptional, origin: command.Origin);
+        var client = Client.Create(command.TenantId, command.FirstName, command.LastName, command.Email, command.Phone, command.GdprConsentGiven, command.LastNameOptional, origin: command.Origin, guardian: command.GuardianActorId);
         await _repository.AddAsync(client, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return ClientDto.From(client);

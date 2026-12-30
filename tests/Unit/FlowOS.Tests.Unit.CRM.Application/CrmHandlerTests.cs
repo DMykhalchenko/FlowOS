@@ -70,6 +70,9 @@ internal sealed class FakeClientRepository : IClientRepository
     public Task AddAsync(Client client, CancellationToken ct) { _store.Add(client); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 
+    public Task<IReadOnlyList<Client>> GetByGuardianAcrossTenantsAsync(PlatformActorId guardian, CancellationToken cancellationToken)
+        => throw new NotImplementedException();
+
     public Task<IReadOnlyList<Client>> GetByLinkedActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<Client>>([]);
 }

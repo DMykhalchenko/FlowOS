@@ -32,6 +32,20 @@ public sealed class MoveClientLinksOnMergeHandlerTests
     }
 
     [Fact]
+    public async Task Handle_AChildOfTheRetiredAccount_IsTheSurvivorsChild()
+    {
+        var repository = new FakeClientLinkRepository();
+        var child = Client.Create(TenantA, "Марко", string.Empty, gdprConsentGiven: true, lastNameOptional: true, guardian: PlatformActorId.From(RetiredAccountId));
+        await repository.AddAsync(child, CancellationToken.None);
+        var handler = new MoveClientLinksOnMergeHandler(repository);
+
+        await handler.HandleAsync(new MoveClientLinksOnMergeCommand(SurvivorAccountId, RetiredAccountId), CancellationToken.None);
+
+        Assert.Equal(PlatformActorId.From(SurvivorAccountId), child.GuardianActorId);
+        Assert.True(repository.SaveChangesCalled);
+    }
+
+    [Fact]
     public async Task Handle_OneTenantLinkedToRetired_MovesItToTheSurvivor()
     {
         var repository = new FakeClientLinkRepository();
@@ -162,6 +176,9 @@ public sealed class MoveClientLinksOnMergeHandlerTests
 
         public Task<Client?> FindByLinkedActorAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken) =>
             Task.FromResult(_store.FirstOrDefault(c => c.TenantId == tenantId && c.LinkedActorId == actorId));
+
+        public Task<IReadOnlyList<Client>> GetByGuardianAcrossTenantsAsync(PlatformActorId guardian, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<Client>>([.. _store.Where(c => c.GuardianActorId == guardian && !c.IsErased)]);
 
         public Task<IReadOnlyList<Client>> GetByLinkedActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Client>>(_store.Where(c => c.LinkedActorId == actorId).ToList());

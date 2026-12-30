@@ -75,6 +75,16 @@ public sealed class CrmDbContext : DbContext
              .HasConversion(new ValueConverter<ClientId?, Guid?>(
                  id => id.HasValue ? id.Value.Value : default(Guid?),
                  raw => raw.HasValue ? new ClientId(raw.Value) : default(ClientId?)));
+            b.Property(c => c.GuardianActorId)
+             .HasConversion(
+                 new ValueConverter<PlatformActorId?, Guid?>(
+                     id => id.HasValue ? id.Value.Value : default(Guid?),
+                     raw => raw.HasValue ? new PlatformActorId(raw.Value) : default(PlatformActorId?)))
+             .HasColumnName("guardian_actor_id")
+             .IsRequired(false);
+            b.HasIndex(nameof(Client.GuardianActorId))
+             .HasFilter("\"guardian_actor_id\" IS NOT NULL")
+             .HasDatabaseName("ix_clients_guardian_actor");
             b.Property(c => c.LinkedActorId)
              .HasConversion(
                  new ValueConverter<PlatformActorId?, Guid?>(

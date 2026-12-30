@@ -16,6 +16,9 @@ public interface IClientRepository
     // come from their client rows, not from a claim they do not have. Without this the notification settings
     // page is empty for exactly the people who can actually receive notifications.
     Task<IReadOnlyList<Client>> GetByLinkedActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
+    // #13852 — the cards this person added as their children, in every space; an erased one is left out.
+    Task<IReadOnlyList<Client>> GetByGuardianAcrossTenantsAsync(PlatformActorId guardian, CancellationToken cancellationToken);
     Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken cancellationToken);
 
     // #4513 — every non-erased client of this tenant whose normalized Phone matches, so the caller can

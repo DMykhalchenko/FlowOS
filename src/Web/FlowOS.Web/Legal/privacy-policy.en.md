@@ -73,9 +73,10 @@ for this.
 **Who sees it:** you, the space where the membership is valid, and the teachers of the classes the
 child is booked for. Notifications about the child's classes come to you.
 
-**How to change or erase it:** the space keeps the child's record. If you remove the child from the
-membership or delete your own account, that record stays with the space. To correct or erase it, ask the
-space, or write to us at the address on the [contacts page](/contacts).
+**How to change or erase it:** the space keeps the child's card. When you delete your account, the cards
+of the children you added are anonymised together with yours: the first and last name are removed from
+them. If you only remove a child from the membership, the card stays with the space. To correct or erase
+it, ask the space or write to us at the address on the [contacts page](/contacts).
 
 ## The mobile app
 

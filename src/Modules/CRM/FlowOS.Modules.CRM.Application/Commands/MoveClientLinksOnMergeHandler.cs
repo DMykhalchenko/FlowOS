@@ -19,11 +19,16 @@ public sealed class MoveClientLinksOnMergeHandler
         var retiredActorId = PlatformActorId.From(command.RetiredAccountId);
         var retiredClients = await _repository.GetByLinkedActorAcrossTenantsAsync(retiredActorId, cancellationToken)
             .ConfigureAwait(false);
-        if (retiredClients.Count == 0)
+        var children = await _repository.GetByGuardianAcrossTenantsAsync(retiredActorId, cancellationToken).ConfigureAwait(false);
+        if (retiredClients.Count == 0 && children.Count == 0)
             return; // Not every merged pair has a CRM link to move — a no-op, not a refusal.
 
         var survivorActorId = PlatformActorId.From(command.SurvivorAccountId);
-        var anyMoved = false;
+        // #13852 — the children follow the person to the account that stays.
+        foreach (var child in children)
+            child.MoveGuardianOnMerge(survivorActorId);
+
+        var anyMoved = children.Count > 0;
         var anyConflicted = false;
 
         foreach (var client in retiredClients)
