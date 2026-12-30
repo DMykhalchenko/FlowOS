@@ -69,7 +69,6 @@ crm.client_not_linked
 crm.gdpr_consent_required
 crm.invitation_already_accepted
 crm.invitation_expired
-crm.invitation_revoked
 crm.unconfirmed_phone_requires_phone
 enrollment.client_id_not_applicable_for_platform_subject
 enrollment.hours_minutes_out_of_range

@@ -118,7 +118,6 @@ internal static class AccountErrorKeys
         ["invite_unknown"] = "Auth.Invite.Unknown",
         ["crm.invitation_expired"] = "Auth.Invite.Expired",
         ["crm.invitation_already_accepted"] = "Auth.Invite.AlreadyAccepted",
-        ["crm.invitation_revoked"] = "Auth.Invite.Revoked",
         // #6652 — a teacher's personal invitation, same token-space split as the studio one.
         ["relationships.invitation_expired"] = "Auth.Invite.TeacherExpired",
         ["relationships.invitation_already_accepted"] = "Auth.Invite.AlreadyAccepted",

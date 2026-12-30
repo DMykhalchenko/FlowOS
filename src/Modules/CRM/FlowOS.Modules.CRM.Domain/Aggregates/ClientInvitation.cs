@@ -76,8 +76,6 @@ public sealed class ClientInvitation : ITenantOwned, IHasDomainEvents
 
         if (Status == ClientInvitationStatus.Accepted)
             throw new InvalidOperationException("crm.invitation_already_accepted");
-        if (Status == ClientInvitationStatus.Revoked)
-            throw new InvalidOperationException("crm.invitation_revoked");
         if (IsExpired(now))
             throw new InvalidOperationException("crm.invitation_expired");
 
@@ -86,16 +84,5 @@ public sealed class ClientInvitation : ITenantOwned, IHasDomainEvents
         AcceptedBy = actorId;
 
         _events.Add(new ClientInvitationAccepted(TenantId, ClientId, Id, actorId, now));
-    }
-
-    public void Revoke(DateTimeOffset now)
-    {
-        if (Status == ClientInvitationStatus.Revoked)
-            return;
-        if (Status == ClientInvitationStatus.Accepted)
-            throw new InvalidOperationException("crm.invitation_already_accepted");
-
-        Status = ClientInvitationStatus.Revoked;
-        _events.Add(new ClientInvitationRevoked(TenantId, ClientId, Id, now));
     }
 }

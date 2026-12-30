@@ -52,7 +52,6 @@ public sealed class GetInvitationByTokenQuery
         var reason = invitation.Status switch
         {
             ClientInvitationStatus.Accepted => "crm.invitation_already_accepted",
-            ClientInvitationStatus.Revoked => "crm.invitation_revoked",
             _ when invitation.IsExpired(now) => "crm.invitation_expired",
             _ => string.Empty,
         };

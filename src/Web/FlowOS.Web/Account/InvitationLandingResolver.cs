@@ -90,7 +90,6 @@ public sealed class InvitationLandingResolver
         var studioState = preview.Reason switch
         {
             "crm.invitation_expired" => InvitationState.Expired,
-            "crm.invitation_revoked" => InvitationState.Revoked,
             "crm.invitation_already_accepted" => InvitationState.Accepted,
             _ => InvitationState.Pending,
         };
