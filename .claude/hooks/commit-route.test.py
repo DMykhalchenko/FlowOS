@@ -141,6 +141,33 @@ def main():
         )
         write_ctx(1, "task/x-1")
 
+        # --- a second session reads its own context, not the host's (flowos-ops#3484)
+        home = tmp / "home"
+        data = home / ".local" / "share" / "flowos-ops"
+        (data / "session-names").mkdir(parents=True)
+        (data / "session-names" / "sess-1.json").write_text(
+            json.dumps({"name": "Second"}), encoding="utf-8"
+        )
+        (data / "context.json").write_text(
+            json.dumps({"issueNumber": 9, "branch": "task/other-9"}), encoding="utf-8"
+        )
+        (data / "context-second.json").write_text(
+            json.dumps({"issueNumber": 1, "branch": "task/x-1"}), encoding="utf-8"
+        )
+        commit("second-session", signoff=True)
+        run(
+            'git commit -s -m "second-session"',
+            extra_env={
+                "FLOWOS_CONTEXT_FILE": "",
+                "HOME": str(home),
+                "XDG_DATA_HOME": "",
+            },
+        )
+        check(
+            "without the override the session's own context is read",
+            rows()[-1].get("ctx") == "match",
+        )
+
         # --- kinds
         commit("seventh", signoff=True)
         run("git commit --amend -s --no-edit")
