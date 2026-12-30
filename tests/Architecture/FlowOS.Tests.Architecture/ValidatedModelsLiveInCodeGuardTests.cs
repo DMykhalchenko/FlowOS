@@ -39,6 +39,25 @@ public sealed class ValidatedModelsLiveInCodeGuardTests
         Assert.DoesNotMatch(ValidationAttribute, "<p>Поле [Required] обов'язкове</p>");
     }
 
+    // #13801. A rule without a text of its own answers with .NET's built-in English («The Title field is required.») on every screen.
+    [Fact]
+    public void EveryValidationRuleOfAFormModel_NamesItsLocalisedText()
+    {
+        var root = FindRepoRoot();
+        var rules = WebSources.Enumerate(Path.Combine(root, "src", "Web"), "*.cs", SearchOption.AllDirectories)
+            .SelectMany(f => File.ReadLines(f)
+                .Select((line, i) => (Line: line, At: $"{Path.GetRelativePath(root, f).Replace('\\', '/')}:{i + 1}")))
+            .Where(l => ValidationAttribute.IsMatch(l.Line))
+            .ToList();
+
+        Assert.True(rules.Count >= 30, $"The scan found only {rules.Count} rules: it is not reading the form models.");
+
+        var offenders = rules.Where(r => !r.Line.Contains("ErrorMessageResourceName", StringComparison.Ordinal)).Select(r => r.At).ToList();
+
+        Assert.True(offenders.Count == 0,
+            "A validation rule has no text from ValidationMessages, so a person reads .NET's English default (#13801): " + string.Join(", ", offenders));
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
