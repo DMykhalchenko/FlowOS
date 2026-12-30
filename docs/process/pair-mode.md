@@ -44,7 +44,7 @@ Say it in the chat (`blocked #N: <reason>, need <who>`), then park: a comment wi
 
 ## The shared clone
 
-- **No `git worktree` in the shared clone.** `git worktree add/remove` flipped `core.bare` to `true` twice, on two agents, and a merge commit pushed from a scratch worktree lost 11k files (#10652, repaired by a force-with-lease). For a read-only look use `git show origin/<branch>:path` into a scratch directory. If the main checkout is unusable (a stale conflicted stash), the clean-checkout recipe is a fresh clone in a scratch directory with `.flowos-tooling/bin` copied from the main one (the pre-commit hook refuses without gitleaks); `flowos` setting `core.bare=false` itself is flowos-ops#2778.
+- **No `git worktree` in the shared clone.** A merge commit pushed from a scratch worktree lost 11k files (#10652, repaired by a force-with-lease). For a read-only look use `git show origin/<branch>:path` into a scratch directory. If the main checkout is unusable (a stale conflicted stash), the clean-checkout recipe is a fresh clone in a scratch directory with `.flowos-tooling/bin` copied from the main one (the pre-commit hook refuses without gitleaks). `core.bare` flipping to `true` was not `git worktree add/remove`: a `git init` in a temp directory, run from a git hook in a linked worktree, inherits `GIT_DIR` and writes the shared config (flowos-ops#2778); the pre-commit hook strips those variables before both of its suite gates (#10721, #12581) — any new gate that runs suites must do the same.
 - **Chain a guarded step with `&&`.** A failed `python3` check followed by `;` still commits and pushes.
 
 ## Live verification — what the environment can and cannot do
