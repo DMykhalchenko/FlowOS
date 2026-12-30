@@ -7,12 +7,12 @@ namespace FlowOS.Web.Components.Pages.Practitioner.ContentHub;
 
 internal sealed class EditPlatformContentModel
 {
-    [Required]
-    [MaxLength(300)]
+    [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.TitleRequired))]
+    [MaxLength(300, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.MaxLength))]
     public string? Title { get; set; }
 
-    [Required]
-    [MaxLength(200)]
+    [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.SlugRequired))]
+    [MaxLength(200, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.MaxLength))]
     public string? Slug { get; set; }
 
     public string? MetaTitle { get; set; }
