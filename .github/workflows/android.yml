@@ -10,8 +10,12 @@
 #
 # Not a required check: it does not hold a merge.
 #
-# Nothing here is a release: no signing key and no store. The SDK signs both files with a throwaway debug key made on the
-# runner, so an APK of one run does not install over an APK of another. google-services.json is not in the repository, so push is off.
+# An ordinary run is no release: the SDK signs both files with a throwaway debug key made on the runner, so an APK of one run
+# does not install over an APK of another. google-services.json is not in the repository, so push is off.
+#
+# A run started by hand on main with `store` on is the bundle for Google Play (#13846): signed with the upload key, with push,
+# under the number of this run. It is only built here: the owner uploads it. The key and the Firebase file are secrets of the
+# environment `google-play` (docs/product/store/google-play/release.md); no other run can read them.
 name: Android build
 
 "on":
@@ -19,6 +23,11 @@ name: Android build
     # Sunday 11:30 UTC, after the other weekly runs (the last is the security report, 09:30).
     - cron: "30 11 * * 0"
   workflow_dispatch:
+    inputs:
+      store:
+        description: "Sign the bundle with the upload key, for Google Play (main only)"
+        type: boolean
+        default: false
   pull_request:
     paths:
       - .github/workflows/android.yml
@@ -43,7 +52,16 @@ jobs:
   build:
     runs-on: ${{ github.event.repository.private && 'ubicloud-standard-4-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 60
+    environment: ${{ inputs.store && github.ref == 'refs/heads/main' && 'google-play' || '' }}
+    env:
+      STORE: ${{ inputs.store && 'true' || 'false' }}
     steps:
+      - name: Refuse a store build of another branch
+        if: env.STORE == 'true' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::a store build is made from main only"
+          exit 1
+
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -70,11 +88,39 @@ jobs:
           -p:AndroidSdkDirectory="$ANDROID_HOME"
           -p:JavaSdkDirectory="$JAVA_HOME_21_X64"
 
-      - name: Build the APK and the App Bundle
+      # The files stay out of the workspace, except the one the project reads from its own folder.
+      - name: Put the upload key and the Firebase file in place
+        if: env.STORE == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          GOOGLE_SERVICES_BASE64: ${{ secrets.ANDROID_GOOGLE_SERVICES_BASE64 }}
+        run: |
+          for name in KEYSTORE_BASE64 KEY_ALIAS KEY_PASSWORD GOOGLE_SERVICES_BASE64; do
+            if [ -z "${!name}" ]; then
+              echo "::error::the environment google-play has no value for $name"
+              exit 1
+            fi
+          done
+          umask 077
+          printf %s "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          printf %s "$GOOGLE_SERVICES_BASE64" | base64 -d > src/App/FlowOS.App/google-services.json
+          {
+            echo "FLOWOS_ANDROID_KEYSTORE=$RUNNER_TEMP/upload.keystore"
+            echo "FLOWOS_ANDROID_KEY_ALIAS=$KEY_ALIAS"
+            echo "FLOWOS_ANDROID_VERSION_CODE=$GITHUB_RUN_NUMBER"
+          } >> "$GITHUB_ENV"
+
+      # A store build is the App Bundle alone: beside an APK the tools would write the password of the key to the log (see the project file).
+      - name: Build the App Bundle, and in an ordinary run the APK
+        env:
+          FORMATS: ${{ inputs.store && 'aab' || 'apk%3Baab' }}
+          FLOWOS_ANDROID_KEYSTORE_PASSWORD: ${{ inputs.store && secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD || '' }}
         working-directory: src/App/FlowOS.App
         run: >-
           dotnet build -c Release
-          '-p:AndroidPackageFormats=apk%3Baab'
+          "-p:AndroidPackageFormats=$FORMATS"
           -p:AndroidSdkDirectory="$ANDROID_HOME"
           -p:JavaSdkDirectory="$JAVA_HOME_21_X64"
 
@@ -82,24 +128,45 @@ jobs:
       - name: Collect the files and report their sizes
         run: |
           mkdir -p artifacts/android
+          key=debug-key
+          kinds="apk aab"
+          if [ "$STORE" = true ]; then
+            key="upload-key-$GITHUB_RUN_NUMBER"
+            kinds=aab
+          fi
           workload=$(cd src/App/FlowOS.App && dotnet workload --version)
           {
-            echo "### Android app, Release, ${GITHUB_SHA::9}, workload set ${workload}"
+            echo "### Android app, Release, ${GITHUB_SHA::9}, ${key}, workload set ${workload}"
             echo
             echo "| File | MB |"
             echo "|---|---|"
           } >> "$GITHUB_STEP_SUMMARY"
-          for kind in apk aab; do
+          for kind in $kinds; do
             file=$(find src/App/FlowOS.App/bin/Release -name "*-Signed.$kind" -print -quit)
             if [ -z "$file" ]; then
               echo "::error::the build left no signed .$kind file"
               exit 1
             fi
-            cp "$file" "artifacts/android/flowos-debug-key.$kind"
+            cp "$file" "artifacts/android/flowos-$key.$kind"
             mb=$(stat -c %s "$file" | awk '{ printf "%.1f", $1 / 1048576 }')
             echo "| $kind | $mb |" >> "$GITHUB_STEP_SUMMARY"
             echo "$kind $mb MB"
           done
+          # The store refuses a bundle signed with the debug key; say so here and not on upload day.
+          if [ "$STORE" = true ]; then
+            owner=$("$JAVA_HOME_21_X64/bin/keytool" -J-Duser.language=en -printcert -jarfile "artifacts/android/flowos-$key.aab" | grep -m1 "^Owner:" || true)
+            case "$owner" in
+              *"Android Debug"* | "")
+                echo "::error::the bundle is not signed with the upload key (${owner:-no signature})"
+                exit 1
+                ;;
+            esac
+          fi
+
+      # The next jobs of a shared machine must not find them; a hosted runner is thrown away anyway.
+      - name: Remove the upload key
+        if: always() && env.STORE == 'true'
+        run: rm -f "$RUNNER_TEMP/upload.keystore" src/App/FlowOS.App/google-services.json
 
       - name: Upload the app
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
