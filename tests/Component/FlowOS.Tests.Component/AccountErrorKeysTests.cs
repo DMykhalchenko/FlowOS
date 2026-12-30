@@ -25,7 +25,7 @@ public sealed class AccountErrorKeysTests : FlowOSTestContext
     private static readonly Dictionary<string, int> RecordedRowCounts = new(StringComparer.Ordinal)
     {
         ["CompletePhoneSignup"] = 13,
-        ["SignIn"] = 55,
+        ["SignIn"] = 54,
         ["SecurityOk"] = 6,
         ["SecuritySuccess"] = 4,
         ["SecurityError"] = 35,
@@ -95,7 +95,6 @@ public sealed class AccountErrorKeysTests : FlowOSTestContext
         { "SignIn", "invite_unknown", "Auth.Invite.Unknown" },
         { "SignIn", "crm.invitation_expired", "Auth.Invite.Expired" },
         { "SignIn", "crm.invitation_already_accepted", "Auth.Invite.AlreadyAccepted" },
-        { "SignIn", "crm.invitation_revoked", "Auth.Invite.Revoked" },
         { "SignIn", "relationships.invitation_expired", "Auth.Invite.TeacherExpired" },
         { "SignIn", "relationships.invitation_already_accepted", "Auth.Invite.AlreadyAccepted" },
         { "SignIn", "relationships.invitation_revoked", "Auth.Invite.TeacherRevoked" },

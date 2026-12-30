@@ -8,5 +8,6 @@ public enum ClientInvitationStatus
 {
     Pending = 0,
     Accepted = 1,
-    Revoked = 2,
+
+    // 2 was Revoked, which nothing could ever set (#8601). The value is stored by number: never reuse it.
 }

@@ -3542,9 +3542,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Auth.Invite.AlreadyAccepted" xml:space="preserve">
     <value>This invitation has already been used.</value>
   </data>
-  <data name="Auth.Invite.Revoked" xml:space="preserve">
-    <value>This invitation was withdrawn by the studio.</value>
-  </data>
   <data name="Auth.Invite.TeacherExpired" xml:space="preserve">
     <value>This invitation has expired. Ask your teacher for a new link.</value>
   </data>

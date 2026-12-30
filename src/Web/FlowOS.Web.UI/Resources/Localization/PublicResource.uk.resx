@@ -3545,9 +3545,6 @@
   <data name="Auth.Invite.AlreadyAccepted" xml:space="preserve">
     <value>Це запрошення вже використано.</value>
   </data>
-  <data name="Auth.Invite.Revoked" xml:space="preserve">
-    <value>Простір відкликав це запрошення.</value>
-  </data>
   <data name="Auth.Invite.TeacherExpired" xml:space="preserve">
     <value>Термін дії запрошення минув. Попросіть у викладача нове посилання.</value>
   </data>

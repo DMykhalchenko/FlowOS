@@ -93,17 +93,6 @@ public sealed class ClientInvitationTests
         Assert.True(invitation.IsExpired(Now + ClientInvitation.Lifetime));
     }
 
-    [Fact]
-    public void Accept_RefusesARevokedInvitation()
-    {
-        var invitation = Issued();
-        invitation.Revoke(Now);
-
-        var ex = Assert.Throws<InvalidOperationException>(() => invitation.Accept(Actor, Now));
-
-        Assert.Equal("crm.invitation_revoked", ex.Message);
-    }
-
     // The moment BEFORE expiry still works — an invitation that expired a tick early would be a link that
     // stopped working while the person was typing their password.
     [Fact]
@@ -113,27 +102,6 @@ public sealed class ClientInvitationTests
 
         Assert.True(invitation.CanBeAccepted(invitation.ExpiresAt.AddSeconds(-1)));
         Assert.False(invitation.CanBeAccepted(invitation.ExpiresAt));
-    }
-
-    [Fact]
-    public void Revoke_RefusesAnInvitationAlreadySpent()
-    {
-        var invitation = Issued();
-        invitation.Accept(Actor, Now);
-
-        var ex = Assert.Throws<InvalidOperationException>(() => invitation.Revoke(Now));
-
-        Assert.Equal("crm.invitation_already_accepted", ex.Message);
-    }
-
-    [Fact]
-    public void Revoke_IsIdempotent()
-    {
-        var invitation = Issued();
-        invitation.Revoke(Now);
-        invitation.Revoke(Now);
-
-        Assert.Equal(ClientInvitationStatus.Revoked, invitation.Status);
     }
 
     [Fact]
