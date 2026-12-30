@@ -108,6 +108,24 @@ public sealed class GuidesTests : FlowOSTestContext
         Assert.NotNull(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Find("abonementy-i-kasa-studiyi"));
     }
 
+    // #13871 — the guide that answers «програма для йога-студії».
+    [Fact]
+    public void TheStudioSoftwareGuide_IsPublished_WithItsTableTwoClipsFourQuestionsAndTheSpacesCard()
+    {
+        var assembly = typeof(EmbeddedGuideCatalogue).Assembly;
+        using var stream = assembly.GetManifestResourceStream(EmbeddedGuideCatalogue.ResourcePrefix + "prohrama-dlya-yoga-studiyi.md")!;
+        using var reader = new StreamReader(stream);
+
+        var guide = GuideParser.Parse("prohrama-dlya-yoga-studiyi", reader.ReadToEnd());
+
+        Assert.True(guide.Published);
+        Assert.Single(guide.Blocks.OfType<GuideTable>());
+        Assert.Equal(["t3-create-series", "h3-sell-membership"], guide.Blocks.OfType<GuideVideoBlock>().Select(v => v.Clip));
+        Assert.Equal(4, guide.Faq.Count);
+        Assert.Equal(GuideAudience.Spaces, Assert.Single(guide.Blocks.OfType<GuideCallBlock>()).Audience);
+        Assert.NotNull(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Find("prohrama-dlya-yoga-studiyi"));
+    }
+
     [Fact]
     public void TheStudentGuide_IsPublished_WithItsClipFourQuestionsAndTheLearnersCard()
     {
