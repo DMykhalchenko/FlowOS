@@ -1,0 +1,63 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Web.Notifications
+@using FlowOS.Web.Scheduling
+@inject StudioTime StudioTime
+@inject IStringLocalizer<SharedResource> Localizer
+
+@* «Події» by day, newest first (boards Inbox, DeskEvents): the day's name and date, then its rows. Drawn by the page of the web and by the list of the app (#13850). *@
+@foreach (var (label, date, rows) in Days())
+{
+    <div class="mn-day">
+        <h2 class="mn-day-heading"><span>@label</span>@if (date is not null){<span class="mn-day-date">@date</span>}</h2>
+        <div class="mn-list">
+            @foreach (var row in rows)
+            {
+                var it = row;
+                @if (it.Kind == MyEventKind.Notification)
+                {
+                    <FlowSwipeRow Keys="KeysOf(it)"><EventRow Event="it" OnOpen="() => OnOpen.InvokeAsync(it)" /></FlowSwipeRow>
+                }
+                else
+                {
+                    <EventRow Event="it" OnOpen="() => OnOpen.InvokeAsync(it)" />
+                }
+            }
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>The rows, newest first.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<MyEvent> Events { get; set; } = [];
+
+    [Parameter] public EventCallback<MyEvent> OnOpen { get; set; }
+
+    [Parameter] public EventCallback<MyEvent> OnRead { get; set; }
+
+    [Parameter] public EventCallback<MyEvent> OnHide { get; set; }
+
+    // D15-W6 (boards SwipeInbox, #8762): an unread event row swipes to «Прочитано» — the only way to read one without opening it, now that the dot is the row's mark and not a control of its own —
+    // and every event row to «Сховати» (layer 11).
+    private IReadOnlyList<FlowSwipeKey> KeysOf(MyEvent row)
+    {
+        var hide = new FlowSwipeKey(Localizer["Swipe.Hide"], FlowSwipeTone.Quiet, EventCallback.Factory.Create(this, () => OnHide.InvokeAsync(row)));
+        return row.IsRead ? [hide] : [new FlowSwipeKey(Localizer["Swipe.Read"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => OnRead.InvokeAsync(row))), hide];
+    }
+
+    private IEnumerable<(string Label, string? Date, IReadOnlyList<MyEvent> Rows)> Days()
+    {
+        var today = StudioTime.Today;
+        var culture = CultureInfo.CurrentUICulture;
+        foreach (var day in Events.GroupBy(e => StudioTime.ToDisplay(e.AtUtc).Date))
+        {
+            IReadOnlyList<MyEvent> rows = [.. day];
+            yield return (today - day.Key).Days switch
+            {
+                0 => (Localizer["MyNotifications.Today"].Value, day.Key.ToString("ddd, d MMMM", culture), rows),
+                1 => (Localizer["MyNotifications.Yesterday"].Value, day.Key.ToString("ddd, d MMMM", culture), rows),
+                _ => (day.Key.ToString("d MMMM", culture), null, rows),
+            };
+        }
+    }
+}

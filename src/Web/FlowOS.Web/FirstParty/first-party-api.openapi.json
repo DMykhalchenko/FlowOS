@@ -339,6 +339,244 @@
         ]
       }
     },
+    "/api/me/events": {
+      "get": {
+        "summary": "The caller's events, newest first: notifications, live actions and closed ones, in the language Accept-Language asks for.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MyEvent"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/events/unread": {
+      "get": {
+        "summary": "How many events the caller has not read.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "count"
+                  ],
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/events/read": {
+      "post": {
+        "summary": "Mark every event of the caller read.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Read."
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/events/{id}/read": {
+      "post": {
+        "summary": "Mark one event of the caller read. An event of another person, or none at all, is left alone and answers the same.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Read."
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/events/{id}": {
+      "delete": {
+        "summary": "Hide one event of the caller, on every device. An event of another person, or none at all, is left alone and answers the same.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Hidden."
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/me/devices": {
       "get": {
         "summary": "The person's live devices, newest use first.",
@@ -1828,6 +2066,207 @@
               "null"
             ],
             "description": "Only of one who teaches."
+          }
+        }
+      },
+      "MyEvent": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts MyEvent as FirstPartyJson writes it: the words are the host's.",
+        "required": [
+          "id",
+          "kind",
+          "atUtc",
+          "isRead",
+          "tone",
+          "dot",
+          "deliveries",
+          "opens"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Notification",
+              "OpenAction",
+              "ClosedAction"
+            ]
+          },
+          "atUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isRead": {
+            "type": "boolean"
+          },
+          "tone": {
+            "type": "string"
+          },
+          "glyph": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The sign of the mark, when it is a character."
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The sign of the mark, when it is an icon of the set."
+          },
+          "strong": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The bold part of the row."
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The light part of the row."
+          },
+          "dot": {
+            "type": "boolean",
+            "description": "A «·» between the two parts."
+          },
+          "pill": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The next step of a live action."
+          },
+          "deliveries": {
+            "type": "array",
+            "description": "What is said of a delivery that did not arrive.",
+            "items": {
+              "type": "object",
+              "required": [
+                "state",
+                "text",
+                "reasons"
+              ],
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "Failed",
+                    "Retrying",
+                    "Undeliverable",
+                    "Pending"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "opens": {
+            "type": "boolean",
+            "description": "The row is a control: it opens detail, or leads to href when it has none."
+          },
+          "actionType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detail": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EventDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "href": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A path of this host."
+          }
+        }
+      },
+      "EventDetail": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts EventDetailModel as FirstPartyJson writes it.",
+        "required": [
+          "mark",
+          "title",
+          "when",
+          "facts"
+        ],
+        "properties": {
+          "mark": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "when": {
+            "type": "string"
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "value"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "targetHref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A path of this host."
+          },
+          "targetLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hideNotificationId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         }
       }

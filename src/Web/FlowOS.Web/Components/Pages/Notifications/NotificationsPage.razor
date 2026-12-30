@@ -2,28 +2,21 @@
 @page "/me/notifications"
 @attribute [Authorize]
 @inherits FlowOS.Web.LiveSignals.LiveComponentBase
-@using System.Globalization
 @using System.Security.Claims
-@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Application.LiveSignals
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Notifications.Application.Queries
-@using FlowOS.Modules.Notifications.Domain.ActionItems
-@using FlowOS.Modules.Notifications.Domain.Taxonomy
 @using FlowOS.Web.Components
 @using FlowOS.Web.Notifications
 @using FlowOS.Web.Notifications.ActionItems
 @inject FlowOS.Web.Integrations.ISpaceAlarmSourceClient AlarmSource
 @inject IPersonalNotificationsClient NotificationsClient
 @inject IActionItemsClient ActionItems
-@inject TimeProvider Clock
 @inject ShellNotices Notices
 @inject ILogger<NotificationsPage> Logger
 @inject IStringLocalizer<SharedResource> Localizer
-@inject INotificationLabelResolver LabelResolver
-@inject IEmailTemplateResolver Templates
+@inject IMyEventRows Rows
 @inject NavigationManager Nav
-@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject ShellActionsState DockActions
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
@@ -65,35 +58,13 @@
                         Body="@Localizer["MyNotifications.ErrorBody"]"
                         OnRetry="LoadAsync" />
     }
-    else if (_grouped.Count == 0)
+    else if (_events.Count == 0)
     {
         <FlowEmptyState Sign="✓" Message="@Localizer["MyNotifications.EmptyTitle"]" />
     }
     else
     {
-        @foreach (var group in _grouped)
-        {
-            <div class="mn-day">
-                <h2 class="mn-day-heading"><span>@group.Label</span>@if (group.Date is not null){<span class="mn-day-date">@group.Date</span>}</h2>
-                <div class="mn-list">
-                    @foreach (var entry in group.Items)
-                    {
-                        @switch (entry.Kind)
-                        {
-                            case EntryKind.Notification:
-                                @NotificationRow(entry.Notification!)
-                                break;
-                            case EntryKind.OpenAction:
-                                @OpenActionRow(entry.Action!)
-                                break;
-                            default:
-                                @ClosedActionRow(entry.Action!)
-                                break;
-                        }
-                    }
-                </div>
-            </div>
-        }
+        <EventDays Events="_events" OnOpen="OnOpenAsync" OnRead="MarkReadAsync" OnHide="HideFromRow" />
     }
     </div>
 
@@ -120,16 +91,15 @@
 </div>
 
 @code {
-    // How many closed actions «Події» reads: the informational rows of the history (D14-H8). A page of history, not the archive.
-    private const int ClosedTake = 30;
-
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private IReadOnlyList<NotificationDto> _notifications = [];
     private IReadOnlyList<ActionItemRow> _openActions = [];
     private IReadOnlyList<ActionItemRow> _closedActions = [];
-    private IReadOnlyList<DayGroup> _grouped = [];
+    private IReadOnlyList<MyEvent> _events = [];
+    // Which notification or action a drawn row is: by the row itself, since two rows may say the same.
+    private Dictionary<MyEvent, MyEventSource> _sources = [];
     private Guid? _actorId;
     private bool _isMarkingRead;
     private int _markVersion;
@@ -222,7 +192,7 @@
         try
         {
             var open = await ActionItems.GetOpenAsync(actor, CancellationToken.None);
-            var closed = await ActionItems.GetClosedAsync(actor, ClosedTake, CancellationToken.None);
+            var closed = await ActionItems.GetClosedAsync(actor, MyEventsClient.ClosedTake, CancellationToken.None);
             _openActions = open;
             _closedActions = closed;
         }
@@ -267,76 +237,31 @@
         }
     }
 
-    // #2864 — tap a row: mark it read, then deep-link to where its subject lives (if any).
-    private async Task OnOpenAsync(NotificationDto n)
+    // #2864 — a press marks an event read and opens its detail (D52-E8); an action opens what its kind opens.
+    private async Task OnOpenAsync(MyEvent row)
     {
-        await MarkReadInternalAsync(n);
+        if (!_sources.TryGetValue(row, out var source))
+            return;
 
-        // D52-E8: the detail first; the destination is behind its main key. #4139 — the stored destination first: for the host-addressed booking keys the template key alone
-        // cannot say where this recipient sees the slot, and dispatch already decided it.
-        var target = NotificationTarget.Resolve(n.TemplateKey, n.TargetRoute);
-        // D52-X45 (board EventDetailRental) — a confirmed rental leads to the class of its time while that time is ahead; otherwise to the rented spaces, as before.
-        var createsClass = false;
-        if (FlowOS.Web.Scheduling.HallRentalPrefill.IsHref(target))
+        if (source.Notification is { } notification)
         {
-            createsClass = FlowOS.Web.Scheduling.HallRentalPrefill.IsStillAhead(target!, Clock.GetUtcNow());
-            if (!createsClass)
-                target = HallRentalConfirmedNotificationHandler.SpacesRoute;
+            await MarkReadInternalAsync(notification);
+            _detailNotification = notification;
+            _selectedClassPlace = null;
+            _eventDetail = Rows.DetailOf(notification);
         }
-
-        var facts = new List<EventDetailFact>(NotificationEventLine.Facts(n.TemplateKey, n.LabelParameters, Localizer));
-        var eventLine = NotificationEventLine.Of(n.TemplateKey, n.LabelParameters, Localizer);
-        var body = NotificationEventLine.Body(n.TemplateKey, n.LabelParameters, Localizer) ?? BodyOf(n);
-        if (n.TemplateKey == ReleaseNotificationTemplateKeys.ReleasePublished)
-            facts.AddRange(ReleaseChangeFacts(n));
-        _detailNotification = n;
-        _selectedClassPlace = null;
-        _eventDetail = new EventDetailModel(
-            GlyphOf(n.TemplateKey),
-            eventLine?.Title ?? LabelResolver.Label(n.TemplateKey, n.LabelParameters),
-            $"{Localizer["EventDetail.Kind"]} · {StudioTime.ToDisplay(n.RequestedAtUtc).ToString("ddd, d MMM · HH:mm", CultureInfo.CurrentCulture)}",
-            body,
-            facts,
-            target,
-            createsClass ? Localizer["EventDetail.CreateClass"].Value
-                : n.TemplateKey == ReleaseNotificationTemplateKeys.ReleasePublished ? Localizer["EventDetail.AllChanges"].Value
-                : n.TemplateKey == HallRentalDeclinedNotificationHandler.TemplateKey ? Localizer["EventDetail.FindHall"].Value
-                : target is not null && (target.StartsWith("/me/event/", StringComparison.Ordinal) || n.LabelParameters?.ContainsKey("ClassName") == true) ? Localizer["EventDetail.OpenClass"].Value : Localizer["EventDetail.Open"].Value,
-            n.Id);
-    }
-
-    // D52-N13 (board WhatsNewSheet): the changes of the release for this person, one row each — the audience tag, then the text.
-    private IEnumerable<EventDetailFact> ReleaseChangeFacts(NotificationDto n)
-    {
-        if (n.LabelParameters is null || !n.LabelParameters.TryGetValue(ReleaseNotePublishedNotificationHandler.ChangesKey, out var raw))
-            yield break;
-
-        foreach (var line in raw.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        else if (source.Action is { } action)
         {
-            var parts = line.Split('\t', 2);
-            if (parts.Length == 2)
-                yield return new EventDetailFact(Localizer[parts[0] switch
-                {
-                    "studio" => "WhatsNew.TagStudio",
-                    "practitioner" => "WhatsNew.TagPractitioner",
-                    _ => "WhatsNew.TagClient",
-                }].Value, parts[1]);
+            if (row.Kind == MyEventKind.ClosedAction)
+                OpenActionDetail(action, done: true);
+            else
+                await OpenActionAsync(action);
         }
     }
 
-    // The template registry says what the email and the push say; a key that has no email template (a first-run nudge, a studio-side key) throws notification.email_template_missing — the detail then
-    // has no body and shows the headline alone, rather than the page failing on a tap.
-    private string? BodyOf(NotificationDto n)
-    {
-        try
-        {
-            return Templates.Resolve(n.TemplateKey, n.LabelParameters).Body;
-        }
-        catch (InvalidOperationException)
-        {
-            return null;
-        }
-    }
+    private Task MarkReadAsync(MyEvent row) => _sources.TryGetValue(row, out var source) && source.Notification is { } n ? MarkReadInternalAsync(n) : Task.CompletedTask;
+
+    private Task HideFromRow(MyEvent row) => _sources.TryGetValue(row, out var source) && source.Notification is { } n ? HideFromRow(n) : Task.CompletedTask;
 
     private void OpenDetailTarget(string href)
     {
@@ -351,54 +276,14 @@
         return n is null ? Task.CompletedTask : HideFromRow(n);
     }
 
-    // The detail of an action row (a class action with no sheet of its own, an informational «зроблено»): the same panel, the class only by its key.
-    // D52-T1 (#11005): a closed row says what was done in one sentence and what it concerned beside it — never the open title and the verb glued with a dash.
     private void OpenActionDetail(ActionItemRow row, bool done)
     {
         _selectedClassPlace = null;
         _detailNotification = null;
-        var local = StudioTime.ToDisplay(row.Item.ClosedAtUtc ?? row.Item.ClassStartsAtUtc ?? row.Item.VisibleFromUtc);
-        var facts = new List<EventDetailFact>();
-        var context = done ? DoneContext(row) : row.Title;
-        if (!string.IsNullOrWhiteSpace(context))
-            facts.Add(new EventDetailFact(Localizer["UnpaidBooking.What"].Value, context));
-
-        var title = done ? DoneSentence(row) : string.IsNullOrWhiteSpace(row.Title) ? Localizer["EventDetail.Kind"].Value : row.Title;
-        _eventDetail = new EventDetailModel(
-            "✓",
-            title,
-            $"{Localizer["EventDetail.Kind"]} · {local.ToString("ddd, d MMM · HH:mm", CultureInfo.CurrentCulture)}",
-            done ? $"{DoneSentence(row)}." : null,
-            facts,
-            row.SlotId is { } slot ? NotificationTarget.ForEvent(slot) : null,
-            Localizer["EventDetail.OpenClass"].Value,
-            null);
+        _eventDetail = Rows.DetailOf(row, done);
     }
 
-    // The sentence of a closed row, its first letter up.
-    private string DoneSentence(ActionItemRow row)
-    {
-        var text = Localizer[ActionItemPresentation.DoneKey(row.Item)].Value;
-        return text.Length == 0 ? text : char.ToUpper(text[0], CultureInfo.CurrentCulture) + text[1..];
-    }
-
-    // What a closed row concerned: the class, the person, the request — and for an alarm that has passed the space and when it began (the open title says nothing a closed row should repeat).
-    private string? DoneContext(ActionItemRow row) => row.Item.Type == ActionItemType.AlarmUnended
-        ? string.Join(" · ", new[] { row.Note, string.Format(CultureInfo.CurrentCulture, Localizer["MyNotifications.Action.AlarmFrom"].Value, StudioTime.ToDisplay(ActionItemPresentation.AlarmSinceOf(row.Item)).ToString("HH:mm", CultureInfo.CurrentCulture)) }.Where(p => !string.IsNullOrWhiteSpace(p)))
-        : row.Title;
-
-    // D15-W6 (boards SwipeInbox, #8762): an unread event row swipes to «Прочитано» — the only way to read one without opening it, now that the dot is the row's mark and not a control of its own —
-    // and every event row to «Сховати» (layer 11): the row goes now and the command goes when the toast ends (D52-R11), so «Скасувати» on the toast gives it back.
-    private IReadOnlyList<FlowSwipeKey> SwipeKeysFor(NotificationDto n)
-    {
-        var keys = new List<FlowSwipeKey>(2);
-        if (!n.IsRead)
-            keys.Add(new FlowSwipeKey(Localizer["Swipe.Read"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => MarkReadInternalAsync(n))));
-
-        keys.Add(new FlowSwipeKey(Localizer["Swipe.Hide"], FlowSwipeTone.Quiet, EventCallback.Factory.Create(this, () => HideFromRow(n))));
-        return keys;
-    }
-
+    // «Сховати» (D52-R11): the row goes now and the command goes when the toast ends, so «Скасувати» on the toast gives it back.
     private readonly HashSet<Guid> _hiding = [];
 
     private Task HideFromRow(NotificationDto n)
@@ -500,8 +385,11 @@
 
         await FlowOS.Web.Errors.DomainAction.TryAsync(async () =>
         {
-            if (await AlarmSource.EndAsync(new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(space), new PlatformActorId(actor), CancellationToken.None))
-                _openActions = [.. _openActions.Where(r => r.Item.Id != row.Item.Id)];
+            if (!await AlarmSource.EndAsync(new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(space), new PlatformActorId(actor), CancellationToken.None))
+                return;
+
+            _openActions = [.. _openActions.Where(r => r.Item.Id != row.Item.Id)];
+            Regroup();
         });
     }
 
@@ -535,256 +423,10 @@
 
     private void Regroup()
     {
-        var today = StudioTime.Today;
-        var entries = _notifications.Where(n => !_hiding.Contains(n.Id)).Select(n => new Entry(EntryKind.Notification, n.RequestedAtUtc, Notification: n))
-            .Concat(_openActions.Select(r => new Entry(EntryKind.OpenAction, r.Item.VisibleFromUtc, Action: r)))
-            .Concat(_closedActions.Select(r => new Entry(EntryKind.ClosedAction, r.Item.ClosedAtUtc ?? r.Item.VisibleFromUtc, Action: r)));
-
-        _grouped = [.. entries
-            .GroupBy(e => StudioTime.ToDisplay(e.At).Date)
-            .OrderByDescending(g => g.Key)
-            .Select(g => DayGroupOf(g.Key, today, [.. g.OrderByDescending(e => e.At)]))];
+        var sources = Rows.Build([.. _notifications.Where(n => !_hiding.Contains(n.Id))], _openActions, _closedActions);
+        _sources = sources.ToDictionary(s => s.Row, (IEqualityComparer<MyEvent>)ReferenceEqualityComparer.Instance);
+        _events = [.. sources.Select(s => s.Row)];
     }
-
-    private DayGroup DayGroupOf(DateTime day, DateTime today, IReadOnlyList<Entry> items) => (today - day).Days switch
-    {
-        0 => new DayGroup(Localizer["MyNotifications.Today"], day.ToString("ddd, d MMMM", CultureInfo.CurrentCulture), items),
-        1 => new DayGroup(Localizer["MyNotifications.Yesterday"], day.ToString("ddd, d MMMM", CultureInfo.CurrentCulture), items),
-        _ => new DayGroup(day.ToString("d MMMM", CultureInfo.CurrentCulture), null, items),
-    };
-
-    private RenderFragment NotificationRow(NotificationDto notification) =>@<text>
-        <FlowSwipeRow Keys="SwipeKeysFor(notification)">
-        @{ var lines = DeliveryLines(notification); }
-        <div class="mn-card mn-row @(notification.IsRead ? "mn-card--read" : "")">
-            <button type="button" class="mn-card-open mn-row-open" @onclick="() => OnOpenAsync(notification)">
-                <span class="mn-mark mn-mark--@MarkToneOf(notification.TemplateKey)" aria-hidden="true">
-                    <span class="mn-glyph">@GlyphOf(notification.TemplateKey)</span>
-                    @if (!notification.IsRead)
-                    {
-                        <span class="mn-new"></span>
-                    }
-                </span>
-                <span class="mn-what mn-what--stack">
-                    @if (NotificationEventLine.Of(notification.TemplateKey, notification.LabelParameters, Localizer) is { } eventRow)
-                    {
-                        <span class="mn-template"><strong class="mn-who">@eventRow.Who</strong> <span class="mn-did">@(eventRow.Dot ? "· " : null)@eventRow.What</span></span>
-                    }
-                    else
-                    {
-                        <span class="mn-template">@LabelResolver.Label(notification.TemplateKey, notification.LabelParameters)</span>
-                    }
-                    @* #3672 / #6279 / #7212 — the delivery state, stated, and ONLY when it needs attention: a card that arrived everywhere carries just its time. Failed, retrying, undeliverable and pending
-                       keep a quiet line under the label (the board has none for the ordinary row; this is the one place it must not be silent — a dead delivery read as a delivered one for weeks). *@
-                    @for (var i = 0; i < lines.Count; i++)
-                    {
-                        var line = lines[i];
-                        <span class="mn-card-meta">
-                            @if (line.Kind == DeliveryKind.Failed)
-                            {
-                                <span class="mn-delivery mn-delivery--failed" role="status">@line.Text</span>
-                            }
-                            else
-                            {
-                                <span class="mn-delivery @(line.Kind == DeliveryKind.Retrying ? "mn-delivery--retrying" : "")">@line.Text</span>
-                            }
-                        </span>
-                        @foreach (var reason in line.Reasons)
-                        {
-                            <span class="mn-delivery-reason">@reason</span>
-                        }
-                    }
-                </span>
-                <span class="mn-time">@StudioTime.ToDisplay(notification.RequestedAtUtc).ToString("t", CultureInfo.CurrentCulture)</span>
-            </button>
-        </div>
-        </FlowSwipeRow>
-    </text>;
-
-    // A live action: the tinted pill is the whole second half of the row, and it is there only while the action can still be taken.
-    private RenderFragment OpenActionRow(ActionItemRow row) =>@<text>
-        @if (row.IsControl)
-        {
-            <div class="mn-row mn-row--action">
-                <button type="button" class="mn-row-open" data-action-type="@row.Item.Type" @onclick="() => OpenActionAsync(row)">
-                    @ActionInner(row)
-                </button>
-            </div>
-        }
-        else
-        {
-            @* No class to open yet (a payment, a hall request — #7311 slice 2): the row says it and is not a control. *@
-            <div class="mn-row mn-row--action mn-row--static" data-action-type="@row.Item.Type">
-                <div class="mn-row-open">
-                    @ActionInner(row)
-                </div>
-            </div>
-        }
-    </text>;
-
-    private RenderFragment ActionInner(ActionItemRow row) =>@<text>
-        <span class="mn-mark mn-mark--@ActionItemPresentation.Tone(row.Item, Clock.GetUtcNow())" aria-hidden="true">
-            @if (row.Item.Type == ActionItemType.PaymentAwaiting)
-            {
-                @* D17-L2 / DEC-208: the word of money on a mark is ₴, not a card — a card reads as a payment that arrived (bug #9021). *@
-                <span class="mn-glyph">₴</span>
-            }
-            else
-            {
-                <FlowIcon Name="@ActionItemPresentation.Icon(row.Item.Type)" Size="18" />
-            }
-        </span>
-        <span class="mn-what">
-            @if (WhenOf(row) is { Length: > 0 } when)
-            {
-                <span class="mn-when">@when</span>
-            }
-            @if (!string.IsNullOrEmpty(row.Title))
-            {
-                <span class="mn-name">@row.Title</span>
-            }
-        </span>
-        <span class="mn-pill">@(row.Pill ?? Localizer[ActionItemPresentation.VerbKey(row.Item)].Value)</span>
-    </text>;
-
-    // A closed action is an informational row (D14-H8): it happened, nothing is left to do — no pill, the time of its closing on the right.
-    private RenderFragment ClosedActionRow(ActionItemRow row) =>@<text>
-        <div class="mn-row mn-row--closed" data-action-type="@row.Item.Type">
-            <button type="button" class="mn-row-open" @onclick="() => OpenActionDetail(row, done: true)">
-                <span class="mn-mark mn-mark--neutral" aria-hidden="true"><FlowIcon Name="check" Size="18" /></span>
-                <span class="mn-what">
-                    <span class="mn-name mn-name--strong">@DoneSentence(row)</span>
-                    @if (DoneContext(row) is { Length: > 0 } context)
-                    {
-                        <span class="mn-name">@context</span>
-                    }
-                </span>
-                <span class="mn-time">@StudioTime.ToDisplay(row.Item.ClosedAtUtc ?? row.Item.VisibleFromUtc).ToString("t", CultureInfo.CurrentCulture)</span>
-            </button>
-        </div>
-    </text>;
-
-    // The time of the class when the item has one, otherwise the deadline; today is the bare time, another day carries its weekday.
-    private string WhenOf(ActionItemRow row)
-    {
-        if (row.WhenText is { } named)
-            return named;
-
-        var item = row.Item;
-        if ((item.ClassStartsAtUtc ?? item.DeadlineUtc) is not { } at)
-            return string.Empty;
-
-        var local = StudioTime.ToDisplay(at);
-        return local.ToString(local.Date == StudioTime.Today ? "HH:mm" : "ddd HH:mm", CultureInfo.CurrentCulture);
-    }
-
-    // The tone of a notification's mark (boards Inbox, InboxDelivery): money that arrived is an offer (green), the rest is neutral. A delivery that failed is said by the quiet line under the row,
-    // not by the mark — InboxDelivery draws the same marks as Inbox.
-    private static string MarkToneOf(string templateKey) =>
-        // Board InboxRefundOverpaid: the one payment row that is not good news is terracotta.
-        templateKey == PaymentRefundOverpaidNotificationHandler.TemplateKey ? "urgent"
-        : templateKey == RewardDiscountGrantedNotificationHandler.TemplateKey || templateKey.Contains("payment", StringComparison.Ordinal) ? "offer" : "neutral";
-
-    // The glyph of a notification's mark (boards: «+», «₴», «×», «@»): money, a cancellation, an arrival, and a dot for the rest.
-    private static string GlyphOf(string templateKey) => templateKey switch
-    {
-        _ when templateKey == ReleaseNotificationTemplateKeys.ReleasePublished => "✦",
-        // Board InboxDiscount.
-        _ when templateKey == RewardDiscountGrantedNotificationHandler.TemplateKey => "%",
-        // Board InboxRefundOverpaid: money that went back, ahead of the «₴» of every other payment key.
-        _ when templateKey == PaymentRefundOverpaidNotificationHandler.TemplateKey => "↩",
-        _ when templateKey.Contains("payment", StringComparison.Ordinal) || templateKey.Contains("refund", StringComparison.Ordinal) => "₴",
-        _ when templateKey.Contains("cancel", StringComparison.Ordinal) => "×",
-        _ when templateKey.Contains("confirmed", StringComparison.Ordinal) || templateKey.Contains("notified", StringComparison.Ordinal)
-               || templateKey.Contains("registered", StringComparison.Ordinal) || templateKey.Contains("promoted", StringComparison.Ordinal) => "+",
-        _ => "•",
-    };
-
-    private enum DeliveryKind { Failed, Retrying, Undeliverable, Sent, Pending }
-
-    private sealed record DeliveryLine(DeliveryKind Kind, string Text, IReadOnlyList<string> Reasons);
-
-    private sealed record NewestDelivery(DateTimeOffset At, Guid Id);
-
-    // #3672 — the delivery state, stated: a caption that only NAMED the channel read as «we sent you this on
-    // Telegram» even when Telegram was precisely what had failed. Pending (Requested, no dispatcher verdict
-    // yet) is said as pending rather than as delivered. #3711 — a failed or retrying line carries WHY, as
-    // many distinct reasons as its channels localize to.
-    // #12495 — the same failure is said once: when several rows carry an identical line (same state, channel and reasons), only the NEWEST row keeps it; the older rows show just their
-    // time. A different channel, reason or state is a different line and stays. The key is the rendered text, which already holds the state and the channels.
-    private IReadOnlyList<DeliveryLine> DeliveryLines(NotificationDto n)
-    {
-        var all = AllDeliveryLines(n);
-        if (all.Count == 0)
-            return all;
-
-        var newest = NewestPerLine();
-        return [.. all.Where(l => newest[LineKey(l)].Id == n.Id)];
-    }
-
-    private static string LineKey(DeliveryLine l) => $"{l.Kind}|{l.Text}|{string.Join("|", l.Reasons)}";
-
-    private IReadOnlyList<NotificationDto>? _newestFor;
-    private int _newestHiding;
-    private Dictionary<string, NewestDelivery> _newest = [];
-
-    private Dictionary<string, NewestDelivery> NewestPerLine()
-    {
-        if (ReferenceEquals(_newestFor, _notifications) && _newestHiding == _hiding.Count)
-            return _newest;
-
-        var map = new Dictionary<string, NewestDelivery>();
-        foreach (var m in _notifications.Where(m => !_hiding.Contains(m.Id)))
-        {
-            foreach (var line in AllDeliveryLines(m))
-            {
-                var key = LineKey(line);
-                if (!map.TryGetValue(key, out var top) || m.RequestedAtUtc > top.At || (m.RequestedAtUtc == top.At && m.Id.CompareTo(top.Id) > 0))
-                    map[key] = new NewestDelivery(m.RequestedAtUtc, m.Id);
-            }
-        }
-
-        (_newestFor, _newestHiding, _newest) = (_notifications, _hiding.Count, map);
-        return map;
-    }
-
-    private IReadOnlyList<DeliveryLine> AllDeliveryLines(NotificationDto n) =>
-        [.. n.AllDeliveries
-            .GroupBy(d => d switch
-            {
-                { DeliveryFailedForGood: true } => DeliveryKind.Failed,
-                { DeliveryRetrying: true } => DeliveryKind.Retrying,
-                // #6412 — checked ahead of DeliveryConfirmed/Pending, never merged with Failed: "no
-                // address, never will be" is a different fact from "failed, retrying" or "delivered".
-                { DeliveryUndeliverable: true } => DeliveryKind.Undeliverable,
-                { DeliveryConfirmed: true } => DeliveryKind.Sent,
-                _ => DeliveryKind.Pending,
-            })
-            .Where(g => g.Key != DeliveryKind.Sent)
-            .OrderBy(g => g.Key)
-            .Select(g =>
-            {
-                var channels = string.Join(", ", g.Select(d => d.Channel).Distinct());
-                var text = g.Key switch
-                {
-                    DeliveryKind.Failed => Localizer["MyNotifications.Delivery.Failed", channels],
-                    DeliveryKind.Retrying => Localizer["MyNotifications.Delivery.Retrying", channels],
-                    DeliveryKind.Undeliverable => Localizer["MyNotifications.Delivery.Undeliverable", channels],
-                    _ => Localizer["MyNotifications.Delivery.Pending", channels],
-                };
-                IReadOnlyList<string> reasons = g.Key is DeliveryKind.Failed or DeliveryKind.Retrying or DeliveryKind.Undeliverable
-                    ? [.. g.Select(d => FailureReason(d.FailureCode)).OfType<string>().Distinct()]
-                    : [];
-                return new DeliveryLine(g.Key, text, reasons);
-            })];
-
-    // #3711 — a sentence when the code has one, nothing when it doesn't. `TryLocalize` is the honest
-    // half: a code that isn't a registered domain error (or is null) returns false, and that renders no
-    // reason line rather than the raw code (§8 — no technical values in the UI).
-    private static string? FailureReason(string? failureCode) =>
-        !string.IsNullOrWhiteSpace(failureCode) && DomainErrorLocalizer.TryLocalize(failureCode, out var reason)
-            ? reason
-            : null;
 
     private async Task<ClaimsPrincipal> GetUserAsync()
     {
@@ -799,12 +441,6 @@
         var value = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return Guid.TryParse(value, out actorId);
     }
-
-    private enum EntryKind { Notification, OpenAction, ClosedAction }
-
-    private sealed record Entry(EntryKind Kind, DateTimeOffset At, NotificationDto? Notification = null, ActionItemRow? Action = null);
-
-    private sealed record DayGroup(string Label, string? Date, IReadOnlyList<Entry> Items);
 
     private enum PageState
     {

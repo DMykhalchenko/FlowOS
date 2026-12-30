@@ -15,7 +15,7 @@ namespace FlowOS.Tests.Integration.Web;
 [Trait("Category", "RequiresContainer")]
 public abstract class FirstPartyClientContractTests
 {
-    protected sealed record Clients(IStudentBookingClient Bookings, IEventDetailClient Events, IPublicScheduleClient Schedule, IBookedClassClient Booked, IOpenClassClient Open, FlowOS.Web.Feed.INextClassClient Next, IPersonFactsReader People, PlatformActorId Actor, IAsyncDisposable Host);
+    protected sealed record Clients(IStudentBookingClient Bookings, IEventDetailClient Events, IPublicScheduleClient Schedule, IBookedClassClient Booked, IOpenClassClient Open, FlowOS.Web.Feed.INextClassClient Next, IPersonFactsReader People, FlowOS.Web.Notifications.IMyEventsClient Told, PlatformActorId Actor, IAsyncDisposable Host);
 
     protected abstract Task<Clients> CreateAsync();
 
@@ -46,6 +46,11 @@ public abstract class FirstPartyClientContractTests
         var person = await c.People.ReadAsync(c.Actor, CancellationToken.None);
         Assert.Equal(new PersonFacts(string.Empty, person.Initial, Email: DemoBookableStandScenario.StudentEmail), person);
         Assert.NotEmpty(person.Initial);
+
+        // «Події» (#13850): as many new ones as the bell says, and none after all are read.
+        Assert.Equal((await c.Told.GetAsync(c.Actor, CancellationToken.None)).Count(e => !e.IsRead), await c.Told.CountNewAsync(c.Actor, CancellationToken.None));
+        await c.Told.ReadAllAsync(c.Actor, CancellationToken.None);
+        Assert.Equal(0, await c.Told.CountNewAsync(c.Actor, CancellationToken.None));
 
         Assert.Empty(await c.Bookings.GetUpcomingBookingsAsync(c.Actor, CancellationToken.None));
         Assert.Equal(RegisterOutcome.Booked, await c.Events.RegisterAsync(slot.Id, c.Actor, BookingPayTiming.PayAfter, CancellationToken.None));
@@ -115,7 +120,7 @@ public abstract class FirstPartyClientContractTests
             var scope = host.Services.CreateScope();
             var sp = scope.ServiceProvider;
             return new Clients(
-                sp.GetRequiredService<IStudentBookingClient>(), sp.GetRequiredService<IEventDetailClient>(), sp.GetRequiredService<IPublicScheduleClient>(), sp.GetRequiredService<IBookedClassClient>(), sp.GetRequiredService<IOpenClassClient>(), sp.GetRequiredService<FlowOS.Web.Feed.INextClassClient>(), sp.GetRequiredService<IPersonFactsReader>(),
+                sp.GetRequiredService<IStudentBookingClient>(), sp.GetRequiredService<IEventDetailClient>(), sp.GetRequiredService<IPublicScheduleClient>(), sp.GetRequiredService<IBookedClassClient>(), sp.GetRequiredService<IOpenClassClient>(), sp.GetRequiredService<FlowOS.Web.Feed.INextClassClient>(), sp.GetRequiredService<IPersonFactsReader>(), sp.GetRequiredService<FlowOS.Web.Notifications.IMyEventsClient>(),
                 new PlatformActorId(shell.UserId), host);
         }
 
@@ -126,7 +131,7 @@ public abstract class FirstPartyClientContractTests
             var scope = host.Services.CreateScope();
             var sp = scope.ServiceProvider;
             return new Clients(
-                sp.GetRequiredService<IStudentBookingClient>(), sp.GetRequiredService<IEventDetailClient>(), sp.GetRequiredService<IPublicScheduleClient>(), sp.GetRequiredService<IBookedClassClient>(), sp.GetRequiredService<IOpenClassClient>(), sp.GetRequiredService<FlowOS.Web.Feed.INextClassClient>(), sp.GetRequiredService<IPersonFactsReader>(),
+                sp.GetRequiredService<IStudentBookingClient>(), sp.GetRequiredService<IEventDetailClient>(), sp.GetRequiredService<IPublicScheduleClient>(), sp.GetRequiredService<IBookedClassClient>(), sp.GetRequiredService<IOpenClassClient>(), sp.GetRequiredService<FlowOS.Web.Feed.INextClassClient>(), sp.GetRequiredService<IPersonFactsReader>(), sp.GetRequiredService<FlowOS.Web.Notifications.IMyEventsClient>(),
                 new PlatformActorId(shell.UserId), host);
         }
     }
@@ -139,7 +144,7 @@ public abstract class FirstPartyClientContractTests
             var shell = await FirstPartyApiEndpointTests.SignInAsync(host, host.CreateClient());
             var store = new Store(new FirstPartyTokens(shell.Access, shell.Refresh, TimeProvider.System.GetUtcNow().AddMinutes(30)));
             var http = FirstPartyHttpPipeline.Create(store, new FirstPartyHttpOptions { BaseAddress = host.Server.BaseAddress }, TimeProvider.System, host.Server.CreateHandler());
-            return new Clients(new HttpStudentBookingClient(http), new HttpEventDetailClient(http), new HttpPublicScheduleClient(http), new HttpBookedClassClient(http), new HttpOpenClassClient(http), new HttpNextClassClient(http), new HttpPersonFactsReader(http), new PlatformActorId(shell.UserId), host);
+            return new Clients(new HttpStudentBookingClient(http), new HttpEventDetailClient(http), new HttpPublicScheduleClient(http), new HttpBookedClassClient(http), new HttpOpenClassClient(http), new HttpNextClassClient(http), new HttpPersonFactsReader(http), new HttpMyEventsClient(http), new PlatformActorId(shell.UserId), host);
         }
 
         protected override async Task<Clients> CreateWithABookableClassAsync()
@@ -148,7 +153,7 @@ public abstract class FirstPartyClientContractTests
             var shell = await FirstPartyApiEndpointTests.SignInAsync(host, host.CreateClient(), DemoBookableStandScenario.StudentEmail);
             var store = new Store(new FirstPartyTokens(shell.Access, shell.Refresh, TimeProvider.System.GetUtcNow().AddMinutes(30)));
             var http = FirstPartyHttpPipeline.Create(store, new FirstPartyHttpOptions { BaseAddress = host.Server.BaseAddress }, TimeProvider.System, host.Server.CreateHandler());
-            return new Clients(new HttpStudentBookingClient(http), new HttpEventDetailClient(http), new HttpPublicScheduleClient(http), new HttpBookedClassClient(http), new HttpOpenClassClient(http), new HttpNextClassClient(http), new HttpPersonFactsReader(http), new PlatformActorId(shell.UserId), host);
+            return new Clients(new HttpStudentBookingClient(http), new HttpEventDetailClient(http), new HttpPublicScheduleClient(http), new HttpBookedClassClient(http), new HttpOpenClassClient(http), new HttpNextClassClient(http), new HttpPersonFactsReader(http), new HttpMyEventsClient(http), new PlatformActorId(shell.UserId), host);
         }
 
         private sealed class Store(FirstPartyTokens tokens) : IFirstPartyTokenStore

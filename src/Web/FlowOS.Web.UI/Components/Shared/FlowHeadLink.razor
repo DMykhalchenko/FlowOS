@@ -1,0 +1,24 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* A key of the header that leads to a page and carries how much is new there (DEC-389, boards Inbox, InboxMsgs): the envelope and the bell of the web, the bell of the app (#13850).
+   The name carries the count («Події, 3 нових»), so the badge is aria-hidden and the number is not read twice. The key of the open page is pressed in and aria-current. *@
+<span class="flow-header-badge-wrap">
+    <a href="@Href" class="flow-hact @(Current ? "flow-hact--on" : "")" aria-label="@Name" aria-current="@(Current ? "page" : null)">
+        <span class="s-crest"><FlowIcon Name="@Icon" Size="24" /></span>
+        <span class="flow-hact-lb">@Label</span>
+    </a>
+    @if (Count > 0)
+    {
+        <span class="flow-notification-badge" aria-hidden="true">
+            @(Count > 99 ? "99+" : Count.ToString())
+        </span>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Icon { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public int Count { get; set; }
+    [Parameter] public bool Current { get; set; }
+}

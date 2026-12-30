@@ -1,0 +1,73 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The round key of the header: a fixed 44×44 box (the icon is centred by the crest wrapper of `wwwroot/css/app.css`, CrestSingleSourceGuardTests), the footprint of FlowAccountMenu's trigger and of the «?» key,
+   so the controls of the bar stand at even spacing (#6187). The label is kept in the markup and always hidden: the name of the key is its aria-label. */
+.flow-hact {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: var(--key-size-head);
+    height: var(--key-size-head);
+    padding: 0;
+    /* D52-K2 (boards KeyStyleActual / KeyStyleMenu, owner 05.11): the header's round keys are raised glyphs — the key's own surface, the double shadow, no outline; the page that is open is pressed in. */
+    background: var(--key-face-fill);
+    border: none;
+    color: var(--sumi);
+    cursor: pointer;
+    border-radius: 50%;
+    box-shadow: var(--glyph-raise);
+    -webkit-tap-highlight-color: transparent;
+    text-decoration: none;
+    transition: color var(--dur-hover), box-shadow var(--dur-hover);
+}
+
+@media (hover: hover) {
+    .flow-hact:hover {
+        color: var(--sumi-2);
+    }
+}
+
+.flow-hact:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 4px;
+}
+
+.flow-hact:active {
+    box-shadow: var(--glyph-sunk);
+}
+
+.flow-hact--on {
+    color: var(--take-ink);
+    background: var(--key-face-fill);
+    box-shadow: var(--glyph-sunk);
+}
+
+.flow-hact-lb {
+    display: none;
+}
+
+.flow-header-badge-wrap {
+    position: relative;
+    display: inline-flex;
+}
+
+.flow-notification-badge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    /* #3575 — --take-dark, not --take, and --ink-on-take, not a #fff literal. A literal ink cannot be
+       wrong in ONE theme; it is simply never checked in the other: white measured 4.85:1 on light
+       --take and 2.77:1 on dark --take, since --take is itself themed. Canon already settled the pair
+       (#3393, design-tokens.md): a filled take surface carrying --ink-on-take text uses --take-dark,
+       which clears AA in both themes — 4.71:1 light, 8.11:1 dark. */
+    background: var(--cta-fill);
+    color: var(--cta-ink);
+    font-size: 10px;
+    font-weight: 650;
+    line-height: 16px;
+    text-align: center;
+    pointer-events: none;
+}
