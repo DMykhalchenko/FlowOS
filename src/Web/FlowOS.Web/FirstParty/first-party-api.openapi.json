@@ -637,6 +637,169 @@
         ]
       }
     },
+    "/api/me/next-class": {
+      "get": {
+        "summary": "The class to come back to: offered to a person who attended one lately and has nothing booked.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The offer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextClass"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Nothing to offer, or the offer is hidden."
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/next-class/{afterSlotId}": {
+      "delete": {
+        "summary": "Hide the offer that follows this attended class, on every device. An offer that is no longer made answers the same.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Hidden."
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "afterSlotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/classes/{slotId}": {
+      "get": {
+        "summary": "The facts of a class the person has not booked, and what they can do about it.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The class.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenClass"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such class, or a draft.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/me/classes/{slotId}/booking": {
       "get": {
         "summary": "The facts of the person's own booking of a class, for the booked sheet. No booking of theirs is 404, whether or not the class exists.",
@@ -1330,6 +1493,240 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "OpenClass": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts OpenClassDto as FirstPartyJson writes it.",
+        "required": [
+          "slotId",
+          "title",
+          "startUtc",
+          "endUtc",
+          "action"
+        ],
+        "properties": {
+          "slotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "startUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "None",
+              "Book",
+              "BookOnWeb",
+              "QueueOnWeb",
+              "Waiting"
+            ],
+            "description": "Book: POST /api/me/bookings takes the seat. BookOnWeb and QueueOnWeb: the choice is made at /me/event/{slotId} on the web."
+          },
+          "isCancelled": {
+            "type": "boolean"
+          },
+          "opensAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Set while the space has not opened booking yet."
+          },
+          "spaceName": {
+            "type": "string"
+          },
+          "hallName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "routableAddress": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isOnline": {
+            "type": "boolean"
+          },
+          "isHybrid": {
+            "type": "boolean"
+          },
+          "conditions": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "shelterMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "teacherName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "disciplines": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "isIndividual": {
+            "type": "boolean"
+          },
+          "capacity": {
+            "type": "integer"
+          },
+          "booked": {
+            "type": "integer",
+            "description": "The seats taken; of a hybrid class, the hall's."
+          },
+          "priceKopecks": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "payment": {
+            "type": "string",
+            "enum": [
+              "None",
+              "Membership",
+              "FirstFree",
+              "Online",
+              "OnlineOrAtThePlace",
+              "AtThePlace"
+            ],
+            "description": "How a booking taken now is settled."
+          },
+          "firstPriceKopecks": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The space's first class, for a person who may have it."
+          },
+          "coupon": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "percent": {
+                    "type": "integer"
+                  },
+                  "priceKopecks": {
+                    "type": "integer"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "membershipNotCovering": {
+            "type": "boolean"
+          },
+          "freeCancelUntilUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "phoneSeenBySpace": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who will see the person's phone after the booking."
+          },
+          "phoneSeenByTeacher": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "NextClass": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts NextClass as FirstPartyJson writes it.",
+        "required": [
+          "slotId",
+          "title",
+          "startUtc",
+          "afterSlotId",
+          "afterEndUtc"
+        ],
+        "properties": {
+          "slotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "startUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "disciplineKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "leaderName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "afterSlotId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The attended class the offer follows; DELETE takes it."
+          },
+          "afterEndUtc": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }

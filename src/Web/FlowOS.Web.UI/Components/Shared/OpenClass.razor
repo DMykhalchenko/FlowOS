@@ -1,0 +1,206 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* A class the person has not booked, as the sheet over the list (boards Detail, DetailPayOnSite, DetailGateClosed, DetailContactLine, EventStudentCancelled / Ongoing / Past) — the app's half of what
+   the web draws in EventDetail (net11 3.9c, #13836). «Записатися» books in one press; what asks for a choice only the web has (the queue, the hall or online, for whom) opens the class there. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@inject IOpenClassClient Classes
+@inject IEventDetailClient Events
+@inject ShellDockState Dock
+@inject StudioTime StudioTime
+@inject TimeProvider Clock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<FlowOS.Web.Localization.StudioConditionsResource> PlaceWords
+@inject ILogger<OpenClass> Logger
+@implements IDisposable
+
+@if (_failed)
+{
+    <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadAsync" RetryText="@Localizer["Feed.Retry"]" />
+}
+else if (_loading)
+{
+    <FlowSkeleton Lines="6" />
+}
+else if (_open is not { } class_)
+{
+    <p class="oc-none" role="status" data-testid="class-none">@Localizer["Detail.EventNotFound"]</p>
+}
+else
+{
+    var closed = OpenClassText.ClosedEyebrow(class_, StudioTime, Localizer, Clock.GetUtcNow());
+    var booking = class_.Action == OpenClassAction.Book;
+    <EventStudentView Title="@class_.Title" Disciplines="@class_.Disciplines" StartUtc="@class_.StartUtc" EndUtc="@class_.EndUtc"
+                      ReadOnly="@(closed is not null)" StateIsCancelled="@class_.IsCancelled"
+                      StateEyebrow="@(closed ?? (class_.Action == OpenClassAction.Waiting ? Localizer["EventQueue.Eyebrow"].Value : null))"
+                      SpaceName="@class_.SpaceName" HallName="@class_.HallName" IsOnline="@class_.IsOnline" IsHybrid="@class_.IsHybrid"
+                      Individual="@(class_.IsIndividual && closed is null)" SeatTaken="@(class_.IsIndividual && class_.Capacity > 0 && class_.Booked >= class_.Capacity)"
+                      Address="@class_.Address" RouteHref="@(class_.IsOnline ? null : StudioDirections.BuildAddressUrl(class_.RoutableAddress))" Conditions="@class_.Conditions"
+                      Nearby="@(class_.ShelterMinutes is { } walk ? string.Format(PlaceWords["Conditions.Shelter"].Value, walk) : null)"
+                      Description="@class_.Description" TeacherName="@(class_.TeacherName ?? string.Empty)"
+                      Capacity="@class_.Capacity" Booked="@class_.Booked"
+                      PriceKopecks="@class_.PriceKopecks" PayOnSiteOnly="@(class_.Payment == OpenClassPayment.AtThePlace)"
+                      FirstFree="@(class_.PriceKopecks > 0 && class_.FirstPriceKopecks == 0)" FirstPriceKopecks="@(class_.FirstPriceKopecks is > 0 ? class_.FirstPriceKopecks : null)"
+                      Coupon="@class_.Coupon" PayOnlineOrOnSite="@(class_.Payment == OpenClassPayment.OnlineOrAtThePlace)"
+                      CancelLine="@OpenClassText.CancelLine(class_, StudioTime, Localizer)"
+                      ContactLine="@(booking ? OpenClassText.PhoneLine(class_, Localizer) : null)" ContactChangeLabel="@Localizer["EventStudent.ContactChange"].Value"
+                      OnContactChange="@(() => OnWeb.InvokeAsync("/settings?active=security"))"
+                      Notice="@_notice">
+        <PayChoice>
+            @if (class_.MembershipNotCovering)
+            {
+                <p class="oc-pay" role="note">@Localizer["Detail.MembershipNotCovering"]</p>
+            }
+            @if (OpenClassText.PayLine(class_, Localizer) is { } pay)
+            {
+                <p class="oc-pay" data-testid="class-pay">@pay</p>
+            }
+        </PayChoice>
+    </EventStudentView>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    [Parameter, EditorRequired] public Guid SlotId { get; set; }
+
+    /// <summary>The seat is taken. True = money is owed for it, so the booking's order is on its way.</summary>
+    [Parameter] public EventCallback<bool> OnBooked { get; set; }
+
+    /// <summary>The person goes on at this address of the web product.</summary>
+    [Parameter] public EventCallback<string> OnWeb { get; set; }
+
+    /// <summary>A failure the host answers itself (the app: the session has ended). True = answered, and no error is drawn.</summary>
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private Guid _shown;
+    private OpenClassDto? _open;
+    private bool _loading = true;
+    private bool _failed;
+    private bool _busy;
+    private string? _notice;
+    private int? _dock;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (SlotId == _shown)
+            return;
+
+        _shown = SlotId;
+        _notice = null;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var asked = SlotId;
+        _failed = false;
+        _loading = true;
+        LeaveDock();
+        try
+        {
+            var open = await Classes.GetAsync(new PlatformActorId(ActorId), asked, _gone.Token);
+            if (asked != _shown || _gone.IsCancellationRequested)
+                return;
+
+            _open = open;
+            _loading = false;
+            EnterDock();
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The sheet was closed; there is nobody to tell.
+        }
+        catch (Exception e)
+        {
+            if (asked != _shown || OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The class could not be read.");
+            _failed = true;
+        }
+    }
+
+    private void EnterDock()
+    {
+        LeaveDock();
+        if (_open is not { } open)
+            return;
+
+        var key = open.Action switch
+        {
+            OpenClassAction.Book => new DockKey(Localizer["Detail.Book"].Value, "check", EventCallback.Factory.Create(this, BookAsync), DockKeyKind.Primary, Enabled: !_busy),
+            OpenClassAction.BookOnWeb => new DockKey(Localizer["Detail.Book"].Value, "check", EventCallback.Factory.Create(this, GoToWebAsync), DockKeyKind.Primary),
+            OpenClassAction.QueueOnWeb => new DockKey(Localizer["Detail.JoinWaitlist"].Value, "waitlist", EventCallback.Factory.Create(this, GoToWebAsync), DockKeyKind.Primary),
+            _ => null,
+        };
+        // The reason stands where the key would (board DetailGateClosed).
+        var gate = open is { Action: OpenClassAction.None, IsCancelled: false, OpensAtUtc: { } opens } && open.StartUtc > Clock.GetUtcNow()
+            ? Localizer["EventStudent.BookingOpensOn", OpenClassText.Day(opens, StudioTime)].Value
+            : null;
+        if (key is null && gate is null)
+            return;
+
+        _dock = Dock.Enter(new DockContext(EventCallback.Empty, string.Empty, () => { }, string.Empty, Keys: key is null ? [] : [key], Note: gate));
+    }
+
+    private void LeaveDock()
+    {
+        if (_dock is { } token)
+            Dock.Exit(token);
+        _dock = null;
+    }
+
+    private Task GoToWebAsync() => OnWeb.InvokeAsync($"/me/event/{SlotId}");
+
+    private async Task BookAsync()
+    {
+        if (_busy || _open is not { } open)
+            return;
+
+        _busy = true;
+        _notice = null;
+        EnterDock();
+        RegisterOutcome outcome;
+        try
+        {
+            outcome = await Events.RegisterAsync(open.SlotId, new PlatformActorId(ActorId), BookingPayTiming.PayAfter, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The class could not be booked.");
+            outcome = RegisterOutcome.Failed;
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        if (outcome is RegisterOutcome.Booked or RegisterOutcome.BookedPaymentDue)
+        {
+            await OnBooked.InvokeAsync(outcome == RegisterOutcome.BookedPaymentDue || open.Payment is OpenClassPayment.OnlineOrAtThePlace or OpenClassPayment.AtThePlace);
+            return;
+        }
+
+        // The seat may have gone, or the gate closed, since the sheet was read: it is read again, and the refusal stands on it.
+        await LoadAsync();
+        _notice = outcome switch
+        {
+            RegisterOutcome.Waitlisted => null,
+            RegisterOutcome.NotFound => Localizer["Detail.EventNotFound"].Value,
+            RegisterOutcome.BookingNotOpen when _open?.OpensAtUtc is { } opens => Localizer["Schedule.SpaceAndBookingOpenAt", OpenClassText.Day(opens, StudioTime)].Value,
+            _ => Localizer["Detail.BookingFailed"].Value,
+        };
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+        LeaveDock();
+    }
+}

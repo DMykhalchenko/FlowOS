@@ -1,0 +1,14 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.oc-none {
+    margin: 0;
+    padding-bottom: 24px;
+    font-size: 16px;
+    color: var(--sumi-2);
+}
+
+/* The one-line fact of the web's sheet (.ev-pay-fact). */
+.oc-pay {
+    margin: 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
