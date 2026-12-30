@@ -14,6 +14,23 @@ public sealed class AddEventParticipantToClientBaseHandlerTests
         FakeEdgeRepository edges) =>
         new(profiles, edges);
 
+    // #13848 — the owner of a class booked into it: nobody is their own student, and refusing the edge left BookingConfirmed stuck.
+    [Fact]
+    public async Task HandleAsync_TheTeacherThemselves_OpensNoEdge()
+    {
+        var teacher = PlatformActorId.New();
+        var profiles = new FakeStudentProfileRepository();
+        var edges = new FakeEdgeRepository();
+        var handler = MakeHandler(profiles, edges);
+
+        var dto = await handler.HandleAsync(
+            new AddEventParticipantToClientBaseCommand(teacher, teacher, "Maria"),
+            CancellationToken.None);
+
+        Assert.Equal(teacher.Value, dto.ActorId);
+        Assert.Empty(edges.TeacherEdges);
+    }
+
     [Fact]
     public async Task HandleAsync_NewParticipant_ProvisionesProfileAndEstablishesEdge()
     {

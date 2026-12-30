@@ -107,6 +107,19 @@ public sealed class AddEventParticipantOnVenuelessBookingConfirmedHandlerTests
         Assert.Single(profiles.Added);
     }
 
+    // #13848 — the owner of a class booked into it (another person leads it): the event is delivered, with no edge from a person to themselves.
+    [Fact]
+    public async Task TheOwnerBookedIntoTheirOwnClass_IsDeliveredWithNoEdge()
+    {
+        var teacher = PlatformActorId.New();
+        var edges = new RecordingEdges();
+
+        await Handler(VenuelessSlot(teacher), new RecordingProfiles(), edges)
+            .HandleAsync(Message(teacher), CancellationToken.None);
+
+        Assert.Empty(edges.TeacherEdges);
+    }
+
     [Fact]
     public async Task MissingSlot_SkipsWithoutThrowing()
     {

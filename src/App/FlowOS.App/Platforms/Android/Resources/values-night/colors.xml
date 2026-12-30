@@ -4,4 +4,6 @@
     <color name="colorPrimary">#2F3727</color>
     <color name="colorPrimaryDark">#2F3727</color>
     <color name="colorAccent">#8FA873</color>
+    <!-- Takes the place of the splash ground MAUI makes from the project file. -->
+    <color name="maui_splash_color">#1F1E19</color>
 </resources>
