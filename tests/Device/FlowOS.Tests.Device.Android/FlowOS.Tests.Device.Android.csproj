@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <UseMauiEssentials>true</UseMauiEssentials>
+    <!-- MSTest, not the repo's xUnit: the SDK's `androidtest` template runs MSTest inside the Android instrumentation, and `dotnet test` with a device reads its answer. -->
+    <EnableMSTestRunner>true</EnableMSTestRunner>
+    <!-- An id of its own: installing the tests never touches the app or its data on the device. -->
+    <ApplicationId>ua.in.flowos.app.devicetests</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Essentials" Version="$(MauiVersion)" />
+    <PackageReference Include="MSTest" Version="4.3.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The files of the shell under test, compiled in as FlowOS.Tests.Unit.App does; here with the ones that name the device. -->
+    <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\IShellKeyValueStore.cs" Link="Shell\IShellKeyValueStore.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\PreferencesKeyValueStore.cs" Link="Shell\PreferencesKeyValueStore.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\SecureStorageSecretStore.cs" Link="Shell\SecureStorageSecretStore.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\Auth\IShellSecretStore.cs" Link="Shell\IShellSecretStore.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\Auth\ShellTokenStore.cs" Link="Shell\ShellTokenStore.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\Auth\ShellDeviceId.cs" Link="Shell\ShellDeviceId.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Client\FlowOS.Client.Http\FlowOS.Client.Http.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+    <Using Include="Microsoft.Maui.Storage" />
+  </ItemGroup>
+</Project>

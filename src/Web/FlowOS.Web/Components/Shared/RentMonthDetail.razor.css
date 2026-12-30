@@ -1,0 +1,179 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards RentMonth / RentMonthEmpty / DeskRentMonth / DeskRentMonthEmpty (#13165, D52-P13). The phone sheet brings its own 20 px gutters (FlowMasterDetail), the desktop pane has 24 px on the left and 40 on the right. */
+.rmd {
+    color: var(--sumi);
+}
+
+.rmd-title {
+    margin: 0;
+    font: 600 26px/1.1 var(--display);
+}
+
+.rmd-space {
+    display: block;
+    min-height: 1.4em;
+    margin-top: 2px;
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.rmd-months {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 12px -12px 0;
+}
+
+.rmd ::deep .rmd-step {
+    justify-content: center;
+    width: 44px;
+    min-width: 0;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--sumi);
+}
+
+.rmd ::deep .rmd-step svg {
+    width: 20px;
+    height: 20px;
+}
+
+.rmd ::deep .rmd-step:disabled {
+    color: color-mix(in srgb, var(--sumi) 38%, transparent);
+}
+
+.rmd-month {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.rmd-totals {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 6px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line-1);
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+}
+
+.rmd-caption {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.rmd-sum {
+    font: 600 32px/1.1 var(--display);
+    font-variant-numeric: tabular-nums;
+}
+
+.rmd-split {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.rmd-rented {
+    flex: none;
+    text-align: right;
+}
+
+.rmd-hours {
+    font-size: 18px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.rmd-section {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 0;
+    padding: 16px 0 7px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.rmd-count {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sumi-2);
+}
+
+.rmd-halls {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rmd-hall {
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.rmd-line {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.rmd-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.rmd-amount {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.rmd-facts {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.rmd-note {
+    margin: 12px 0 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+/* The one line of an empty month stands at 45% of the sheet, which starts 96 px down the screen. */
+.rmd-empty {
+    margin: calc(45dvh - 171px) 12px 0;
+    font-size: 15px;
+    text-align: center;
+    color: var(--sumi-2);
+}
+
+@media (min-width: 768px) {
+    /* The pane keeps 40 px on the right; the board stands 28 px from both edges. */
+    .rmd {
+        margin-right: -12px;
+        padding: 24px 0 24px 4px;
+    }
+
+    .rmd-title {
+        padding-right: 28px;
+        font-size: 30px;
+    }
+
+    .rmd-sum {
+        font-size: 38px;
+    }
+
+    .rmd-empty {
+        margin-top: calc(45dvh - 150px);
+    }
+}

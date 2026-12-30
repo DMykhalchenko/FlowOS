@@ -52,6 +52,7 @@ public static class HostEndpoints
         app.MapConversionEndpoints();
         app.MapPublicApiEndpoints();
         app.MapFirstPartyAuthEndpoints();
+        app.MapAssetLinks();
         app.MapFirstPartyApiEndpoints();
         app.MapConsentEndpoints();
         app.MapFeedbackEndpoints();

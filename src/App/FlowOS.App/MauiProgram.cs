@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Globalization;
+using System.Reflection;
 using FlowOS.App.Auth;
 using FlowOS.App.PlatformServices;
 using FlowOS.ClientHttp;
@@ -42,7 +43,12 @@ public static class MauiProgram
         builder.Services.AddSingleton<IReleaseFlagGate, ShellReleaseFlagGate>();
 
         // Sign-in and the pipeline of requests that carry the person's tokens (net11 3.6, ADR-0032). The base address and the client id are the defaults of FirstPartyHttpOptions.
-        builder.Services.AddSingleton(new FirstPartyHttpOptions());
+        var http = new FirstPartyHttpOptions();
+#if DEBUG
+        if (typeof(MauiProgram).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "FlowOsShellHost")?.Value is { Length: > 0 } host)
+            http.BaseAddress = new Uri(host);
+#endif
+        builder.Services.AddSingleton(http);
         builder.Services.AddSingleton<IShellSecretStore, SecureStorageSecretStore>();
         builder.Services.AddSingleton<IFirstPartyTokenStore, ShellTokenStore>();
         builder.Services.AddSingleton<IPendingSignInStore, ShellPendingSignInStore>();

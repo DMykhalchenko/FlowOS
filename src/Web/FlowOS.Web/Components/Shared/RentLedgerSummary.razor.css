@@ -17,8 +17,22 @@
     flex-direction: column;
 }
 
+/* The door to the month's summary: its tap area reaches the head's edges without moving the figures. */
 .rls-month {
+    align-items: flex-end;
+    margin: -8px 0 -12px;
+    padding: 8px 0 12px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
     text-align: right;
+    cursor: pointer;
+}
+
+.rls-month:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .rls-caption {
@@ -32,6 +46,9 @@
 }
 
 .rls-month-sum {
+    display: flex;
+    align-items: center;
+    gap: 4px;
     font-size: 18px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;

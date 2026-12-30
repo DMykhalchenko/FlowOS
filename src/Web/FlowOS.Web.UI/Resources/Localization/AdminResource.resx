@@ -9416,6 +9416,96 @@
   <data name="Rent.Ledger.MonthReceived" xml:space="preserve">
     <value>{0}, received</value>
   </data>
+  <data name="Rent.Ledger.OpenMonth" xml:space="preserve">
+    <value>Rental summary for {0}, received {1}</value>
+  </data>
+  <data name="Rent.Month.Title" xml:space="preserve">
+    <value>Rent of the month</value>
+  </data>
+  <data name="Rent.Month.Prev" xml:space="preserve">
+    <value>Previous month</value>
+  </data>
+  <data name="Rent.Month.Next" xml:space="preserve">
+    <value>Next month</value>
+  </data>
+  <data name="Rent.Month.Sum" xml:space="preserve">
+    <value>For the month’s classes</value>
+  </data>
+  <data name="Rent.Month.Split" xml:space="preserve">
+    <value>received {0} · due {1}</value>
+  </data>
+  <data name="Rent.Month.Rented" xml:space="preserve">
+    <value>Rented</value>
+  </data>
+  <data name="Rent.Month.Hours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="Rent.Month.Halls" xml:space="preserve">
+    <value>Halls</value>
+  </data>
+  <data name="Rent.Month.OtherHall" xml:space="preserve">
+    <value>Hall not named</value>
+  </data>
+  <data name="Rent.Month.People.One" xml:space="preserve">
+    <value>{0} person</value>
+  </data>
+  <data name="Rent.Month.People.Few" xml:space="preserve">
+    <value>{0} people</value>
+  </data>
+  <data name="Rent.Month.People.Many" xml:space="preserve">
+    <value>{0} people</value>
+  </data>
+  <data name="Rent.Month.FewOnly" xml:space="preserve">
+    <value>fewer than {0} people</value>
+  </data>
+  <data name="Rent.Month.FewOnOne" xml:space="preserve">
+    <value>one class had fewer than {0}</value>
+  </data>
+  <data name="Rent.Month.FewOnSome" xml:space="preserve">
+    <value>{0} classes had fewer than {1}</value>
+  </data>
+  <data name="Rent.Month.Note" xml:space="preserve">
+    <value>People are counted from the teachers’ marks, without names. If a class had fewer than three, the exact number is not shown.</value>
+  </data>
+  <data name="Rent.Month.Empty" xml:space="preserve">
+    <value>{0} no hall was rented.</value>
+  </data>
+  <data name="Rent.Month.LoadError" xml:space="preserve">
+    <value>The summary of the month could not be opened</value>
+  </data>
+  <data name="Rent.Month.Csv" xml:space="preserve">
+    <value>Download CSV</value>
+  </data>
+  <data name="Rent.Month.CsvError" xml:space="preserve">
+    <value>The file could not be saved. Try again.</value>
+  </data>
+  <data name="Rent.Month.Csv.Hall" xml:space="preserve">
+    <value>Hall</value>
+  </data>
+  <data name="Rent.Month.Csv.Hours" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="Rent.Month.Csv.Sum" xml:space="preserve">
+    <value>Sum, UAH</value>
+  </data>
+  <data name="Rent.Month.Csv.Received" xml:space="preserve">
+    <value>Received, UAH</value>
+  </data>
+  <data name="Rent.Month.Csv.Due" xml:space="preserve">
+    <value>Due, UAH</value>
+  </data>
+  <data name="Rent.Month.Csv.Classes" xml:space="preserve">
+    <value>Classes</value>
+  </data>
+  <data name="Rent.Month.Csv.People" xml:space="preserve">
+    <value>People (classes of {0} or more)</value>
+  </data>
+  <data name="Rent.Month.Csv.Small" xml:space="preserve">
+    <value>Classes with fewer than {0} people</value>
+  </data>
+  <data name="Rent.Month.Csv.Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
   <data name="Rent.Row.Free" xml:space="preserve">
     <value>free</value>
   </data>

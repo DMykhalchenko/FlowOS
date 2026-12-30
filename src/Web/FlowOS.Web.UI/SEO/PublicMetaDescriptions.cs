@@ -20,12 +20,19 @@ internal static class PublicMetaDescriptions
     /// <summary>
     /// The sentence under the h1 of /s/{slug} (D52-V1, #10025): «{street}, {city}. {N занять} цього тижня, від {min} ₴. Перше заняття — {trial} ₴.» — the page does not repeat its
     /// own name, and the meta description is this same text behind «{Name} — » (<see cref="StudioHome"/>), so the two never drift. A clause with no data is dropped; null when none has any.
+    /// When only the city would be left it repeats the eyebrow above the name, so what the space teaches stands there instead (board SpacePublicRent), or nothing (#13794).
     /// </summary>
     internal static string? StudioFacts(
         IStringLocalizer<PublicResource> l, CultureInfo culture, string? street, string? city,
-        int classesThisWeek, long? minPriceKopecks, TrialClassPolicyResult? trial)
+        int classesThisWeek, long? minPriceKopecks, TrialClassPolicyResult? trial, IEnumerable<string>? disciplines = null)
     {
         var sentences = StudioSentences(l, culture, street, city, classesThisWeek, minPriceKopecks, trial);
+        if (string.IsNullOrWhiteSpace(street) && sentences is [{ IsAddress: true }])
+        {
+            var taught = Declared(disciplines ?? [], 3);
+            return taught.Length == 0 ? null : string.Join(" · ", taught);
+        }
+
         return sentences.Count == 0 ? null : string.Join(' ', sentences.Select(x => x.Text));
     }
 
@@ -35,8 +42,8 @@ internal static class PublicMetaDescriptions
         int classesThisWeek, long? minPriceKopecks, TrialClassPolicyResult? trial, IEnumerable<string>? disciplines = null)
     {
         var sentences = StudioSentences(l, culture, street, city, classesThisWeek, minPriceKopecks, trial);
-        // #12749 — what the space declares it teaches follows the address; with no address it leads, under the name. The head only:
-        // the sentence under the h1 (StudioFacts) is unchanged.
+        // #12749 — what the space declares it teaches follows the address; with no address it leads, under the name. In the sentence
+        // under the h1 (StudioFacts) they stand only when nothing but the city would (#13794).
         if (Top(disciplines ?? [], 3) is { } what)
         {
             var afterAddress = sentences.Count > 0 && sentences[0].IsAddress;
@@ -175,7 +182,10 @@ internal static class PublicMetaDescriptions
         string.Join(TitleSeparator, parts.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim())) + ProductSuffix;
 
     private static string? Top(IEnumerable<string> disciplines, int count) =>
-        Join([.. disciplines.Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.OrdinalIgnoreCase).Take(count)]);
+        Join(Declared(disciplines, count));
+
+    private static string[] Declared(IEnumerable<string> disciplines, int count) =>
+        [.. disciplines.Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.OrdinalIgnoreCase).Take(count)];
 
     /// <summary>The page title of a content page: «{Page title} — {Space}, {city}»; a part with no data is dropped.</summary>
     internal static string ContentTitle(string pageTitle, string? space, string? city)

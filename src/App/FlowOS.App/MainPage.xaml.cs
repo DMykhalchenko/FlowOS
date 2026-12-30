@@ -9,9 +9,6 @@ namespace FlowOS.App;
 
 public partial class MainPage : ContentPage
 {
-    // The address MAUI's BlazorWebView serves the app from; not a real host.
-    private const string AppOriginHost = "0.0.0.0";
-
     private bool _restored;
 
     public MainPage()
@@ -24,10 +21,11 @@ public partial class MainPage : ContentPage
     }
 
     // Where a link in the page goes (the shell's IExternalNavigator): the app's own origin stays in the web view; the product's own host is routed inside the app,
-    // as a link from outside would be; anything else opens in the system browser, never inside the app's view.
+    // as a link from outside would be; anything else opens in the system browser, never inside the app's view. The view itself says what its own origin is (it offers to open that
+    // in place): the address is MAUI's to change, and a copy of it here sent the app's own pages to the browser (#11873).
     private static void OnUrlLoading(object? sender, UrlLoadingEventArgs e)
     {
-        if (e.Url.Host == AppOriginHost)
+        if (e.UrlLoadingStrategy == UrlLoadingStrategy.OpenInWebView)
             return;
 
         if (ShellDeepLink.TryToRelative(e.Url.ToString()) is not null)
