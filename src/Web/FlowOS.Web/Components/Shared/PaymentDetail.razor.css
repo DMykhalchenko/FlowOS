@@ -116,6 +116,7 @@
     padding: 0;
     background: none;
     border: none;
+    font: inherit;
     border-bottom: 1px solid var(--line-1);
     cursor: pointer;
     text-align: left;
