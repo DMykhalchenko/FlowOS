@@ -1,15 +1,18 @@
 # SPDX-License-Identifier: Apache-2.0
 #
-# FlowOS#11875 — the weekly build of the Android app (src/App/FlowOS.App), Release, as an APK and an App Bundle, with their
-# sizes on the run page. The app is outside FlowOS.sln, so no other run compiles it: without this one a change of the UI
-# library that breaks the app would be found by hand.
+# FlowOS#11875 — the build of the Android app (src/App/FlowOS.App), Release, as an APK and an App Bundle, with their sizes on
+# the run page. The app is outside FlowOS.sln, so no other run compiles it.
 #
-# Not a gate and not a required check (owner, 2026-12-30: once a week and by hand). The pull_request trigger runs it only
-# for a change to this file, so the change is exercised before it merges.
+# It runs on a pull request and on a push to main that change the app or the client it calls the server with, and once a week
+# for everything else the app is built from (the UI library above all: a run for each of its changes would cost too much).
+# A warning fails the build: Release turns warnings into errors (src/App/Directory.Build.props). The push run is there because
+# a merge cancels a pull request's run that is still going.
+#
+# Not a required check: it does not hold a merge.
 #
 # Nothing here is a release: no signing key and no store. The SDK signs both files with a throwaway debug key made on the
 # runner, so an APK of one run does not install over an APK of another. google-services.json is not in the repository, so push is off.
-name: Weekly Android build
+name: Android build
 
 "on":
   schedule:
@@ -19,10 +22,19 @@ name: Weekly Android build
   pull_request:
     paths:
       - .github/workflows/android.yml
+      - src/App/**
+      - src/Client/**
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/android.yml
+      - src/App/**
+      - src/Client/**
 
 concurrency:
   group: android-${{ github.ref }}
-  cancel-in-progress: false
+  # A newer push to a pull request replaces its run; a run on main is always finished.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

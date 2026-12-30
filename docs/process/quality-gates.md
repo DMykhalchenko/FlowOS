@@ -554,11 +554,13 @@ ANDROID_HOME=<sdk> JAVA_HOME=<jdk> dotnet test --project FlowOS.Tests.Device.And
 
 iOS has no such project: the shell has no iOS target until the owner decides it (DEC-438, В4).
 
-### The weekly Android build (#11875)
+### The Android build (#11875)
 
-`.github/workflows/android.yml` builds `src/App/FlowOS.App` in Release every Sunday at 11:30 UTC and on `workflow_dispatch` (В6, owner 2026-12-30). It is not a required check. A pull request
-runs it only when it changes the workflow itself.
+`.github/workflows/android.yml` builds `src/App/FlowOS.App` in Release. It runs on a pull request and on a push to `main` that change `src/App/**`, `src/Client/**` or the workflow, every Sunday at
+11:30 UTC, and on `workflow_dispatch`. The weekly run is the one that finds a change of the UI library that breaks the app. It is not a required check: it does not hold a merge.
 
+- A warning fails it: a Release build of the app turns warnings into errors (`src/App/Directory.Build.props`, with the solution's Roslynator rules; owner 2026-12-30). A local Debug build only prints them;
+  `-p:FlowOsStrictWarnings=true` makes it as strict.
 - The app is outside `FlowOS.sln`, so no other run compiles it.
 - The run page shows the size of the APK and of the App Bundle; both files are in the artifact `flowos-android` for 14 days. A run that left no file fails.
 - Both files carry a debug key made on the runner. They are not for a store, and an APK of one run does not install over an APK of another: uninstall the old one first.
