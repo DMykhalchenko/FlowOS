@@ -1,5 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* RentLedgerSummary — the head of «Оплати → Оренда» (boards RentLedger, DeskRentLedger; D18-H4, #7354): «Чекає» in the display serif at the left, «<місяць>, отримано» at the right. *@
+@* RentLedgerSummary — the head of «Оплати → Оренда» (boards RentLedger, DeskRentLedger; D18-H4, #7354): «Чекає» in the display serif at the left, «<місяць>, отримано» at the right.
+   The month's figure is the door to «Оренда за місяць» (#13165, D52-P13). *@
+@using System.Globalization
 @using FlowOS.Web.Leasing
 @using FlowOS.Web.Payments
 @inject IStringLocalizer<AdminResource> AdminLocalizer
@@ -9,12 +11,20 @@
         <span class="rls-caption">@AdminLocalizer["Rent.Ledger.Due"]</span>
         <span class="rls-due-sum" data-testid="rent-ledger-due">@AdminMoneyDisplay.FormatCompact(Head.DueKopecks)</span>
     </div>
-    <div class="rls-month">
+    <button type="button" class="rls-month" name="open-rent-month" @onclick="OnOpenMonth"
+            aria-label="@AdminLocalizer["Rent.Ledger.OpenMonth", MonthLower, Received]">
         <span class="rls-caption">@AdminLocalizer["Rent.Ledger.MonthReceived", Head.MonthWord]</span>
-        <span class="rls-month-sum" data-testid="rent-ledger-received">@AdminMoneyDisplay.FormatCompact(Head.SettledInMonthKopecks)</span>
-    </div>
+        <span class="rls-month-sum"><span data-testid="rent-ledger-received">@Received</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></span>
+    </button>
 </div>
 
 @code {
     [Parameter, EditorRequired] public RentLedgerSummaryItem Head { get; set; } = default!;
+
+    [Parameter] public EventCallback OnOpenMonth { get; set; }
+
+    private string Received => AdminMoneyDisplay.FormatCompact(Head.SettledInMonthKopecks);
+
+    // Mid-sentence: Ukrainian writes the month in lower case, English keeps its capital.
+    private string MonthLower => CultureInfo.CurrentUICulture.DateTimeFormat.GetMonthName(Head.MonthNumber);
 }

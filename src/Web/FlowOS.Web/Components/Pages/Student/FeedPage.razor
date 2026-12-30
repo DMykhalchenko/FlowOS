@@ -230,7 +230,7 @@
         }
     }
 
-    <FlowMasterDetail Sheet="true" OnDismiss="DismissDetailAsync" DetailOpen="@(_selectedSlot is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedTeacherSale is not null || _selectedTeacherGift is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedBadges is not null || _selectedOrder is { IsOpen: false } || _selectedMembership is not null || _extendingMembership is not null || _issuingMembership || _payingExtension is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _enrolPresetClient is not null || _mergeFrom is not null || _addStudentOpen || _importOpen)">
+    <FlowMasterDetail Sheet="true" OnDismiss="DismissDetailAsync" DetailOpen="@(_selectedSlot is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _rentMonth is not null || _selectedCredit is not null || _selectedTeacherSale is not null || _selectedTeacherGift is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedBadges is not null || _selectedOrder is { IsOpen: false } || _selectedMembership is not null || _extendingMembership is not null || _issuingMembership || _payingExtension is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _enrolPresetClient is not null || _mergeFrom is not null || _addStudentOpen || _importOpen)">
         <Master>
     @* #7362 (board MainAlarm, D16-A2) — while a class of the space is in an alarm, the host's «Розклад» opens with the terracotta banner: when it began, what the space does, «Маршрут». *@
     @if (SpaceAlarmSince is { } alarmSince)
@@ -554,7 +554,7 @@
                 }
                 else
                 {
-                    <RentLedgerSummary Head="ledgerHead" />
+                    <RentLedgerSummary Head="ledgerHead" OnOpenMonth="@(() => OpenRentMonth(ledgerHead))" />
                     @if (_rowActionNotice is { } ledgerNotice)
                     {
                         <p class="flow-inline-message" role="status" data-testid="row-action-notice">@ledgerNotice</p>
@@ -1411,6 +1411,11 @@
                                   OnResolved="@(() => RentChargeResolved(rentCharge))"
                                   OnClose="ClearSelection" />
             }
+            else if (_rentMonth is { } rentMonth)
+            {
+                @* #13165 (D52-P13, boards RentMonth, DeskRentMonth) — opened from the month's figure at the head of the ledger. *@
+                <RentMonthDetail LandlordTenantId="@(_tenantId?.Value ?? Guid.Empty)" Year="rentMonth.Year" Month="rentMonth.MonthNumber" OnClose="ClearSelection" />
+            }
             else if (_selectedCredit is { } credit)
             {
                 @* #4904 — an over-settled order is its own kind: money collected TWICE, the inverse of a
@@ -2028,6 +2033,7 @@
     // #4642 — the rent-charge half of the «Оплати» cell's selection: a teacher's rent OBLIGATION to this
     // studio, a different aggregate from both a payment and a debt.
     private RentChargeFeedItem? _selectedRentCharge;
+    private RentLedgerSummaryItem? _rentMonth;
 
     // #4904 — the credit half of the «Оплати» cell's selection: an over-settled order, the inverse of a
     // debt and a different aggregate state from a rent charge.
@@ -4524,7 +4530,17 @@
 
     // #4642 — a rent-charge row opens RentChargeDetail (settle/waive), never DebtDetail: the payer is a
     // teacher who owes rent, not a client with an unpaid order.
-    private void OpenRentCharge(RentChargeFeedItem item) => _selectedRentCharge = item;
+    private void OpenRentCharge(RentChargeFeedItem item)
+    {
+        _rentMonth = null;
+        _selectedRentCharge = item;
+    }
+
+    private void OpenRentMonth(RentLedgerSummaryItem head)
+    {
+        ClearSelection();
+        _rentMonth = head;
+    }
 
     // The charge is now terminal (Settled/Waived) — it leaves the "needs attention" reading of this list
     // the same way a resolved debt does. Removed rather than mutated in place: the row's own re-fetch on
@@ -5048,6 +5064,7 @@
         _selectedPayment = null;
         _selectedDebt = null;
         _selectedRentCharge = null;
+        _rentMonth = null;
         _selectedCredit = null;
         _selectedTeacherSale = null;
         _selectedTeacherGift = null;
