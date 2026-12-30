@@ -22,6 +22,7 @@ public sealed class UpcomingBookingsTests : FlowOSTestContext
     }
 
     private readonly IStudentBookingClient _bookings = Substitute.For<IStudentBookingClient>();
+    private readonly FlowOS.Web.Notifications.IMyActionsClient _actions = Substitute.For<FlowOS.Web.Notifications.IMyActionsClient>();
     private readonly Guid _actor = Guid.NewGuid();
 
     public UpcomingBookingsTests()
@@ -30,6 +31,8 @@ public sealed class UpcomingBookingsTests : FlowOSTestContext
         Services.AddSingleton<TimeProvider>(clock);
         Services.AddSingleton(new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), clock));
         Services.AddSingleton(_bookings);
+        Services.AddSingleton(_actions);
+        _actions.GetAsync(default, default).ReturnsForAnyArgs([]);
     }
 
     private static EnrichedBookingDto Booking(string title, double hours, string status = "Confirmed", string studio = "Простір Дихання", BookingPaymentFacts? payment = null) =>
@@ -255,5 +258,143 @@ public sealed class UpcomingBookingsTests : FlowOSTestContext
 
         cut.Find("[data-testid=upcoming-empty]");
         Assert.Empty(cut.FindAll("[role=alert]"));
+    }
+
+    // #13856 (boards ActualStudent, ActualDone) — «Потребує дії» above the classes.
+    private readonly List<string> _pages = [];
+    private readonly List<Guid> _classes = [];
+
+    private IRenderedComponent<UpcomingBookings> DrawWithActions(Func<Exception, bool>? onFailure = null) => Render<UpcomingBookings>(p => p
+        .Add(x => x.ActorId, _actor).Add(x => x.OnFailure, onFailure).Add(x => x.OnOpen, slot => _classes.Add(slot)).Add(x => x.OnWeb, page => _pages.Add(page)));
+
+    private static FlowOS.Web.Notifications.MyAction Waits(string name, Guid? slot = null, string? href = null) =>
+        new(FlowOS.Web.Notifications.MyActionKind.Item, "neutral", "₴", null, "10:00", name, "350 ₴", Opens: slot is not null || href is not null, ClassId: slot, Href: href);
+
+    [Fact]
+    public void WhatWaits_StandsAboveTheClasses_WithItsCount()
+    {
+        Answer(Booking("Noon class", 2));
+        _actions.GetAsync(new PlatformActorId(_actor), Arg.Any<CancellationToken>()).Returns([Waits("Mat Pilates", Guid.NewGuid()), Waits("Invitation", href: "/me/feed")]);
+
+        var cut = DrawWithActions();
+
+        Assert.Equal("2", cut.Find(".na-count").TextContent);
+        Assert.True(cut.Markup.IndexOf("Mat Pilates", StringComparison.Ordinal) < cut.Markup.IndexOf("Noon class", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ARowOfAClass_OpensItHere_AndAnyOtherOpensThePageOfTheWeb()
+    {
+        var slot = Guid.NewGuid();
+        Answer();
+        _actions.GetAsync(default, default).ReturnsForAnyArgs([Waits("Mat Pilates", slot), Waits("Invitation", href: "/me/feed"), Waits("Said only")]);
+        var cut = DrawWithActions();
+
+        Assert.Equal(2, cut.FindAll("button.na-row").Count);
+        // Found again for each press: a press draws the list anew.
+        cut.FindAll("button.na-row")[0].Click();
+        cut.FindAll("button.na-row")[1].Click();
+
+        Assert.Equal([slot], _classes);
+        Assert.Equal(["/me/feed"], _pages);
+        Assert.Single(cut.FindAll(".na-row--static"));
+    }
+
+    [Fact]
+    public void NothingWaits_IsSaidInOneRow()
+    {
+        Answer(Booking("Noon class", 2));
+
+        Assert.Single(DrawWithActions().FindAll(".na-empty"));
+    }
+
+    // Board ActualEmpty: the phrase says itself that nothing needs an action.
+    [Fact]
+    public void WithNoClassesAndNothingWaiting_ThePhraseStandsAlone()
+    {
+        Answer();
+
+        var cut = DrawWithActions();
+
+        Assert.Single(cut.FindAll("[data-testid=upcoming-empty]"));
+        Assert.Empty(cut.FindAll("[data-testid=needs-action]"));
+    }
+
+    [Fact]
+    public void WithNoClassesAndARowThatWaits_ThePhraseIsNotSaid()
+    {
+        Answer();
+        _actions.GetAsync(default, default).ReturnsForAnyArgs([Waits("Profile", href: "/settings")]);
+
+        var cut = DrawWithActions();
+
+        Assert.Single(cut.FindAll(".na-row"));
+        Assert.Empty(cut.FindAll("[data-testid=upcoming-empty]"));
+    }
+
+    [Fact]
+    public async Task WhatWaits_IsReadAgainAlone_AndAFailedReadKeepsTheRows()
+    {
+        Answer(Booking("Noon class", 2));
+        var cut = DrawWithActions();
+        _actions.GetAsync(default, default).ReturnsForAnyArgs([Waits("How was it", href: "/me/close/1")]);
+
+        await cut.Instance.ReloadActionsAsync();
+        _actions.GetAsync(default, default).ThrowsAsyncForAnyArgs(new InvalidOperationException("read failed"));
+        await cut.Instance.ReloadActionsAsync();
+
+        Assert.Contains("How was it", cut.Markup, StringComparison.Ordinal);
+        await _bookings.ReceivedWithAnyArgs(1).GetUpcomingBookingsAsync(default, default);
+    }
+
+    [Fact]
+    public void NothingWaits_IsNotSaidBesideTheClassToComeBackTo()
+    {
+        Answer();
+        var next = Substitute.For<INextClassClient>();
+        next.GetAsync(default, default).ReturnsForAnyArgs(new NextClass(Guid.NewGuid(), "Next class", Now.AddDays(3), null, "Марія Бондар", Guid.NewGuid(), Now.AddDays(-1)));
+        Services.AddSingleton(next);
+
+        var cut = DrawWithActions();
+
+        Assert.Contains("Next class", cut.Markup, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll("[data-testid=needs-action]"));
+    }
+
+    [Fact]
+    public void ActionsThatCannotBeRead_LeaveTheClasses()
+    {
+        Answer(Booking("Noon class", 2));
+        _actions.GetAsync(default, default).ThrowsAsyncForAnyArgs(new InvalidOperationException("read failed"));
+
+        var cut = DrawWithActions();
+
+        Assert.Contains("Noon class", cut.Markup, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll("[data-testid=needs-action]"));
+    }
+
+    [Fact]
+    public async Task ReadAgain_WhatIsDoneLeavesTheBlock()
+    {
+        Answer(Booking("Noon class", 2));
+        _actions.GetAsync(default, default).ReturnsForAnyArgs([Waits("Mat Pilates", Guid.NewGuid())]);
+        var cut = DrawWithActions();
+        _actions.GetAsync(default, default).ReturnsForAnyArgs([]);
+
+        await cut.Instance.ReloadAsync();
+
+        Assert.DoesNotContain("Mat Pilates", cut.Markup, StringComparison.Ordinal);
+        Assert.Single(cut.FindAll(".na-empty"));
+    }
+
+    // A host that cannot open a page of the web is not asked what waits.
+    [Fact]
+    public void WithoutAWeb_TheActionsAreNotRead()
+    {
+        Answer(Booking("Noon class", 2));
+
+        Draw();
+
+        _actions.DidNotReceiveWithAnyArgs().GetAsync(default, default);
     }
 }

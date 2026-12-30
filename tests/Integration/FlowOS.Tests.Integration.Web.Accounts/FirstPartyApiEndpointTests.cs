@@ -4,6 +4,10 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
+using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Security;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Identity;
@@ -28,6 +32,7 @@ public sealed class FirstPartyApiEndpointTests
     {
         { "GET", "/api/me" },
         { "GET", "/api/me/person" },
+        { "GET", "/api/me/actions" },
         { "GET", "/api/me/events" },
         { "GET", "/api/me/events/unread" },
         { "POST", "/api/me/events/read" },
@@ -360,6 +365,53 @@ public sealed class FirstPartyApiEndpointTests
         }
 
         Assert.StartsWith(language == "uk" ? "Подія · " : "Event · ", detail!.Value.GetProperty("when").GetString(), StringComparison.Ordinal);
+    }
+
+    // #13856 — «Потребує дії» is the token's own, in the language asked for: a booking that owes money is a row for the person who made it and for nobody else.
+    [Theory]
+    [InlineData("uk", "Профіль")]
+    [InlineData("en", "Profile")]
+    public async Task TheActions_AreTheTokensOwn_InTheLanguageAskedFor(string language, string profile)
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        await TakeCardsAsync(factory);
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var other = await SignInAsync(factory, client);
+        using var calendar = await Json(await SendAsync(client, "GET", "/api/me/studios/demo-stand/classes", student.Access));
+        var slotId = calendar.RootElement.GetProperty("slots").EnumerateArray().First().GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slotId}\"}}")).StatusCode);
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(language);
+
+        // The order of a new booking is opened a moment after it.
+        var hers = await ActionsAsync(client, student.Access);
+        for (var i = 0; i < 60 && !hers.Any(a => a.GetProperty("classId").ValueKind == JsonValueKind.String); i++)
+        {
+            await Task.Delay(500);
+            hers = await ActionsAsync(client, student.Access);
+        }
+
+        using var theirs = await Json(await SendAsync(client, "GET", "/api/me/actions", other.Access));
+
+        Assert.Contains(hers, a => a.GetProperty("classId").ValueKind == JsonValueKind.String && a.GetProperty("classId").GetGuid() == slotId);
+        Assert.Contains(hers, a => a.GetProperty("kind").GetString() == "Profile" && a.GetProperty("name").GetString() == profile);
+        Assert.DoesNotContain(theirs.RootElement.EnumerateArray(), a => a.GetProperty("classId").ValueKind == JsonValueKind.String);
+    }
+
+    // The stand's own key is a declared placeholder, so its classes are paid at the place and ask nobody to pay; a made-up pair is never sent anywhere here.
+    private static async Task TakeCardsAsync(FirstPartyHost factory)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var studio = await scope.ServiceProvider.GetRequiredService<ITenantRepository>().FindBySlugAsync("demo-stand", CancellationToken.None);
+        await scope.ServiceProvider.GetRequiredService<RotatePaymentProviderCredentialHandler>().HandleAsync(
+            new RotatePaymentProviderCredentialCommand(ConnectionOwner.Studio(studio!.Id), PaymentProvider.LiqPay, LiqPayCredential.Create("made-up-private", "made-up-public").Encode()),
+            CancellationToken.None);
+    }
+
+    private static async Task<IReadOnlyList<JsonElement>> ActionsAsync(HttpClient client, string token)
+    {
+        using var answer = await Json(await SendAsync(client, "GET", "/api/me/actions", token));
+        return [.. answer.RootElement.EnumerateArray().Select(a => a.Clone())];
     }
 
     // #13842 — the card says the person of the token and nobody else: the stand's student has given no name and does not teach, the stand's teacher has and does.

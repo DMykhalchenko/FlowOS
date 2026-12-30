@@ -20,6 +20,7 @@ public static class FeedWebExtensions
         services.AddScoped<FlowOS.Web.Feed.StudentQueuedFeedSource>();
 
         services.AddScoped<FlowOS.Web.Feed.TrustReflectionFeedSource>();
+        services.AddScoped<FlowOS.Web.Feed.ITrustReflectionSource>(sp => sp.GetRequiredService<FlowOS.Web.Feed.TrustReflectionFeedSource>());
 
         services.AddScoped<FlowOS.Web.Feed.ClientsFeedSource>();
 

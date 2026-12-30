@@ -1,0 +1,127 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* One row of «Потребує дії» (D14-G1, G2, DEC-208): a type disc, when and what, and a tinted pill with the short verb. The words come with the action (#13856), so the web and the app
+   draw the same row. The row is a control: a button when the host opens it, a link when it only leads to a page; an action with nothing to open says it and is not a control. *@
+@using FlowOS.Web.Notifications
+
+<li class="@ItemClass" data-testid="@TestId" @attributes="Attributes">
+    @if (!Action.Opens)
+    {
+        <div class="na-row na-row--static" data-action-type="@Action.ActionType">
+            @Inner
+        </div>
+    }
+    else if (Action.Href is { } href && !OnOpen.HasDelegate)
+    {
+        <a class="na-row" href="@href" data-action-type="@Action.ActionType">
+            @Inner
+        </a>
+    }
+    else
+    {
+        <button type="button" class="na-row" data-action-type="@Action.ActionType" @onclick="OnOpen">
+            @Inner
+        </button>
+    }
+</li>
+
+@code {
+    [Parameter, EditorRequired] public MyAction Action { get; set; } = default!;
+
+    [Parameter] public EventCallback OnOpen { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private RenderFragment Inner => @<text>
+        <span class="na-disc na-disc--@Action.Tone" aria-hidden="true">
+            @if (Action.Glyph is { } glyph)
+            {
+                <span class="@(Action.Kind == MyActionKind.PaymentLimit ? "na-glyph na-glyph--ring" : "na-glyph")">@glyph</span>
+            }
+            else if (Action.Icon is { } icon)
+            {
+                <FlowIcon Name="@icon" Size="18" />
+            }
+        </span>
+        @if (Action.Kind == MyActionKind.ProCard)
+        {
+            <span class="na-what na-what--caption">
+                <span class="na-name na-name--whole na-name--lead">@Action.Name</span>
+                <span class="na-caption">@Action.Caption</span>
+            </span>
+        }
+        else if (Action.Caption is { } caption)
+        {
+            @* Board ActualHostUnpaid (D52-R16): the time of the CLASS and its name, then who has not paid and until when. The caption wraps; it does not cut the deadline. *@
+            <span class="na-what na-what--caption">
+                <span class="na-line">
+                    <span class="na-when">@Action.When</span>
+                    @if (!string.IsNullOrEmpty(Action.Name))
+                    {
+                        <span class="na-name">@Action.Name</span>
+                    }
+                </span>
+                <span class="na-caption">@caption</span>
+            </span>
+        }
+        else if (Action.Kind is MyActionKind.Profile or MyActionKind.DevicePush)
+        {
+            <span class="na-what">
+                <span class="na-line">
+                    <span class="na-name na-name--lead">@Action.Name</span>
+                    <span class="na-note">@Action.Note</span>
+                </span>
+            </span>
+        }
+        else
+        {
+            <span class="na-what">
+                @* #10558 (board ActualAlarmUnended): an item with no time has no «when» span — an empty one still took its gap — and its title, alone in the row, wraps whole instead of being cut. *@
+                @if (!string.IsNullOrEmpty(Action.When))
+                {
+                    <span class="@(Action.WordsFirst ? "na-when na-when--words" : "na-when")">@Action.When</span>
+                }
+                @if (!string.IsNullOrEmpty(Action.Name))
+                {
+                    <span class="@NameClass">@Action.Name</span>
+                }
+                @if (Action.Figure is { } figure)
+                {
+                    <span class="na-figure">@figure</span>
+                }
+                @if (Action.Note is { } note)
+                {
+                    <span class="na-note">@note</span>
+                }
+            </span>
+        }
+        <span class="na-pill">@Action.Pill</span>
+    </text>;
+
+    private string NameClass =>
+        Action.Figure is not null ? "na-name na-name--payer"
+        : (string.IsNullOrEmpty(Action.When) ? "na-name na-name--whole" : "na-name") + (Action.Note is null ? string.Empty : " na-name--lead");
+
+    private string? ItemClass => Action.Kind switch
+    {
+        MyActionKind.Reflection => "na-reflect",
+        MyActionKind.Membership => "na-ending",
+        MyActionKind.ProCard => "na-card-missing",
+        MyActionKind.PaymentLimit => "na-limit",
+        MyActionKind.Profile => "na-profile",
+        MyActionKind.DevicePush => "na-push",
+        MyActionKind.DeviceOffline => "na-offer",
+        _ => null,
+    };
+
+    private string? TestId => Action.Kind switch
+    {
+        MyActionKind.Reflection => "reflection-todo-row",
+        MyActionKind.Membership => "membership-ending-row",
+        MyActionKind.ProCard => "pro-card-missing-row",
+        MyActionKind.PaymentLimit => "online-limit-row",
+        MyActionKind.Profile => "profile-todo-row",
+        MyActionKind.DevicePush => "push-todo-row",
+        MyActionKind.DeviceOffline => "offline-offer-row",
+        _ => null,
+    };
+}

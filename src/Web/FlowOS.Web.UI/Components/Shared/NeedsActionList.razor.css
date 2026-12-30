@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Потребує дії» — the frame: the title with its count over the rows, or the one row that says nothing is left. */
+.na {
+    margin: 0 0 12px;
+    padding: 0 16px;
+}
+
+.na-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 0;
+    padding: 0 0 7px;
+    border-bottom: 1px solid var(--line-1);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+.na-count {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sumi-2);
+}
+
+.na-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* Board ActualDone (owner 2026-10-21, #8234): the empty row is a 36px circle with the tick in it, «Наразі немає подій, що потребують активних дій» in take-ink 15/600, and the 45 % rule under the full width. */
+.na-empty {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 10px 0 0;
+    min-height: 56px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--take-ink);
+}
+
+.na-empty-ico {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 36px;
+    height: 36px;
+    border: 1.5px solid var(--take);
+    border-radius: 18px;
+}

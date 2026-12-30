@@ -1,0 +1,28 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Потребує дії · N» (D13-N2, D14-H1…H5, DEC-208/209, #7311): the frame of the block at the top of «Актуальне», for the web and the app (#13856). With nothing open it folds to ONE row
+   «✓ Усі важливі справи зроблено» (D14-H4). The dock key carries no counter (D14-H10): the number lives in this title. *@
+@inject IStringLocalizer<SharedResource> Shared
+
+<section class="na" aria-labelledby="na-title" data-testid="needs-action">
+    @if (Count == 0)
+    {
+        <p class="na-empty" id="na-title">
+            <span class="na-empty-ico" aria-hidden="true"><FlowIcon Name="check" Size="18" /></span>
+            <span>@Shared["Actual.Actions.Empty"]</span>
+        </p>
+    }
+    else
+    {
+        @* Board ActualStudent: the title at the left, the count at the right edge (12px, muted), one line under both. *@
+        <h2 class="na-title" id="na-title"><span>@Shared["Actual.Actions.Title"]</span><span class="na-count">@Count</span></h2>
+        <ul class="na-list">
+            @ChildContent
+        </ul>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public int Count { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -2,14 +2,17 @@
 @* The person's own upcoming classes as one list under day headers (boards ActualStudent, ActualEmpty) — the first screen of the app (net11 3.9, #13817). It reads through the
    client contract, so it knows no host: the app gives it the HTTP client. The web keeps FeedPage, which draws the same rows and headers beside the other cells.
    Keys of the boards that lead to screens the app does not have yet (search, calendar, menu) are not drawn. A row opens the booked class when the host takes OnOpen (#13825).
-   With nothing booked ahead the class to come back to stands first (board ActualNext, #13836); the empty phrase is not said beside it. *@
+   With nothing booked ahead the class to come back to stands first (board ActualNext, #13836); the empty phrase is not said beside it.
+   «Потребує дії» stands above the classes, as on the web, when the host takes OnWeb: only a class opens here, the rest of what waits is done on a page of the web (#13856). *@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Booking
 @using FlowOS.Web.Feed
+@using FlowOS.Web.Notifications
 @using FlowOS.Web.Scheduling
 @inject IStudentBookingClient Bookings
 @inject INextClassClient NextClasses
+@inject IMyActionsClient Actions
 @inject StudioTime StudioTime
 @inject TimeProvider Clock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -23,6 +26,16 @@
         <ActualNextClass Time="@NextClassText.Time(next, StudioTime)" Title="@next.Title" Sub="@NextClassText.DateAndLeader(next, StudioTime)"
                          OnBook="() => OnOpen.InvokeAsync(next.SlotId)" OnHide="() => HideNextAsync(next)" />
     }
+    @* «Nothing waits» stands over classes only (board ActualDone): beside the class to come back to it is not said, and the empty phrase says it itself (board ActualEmpty). *@
+    @if (_actions is { } actions && (actions.Count > 0 || _rows is { Count: > 0 }))
+    {
+        <NeedsActionList Count="actions.Count">
+            @foreach (var action in actions)
+            {
+                <NeedsActionRow Action="action" OnOpen="() => OpenActionAsync(action)" />
+            }
+        </NeedsActionList>
+    }
     @if (_failed)
     {
         <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadAsync" RetryText="@Localizer["Feed.Retry"]" />
@@ -33,10 +46,14 @@
     }
     else if (_rows.Count == 0 && _next is null)
     {
-        <div class="ub-none" data-testid="upcoming-empty">
-            <h2 class="ub-none-title">@Localizer["Feed.ActualEmptyTitle"]</h2>
-            <p class="ub-none-body">@Localizer["Feed.ActualEmptyBody"]</p>
-        </div>
+        @* The phrase says that nothing needs an action, so a row that does stands alone. *@
+        @if (_actions is not { Count: > 0 })
+        {
+            <div class="ub-none" data-testid="upcoming-empty">
+                <h2 class="ub-none-title">@Localizer["Feed.ActualEmptyTitle"]</h2>
+                <p class="ub-none-body">@Localizer["Feed.ActualEmptyBody"]</p>
+            </div>
+        }
     }
     else
     {
@@ -74,9 +91,13 @@
     /// <summary>A row was pressed: the class it is about. Unset = a row opens nothing.</summary>
     [Parameter] public EventCallback<Guid> OnOpen { get; set; }
 
+    /// <summary>A row of «Потребує дії» leads to this page of the web. Unset = the host has no such pages to open, and what waits is not read.</summary>
+    [Parameter] public EventCallback<string> OnWeb { get; set; }
+
     private readonly CancellationTokenSource _gone = new();
     private List<FeedEventItemDto>? _rows;
     private NextClass? _next;
+    private IReadOnlyList<MyAction>? _actions;
     private bool _mixesStudios;
     private bool _failed;
 
@@ -89,7 +110,43 @@
         StateHasChanged();
     });
 
-    private async Task LoadAsync()
+    /// <summary>What waits changes with time, not only with what the person does: read again, with the classes left as they are.</summary>
+    public Task ReloadActionsAsync() => InvokeAsync(LoadActionsAsync);
+
+    private Task LoadAsync() => Task.WhenAll(LoadClassesAsync(), LoadActionsAsync());
+
+    // An addition to the classes: a read that fails never takes them off the screen.
+    private async Task LoadActionsAsync()
+    {
+        if (!OnWeb.HasDelegate)
+            return;
+
+        try
+        {
+            _actions = await Actions.GetAsync(new PlatformActorId(ActorId), _gone.Token);
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            // What an earlier read said stays: the phone comes back to the front before its network does.
+            if (OnFailure?.Invoke(e) != true)
+                Logger.LogWarning(e, "The actions could not be read.");
+        }
+
+        StateHasChanged();
+    }
+
+    private Task OpenActionAsync(MyAction action) => action switch
+    {
+        { ClassId: { } slot } => OnOpen.InvokeAsync(slot),
+        { Href: { } page } => OnWeb.InvokeAsync(page),
+        _ => Task.CompletedTask,
+    };
+
+    private async Task LoadClassesAsync()
     {
         _failed = false;
         _rows = null;
@@ -113,6 +170,8 @@
             Logger.LogWarning(e, "The upcoming bookings could not be read.");
             _failed = true;
         }
+
+        StateHasChanged();
     }
 
     // An offer, not the list: a read that fails leaves it out.

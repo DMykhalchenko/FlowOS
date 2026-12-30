@@ -20,7 +20,7 @@
 {
     <FlowMasterDetail Sheet="true" DetailOpen="@(Event is not null)" OnDismiss="CloseAsync">
         <Master>
-            <UpcomingBookings @ref="_list" ActorId="actor" OnFailure="EndWhenSignedOut" OnOpen="Open" />
+            <UpcomingBookings @ref="_list" ActorId="actor" OnFailure="EndWhenSignedOut" OnOpen="Open" OnWeb="Browser.OpenPageAsync" />
         </Master>
         <Detail>
             @if (Event is { } slot)
@@ -61,6 +61,7 @@
     protected override async Task OnInitializedAsync()
     {
         Browser.CameBack += ReadAgain;
+        Browser.InFront += AskWhatWaits;
         Person.Changed += Redraw;
         _actor = Guid.TryParse((await Authentication).User.FindFirst(ShellSession.ActorClaim)?.Value, out var actor) ? actor : null;
     }
@@ -145,9 +146,17 @@
         StateHasChanged();
     });
 
+    // A class ends or a deadline comes near while the app is away. After a page of the web everything is read again anyway.
+    private void AskWhatWaits()
+    {
+        if (!Browser.Away && _list is { } list)
+            _ = list.ReloadActionsAsync();
+    }
+
     public void Dispose()
     {
         Browser.CameBack -= ReadAgain;
+        Browser.InFront -= AskWhatWaits;
         Person.Changed -= Redraw;
     }
 
