@@ -1,11 +1,63 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.App.Auth
+@using FlowOS.App.PlatformServices
 @using FlowOS.Web.Components.Shared
+@using Microsoft.Extensions.Localization
 @inherits LayoutComponentBase
-@* The head of the boards (ActualStudent): the wordmark alone, because the keys beside it (messages, events, profile) lead to screens the app does not have yet. *@
+@inject ShellPerson Person
+@inject ShellBrowser Browser
+@inject IStringLocalizer<FlowOS.Web.Localization.SharedResource> Shared
+@implements IDisposable
+@* The head of the boards (ActualStudent): the wordmark and the avatar, which opens the person's card (#13842). The envelope and the bell lead to screens the app does not have yet. *@
 <div class="sh">
     <header class="sh-head">
-        <a class="sh-brand" href="/shell"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
+        <a class="sh-brand" href="/"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
+        @if (_actor is not null)
+        {
+            <FlowAccountMenu AriaLabel="@Shared["Menu.Personal"]" AvatarInitial="@(Person.Current?.Initial ?? string.Empty)" AvatarSrc="@Person.Current?.PhotoSrc" />
+        }
     </header>
     <main class="sh-main">@Body</main>
     <FlowNotices />
 </div>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> Authentication { get; set; } = default!;
+
+    private Guid? _actor;
+
+    protected override void OnInitialized()
+    {
+        Person.Changed += Redraw;
+        Browser.CameBack += ReadAgain;
+    }
+
+    // The state is cascaded, so a sign-in and a sign-out both come here.
+    protected override async Task OnParametersSetAsync()
+    {
+        Guid? actor = Guid.TryParse((await Authentication).User.FindFirst(ShellSession.ActorClaim)?.Value, out var id) ? id : null;
+        if (actor == _actor)
+            return;
+
+        _actor = actor;
+        if (actor is { } person)
+            await Person.ReadAsync(person, CancellationToken.None);
+        else
+            Person.Forget();
+    }
+
+    private void Redraw() => _ = InvokeAsync(StateHasChanged);
+
+    // The name, the photo or the address may have been changed on the web.
+    private void ReadAgain()
+    {
+        if (_actor is { } person)
+            _ = InvokeAsync(() => Person.ReadAsync(person, CancellationToken.None));
+    }
+
+    public void Dispose()
+    {
+        Person.Changed -= Redraw;
+        Browser.CameBack -= ReadAgain;
+    }
+}

@@ -27,6 +27,7 @@ public sealed class FirstPartyApiEndpointTests
     public static TheoryData<string, string> Routes => new()
     {
         { "GET", "/api/me" },
+        { "GET", "/api/me/person" },
         { "GET", "/api/me/devices" },
         { "DELETE", "/api/me/devices/" + "6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "GET", "/api/me/bookings" },
@@ -282,6 +283,27 @@ public sealed class FirstPartyApiEndpointTests
 
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "DELETE", "/api/me/bookings/" + booked.GetProperty("bookingId").GetGuid(), student.Access)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, student.Access)).StatusCode);
+    }
+
+    // #13842 — the card says the person of the token and nobody else: the stand's student has given no name and does not teach, the stand's teacher has and does.
+    [Fact]
+    public async Task ThePerson_IsTheTokensOwn_WithTheirOwnRoleWord()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var teacher = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+
+        using var hers = await Json(await SendAsync(client, "GET", "/api/me/person", student.Access));
+        Assert.Equal(string.Empty, hers.RootElement.GetProperty("name").GetString());
+        Assert.Equal(DemoBookableStandScenario.StudentEmail, hers.RootElement.GetProperty("email").GetString());
+        Assert.False(hers.RootElement.GetProperty("teaches").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, hers.RootElement.GetProperty("ownProfileHref").ValueKind);
+
+        using var theirs = await Json(await SendAsync(client, "GET", "/api/me/person", teacher.Access));
+        Assert.NotEqual(string.Empty, theirs.RootElement.GetProperty("name").GetString());
+        Assert.Equal(DemoBookableStandScenario.HostEmail, theirs.RootElement.GetProperty("email").GetString());
+        Assert.True(theirs.RootElement.GetProperty("teaches").GetBoolean());
     }
 
     [Fact]

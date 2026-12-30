@@ -1007,7 +1007,9 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(parameters);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
         var address = nav.Uri;
-        var right = cut.Find(".dp-me").InnerHtml;
+        // The ids of the event handlers are the renderer's own and are not markup.
+        string Right() => System.Text.RegularExpressions.Regex.Replace(cut.Find(".dp-me").InnerHtml, "blazor:[a-z]+=\"[0-9]+\"", string.Empty);
+        var right = Right();
         var places = cut.FindAll(".dp-row .dp-pl");
         Assert.Equal(4, places.Count);                                       // «Навчання» · «Викладання» · the space · «+»
 
@@ -1016,7 +1018,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
             cut.FindAll(".dp-row .dp-pl")[i].Click();
 
             Assert.Equal(address, nav.Uri);
-            Assert.Equal(right, cut.Find(".dp-me").InnerHtml);
+            Assert.Equal(right, Right());
             Assert.Single(cut.FindAll(".dp-row .dp-pl.is-on"));
         }
     }

@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The first screen of a signed-in person (net11 3.9, #13817). The address is the web's own («Актуальне»), so a link to it opens the same place here;
-   `?event=` opens the class over the list, as there: the booked one (#13825) or one still to book (#13836). The address holds what is open, so the phone's «back» closes the sheet. *@
+   `?event=` opens the class over the list, as there: the booked one (#13825) or one still to book (#13836), `?menu=me` the person's card (#13842), as the avatar of the web does. The address holds what is open, so the phone's «back» closes the sheet. *@
 @page "/me/feed"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @using FlowOS.App.Auth
@@ -11,6 +11,9 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject ShellBrowser Browser
+@inject ShellPerson Person
+@inject ShellSession Session
+@inject FirstPartyHttpOptions Host
 @implements IDisposable
 
 @if (_actor is { } actor)
@@ -30,12 +33,24 @@
             }
         </Detail>
     </FlowMasterDetail>
+    @if (CardOpen)
+    {
+        <PersonSheet Person="Person.Current" PublicHost="@Host.BaseAddress.Authority" OnClose="CloseAsync" OnElsewhere="Browser.OpenPageAsync" OnSignOut="SignOutAsync" SigningOut="_signingOut" />
+    }
 }
 
 @code {
     [CascadingParameter] private Task<AuthenticationState> Authentication { get; set; } = default!;
 
     [SupplyParameterFromQuery(Name = "event")] private Guid? Event { get; set; }
+
+    [SupplyParameterFromQuery(Name = "menu")] private string? Menu { get; set; }
+
+    private bool CardOpen => Menu == "me";
+
+    private bool _cardWasOpen;
+    private bool _signingOut;
+    private bool _drawn;
 
     private Guid? _actor;
     private UpcomingBookings? _list;
@@ -46,8 +61,37 @@
     protected override async Task OnInitializedAsync()
     {
         Browser.CameBack += ReadAgain;
+        Person.Changed += Redraw;
         _actor = Guid.TryParse((await Authentication).User.FindFirst(ShellSession.ActorClaim)?.Value, out var actor) ? actor : null;
     }
+
+    protected override void OnParametersSet()
+    {
+        var opened = CardOpen && !_cardWasOpen;
+        _cardWasOpen = CardOpen;
+        if (!opened)
+            return;
+
+        // The avatar is a link of the head, so the page learns of it from the address; one it began with has no list behind it.
+        _openedHere = _drawn;
+        // The head reads the person once; a read that failed then is made again when the card is asked for.
+        if (_actor is { } actor && Person.Current is null)
+            _ = Person.ReadAsync(actor, CancellationToken.None);
+    }
+
+    protected override void OnAfterRender(bool firstRender) => _drawn = true;
+
+    // The router takes a signed-out person to the start page, so there is nothing to close here.
+    private async Task SignOutAsync()
+    {
+        if (_signingOut)
+            return;
+
+        _signingOut = true;
+        await Session.SignOutAsync(CancellationToken.None);
+    }
+
+    private void Redraw() => _ = InvokeAsync(StateHasChanged);
 
     private void Open(Guid slot)
     {
@@ -101,7 +145,11 @@
         StateHasChanged();
     });
 
-    public void Dispose() => Browser.CameBack -= ReadAgain;
+    public void Dispose()
+    {
+        Browser.CameBack -= ReadAgain;
+        Person.Changed -= Redraw;
+    }
 
     // The session was ended elsewhere («Мої пристрої») or its refresh token is spent: the person becomes signed out, and the router takes them to the sign-in.
     private bool EndWhenSignedOut(Exception e)

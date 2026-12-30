@@ -47,6 +47,7 @@ public sealed class BottomFixedElementGuardTests
 
         ["Components/Shared/FlowSheetPanel.razor.css|.fsh-sheet"] = Kind.Sheet,
         ["Components/Shared/LauncherSheet.razor.css|.ls-sheet"] = Kind.Sheet,
+        ["Components/Shared/PersonSheet.razor.css|.ps-sheet"] = Kind.Sheet,
         ["Components/Shared/FlowMasterDetail.razor.css|.fmd--sheet.fmd-detail-open > .fmd-detail"] = Kind.Sheet,
         ["Components/Layout/MainLayout.razor.css|.flow-shell--rail ::deep .fmd.fmd-detail-open.fmd-detail-open > .fmd-detail"] = Kind.Sheet,
         ["Components/Pages/CalendarPage.razor.css|.cal-shell ::deep .fmd.fmd-detail-open.fmd-detail-open > .fmd-detail"] = Kind.Sheet,

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using System.Globalization;
 using FlowOS.Web.Shell;
 
 namespace FlowOS.App.PlatformServices;
@@ -10,10 +9,7 @@ internal sealed class ShellLanguageSwitch(ShellCulture culture) : ILanguageSwitc
     public Task SwitchAsync(string choice)
     {
         if (culture.Remember(choice))
-        {
-            culture.Apply(CultureInfo.CurrentCulture);
             ShellRoot.RequestReload();
-        }
 
         return Task.CompletedTask;
     }
