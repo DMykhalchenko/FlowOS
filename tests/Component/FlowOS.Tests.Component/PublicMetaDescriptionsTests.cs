@@ -189,6 +189,17 @@ public sealed class PublicMetaDescriptionsTests : FlowOSTestContext
     public void StudioFacts_WithNothingToSay_IsNull() => InUkrainian(() =>
         Assert.Null(PublicMetaDescriptions.StudioFacts(L, Uk, null, null, 0, null, null)));
 
+    // #13794 — the city alone repeats the eyebrow right above it: the taught disciplines stand there, or nothing; the description keeps the city.
+    [Fact]
+    public void StudioFacts_WithOnlyTheCity_NamesWhatIsTaught_OrSaysNothing() => InUkrainian(() =>
+    {
+        Assert.Equal("Хатха · Віньяса · Пілатес", PublicMetaDescriptions.StudioFacts(L, Uk, null, "Київ", 0, null, null, ["Хатха", "Віньяса", "Пілатес", "Медитація"]));
+        Assert.Null(PublicMetaDescriptions.StudioFacts(L, Uk, " ", "Поділ, Київ", 0, null, null, []));
+        Assert.Equal("вул. Нова, 1, Київ.", PublicMetaDescriptions.StudioFacts(L, Uk, "вул. Нова, 1", "Київ", 0, null, null, ["Хатха"]));
+        Assert.Equal("Київ. 5 занять цього тижня.", PublicMetaDescriptions.StudioFacts(L, Uk, null, "Київ", 5, null, null, ["Хатха"]));
+        Assert.Equal("Простір — Київ. Хатха.", PublicMetaDescriptions.StudioHome(L, Uk, "Простір", null, "Київ", 0, null, null, ["Хатха"]));
+    });
+
     [Fact]
     public void StudioFacts_WithoutAnAddress_DropsTheNameLeadAndKeepsTheCount() => InUkrainian(() =>
     {

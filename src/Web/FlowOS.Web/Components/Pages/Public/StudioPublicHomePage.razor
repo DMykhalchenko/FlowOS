@@ -431,7 +431,7 @@ else
 
             var (count, minPrice) = WeekFigures(_home);
             return PublicMetaDescriptions.StudioFacts(
-                Localizer, CultureInfo.CurrentUICulture, _home.StreetAddress, PublicMetaDescriptions.CityWithDistrict(_home.AddressLocality, _home.Business?.District), count, minPrice, _home.Trial);
+                Localizer, CultureInfo.CurrentUICulture, _home.StreetAddress, PublicMetaDescriptions.CityWithDistrict(_home.AddressLocality, _home.Business?.District), count, minPrice, _home.Trial, DisciplineNames(_home));
         }
     }
 
