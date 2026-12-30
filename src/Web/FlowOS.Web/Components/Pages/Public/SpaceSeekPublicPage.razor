@@ -69,7 +69,7 @@
                         {
                             <li class="sks-group" data-testid="space-seek-card">
                                 <div class="sks-group-head">
-                                    <span class="sks-avatar" aria-hidden="true">@Initials(card.SpaceName)</span>
+                                    <span class="sks-avatar" aria-hidden="true"><PhotoOrInitials MediaRef="@card.LogoRef" Initials="@Initials(card.SpaceName)" /></span>
                                     <span class="sks-space">
                                         <h2 class="sks-what">@card.SpaceName</h2>
                                         <span class="sks-line">@(string.IsNullOrEmpty(card.Area) ? Localizer["SeekTeacher.Space"].Value : $"{Localizer["SeekTeacher.Space"].Value} · {card.Area}")</span>

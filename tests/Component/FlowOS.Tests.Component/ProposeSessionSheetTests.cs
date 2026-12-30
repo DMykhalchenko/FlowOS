@@ -34,7 +34,7 @@ public sealed class ProposeSessionSheetTests : FlowOSTestContext
     private static readonly Guid Breath = Guid.NewGuid();
     private static readonly ProposeTeacher Maria = new(PlatformActorId.New(), "Марія Коваль", ["Hatha", "MyOwnFlow"], Breath, "Простір Дихання");
     private static readonly ProposeTeacher Oleh = new(PlatformActorId.New(), "Олег Бондар", ["Yin"]);
-    private static readonly ProposeSpace BreathSpace = new(Breath, "Простір Дихання", [Maria, Oleh]);
+    private static readonly ProposeSpace BreathSpace = new(Breath, "Простір Дихання", [Maria, Oleh], "logo.abc");
 
     public ProposeSessionSheetTests()
     {
@@ -89,6 +89,7 @@ public sealed class ProposeSessionSheetTests : FlowOSTestContext
         var space = Assert.Single(cut.FindAll("[data-testid='propose-space']"));
         Assert.Contains("Простір Дихання", space.TextContent);
         Assert.Contains("2", space.QuerySelector(".pss-row-meta")!.TextContent);
+        Assert.StartsWith("/media/logo.abc", space.QuerySelector(".pss-mark--space img")!.GetAttribute("src"), StringComparison.Ordinal);
     }
 
     [Fact]

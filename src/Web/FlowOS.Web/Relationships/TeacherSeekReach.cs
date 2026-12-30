@@ -25,7 +25,7 @@ internal sealed class TeacherSeekReach(
     private readonly Dictionary<PlatformActorId, IReadOnlyList<StudioCollaboration>> _collaborations = [];
 
     // The space as a request names it: its name, the place in words, and the catalogue city (null when its address names none). Null for a space that cannot be shown.
-    internal sealed record SpaceOfRequest(string Name, string? Area, string? CitySlug);
+    internal sealed record SpaceOfRequest(string Name, string? Area, string? CitySlug, string? LogoRef);
 
     public async Task<SpaceOfRequest?> SpaceAsync(TenantId tenantId, CancellationToken cancellationToken)
     {
@@ -44,7 +44,7 @@ internal sealed class TeacherSeekReach(
                 area = city.TryGetDistrict(tenant.AddressDistrict, out var district) ? $"{district.NameUk}, {city.NameUk}" : city.NameUk;
             }
 
-            space = new SpaceOfRequest(tenant.Name, area, slug);
+            space = new SpaceOfRequest(tenant.Name, area, slug, tenant.LogoRef);
         }
 
         _spaces[tenantId] = space;

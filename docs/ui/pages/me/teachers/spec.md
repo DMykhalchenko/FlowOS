@@ -29,6 +29,9 @@ drawn: the switch keeps no date the page reads.
 
 ## The row of a space of «Мої» (#13605, board DeskMyTeachers)
 
+The mark of a space is a square with its logo, on the row, on its card and in «Поруч»; its initials when it has none or the
+file does not load (D52-P7, #13789).
+
 «Де» is the space's district (in the reader's language), else its city; «Наступне» the nearest class of its schedule,
 read in one batch for all the spaces of «Мої» and left empty when the read fails or there is no class. On the phone the
 place stands after «простір» in the second line and the class on the right.

@@ -8,7 +8,8 @@ namespace FlowOS.Web.Relationships;
 // One open request of a space as the public page «Простори шукають викладачів» shows it (#12156 layer 6, boards SpaceSeekPublic): the space by name and place, the discipline, the format, when, how they would work. Never who published it,
 // never a count — a request names the space, which is a public entity, and nothing about a person.
 internal sealed record PublicTeacherSeekCard(
-    Guid RequestId, string SpaceName, string? Area, string? CitySlug, string Discipline, SessionFormat Format, SeekWhen When, TeacherSeekArrangement Arrangement, DateTimeOffset PublishedAtUtc);
+    Guid RequestId, string SpaceName, string? Area, string? CitySlug, string Discipline, SessionFormat Format, SeekWhen When, TeacherSeekArrangement Arrangement, DateTimeOffset PublishedAtUtc,
+    string? LogoRef = null);
 
 internal interface IPublicTeacherSeekClient
 {
@@ -36,7 +37,7 @@ internal sealed class PublicTeacherSeekClient(IServiceScopeFactory scopeFactory,
 
             cards.Add(new PublicTeacherSeekCard(
                 request.Id.Value, space.Name, space.Area, space.CitySlug, request.Discipline, request.Format,
-                new SeekWhen(request.WhenDays, request.WhenParts, null), request.Arrangement, request.PublishedAtUtc));
+                new SeekWhen(request.WhenDays, request.WhenParts, null), request.Arrangement, request.PublishedAtUtc, space.LogoRef));
         }
 
         return cards;

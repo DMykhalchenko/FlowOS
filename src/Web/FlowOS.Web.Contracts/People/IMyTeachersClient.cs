@@ -62,7 +62,8 @@ public sealed record MyTeacherCardDto(int AttendedCount, DateTimeOffset? LastAtt
 public sealed record MyTeacherAbonementDto(string PlanName, int RemainingVisits, bool IsUnlimited, DateTimeOffset ValidUntil);
 
 /// <param name="Place">The district of the space in the reader's language, else its city; null when the space names neither.</param>
-public sealed record MySpaceRowDto(Guid TenantId, string Name, string? Slug = null, string? Place = null);
+/// <param name="LogoRef">The opaque media key of the logo of the space, never an address.</param>
+public sealed record MySpaceRowDto(Guid TenantId, string Name, string? Slug = null, string? Place = null, string? LogoRef = null);
 
 public sealed record MyTeachersDto(IReadOnlyList<MyTeacherRowDto> Teachers, IReadOnlyList<MySpaceRowDto> Spaces, SpacesSeeDto? SpacesSee = null);
 

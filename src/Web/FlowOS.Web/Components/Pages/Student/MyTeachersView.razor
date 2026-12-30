@@ -130,7 +130,7 @@
                     {
                         <li>
                             <button type="button" class="mtv-row @(SpaceParam == space.TenantId ? "mtv-row--on" : null)" data-space="@space.TenantId" aria-current="@(SpaceParam == space.TenantId ? "true" : null)" @onclick="() => OpenSpace(space.TenantId)">
-                                <span class="mtv-avatar mtv-avatar--space" aria-hidden="true">@Initials(space.Name)</span>
+                                @Face(space.Name, LogoUrlOf(space.LogoRef), false, true)
                                 <span class="mtv-main">
                                     <span class="mtv-name">@space.Name</span>
                                     <span class="mtv-sub mtv-sub--rows">@string.Join(" · ", new[] { Localizer["Teachers.SpaceKind"].Value, space.Place }.Where(x => !string.IsNullOrEmpty(x)))</span>
@@ -214,7 +214,7 @@
         <div class="mtv-card" data-sheet="plain-card" data-kind="@(plain.IsSpace ? "space" : "person")">
             <p class="mtv-kicker">@Localizer[plain.IsSpace ? "Teachers.Card.KickerSpace" : "Teachers.Card.KickerPerson"]</p>
             <div class="mtv-card-head">
-                @Face(plain.Name, plain.IsSpace ? null : FaceOf(plain.Id), true, plain.IsSpace)
+                @Face(plain.Name, plain.IsSpace ? LogoUrlOf(plain.LogoRef) : FaceOf(plain.Id), true, plain.IsSpace)
                 <div class="mtv-card-who">
                     <h2 class="mtv-card-name">@plain.Name</h2>
                     @if (plain.IsSpace)
@@ -395,14 +395,14 @@
     private bool Removing => Sees && RemoveParam == "1";
 
     // Every row that is not a teacher of «Мої» opens the plain card: a space of «Мої» (?space=), a favourite or a row of «Поруч» (?person=).
-    private sealed record PlainSubject(Guid Id, string Name, bool IsSpace, bool Mine, string? Href, IReadOnlyList<string> Disciplines);
+    private sealed record PlainSubject(Guid Id, string Name, bool IsSpace, bool Mine, string? Href, IReadOnlyList<string> Disciplines, string? LogoRef = null);
 
     private PlainSubject? Plain
     {
         get
         {
             if (SpaceParam is { } spaceId)
-                return _data?.Spaces.Where(x => x.TenantId == spaceId).Select(x => new PlainSubject(x.TenantId, x.Name, true, true, x.Slug is null ? null : $"/s/{x.Slug}", [])).FirstOrDefault();
+                return _data?.Spaces.Where(x => x.TenantId == spaceId).Select(x => new PlainSubject(x.TenantId, x.Name, true, true, x.Slug is null ? null : $"/s/{x.Slug}", [], x.LogoRef)).FirstOrDefault();
 
             if (PersonParam is not { } id)
                 return null;
@@ -413,7 +413,7 @@
             if (_data?.Teachers.FirstOrDefault(t => t.ViaSpace is not null && t.ActorId.Value == id) is { } viaSpace)
                 return new PlainSubject(id, viaSpace.DisplayName, false, false, viaSpace.Slug is null ? null : $"/p/{viaSpace.Slug}", viaSpace.Disciplines ?? []);
 
-            return AllNearby().Where(r => r.Id == id).Select(r => new PlainSubject(r.Id, r.Name, r.IsSpace, false, r.Href, r.Disciplines)).FirstOrDefault();
+            return AllNearby().Where(r => r.Id == id).Select(r => new PlainSubject(r.Id, r.Name, r.IsSpace, false, r.Href, r.Disciplines, r.LogoRef)).FirstOrDefault();
         }
     }
 
@@ -918,7 +918,7 @@
     }
 
     private NearbyRow NearbySpaceRow(StudioDirectoryListItemDto x) =>
-        new(x.TenantId, x.Name, $"/s/{x.Slug}", true, [], x.AddressLocality, false, _nearbySchedule?.ByTenant.GetValueOrDefault(x.TenantId)?.Nearest.FirstOrDefault()?.StartUtc);
+        new(x.TenantId, x.Name, $"/s/{x.Slug}", true, [], x.AddressLocality, false, _nearbySchedule?.ByTenant.GetValueOrDefault(x.TenantId)?.Nearest.FirstOrDefault()?.StartUtc, x.LogoRef);
 
     private Task SelectTab(int index)
     {
@@ -942,7 +942,7 @@
     };
 
     // One row of «Поруч» (boards MyTeachersNearby, MyTeachersNearbyFilter): a public teacher or a space of the city, with the nearest class they hold in the public schedule.
-    private sealed record NearbyRow(Guid Id, string Name, string Href, bool IsSpace, IReadOnlyList<string> Disciplines, string? Place, bool Online, DateTimeOffset? Next);
+    private sealed record NearbyRow(Guid Id, string Name, string Href, bool IsSpace, IReadOnlyList<string> Disciplines, string? Place, bool Online, DateTimeOffset? Next, string? LogoRef = null);
 
     private RenderFragment NearbyRowView(NearbyRow row) => __builder =>
     {
@@ -950,7 +950,7 @@
         var place = row.Online && string.IsNullOrWhiteSpace(row.Place) ? Localizer["Teachers.Online"].Value : row.Place;
         var sub = string.Join(" · ", new[] { direction, place }.Where(x => !string.IsNullOrEmpty(x)));
         <button type="button" class="mtv-row @(PersonParam == row.Id ? "mtv-row--on" : null)" data-person="@row.Id" aria-current="@(PersonParam == row.Id ? "true" : null)" @onclick="() => OpenPerson(row.Id)">
-            @Face(row.Name, row.IsSpace ? null : FaceOf(row.Id), false, row.IsSpace)
+            @Face(row.Name, row.IsSpace ? LogoUrlOf(row.LogoRef) : FaceOf(row.Id), false, row.IsSpace)
             <span class="mtv-main">
                 <span class="mtv-name">@row.Name</span>
                 @if (sub.Length > 0)
@@ -1043,6 +1043,9 @@
     private IReadOnlyDictionary<Guid, string> _faces = new Dictionary<Guid, string>();
 
     private string? FaceOf(Guid actorId) => _faces.TryGetValue(actorId, out var mediaRef) && !string.IsNullOrEmpty(mediaRef) ? $"/media/{mediaRef}" : null;
+
+    // A logo is an opaque media key, never an address; an empty one draws the initials.
+    private static string? LogoUrlOf(string? logoRef) => string.IsNullOrEmpty(logoRef) ? null : $"/media/{logoRef}";
 
     private async Task LoadFacesAsync()
     {

@@ -34,7 +34,8 @@ public sealed class SearchSpacesByDisciplinesHandler
                 tenant.Id.Value,
                 tenant.Name,
                 tenant.Slug,
-                place.DisciplinesWelcomed));
+                place.DisciplinesWelcomed,
+                tenant.LogoRef));
         }
 
         // #11449 — by the space's name, the id last: the places come back in no order, and the page only moves the recommended space first.

@@ -165,7 +165,7 @@ else
                     var sent = _ownRequests.ContainsKey(tenantId);
                     <li class="fsp-row">
                         <button type="button" class="fsp-main" name="find-space-open" data-testid="find-space-row" @onclick="() => Open(tenantId)">
-                            <span class="fsp-avatar" aria-hidden="true">@Initials(space.TenantName)</span>
+                            <span class="fsp-avatar" aria-hidden="true"><PhotoOrInitials MediaRef="@space.LogoRef" Initials="@Initials(space.TenantName)" /></span>
                             <span class="fsp-body">
                                 <span class="fsp-name">@space.TenantName</span>
                                 <span class="fsp-caption">@Caption(space)</span>
@@ -321,7 +321,7 @@ else
         else if (!string.IsNullOrWhiteSpace(found.StudioName)
                  && await GetOwnTenantIdAsync() != found.StudioId)
         {
-            _results = [new SpaceSearchResultDto(found.StudioId, found.StudioName, string.Empty, []), .. _results];
+            _results = [new SpaceSearchResultDto(found.StudioId, found.StudioName, string.Empty, [], found.StudioLogoRef), .. _results];
             _recommendedStudioIsPinnedOnly = true;
         }
         else

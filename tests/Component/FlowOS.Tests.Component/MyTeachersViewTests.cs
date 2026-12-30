@@ -977,4 +977,35 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
             return Task.CompletedTask;
         }
     }
+
+    // #13789 — a space shows its logo in the row and on its card; without one, its letters.
+    [Fact]
+    public void ASpaceOfMine_ShowsItsLogo_InTheRowAndOnTheCard()
+    {
+        var tenant = Guid.NewGuid();
+        _client.Data = new MyTeachersDto([], [new MySpaceRowDto(tenant, "Простір Дихання", "dyhannia", LogoRef: "logo.abc"), new MySpaceRowDto(Guid.NewGuid(), "Синтез", "syntez")]);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=mine&space=" + tenant);
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.StartsWith("/media/logo.abc", cut.Find("[data-space] .mtv-avatar--space img").GetAttribute("src"), StringComparison.Ordinal);
+            Assert.StartsWith("/media/logo.abc", cut.Find("[data-sheet=plain-card] .mtv-avatar--space img").GetAttribute("src"), StringComparison.Ordinal);
+            Assert.Null(cut.FindAll("[data-space]")[1].QuerySelector("img"));
+        });
+    }
+
+    [Fact]
+    public void ASpaceNearby_ShowsItsLogo()
+    {
+        _city.City = "Київ";
+        _studios.GetListableStudiosAsync(default, default, default, default, default)
+            .ReturnsForAnyArgs(([new StudioDirectoryListItemDto("Синтез Йога", "syntez", "Поділ", "logo.abc", Guid.NewGuid())], false));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=nearby");
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() => Assert.StartsWith("/media/logo.abc", cut.Find(".mtv-avatar--space img").GetAttribute("src"), StringComparison.Ordinal));
+    }
 }

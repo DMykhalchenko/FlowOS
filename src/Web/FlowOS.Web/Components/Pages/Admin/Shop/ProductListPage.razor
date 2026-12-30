@@ -31,7 +31,7 @@
     @if (_space is { } space)
     {
         <a class="shp-chip" href="@SettingsPlaces.Href(SettingsPlace.Space)" data-testid="shop-space">
-            <span class="shp-chip-mark" aria-hidden="true">@ShellSpaceNameState.Monogram(space.Name)</span>@space.Name
+            <span class="shp-chip-mark" aria-hidden="true"><PhotoOrInitials MediaRef="@space.LogoRef" Initials="@ShellSpaceNameState.Monogram(space.Name)" /></span>@space.Name
         </a>
     }
     <h1 id="shp-title" class="shp-title">@Localizer["Shop.Page.Title"]</h1>

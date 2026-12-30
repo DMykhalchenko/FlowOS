@@ -65,7 +65,7 @@
             @foreach (var space in _data.Spaces)
             {
                 <div class="mt-row mt-row--static" data-space="@space.TenantId">
-                    <span class="mt-avatar mt-avatar--space" aria-hidden="true">@Initials(space.Name)</span>
+                    <span class="mt-avatar mt-avatar--space" aria-hidden="true"><PhotoOrInitials MediaRef="@space.LogoRef" Initials="@Initials(space.Name)" /></span>
                     <span class="mt-main">
                         <span class="mt-name">@space.Name</span>
                         <span class="mt-visible">@Localizer["MyTeachers.SpaceSees"]</span>

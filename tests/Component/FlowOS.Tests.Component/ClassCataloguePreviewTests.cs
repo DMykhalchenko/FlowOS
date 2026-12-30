@@ -151,7 +151,7 @@ public sealed class ClassCataloguePreviewTests : FlowOSTestContext
     public async Task ASpacesPreview_HoldsEveryClassOfItsOverTheCalendar()
     {
         var tenant = Guid.NewGuid();
-        var place = new ListablePlaceRef(new TenantId(tenant), "prostir", "Простір", "вул. Хорива, 3", "Київ");
+        var place = new ListablePlaceRef(new TenantId(tenant), "prostir", "Простір", "вул. Хорива, 3", "Київ", LogoRef: "logo.abc");
         ClassCataloguePlaced Placed(int days, string city, ListablePlaceRef at) =>
             new(city, "yoga", new PublicSlotDto(Guid.NewGuid(), at.TenantId.Value, "Class", Now.AddDays(days), Now.AddDays(days).AddHours(1), 10, null, null, "Vinyasa", null, 30_000, null, "Class", "InPerson"), at);
         ClassCataloguePlaced[] calendar = [Placed(40, "kyiv", place), Placed(1, "online", place), Placed(2, "kyiv", new ListablePlaceRef(new TenantId(Guid.NewGuid()), "inshyi", "Інший", null, "Київ"))];
@@ -166,6 +166,7 @@ public sealed class ClassCataloguePreviewTests : FlowOSTestContext
 
         Assert.Equal([calendar[1].Slot.SlotId, calendar[0].Slot.SlotId], peek!.Rows.Select(r => r.SlotId));
         Assert.Equal("kyiv", peek.Space!.City);
+        Assert.Equal("logo.abc", peek.Space.LogoRef);
         Assert.Null(none);
     }
 
@@ -185,6 +186,9 @@ public sealed class ClassCataloguePreviewTests : FlowOSTestContext
         taxonomy.GetAll().Returns([]);
         services.AddSingleton(taxonomy);
         services.AddScoped<GetPublicProfileBySlugHandler>();
+        var avatars = Substitute.For<FlowOS.Web.Profile.IPersonAvatarClient>();
+        avatars.GetAsync(profile.ActorId, Arg.Any<CancellationToken>()).Returns("photo.abc");
+        services.AddSingleton(avatars);
         await using var provider = services.BuildServiceProvider();
 
         var place = new ListablePlaceRef(new TenantId(Guid.NewGuid()), "prostir", "Простір", "вул. Хорива, 3", "Київ");
@@ -202,8 +206,25 @@ public sealed class ClassCataloguePreviewTests : FlowOSTestContext
 
         Assert.Equal([calendar[1].Slot.SlotId, calendar[0].Slot.SlotId], peek!.Rows.Select(r => r.SlotId));
         Assert.Equal("Марія Бондар", peek.Teacher!.Name);
+        Assert.Equal("photo.abc", peek.Teacher.PhotoRef);
         Assert.True(peek.Teacher.Online);
         Assert.Equal([new ClassCataloguePeekDistrict("kyiv", "podil")], peek.Teacher.Districts);
         Assert.Equal(["Vinyasa"], peek.Teacher.Disciplines);
+    }
+
+    [Fact]
+    public void ThePreviewOfATeacher_ShowsTheirPhoto()
+    {
+        var teacher = Render(Teacher with { Teacher = Teacher.Teacher! with { PhotoRef = "photo.abc" } });
+        teacher.Find("a.cc-teacher").Click();
+        Assert.StartsWith("/media/photo.abc", teacher.Find(".cc-peek-avatar img").GetAttribute("src"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ThePreviewOfASpace_ShowsItsLogo()
+    {
+        var space = Render(null, Space with { Space = Space.Space! with { LogoRef = "logo.abc" } });
+        space.Find(".cc-space a.cc-name").Click();
+        Assert.StartsWith("/media/logo.abc", space.Find(".cc-peek-avatar img").GetAttribute("src"), StringComparison.Ordinal);
     }
 }

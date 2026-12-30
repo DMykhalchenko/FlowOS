@@ -423,4 +423,17 @@ public sealed class ShopProductListPageTests : FlowOSTestContext
             .Add(p => p.Value, authState)
             .AddChildContent<ProductListPage>());
     }
+
+    [Fact]
+    public void TheChipOfTheSpace_ShowsItsLogo()
+    {
+        var settings = Substitute.For<FlowOS.Web.Admin.IStudioSettingsClient>();
+        settings.GetAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(new FlowOS.Web.Admin.StudioSettingsDto("Простір Дихання", null, null, null, null, "Europe/Kyiv", false, false, LogoRef: "logo.abc"));
+        Services.AddSingleton(settings);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.StartsWith("/media/logo.abc", cut.Find(".shp-chip-mark img").GetAttribute("src"), StringComparison.Ordinal));
+    }
 }
