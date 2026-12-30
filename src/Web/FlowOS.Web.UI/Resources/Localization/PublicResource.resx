@@ -12019,6 +12019,8 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="MyMemberships.Child.Lead" xml:space="preserve"><value>No account and no phone needed. You book for them and see all their classes.</value></data>
   <data name="MyMemberships.Child.Name" xml:space="preserve"><value>First and last name</value></data>
   <data name="MyMemberships.Child.Add" xml:space="preserve"><value>Add</value></data>
+  <data name="MyMemberships.Child.ConsentBefore" xml:space="preserve"><value>By adding a child you confirm that you are their parent or another legal guardian. What we keep about them is in the </value></data>
+  <data name="MyMemberships.Child.ConsentLink" xml:space="preserve"><value>privacy policy</value></data>
   <data name="MyMemberships.Leave.Title" xml:space="preserve"><value>Leave this membership?</value></data>
   <data name="MyMemberships.Leave.Lead" xml:space="preserve"><value>Your class bookings stay, but they will not be drawn from this membership. Classes already drawn are not returned.</value></data>
   <data name="MyMemberships.Leave.Confirm" xml:space="preserve"><value>Leave</value></data>
