@@ -18,12 +18,15 @@ steps:
     text: "«Учні» → учень → «Продати абонемент». Оберіть абонемент і день початку; сьогодні стоїть за замовчуванням."
     selector: "[data-testid=my-student-card-sell]"
     route: /practitioner/students
+    do: "click [data-testid=my-student-open]"
   - title: Торкніться «Продати»
     text: "Продаж з’являється в «Оплатах» зі станом «очікує». Абонемент учень отримає, щойно ви приймете оплату. Якщо оплату не підключено, у вікні є рядок «Підключити оплату» — «Продати» працює і без нього, оплату тоді приймаєте на місці."
-    selector: ".dk-key:has-text('Продати'), .fpa-key:has-text('Продати')"
+    selector: "button.ar-key:has-text('Продати'), button.fpa-key:has-text('Продати')"
     route: /practitioner/students
+    do: "click [data-testid=my-student-open] ;; click [data-testid=my-student-card-sell]"
   - title: Прийміть оплату в «Оплатах»
     text: "Відкрийте продаж, оберіть «Готівка» чи «Термінал» і підтвердьте. Або «Скасувати продаж», якщо учень передумав. Після оплати абонемент з’являється в учня, а в його картці — рядок «Абонемент» із залишком занять. Відмітка «був» на вашому занятті списує з нього один візит."
     selector: "[data-testid=teacher-sale-method]"
     route: /me/feed?group=payments
+    do: "click button:has-text('Прийняти')"
 ---

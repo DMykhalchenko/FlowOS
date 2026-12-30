@@ -4,6 +4,8 @@ title: Застосунки простору — що їм дозволено і
 role: space
 section: Інтеграції
 route: /admin/apps
+state: host-first-day
+overlays: [stand-help-capture]
 minutes: 2
 updated: 2026-12-16
 related: [connect-telegram]

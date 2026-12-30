@@ -82,6 +82,7 @@
     padding: 13px 4px;
     background: none;
     border: none;
+    font: inherit;
     cursor: pointer;
     text-align: left;
     position: relative;
