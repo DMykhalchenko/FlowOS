@@ -487,7 +487,7 @@
     <value>Не вдалося створити акаунт. Спробуйте ще раз.</value>
   </data>
   <data name="Home.PageTitle" xml:space="preserve">
-    <value>FlowOS — платформа, де довіра має значення</value>
+    <value>FlowOS — програма для студій і викладачів: розклад, запис, оплати</value>
   </data>
   <data name="Home.MetaDescription" xml:space="preserve">
     <value>Розклад, запис, оплата, оренда залів і звʼязок з учнями — в одному місці. Йога чи скрипка, мови чи домедична допомога — для викладачів, просторів і тих, хто шукає своє заняття. FlowOS не бере відсотка з вашого доходу.</value>
@@ -4668,6 +4668,9 @@
   </data>
   <data name="Email.ConfirmEmail.Cta" xml:space="preserve">
     <value>Підтвердити адресу</value>
+  </data>
+  <data name="Pricing.SearchTitle" xml:space="preserve">
+    <value>Тарифи для студій і викладачів — FlowOS</value>
   </data>
   <data name="Pricing.PageTitle" xml:space="preserve">
     <value>Тарифи</value>

@@ -295,7 +295,8 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 - **Theme:** inherits `<html data-theme>` (`theme.js`) like every public page; the page defines no
   theme carrier of its own (`LandingLayout.razor` lines 6-13).
 - **SEO:** registered in `SEO/SitemapEndpoints.cs`; `<PageTitle>` + `<PublicPageMeta>` (description, canonical without query, `og:*` and the default share card; #8554) copy from
-  `PublicResource`.
+  `PublicResource`. The title is `Pricing.SearchTitle` («Тарифи для студій і викладачів — FlowOS», #13866); the
+  breadcrumb name is `Pricing.PageTitle` («Тарифи»).
 - **Footer:** the landing footer is authored by `Home.razor`, not the layout — this page carries its
   own minimal legal-link row rather than duplicating the whole footer. That row also links `/contacts`
   ([spec](../contacts/spec.md), #4161) — the same seller requisites the disclosure block above renders,

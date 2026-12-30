@@ -625,6 +625,26 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         Assert.Equal(name, crumbs[1].GetProperty("name").GetString());
     }
 
+    // #13866 — the title a search result shows says what FlowOS does and for whom, and the share card repeats it.
+    [Theory]
+    [InlineData("/", "FlowOS — програма для студій і викладачів: розклад, запис, оплати")]
+    [InlineData("/en", "FlowOS — scheduling, booking and payments for studios and teachers")]
+    [InlineData("/pricing", "Тарифи для студій і викладачів — FlowOS")]
+    [InlineData("/en/pricing", "Pricing for studios and teachers — FlowOS")]
+    public async Task TheTitle_SaysWhatFlowOSIs_AndTheShareCardRepeatsIt(string path, string title)
+    {
+        var response = await _client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(title, Decoded(html, "<title>([^<]*)</title>"));
+        Assert.Equal(title, Decoded(html, "<meta property=\"og:title\" content=\"([^\"]*)\""));
+        Assert.InRange(title.Length, 1, 70);
+    }
+
+    private static string Decoded(string html, string pattern) =>
+        WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Match(html, pattern).Groups[1].Value);
+
     private async Task<List<System.Text.Json.JsonElement>> AllJsonLdAsync(string path)
     {
         var response = await _client.GetAsync(path);
