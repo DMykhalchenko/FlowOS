@@ -12989,3 +12989,18 @@ broken one (#4788).
   4. The mark still speaks first only after a class. The calm form of DEC-452 item 3 applies to the key too.
 - Consequences: the code is delivered behind a default-off release flag; production is switched on by the owner after staging is tested.
 - Impacted Docs: `docs/ui/redesign/decisions-D52-owner-chat.md`, `docs/ui/redesign/board-index.md`; with the code: `docs/ui/pages/help/spec.md`, `docs/ui/components/FlowWaiterMascot/spec.md`.
+
+## DEC-454
+- Title: The leader's push «Зараз» follows the leader's own countdown (#13642)
+- Status: Decided (owner, 2026-12-30, in the session chat)
+- Priority: P2
+- Owner: Danylo
+- Related: #13642, #7371, #11364, D52-X25, DEC-234, DEC-265, DEC-273
+- Context: the push that reminds a leader of the start came 15 minutes ahead for everybody, a constant standing in until the personal countdown existed. It exists now, and its default for the strip in «Актуальне» is 60 minutes.
+- Decision:
+  1. The push comes at the threshold the leader picked in «Показувати відлік за»: 15, 30 or 60 minutes.
+  2. A leader who never picked one is pushed 15 minutes ahead, as before. The strip keeps its own default of 60 (DEC-273).
+  3. «Не показувати» turns this push off too.
+- Consequences: the sweep runs every 15 minutes, so the push comes at the threshold or up to 15 minutes before it. One class pushes its leader once, also when the threshold is changed in between.
+- Supplements: DEC-273 item 4 (one personal value; the default differs between the strip and the push).
+- Impacted Docs: `docs/architecture/eventing.md`.

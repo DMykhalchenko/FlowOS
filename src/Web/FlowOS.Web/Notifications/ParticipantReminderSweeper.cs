@@ -8,6 +8,7 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -55,12 +56,12 @@ internal sealed class ParticipantReminderSweeper
     internal static readonly TimeSpan Stage24hOffset = TimeSpan.FromHours(24);
     internal static readonly TimeSpan Stage2hOffset = TimeSpan.FromHours(2);
 
-    // D52-X25 (owner 2026-11-24): the leader of a class is pushed once, class «Зараз». The countdown is a constant of 15 minutes; whether it follows the person's own
-    // countdown (#7371) is the owner's call (#13642). The window runs from NOW to twice that: a class is first seen by the tick that finds it starting within 30 minutes, so on time the push comes 15 to 30 minutes ahead,
-    // and a tick that runs late still catches a class that started to fall in the gap between two windows (a window one tick wide would skip it, and nobody would know a reminder was
-    // owed — the reason the stages above are wider than the tick too, #5624). The correlation key below keeps the overlap from sending twice.
-    internal static readonly TimeSpan LeaderLeadTime = TimeSpan.FromMinutes(15);
+    // D52-X25, DEC-454: the leader of a class is pushed once, class «Зараз», ahead by their own countdown threshold (CountdownThresholdDefault.LeaderPush when they never
+    // picked one; «off» = no push). The window runs from NOW to the threshold plus this width: on time the push comes up to 15 minutes before the threshold, and a tick that
+    // runs late still catches a class that started to fall in the gap between two windows (a window one tick wide would skip it, and nobody would know a reminder was
+    // owed — the reason the stages above are wider than the tick too, #5624). The correlation key below keeps the overlap from sending twice, also after the threshold is changed.
     internal static readonly TimeSpan LeaderWindowWidth = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan LongestLeaderLead = LeadOf(Enum.GetValues<CountdownThreshold>().Max());
     internal const string StageLeader = "LEAD";
     public const string LeaderTemplateKey = "booking.reminder.leader";
 
@@ -79,6 +80,7 @@ internal sealed class ParticipantReminderSweeper
     private readonly IBookingRepository _bookings;
     private readonly IClientRepository _clients;
     private readonly IStudioInstructorRepository _instructors;
+    private readonly GetCountdownPreferenceHandler _countdown;
     private readonly HostPushRequester _push;
     private readonly HostChannelReachability _reachability;
     private readonly DispatchByUrgencyHandler _dispatcher;
@@ -94,6 +96,7 @@ internal sealed class ParticipantReminderSweeper
         IBookingRepository bookings,
         IClientRepository clients,
         IStudioInstructorRepository instructors,
+        GetCountdownPreferenceHandler countdown,
         HostPushRequester push,
         HostChannelReachability reachability,
         DispatchByUrgencyHandler dispatcher,
@@ -109,6 +112,7 @@ internal sealed class ParticipantReminderSweeper
         _bookings = bookings;
         _clients = clients;
         _instructors = instructors;
+        _countdown = countdown;
         _push = push;
         _reachability = reachability;
         _dispatcher = dispatcher;
@@ -135,7 +139,7 @@ internal sealed class ParticipantReminderSweeper
     // and a class with no studio is out of scope here as it is for the participants' reminder above.
     private async Task<int> SweepLeaderAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var slots = await _slots.GetAllBookingOpenByDateRangeAsync(now, now + LeaderLeadTime + LeaderWindowWidth, cancellationToken).ConfigureAwait(false);
+        var slots = await _slots.GetAllBookingOpenByDateRangeAsync(now, now + LongestLeaderLead + LeaderWindowWidth, cancellationToken).ConfigureAwait(false);
         var sent = 0;
 
         foreach (var slot in slots)
@@ -147,6 +151,12 @@ internal sealed class ParticipantReminderSweeper
             {
                 var instructor = await _instructors.FindAsync(instructorId, tenantId, cancellationToken).ConfigureAwait(false);
                 if (instructor?.LinkedActorId is not { } leader)
+                    continue;
+
+                var threshold = await _countdown
+                    .HandleAsync(new GetCountdownPreferenceQuery(leader, CountdownThresholdDefault.LeaderPush), cancellationToken)
+                    .ConfigureAwait(false);
+                if (threshold == CountdownThreshold.Off || slot.ScheduledRange.StartUtc >= now + LeadOf(threshold) + LeaderWindowWidth)
                     continue;
 
                 var bookings = await _bookings.GetBySlotAsync(tenantId, new BookingSlotId(slot.Id.Value), cancellationToken).ConfigureAwait(false);
@@ -176,6 +186,8 @@ internal sealed class ParticipantReminderSweeper
 
         return sent;
     }
+
+    private static TimeSpan LeadOf(CountdownThreshold threshold) => TimeSpan.FromMinutes((int)threshold);
 
     private async Task<int> SweepStageAsync(
         DateTimeOffset now, TimeSpan offset, string stage, CancellationToken cancellationToken)

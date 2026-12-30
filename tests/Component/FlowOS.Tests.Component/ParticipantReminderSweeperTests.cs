@@ -69,7 +69,7 @@ public sealed class ParticipantReminderSweeperTests
         Assert.Equal($"/me/event/{slot.Id.Value}", only.Parameters[NotificationParameterKeys.TargetRoute]);
     }
 
-    // D52-X25 (owner 24.11): the leader of a class with a booking is pushed once, 15 to 30 minutes ahead, in the class «Зараз»; a host who is not the leader gets none.
+    // D52-X25 (owner 24.11): the leader of a class with a booking is pushed once in the class «Зараз», 15 to 30 minutes ahead unless they picked another countdown (DEC-454); a host who is not the leader gets none.
     private static (ScheduleSlot Slot, StudioInstructor Leader, PlatformActorId LeaderActor, BookingAggregate Booking, Client Student) ALeadersClass(TenantId tenantId, DateTimeOffset start)
     {
         var leader = StudioInstructor.Create(tenantId, "Марія Бондар");
@@ -122,6 +122,45 @@ public sealed class ParticipantReminderSweeperTests
         await h.Sweeper.SweepAsync(Now, CancellationToken.None);
 
         Assert.DoesNotContain(h.Attempted, a => a.Channel == NotificationChannel.WebPush);
+    }
+
+    // DEC-454 (#13642): the push follows the leader's own countdown; a tick is 15 minutes, so it comes up to 15 minutes before the threshold.
+    [Theory]
+    [InlineData(CountdownThreshold.Minutes15, 29, true)]
+    [InlineData(CountdownThreshold.Minutes15, 30, false)]
+    [InlineData(CountdownThreshold.Minutes30, 44, true)]
+    [InlineData(CountdownThreshold.Minutes30, 45, false)]
+    [InlineData(CountdownThreshold.Minutes60, 74, true)]
+    [InlineData(CountdownThreshold.Minutes60, 75, false)]
+    [InlineData(CountdownThreshold.Off, 5, false)]
+    [InlineData(null, 29, true)]
+    [InlineData(null, 30, false)]
+    public async Task TheLeadersPush_ComesAtTheirOwnCountdown(CountdownThreshold? picked, int minutesToStart, bool pushed)
+    {
+        var tenantId = TenantId.New();
+        var (slot, leader, leaderActor, booking, student) = ALeadersClass(tenantId, Now.AddMinutes(minutesToStart));
+        var h = new Harness([slot], [booking], [student], instructor: leader, deviceOwner: leaderActor);
+        if (picked is { } threshold)
+            h.PicksCountdown(leaderActor, threshold);
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(pushed ? 1 : 0, h.Attempted.Count(a => a.Channel == NotificationChannel.WebPush));
+    }
+
+    [Fact]
+    public async Task ALeaderWhoShortensTheCountdownAfterThePush_IsNotPushedAgain()
+    {
+        var tenantId = TenantId.New();
+        var (slot, leader, leaderActor, booking, student) = ALeadersClass(tenantId, Now.AddMinutes(60));
+        var h = new Harness([slot], [booking], [student], instructor: leader, deviceOwner: leaderActor);
+        h.PicksCountdown(leaderActor, CountdownThreshold.Minutes60);
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        h.PicksCountdown(leaderActor, CountdownThreshold.Minutes15);
+        await h.Sweeper.SweepAsync(Now.AddMinutes(45), CancellationToken.None);
+
+        Assert.Single(h.Attempted, a => a.Channel == NotificationChannel.WebPush);
     }
 
     [Fact]
@@ -643,7 +682,7 @@ public sealed class ParticipantReminderSweeperTests
                 instructorRepo.FindAsync(instructor.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<StudioInstructor?>(instructor));
 
             Sweeper = new ParticipantReminderSweeper(
-                slotRepo, bookingRepo, clientRepo, instructorRepo, new HostPushRequester(request, PushDevices.For(deviceOwner), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
+                slotRepo, bookingRepo, clientRepo, instructorRepo, new GetCountdownPreferenceHandler(_countdown), new HostPushRequester(request, PushDevices.For(deviceOwner), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
                 reachability, new DispatchByUrgencyHandler(request, Substitute.For<IPushSubscriptionRepository>()), studioTime,
                 new ClassWhereLine(hallRepo, tenantRepo, new StringLocalizer<SharedResource>(new ResourceManagerStringLocalizerFactory(
                     Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }),
@@ -654,6 +693,11 @@ public sealed class ParticipantReminderSweeperTests
                 NullLogger<ParticipantReminderSweeper>.Instance,
                 family: memberships is null ? null : new FamilyAddressee(memberships, clientRepo, bookingRepo));
         }
+
+        private readonly ICountdownPreferenceRepository _countdown = Substitute.For<ICountdownPreferenceRepository>();
+
+        public void PicksCountdown(PlatformActorId actorId, CountdownThreshold threshold)
+            => _countdown.FindAsync(actorId, Arg.Any<CancellationToken>()).Returns(PlatformCountdownPreference.Create(actorId, threshold));
 
         public void HasTelegramBinding(TenantId tenantId, PlatformActorId actorId)
         {
