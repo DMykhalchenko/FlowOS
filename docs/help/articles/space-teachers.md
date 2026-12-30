@@ -4,6 +4,7 @@ title: Як запросити викладача в простір
 role: space
 section: Простір
 route: /practitioner/instructors
+state: host-collaborations
 minutes: 2
 updated: 2026-12-29
 related: [create-class, teacher-pages]

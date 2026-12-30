@@ -4,6 +4,7 @@ title: Коли щось чекає на вашу відповідь
 role: learning
 section: Сповіщення
 route: /me/notifications
+state: student-returning
 minutes: 2
 updated: 2026-12-29
 related: [book-a-class]

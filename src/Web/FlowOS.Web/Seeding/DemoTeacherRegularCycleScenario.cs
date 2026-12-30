@@ -4,6 +4,8 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Memberships.Application.Commands;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -50,6 +52,8 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
     public const string Student1Email = "s5.student1@demo.flowos.ua";
     public const string Student2Email = "s5.student2@demo.flowos.ua";
     public const string DemoPassword = "Demo!S5#2026";
+    internal const string OwnAbonementName = "4 заняття";
+    internal const long OwnAbonementPriceKopecks = 120_000;
     private const string WeightVersion = "neutral-v1";
 
     public string Name => "demo-teacher-regular-cycle";
@@ -218,6 +222,28 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
         await ConductYesterdaysClassAsync(
             services, tenantId, faker, instructorDto.Id, hostActorId, teacherActorId,
             [student1ActorId, student2ActorId], now, cancellationToken).ConfigureAwait(false);
+
+        await SeedOwnAbonementAsync(services, teacherActorId, student2ActorId, student1ActorId, now, cancellationToken).ConfigureAwait(false);
+    }
+
+    // «Як продати абонемент своєму учневі» (#10626) walks all three: the teacher's own abonement on sale, the student's card that offers it, and a sale that waits for its money.
+    private static async Task SeedOwnAbonementAsync(
+        IServiceProvider services, PlatformActorId teacher, PlatformActorId buyer, PlatformActorId invited, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        // The teacher sees a student's name, and so their row and card, only once the student has opened the channel: this one accepted an invitation.
+        var token = await services.GetRequiredService<InviteStudentAsTeacherHandler>()
+            .HandleAsync(new InviteStudentAsTeacherCommand(teacher, "Учень", Student1Email), cancellationToken)
+            .ConfigureAwait(false);
+        await services.GetRequiredService<AcceptTeacherStudentInvitationHandler>()
+            .HandleAsync(new AcceptTeacherStudentInvitationCommand(token, invited), cancellationToken)
+            .ConfigureAwait(false);
+
+        var plan = await services.GetRequiredService<CreateTeacherMembershipPlanHandler>()
+            .HandleAsync(new CreateTeacherMembershipPlanCommand(teacher, OwnAbonementName, VisitCount: 4, IsUnlimited: false, ValidityDays: 30, PriceKopecks: OwnAbonementPriceKopecks), cancellationToken)
+            .ConfigureAwait(false);
+        await services.GetRequiredService<SellTeacherMembershipHandler>()
+            .HandleAsync(new SellTeacherMembershipCommand(teacher, new MembershipPlanId(plan.Id), buyer, DateOnly.FromDateTime(now.UtcDateTime)), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     // #2599 — THE DEMO NEVER CONDUCTED A CLASS. It created studios, teachers, slots and bookings, and
