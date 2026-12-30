@@ -102,6 +102,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
     public DbSet<PhoneVerificationCode> PhoneVerificationCodes => Set<PhoneVerificationCode>();
     public DbSet<SubjectHiding> SubjectHidings => Set<SubjectHiding>();
     public DbSet<FlowOS.Modules.Platform.Domain.SignInProviders.SignInProviderVerification> SignInProviderVerifications => Set<FlowOS.Modules.Platform.Domain.SignInProviders.SignInProviderVerification>();
+    public DbSet<FlowOS.Modules.Platform.Domain.SearchEngines.SearchAnnouncement> SearchAnnouncements => Set<FlowOS.Modules.Platform.Domain.SearchEngines.SearchAnnouncement>();
     public DbSet<AccountMerge> AccountMerges => Set<AccountMerge>();
     public DbSet<FlowOS.Modules.Platform.Domain.Access.SpaceMember> SpaceMembers => Set<FlowOS.Modules.Platform.Domain.Access.SpaceMember>();
 
@@ -531,6 +532,16 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(v => v.Reason).HasMaxLength(FlowOS.Modules.Platform.Domain.SignInProviders.SignInProviderVerification.MaxReasonLength).HasColumnName("reason");
             b.Property(v => v.ChangedAtUtc).HasColumnName("changed_at_utc");
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+        });
+
+        // #13859 — what was announced to the search engines, one row per public address.
+        builder.Entity<FlowOS.Modules.Platform.Domain.SearchEngines.SearchAnnouncement>(b =>
+        {
+            b.ToTable("search_announcements", "platform");
+            b.HasKey(a => a.Path);
+            b.Property(a => a.Path).HasMaxLength(FlowOS.Modules.Platform.Domain.SearchEngines.SearchAnnouncement.MaxPathLength).HasColumnName("path");
+            b.Property(a => a.ContentModifiedAtUtc).HasColumnName("content_modified_at_utc");
+            b.Property(a => a.AnnouncedAtUtc).HasColumnName("announced_at_utc");
         });
 
         builder.Entity<SubjectHiding>(b =>

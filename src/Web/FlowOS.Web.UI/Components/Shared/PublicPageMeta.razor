@@ -6,6 +6,7 @@
 @using FlowOS.Web.SEO
 @inject NavigationManager Navigation
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+@inject Microsoft.Extensions.Localization.IStringLocalizer<PublicResource> Localizer
 
 <HeadContent>
     <meta name="description" content="@Description" />
@@ -21,6 +22,10 @@
     <link rel="canonical" href="@CanonicalUrl" />
     @* #9977 — HeadOutlet keeps only the LAST HeadContent (App.razor), so whatever else a page puts in <head> (its JSON-LD) goes through here, not through a second HeadContent that this one would silently replace. *@
     <PublicAlternateLinks />
+    @if (BreadcrumbName is { Length: > 0 } name)
+    {
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["PractitionerPublic.BreadcrumbHome"].Value, HomeUrl), (name, CanonicalUrl)]))</script>
+    }
     @ChildContent
 </HeadContent>
 
@@ -31,7 +36,13 @@
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    // #13859 — the page's name in the BreadcrumbList markup, for a page one level below the home page. A page with a level in between writes its own through ChildContent.
+    [Parameter] public string? BreadcrumbName { get; set; }
+
     private string Origin => PublicSite.BaseUri(Navigation.BaseUri);
+
+    // The home page in this page's own language: `/en` above `/en/pricing`.
+    private string HomeUrl => SocialImage.Absolute(Origin, PublicLanguage.PathIn("/", PublicLanguage.LanguageOf(Navigation.BaseUri)));
 
     // DEC-412 item 5: self-referencing, in the page's own language — `/en/pricing` is its own canonical, not the Ukrainian one.
     private string CanonicalUrl => SocialImage.Absolute(Origin, PublicLanguage.PathIn(PublicLanguage.RootPathOf(Navigation), PublicLanguage.LanguageOf(Navigation.BaseUri)));

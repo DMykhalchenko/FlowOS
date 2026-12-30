@@ -24,6 +24,8 @@ public static class SEOWebExtensions
         services.AddHttpClient<FlowOS.Web.SEO.IndexNow.IIndexNowSubmitter, FlowOS.Web.SEO.IndexNow.IndexNowSubmitter>(
             http => http.Timeout = TimeSpan.FromSeconds(10));
 
+        services.AddScoped<FlowOS.Web.SEO.IndexNow.IndexNowSitemapAnnouncer>();
+
         return services;
     }
 }

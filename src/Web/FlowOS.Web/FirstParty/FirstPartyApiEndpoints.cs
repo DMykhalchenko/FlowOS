@@ -40,6 +40,7 @@ public static class FirstPartyApiEndpoints
         app.MapGet("/api/me/classes/{slotId:guid}", ReadOpenClassAsync).AllowAnonymous();
         app.MapGet("/api/me/classes/{slotId:guid}/booking", ReadBookedClassAsync).AllowAnonymous();
         app.MapGet("/api/me/studios/{slug}/classes", ListStudioClassesAsync).AllowAnonymous();
+        app.MapGet("/api/me/actions", ListActionsAsync).AllowAnonymous();
         app.MapGet("/api/me/events", ListEventsAsync).AllowAnonymous();
         app.MapGet("/api/me/events/unread", CountNewEventsAsync).AllowAnonymous();
         app.MapPost("/api/me/events/read", ReadAllEventsAsync).AllowAnonymous().DisableAntiforgery();
@@ -291,6 +292,18 @@ public static class FirstPartyApiEndpoints
 
         SpeakAsAsked(http);
         return Results.Json(await events.GetAsync(caller.ActorId, http.RequestAborted), FirstPartyJson.Options);
+    }
+
+    // «Потребує дії» (#13856): what waits for the caller, in the language the request asks for.
+    private static async Task<IResult> ListActionsAsync(
+        HttpContext http, ResolveFirstPartyCallerHandler callers, IMyActionsClient actions, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        SpeakAsAsked(http);
+        return Results.Json(await actions.GetAsync(caller.ActorId, http.RequestAborted), FirstPartyJson.Options);
     }
 
     // The pages of the web ignore Accept-Language on purpose (#2909: a browser's header is not a choice). A shell names the language its person chose in it, so here it is the answer's.

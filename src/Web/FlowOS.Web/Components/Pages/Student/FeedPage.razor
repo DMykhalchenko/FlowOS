@@ -1848,30 +1848,9 @@
     // never flashes before the rows arrive (the #3192 shape).
     private IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow> _actionRows = [];
 
-    // #8215 (owner 2026-10-21, registry 13) — a student's OWN unpaid booking is an action they can take, so «Потребує дії» lists it («₴ · вт 10:00 · Mat Pilates · 350 ₴», board
-    // ActualStudent) instead of saying nothing waits while the class below asks to be paid. The student has no stored action item for it (the payment item is the space's), so the
-    // row is a projection of the booking the feed already read — it is there while the booking is unpaid and gone the moment it is paid, with no item to close. Only while the class
-    // row is on, as the line under the class is.
-    private IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow> NeedsActionRows
-    {
-        get
-        {
-            var now = DateTimeOffset.UtcNow;
-            var culture = System.Globalization.CultureInfo.CurrentUICulture;
-            var own = _items
-                .Where(i => FlowOS.Web.Feed.StudentOwnPayRow.IsOwed(i, now))
-                .Where(i => !_actionRows.Any(r => r.SlotId == i.Id && r.Item.Type == FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.PaymentAwaiting))
-                .DistinctBy(i => i.Id)
-                .Select(i => new FlowOS.Web.Notifications.ActionItems.ActionItemRow(
-                    new FlowOS.Modules.Notifications.Application.Queries.ActionItemDto(
-                        i.Id, FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.PaymentAwaiting, FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemSubjectKind.Booking,
-                        i.BookingId!.Value, i.PayByUtc, now, i.StartUtc, FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemStatus.Open, null, ForSpace: false, TenantId: null),
-                    i.Title, i.Id, $"{ClassMoneyText.Sum(i.PaymentDueKopecks!.Value, culture)} ₴"))
-                .ToList();
-            // #11449 (F4) — merged by the query's own keys (deadline, class start), not appended after every stored row.
-            return FlowOS.Web.Notifications.ActionItems.ActionRowOrder.Merge(_actionRows, own);
-        }
-    }
+    // The stored rows with the person's own unpaid bookings among them (#8215); only while the class row is on, as the line under the class is.
+    private IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow> NeedsActionRows =>
+        FlowOS.Web.Notifications.ActionItems.OwnUnpaidActions.MergeInto(_actionRows, _items, Clock.GetUtcNow(), System.Globalization.CultureInfo.CurrentUICulture);
     private bool _actionsLoaded;
     private bool _initialized;
     // #5175 — «Новий чек» (an online checkout link) must not be offered when the studio cannot actually

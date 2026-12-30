@@ -71,6 +71,8 @@
         <meta property="og:image" content="@cardUrl" />
         <meta name="twitter:image" content="@cardUrl" />
         <link rel="canonical" href="@CanonicalUrl" />
+        @* #13859 — home, this space: the first two steps a content page of the space names. *@
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["StudioClasses.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)), (_home.Name, CanonicalUrl)]))</script>
         @* #7637 / DEC-343 — LocalBusiness on the front door; it used to exist only on /s/{slug}/classes.
            The same four facts the hero already shows (name, address, telephone, the map link), so the
            markup describes what the page SHOWS. Null address parts are simply omitted by the schema. *@

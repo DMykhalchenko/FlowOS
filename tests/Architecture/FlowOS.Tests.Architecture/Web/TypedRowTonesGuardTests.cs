@@ -16,9 +16,9 @@ public sealed class TypedRowTonesGuardTests
     [InlineData("Components/Shared/FlowClassRow.razor.css", @"\.cr-s--movedpending\s*\{\s*color:\s*var\(--key-rose\);")]
     [InlineData("Components/Shared/FlowClassRow.razor.css", @"\.cr-s--paused\s*\{\s*color:\s*var\(--ouchre-ink\);")]
     [InlineData("Components/Pages/Notifications/EventRow.razor.css", @"\.mn-mark--urgent\s*\{\s*color:\s*var\(--key-rose\);")]
-    [InlineData("Components/Shared/NeedsActionBlock.razor.css", @"\.na-disc--urgent\s*\{\s*color:\s*var\(--key-rose\);")]
+    [InlineData("Components/Shared/NeedsActionRow.razor.css", @"\.na-disc--urgent\s*\{\s*color:\s*var\(--key-rose\);")]
     [InlineData("Components/Pages/Notifications/EventRow.razor.css", @"\.mn-mark--neutral\s*\{\s*color:\s*var\(--sumi-2\);")]
-    [InlineData("Components/Shared/NeedsActionBlock.razor.css", @"\.na-disc--neutral\s*\{\s*color:\s*var\(--sumi-2\);")]
+    [InlineData("Components/Shared/NeedsActionRow.razor.css", @"\.na-disc--neutral\s*\{\s*color:\s*var\(--sumi-2\);")]
     public void TheTerracottaRule_IsHeld(string file, string pattern)
     {
         var css = File.ReadAllText(WebSources.Resolve(Path.Combine(Web, file)));

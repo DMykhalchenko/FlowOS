@@ -17,6 +17,11 @@
     color: var(--sumi);
 }
 
+/* Boards ActualStudent, ActualReflect: 18px from the title to «Потребує дії»; the one row «nothing waits» brings its own 10px (ActualDone). */
+.ub ::deep .na-title {
+    margin-top: 18px;
+}
+
 .ub-load {
     padding: 24px 16px 0;
 }

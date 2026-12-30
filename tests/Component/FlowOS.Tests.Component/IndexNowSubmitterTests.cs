@@ -110,6 +110,44 @@ public sealed class IndexNowSubmitterTests
         await submitter.SubmitAsync("/pages/syntez/pro-prostir", CancellationToken.None);
     }
 
+    // HttpClient reports its own timeout as a cancellation although nobody cancelled.
+    [Fact]
+    public async Task A_timeout_does_not_throw()
+    {
+        var (submitter, _) = Build(
+            key: Sample,
+            baseUrl: "https://flowos.example",
+            onSend: () => throw new TaskCanceledException("timed out"));
+
+        Assert.False(await submitter.SubmitManyAsync(["/pricing"], CancellationToken.None));
+    }
+
+    // #13859 — the sweep sends many addresses in one request and needs to know whether they were accepted.
+    [Theory]
+    [InlineData(HttpStatusCode.OK, true)]
+    [InlineData(HttpStatusCode.Accepted, true)]
+    [InlineData(HttpStatusCode.Forbidden, false)]
+    public async Task Several_paths_go_in_one_request_and_the_answer_says_whether_they_were_accepted(HttpStatusCode status, bool accepted)
+    {
+        var (submitter, calls) = Build(key: Sample, baseUrl: "https://flowos.example", status: status);
+
+        Assert.Equal(accepted, await submitter.SubmitManyAsync(["/pricing", "/en/pricing"], CancellationToken.None));
+
+        var body = JsonSerializer.Deserialize<JsonElement>(Assert.Single(calls));
+        Assert.Equal(
+            ["https://flowos.example/pricing", "https://flowos.example/en/pricing"],
+            body.GetProperty("urlList").EnumerateArray().Select(u => u.GetString()));
+    }
+
+    [Fact]
+    public async Task Without_a_key_several_paths_are_not_sent_and_not_reported_as_accepted()
+    {
+        var (submitter, calls) = Build(key: string.Empty, baseUrl: "https://flowos.example");
+
+        Assert.False(await submitter.SubmitManyAsync(["/pricing"], CancellationToken.None));
+        Assert.Empty(calls);
+    }
+
     private static (IIndexNowSubmitter Submitter, List<string> Calls) Build(
         string key,
         string? baseUrl,
