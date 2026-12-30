@@ -37,4 +37,6 @@ public sealed class DiscountCouponRepository : IDiscountCouponRepository
     public void Remove(DiscountCoupon coupon) => _db.DiscountCoupons.Remove(coupon);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
+
+    public Task AbandonUnitOfWorkAsync() => _db.AbandonUnitOfWorkAsync();
 }

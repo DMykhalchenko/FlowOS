@@ -53,6 +53,19 @@ public sealed class BookingCouponCharge
     }
 
     // Only a class the studio sells takes a coupon, the same line OrderOnBookingConfirmedHandler draws.
+    // For a caller that read the status before the coupon: an order committed between the two reads has already spent the coupon, so «no order and no
+    // coupon» is believed only after the order was looked for once more. IsDiscounted means the list price is known to be wrong and no order names the right one yet.
+    internal static async Task<(PaymentStatusView Status, bool IsDiscounted)> WithPriceKnownAsync(
+        IServiceProvider sp, TenantId tenantId, PaymentStatusView status, FlowOS.Modules.Booking.Domain.Entities.Booking? booking, SlotOwner owner, CancellationToken cancellationToken)
+    {
+        if (booking is null || status.OutstandingKopecks is not null)
+            return (status, false);
+        if (booking.IsDiscountedTrial || await HoldsUsableAsync(sp, tenantId, booking, owner, cancellationToken).ConfigureAwait(false))
+            return (status, true);
+
+        return (await StatusAsync(sp, tenantId, booking.Id.Value, cancellationToken).ConfigureAwait(false), false);
+    }
+
     internal static async Task<bool> HoldsUsableAsync(
         IServiceProvider sp, TenantId tenantId, FlowOS.Modules.Booking.Domain.Entities.Booking booking, SlotOwner owner, CancellationToken cancellationToken)
         => booking.SubjectKind == BookingSubjectKind.Client
@@ -61,6 +74,9 @@ public sealed class BookingCouponCharge
                 .FindUsableAsync(tenantId, booking.ClientId.Value, sp.GetRequiredService<TimeProvider>().GetUtcNow(), cancellationToken).ConfigureAwait(false) is not null;
 
     private static async Task<long?> OwedAsync(IServiceProvider sp, TenantId tenantId, Guid bookingId, CancellationToken cancellationToken)
-        => (await sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>()
-            .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenantId, BookingPaymentOrderId.For(bookingId)), cancellationToken).ConfigureAwait(false)).OutstandingKopecks;
+        => (await StatusAsync(sp, tenantId, bookingId, cancellationToken).ConfigureAwait(false)).OutstandingKopecks;
+
+    private static Task<PaymentStatusView> StatusAsync(IServiceProvider sp, TenantId tenantId, Guid bookingId, CancellationToken cancellationToken)
+        => sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>()
+            .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenantId, BookingPaymentOrderId.For(bookingId)), cancellationToken);
 }

@@ -33,6 +33,14 @@ public sealed class ReleaseDiscountCouponHandler
             return;
 
         coupon.Release(command.OrderId, _clock.GetUtcNow());
-        await _coupons.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await _coupons.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await _coupons.AbandonUnitOfWorkAsync().ConfigureAwait(false);
+            throw;
+        }
     }
 }

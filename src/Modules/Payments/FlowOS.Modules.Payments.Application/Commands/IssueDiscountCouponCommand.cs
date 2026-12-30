@@ -27,7 +27,16 @@ public sealed class IssueDiscountCouponHandler
         await _coupons.AddAsync(
             DiscountCoupon.Issue(command.TenantId, command.ClientId, command.Percent, command.SourceGrantId, _clock.GetUtcNow()),
             cancellationToken).ConfigureAwait(false);
-        await _coupons.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await _coupons.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await _coupons.AbandonUnitOfWorkAsync().ConfigureAwait(false);
+            throw;
+        }
+
         return true;
     }
 }

@@ -39,6 +39,13 @@ public sealed class BookingCouponChargeTests
 
     private Task<long?> ResolveAsync(SlotOwner? owner = null)
     {
+        var (services, booking) = Host();
+        return new BookingCouponCharge(services.GetRequiredService<IServiceScopeFactory>(), NullLogger<BookingCouponCharge>.Instance)
+            .ResolveAsync(_tenant, booking.Id.Value, owner ?? SlotOwner.Studio(_tenant), ListPrice, CancellationToken.None);
+    }
+
+    private (ServiceProvider Services, BookingAggregate Booking) Host()
+    {
         var booking = BookingAggregate.Create(_tenant, new BookingClientId(_client), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: Now.AddDays(1), nowUtc: Now);
         var bookings = Substitute.For<IBookingRepository>();
@@ -50,8 +57,7 @@ public sealed class BookingCouponChargeTests
         services.AddSingleton(Substitute.For<IPaymentRepository>());
         services.AddSingleton<TimeProvider>(new FixedClock());
         services.AddScoped<GetPaymentStatusByOrderIdQueryHandler>();
-        return new BookingCouponCharge(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), NullLogger<BookingCouponCharge>.Instance)
-            .ResolveAsync(_tenant, booking.Id.Value, owner ?? SlotOwner.Studio(_tenant), ListPrice, CancellationToken.None);
+        return (services.BuildServiceProvider(), booking);
     }
 
     private void GiveCoupon() =>
@@ -70,6 +76,21 @@ public sealed class BookingCouponChargeTests
         GiveCoupon();
 
         Assert.Null(await ResolveAsync());
+    }
+
+    // The class page reads the status first: the order commits right after that read and spends the coupon, so the coupon check answers «none».
+    [Fact]
+    public async Task AnOrderCommittedBetweenTheStatusAndTheCouponRead_IsReadAgain_NotPricedFromTheList()
+    {
+        var (services, booking) = Host();
+        var before = await services.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>()
+            .HandleAsync(new GetPaymentStatusByOrderIdQuery(_tenant, BookingPaymentOrderId.For(booking.Id.Value)), CancellationToken.None);
+        Assert.Null(before.OutstandingKopecks);
+        OrderOwes(45_000);
+
+        var (status, isDiscounted) = await BookingCouponCharge.WithPriceKnownAsync(services, _tenant, before, booking, SlotOwner.Studio(_tenant), CancellationToken.None);
+
+        Assert.Equal(45_000, FlowOS.Web.Scheduling.EventDetailClient.ChargeKopecks(status, isDiscounted, ListPrice));
     }
 
     // Found live: the background worker held the booking's event, the inline drain skipped it, and the page read «booked» with no way to pay.

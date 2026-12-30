@@ -85,6 +85,22 @@ public sealed class DiscountCouponTests
     }
 
     [Fact]
+    public async Task AFailedSave_LeavesNothingTracked_ForTheNextMessageOfTheBatch()
+    {
+        Given();
+        var order = await BookAsync("booking-1");
+        order.Void([], "booking.cancelled", Now);
+        _coupons.FailsToSave = true;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new IssueDiscountCouponHandler(_coupons, _clock)
+            .HandleAsync(new IssueDiscountCouponCommand(Studio, Client, 15, Guid.NewGuid()), CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new ReleaseDiscountCouponHandler(_coupons, _orders, _clock)
+            .HandleAsync(new ReleaseDiscountCouponCommand(Studio, order.Id), CancellationToken.None));
+
+        Assert.Equal(2, _coupons.Abandoned);
+    }
+
+    [Fact]
     public async Task TheNextClass_TakesTheCoupon_AndTheOneAfterPaysInFull()
     {
         var coupon = Given();

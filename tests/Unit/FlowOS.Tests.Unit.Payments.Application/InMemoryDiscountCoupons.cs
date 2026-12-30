@@ -30,5 +30,16 @@ internal sealed class InMemoryDiscountCoupons : IDiscountCouponRepository
 
     public void Remove(DiscountCoupon coupon) => Store.Remove(coupon);
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    public bool FailsToSave { get; set; }
+
+    public int Abandoned { get; private set; }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) =>
+        FailsToSave ? Task.FromException(new InvalidOperationException("save failed")) : Task.CompletedTask;
+
+    public Task AbandonUnitOfWorkAsync()
+    {
+        Abandoned++;
+        return Task.CompletedTask;
+    }
 }

@@ -23,4 +23,7 @@ public interface IDiscountCouponRepository
     void Remove(DiscountCoupon coupon);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    // After a failed save: a drain batch shares one unit of work, so what is left tracked would fail the next message's save too.
+    Task AbandonUnitOfWorkAsync() => Task.CompletedTask;
 }
