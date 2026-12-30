@@ -23,6 +23,11 @@
         <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
     </PropertyGroup>
 
+    <!-- A debug build may talk to another stand: `-p:FlowOsShellHost=http://localhost:5000` with `adb reverse tcp:5000 tcp:5000`. A Release build ignores it and knows only the product's host. -->
+    <ItemGroup Condition="'$(Configuration)' == 'Debug' and '$(FlowOsShellHost)' != ''">
+        <AssemblyMetadata Include="FlowOsShellHost" Value="$(FlowOsShellHost)" />
+    </ItemGroup>
+
     <ItemGroup>
         <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
         <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />

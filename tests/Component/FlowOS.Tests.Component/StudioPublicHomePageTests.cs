@@ -39,10 +39,11 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
         StudioPublicConditions? conditions = null, string? navigateTo = null, StudioPublicHall[]? halls = null,
         StudioPublicSocialLink[]? socials = null, string? addressNote = null, OperatingMode mode = OperatingMode.Rental, CatalogRental? rental = null,
-        StudioContentPageLink[]? pages = null, params AvailableSlotDto[] slots)
+        StudioContentPageLink[]? pages = null, string? street = "вул. Прикладна, 1", FlowOS.Web.SEO.StudioBusinessFacts? business = null,
+        params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions, halls, socials, addressNote, mode: mode, rental: rental));
+            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions, halls, socials, addressNote, business: business, mode: mode, rental: rental, street: street));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient(pages ?? []));
         if (navigateTo is not null)
             Services.GetRequiredService<NavigationManager>().NavigateTo(navigateTo);
@@ -589,6 +590,28 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             Assert.Equal(phone, desk);
             Assert.StartsWith("вул. Прикладна, 1, Київ. ", phone, StringComparison.Ordinal);
             Assert.Contains("1 ", phone, StringComparison.Ordinal);
+        });
+    }
+
+    // #13794 — a space with a city, no street and no classes: the line under the name does not repeat the eyebrow's city.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void UnderTheName_WithOnlyTheCity_StandWhatIsTaught_OrNoLine(bool declaresDisciplines)
+    {
+        var business = new FlowOS.Web.SEO.StudioBusinessFacts(null, null, null, [], IsSportsActivityLocation: false,
+            Disciplines: declaresDisciplines ? ["Hatha", "Pilates"] : []);
+
+        var cut = RenderPage(street: null, business: business);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Demo Studio", cut.Find(".pub-desk-name").TextContent.Trim());
+            var lines = cut.FindAll(".pub-hero-meta, .pub-desk-sub").Select(e => e.TextContent.Trim()).ToList();
+            if (declaresDisciplines)
+                Assert.Equal(["Hatha · Pilates", "Hatha · Pilates"], lines);
+            else
+                Assert.Empty(lines);
         });
     }
 
@@ -1495,11 +1518,12 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         string? logoRef = null, TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
         StudioPublicConditions? conditions = null, StudioPublicHall[]? halls = null, StudioPublicSocialLink[]? socials = null, string? addressNote = null,
-        FlowOS.Web.SEO.StudioBusinessFacts? business = null, OperatingMode mode = OperatingMode.Rental, CatalogRental? rental = null) : IStudioPublicHomeClient
+        FlowOS.Web.SEO.StudioBusinessFacts? business = null, OperatingMode mode = OperatingMode.Rental, CatalogRental? rental = null,
+        string? street = "вул. Прикладна, 1") : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
-                "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", telephone, mapUrl,
+                "Demo Studio", tenantSlug, street, "Київ", telephone, mapUrl,
                 slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages,
                 RentingTeachers: rentingTeachers, Conditions: conditions, Halls: halls, SocialLinks: socials, AddressNote: addressNote, Business: business, OperatingMode: mode, Rental: rental));
     }
