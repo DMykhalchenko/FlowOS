@@ -732,7 +732,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // A STRING, not the ordinal: the enum's numbering is then not a storage contract.
             b.Property(a => a.Kind).HasColumnName("kind").HasConversion<string>().HasMaxLength(32);
             b.Property(a => a.MatchCount).HasColumnName("match_count");
-            b.Property(a => a.MatchedAccountIds).HasColumnName("matched_account_ids").HasColumnType("uuid[]");
+            b.PrimitiveCollection(a => a.MatchedAccountIds).HasColumnName("matched_account_ids").HasColumnType("uuid[]");
             b.Property(a => a.OccurredAtUtc).HasColumnName("occurred_at_utc");
             // The retention sweep deletes by age; without this it scans the whole table each tick.
             b.HasIndex(a => a.OccurredAtUtc).HasDatabaseName("ix_platform_admin_lookup_audits_occurred_at");

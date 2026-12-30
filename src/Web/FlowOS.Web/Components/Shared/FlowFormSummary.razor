@@ -135,7 +135,7 @@
     {
         try
         {
-            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/form-order.js?v={FlowOS.Web.AssetVersion.Current}");
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/form-order.js?v={FlowOS.Web.AssetVersion.OfScript("form-order")}");
             return await _module.InvokeAsync<string[]>("orderByDocument", [ids]);
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or OperationCanceledException)

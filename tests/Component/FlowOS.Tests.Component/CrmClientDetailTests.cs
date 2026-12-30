@@ -3,6 +3,7 @@ using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.CRM;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -87,14 +88,48 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         Assert.Empty(without.FindAll("[data-row=visits]"));
     }
 
+    private static readonly Guid NextSlot = Guid.NewGuid();
+    private static readonly Guid PlanOnCard = Guid.NewGuid();
+
+    // #13873, board StudentCard: a row with «›» opens what it names.
+    [Fact]
+    public void TheRowsOfTheCard_OpenTheClassThePaymentsOfThePersonAndThePlan()
+    {
+        Services.AddSingleton<TimeProvider>(new FixedClock(Visit));
+        var card = MakeCard("Active", false);
+        var actor = Guid.NewGuid();
+        var facts = new ClientCardFacts(
+            new ClientNextClass(NextSlot, Visit.AddDays(3), "Mat Pilates", null),
+            new ClientLastPayment(120_000, Visit.AddDays(-4), actor),
+            new ClientLearning(PlanOnCard, "Основи віньяси", 4, 6, IsCompleted: false));
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, card).Add(c => c.Facts, facts));
+
+        Assert.Equal($"/me/event/{NextSlot}", cut.Find("a[data-row=next]").GetAttribute("href"));
+        Assert.Equal($"/me/feed?group=payments&payer={card.Id}&payer={actor}", cut.Find("a[data-row=payments]").GetAttribute("href"));
+        Assert.Equal($"/admin/learning-paths/{PlanOnCard}", cut.Find("a[data-row=learning]").GetAttribute("href"));
+        Assert.All(["next", "payments", "learning"], row => Assert.NotNull(cut.Find($"[data-row={row}] svg")));
+    }
+
+    // The cell reads one person's payments a year back: an older one would open onto nothing.
+    [Fact]
+    public void APaymentOlderThanTheCellReads_IsAPlainRow_WithoutTheArrow()
+    {
+        Services.AddSingleton<TimeProvider>(new FixedClock(Visit));
+        var facts = ClientCardFacts.None with { LastPayment = new ClientLastPayment(120_000, Visit.AddDays(-366)) };
+        var row = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", false)).Add(c => c.Facts, facts)).Find("[data-row=payments]");
+
+        Assert.False(row.HasAttribute("href"));
+        Assert.Null(row.QuerySelector("svg"));
+    }
+
     // D25-S3: the rows after «Відвідування» — each only when the person has it; a null part is no row, never a placeholder.
     [Fact]
     public void TheNextPaymentsAndLearningRows_AreDrawnFromTheFacts_AndAbsentWithout()
     {
         var facts = new ClientCardFacts(
-            new ClientNextClass(Visit.AddDays(3), "Mat Pilates", "Камерний зал"),
+            new ClientNextClass(NextSlot, Visit.AddDays(3), "Mat Pilates", "Камерний зал"),
             new ClientLastPayment(120_000, Visit.AddDays(-4)),
-            new ClientLearning("Основи віньяси", 4, 6, IsCompleted: false));
+            new ClientLearning(PlanOnCard, "Основи віньяси", 4, 6, IsCompleted: false));
         var with = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", false)).Add(c => c.Facts, facts));
         var without = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", false)).Add(c => c.Facts, ClientCardFacts.None));
 

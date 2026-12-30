@@ -103,6 +103,35 @@ public sealed class AssetVersionTests
         }
     }
 
+    // #13884 — the point of a version per file: a release that touches one file leaves the address of every other one alone.
+    [Fact]
+    public void AFilesOwnVersion_ChangesWithThatFile_AndWithNoOther()
+    {
+        var root = NewWebRoot();
+        try
+        {
+            WriteAsset(root, "css/app.css", "body{color:red}");
+            WriteAsset(root, "js/theme.js", "var a = 1;");
+            WriteAsset(root, "favicon-dark-32.png", "dark");
+
+            AssetVersionStamp.Initialize(MakeEnv(root));
+            var (css, script, icon) = (AssetVersion.Of("css/app.css"), AssetVersion.OfScript("theme"), AssetVersion.Of("favicon-dark-32.png"));
+
+            WriteAsset(root, "css/app.css", "body{color:blue}");
+            AssetVersionStamp.Initialize(MakeEnv(root));
+
+            Assert.NotEqual(css, AssetVersion.Of("css/app.css"));
+            Assert.Equal(script, AssetVersion.OfScript("theme"));
+            Assert.Equal(icon, AssetVersion.Of("favicon-dark-32.png"));
+            Assert.Equal(3, new HashSet<string> { css, script, icon }.Count);
+            Assert.Equal(AssetVersion.Current, AssetVersion.Of("js/not-there.js"));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     private static string NewWebRoot()
     {
         var root = Path.Combine(Path.GetTempPath(), "flowos-assetver-" + Guid.NewGuid().ToString("N"));

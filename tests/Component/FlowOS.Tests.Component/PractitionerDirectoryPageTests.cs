@@ -11,6 +11,7 @@ using FlowOS.Web.Practitioner;
 using FlowOS.Web.Profile;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Logging;
@@ -59,6 +60,29 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         else if (!Navigation.Uri.Contains("feed=", StringComparison.Ordinal))
             Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("feed", "teachers"));
         return Render<PractitionerDirectoryPage>();
+    }
+
+    // #13877 — the circuit used to start from nothing: skeleton over the prerendered list, then the same list again.
+    [Fact]
+    public async Task TheCircuit_DrawsWhatThePrerenderRead_AndReadsNothingAgain()
+    {
+        _discover.Results = [Result("Олена Коваль", "olena")];
+        var state = AddBunitPersistentComponentState();
+        Navigation.NavigateTo("/practitioners?feed=teachers");
+        AttachRequest(new DefaultHttpContext());
+        var prerendered = Render<PractitionerDirectoryPage>();
+        Assert.Single(PractitionerRows(prerendered));
+        state.TriggerOnPersisting();
+        var searches = _discover.Searches;
+
+        await DisposeComponentsAsync();
+        AttachRequest(null!);
+        var cut = Render<PractitionerDirectoryPage>();
+
+        Assert.Equal(1, cut.RenderCount);
+        Assert.Single(PractitionerRows(cut));
+        Assert.Empty(cut.FindAll(".pd-skel"));
+        Assert.Equal(searches, _discover.Searches);
     }
 
     private IRenderedComponent<PractitionerDirectoryPage> RenderAll()
@@ -1812,6 +1836,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         public IReadOnlyList<PractitionerSearchResultReadModel> Results { get; set; } = [];
         public Exception? Throws { get; set; }
+        public int Searches { get; private set; }
         public int LastPageSize { get; private set; }
         public IReadOnlyList<string>? LastElements { get; private set; }
         public IReadOnlyList<string>? LastDisciplines { get; private set; }
@@ -1821,6 +1846,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         public Task<IReadOnlyList<PractitionerSearchResultReadModel>> SearchPractitionersAsync(
             IReadOnlyList<string>? elements, IReadOnlyList<string>? disciplines, string? locality, string? nameContains, int pageSize, CancellationToken ct)
         {
+            Searches++;
             LastNameContains = nameContains;
             LastElements = elements;
             LastDisciplines = disciplines;

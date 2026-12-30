@@ -681,5 +681,5 @@ public sealed class HostPaymentClient : IHostPaymentClient
         dto.Id, dto.OrderId, dto.AmountKopecks, dto.Description, dto.Status,
         dto.ClientDisplayName, dto.CreatedAt, dto.AcceptedAt, dto.AcceptedMethod,
         dto.RefundedAt, dto.RefundReason, dto.RefundOwedAt, dto.Kind, dto.CompletedAt,
-        FailedAt: dto.FailedAt, Provider: dto.Provider, ReturnedKopecks: dto.ReturnedKopecks, RefundDueKopecks: dto.RefundDueKopecks);
+        FailedAt: dto.FailedAt, Provider: dto.Provider, ReturnedKopecks: dto.ReturnedKopecks, RefundDueKopecks: dto.RefundDueKopecks, PayerId: dto.ClientId);
 }

@@ -28,8 +28,7 @@ public sealed record PaymentFeedItem(PaymentDto Payment, string? OwningStudioNam
     string? IEventFeedItem.InstructorName => null;
 
     // #5698 — deliberately no face: the row's subject is the payment RECORD (its status), not one
-    // identifiable payer. Payment.ClientId is a placeholder Guid.Empty in this view for exactly that
-    // reason (see PaymentsFeedSource.ToDto).
+    // identifiable payer.
     string? IEventFeedItem.InstructorPhotoUrl => null;
 
     // The class title, small, above the amount; row data, so the constant-eyebrow collapse never drops it (#6845).

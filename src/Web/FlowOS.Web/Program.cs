@@ -271,6 +271,7 @@ var dbContextTypes = builder.Services
 builder.Services.AddSingleton(sp => new FlowOS.Web.Observability.PendingMigrationsHealthCheck(
     dbContextTypes, sp.GetRequiredService<IServiceScopeFactory>()));
 
+builder.Services.QuietTestHost(builder.Environment, builder.Configuration);
 
 var app = builder.Build();
 // #10222 / DEC-401 — `review-account create|revoke` is an operator command run INSIDE the image (flowos-ops#2735), not a route: the
@@ -660,6 +661,10 @@ app.UseStaticFiles(new StaticFileOptions
     {
         if (context.Context.Request.Path.StartsWithSegments("/embed/v1"))
             context.Context.Response.Headers.CacheControl = "public, max-age=300";
+        // #13884 — not in Development: a file edited under a running server keeps the token it had at startup.
+        else if (!app.Environment.IsDevelopment()
+            && FlowOS.Web.Caching.VersionedAssetCacheControl.For(context.Context.Request.Path, context.Context.Request.Query["v"]) is { } lifetime)
+            context.Context.Response.Headers.CacheControl = lifetime;
     },
 });
 app.UseMiddleware<CorrelationIdMiddleware>();
