@@ -79,4 +79,46 @@ public sealed class MarkdownExcerptTests
         page.UpdateContent("Про мене", [ContentBlock.CreateRichText(0, new RichTextPayload("Практика *повертає* дихання."))], null, Moment);
         Assert.Equal("Практика повертає дихання.", page.ListExcerpt);
     }
+
+    // #13881 — the database returns the blocks in no order, and an author can leave an empty text block behind.
+    private static IReadOnlyList<ContentBlock> BlocksOutOfOrder() =>
+    [
+        ContentBlock.CreateRichText(3, new RichTextPayload("")),
+        ContentBlock.CreateImage(5, new ImagePayload("p.second.photo", "Друге фото", null)),
+        ContentBlock.CreateRichText(2, new RichTextPayload("Абонементи на місяць.")),
+        ContentBlock.CreateRichText(1, new RichTextPayload("Пробне заняття — 300 грн.")),
+        ContentBlock.CreateImage(4, new ImagePayload("p.first.photo", "Перше фото", null)),
+        ContentBlock.CreateRichText(0, new RichTextPayload(" ")),
+    ];
+
+    [Fact]
+    public void ATenantPage_ReadsItsFirstTextAndImage_ByOrder_AndPassesOverAnEmptyBlock()
+    {
+        var page = ContentPage.Create(TenantId.New(), Slug.Create("tsiny"), "Ціни", BlocksOutOfOrder(), Moment);
+
+        Assert.Equal("Пробне заняття — 300 грн.", page.EffectiveSeo.Description);
+        Assert.Equal("p.first.photo", page.EffectiveSeo.OgImageMediaRef);
+        Assert.Equal("Пробне заняття — 300 грн.", page.ListExcerpt);
+    }
+
+    [Fact]
+    public void AnActorPage_ReadsItsFirstTextAndImage_ByOrder_AndPassesOverAnEmptyBlock()
+    {
+        var page = PlatformContentPage.Create(new PlatformActorId(Guid.NewGuid()), Slug.Create("tsiny"), "Ціни", Moment);
+        page.UpdateContent("Ціни", BlocksOutOfOrder(), null, Moment);
+
+        Assert.Equal("Пробне заняття — 300 грн.", page.EffectiveSeo.Description);
+        Assert.Equal("p.first.photo", page.EffectiveSeo.OgImageMediaRef);
+        Assert.Equal("Пробне заняття — 300 грн.", page.ListExcerpt);
+    }
+
+    [Fact]
+    public void APageWhoseTextBlocksAreAllEmpty_IsDescribedByItsTitle()
+    {
+        var page = ContentPage.Create(TenantId.New(), Slug.Create("tsiny"), "Ціни",
+            [ContentBlock.CreateRichText(0, new RichTextPayload("")), ContentBlock.CreateRichText(1, new RichTextPayload("![фото](https://example.com/a.jpg)"))], Moment);
+
+        Assert.Equal("Ціни", page.EffectiveSeo.Description);
+        Assert.Null(page.ListExcerpt);
+    }
 }

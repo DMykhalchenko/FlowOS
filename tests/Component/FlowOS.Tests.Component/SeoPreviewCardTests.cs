@@ -54,6 +54,23 @@ public sealed class SeoPreviewCardTests : FlowOSTestContext
         Assert.Equal("A calm space We teach vinyasa and restorative practice.", cut.Find(".seopv-serp-desc").TextContent.Trim());
     }
 
+    // #13881 — the preview makes the same choice as the public page: by Order, and an empty text block is passed over.
+    [Fact]
+    public void DerivesDescription_FromTheFirstTextByOrder_PassingOverAnEmptyBlock()
+    {
+        var cut = Render<SeoPreviewCard>(p => p
+            .Add(c => c.Title, "Prices")
+            .Add(c => c.Slug, "prices")
+            .Add(c => c.Blocks, new List<ContentBlockEditorItem>
+            {
+                new() { BlockType = "RichText", Order = 3, Markdown = "Memberships for a month." },
+                new() { BlockType = "RichText", Order = 1, Markdown = "" },
+                new() { BlockType = "RichText", Order = 2, Markdown = "A trial class costs 300." },
+            }));
+
+        Assert.Equal("A trial class costs 300.", cut.Find(".seopv-serp-desc").TextContent.Trim());
+    }
+
     [Fact]
     public void ShowsRealImage_WhenOgImageUrlSet()
     {
