@@ -231,15 +231,15 @@
 
     private string WhenLine(RewardRuleDto rule) => rule.Trigger switch
     {
-        RewardTrigger.Attendances => Localizer["Rewards.When.Attendances", rule.Threshold].Value,
-        RewardTrigger.StreakWeeks => Localizer["Rewards.When.StreakWeeks", rule.Threshold].Value,
+        RewardTrigger.Attendances => UkrainianPlurals.Plural(Localizer, "Rewards.When.Attendances", rule.Threshold),
+        RewardTrigger.StreakWeeks => UkrainianPlurals.Plural(Localizer, "Rewards.When.StreakWeeks", rule.Threshold),
         RewardTrigger.PlanCompleted => Localizer["Rewards.When.PlanCompleted"].Value,
         _ => Localizer["Rewards.When.Other"].Value,
     };
 
     private string GivesLine(RewardRuleDto rule) => rule.Kind switch
     {
-        RewardKind.Points => Localizer["Rewards.Gives.Points", rule.Value].Value,
+        RewardKind.Points => UkrainianPlurals.Plural(Localizer, "Rewards.Gives.Points", rule.Value),
         RewardKind.FreeClass => Localizer["Rewards.Gives.FreeClass"].Value,
         RewardKind.Discount => Localizer["Rewards.Gives.Discount", rule.Value].Value,
         RewardKind.Badge => Localizer["Rewards.Gives.Badge", rule.Badge?.Name ?? string.Empty].Value,

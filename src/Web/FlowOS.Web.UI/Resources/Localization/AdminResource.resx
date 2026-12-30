@@ -11483,10 +11483,22 @@
   <data name="Rewards.Page.Note" xml:space="preserve">
     <value>Each student sees only their own rewards.</value>
   </data>
-  <data name="Rewards.When.Attendances" xml:space="preserve">
+  <data name="Rewards.When.Attendances.One" xml:space="preserve">
+    <value>For {0} visit</value>
+  </data>
+  <data name="Rewards.When.Attendances.Few" xml:space="preserve">
     <value>For {0} visits</value>
   </data>
-  <data name="Rewards.When.StreakWeeks" xml:space="preserve">
+  <data name="Rewards.When.Attendances.Many" xml:space="preserve">
+    <value>For {0} visits</value>
+  </data>
+  <data name="Rewards.When.StreakWeeks.One" xml:space="preserve">
+    <value>{0} week in a row</value>
+  </data>
+  <data name="Rewards.When.StreakWeeks.Few" xml:space="preserve">
+    <value>{0} weeks in a row</value>
+  </data>
+  <data name="Rewards.When.StreakWeeks.Many" xml:space="preserve">
     <value>{0} weeks in a row</value>
   </data>
   <data name="Rewards.When.PlanCompleted" xml:space="preserve">
@@ -11495,7 +11507,13 @@
   <data name="Rewards.When.Other" xml:space="preserve">
     <value>For a step of a plan</value>
   </data>
-  <data name="Rewards.Gives.Points" xml:space="preserve">
+  <data name="Rewards.Gives.Points.One" xml:space="preserve">
+    <value>→ {0} point</value>
+  </data>
+  <data name="Rewards.Gives.Points.Few" xml:space="preserve">
+    <value>→ {0} points</value>
+  </data>
+  <data name="Rewards.Gives.Points.Many" xml:space="preserve">
     <value>→ {0} points</value>
   </data>
   <data name="Rewards.Gives.FreeClass" xml:space="preserve">
@@ -11579,7 +11597,13 @@
   <data name="Rewards.Sheet.Frozen" xml:space="preserve">
     <value>What the reward is for and what it is cannot be changed. Turn this rule off in the list and create a new one.</value>
   </data>
-  <data name="Rewards.Sheet.EditPoints" xml:space="preserve">
+  <data name="Rewards.Sheet.EditPoints.One" xml:space="preserve">
+    <value>The student gets {0} point.</value>
+  </data>
+  <data name="Rewards.Sheet.EditPoints.Few" xml:space="preserve">
+    <value>The student gets {0} points.</value>
+  </data>
+  <data name="Rewards.Sheet.EditPoints.Many" xml:space="preserve">
     <value>The student gets {0} points.</value>
   </data>
   <data name="Rewards.Sheet.EditBadge" xml:space="preserve">
