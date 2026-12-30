@@ -12,6 +12,9 @@ public static class LeasingWebExtensions
 
         services.AddScoped<FlowOS.Web.Leasing.IRentChargeClient, FlowOS.Web.Leasing.RentChargeClient>();
 
+        // #13165 — «Оренда за місяць» of the hall owner.
+        services.AddScoped<FlowOS.Web.Leasing.IRentMonthClient, FlowOS.Web.Leasing.RentMonthClient>();
+
         services.AddScoped<FlowOS.Web.Leasing.IHostLeaseClient, FlowOS.Web.Leasing.HostLeaseClient>();
 
         services.AddScoped<FlowOS.Web.Leasing.IRentalTermsClient, FlowOS.Web.Leasing.RentalTermsClient>();

@@ -25,6 +25,7 @@ embed-frame | host | - | #7251, ADR-0024 §7 — the framed booking page's half 
 event-detail-step-scroll | module | yes | #6132 — a booked-but-unpaid class's pay-timing step (and every other .ev-step: cancel, pay,
 feed-focus | module | yes | TRC-FEED-PROJECTION-001 / #2283 — land the feed drum's scroll on «зараз».
 feed-prefs | module | yes | #6840 — the period is kept PER CELL (owner ruling 2026-10-02, option A): one JSON map {cellId: period} under
+file-download | module | web-only | #13165: saves the month of rentals as a CSV through a Blob and a download link; a native webview ignores a download link
 feedback-form | host | - | A light client-side gate only — the server (Email VO) is the real validator. Required
 flow-calendar | module | yes | FlowCalendar month and week swipe — docs/ui/components/FlowCalendar/spec.md → Header controls. A horizontal
 flow-swipe-row | module | yes | Swipe keys of a row — boards Swipe*, SwipeMap, D15-W1…W7 (#8762). Wholly local: the drag moves the row with a 
