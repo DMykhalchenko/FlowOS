@@ -69,6 +69,8 @@ a.mm-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus
 /* DEC-451 (#13667, boards MyMembershipDetailShared, MyMembershipDetailMember, MembershipInvite, MembershipMemberRemove): the people of a shared membership. */
 .mm-text { margin: 10px 0 0; font-size: 14px; line-height: 1.45; color: var(--sumi-3); }
 .mm-text--alert { color: var(--rose-ink); }
+.mm-consent { margin: 10px 0 0; font-size: 12px; line-height: 1.4; color: var(--sumi-3); }
+.mm-consent a { color: var(--sumi-2); text-decoration: underline; }
 .mm-members-head { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; padding-bottom: 4px; border-bottom: 1px solid var(--line-1); font-size: 12px; color: var(--sumi-3); }
 .mm-members-head span:first-child { font-weight: 700; }
 .mm-member { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 51px; box-sizing: border-box; padding: 4px 0; border: 0; border-bottom: 1px solid var(--line-1); background: none; font: inherit; font-size: 15px; text-align: left; color: var(--sumi); }
