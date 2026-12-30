@@ -4,6 +4,7 @@
    Keys and links of the boards that lead to what the app does not have yet (write, save as, move, the note) are not drawn. *@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Integrations.Application.PowerSchedule
+@using FlowOS.Web.Booking
 @using FlowOS.Web.Scheduling
 @inject IBookedClassClient Booked
 @inject IEventDetailClient Events
@@ -22,6 +23,10 @@
 else if (_loading)
 {
     <FlowSkeleton Lines="6" />
+}
+else if (_booked is not { } class_ && NotBooked is not null)
+{
+    @NotBooked
 }
 else if (_booked is not { } class_)
 {
@@ -67,6 +72,12 @@ else
 
     /// <summary>The booking is cancelled: the host closes the sheet and reads its list again.</summary>
     [Parameter] public EventCallback OnCancelled { get; set; }
+
+    /// <summary>What to draw for a class the person holds no booking of (#13836: OpenClass). Unset = the sheet says the class was not found.</summary>
+    [Parameter] public RenderFragment? NotBooked { get; set; }
+
+    /// <summary>«Оплатити» of an unpaid booking (board EventStudentUnpaid). Unset = the key is not drawn.</summary>
+    [Parameter] public EventCallback OnPay { get; set; }
 
     /// <summary>A failure the host answers itself (the app: the session has ended). True = answered, and no error is drawn.</summary>
     [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
@@ -123,16 +134,55 @@ else
         }
     }
 
+    // The order of a booking just made comes from the outbox, a moment after the seat (#11747 on the web): until it is there the sheet cannot say what is owed.
+    private const int OrderAttempts = 8;
+    internal static TimeSpan OrderPollInterval { get; set; } = TimeSpan.FromMilliseconds(400);
+
+    /// <summary>Reads the booking again. <paramref name="awaitDebt"/>: it was made just now and money is owed for it, so the read is repeated for a short while until it says so.</summary>
+    public Task ReloadAsync(bool awaitDebt = false) => InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+        try
+        {
+            for (var i = 0; awaitDebt && i < OrderAttempts && !_cancelling && _booked is { Payment: null or { DueKopecks: null, Mark: BookingPaymentMark.None or BookingPaymentMark.AwaitingPayment } }; i++)
+            {
+                await Task.Delay(OrderPollInterval, Clock, _gone.Token);
+                var (asked, again) = (_shown, await Booked.GetAsync(new PlatformActorId(ActorId), _shown, _gone.Token));
+                if (asked != _shown || _cancelling || again is null)
+                    return;
+
+                _booked = again;
+                EnterDock();
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The sheet was closed while it waited.
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) != true)
+                Logger.LogWarning(e, "What is owed for the new booking could not be read.");
+        }
+    });
+
     private void EnterDock()
     {
+        LeaveDock();
         if (_booked is not { IsCancelled: false } booked || Text(booked) is not { CanCancel: true } text)
             return;
 
-        _dock = Dock.Enter(new DockContext(EventCallback.Empty, string.Empty, () => { }, string.Empty, Keys:
-        [
-            new DockKey(text.CancelLabel, "cancel", EventCallback.Factory.Create(this, OpenStep), DockKeyKind.Destructive, Role: DockRoles.ConfirmOpener,
+        var keys = new List<DockKey>
+        {
+            new(text.CancelLabel, "cancel", EventCallback.Factory.Create(this, OpenStep), DockKeyKind.Destructive, Role: DockRoles.ConfirmOpener,
                 VisibleLabel: text.WithoutRefund ? Localizer["Detail.CancelBookingNoRefundKey"].Value : null),
-        ]));
+        };
+        if (text.OwesOnline && OnPay.HasDelegate)
+            keys.Add(new DockKey(Localizer["Detail.Pay"].Value, "hryvnia", OnPay, DockKeyKind.Primary));
+
+        _dock = Dock.Enter(new DockContext(EventCallback.Empty, string.Empty, () => { }, string.Empty, Keys: keys));
     }
 
     private void LeaveDock()

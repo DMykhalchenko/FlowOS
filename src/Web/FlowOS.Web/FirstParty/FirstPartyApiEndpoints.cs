@@ -8,6 +8,7 @@ using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.DeviceSessions;
 using FlowOS.Web.Booking;
 using FlowOS.Web.DeveloperPlatform;
+using FlowOS.Web.Feed;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Security;
@@ -29,6 +30,9 @@ public static class FirstPartyApiEndpoints
         app.MapGet("/api/me/bookings/history", ListBookingHistoryAsync).AllowAnonymous();
         app.MapPost("/api/me/bookings", BookAsync).AllowAnonymous().DisableAntiforgery();
         app.MapDelete("/api/me/bookings/{id:guid}", CancelBookingAsync).AllowAnonymous();
+        app.MapGet("/api/me/next-class", ReadNextClassAsync).AllowAnonymous();
+        app.MapDelete("/api/me/next-class/{afterSlotId:guid}", HideNextClassAsync).AllowAnonymous();
+        app.MapGet("/api/me/classes/{slotId:guid}", ReadOpenClassAsync).AllowAnonymous();
         app.MapGet("/api/me/classes/{slotId:guid}/booking", ReadBookedClassAsync).AllowAnonymous();
         app.MapGet("/api/me/studios/{slug}/classes", ListStudioClassesAsync).AllowAnonymous();
         app.MapPut("/api/me/push-token", RegisterPushTokenAsync).AllowAnonymous().DisableAntiforgery();
@@ -159,6 +163,42 @@ public static class FirstPartyApiEndpoints
         return await booked.GetAsync(caller.ActorId, slotId, http.RequestAborted) is { } mine
             ? Results.Json(mine, FirstPartyJson.Options)
             : Refused("not_found", StatusCodes.Status404NotFound);
+    }
+
+    // #13836 — the facts of a class the caller has not booked, and what they can do about it. A draft is 404, as a class that does not exist.
+    private static async Task<IResult> ReadOpenClassAsync(
+        Guid slotId, HttpContext http, ResolveFirstPartyCallerHandler callers, IOpenClassClient classes, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        return await classes.GetAsync(caller.ActorId, slotId, http.RequestAborted) is { } open
+            ? Results.Json(open, FirstPartyJson.Options)
+            : Refused("not_found", StatusCodes.Status404NotFound);
+    }
+
+    // #13836 — «Наступне заняття». Nothing to offer is an ordinary answer, not an error: 204.
+    private static async Task<IResult> ReadNextClassAsync(
+        HttpContext http, ResolveFirstPartyCallerHandler callers, INextClassClient next, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        return await next.GetAsync(caller.ActorId, http.RequestAborted) is { } offer ? Results.Json(offer, FirstPartyJson.Options) : Results.NoContent();
+    }
+
+    // Idempotent: an offer already hidden, or one that is no longer made, answers the same.
+    private static async Task<IResult> HideNextClassAsync(
+        Guid afterSlotId, HttpContext http, ResolveFirstPartyCallerHandler callers, INextClassClient next, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        await next.HideAsync(caller.ActorId, afterSlotId, http.RequestAborted);
+        return Results.NoContent();
     }
 
     // The booking must be one of the token's person's own: it is looked up in THEIR upcoming bookings, which also gives its slot, so no slot id is taken from the caller.

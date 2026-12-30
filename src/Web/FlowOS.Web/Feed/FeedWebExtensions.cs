@@ -15,6 +15,7 @@ public static class FeedWebExtensions
         // #13678 — the hint under a class that has just ended.
         services.AddScoped<FlowOS.Web.Feed.IWaiterHintClient, FlowOS.Web.Feed.WaiterHintClient>();
         services.AddScoped<FlowOS.Web.Feed.INextClassReader, FlowOS.Web.Feed.NextClassReader>();
+        services.AddScoped<FlowOS.Web.Feed.INextClassClient, FlowOS.Web.Feed.NextClassClient>();
 
         services.AddScoped<FlowOS.Web.Feed.StudentQueuedFeedSource>();
 
