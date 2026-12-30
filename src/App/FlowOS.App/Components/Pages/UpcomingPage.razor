@@ -1,12 +1,14 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The first screen of a signed-in person (net11 3.9, #13817). The address is the web's own («Актуальне»), so a link to it opens the same place here;
-   `?event=` opens the class over the list, as there: the booked one (#13825) or one still to book (#13836), `?menu=me` the person's card (#13842), as the avatar of the web does. The address holds what is open, so the phone's «back» closes the sheet. *@
+   `?event=` opens the class over the list, as there: the booked one (#13825) or one still to book (#13836), `?close=` the question «як пройшло?» of a finished class (#13864; a link to `/me/close/{id}` leads to it, see ShellTarget), `?menu=me` the person's card (#13842), as the avatar of the web does. The address holds what is open, so the phone's «back» closes the sheet. *@
 @page "/me/feed"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @using FlowOS.App.Auth
 @using FlowOS.App.PlatformServices
+@using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.ClientHttp
 @using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Feed
 @inject IShellIdentity Identity
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
@@ -15,13 +17,15 @@
 @inject ShellPerson Person
 @inject ShellSession Session
 @inject FirstPartyHttpOptions Host
+@inject INextClassClient NextClasses
+@inject ILogger<UpcomingPage> Logger
 @implements IDisposable
 
 @if (_actor is { } actor)
 {
     <FlowMasterDetail Sheet="true" DetailOpen="@(Event is not null)" OnDismiss="CloseAsync">
         <Master>
-            <UpcomingBookings @ref="_list" ActorId="actor" OnFailure="EndWhenSignedOut" OnOpen="Open" OnWeb="Browser.OpenPageAsync" />
+            <UpcomingBookings @ref="_list" ActorId="actor" OnFailure="EndWhenSignedOut" OnOpen="Open" OnReflect="Reflect" OnWeb="Browser.OpenPageAsync" />
         </Master>
         <Detail>
             @if (Event is { } slot)
@@ -34,6 +38,11 @@
             }
         </Detail>
     </FlowMasterDetail>
+    @if (Close is { } finished)
+    {
+        <TrustReflectionSheet @key="finished" Actor="actor" OccurrenceId="finished" KeysInside="true" OnFailure="EndWhenSignedOut" OnClose="CloseAsync" OnDone="CloseAndReloadAsync"
+                              ReadNextClass="ReadNextClassAsync" OnBook="OpenOffered" />
+    }
     @if (CardOpen)
     {
         <PersonSheet Person="Person.Current" PublicHost="@Host.BaseAddress.Authority" OnClose="CloseAsync" OnElsewhere="Browser.OpenPageAsync" OnSignOut="SignOutAsync" SigningOut="_signingOut" />
@@ -44,6 +53,8 @@
     [CascadingParameter] private Task<AuthenticationState> Authentication { get; set; } = default!;
 
     [SupplyParameterFromQuery(Name = "event")] private Guid? Event { get; set; }
+
+    [SupplyParameterFromQuery(Name = "close")] private Guid? Close { get; set; }
 
     [SupplyParameterFromQuery(Name = "menu")] private string? Menu { get; set; }
 
@@ -69,7 +80,7 @@
 
     protected override void OnParametersSet()
     {
-        Back.Set(this, Event is not null || CardOpen ? () => InvokeAsync(CloseAsync) : null);
+        Back.Set(this, Event is not null || Close is not null || CardOpen ? () => InvokeAsync(CloseAsync) : null);
         var opened = CardOpen && !_cardWasOpen;
         _cardWasOpen = CardOpen;
         if (!opened)
@@ -100,6 +111,35 @@
     {
         _openedHere = true;
         Navigation.NavigateTo($"/me/feed?event={slot}");
+    }
+
+    private void Reflect(Guid finished)
+    {
+        _openedHere = true;
+        Navigation.NavigateTo($"/me/feed?close={finished}");
+    }
+
+    // The question is answered, so the class takes its place in the history: «back» from it leads to the list. Nothing is booked by itself.
+    private async Task OpenOffered(NextClass next)
+    {
+        Navigation.NavigateTo($"/me/feed?event={next.SlotId}", replace: true);
+        if (_list is { } list)
+            await list.ReloadAsync();
+    }
+
+    // An addition to what the class gave: a read that fails leaves it out.
+    private async Task<NextClass?> ReadNextClassAsync()
+    {
+        try
+        {
+            return _actor is { } actor ? await NextClasses.GetAsync(new PlatformActorId(actor), CancellationToken.None) : null;
+        }
+        catch (Exception e)
+        {
+            if (!EndWhenSignedOut(e))
+                Logger.LogWarning(e, "The next class could not be read.");
+            return null;
+        }
     }
 
     // A sheet opened from the list is one step of the history, so closing it takes that step back; one opened by a link has no list behind it and is replaced by it.

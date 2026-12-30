@@ -590,6 +590,14 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **The role reminders.** They ask about a `ClaimsPrincipal`, and a token has none of the web's: `IPersonPrincipalReader` builds the one a sign-in would give. `PersonFactsReader` uses it too.
 - **Where a row leads.** `ClassId` opens the class in the app, `Href` a page of the web; the block is drawn only for a host that takes both.
 
+## «Як пройшло?» in the app (net11 3.9g, #13864)
+
+- **What moved.** `TrustReflectionSheet` (host → library) and its contract `ITrustReflectionClient` with its records (→ `FlowOS.Web.Contracts/Student`, namespace unchanged). The web draws it as before.
+- **What a host says.** `KeysInside`: it draws no dock, so the keys are the foot of the sheet on a phone too. `OnFailure`: a failure the host answers itself (the session has ended).
+- **The client.** The app's is `/api/me/reflections/{occurrenceId}` (the question, `presence`, `signals`, `finish`, `credit`). The person is the token's; the question of another person is 404, and the aggregate takes an answer only from a participant. A choice already stored is told apart (`already_answered`): after an answer lost on the way the second attempt goes on.
+- **The photo of an edge** is an address (`PhotoSrc`), the host's own path; the app's client makes it whole.
+- **Where it opens.** `/me/feed?close={id}`, as on the web, and a link or an event with `/me/close/{id}` leads there (`ShellTarget`). `MyAction.ReflectOn` names the class; a host that does not take `OnReflect` opens the row's page of the web.
+
 ## Localization (net11 Л0, #11850)
 
 Snapshot of `main` at `43f619f4`, a text scan of `src/` and `pro/`. Built-in .NET 11 validation localization was not tried here.

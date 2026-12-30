@@ -2,6 +2,12 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain;
+using FlowOS.Modules.Attendance.Domain.Entities;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using FlowOS.Modules.Payments.Application.Commands;
@@ -33,6 +39,11 @@ public sealed class FirstPartyApiEndpointTests
         { "GET", "/api/me" },
         { "GET", "/api/me/person" },
         { "GET", "/api/me/actions" },
+        { "GET", "/api/me/reflections/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "POST", "/api/me/reflections/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/presence" },
+        { "POST", "/api/me/reflections/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/signals" },
+        { "POST", "/api/me/reflections/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/finish" },
+        { "GET", "/api/me/reflections/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/credit" },
         { "GET", "/api/me/events" },
         { "GET", "/api/me/events/unread" },
         { "POST", "/api/me/events/read" },
@@ -412,6 +423,60 @@ public sealed class FirstPartyApiEndpointTests
     {
         using var answer = await Json(await SendAsync(client, "GET", "/api/me/actions", token));
         return [.. answer.RootElement.EnumerateArray().Select(a => a.Clone())];
+    }
+
+    // #13864 — the question about a finished class is asked of those who were there: another person neither reads it nor answers it, and their attempts leave the student's own question open.
+    [Fact]
+    public async Task HowItWent_IsAnsweredByTheOneWhoWasThere_AndByNobodyElse()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client);
+        var other = await SignInAsync(factory, client);
+        var teacher = Guid.NewGuid();
+        var question = "/api/me/reflections/" + await FinishAClassAsync(factory, student.UserId, teacher);
+        var choice = $"{{\"subject\":\"{teacher}\",\"edgeKind\":\"Teacher\",\"sentiment\":\"Strengthened\"}}";
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", question, other.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await PostJsonAsync(client, question + "/signals", other.Access, choice)).StatusCode);
+        using (var presence = await Json(await SendAsync(client, "POST", question + "/presence", other.Access)))
+            Assert.NotEqual("Confirmed", presence.RootElement.GetProperty("outcome").GetString());
+        await SendAsync(client, "POST", question + "/finish", other.Access);
+
+        using (var asked = await Json(await SendAsync(client, "GET", question, student.Access)))
+        {
+            Assert.Equal("Settled", asked.RootElement.GetProperty("presence").GetString());
+            Assert.Contains(asked.RootElement.GetProperty("edges").EnumerateArray(), e => e.GetProperty("subject").GetGuid() == teacher && e.GetProperty("edgeKind").GetString() == "Teacher");
+        }
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, question + "/signals", student.Access, "{\"edgeKind\":\"Teacher\"}")).StatusCode);
+        var self = $"{{\"subject\":\"{student.UserId}\",\"edgeKind\":\"Student\",\"sentiment\":\"Strengthened\"}}";
+        Assert.Equal(HttpStatusCode.Conflict, (await PostJsonAsync(client, question + "/signals", student.Access, self)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await PostJsonAsync(client, question + "/signals", student.Access, choice)).StatusCode);
+        var again = await PostJsonAsync(client, question + "/signals", student.Access, choice);
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        using (var word = await Json(again))
+            Assert.Equal("already_answered", word.RootElement.GetProperty("error").GetString());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "POST", question + "/finish", student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "POST", question + "/finish", student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", question, student.Access)).StatusCode);
+        using var credit = await Json(await SendAsync(client, "GET", question + "/credit", student.Access));
+        Assert.Equal(JsonValueKind.Array, credit.RootElement.GetProperty("badges").ValueKind);
+    }
+
+    private static async Task<Guid> FinishAClassAsync(FirstPartyHost factory, Guid student, Guid teacher)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var host = TrustSubjectRef.From(PlatformActorId.New());
+        var occurrence = ActOccurrence.Open(TenantId.New(), SlotId.New(), host, scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow());
+        occurrence.RecordTeacherPresent(TrustSubjectRef.From(new PlatformActorId(teacher)), host);
+        occurrence.RecordStudentPresent(TrustSubjectRef.From(new PlatformActorId(student)), host, CommitKind.Booked);
+        occurrence.SealOnTimeout(scope.ServiceProvider.GetRequiredService<IPresenceProof>());
+        var occurrences = scope.ServiceProvider.GetRequiredService<IActOccurrenceRepository>();
+        await occurrences.AddAsync(occurrence, CancellationToken.None);
+        await occurrences.SaveChangesAsync(CancellationToken.None);
+        return occurrence.Id.Value;
     }
 
     // #13842 — the card says the person of the token and nobody else: the stand's student has given no name and does not teach, the stand's teacher has and does.
