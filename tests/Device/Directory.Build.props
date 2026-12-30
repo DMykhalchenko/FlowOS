@@ -1,0 +1,4 @@
+<Project>
+  <!-- Tests that run on a device or an emulator (net11 Т4, #11848) belong to the native shell's island: they need the workload `maui-android` and are not in FlowOS.sln. -->
+  <Import Project="..\..\src\App\Directory.Build.props" />
+</Project>

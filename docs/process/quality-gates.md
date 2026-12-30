@@ -537,6 +537,23 @@ as one that is green and wrong.
     per-browser skip (#3390), not a suite failure; installing the missing system library on the host
     that runs the scheduled job is optional, not blocking, for this gate to be useful.
 
+## Tests on an Android device (#11848)
+
+`tests/Device/FlowOS.Tests.Device.Android` runs inside an app of its own on a phone or an emulator. It holds only what the unit tests of the shell
+(`tests/Unit/FlowOS.Tests.Unit.App`) cannot show, because they put a dictionary in place of the device: the Android Keystore behind `SecureStorage`, and `Preferences`.
+
+- It runs in no gate and is not in `FlowOS.sln`: it needs the workload `maui-android`, the Android SDK, a JDK and a device. Where mobile builds run is the open decision В6 (DEC-438).
+- It is MSTest, not xUnit: the SDK's `androidtest` template runs MSTest inside the Android instrumentation.
+- Its package id is `ua.in.flowos.app.devicetests`, so a run never touches the installed app or its data. Remove it with `adb uninstall ua.in.flowos.app.devicetests`.
+
+With USB debugging allowed on the phone (`adb devices` prints the serial), from the project's folder:
+
+```bash
+ANDROID_HOME=<sdk> JAVA_HOME=<jdk> dotnet test --project FlowOS.Tests.Device.Android.csproj --device <serial>
+```
+
+iOS has no such project: the shell has no iOS target until the owner decides it (DEC-438, В4).
+
 ## CI change scope (flowos-ops#2537, A1)
 
 `ci` is main's required check, so it must start and report for every pull request — a workflow-level
