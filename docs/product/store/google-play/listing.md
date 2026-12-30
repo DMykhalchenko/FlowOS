@@ -22,6 +22,7 @@ FlowOS показує ваші заняття у студіях і виклад�
 • найближчі заняття: коли, де і з ким;
 • запис на заняття і скасування запису;
 • адреса, ціна і скільки занять лишилося в абонементі;
+• події: що змінилося у ваших заняттях і записах;
 • світла і темна тема, українська й англійська мови.
 
 Вхід за номером телефону. Якщо ви вже користуєтеся flowos.in.ua, у застосунку той самий обліковий запис.
@@ -40,6 +41,7 @@ In the app:
 • upcoming classes: when, where and with whom;
 • booking a class and cancelling a booking;
 • the address, the price and the visits left on your membership;
+• events: what has changed in your classes and bookings;
 • light and dark theme, Ukrainian and English.
 
 Sign in with your phone number. If you already use flowos.in.ua, the app has the same account.
@@ -67,6 +69,9 @@ Do you teach or run a studio? The schedule, students and payments are on flowos.
 |---|---|
 | [`icon-512.png`](icon-512.png) | App icon, 512×512: the web's maskable icon, since the store rounds the corners itself |
 | [`feature-graphic.png`](feature-graphic.png) | Feature graphic, 1024×500, drawn from [`feature-graphic.html`](feature-graphic.html) |
+| [`phone/`](phone/) | Phone screenshots, five, 1080×2103, in this order: the classes ahead, a booked class, the person's card with the privacy policy and the account deletion, the classes in the dark theme, the start screen |
+
+The screenshots are the app's own page on a real phone (Galaxy S9, 2026-12-30), without the phone's status bar. The person, the studio and the classes are made up. The store takes 2 to 8 of them, no side longer than twice the other. The English listing may use the same five until there are its own.
 
 ## Data safety
 
@@ -77,7 +82,7 @@ Do you teach or run a studio? The schedule, students and payments are on flowos.
 | Phone number | Yes | No | Required | Account management | Web sign-in, `SignInPage.razor` |
 | E-mail address, name | Yes | No | Optional | Account management | Web account |
 | User IDs | Yes | No | Required | App functionality, account management | Bearer token, `FirstPartyTokenHandler.cs` |
-| Device or other IDs | Yes | No | Required | App functionality, security | Random install id (`ShellDeviceId.cs`) and push token (`HttpShellPushTokens.cs`) |
+| Device or other IDs | Yes | No | Required | App functionality, security | Random install id (`ShellDeviceId.cs`), push token (`HttpShellPushTokens.cs`), and the installation id the Firebase library makes for itself |
 | App activity, other actions | Yes | No | Optional | App functionality | Bookings and cancellations, `HttpEventDetailClient.cs` |
 | Purchase history | Yes | No | Optional | App functionality | Payments made on the site, shown as the state of a booking |
 
@@ -90,7 +95,7 @@ Not collected: location, contacts, photos, files, messages, calendar, audio, car
 | Can an account be made in the app? | Yes, by the web sign-in the app opens |
 | Independent security review? | No |
 
-Before sending, compare «Device or other IDs» with the data disclosure page of Firebase for Android: what the Firebase library itself sends is written there, not in our code.
+What the Firebase library sends by itself, by [Firebase's disclosure page](https://firebase.google.com/docs/android/play-data-disclosure) read on 2026-12-30: its installation id, the app version, and a technical string with the device metadata, the install source and the library versions, which Firebase says it does not link to a person or a device. It goes over https and only to those who help Google run Firebase, so the answer to «shared» is no. The page has no date and names no way to switch this off: read it again when the library is updated.
 
 ## App access
 
@@ -106,7 +111,7 @@ Tap "Sign in". The browser opens. Tap "Other ways to sign in", then "E-mail", an
 |---|---|---|
 | Ads | No | No ad library, no `AD_ID` permission in the merged manifest |
 | Advertising ID | Not used | Same |
-| Target audience | 18 and over | The policy and the terms name no age, so the app is not offered to children |
+| Target audience | 18 and over | Accounts are for adults (privacy policy v9, «Дані дітей»). A child has no account and does not use the app: a parent adds the child's name to a family membership on the website and books for them |
 | Content rating: category | All other app types | Not a game, not a social network |
 | Content rating: violence, sex, language, drugs, gambling | No | None in the app |
 | Content rating: people interact or share content | No | The app has no chat, reviews or uploads. Studios and teachers write the class texts |

@@ -65,6 +65,21 @@ public sealed class PersonSheetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".dp-mail"));
     }
 
+    // Board AppMe: a store asks that both can be reached from the app; the pages are the website's, so the host opens them.
+    [Fact]
+    public void UnderTheCard_ThePrivacyPolicy_AndTheDeletionOfTheAccount_AreHandedToTheHost()
+    {
+        var links = Draw(Maria).FindAll("[data-testid=app-legal] a");
+
+        links[0].Click();
+        links[1].Click();
+
+        // Which language it opens in is AppStartTests' question.
+        Assert.EndsWith("/privacy", _opened[0]);
+        Assert.Equal("/data-deletion", _opened[1]);
+        Assert.Equal(0, _closed);
+    }
+
     [Fact]
     public void TheSignOut_IsTheHosts_AndCannotBePressedTwice()
     {

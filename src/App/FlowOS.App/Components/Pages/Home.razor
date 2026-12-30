@@ -1,16 +1,16 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/"
-@using System.Reflection
 @using FlowOS.App.Auth
+@using FlowOS.App.PlatformServices
 @using FlowOS.Web.Components.Shared
 @using Microsoft.AspNetCore.Components.Authorization
 @implements IDisposable
 @inject AuthenticationStateProvider Authentication
 @inject ShellSession Session
+@inject ShellBrowser Browser
 @inject NavigationManager Nav
 @inject Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource> Localizer
-@* What this page proves on a device: the app starts, the BlazorWebView renders a component, the UI library is loaded into it, and the person can sign in (net11 3.6).
-   It is the shell's own start page for one who is signed out; the strings here are the build's, not the product's. A signed-in person is sent on to their classes (#13817). *@
+@* The shell's own start page for one who is signed out (#13846, board AppStart). A signed-in person is sent on to their classes (#13817). *@
 @if (!_signedIn && Session.RestoreUnanswered)
 {
     @* Signed in before, and the server did not answer: the first screen's own error with its retry, never an invitation to sign in again. *@
@@ -20,20 +20,9 @@
     </div>
     return;
 }
-<div class="shell-body">
-<h1>FlowOS</h1>
-<p data-testid="shell-ui-library">UI library: @_library.GetName().Name @_library.GetName().Version</p>
-<p data-testid="shell-routes">Routable pages from the library: @_routable</p>
-<FlowButton Text="Sign in" Click="SignInAsync" />
-@if (Session.LastError is { } error)
-{
-    <p role="alert" data-testid="shell-sign-in-error">Sign-in did not complete: @error</p>
-}
-</div>
+<AppStart Asking="@(Session.Asking || _signedIn)" Failed="@(Session.LastError is not null)" OnSignIn="SignInAsync" OnElsewhere="Browser.OpenPageAsync" />
 
 @code {
-    private static readonly Assembly _library = typeof(FlowOS.Web.Components.Shared.FlowWordmark).Assembly;
-    private readonly int _routable = _library.GetTypes().Count(t => t.GetCustomAttributes<Microsoft.AspNetCore.Components.RouteAttribute>().Any());
     private bool _signedIn;
 
     protected override async Task OnInitializedAsync()
@@ -49,7 +38,7 @@
 
     private void ToClasses() => Nav.NavigateTo("/me/feed", replace: true);
 
-    private Task SignInAsync(MouseEventArgs _) => Session.BeginAsync(CancellationToken.None);
+    private Task SignInAsync() => Session.BeginAsync(CancellationToken.None);
 
     private async void OnStateChanged(Task<AuthenticationState> state)
     {

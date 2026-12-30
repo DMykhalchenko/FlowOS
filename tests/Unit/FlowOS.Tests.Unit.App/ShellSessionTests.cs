@@ -341,6 +341,37 @@ public sealed class ShellSessionTests
         Assert.Equal(1, rig.Identity.SignOuts);
     }
 
+    // The start page shows no «Sign in» while this is true (#13846).
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UntilTheLaunchIsAnswered_ItIsNotKnownWhoThePersonIs(bool signedInBefore)
+    {
+        ShellSession? session = null;
+        bool? whileAsked = null;
+        var rig = new Rig();
+        var answered = rig.Me;
+        rig = new Rig
+        {
+            Me = () =>
+            {
+                whileAsked = session!.Asking;
+                return answered();
+            }
+        };
+        if (signedInBefore)
+            await rig.Tokens.WriteAsync(new FirstPartyTokens("a", "r", DateTimeOffset.MaxValue), CancellationToken.None);
+        session = rig.Build();
+        bool? told = null;
+        session.Changed += () => told = session.Asking;
+        Assert.True(session.Asking);
+
+        await session.RestoreAsync(CancellationToken.None);
+
+        Assert.Equal(signedInBefore ? true : null, whileAsked);
+        Assert.False(told);
+    }
+
     [Fact]
     public async Task AtLaunch_NoNetwork_KeepsTheTokens_AndDoesNotSignThePersonOut()
     {
