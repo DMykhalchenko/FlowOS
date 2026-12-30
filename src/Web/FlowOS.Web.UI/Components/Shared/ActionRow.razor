@@ -119,7 +119,7 @@
 
         try
         {
-            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/key-menu.js?v={FlowOS.Web.AssetVersion.Current}");
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/key-menu.js?v={FlowOS.Web.AssetVersion.OfScript("key-menu")}");
             _self ??= DotNetObjectReference.Create(this);
             await _module.InvokeVoidAsync("open", _token, _menu, _root, _self);
             _placed = true;

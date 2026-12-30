@@ -618,7 +618,7 @@ public sealed class PeopleClient : IPeopleClient
         foreach (var pathId in latest.Values.Select(e => e.LearningPathId).Distinct())
             titles[pathId] = (await paths.FindAsync(new LearningPathId(pathId), own, cancellationToken).ConfigureAwait(false))?.Title;
 
-        return [.. rows.Select(r => latest.TryGetValue(r.ActorId.Value, out var e) ? r with { Plan = new PlanProgress(e.RequiredComplete, e.RequiredTotal, titles.GetValueOrDefault(e.LearningPathId)) } : r)];
+        return [.. rows.Select(r => latest.TryGetValue(r.ActorId.Value, out var e) ? r with { Plan = new PlanProgress(e.RequiredComplete, e.RequiredTotal, titles.GetValueOrDefault(e.LearningPathId), e.LearningPathId) } : r)];
     }
 
     // PEOPLE-005. Only a person whose channel is open can have shared anything, so the permission read runs for those rows alone.

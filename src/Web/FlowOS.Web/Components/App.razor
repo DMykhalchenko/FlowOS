@@ -18,10 +18,10 @@
     <base href="@(HttpContext?.Request.PathBase.Value?.TrimEnd('/') ?? string.Empty)/" />
     <link rel="icon" href="favicon.ico" sizes="any" />
     @* The tab icon follows the resolved theme (owner 2026-11-04, board LogoDark): sage mark on a near-black tile in dark, the green mark on cream in light. theme.js swaps it on a live toggle. *@
-    <link rel="icon" type="image/png" sizes="32x32" data-flowos-favicon="32" href="@(Theme == FlowOS.Web.ThemeCookie.Dark ? "favicon-dark-32.png" : "favicon-32.png")?v=@FlowOS.Web.AssetVersion.Current" />
-    <link rel="icon" type="image/png" sizes="16x16" data-flowos-favicon="16" href="@(Theme == FlowOS.Web.ThemeCookie.Dark ? "favicon-dark-16.png" : "favicon-16.png")?v=@FlowOS.Web.AssetVersion.Current" />
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=@FlowOS.Web.AssetVersion.Current" />
-    <link rel="manifest" href="manifest.webmanifest?v=@FlowOS.Web.AssetVersion.Current" />
+    <link rel="icon" type="image/png" sizes="32x32" data-flowos-favicon="32" href="@TabIconHref(32)" />
+    <link rel="icon" type="image/png" sizes="16x16" data-flowos-favicon="16" href="@TabIconHref(16)" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=@FlowOS.Web.AssetVersion.Of("apple-touch-icon.png")" />
+    <link rel="manifest" href="manifest.webmanifest?v=@FlowOS.Web.AssetVersion.Of("manifest.webmanifest")" />
     @* --paper token (design-tokens.md): light #e8ddc8, dark #181712 — same resolved theme as data-theme
        above, so the installed PWA's chrome/status-bar tint never disagrees with the rendered page. Kept
        in sync with a live toggle (no reload) by theme.js, which owns the client-side half. *@
@@ -31,9 +31,9 @@
        The URL and `crossorigin` must equal the @font-face request or the browser fetches the file twice. *@
     <link rel="preload" href="/fonts/cormorant-garamond-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/golos-text-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/radzen-theme.css?v=@FlowOS.Web.AssetVersion.Current" />
-    <link rel="stylesheet" href="css/app.css?v=@FlowOS.Web.AssetVersion.Current" />
-    <link rel="stylesheet" href="FlowOS.Web.styles.css?v=@FlowOS.Web.AssetVersion.Current" />
+    <link rel="stylesheet" href="css/radzen-theme.css?v=@FlowOS.Web.AssetVersion.Of("css/radzen-theme.css")" />
+    <link rel="stylesheet" href="css/app.css?v=@FlowOS.Web.AssetVersion.Of("css/app.css")" />
+    <link rel="stylesheet" href="FlowOS.Web.styles.css?v=@FlowOS.Web.AssetVersion.Of("FlowOS.Web.styles.css")" />
     @* GTM container id from config (empty in dev/base → the whole tag layer no-ops). gtm-loader.js
        reads it here and loads GTM only after analytics consent (#2636). Not hard-coded; per-env. *@
     @* DEC-331 / D40-A1,K1,K3, #10029 — the container meta, and with it the loader, exist on the public
@@ -123,110 +123,117 @@
     @* CSP `script-src 'self'` (no `unsafe-inline`) forbids inline onclick — these buttons must work
        with the circuit down or rejected, so they can't use Blazor's own @@onclick either; a plain
        same-origin script wiring addEventListener is the only path both CSP and a dead circuit allow. *@
-    <script src="js/draft-store.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    <script src="js/offline-snapshot.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    <script src="js/circuit-reconnect.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+    <script src="js/draft-store.js?v=@FlowOS.Web.AssetVersion.OfScript("draft-store")"></script>
+    <script src="js/offline-snapshot.js?v=@FlowOS.Web.AssetVersion.OfScript("offline-snapshot")"></script>
+    <script src="js/circuit-reconnect.js?v=@FlowOS.Web.AssetVersion.OfScript("circuit-reconnect")"></script>
     @if (IsEmbed)
     {
-        <script src="js/phone-format.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/phone-format.js?v=@FlowOS.Web.AssetVersion.OfScript("phone-format")"></script>
         @* #7251 — the frame's half of the conversation with the loader: ready, close, events, focus. *@
-        <script src="js/embed-frame.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/embed-frame.js?v=@FlowOS.Web.AssetVersion.OfScript("embed-frame")"></script>
     }
     else
     {
         @* #7239 — reports each reconnect episode (outcome, foreground wait, banner shown) as a metric. *@
-        <script src="js/circuit-telemetry.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-        <script src="js/theme.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/circuit-telemetry.js?v=@FlowOS.Web.AssetVersion.OfScript("circuit-telemetry")"></script>
+        <script src="js/theme.js?v=@FlowOS.Web.AssetVersion.OfScript("theme")"></script>
         @* D52-K12 — the quiet pop of a key; reads data-press-sound on <html>. *@
-        <script src="js/press-sound.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/press-sound.js?v=@FlowOS.Web.AssetVersion.OfScript("press-sound")"></script>
         @* D52-X32 — the four event sounds; reads data-notify-sound on <html>. *@
-        <script src="js/sounds.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-        <script src="js/attribution.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-        <script src="js/consent.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/sounds.js?v=@FlowOS.Web.AssetVersion.OfScript("sounds")"></script>
+        <script src="js/attribution.js?v=@FlowOS.Web.AssetVersion.OfScript("attribution")"></script>
+        <script src="js/consent.js?v=@FlowOS.Web.AssetVersion.OfScript("consent")"></script>
         @* After consent.js — reads window.flowosConsent to gate GTM behind analytics consent (#2636). *@
-        <script src="js/gtm-loader.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/gtm-loader.js?v=@FlowOS.Web.AssetVersion.OfScript("gtm-loader")"></script>
         @* #3840 — after consent.js, whose decided-state it reads before ever showing. *@
-        <script src="js/install-prompt.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/install-prompt.js?v=@FlowOS.Web.AssetVersion.OfScript("install-prompt")"></script>
         @* #5619 — same reason as install-prompt.js above: reads consent.js's decided-state before
            PasskeyPrompt.razor reveals itself, so the two bottom-anchored banners never stack. *@
-        <script src="js/passkey-prompt.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/passkey-prompt.js?v=@FlowOS.Web.AssetVersion.OfScript("passkey-prompt")"></script>
         @* #3078 — before app.js, which reads `window.flowosCropGeometry` when its IIFE runs. *@
-        <script src="js/crop-geometry.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/crop-geometry.js?v=@FlowOS.Web.AssetVersion.OfScript("crop-geometry")"></script>
         @* #4529 — window.flowosDialog, the native <dialog> promote/dismiss helper. No ordering dependency. *@
-        <script src="js/dialog.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/dialog.js?v=@FlowOS.Web.AssetVersion.OfScript("dialog")"></script>
         @* #5322 — the sign-in door's remembered number. ORDERED BEFORE phone-format.js and that is the
            whole of the dependency: both listen for `focusin` on the same autofocused field, this one puts a
            remembered number in an empty box, and the formatter below puts '+380' in one. Listener order on
            document is registration order, so loading this second would mean the prefix always won. *@
-        <script src="js/auth-phone-memory.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/auth-phone-memory.js?v=@FlowOS.Web.AssetVersion.OfScript("auth-phone-memory")"></script>
         @* #5116 — delegated tel-field formatting; no ordering dependency, and deliberately not a Blazor
            module: the static-SSR auth forms carry phone fields and have no circuit to call one from. *@
-        <script src="js/phone-format.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/phone-format.js?v=@FlowOS.Web.AssetVersion.OfScript("phone-format")"></script>
         @* #6913 — the code step submits on the sixth digit; delegated, no ordering dependency. *@
-        <script src="js/auth-code-autosubmit.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/auth-code-autosubmit.js?v=@FlowOS.Web.AssetVersion.OfScript("auth-code-autosubmit")"></script>
         @* #7537 — the rules of a new password tick as it is typed; delegated, no ordering dependency. *@
-        <script src="js/password-rules.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/password-rules.js?v=@FlowOS.Web.AssetVersion.OfScript("password-rules")"></script>
         @* #5727 — delegated admin money-field formatting; no ordering dependency, binds on `[data-money-input]`
            and is inert everywhere else. *@
-        <script src="js/money-format.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/money-format.js?v=@FlowOS.Web.AssetVersion.OfScript("money-format")"></script>
         @* #5325 — the passkey ceremonies (Face ID / Touch ID / Windows Hello). No ordering dependency: it
            binds to `[data-passkey]` triggers and to the door field's own `autocomplete~="webauthn"` token,
            and is inert on every page carrying neither. *@
-        <script src="js/passkey.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/passkey.js?v=@FlowOS.Web.AssetVersion.OfScript("passkey")"></script>
         @* #5304 — the Telegram waiting step's poll. Self-activating on #tg-wait and inert everywhere else;
            loaded globally for the same reason phone-format.js is, that the auth funnel is static SSR with
            no circuit to call a module from. *@
-        <script src="js/telegram-signin-waiting.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/telegram-signin-waiting.js?v=@FlowOS.Web.AssetVersion.OfScript("telegram-signin-waiting")"></script>
         @* D32-A5 — ticks the code step's «Надіслати ще раз» countdown; inert without #auth-resend. *@
-        <script src="js/sign-in-resend.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/sign-in-resend.js?v=@FlowOS.Web.AssetVersion.OfScript("sign-in-resend")"></script>
         @* #5468 — moves focus into the landmark when the public skip link is activated. Delegated and
            inert on any page without an `a.lp-skip`; no ordering dependency. *@
-        <script src="js/skip-link.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/skip-link.js?v=@FlowOS.Web.AssetVersion.OfScript("skip-link")"></script>
         @* #8471 — the phone sheets over /s/{Slug}: open, close, swipe-down, Escape, the day strip and the back button, in place.
            Delegated and inert on any page without a `.shs-layer`; plain script, not a Blazor module, so it works where the
            circuit never comes up (Instagram's in-app browser) — there the same links are a full page load. *@
         @* #13556 — follow-the-finger and the pull-up to full screen for the three public sheets below; they work without it. *@
-        <script src="js/sheet-follow.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-        <script src="js/studio-sheets.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/sheet-follow.js?v=@FlowOS.Web.AssetVersion.OfScript("sheet-follow")"></script>
+        <script src="js/studio-sheets.js?v=@FlowOS.Web.AssetVersion.OfScript("studio-sheets")"></script>
         @* #7688 — the phone menu of the public bar: ☰ → sheet with the six section links, in place. Delegated and inert on any page without a
            `[data-lp-menu]`; plain script for the same reason as the one above. *@
-        <script src="js/landing-menu.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/landing-menu.js?v=@FlowOS.Web.AssetVersion.OfScript("landing-menu")"></script>
         @* #9105 — the phone footer's link groups as an accordion, collapsed by default. Delegated and inert on any page without a
            `[data-lp-footer-toggle]`; plain script for the same reason as the one above. *@
-        <script src="js/landing-footer.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/landing-footer.js?v=@FlowOS.Web.AssetVersion.OfScript("landing-footer")"></script>
         @* #8850 — the «‹» of the public headers: shown only when there is somewhere to go back to inside FlowOS. Delegated and inert on any page
            without a `[data-pub-back]`; plain script for the same reason as the ones above. *@
-        <script src="js/public-back.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/public-back.js?v=@FlowOS.Web.AssetVersion.OfScript("public-back")"></script>
         @* #13234 — a modified click on a name of the class catalogue keeps its link (a new tab), instead of opening the preview. *@
-        <script src="js/catalogue-peek.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/catalogue-peek.js?v=@FlowOS.Web.AssetVersion.OfScript("catalogue-peek")"></script>
         @* D52-G1, DEC-424 — the cover is cropped around the point the owner touched: `data-cover-focus="x,y"` on a cover image becomes its `object-position` (CSSOM, so inline-style CSP never sees it). *@
-        <script src="js/cover-focus.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/cover-focus.js?v=@FlowOS.Web.AssetVersion.OfScript("cover-focus")"></script>
         @* #13784 — a face or a logo that does not load shows its initials; delegated, no ordering dependency. *@
-        <script src="js/photo-fallback.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/photo-fallback.js?v=@FlowOS.Web.AssetVersion.OfScript("photo-fallback")"></script>
         @* Owner 19.11 (SpacePublicShort) — the section column of a public space on a short phone keeps the keys that fit and ends with «Ще»; `data-fold="more"` on the column asks to be measured. *@
-        <script src="js/hero-fold.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/hero-fold.js?v=@FlowOS.Web.AssetVersion.OfScript("hero-fold")"></script>
         @* #9025 — a tab of a public desk frame replaces its history entry, so Back leaves the page instead of walking the tabs. Delegated and inert
            on any page without a `.pub-desk-tab`; plain script for the same reason as the ones above. *@
-        <script src="js/public-tabs.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/public-tabs.js?v=@FlowOS.Web.AssetVersion.OfScript("public-tabs")"></script>
         @* #9246 — the booking sheet over /p/{slug}?book=: opening pushes one history entry, switching class replaces, closing undoes our entry (or replaces
            on a shared link), so Back leaves the page instead of walking every sheet. Delegated and inert on any page without a `.bk-sheet-page`;
            plain script for the same reason as the ones above. *@
-        <script src="js/public-booking-sheet.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-        <script src="js/gallery-reorder.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-        <script src="js/app.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-        @* #3839 — app-shell service worker registration; must load after the scripts it shell-caches. *@
+        <script src="js/public-booking-sheet.js?v=@FlowOS.Web.AssetVersion.OfScript("public-booking-sheet")"></script>
+        <script src="js/gallery-reorder.js?v=@FlowOS.Web.AssetVersion.OfScript("gallery-reorder")"></script>
+        <script src="js/app.js?v=@FlowOS.Web.AssetVersion.OfScript("app")"></script>
+        @* #3839 — app-shell service worker registration; must load after the scripts it shell-caches. The one link that carries the version of the WHOLE
+           build: the script passes it on as the identity of the worker (#13884). *@
         <script src="js/sw-register.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         @* FlowDataGrid wraps RadzenDataGrid (#6170) — its JS interop (e.g. OnBlur's
            Radzen.clearFocusedHeaderCell) throws "'Radzen' was undefined" without this, which
            Blazor's ErrorBoundary surfaces as a full "Щось пішло не так" page crash. Must load
            before blazor.web.js starts the circuit. *@
-        <script src="_content/Radzen.Blazor/Radzen.Blazor.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="_content/Radzen.Blazor/Radzen.Blazor.js?v=@FlowOS.Web.AssetVersion.Of("_content/Radzen.Blazor/Radzen.Blazor.js")"></script>
     }
     <script src="_framework/blazor.web.js"></script>
 </body>
 </html>
 
 @code {
+    private string TabIconHref(int size)
+    {
+        var file = Theme == FlowOS.Web.ThemeCookie.Dark ? $"favicon-dark-{size}.png" : $"favicon-{size}.png";
+        return $"{file}?v={FlowOS.Web.AssetVersion.Of(file)}";
+    }
+
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
     [Inject] private FlowOS.Web.PlatformServices.HttpRequestContext RequestScope { get; set; } = default!;

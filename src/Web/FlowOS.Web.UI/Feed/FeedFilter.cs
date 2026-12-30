@@ -11,7 +11,9 @@ public static class FeedFilter
     public static bool MatchesText(IEventFeedItem item, string query) =>
         item.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
         item.StudioName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-        (item.InstructorName ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase);
+        (item.InstructorName ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase) ||
+        // #13873 — the name the row is drawn with: on «Оплати» it is the payer, who is in none of the three above.
+        (item.ListRow?.Name ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase);
 
     // FlowFilter's «Дисципліна» (#8115): a row matches when its discipline slug is one of the chosen ones. A row that
     // carries no discipline matches none — narrowing by a discipline never keeps a class that has no practice. A class of two disciplines (D49-D8, #7669) matches either of them.

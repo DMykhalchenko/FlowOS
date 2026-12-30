@@ -81,7 +81,7 @@ public sealed class ClientCardFactsClient : IClientCardFactsClient
             && (await sp.GetRequiredService<IHallNameLookup>().GetNamesAsync([hallId], ct).ConfigureAwait(false)).TryGetValue(hallId, out var name))
             hall = name;
 
-        return new ClientNextClass(upcoming.StartUtc, upcoming.Title, hall);
+        return new ClientNextClass(upcoming.Id, upcoming.StartUtc, upcoming.Title, hall);
     }
 
     private static async Task<ClientLastPayment?> LastPaymentAsync(IServiceProvider sp, TenantId tenantId, ClientDto client, CancellationToken ct)
@@ -95,7 +95,7 @@ public sealed class ClientCardFactsClient : IClientCardFactsClient
             .Where(p => p.TenantId == tenantId
                 && p.Kind is SettlementKind.Charge or SettlementKind.Cash
                 && p.Status is PaymentStatus.Completed or PaymentStatus.Accepted)
-            .Select(p => new ClientLastPayment(p.AmountKopecks, p.AcceptedAt ?? p.CompletedAt ?? p.CreatedAt))
+            .Select(p => new ClientLastPayment(p.AmountKopecks, p.AcceptedAt ?? p.CompletedAt ?? p.CreatedAt, client.LinkedActorId))
             .OrderByDescending(p => p.AtUtc)
             .FirstOrDefault();
     }
@@ -121,7 +121,7 @@ public sealed class ClientCardFactsClient : IClientCardFactsClient
             return null;
 
         var done = current.Status == nameof(EnrollmentStatus.Completed);
-        return new ClientLearning(path.Title, Math.Min(current.CompletedSteps + 1, current.TotalSteps), current.TotalSteps, done);
+        return new ClientLearning(current.LearningPathId, path.Title, Math.Min(current.CompletedSteps + 1, current.TotalSteps), current.TotalSteps, done);
     }
 
     // A failed permission read is «не розкрито», never a thrown card and never a guessed «розкрито».

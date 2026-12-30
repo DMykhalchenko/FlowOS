@@ -1,6 +1,8 @@
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Tests.Architecture.Web;
 using FlowOS.Web.Observability;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
@@ -72,6 +74,9 @@ public sealed class WorkerHeartbeatCoverageGuardTests : IDisposable
     public void EveryHostedServiceIsEitherHeartbeatRegisteredOrDeclaredOneShot()
     {
         var covered = Registrations().Select(r => r.WorkerType).ToHashSet();
+
+        // A graph without the workers would leave nothing to check and pass.
+        Assert.Contains(FlowOsHostedServiceTypes(), typeof(PeriodicWorker).IsAssignableFrom);
 
         var uncovered = FlowOsHostedServiceTypes()
             .Where(t => !covered.Contains(t) && !IsDeclaredUnheartbeatable(t))
@@ -205,6 +210,20 @@ public sealed class WorkerHeartbeatCoverageGuardTests : IDisposable
         Assert.True(duplicates.Count == 0,
             "Two workers share a heartbeat name, so one silently overwrites the other's liveness: "
             + string.Join(", ", duplicates));
+    }
+
+    [Fact]
+    public void ATestHostStartsNoWorkerOrListener_UnlessItAsksFor()
+    {
+        using var quiet = _factory.WithWebHostBuilder(builder => builder.UseSetting("Testing:BackgroundWork", "false"));
+
+        var started = _factory.Services.GetServices<IHostedService>().Select(s => s.GetType()).ToList();
+        var startedQuiet = quiet.Services.GetServices<IHostedService>().Select(s => s.GetType()).ToList();
+
+        Assert.Contains(started, typeof(PeriodicWorker).IsAssignableFrom);
+        Assert.Contains(typeof(OutboxNotifyListener), started);
+        Assert.DoesNotContain(startedQuiet, typeof(PeriodicWorker).IsAssignableFrom);
+        Assert.DoesNotContain(typeof(OutboxNotifyListener), startedQuiet);
     }
 
     private IReadOnlyList<WorkerHeartbeatRegistration> Registrations()

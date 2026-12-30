@@ -52,7 +52,7 @@ const SHELL_ASSETS = [
 // (browser HTTP cache only), same as any other passthrough. The worker's own cache is versioned by
 // CACHE_NAME/AssetVersion.Current and evicted wholesale on a version bump, which is fine for a
 // hand-linked css/js/icon/font asset — but /_framework/blazor.web.js carries no fingerprint of its
-// own and every entry here is looked up with {ignoreSearch: true}, so a cached copy would keep being
+// own and an address without a version is looked up with {ignoreSearch: true}, so a cached copy would keep being
 // served, unversioned, until CACHE_NAME itself changed — and blazor.web.js was never one of the files
 // that bumped it. A returning phone would then run a framework loader from a previous build against
 // the current server: the circuit never starts, and because it never started, no reconnect-modal
@@ -73,8 +73,14 @@ function isCacheableStaticRequest(url) {
     return STATIC_PREFIXES.some((prefix) => url.pathname.startsWith(prefix));
 }
 
-// The css/js a page links carry `?v=<AssetVersion>` (see AssetVersion.cs), and the edge keys its cache on the query, so THAT url is
-// the one that is always this build's file. The same file by its plain path is held at the edge for hours (`max-age=14400`, a
+// The server says `immutable` only when the version in the address is that of the file it sent (VersionedAssetCacheControl.cs). Any other
+// answer holds the bytes of another build under this address, and is never stored.
+function isPinned(response) {
+    return /\bimmutable\b/.test(response.headers.get('Cache-Control') || '');
+}
+
+// The precached css/js are fetched with `?v=<this worker's version>`: the edge keys its cache on the query, so THAT url is the one that
+// is always this build's file. They serve offline.html; a page links each file with a version of its own. The same file by its plain path is held at the edge for hours (`max-age=14400`, a
 // `HIT` with an `age` of ~1.5 h measured on staging 2026-11-09): `{ cache: 'reload' }` only skips the BROWSER's cache, so an install
 // that fetched `/css/app.css` seeded the new worker's cache with the previous build's stylesheet, which the lookup (ignoreSearch)
 // then served for `app.css?v=<new>` — the new scoped bundle rendered against an old app.css and the round keys of the public pages
@@ -122,19 +128,17 @@ self.addEventListener('fetch', (event) => {
 
     if (!isCacheableStaticRequest(url)) return; // API/data GET — network only, never cached.
 
-    // #6244 — a request pinned to an asset version this worker does not own comes from a page the NEW
-    // build rendered, while this (outgoing) worker still controls it. The lookup below ignores the
-    // query, so without this it answers `app.css?v=<new>` with the previous build's copy, and the new
-    // markup renders against old CSS for the life of that document — Blazor's in-app navigation never
-    // reloads a stylesheet. Seen live on prod: #6184's picker list shipped with default bullets.
-    const requestedVersion = url.searchParams.get('v');
-    if (requestedVersion !== null && requestedVersion !== CACHE_VERSION) return;
+    // #13884 — `?v=` is the version of THAT file, so a versioned request is answered only by the copy stored under the very same
+    // address. Ignoring the query here answered `app.css?v=<new>` with the previous build's copy while the outgoing worker still
+    // controlled the page, and the new markup rendered against old CSS for the life of that document (#6244, seen live on prod).
+    // An address without a version (offline.html, the fonts) is looked up by its path: the precached css/js carry a query.
+    const versioned = url.searchParams.get('v') !== null;
 
     event.respondWith(
-        caches.match(request, { ignoreSearch: true, cacheName: CACHE_NAME }).then((cached) => {
+        caches.match(request, { ignoreSearch: !versioned, cacheName: CACHE_NAME }).then((cached) => {
             if (cached) return cached;
             return fetch(request).then((response) => {
-                if (response.ok) {
+                if (response.ok && (!versioned || isPinned(response))) {
                     const copy = response.clone();
                     caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
                 }

@@ -50,6 +50,7 @@ public sealed class ClientCardFactsClientTests
             .GetAsync(Tenant, client, null, CancellationToken.None);
 
         Assert.Equal(soonest.ScheduledRange.StartUtc, facts.Next!.StartUtc);
+        Assert.Equal(soonest.Id.Value, facts.Next.SlotId);
         Assert.Equal("Камерний зал", facts.Next.HallName);
     }
 
@@ -105,6 +106,7 @@ public sealed class ClientCardFactsClientTests
         var facts = await Reader(client, path: path, enrollments: [enrollment]).GetAsync(Tenant, client, null, CancellationToken.None);
 
         Assert.Equal("Основи віньяси", facts.Learning!.PlanTitle);
+        Assert.Equal(path.Id.Value, facts.Learning.PlanId);
         Assert.Equal(4, facts.Learning.Step);
         Assert.Equal(6, facts.Learning.Total);
         Assert.False(facts.Learning.IsCompleted);

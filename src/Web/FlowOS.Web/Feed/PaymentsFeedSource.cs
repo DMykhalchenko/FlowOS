@@ -101,13 +101,11 @@ internal sealed class PaymentsFeedSource
         ];
     }
 
-    // HostPaymentView (the Web-layer client's own view) deliberately doesn't carry ClientId — the only
-    // PaymentDto field PaymentFeedItem never reads is ClientId, so a placeholder Guid.Empty here is
-    // inert, not a lossy conversion. FailureCode still has no HostPaymentView equivalent;
+    // ClientId is the payer as the order was keyed (#13873): the feed narrows «Оплати» to one person by it; the row itself stays face-less (#5698). FailureCode still has no HostPaymentView equivalent;
     // FailedAt and Provider do since #6317, which renders them on PaymentDetail's record rows. Widen
     // HostPaymentView rather than reaching past it (#2479).
     private static PaymentDto ToDto(HostPaymentView view) => new(
-        view.PaymentId, view.OrderId, ClientId: Guid.Empty, view.AmountKopecks,
+        view.PaymentId, view.OrderId, ClientId: view.PayerId, view.AmountKopecks,
         view.Description, view.Status, view.CreatedAt,
         view.CompletedAt, view.FailedAt, FailureCode: null,
         view.ClientDisplayName, view.AcceptedAt, view.AcceptedMethod,

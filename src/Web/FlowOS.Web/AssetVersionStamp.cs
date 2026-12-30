@@ -12,8 +12,9 @@ namespace FlowOS.Web;
 // list of top-level files (manifest, favicons, the scoped-style bundle, the worker script itself).
 // Unlike the /_framework/ import, these are linked by a plain path, so browsers (and the Cloudflare
 // edge) heuristically cache them and a CSS/JS change ships stale to returning users until a hard
-// reload (#1137). Appending ?v=Current busts that cache; the same token is CACHE_NAME's suffix in
-// service-worker.js, so a change also evicts the worker's own Cache Storage entry.
+// reload (#1137). A link carries ?v=<the token of that file> (AssetVersion.Of, #13884), which busts that cache when the file changes
+// and only then; the token of the whole build is CACHE_NAME's suffix in service-worker.js, so any change also evicts the worker's
+// own Cache Storage entry.
 //
 // #4752 — VersionedAssets/VersionedDirectories below are enumerated to mirror service-worker.js's
 // STATIC_PREFIXES/STATIC_EXACT exactly (minus /_framework/, deliberately excluded from both — see
@@ -55,11 +56,31 @@ internal static class AssetVersionStamp
     // (STATIC_PREFIXES) — every file under each is folded into the token, recursively.
     private static readonly string[] VersionedDirectories = ["css", "js", "icons", "fonts"];
 
-    // Call once during startup (before the host serves requests) so the token reflects the deployed
-    // asset content. Reading the bytes once at boot is negligible.
-    public static void Initialize(IWebHostEnvironment env) => AssetVersion.Current = Token(env);
+    // Linked with a version but not cached by the worker, so they get a token of their own and stay out of the build's.
+    private static readonly string[] LinkedOutsideTheShell =
+    [
+        "favicon-dark-16.png",
+        "favicon-dark-32.png",
+        "_content/Radzen.Blazor/Radzen.Blazor.js",
+    ];
 
-    private static string Token(IWebHostEnvironment env)
+    // Call once during startup (before the host serves requests) so the tokens reflect the deployed
+    // asset content. Reading the bytes once at boot is negligible.
+    public static void Initialize(IWebHostEnvironment env)
+    {
+        var files = new Dictionary<string, string>(StringComparer.Ordinal);
+        AssetVersion.Current = Token(env, files);
+
+        foreach (var relative in LinkedOutsideTheShell)
+        {
+            if (Read(env.WebRootFileProvider, relative) is { } bytes)
+                files[relative] = TokenOf(bytes);
+        }
+
+        AssetVersion.Files = files;
+    }
+
+    private static string Token(IWebHostEnvironment env, Dictionary<string, string> files)
     {
         var version = typeof(AssetVersionStamp).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
@@ -71,16 +92,32 @@ internal static class AssetVersionStamp
 
         foreach (var relative in EnumerateVersionedAssets(env.WebRootFileProvider))
         {
-            var file = env.WebRootFileProvider.GetFileInfo(relative);
-            if (!file.Exists)
+            if (Read(env.WebRootFileProvider, relative) is not { } bytes)
                 continue;
 
-            using var stream = file.CreateReadStream();
-            using var buffer = new MemoryStream();
-            stream.CopyTo(buffer);
-            Fold(ref hash, buffer.ToArray());
+            Fold(ref hash, bytes);
+            files[relative] = TokenOf(bytes);
         }
 
+        return hash.ToString("x8");
+    }
+
+    private static byte[]? Read(IFileProvider provider, string relative)
+    {
+        var file = provider.GetFileInfo(relative);
+        if (!file.Exists)
+            return null;
+
+        using var stream = file.CreateReadStream();
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        return buffer.ToArray();
+    }
+
+    private static string TokenOf(byte[] bytes)
+    {
+        var hash = FnvOffset;
+        Fold(ref hash, bytes);
         return hash.ToString("x8");
     }
 
