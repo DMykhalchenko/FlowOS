@@ -624,6 +624,13 @@
                            a centred block owning the vertical fill, not a lone line stranded over the void. *@
                         <FlowEmptyState Icon="payment" Message="@AdminLocalizer["Payments.Empty"]" />
                     }
+                    else if (rows.Count == 0 && Searching)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.NoSearchResults"]</p>
+                            <ResetLink Class="fd-empty-action" OnClick="ResetFilterAsync">@Localizer["Filter.Reset"]</ResetLink>
+                        </div>
+                    }
                     else
                     {
                         @* #3478 — the cell now carries TWO kinds: payments (money received) and debts
@@ -642,13 +649,21 @@
                         var history = rows.Where(r => !askingAll.Contains(r)).ToList();
                         var ordered = asking.Concat(history).ToList();
                         @* #7354 (D15-S2/S4, boards Payments, DeskPayments): the head of the tab is the week's sum with a bar per day, a graphic with no sentence under it; each day header carries that day's sum. *@
-                        <PaymentsWeekSummary Summary="@PaymentsWeek.Of(_items.OfType<PaymentFeedItem>().Select(p => p.Payment), Clock.GetUtcNow(), StudioTime.ToDisplay)" />
+                        @* Board DockPrimaryPaymentsNarrowed: a narrowed list has no week's head — the figure is everybody's money. *@
+                        @if (!Searching)
+                        {
+                            <PaymentsWeekSummary Summary="@PaymentsWeek.Of(_items.OfType<PaymentFeedItem>().Select(p => p.Payment), Clock.GetUtcNow(), StudioTime.ToDisplay)" />
+                        }
                         var historyPayments = history.Select(r => (r as PaymentFeedItem)?.Payment).ToList();
                         @if (_rowActionNotice is { } rowNotice)
                         {
                             <p class="flow-inline-message" role="status" data-testid="row-action-notice">@rowNotice</p>
                         }
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupPayments"]" @ref="_drum">
+                            @if (ShowsFilterLine)
+                            {
+                                @NarrowingLines
+                            }
                             @{
                                 var olderNow = Clock.GetUtcNow();
                                 RenderFragment olderFold = @<OlderDebtsFold Count="@olderDebts.Count" Open="_olderDebtsOpen" OnToggle="ToggleOlderDebts">
@@ -1590,6 +1605,11 @@
     [SupplyParameterFromQuery(Name = "q")]
     public string? RequestedQuery { get; set; }
 
+    // #13873 — «Оплати» of one person, from «Оплати» of their card. An order is keyed by the CRM client or by the account, so a link may name both; the ids stay out of
+    // the filter's text, which shows the person's name.
+    [SupplyParameterFromQuery(Name = "payer")]
+    public Guid[]? RequestedPayer { get; set; }
+
     // §6a-subview (#6267) — which sub-view of the requested cell to open; absent or unknown → the default.
     [SupplyParameterFromQuery(Name = "view")]
     public string? RequestedView { get; set; }
@@ -1839,7 +1859,8 @@
     // Which ?group=/?q=/?view= triple was last honoured. The page stays mounted when the header search
     // navigates to it from the feed itself, so a changed triple must be applied on a parameter change too —
     // not only when the actor changes, which is all OnParametersSetAsync used to react to.
-    private (string? Group, string? Query, string? View) _honouredRequest;
+    private (string? Group, string? Query, string? View, string? Payer) _honouredRequest;
+    private string? RequestedPayerKey => RequestedPayer is { Length: > 0 } payer ? string.Join(',', payer) : null;
 
     private PlatformActorId? _actorId;
     private TenantId? _tenantId;
@@ -2054,7 +2075,7 @@
         // A link that opened «Зали» is spent once «Заняття» is chosen: left in the address, the same link tapped again would be a no-op.
         if (!_hallsMode && RequestedView == FeedGroupPolicy.ViewHalls)
         {
-            _honouredRequest = (RequestedGroup, RequestedQuery, null);
+            _honouredRequest = (RequestedGroup, RequestedQuery, null, RequestedPayerKey);
             Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["view"] = null }), replace: true);
         }
 
@@ -2177,7 +2198,37 @@
         }
     }
 
-    private bool Searching => !string.IsNullOrWhiteSpace(_query);
+    private bool Searching => !string.IsNullOrWhiteSpace(_query) || PayerNarrowed;
+
+    // #13873 — «Оплати» narrowed to one person (?payer=). It is said by the filter's own words, as a search for their name: the plate, the line and «Скинути» are the same.
+    private HashSet<Guid> _payer = [];
+    private bool PayerNarrowed => _payer.Count > 0 && _active?.Role == FeedRole.Payments;
+    private string SearchedText => PayerNarrowed ? PayerName : _query.Trim();
+    private string PayerName => ItemsNow.Where(IsOfPayer).Select(PayerNameOf).FirstOrDefault(name => !string.IsNullOrWhiteSpace(name)) ?? AdminLocalizer["ClientCard.Eyebrow"].Value;
+
+    private bool IsOfPayer(IEventFeedItem item) => item switch
+    {
+        PaymentFeedItem p => _payer.Contains(p.Payment.ClientId),
+        DebtFeedItem d => _payer.Contains(d.Debt.ClientId),
+        CreditFeedItem c => _payer.Contains(c.Credit.ClientId),
+        TeacherSaleFeedItem s => _payer.Contains(s.Row.Sale.StudentId),
+        _ => false,
+    };
+
+    private static string? PayerNameOf(IEventFeedItem item) => item switch
+    {
+        PaymentFeedItem p => p.Payment.ClientDisplayName,
+        DebtFeedItem d => d.Debt.ClientDisplayName,
+        CreditFeedItem c => c.Credit.ClientDisplayName,
+        TeacherSaleFeedItem s => s.Row.StudentName,
+        _ => null,
+    };
+
+    private (DateTimeOffset From, DateTimeOffset To) WindowOf(FeedGroup group, DateTimeOffset now)
+    {
+        var (from, to) = FeedWindowPolicy.For(group, now);
+        return PayerNarrowed ? (now.AddDays(-FeedWindowPolicy.PayerPaymentsWindowDays), to) : (from, to);
+    }
 
     // #6190 — a cell has a «зараз» axis exactly when its order comes from a clock, which is precisely
     // FeedDayMarkerRule's own Timeless/non-Timeless split (the day-divider rule already recognizes this:
@@ -2855,7 +2906,7 @@
         {
             var categories = new List<FilterCategory>
             {
-                new("q", Localizer["Filter.Category.Search"].Value, "search", FilterCategoryKind.Search, [], Searching ? [_query.Trim()] : []),
+                new("q", Localizer["Filter.Category.Search"].Value, "search", FilterCategoryKind.Search, [], Searching ? [SearchedText] : []),
             };
             // Fan order bottom → top: Пошук, Період, Вид, … Дисципліна (spec → Decision 3; board FeedFan). While a search is applied the period stays in the fan, muted, with its reason (board FeedFanSearching): the search reads every period.
             if (HasTimelineAxis)
@@ -2960,15 +3011,21 @@
 
     // ?q= is the one filter that lives in the URL, so the header search (still mounted until S3) shows what the card typed.
     // Recorded as honoured BEFORE navigating, so the navigation it causes is a no-op here (the same shape as SelectViewAsync).
-    private Task ApplyQueryAsync(string text)
+    private async Task ApplyQueryAsync(string text)
     {
         _query = text;
         var query = string.IsNullOrWhiteSpace(text) ? null : text;
-        if (string.Equals(RequestedQuery ?? string.Empty, query ?? string.Empty, StringComparison.Ordinal))
-            return Task.CompletedTask;
-        _honouredRequest = (RequestedGroup, query, RequestedView);
-        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["q"] = query }), replace: true);
-        return Task.CompletedTask;
+        // A new search, or none, takes the person's place, and the cell is read over its own window again.
+        var leavesPayer = _payer.Count > 0;
+        _payer = [];
+        if (leavesPayer || !string.Equals(RequestedQuery ?? string.Empty, query ?? string.Empty, StringComparison.Ordinal))
+        {
+            _honouredRequest = (RequestedGroup, query, RequestedView, null);
+            Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["q"] = query, ["payer"] = null }), replace: true);
+        }
+
+        if (leavesPayer)
+            await LoadActiveAsync();
     }
 
     // Client-side search over the loaded window (title / studio / instructor — the header search's own
@@ -2986,7 +3043,7 @@
         get
         {
             var items = ItemsNow;
-            if (string.IsNullOrWhiteSpace(_query) && !PeriodNarrowed && !DisciplineNarrowed && !SourceNarrowed && SegmentOfActiveView is null && !ClientsNarrowed)
+            if (!Searching && !PeriodNarrowed && !DisciplineNarrowed && !SourceNarrowed && SegmentOfActiveView is null && !ClientsNarrowed)
                 return items;
 
             IEnumerable<IEventFeedItem> rows = items;
@@ -3000,6 +3057,9 @@
                     && (!_clientFlags.Contains(FlagAwaiting) || c.Awaiting is not null)
                     && (!_clientFlags.Contains(FlagEnding) || c.Membership is { EndsSoon: true })
                     && (_clientOrigin is null || c.Client.Origin == _clientOrigin));
+
+            if (PayerNarrowed)
+                rows = rows.Where(IsOfPayer);
 
             if (!string.IsNullOrWhiteSpace(_query))
                 rows = rows.Where(i => FeedFilter.MatchesText(i, _query));
@@ -3086,7 +3146,7 @@
         if (_actorId is not null && _actorId != prev)
             await ResolveGroupsAndReloadAsync(honorRequestedGroup: true);
         else if (_actorId is not null
-                 && ((RequestedGroup, RequestedQuery, RequestedView) != _honouredRequest
+                 && ((RequestedGroup, RequestedQuery, RequestedView, RequestedPayerKey) != _honouredRequest
                      || (RequestedItem is { } item && item != _requestedItemHonoured)))
             await HonourRequestAsync();
 
@@ -3153,7 +3213,7 @@
     {
         var (group, view) = Requested;
         // The dock's «Актуальне» key links to the bare route: no group at all means «Актуальне», not "stay on this cell" (D52-R14).
-        if (group is null && RequestedQuery is null && RequestedView is null && RequestedItem is null && _activeId != FeedGroupPolicy.ActualId)
+        if (group is null && RequestedQuery is null && RequestedView is null && RequestedItem is null && RequestedPayerKey is null && _activeId != FeedGroupPolicy.ActualId)
         {
             await ResolveGroupsAndReloadAsync(honorRequestedGroup: true);
             return;
@@ -3165,14 +3225,20 @@
             return;
         }
 
-        _honouredRequest = (RequestedGroup, RequestedQuery, RequestedView);
+        _honouredRequest = (RequestedGroup, RequestedQuery, RequestedView, RequestedPayerKey);
         _query = RequestedQuery ?? string.Empty;
+        var payerChanged = !_payer.SetEquals(RequestedPayer ?? []);
+        _payer = [.. RequestedPayer ?? []];
         ClearSelection();
         ApplyHallsLink(view);
         if (_cell is { HasSubViews: true } cell && cell.ResolveView(view) is var next && next.ViewId != _active?.ViewId)
         {
             _active = next;
             _viewByCell[cell.Id] = next.ViewId;
+            await LoadActiveAsync();
+        }
+        else if (payerChanged)
+        {
             await LoadActiveAsync();
         }
         await OpenRequestedItemIfAnyAsync(_items);
@@ -3253,16 +3319,17 @@
             ApplyHallsLink(requestedView);
         _ = RefreshActionsAsync();
         _query = honorRequestedGroup ? RequestedQuery ?? string.Empty : string.Empty;
+        _payer = honorRequestedGroup ? [.. RequestedPayer ?? []] : [];
         _disciplines.Clear();
         _sources.Clear();
         ClearClientFilters();
-        _honouredRequest = (RequestedGroup, RequestedQuery, RequestedView);
+        _honouredRequest = (RequestedGroup, RequestedQuery, RequestedView, RequestedPayerKey);
         // A retired cell id resolved through its alias (§6a-subview): the address bar takes the name the cell
         // has now, so what is copied or bookmarked from here on is the live form, not the alias.
         if (requestedCell is not null && requestedGroup != RequestedGroup)
         {
             var view = _active == requestedCell.SubViews?[0] ? null : _active!.ViewId;
-            _honouredRequest = (requestedCell.Id, RequestedQuery, view);
+            _honouredRequest = (requestedCell.Id, RequestedQuery, view, RequestedPayerKey);
             Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["group"] = requestedCell.Id, ["view"] = view }), replace: true);
         }
         ClearSelection();
@@ -3298,6 +3365,7 @@
         _activeId = next.Id;
         _ = RefreshActionsAsync();
         _query = string.Empty;
+        _payer = [];
         _disciplines.Clear();
         _sources.Clear();
         ClearClientFilters();
@@ -3307,10 +3375,10 @@
         // it. Rewrite the URL to what is on screen (replace: no history entry per ratchet), and record it as
         // honoured first so the navigation it causes is a no-op here. A ?view= belongs to the cell it was
         // chosen on, so it goes too (§6a-subview).
-        if (RequestedGroup is not null || RequestedQuery is not null || RequestedView is not null || RequestedItem is not null)
+        if (RequestedGroup is not null || RequestedQuery is not null || RequestedView is not null || RequestedItem is not null || RequestedPayerKey is not null)
         {
-            _honouredRequest = (next.Id, null, null);
-            Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["group"] = next.Id, ["q"] = null, ["view"] = null, ["item"] = null }), replace: true);
+            _honouredRequest = (next.Id, null, null, null);
+            Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["group"] = next.Id, ["q"] = null, ["view"] = null, ["item"] = null, ["payer"] = null }), replace: true);
         }
         await LoadActiveAsync();
         _centrePending = true;
@@ -3326,13 +3394,14 @@
         var next = cell.ResolveView(viewId);
         _active = next;
         _viewByCell[cell.Id] = next.ViewId;
+        _payer = [];
         ClearSelection();
         _disciplines.Clear();
         _sources.Clear();
         ClearClientFilters();
         var view = next == cell.SubViews![0] ? null : next.ViewId;
-        _honouredRequest = (cell.Id, RequestedQuery, view);
-        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["group"] = cell.Id, ["view"] = view }), replace: true);
+        _honouredRequest = (cell.Id, RequestedQuery, view, null);
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["group"] = cell.Id, ["view"] = view, ["payer"] = null }), replace: true);
         await LoadActiveAsync();
         _centrePending = true;
     }
@@ -3645,7 +3714,7 @@
         try
         {
             var now = DateTimeOffset.UtcNow;
-            var (from, to) = FeedWindowPolicy.For(_active, now);
+            var (from, to) = WindowOf(_active, now);
             var hintRead = ReadWaiterHintAsync();
             var nextRead = ReadNextClassAsync();
             var items = await _active.Loader(from, to);
@@ -4702,7 +4771,7 @@
         // pass would read the link as new and reload the whole ring for it.
         if (_active?.Role is not (FeedRole.Orders or FeedRole.Memberships or FeedRole.Payments or FeedRole.Practitioners or FeedRole.Enrollments))
         {
-            if ((RequestedGroup, RequestedQuery, RequestedView) == _honouredRequest)
+            if ((RequestedGroup, RequestedQuery, RequestedView, RequestedPayerKey) == _honouredRequest)
                 _requestedItemHonoured = id;
             return;
         }
@@ -5339,7 +5408,7 @@
         IReadOnlyList<IEventFeedItem> read;
         try
         {
-            var (from, to) = FeedWindowPolicy.For(group, Clock.GetUtcNow());
+            var (from, to) = WindowOf(group, Clock.GetUtcNow());
             read = await group.Loader(from, to);
         }
         catch (Exception ex)

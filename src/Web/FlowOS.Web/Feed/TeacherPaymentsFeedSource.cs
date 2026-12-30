@@ -74,10 +74,9 @@ internal sealed class TeacherPaymentsFeedSource
             row.BuyerName.Length > 0 ? $"{row.BuyerName} · {what}" : what);
     }
 
-    // Same reasoning as PaymentsFeedSource.ToDto — HostPaymentView carries no ClientId, so Guid.Empty
-    // is inert here too, not a lossy conversion.
+    // Same shape as PaymentsFeedSource.ToDto.
     private static PaymentDto ToDto(HostPaymentView view) => new(
-        view.PaymentId, view.OrderId, ClientId: Guid.Empty, view.AmountKopecks,
+        view.PaymentId, view.OrderId, ClientId: view.PayerId, view.AmountKopecks,
         view.Description, view.Status, view.CreatedAt,
         view.CompletedAt, FailedAt: null, FailureCode: null,
         view.ClientDisplayName, view.AcceptedAt, view.AcceptedMethod,

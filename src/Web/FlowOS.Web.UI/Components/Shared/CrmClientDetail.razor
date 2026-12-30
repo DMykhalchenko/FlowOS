@@ -3,15 +3,18 @@
    The head: «Учень · ходить з <місяць>», the avatar and the name.
    Then the rows of what is known — «Абонемент», «Відвідування» — the block «Звідки в списку» (D27-S6) and the note that the owner and the administrators
    see. The keys are not here: the host hands them to the dock, which is the foot of the sheet on a phone and of the panel on a wide screen (#9483).
+   A row with «›» opens what it names (#13873, owner 30.12): the membership, the class, the payments of the person, the plan.
    «Наступне», «Оплати», «Навчання» are the card's other rows (layer 7b, IClientCardFactsClient) — each only when the person has it.
    The Контакт section stays as it was, so that no way to reach a person is dropped in silence.
    Trust is NEVER shown (invariant: довіра never exposed on client card). *@
 @using FlowOS.Modules.Relationships.Application.Queries
 @using FlowOS.Web.CRM
+@using FlowOS.Web.Feed
 @using System.Globalization
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject TimeProvider Clock
 
 @if (Card is not null)
 {
@@ -57,13 +60,14 @@
             @for (var i = 0; i < Card.UsableMemberships.Count; i++)
             {
                 var membership = Card.UsableMemberships[i];
-                <div class="cc-row" data-row="membership">
+                <a class="cc-row cc-row--act" data-row="membership" href="@($"/me/feed?group={FeedGroupPolicy.MembershipsId}&item={membership.Id}")">
                     <span class="cc-row-key">@(i == 0 ? Localizer["ClientCard.RowMembership"].Value : string.Empty)</span>
                     <span class="cc-row-body">
                         <span class="cc-row-main">@MembershipLine(membership)</span>
                         <span class="cc-row-sub">@Localizer["ClientCard.MembershipUntil", UntilDate(membership.ValidUntil)]</span>
                     </span>
-                </div>
+                    <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+                </a>
             }
         }
         else
@@ -87,35 +91,41 @@
         @* «Наступне» (D25-S3): the soonest class ahead and where it is. No class ahead → no row. *@
         @if (Facts?.Next is { } next)
         {
-            <div class="cc-row" data-row="next">
+            <a class="cc-row cc-row--act" data-row="next" href="@($"/me/event/{next.SlotId}")">
                 <span class="cc-row-key">@Localizer["ClientCard.RowNext"]</span>
                 <span class="cc-row-body">
                     <span class="cc-row-main">@NextWhen(next.StartUtc)</span>
                     <span class="cc-row-sub">@(next.HallName is { } hall ? $"{next.Title} · {hall}" : next.Title)</span>
                 </span>
-            </div>
+                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+            </a>
         }
         @* «Оплати»: the last sum received and its day — never «борг» (D25-W1). *@
         @if (Facts?.LastPayment is { } payment)
         {
-            <div class="cc-row" data-row="payments">
+            <a class="cc-row@(PaymentsHref is null ? null : " cc-row--act")" data-row="payments" href="@PaymentsHref">
                 <span class="cc-row-key">@Localizer["ClientCard.RowPayments"]</span>
                 <span class="cc-row-body">
                     <span class="cc-row-main">@Localizer["ClientCard.PaymentLast", Money(payment.Kopecks)]</span>
                     <span class="cc-row-sub">@DayLabel(DateOnly.FromDateTime(StudioTime.ToDisplay(payment.AtUtc).DateTime))</span>
                 </span>
-            </div>
+                @if (PaymentsHref is not null)
+                {
+                    <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+                }
+            </a>
         }
         @* «Навчання»: the plan and the step; the host reads it only for a person with an account (D25-K6). *@
         @if (Facts?.Learning is { } learning)
         {
-            <div class="cc-row" data-row="learning">
+            <a class="cc-row cc-row--act" data-row="learning" href="@($"/admin/learning-paths/{learning.PlanId}")">
                 <span class="cc-row-key">@Localizer["ClientCard.RowLearning"]</span>
                 <span class="cc-row-body">
                     <span class="cc-row-main">@learning.PlanTitle</span>
                     <span class="cc-row-sub">@(learning.IsCompleted ? Localizer["ClientCard.LearningDone"] : Localizer["ClientCard.LearningStep", learning.Step, learning.Total])</span>
                 </span>
-            </div>
+                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+            </a>
         }
     </div>
 
@@ -203,6 +213,11 @@
     // #8286 — the origin and the day the relationship began, for «Звідки в списку». Null origin = unknown = no block.
     [Parameter] public string? Origin { get; set; }
     [Parameter] public DateTimeOffset? RelationshipStartedAt { get; set; }
+
+    // The person's payments in the space. A payment older than the span the cell reads for one person would open onto nothing, so that row stays plain.
+    private string? PaymentsHref => Card is { } card && Facts?.LastPayment is { } payment && payment.AtUtc >= Clock.GetUtcNow().AddDays(-FeedWindowPolicy.PayerPaymentsWindowDays)
+        ? $"/me/feed?group={FeedGroupPolicy.PaymentsId}&payer={card.Id}{(payment.PayerActorId is { } actor ? $"&payer={actor}" : null)}"
+        : null;
 
     private string _initial = "?";
     private bool _editingNote;
