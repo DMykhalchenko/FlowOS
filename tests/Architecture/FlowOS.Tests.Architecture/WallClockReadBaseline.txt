@@ -546,7 +546,6 @@ tests/Integration/FlowOS.Tests.Integration.Notifications.Domain/NotificationTena
 tests/Integration/FlowOS.Tests.Integration.Notifications.Domain/PlatformAdminNotificationRepositoryTests.cs	5
 tests/Integration/FlowOS.Tests.Integration.Outbox/CancelHallRentalOperationTests.cs	5
 tests/Integration/FlowOS.Tests.Integration.Outbox/ClientInvitationEmptinessProbeTests.cs	2
-tests/Integration/FlowOS.Tests.Integration.Outbox/ClientKindClassificationBackfillJobTests.cs	3
 tests/Integration/FlowOS.Tests.Integration.Outbox/ClientOriginBackfillJobTests.cs	2
 tests/Integration/FlowOS.Tests.Integration.Outbox/CollaborationRecommendationPersistenceTests.cs	10
 tests/Integration/FlowOS.Tests.Integration.Outbox/ConversationsErasureTests.cs	2

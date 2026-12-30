@@ -21,8 +21,6 @@
     <!-- #6064 — Messenger and ContentHub probe integration tests reuse this fixture's shared database. -->
     <ProjectReference Include="..\..\..\src\Modules\Messenger\FlowOS.Modules.Messenger.Infrastructure\FlowOS.Modules.Messenger.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\ContentHub\FlowOS.Modules.ContentHub.Infrastructure\FlowOS.Modules.ContentHub.Infrastructure.csproj" />
-    <!-- #4644 — ClientKindClassificationBackfillJobTests exercises the Web-layer backfill that reads
-         both CrmDbContext and PaymentsDbContext together. -->
     <ProjectReference Include="..\..\..\src\Modules\Payments\FlowOS.Modules.Payments.Infrastructure\FlowOS.Modules.Payments.Infrastructure.csproj" />
     <!-- #6078 — the Practitioner emptiness-probe tests need PractitionerDbContext migrated onto this
          fixture's shared database, same as every other module's probe tests here. -->

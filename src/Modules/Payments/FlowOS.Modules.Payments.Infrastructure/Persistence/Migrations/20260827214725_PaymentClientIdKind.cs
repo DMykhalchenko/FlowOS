@@ -55,9 +55,8 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
             // another module's schema is exactly the crossing #4638's review flagged (it also broke
             // PaymentWebhookEndpointTests, which migrates PaymentsDbContext alone and has no crm schema
             // to find). Every existing row is provisionally 'PlatformActor', the same default every row
-            // gets on a payments-only database; PersonalDataProjectionBackfillJob's sibling in Web —
-            // ClientKindClassificationBackfillJob — reclassifies to 'CrmClient' afterward, where reading
-            // both CrmDbContext and PaymentsDbContext together is legitimate. See
+            // gets on a payments-only database. A one-time job in Web reclassified them to 'CrmClient' where
+            // the id named a CRM client; it finished on every stand and was removed (#8703). See
             // MigrationSqlDoesNotCrossModuleSchemaGuardTests for the guard that keeps a future migration
             // from reintroducing this crossing.
             migrationBuilder.Sql("""

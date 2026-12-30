@@ -440,16 +440,6 @@ if (applyMigrations)
         sp.GetRequiredService<FlowOS.BuildingBlocks.Application.Tenancy.ITenantContextAccessor>(),
         sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.Privacy.PersonalDataProjectionBackfillJob"));
 
-    // #4644 — client-kind reclassification: the PaymentClientIdKind migration cannot read crm.clients (a
-    // Payments migration reaching into another module's schema), so every existing
-    // orders/payments/stored_payment_methods row is provisionally 'PlatformActor'. Reclassifies to
-    // 'CrmClient' where the row's client_id actually names a CRM client in the same tenant — legitimate
-    // here, in the Web composition root, the way it was not in the migration. Idempotent by construction
-    // (WHERE client_kind = 'PlatformActor' excludes an already-reclassified row), safe on every boot.
-    await FlowOS.Web.Payments.ClientKindClassificationBackfillJob.RunAsync(
-        sp.GetRequiredService<PaymentsDbContext>(),
-        sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.Payments.ClientKindClassificationBackfillJob"));
-
     // DEC-377 / #8294 — the person · occurrence read model: an exact rebuild from the outbox log, or only its check. OFF unless asked
     // for, by setting Scheduling:OccurrenceRelations:Rebuild to "check" (replays inside a transaction that is rolled back and logs
     // the drift) or "rebuild" (commits when no handler failed). The first fill after a deploy is "rebuild"; set it back afterwards.

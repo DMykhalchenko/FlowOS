@@ -45,7 +45,6 @@ public sealed class WebModuleDbContextAllowlistGuardTests
         "Legal/LegalVersionAnnouncedRecipientResolver.cs",
         "Media/PublicPagePhotoRepublisher.cs",
         "MigrationHistoryBackfill.cs",
-        "Payments/ClientKindClassificationBackfillJob.cs",
         "Payments/MembershipGrantOnSettlementHandler.cs",
         "Platform/MetricsAdminClient.cs",
         "Platform/PlatformRolesAdminClient.cs",

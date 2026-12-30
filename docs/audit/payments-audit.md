@@ -30,7 +30,7 @@ Measured at the audited commit (Linux VM, SDK 10.0.300 pinned, Docker up): `./de
 **Tenancy and error-type checks.**
 - `ITenantOwned` on `Order`, `Payment`, `StoredPaymentMethod`, `QueuedMonobankCallback`, `TenantPaymentPolicy`, `TenantTrialPolicy`. `PaymentProviderConnection` is the recorded marker-less exception (DEC-095/ADR-0019, `AGENTS.md`). `TrialPolicyChangeAudit` carries `TenantId` and no personal data (`Persistence/TrialPolicyChangeAudit.cs`).
 - Domain errors: every thrown state error is `InvalidOperationException("payment.*")`; 71 distinct keys are thrown in the module. Argument guards still use `ArgumentException.ThrowIfNullOrWhiteSpace` (30 sites in `Domain`; tracked as #8701).
-- Boundaries: `Payments.{Domain,Application,Infrastructure}` reference only each other and `BuildingBlocks.*` (all three `.csproj` read); no other module references Payments; Web references `Payments.Application` and `Payments.Infrastructure` (`FlowOS.Web.csproj:75-76`). Web uses `PaymentsDbContext` in `Program.cs:1388,1439,1547` (composition root) and in `ClientKindClassificationBackfillJob.cs:30` (#8703).
+- Boundaries: `Payments.{Domain,Application,Infrastructure}` reference only each other and `BuildingBlocks.*` (all three `.csproj` read); no other module references Payments; Web references `Payments.Application` and `Payments.Infrastructure` (`FlowOS.Web.csproj:75-76`). Web uses `PaymentsDbContext` in `Program.cs:1388,1439,1547` (composition root); the one-time `ClientKindClassificationBackfillJob` that also used it is removed (#8703).
 - No commented-out code was looked for beyond the diff since `eb74c5d`; the first pass's sweep stands for the rest.
 
 ## 2. The first pass's findings at 1052f68
@@ -51,7 +51,7 @@ Measured at the audited commit (Linux VM, SDK 10.0.300 pinned, Docker up): `./de
 | 012 currency implicit | open, owner decision, tracked #8702 | unchanged |
 | 013 provider-reported amount, LiqPay `sandbox` | open, unverified, tracked #8702 | `ProcessLiqPayCallbackCommand.cs:143,203,214` unchanged |
 | 014 test hygiene | **mostly fixed** (#8699): 9 of 67 `Assert.Throws<InvalidOperationException>` lack a key assertion (was 25 of 53); no async or mocking in Domain tests | remaining gaps → **023** |
-| 015 backfill job | open, S3, tracked #8703 | `Program.cs:1546`, `ClientKindClassificationBackfillJob.cs:30` |
+| 015 backfill job | **fixed** (#8703) | the job, its call at start-up and its test are deleted; its last boot on staging and on production reclassified 0 rows |
 | 016 LiqPay stores two characters as `Last4` | **accepted**, documented in INV-PAY-027 | note on INV-PAY-027 |
 
 ## 3. Traceability matrix
