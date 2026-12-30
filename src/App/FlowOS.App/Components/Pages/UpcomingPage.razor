@@ -80,7 +80,7 @@
 
     protected override void OnParametersSet()
     {
-        Back.Set(this, Event is not null || CardOpen ? () => InvokeAsync(CloseAsync) : null);
+        Back.Set(this, Event is not null || Close is not null || CardOpen ? () => InvokeAsync(CloseAsync) : null);
         var opened = CardOpen && !_cardWasOpen;
         _cardWasOpen = CardOpen;
         if (!opened)
