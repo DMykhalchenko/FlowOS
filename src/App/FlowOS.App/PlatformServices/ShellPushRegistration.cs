@@ -15,6 +15,8 @@ internal sealed class ShellPushRegistration : IShellPush, IDisposable
     private readonly IShellPushTokens _server;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private bool _signedIn;
+    // The registration in flight: a sign-out ends it instead of waiting for a push service that may never answer (#13834).
+    private CancellationTokenSource? _registering;
 
     public ShellPushRegistration(IShellPushTokenSource source, IShellPushTokens server)
     {
@@ -29,17 +31,26 @@ internal sealed class ShellPushRegistration : IShellPush, IDisposable
         try
         {
             _signedIn = true;
-            if (await _source.GetTokenAsync(cancellationToken).ConfigureAwait(false) is { Length: > 0 } token)
-                await TryAsync(() => _server.PutAsync(FcmProvider, token, cancellationToken)).ConfigureAwait(false);
+            using var registering = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            _registering = registering;
+            // The source may not hear the cancellation (the push service's own call has none), so the wait for it does.
+            if (await _source.GetTokenAsync(registering.Token).WaitAsync(registering.Token).ConfigureAwait(false) is { Length: > 0 } token)
+                await TryAsync(() => _server.PutAsync(FcmProvider, token, registering.Token)).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // The person signed out meanwhile: there is nobody to register the token for.
         }
         finally
         {
+            Interlocked.Exchange(ref _registering, null);
             _gate.Release();
         }
     }
 
     public async Task SigningOutAsync(CancellationToken cancellationToken)
     {
+        StopRegistering();
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -52,6 +63,18 @@ internal sealed class ShellPushRegistration : IShellPush, IDisposable
         finally
         {
             _gate.Release();
+        }
+    }
+
+    private void StopRegistering()
+    {
+        try
+        {
+            Interlocked.Exchange(ref _registering, null)?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // It has just ended by itself.
         }
     }
 

@@ -294,6 +294,51 @@
         ]
       }
     },
+    "/api/me/person": {
+      "get": {
+        "summary": "The caller as their own card says them: name, photo, role word, confirmed e-mail.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonFacts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
     "/api/me/devices": {
       "get": {
         "summary": "The person's live devices, newest use first.",
@@ -1727,6 +1772,62 @@
           "afterEndUtc": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PersonFacts": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts PersonFacts as FirstPartyJson writes it.",
+        "required": [
+          "name",
+          "initial",
+          "teaches"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Empty while the person has given none."
+          },
+          "initial": {
+            "type": "string"
+          },
+          "photoSrc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A path of this host."
+          },
+          "teaches": {
+            "type": "boolean"
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The practitioner profile's city."
+          },
+          "publicHref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The public page, only of an active practitioner profile."
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only a confirmed address."
+          },
+          "ownProfileHref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only of one who teaches."
           }
         }
       }

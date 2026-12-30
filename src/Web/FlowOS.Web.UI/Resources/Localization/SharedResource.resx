@@ -4124,6 +4124,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.OwnProfile" xml:space="preserve">
     <value>My profile</value>
   </data>
+  <data name="Header.ThemeToLight" xml:space="preserve">
+    <value>Switch to light theme</value>
+  </data>
+  <data name="Header.ThemeToDark" xml:space="preserve">
+    <value>Switch to dark theme</value>
+  </data>
   <data name="Menu.NameMissing" xml:space="preserve">
     <value>Specify your name</value>
   </data>

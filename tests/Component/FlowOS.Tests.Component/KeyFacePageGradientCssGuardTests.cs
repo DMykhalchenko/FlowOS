@@ -25,7 +25,7 @@ public sealed class KeyFacePageGradientCssGuardTests
         var web = Path.Combine(Root(), "src", "Web", "FlowOS.Web");
         var offenders = WebSources.Enumerate(web, "*.razor.css", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
-            .Where(f => Path.GetFileName(f) is not ("LauncherSheet.razor.css" or "FlowMasterDetail.razor.css" or "FlowRail.razor.css"))   // D52-K6e: keys on their own plate take the plate's flat colour — see the theory below
+            .Where(f => Path.GetFileName(f) is not ("LauncherSheet.razor.css" or "PersonCard.razor.css" or "PersonSheet.razor.css" or "FlowMasterDetail.razor.css" or "FlowRail.razor.css"))   // D52-K6e: keys on their own plate take the plate's flat colour — see the theory below
             .SelectMany(f => File.ReadAllLines(f).Select((l, i) => (File: Path.GetRelativePath(web, f), Line: i + 1, Text: l)))
             .Where(r => IsFlatFacePaint(r.Text))
             .Select(r => $"{r.File}:{r.Line}: {r.Text.Trim()}")
@@ -36,6 +36,8 @@ public sealed class KeyFacePageGradientCssGuardTests
 
     [Theory]
     [InlineData("LauncherSheet.razor.css")]
+    [InlineData("PersonCard.razor.css")]
+    [InlineData("PersonSheet.razor.css")]
     [InlineData("FlowMasterDetail.razor.css")]
     [InlineData("FlowRail.razor.css")]
     public void KeysAndTilesOnTheirOwnPlate_TakeThePlatesColour_NotTheFixedPageGradient(string file)

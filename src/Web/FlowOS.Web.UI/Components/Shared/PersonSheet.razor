@@ -1,0 +1,67 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Shell
+@inject IJSRuntime JS
+@inject ILogger<PersonSheet> Logger
+@inject IStringLocalizer<SharedResource> Shared
+@implements IAsyncDisposable
+@* #13842 — the person alone over the page, for a host without the «Меню» (boards MeStudent, MeStudentNoName; from 768 px TabletMenuMe): the geometry of LauncherSheet's `?menu=me`, the same card.
+   Closed by the scrim, Escape and the swipe, as every sheet; the address is the host's. *@
+<div class="ps-scrim" aria-hidden="true" @onclick="OnClose"></div>
+<section class="ps-sheet" role="dialog" aria-modal="true" aria-label="@Shared["Menu.Personal"]" tabindex="-1" @ref="_sheet" @onkeydown="OnKeyDown" data-testid="person-sheet">
+    <span class="ps-grab" aria-hidden="true"></span>
+    <PersonCard Person="Person" PublicHost="@PublicHost" OnElsewhere="OnElsewhere" OnSignOut="OnSignOut" SigningOut="SigningOut" />
+</section>
+
+@code {
+    [Parameter, EditorRequired] public PersonFacts? Person { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    [Parameter] public EventCallback<string> OnElsewhere { get; set; }
+
+    [Parameter] public EventCallback OnSignOut { get; set; }
+
+    [Parameter] public bool SigningOut { get; set; }
+
+    [Parameter] public string? PublicHost { get; set; }
+
+    private ElementReference _sheet;
+    private IJSObjectReference? _swipe;
+    private DotNetObjectReference<PersonSheet>? _self;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        await OptionalJsModule.FocusAsync(_sheet, Logger);
+        _swipe = await OptionalJsModule.ImportAsync(JS, "sheet-swipe", Logger);
+        if (_swipe is null)
+            return;
+
+        _self = DotNetObjectReference.Create(this);
+        await OptionalJsModule.InvokeVoidAsync(_swipe, Logger, "attach", _sheet, _self);
+    }
+
+    // Called by js/sheet-swipe.js once per recognised downward swipe.
+    [JSInvokable]
+    public Task SwipeClose() => InvokeAsync(() => OnClose.InvokeAsync());
+
+    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? OnClose.InvokeAsync() : Task.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_swipe is { } swipe)
+        {
+            await JsInteropTeardown.DisposeQuietlyAsync(async () =>
+            {
+#pragma warning disable BL0016 // #11152 — inside DisposeQuietlyAsync, which takes a closed circuit; BL0016 does not see a guard around a lambda
+                await swipe.InvokeVoidAsync("detach", _sheet);
+#pragma warning restore BL0016
+                await swipe.DisposeAsync();
+            });
+        }
+
+        _self?.Dispose();
+    }
+}

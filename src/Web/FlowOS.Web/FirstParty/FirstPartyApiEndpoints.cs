@@ -12,6 +12,7 @@ using FlowOS.Web.Feed;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Security;
+using FlowOS.Web.Shell;
 
 namespace FlowOS.Web.FirstParty;
 
@@ -24,6 +25,7 @@ public static class FirstPartyApiEndpoints
     public static WebApplication MapFirstPartyApiEndpoints(this WebApplication app)
     {
         app.MapGet("/api/me", ReadMeAsync).AllowAnonymous();
+        app.MapGet("/api/me/person", ReadPersonAsync).AllowAnonymous();
         app.MapGet("/api/me/devices", ListDevicesAsync).AllowAnonymous();
         app.MapDelete("/api/me/devices/{id:guid}", EndDeviceAsync).AllowAnonymous();
         app.MapGet("/api/me/bookings", ListBookingsAsync).AllowAnonymous();
@@ -44,6 +46,14 @@ public static class FirstPartyApiEndpoints
     {
         var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
         return caller is null ? refusal! : Results.Json(new Dictionary<string, object> { ["actor_id"] = caller.ActorId.Value, ["device_id"] = caller.SessionId });
+    }
+
+    // The card «я» of the shell (#13842): the caller's own name, photo and address, never another person's.
+    private static async Task<IResult> ReadPersonAsync(
+        HttpContext http, ResolveFirstPartyCallerHandler callers, IPersonFactsReader people, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        return caller is null ? refusal! : Results.Json(await people.ReadAsync(caller.ActorId, http.RequestAborted), FirstPartyJson.Options);
     }
 
     private static async Task<IResult> ListDevicesAsync(

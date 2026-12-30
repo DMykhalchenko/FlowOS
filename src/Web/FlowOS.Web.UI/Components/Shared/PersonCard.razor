@@ -1,0 +1,110 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Shell
+@inject NavigationManager Nav
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> PublicText
+@* The person's card: photo or initial, the round keys, the name and the sign-out (boards MeStudent, MeStudentNoName, MeOwner, MeOwnerPhoto, MeTeacherPro).
+   A host that does not draw the pages behind the keys takes them with OnElsewhere (the app, #13842), and one with no /account/logout takes OnSignOut; the web passes neither and has plain links and the form (#791). *@
+<div class="@("dp-card" + (Person?.PhotoSrc is null ? " dp-card--bare" : string.Empty) + (Lit ? " dp-card--lit" : string.Empty))">
+    @if (Person?.PhotoSrc is { } photo)
+    {
+        <img data-initials="@Person.Initial" class="dp-photo" src="@photo" alt="" />
+    }
+    else
+    {
+        <span class="dp-initial" aria-hidden="true">@Person?.Initial</span>
+    }
+    <nav class="dp-btns" aria-label="@Shared["Menu.Personal"]">
+        @Key(NotificationsHref, Shared["Account.Notifications"].Value, "bell")
+        <span class="dp-btn dp-btn--ctl"><FlowThemeSwitch /></span>
+        <span class="dp-btn dp-btn--ctl"><FlowLanguageSwitcher /></span>
+        @Key(FacetRoutes.Settings, Shared["Nav.Settings"].Value, "settings")
+        @if (ProKeyHref is { } proHref)
+        {
+            @* Boards MeTeacherPro, DeskMenuTeacherPro (#11996): a teacher with no space of her own and no Pro has the crown key after «Налаштування», to her plans page. *@
+            @Key(proHref, PublicText["FeedAssist.ProUpgrade.Title"].Value, "crown")
+        }
+        @foreach (var link in PlatformLinks)
+        {
+            @Key(link.Href, link.Label, link.Icon)
+        }
+    </nav>
+    @if (Person is { } me)
+    {
+        <div class="dp-id">
+            @if (string.IsNullOrWhiteSpace(me.Name))
+            {
+                @* Boards MeStudentNoName, MeStudentNoNameDark, DeskMenuStudentNoName (#12980): a person with no name set is asked for it where the name would be; the line leads to the name field and is gone once a name is saved. *@
+                <a class="dp-who dp-who--missing" href="@NameFieldHref" aria-label="@Shared["Menu.NameMissingLabel"]" data-testid="menu-name-missing" @onclick="() => FollowAsync(NameFieldHref)" @onclick:preventDefault="OnElsewhere.HasDelegate">
+                    <span class="dp-eyebrow">@Eyebrow(me)</span>
+                    <span class="dp-name dp-name--missing">@Shared["Menu.NameMissing"]</span>
+                    <span class="dp-go" aria-hidden="true"><FlowIcon Name="chevron-right" Size="20" Decorative="true" /></span>
+                </a>
+            }
+            else if (me.OwnProfileHref is { } ownProfile)
+            {
+                @* Board MeOwner* (#9580, owner 2026-11-05): the plate itself is the way into the own profile; the «›» is the affordance. A person with no teacher profile gets no link — no dead door. *@
+                <a class="dp-who" href="@ownProfile" aria-label="@(Shared["Menu.OwnProfile"].Value + ": " + me.Name)" @onclick="() => FollowAsync(ownProfile)" @onclick:preventDefault="OnElsewhere.HasDelegate">
+                    <span class="dp-eyebrow">@Eyebrow(me)</span>
+                    <span class="dp-name">@me.Name</span>
+                    <span class="dp-go" aria-hidden="true"><FlowIcon Name="chevron-right" Size="20" Decorative="true" /></span>
+                </a>
+            }
+            else
+            {
+                <p class="dp-eyebrow">@Eyebrow(me)</p>
+                <p class="dp-name">@me.Name</p>
+            }
+            @if (me.PublicHref is { } publicHref)
+            {
+                <a class="dp-link" href="@publicHref" @onclick="() => FollowAsync(publicHref)" @onclick:preventDefault="OnElsewhere.HasDelegate">@PublicLinkText(publicHref)<FlowIcon Name="share" Size="14" Decorative="true" /></a>
+            }
+            else if (me.Email is { Length: > 0 } email)
+            {
+                <p class="dp-mail">@email</p>
+            }
+        </div>
+    }
+    <form class="dp-out" method="post" action="/account/logout" @onsubmit="OnSignOut" @onsubmit:preventDefault="OnSignOut.HasDelegate">
+        <button type="submit" class="dp-btn dp-btn--out" aria-label="@Shared["Header.SignOut"]" title="@Shared["Header.SignOut"]" disabled="@SigningOut"><FlowIcon Name="power" Size="22" Decorative="true" /></button>
+    </form>
+</div>
+
+@code {
+    // Null while a host has not read the person yet, or could not: the keys and the sign-out do not depend on it.
+    [Parameter, EditorRequired] public PersonFacts? Person { get; set; }
+
+    [Parameter] public bool Lit { get; set; }
+
+    [Parameter] public string? ProKeyHref { get; set; }
+
+    [Parameter] public IReadOnlyList<PlatformLink> PlatformLinks { get; set; } = [];
+
+    // A link was followed: the caller closes what the card stands in.
+    [Parameter] public EventCallback OnNavigate { get; set; }
+
+    [Parameter] public EventCallback<string> OnElsewhere { get; set; }
+
+    [Parameter] public EventCallback OnSignOut { get; set; }
+
+    [Parameter] public bool SigningOut { get; set; }
+
+    // The host the public link is written with; the page's own when it is not given.
+    [Parameter] public string? PublicHost { get; set; }
+
+    private static readonly string NameFieldHref = StudentProfileChecklist.FixHref(StudentProfileItem.FullName);
+
+    private static string NotificationsHref => $"{FacetRoutes.Settings}?active=notifications";
+
+    private RenderFragment Key(string href, string label, string icon) =>
+        @<a class="dp-btn" href="@href" aria-label="@label" title="@label" @onclick="() => FollowAsync(href)" @onclick:preventDefault="OnElsewhere.HasDelegate"><FlowIcon Name="@icon" Size="20" Decorative="true" /></a>;
+
+    private Task FollowAsync(string href) => OnElsewhere.HasDelegate ? OnElsewhere.InvokeAsync(href) : OnNavigate.InvokeAsync();
+
+    // Role word and city as the practitioner page eyebrow has them: «Викладач · Київ»; a student has no city.
+    private string Eyebrow(PersonFacts person) =>
+        Shared[person.Teaches ? "Facet.Teacher" : "Facet.Student"].Value + (person.City is { } city ? " · " + city : string.Empty);
+
+    private string PublicLinkText(string href) => $"{PublicHost ?? Nav.ToAbsoluteUri(href).Authority}{href}";
+}

@@ -39,7 +39,7 @@ public sealed class LauncherSheetDesktopMenuCssGuardTests
     [Fact]
     public void CardKeysOnAPhoto_TakeTheMediaShadow_AndBareCardKeysDoNot()
     {
-        var css = ReadCss("LauncherSheet.razor.css");
+        var css = ReadCss("PersonCard.razor.css");
 
         Assert.Matches(@"\.dp-card:not\(\.dp-card--bare\) \.dp-btn\s*\{[^}]*box-shadow:\s*var\(--key-raise-on-media\)", css);
         Assert.Matches(@"\.dp-btn\s*\{[^}]*box-shadow:\s*var\(--glyph-raise\)", css);

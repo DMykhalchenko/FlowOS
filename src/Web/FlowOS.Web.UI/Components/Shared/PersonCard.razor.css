@@ -1,0 +1,224 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The person's card (boards MeStudent, MeStudentNoName, MeOwner, MeOwnerPhoto, MeTeacherPro): the menu's right part, the sheet of the header avatar and the sheet of the app draw this one. Where it stands is the caller's. */
+.dp-card {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 420px;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid var(--line-1);
+    box-sizing: border-box;
+    color: var(--sumi);
+}
+
+.dp-card--bare {
+    border: 1.5px dashed var(--line-1);
+}
+
+.dp-card:not(.dp-card--bare) {
+    min-height: 560px;
+}
+
+.dp-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.dp-card:not(.dp-card--bare)::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 46%;
+    background: linear-gradient(transparent, color-mix(in srgb, black 62%, transparent));
+    pointer-events: none;
+}
+
+.dp-initial {
+    position: absolute;
+    inset: 0 58px 120px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--display);
+    font-size: 120px;
+    font-weight: 600;
+    color: var(--sumi);
+    opacity: 0.14;
+}
+
+.dp-btns {
+    position: absolute;
+    top: 14px;
+    right: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    z-index: 2;
+}
+
+.dp-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* D52-K2: the «Я» card's round keys are raised glyphs (the key's own surface, the double shadow, no outline). */
+    border: 0;
+    background: var(--key-face);  /* D52-K6e: the plate's own colour — a fixed page gradient under a transform draws the top of the page on every tile */
+    box-shadow: var(--glyph-raise);
+    -webkit-tap-highlight-color: transparent;
+    color: var(--sumi);
+    text-decoration: none;
+    padding: 0;
+    cursor: pointer;
+}
+
+/* D52-K6: a key ON A PHOTO has no light shadow — it would ring the circle in white. The card's photo foot is dark (the ::after gradient), so the keys there take the media shadow; the bare card (no photo) stays on the plain surface. */
+.dp-card:not(.dp-card--bare) .dp-btn {
+    box-shadow: var(--key-raise-on-media);
+}
+
+.dp-btn--ctl ::deep button,
+.dp-btn--ctl ::deep .flow-lang-cycle {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    border: none;
+    background: none;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* #8298 (board MeStudent): a <button> does not inherit the page font, so «UA» was drawn in the browser's own sans (Arial) instead of Golos Text. */
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.dp-out {
+    position: absolute;
+    right: 10px;
+    bottom: 22px;
+    margin: 0;
+    z-index: 2;
+}
+
+.dp-btn--out {
+    width: 52px;
+    height: 52px;
+    border-radius: 26px;
+}
+
+.dp-id {
+    position: absolute;
+    left: 18px;
+    right: 76px;
+    bottom: 18px;
+    z-index: 2;
+}
+
+.dp-who {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 6px;
+    align-items: end;
+    color: inherit;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.dp-who:active {
+    opacity: 0.7;
+}
+
+.dp-who .dp-eyebrow {
+    grid-column: 1 / -1;
+}
+
+.dp-who .dp-name {
+    display: block;
+}
+
+.dp-name--missing {
+    color: var(--rose-ink);
+}
+
+.dp-who--missing .dp-go {
+    opacity: 0.7;
+}
+
+.dp-go {
+    display: flex;
+    align-items: center;
+    margin-bottom: 4px;
+    opacity: 0.55;
+}
+
+.dp-eyebrow {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.dp-name {
+    margin: 4px 0 0;
+    font-family: var(--display);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.05;
+}
+
+.dp-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 28px;
+    margin-top: 2px;
+    color: var(--take-ink);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.dp-mail {
+    margin: 2px 0 0;
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--sumi-2);
+    overflow-wrap: anywhere;
+}
+
+/* On a photo the text is on the picture's own foot, so it reads light. */
+.dp-card:not(.dp-card--bare) .dp-eyebrow,
+.dp-card:not(.dp-card--bare) .dp-name,
+.dp-card:not(.dp-card--bare) .dp-link,
+.dp-card:not(.dp-card--bare) .dp-mail {
+    color: white;
+}
+
+/* The one lit part of the desktop panel when the person alone was asked for (how /me/account arrives there): a stronger tone, never a frame (D52-N6). Below that width the card is alone and has no tone (boards MeStudent, TabletMenuMe). */
+@media (min-width: 1024px) {
+    .dp-card--lit {
+        background: color-mix(in srgb, var(--sumi) 10%, transparent);
+    }
+}
+
+.dp-btn:focus-visible,
+.dp-who:focus-visible,
+.dp-link:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

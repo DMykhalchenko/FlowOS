@@ -15,7 +15,10 @@ public sealed class ShellPushRegistrationTests
 
         public event Action<string>? TokenChanged;
 
-        public Task<string?> GetTokenAsync(CancellationToken cancellationToken) => Task.FromResult(Token);
+        // A push service that has not answered yet, and that hears no cancellation.
+        public TaskCompletionSource<string?>? Slow { get; set; }
+
+        public Task<string?> GetTokenAsync(CancellationToken cancellationToken) => Slow?.Task ?? Task.FromResult(Token);
 
         public void Rotate(string token) => TokenChanged?.Invoke(token);
     }
@@ -99,6 +102,22 @@ public sealed class ShellPushRegistrationTests
         await Task.Delay(50);
 
         Assert.Equal(["put fcm token-1", "delete"], _server.Calls);
+    }
+
+    // #13834
+    [Fact]
+    public async Task SigningOut_DoesNotWaitForAPushServiceThatDoesNotAnswer_AndALateTokenIsNotSent()
+    {
+        _source.Slow = new TaskCompletionSource<string?>();
+        using var push = Build();
+        var registering = push.SignedInAsync(CancellationToken.None);
+
+        await push.SigningOutAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
+        await registering.WaitAsync(TimeSpan.FromSeconds(5));
+        _source.Slow.SetResult("late");
+        await Task.Delay(50);
+
+        Assert.Equal(["delete"], _server.Calls);
     }
 
     [Fact]

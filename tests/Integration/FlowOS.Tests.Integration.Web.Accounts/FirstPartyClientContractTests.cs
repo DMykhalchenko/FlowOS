@@ -4,6 +4,7 @@ using FlowOS.ClientHttp;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Seeding;
+using FlowOS.Web.Shell;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -14,7 +15,7 @@ namespace FlowOS.Tests.Integration.Web;
 [Trait("Category", "RequiresContainer")]
 public abstract class FirstPartyClientContractTests
 {
-    protected sealed record Clients(IStudentBookingClient Bookings, IEventDetailClient Events, IPublicScheduleClient Schedule, IBookedClassClient Booked, IOpenClassClient Open, FlowOS.Web.Feed.INextClassClient Next, PlatformActorId Actor, IAsyncDisposable Host);
+    protected sealed record Clients(IStudentBookingClient Bookings, IEventDetailClient Events, IPublicScheduleClient Schedule, IBookedClassClient Booked, IOpenClassClient Open, FlowOS.Web.Feed.INextClassClient Next, IPersonFactsReader People, PlatformActorId Actor, IAsyncDisposable Host);
 
     protected abstract Task<Clients> CreateAsync();
 
@@ -40,6 +41,11 @@ public abstract class FirstPartyClientContractTests
         Assert.Null(await c.Open.GetAsync(c.Actor, Guid.NewGuid(), CancellationToken.None));
         Assert.Null(await c.Next.GetAsync(c.Actor, CancellationToken.None));
         await c.Next.HideAsync(c.Actor, slot.Id, CancellationToken.None);
+
+        // The person's card (#13842): the stand's student has given no name and does not teach.
+        var person = await c.People.ReadAsync(c.Actor, CancellationToken.None);
+        Assert.Equal(new PersonFacts(string.Empty, person.Initial, Email: DemoBookableStandScenario.StudentEmail), person);
+        Assert.NotEmpty(person.Initial);
 
         Assert.Empty(await c.Bookings.GetUpcomingBookingsAsync(c.Actor, CancellationToken.None));
         Assert.Equal(RegisterOutcome.Booked, await c.Events.RegisterAsync(slot.Id, c.Actor, BookingPayTiming.PayAfter, CancellationToken.None));
@@ -109,7 +115,7 @@ public abstract class FirstPartyClientContractTests
             var scope = host.Services.CreateScope();
             var sp = scope.ServiceProvider;
             return new Clients(
-                sp.GetRequiredService<IStudentBookingClient>(), sp.GetRequiredService<IEventDetailClient>(), sp.GetRequiredService<IPublicScheduleClient>(), sp.GetRequiredService<IBookedClassClient>(), sp.GetRequiredService<IOpenClassClient>(), sp.GetRequiredService<FlowOS.Web.Feed.INextClassClient>(),
+                sp.GetRequiredService<IStudentBookingClient>(), sp.GetRequiredService<IEventDetailClient>(), sp.GetRequiredService<IPublicScheduleClient>(), sp.GetRequiredService<IBookedClassClient>(), sp.GetRequiredService<IOpenClassClient>(), sp.GetRequiredService<FlowOS.Web.Feed.INextClassClient>(), sp.GetRequiredService<IPersonFactsReader>(),
                 new PlatformActorId(shell.UserId), host);
         }
 
@@ -120,7 +126,7 @@ public abstract class FirstPartyClientContractTests
             var scope = host.Services.CreateScope();
             var sp = scope.ServiceProvider;
             return new Clients(
-                sp.GetRequiredService<IStudentBookingClient>(), sp.GetRequiredService<IEventDetailClient>(), sp.GetRequiredService<IPublicScheduleClient>(), sp.GetRequiredService<IBookedClassClient>(), sp.GetRequiredService<IOpenClassClient>(), sp.GetRequiredService<FlowOS.Web.Feed.INextClassClient>(),
+                sp.GetRequiredService<IStudentBookingClient>(), sp.GetRequiredService<IEventDetailClient>(), sp.GetRequiredService<IPublicScheduleClient>(), sp.GetRequiredService<IBookedClassClient>(), sp.GetRequiredService<IOpenClassClient>(), sp.GetRequiredService<FlowOS.Web.Feed.INextClassClient>(), sp.GetRequiredService<IPersonFactsReader>(),
                 new PlatformActorId(shell.UserId), host);
         }
     }
@@ -133,7 +139,7 @@ public abstract class FirstPartyClientContractTests
             var shell = await FirstPartyApiEndpointTests.SignInAsync(host, host.CreateClient());
             var store = new Store(new FirstPartyTokens(shell.Access, shell.Refresh, TimeProvider.System.GetUtcNow().AddMinutes(30)));
             var http = FirstPartyHttpPipeline.Create(store, new FirstPartyHttpOptions { BaseAddress = host.Server.BaseAddress }, TimeProvider.System, host.Server.CreateHandler());
-            return new Clients(new HttpStudentBookingClient(http), new HttpEventDetailClient(http), new HttpPublicScheduleClient(http), new HttpBookedClassClient(http), new HttpOpenClassClient(http), new HttpNextClassClient(http), new PlatformActorId(shell.UserId), host);
+            return new Clients(new HttpStudentBookingClient(http), new HttpEventDetailClient(http), new HttpPublicScheduleClient(http), new HttpBookedClassClient(http), new HttpOpenClassClient(http), new HttpNextClassClient(http), new HttpPersonFactsReader(http), new PlatformActorId(shell.UserId), host);
         }
 
         protected override async Task<Clients> CreateWithABookableClassAsync()
@@ -142,7 +148,7 @@ public abstract class FirstPartyClientContractTests
             var shell = await FirstPartyApiEndpointTests.SignInAsync(host, host.CreateClient(), DemoBookableStandScenario.StudentEmail);
             var store = new Store(new FirstPartyTokens(shell.Access, shell.Refresh, TimeProvider.System.GetUtcNow().AddMinutes(30)));
             var http = FirstPartyHttpPipeline.Create(store, new FirstPartyHttpOptions { BaseAddress = host.Server.BaseAddress }, TimeProvider.System, host.Server.CreateHandler());
-            return new Clients(new HttpStudentBookingClient(http), new HttpEventDetailClient(http), new HttpPublicScheduleClient(http), new HttpBookedClassClient(http), new HttpOpenClassClient(http), new HttpNextClassClient(http), new PlatformActorId(shell.UserId), host);
+            return new Clients(new HttpStudentBookingClient(http), new HttpEventDetailClient(http), new HttpPublicScheduleClient(http), new HttpBookedClassClient(http), new HttpOpenClassClient(http), new HttpNextClassClient(http), new HttpPersonFactsReader(http), new PlatformActorId(shell.UserId), host);
         }
 
         private sealed class Store(FirstPartyTokens tokens) : IFirstPartyTokenStore
