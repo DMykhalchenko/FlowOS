@@ -41,8 +41,13 @@
 .as-door ::deep .as-key {
     width: 100%;
     min-height: 52px;
+    border: 1px solid var(--take-pill-line);
     border-radius: 26px;
+    background: var(--take-pill-bg);
+    color: var(--take-ink);
     font-size: 15px;
+    font-weight: 700;
+    text-shadow: none;
 }
 
 .as-note {
@@ -66,7 +71,11 @@
     justify-content: center;
 }
 
-.as-lang ::deep .flow-lang-opt {
+.as-lang ::deep .flow-lang-switch--sep {
+    align-items: center;
     min-height: 44px;
-    padding: 0 6px;
+}
+
+.as-lang ::deep .flow-lang-opt:not(.flow-lang-opt--on) {
+    font-weight: 400;
 }

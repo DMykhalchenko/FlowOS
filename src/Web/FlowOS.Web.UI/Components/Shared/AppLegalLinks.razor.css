@@ -23,3 +23,14 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-inset);
 }
+
+/* Under 390 px (the width of the board) the two Ukrainian names do not fit side by side: one stands under the other, and the dot between them goes. */
+@media (max-width: 389.98px) {
+    .al-links {
+        flex-direction: column;
+    }
+
+    .al-dot {
+        display: none;
+    }
+}

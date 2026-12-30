@@ -5,7 +5,7 @@
 @* #13846 — the two pages a store asks an app to lead to (boards AppMe, AppStart). They are the website's, so the host opens them; the deletion asks for the sign-in there. *@
 <nav class="al-links" aria-label="@Shared["App.LegalLinks"]" data-testid="app-legal">
     <a class="al-link" href="@PrivacyHref" @onclick="() => OnElsewhere.InvokeAsync(PrivacyHref)" @onclick:preventDefault="true">@Shared["Email.Footer.Privacy"]</a>
-    <span aria-hidden="true">·</span>
+    <span class="al-dot" aria-hidden="true">·</span>
     <a class="al-link" href="@DeletionHref" @onclick="() => OnElsewhere.InvokeAsync(DeletionHref)" @onclick:preventDefault="true">@Shared["App.DeleteAccount"]</a>
 </nav>
 
