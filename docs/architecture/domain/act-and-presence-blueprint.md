@@ -371,6 +371,8 @@ Typed errors (`InvalidOperationException`, dot-namespaced, prefix `act.`):
 | `act.cannot_seal_with_pending_parts` | seal attempted while a part is still `Pending` (DEC-059) — the caller must resolve every part first, or use `TimeoutSealActOccurrenceCommand`, which resolves them to `NotFulfilled` before sealing |
 | `act.occurrence_not_found` | seal/timeout-seal on an occurrence id that doesn't exist for the tenant |
 | `act.signaller_not_participant` | optional signal from a non-participant signaller |
+| `act.trust_signal_to_self` | a signal toward oneself |
+| `act.trust_edge_dormant` | a signal on an edge that still sleeps (neither end corroborated) |
 | `act.subject_not_participant` | signal aimed at a subject who was not a present participant |
 | `act.subject_not_platform_registered` | DEC-057 — signal aimed at a tenant-local surrogate subject (`IsPlatformRooted = false`); no platform account to move trust toward |
 | `act.reflection_window_closed` | signal issued after the reflection window (48 h from `ExpectedEndAt`, #3089) |

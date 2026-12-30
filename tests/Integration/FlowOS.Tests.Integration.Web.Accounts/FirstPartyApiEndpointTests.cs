@@ -450,6 +450,8 @@ public sealed class FirstPartyApiEndpointTests
         }
 
         Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, question + "/signals", student.Access, "{\"edgeKind\":\"Teacher\"}")).StatusCode);
+        var self = $"{{\"subject\":\"{student.UserId}\",\"edgeKind\":\"Student\",\"sentiment\":\"Strengthened\"}}";
+        Assert.Equal(HttpStatusCode.Conflict, (await PostJsonAsync(client, question + "/signals", student.Access, self)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await PostJsonAsync(client, question + "/signals", student.Access, choice)).StatusCode);
         var again = await PostJsonAsync(client, question + "/signals", student.Access, choice);
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
