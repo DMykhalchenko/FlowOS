@@ -52,6 +52,10 @@ public sealed class AddEventParticipantToClientBaseHandler
             await _profiles.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        // #13848 — the owner of a class may be booked into it (the booking guard refuses the instructor, who can be another person): nobody is their own student.
+        if (command.TeacherId == command.ParticipantActorId)
+            return StudentProfileDto.From(profile);
+
         // 2 — establish the teacher→participant edge (the portable ClientBase entry, idempotent)
         var existing = await _edges
             .FindTeacherEdgeAsync(command.TeacherId, command.ParticipantActorId, cancellationToken)

@@ -106,6 +106,9 @@ public sealed class AddEventParticipantOnVenuelessBookingConfirmedHandler : IOut
             .HandleAsync(command, cancellationToken)
             .ConfigureAwait(false);
 
+        if (participantId == teacherId)
+            return;
+
         _logger.LogInformation(
             "Actor booking {BookingId} confirmed: participant {ParticipantId} added to teacher {TeacherId}'s portable ClientBase.",
             payload.BookingId.Value, participantId.Value, teacherId.Value);
