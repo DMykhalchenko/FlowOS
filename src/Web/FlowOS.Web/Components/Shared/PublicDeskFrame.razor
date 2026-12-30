@@ -42,7 +42,7 @@
             <span class="pub-desk-mark" aria-hidden="true">
                 @if (MarkSrc is not null)
                 {
-                    <img data-initials="@MarkInitials" class="pub-desk-mark-img" src="@MarkSrc" alt="" loading="lazy" decoding="async" />
+                    <img data-initials="@MarkInitials" class="@(MarkIsSpace ? "pub-desk-mark-img space-logo" : "pub-desk-mark-img")" src="@MarkSrc" alt="" loading="lazy" decoding="async" />
                 }
                 else
                 {
@@ -204,6 +204,9 @@
 
     // The round mark beside the name: an uploaded image, or the generated initials when there is none (#4086).
     [Parameter] public string? MarkSrc { get; set; }
+
+    // The mark is the logo of a space, not the photo of a person (D52-P12).
+    [Parameter] public bool MarkIsSpace { get; set; }
 
     [Parameter] public string MarkInitials { get; set; } = "";
 
