@@ -45,3 +45,12 @@
     font-size: 14px;
     color: var(--sumi-2);
 }
+
+/* The row's hairline is inset like the day header's (board ActualStudent: 16 to the right margin), the same strip in the row's own transparent border as the web feed draws (#10117). */
+.ub-list ::deep [class~="cr"] {
+    border-bottom-color: transparent;
+    background-image: linear-gradient(var(--line-row), var(--line-row));
+    background-repeat: no-repeat;
+    background-position: 16px 100%;
+    background-size: calc(100% - 32px) 1px;
+}

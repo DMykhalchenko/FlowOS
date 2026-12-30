@@ -539,10 +539,19 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 ## The language and the culture in the shell (net11 Л3, #11853)
 
 - **Language.** The shell's language is the person's saved choice, else Ukrainian (`ShellCulture`, kept in `Preferences`): the web ignores the device's language on purpose (#2909, English is a choice) and the app follows it. Only `en` and `uk` are kept: a value the resource sets cannot answer in is neither stored nor read.
-- **Switching.** `FlowLanguageSwitcher` and the language row of `AppearanceSettingsBody` are forms that post to `/culture/set` on the web; the shell has no such endpoint. A host that registers `ILanguageSwitch` (Contracts, `FlowOS.Web.Shell`) gets the choice on the spot: the button's click calls it and the form's post is cancelled (`@onclick:preventDefault`), the web registers nothing and its markup, form and post are as before (tests: `LanguageSwitchInPlaceTests`). The shell's switch keeps the choice, puts it in force and loads the root again (`ShellRoot` → `MainPage` → `NavigationManager.Refresh(forceReload: true)`), because the components read the language when they are built. `<html lang>` follows it (`wwwroot/js/shell-lang.js`).
+- **Switching.** `FlowLanguageSwitcher` and the language row of `AppearanceSettingsBody` are forms that post to `/culture/set` on the web; the shell has no such endpoint. A host that registers `ILanguageSwitch` (Contracts, `FlowOS.Web.Shell`) gets the choice on the spot: the button's click calls it and the form's post is cancelled (`@onclick:preventDefault`), the web registers nothing and its markup, form and post are as before (tests: `LanguageSwitchInPlaceTests`). The shell's switch keeps the choice, puts it in force and loads the root again (`ShellRoot` → `MainPage` → `NavigationManager.Refresh(forceReload: true)`), because the components read the language when they are built. `<html lang>` follows it (`wwwroot/js/shell-page.js`).
 - **Dates and numbers.** `CurrentCulture` is the device's own, `CurrentUICulture` is the language: they differ in the shell, and in the web they are the same. The library formats with `CurrentUICulture` in the places it names one (`DeveloperPage`, `HelpArticleView`, `PremisesHoursPicker`), so a date there reads in the app's language, not the device's; the time zone is `StudioTime`'s in both and comes from neither culture.
 - **Images.** No image is chosen through a Razor resource: no `.resx` value names an image file, and `docs/ui` and `docs/architecture` name no localized image (checked 2026-12-22).
 - **Not shown:** that the reload keeps the person on the same page and that the choice survives a cold start on a device; the unit tests cover the choice and the culture, not the web view.
+
+## The first screen of the app: the upcoming bookings (net11 3.9a, #13817)
+
+- **What moved to the library.** `FlowClassRow`, `FlowDayHead` (cut out of `FeedPage`) and the rules they read (`ClassRowStateText`, `FeedDayMarkerRule`, `FeedEventItemDto`, `FeedEyebrowPolicy`, `StudentOwnPayRow`, `StudentBookingRow`). `FeedPage` draws the same rows and day heads from there.
+- **The screen.** `UpcomingBookings` (library) reads `IStudentBookingClient` and knows no host; the app's `/me/feed` gives it the person and answers a spent session by signing out. It reads the network each time: nothing is kept for offline. A row opens nothing, and the keys of the board that lead to screens the app does not have are not drawn.
+- **The payment state** comes with the booking: `GET /api/me/bookings` carries an additive `payment` (mark, sum due, pay-by moment, on-site only).
+- **A launch with no answer from the server** is not «signed out»: `ShellSession.RestoreUnanswered` keeps the tokens and the start page offers the retry instead of the sign-in.
+- **Time zone.** Android 10 does not know `Europe/Kyiv`; `StudioTime` falls back to the former name `Europe/Kiev`.
+- **Theme.** The page follows the phone's theme (`shell-page.js`, `setTheme`), at the start and when it changes while the app is open.
 
 ## Localization (net11 Л0, #11850)
 
