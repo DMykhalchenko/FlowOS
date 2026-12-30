@@ -240,4 +240,57 @@ public sealed class BookedClassTests : FlowOSTestContext
 
         Assert.Null(Services.GetRequiredService<ShellDockState>().Current);
     }
+
+    // #13836 — the same sheet for a class not booked yet, and the booking made in it.
+    [Fact]
+    public async Task WithoutABooking_TheHostsContentStands_UntilTheBookingIsMade()
+    {
+        Answer(null);
+        var cut = Render<BookedClass>(p => p.Add(x => x.ActorId, _actor).Add(x => x.SlotId, _slot).Add(x => x.NotBooked, "<i id='to-book'></i>"));
+        cut.Find("#to-book");
+        Assert.Empty(cut.FindAll("[data-testid=class-none]"));
+
+        Answer(Booked());
+        await cut.Instance.ReloadAsync();
+
+        Assert.Empty(cut.FindAll("#to-book"));
+        Assert.Contains("Vinyasa flow", cut.Markup);
+        Assert.Equal(DockKeyKind.Destructive, Key().Kind);
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 1)]
+    public async Task AnUnpaidBooking_HasThePayKey_OnlyWhenItIsPaidOnline(bool onSite, int keys)
+    {
+        Answer(Booked(new BookingPaymentFacts(BookingPaymentMark.AwaitingPayment, 35000, onSite ? null : Now.AddHours(4), onSite)));
+        var paid = 0;
+        var cut = Render<BookedClass>(p => p.Add(x => x.ActorId, _actor).Add(x => x.SlotId, _slot).Add(x => x.OnPay, () => paid++));
+
+        var dock = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+        Assert.Equal(keys, dock.Count);
+        if (onSite)
+            return;
+
+        Assert.Equal((DockKeyKind.Destructive, DockKeyKind.Primary), (dock[0].Kind, dock[1].Kind));
+        await cut.InvokeAsync(() => dock[1].OnClick.InvokeAsync());
+        Assert.Equal(1, paid);
+    }
+
+    // The order of a new booking comes a moment after the seat.
+    [Fact]
+    public async Task ANewBookingThatIsOwedFor_IsReadUntilItSaysSo()
+    {
+        BookedClass.OrderPollInterval = TimeSpan.FromMilliseconds(5);
+        Services.AddSingleton(TimeProvider.System);
+        Answer(null);
+        var cut = Render<BookedClass>(p => p.Add(x => x.ActorId, _actor).Add(x => x.SlotId, _slot).Add(x => x.OnPay, () => { }));
+        _client.GetAsync(new PlatformActorId(_actor), _slot, Arg.Any<CancellationToken>()).Returns(
+            Booked(), Booked(), Booked(new BookingPaymentFacts(BookingPaymentMark.AwaitingPayment, 35000, DateTimeOffset.MaxValue.AddDays(-2))));
+
+        await cut.Instance.ReloadAsync(awaitDebt: true);
+
+        Assert.Contains("350", cut.Markup);
+        await _client.Received(4).GetAsync(new PlatformActorId(_actor), _slot, Arg.Any<CancellationToken>());
+    }
 }

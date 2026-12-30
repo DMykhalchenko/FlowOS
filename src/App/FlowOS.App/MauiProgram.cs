@@ -60,6 +60,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IShellSecretStore, SecureStorageSecretStore>();
         builder.Services.AddSingleton<IFirstPartyTokenStore, ShellTokenStore>();
         builder.Services.AddSingleton<IPendingSignInStore, ShellPendingSignInStore>();
+        builder.Services.AddSingleton<ShellBrowser>();
         builder.Services.AddSingleton<ISignInBrowser, SystemBrowserSignIn>();
         builder.Services.AddSingleton<IShellIdentity>(sp => sp.GetRequiredService<ExternalAuthStateProvider>());
         builder.Services.AddSingleton(sp => new FirstPartyDevice(
@@ -83,6 +84,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<ShellSession>();
         builder.Services.AddSingleton<IStudentBookingClient>(sp => new HttpStudentBookingClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<IBookedClassClient>(sp => new HttpBookedClassClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<IOpenClassClient>(sp => new HttpOpenClassClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<FlowOS.Web.Feed.INextClassClient>(sp => new HttpNextClassClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<IPublicScheduleClient>(sp => new HttpPublicScheduleClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<IEventDetailClient>(sp => new HttpEventDetailClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
 

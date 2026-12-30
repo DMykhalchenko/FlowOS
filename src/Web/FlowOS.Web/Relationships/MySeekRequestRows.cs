@@ -25,14 +25,5 @@ public static class MySeekRequestRows
     };
 
     // «Марія Б.» (MySeekRequests): the first name and the initial of the last.
-    public static string? ShortName(string? displayName)
-    {
-        var parts = displayName?.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
-        return parts.Length switch
-        {
-            0 => null,
-            1 => parts[0],
-            _ => $"{parts[0]} {char.ToUpperInvariant(parts[^1][0])}.",
-        };
-    }
+    public static string? ShortName(string? displayName) => PersonShortName.Of(displayName);
 }
