@@ -273,7 +273,7 @@ src/Web/FlowOS.Web/Components/Shared/SubstitutionHostSheet.razor	3	0	0
 src/Web/FlowOS.Web/Components/Shared/TeacherGiftSaleDetail.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/TeacherSaleDetail.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/TemplatesPanel.razor	4	1	1
-src/Web/FlowOS.Web/Components/Shared/TrustReflectionSheet.razor	7	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/TrustReflectionSheet.razor	7	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/WhenChips.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/WhoCameList.razor	3	0	0
 src/Web/FlowOS.Web/Components/Shared/WriteToBookedStep.razor	1	0	1

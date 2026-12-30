@@ -273,7 +273,7 @@ Total at the time of writing: 879 buttons, 126 inputs, 16 textareas in 265 files
 | `src/Web/FlowOS.Web/Components/Shared/TeacherGiftSaleDetail.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/TeacherSaleDetail.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/TemplatesPanel.razor` | 4 | 1 | 1 | text 1 | FlowButton, FlowInput, FlowTextarea |
-| `src/Web/FlowOS.Web/Components/Shared/TrustReflectionSheet.razor` | 7 | 0 | 0 | — | FlowButton |
+| `src/Web/FlowOS.Web.UI/Components/Shared/TrustReflectionSheet.razor` | 7 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/WhenChips.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/WhoCameList.razor` | 3 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/WriteToBookedStep.razor` | 1 | 0 | 1 | — | FlowButton, FlowTextarea |
