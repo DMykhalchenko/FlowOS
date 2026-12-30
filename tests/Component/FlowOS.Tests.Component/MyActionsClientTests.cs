@@ -186,7 +186,7 @@ public sealed class MyActionsClientTests : FlowOSTestContext
         var rows = await Build(ReleaseFlags.FeedReflectionRow).GetAsync(Actor, CancellationToken.None);
 
         Assert.Equal([MyActionKind.Reflection, MyActionKind.Item], rows.Select(r => r.Kind));
-        Assert.Equal(("09:00", $"/me/close/{occurrence}"), (rows[0].When, rows[0].Href));
+        Assert.Equal(("09:00", $"/me/close/{occurrence}", (Guid?)occurrence), (rows[0].When, rows[0].Href, rows[0].ReflectOn));
         Assert.Equal([MyActionKind.Item], (await Read()).Select(r => r.Kind));
     }
 
