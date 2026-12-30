@@ -347,7 +347,7 @@ else if (_warmMenu)
             var calm = false;
             try
             {
-                var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/motion.js?v={FlowOS.Web.AssetVersion.Current}");
+                var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/motion.js?v={FlowOS.Web.AssetVersion.OfScript("motion")}");
                 calm = await module.InvokeAsync<bool>("prefersReducedMotion");
             }
             catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)

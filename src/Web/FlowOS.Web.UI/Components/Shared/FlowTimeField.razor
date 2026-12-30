@@ -341,7 +341,7 @@
         try
         {
             _popModule ??= await JS.InvokeAsync<IJSObjectReference>(
-                "import", $"./js/option-popover.js?v={FlowOS.Web.AssetVersion.Current}");
+                "import", $"./js/option-popover.js?v={FlowOS.Web.AssetVersion.OfScript("option-popover")}");
             return await _popModule.InvokeAsync<bool>("isWide");
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
@@ -605,7 +605,7 @@
         try
         {
             _popModule ??= await JS.InvokeAsync<IJSObjectReference>(
-                "import", $"./js/option-popover.js?v={FlowOS.Web.AssetVersion.Current}");
+                "import", $"./js/option-popover.js?v={FlowOS.Web.AssetVersion.OfScript("option-popover")}");
 
             if (!_triggerGuarded)
             {
