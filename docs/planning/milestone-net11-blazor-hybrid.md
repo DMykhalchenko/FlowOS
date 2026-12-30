@@ -183,7 +183,7 @@ Blazor Hybrid-раздел релиз-нот **пуст** — «заметки �
 | Т1 | **Microsoft.Testing.Platform** вместо VSTest: `dotnet test --maximum-failed-tests`, `--timeout`, `--results-directory-layout per-module` | SDK 11 | быстрее падать на красном, отчёты по модулям не затирают друг друга |
 | Т2 | **xUnit v3** (сейчас 2.9.3, пакет объявлен устаревшим в аудите) на MTP | SDK 11 | предпосылка Т1; риск — `Xunit.SkippableFact`, bUnit 2.7.2 и расширяемость; оценка переноса — задачей-разведкой |
 | Т3 | **«Affected tests»** (экспериментально, `DOTNET_CLI_ENABLE_AFFECTED_TESTS`) для PR-гейта ≈16,5 мин | SDK 11 | возможное сокращение; **не включать в гейт**, пока не измерена доля пропущенных падений на истории `main` |
-| Т4 | **Тесты на устройстве**: шаблоны `androidtest`/`iostest`, `dotnet test --device` | SDK 11 | основа для эпика 3 |
+| Т4 | **Тесты на устройстве**: шаблоны `androidtest`/`iostest`, `dotnet test --device` | SDK 11 | основа для эпика 3. **Android — готово (30.12, #11848):** `tests/Device/FlowOS.Tests.Device.Android`, запуск — `quality-gates.md`; iOS — после решения по В4 |
 | Т5 | **Разрез `Integration.Web`** (516 с, 888 тестов) — единственный определяет wall-clock | аудит #11147, E2 | −3…4 мин |
 
 #### 6.4 Локализация
