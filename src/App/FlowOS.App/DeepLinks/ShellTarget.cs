@@ -4,14 +4,37 @@ namespace FlowOS.App.DeepLinks;
 // Where the page an event leads to opens (#13850): the class and the question about a finished one (#13864) in the app, as a sheet over the list; every other page of the product on the web, until the app has it.
 public static class ShellTarget
 {
-    // The pages the app draws itself (the @page lines of Components/Pages). The router also finds the pages of the shared library, but those are drawn in the web's layout, whose services the app does not have: the view stopped answering (#13832).
-    private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/calendar", "/not-found" };
+    private const string Messages = "/me/messages";
+    private const string Conversation = Messages + "/c/";
+
+    // The pages the app draws: its own (the @page lines of Components/Pages) and «Повідомлення» of the shared library (#13892), which has no layout of its own. The router also finds the library's other pages, but those are drawn in the web's layout, whose services the app does not have: the view stopped answering (#13832).
+    private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/calendar", Messages, "/not-found" };
 
     // The page of the web → what holds the same sheet open over the list.
     private static readonly (string Path, string Sheet)[] s_sheets = [("/me/event/", "event"), ("/me/close/", "close")];
 
-    /// <summary>Whether the app has the page of this path; any other page of the product is the web's.</summary>
-    public static bool Draws(string path) => s_drawn.Contains(path.TrimEnd('/'));
+    /// <summary>Whether the app has the page of this address; any other page of the product is the web's. The query counts: of the conversations that do not exist yet the app starts only the person's own with «Підтримка FlowOS».</summary>
+    public static bool Draws(string address)
+    {
+        var path = PathOf(address);
+        if (s_drawn.Contains(path))
+            return true;
+
+        if (!IsConversation(path))
+            return false;
+
+        return Guid.TryParse(path[Conversation.Length..], out _)
+            || (path.Equals(Conversation + "new", StringComparison.OrdinalIgnoreCase) && address[path.Length..].TrimStart('/').Split('#')[0] is "?support=1");
+    }
+
+    /// <summary>The address is of one conversation: on a phone it is the whole screen.</summary>
+    public static bool IsConversation(string address) => PathOf(address).StartsWith(Conversation, StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsMessages(string address) => IsConversation(address) || IsMessagesList(address);
+
+    public static bool IsMessagesList(string address) => PathOf(address).Equals(Messages, StringComparison.OrdinalIgnoreCase);
+
+    private static string PathOf(string address) => address.Split('?', '#')[0].TrimEnd('/');
 
     /// <summary>The address inside the app, or null when the page is the web's.</summary>
     public static string? InApp(string href)

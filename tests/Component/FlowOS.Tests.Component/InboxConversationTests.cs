@@ -1061,6 +1061,71 @@ public sealed class InboxConversationTests : FlowOSTestContext
         Assert.Empty(_client.Marks);
     }
 
+    private Task SignalAsync() => _broker.PublishAsync(
+        LiveSignalScope.ForActor(new PlatformActorId(Actor)), new LiveSignal(LiveSignalKind.ConversationMessage, Conversation), CancellationToken.None).AsTask();
+
+    // #13892 — the app reads again by a clock, on a phone's connection: a failed one must not take the open conversation away.
+    [Fact]
+    public async Task ASignalWhoseReadFails_KeepsTheConversationOnScreen()
+    {
+        Thread(Header(), Msg("привіт"));
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ic-msg")));
+
+        _client.OpenThrows = true;
+        await SignalAsync();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, _client.Opens));
+        Assert.Equal("привіт", cut.Find(".ic-bubble").TextContent);
+    }
+
+    // A read asked before a message was sent answers after it: the message stays on the screen.
+    [Fact]
+    public async Task AnAnswerThatComesLate_DoesNotTakeASentMessageAway()
+    {
+        var first = Msg("привіт", at: new DateTimeOffset(2026, 11, 3, 12, 0, 0, TimeSpan.Zero));
+        Thread(Header(), first);
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ic-msg")));
+        var before = _client.Thread!;
+        var late = new TaskCompletionSource<ConversationsResult<ConversationThread>>();
+        _client.OpenFor = (_, _) => late.Task;
+        await SignalAsync();
+        cut.WaitForAssertion(() => Assert.Equal(2, _client.Opens));
+
+        _client.OpenFor = null;
+        Thread(Header(), first, Msg("іду", mine: true));
+        cut.Find(".ic-field").Input("іду");
+        cut.Find(".ic-send").Click();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ic-msg").Count));
+        await cut.InvokeAsync(() => late.SetResult(ConversationsResult<ConversationThread>.Success(before)));
+
+        Assert.Equal(["привіт", "іду"], cut.FindAll(".ic-bubble").Select(b => b.TextContent));
+    }
+
+    // The host of the page may know what a failure means (the app: a spent session, a conversation the web draws); then the page says nothing.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFailedOpening_IsOfferedToTheHostFirst(bool dealtWith)
+    {
+        _client.OpenThrows = true;
+        Exception? told = null;
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(p => p
+            .Add(x => x.Value, Task.FromResult(new AuthenticationState(_user)))
+            .AddChildContent<CascadingValue<FlowOS.Web.Components.ScreenFailure>>(f => f
+                .Add(x => x.Value, e =>
+                {
+                    told = e;
+                    return dealtWith;
+                })
+                .AddChildContent<InboxConversation>(b => b.Add(x => x.ConversationId, Conversation))));
+
+        cut.WaitForAssertion(() => Assert.Equal("boom", told?.Message));
+        Assert.Equal(dealtWith ? 0 : 1, cut.FindComponents<FlowOS.Web.Components.Shared.FlowErrorState>().Count);
+    }
+
     [Fact]
     public async Task ASignal_ReadsAgain_AndTheNewMessageAppears_WithoutAGapInTheMarks()
     {

@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Net;
+using System.Text.Json;
+using FlowOS.ClientHttp;
+using FlowOS.Web.Conversations;
+using FlowOS.Web.FirstParty;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Client.Http;
+
+// #13892 — the messages over HTTP.
+public sealed class HttpConversationsClientTests
+{
+    private static readonly Guid Me = Guid.NewGuid();
+    private static readonly Guid Id = Guid.NewGuid();
+
+    [Fact]
+    public async Task TheRows_KeepWhatTheServerSaid_AndAPhotoGetsAWholeAddress()
+    {
+        var row = new ConversationRow(Id, ConversationCounterpartKind.Space, Guid.NewGuid(), "Простір", ConversationRelation.None, null, null, DateTimeOffset.UnixEpoch, 2, false,
+            new ConversationLastMessage(Guid.NewGuid(), "Олена", false, null, "привіт", false, DateTimeOffset.UnixEpoch), "faces/a.webp");
+
+        var read = await Build(Ok(new[] { row, row with { CounterpartAvatarRef = null } })).ListAsync(Me, [], CancellationToken.None);
+
+        Assert.Equal([row with { CounterpartAvatarRef = "https://flowos.in.ua/media/faces/a.webp" }, row with { CounterpartAvatarRef = null }], read.Value!);
+    }
+
+    [Fact]
+    public async Task ADomainRefusal_IsGivenAsItsCode_AndAMissingConversationAsNotFound()
+    {
+        var refused = await Build(Refuse(HttpStatusCode.Conflict, "conversations.no_basis")).SendAsync(Me, null, Id, "привіт", null, CancellationToken.None);
+        var missing = await Build(Refuse(HttpStatusCode.NotFound, "not_found")).SendAsync(Me, null, Id, "привіт", null, CancellationToken.None);
+
+        Assert.Equal((ConversationsResultKind.Refused, "conversations.no_basis"), (refused.Kind, refused.Message));
+        Assert.Equal(ConversationsResultKind.NotFound, missing.Kind);
+    }
+
+    // The shell opens the web for this one; the screen must not take it for a refusal it can say in words.
+    [Fact]
+    public async Task AConversationOfTheWeb_IsAFailureWithItsOwnWord()
+    {
+        var failure = await Assert.ThrowsAsync<FirstPartyApiException>(() => Build(Refuse(HttpStatusCode.Conflict, ConversationOpensOnWeb.Error)).OpenAsync(Me, [], Id, null, CancellationToken.None));
+
+        Assert.Equal(ConversationOpensOnWeb.Error, failure.Error);
+    }
+
+    [Fact]
+    public async Task AServerThatFails_IsNotAnEmptyAnswer() =>
+        await Assert.ThrowsAsync<FirstPartyApiException>(() => Build(Refuse(HttpStatusCode.TooManyRequests, "rate_limited")).ListAsync(Me, [], CancellationToken.None));
+
+    [Fact]
+    public async Task ASentMessage_AnswersWithItsId_AndTheOlderPageIsAskedForByItsToken()
+    {
+        var sent = await Build(Ok(new { id = Id })).SendAsync(Me, null, Id, "привіт", null, CancellationToken.None);
+        Assert.Equal(Id, sent.Value);
+
+        string? asked = null;
+        var server = new ScriptedServer(request =>
+        {
+            asked = request.RequestUri!.PathAndQuery;
+            return ScriptedServer.Json(HttpStatusCode.NotFound, "{\"error\":\"not_found\"}");
+        });
+        await Build(server).OpenAsync(Me, [], Id, "a+b/c=", CancellationToken.None);
+        Assert.Equal($"/api/me/conversations/{Id}?before=a%2Bb%2Fc%3D", asked);
+    }
+
+    [Fact]
+    public async Task WhatTheWebDraws_HasNoRoute()
+    {
+        var client = Build(Ok(Array.Empty<string>()));
+
+        await Assert.ThrowsAsync<NotSupportedException>(() => client.StartAsync(Me, null, Guid.NewGuid(), "привіт", CancellationToken.None));
+        await Assert.ThrowsAsync<NotSupportedException>(() => client.SendAsync(Me, Guid.NewGuid(), Id, "привіт", null, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ATeamChat_IsARowOfTheList_AndItsAddressIsNotAskedAbout()
+    {
+        var server = Ok(new[] { new TeamChatRow(Id, "Простір", "logos/a.webp", null, null, false, null, false, null, 1) });
+        var client = new HttpTeamChatClient(new HttpClient(server) { BaseAddress = new Uri("https://flowos.in.ua") });
+
+        Assert.Equal("https://flowos.in.ua/media/logos/a.webp", Assert.Single((await client.ListAsync(Me, [], CancellationToken.None)).Value!).LogoRef);
+        Assert.False(await client.IsMemberOfChatAsync(Me, Id, CancellationToken.None));
+        Assert.Single(server.Seen);
+    }
+
+    private static HttpConversationsClient Build(ScriptedServer server) => new(new HttpClient(server) { BaseAddress = new Uri("https://flowos.in.ua") });
+
+    private static ScriptedServer Ok(object answer) => new(_ => ScriptedServer.Json(HttpStatusCode.OK, JsonSerializer.Serialize(answer, FirstPartyJson.Options)));
+
+    private static ScriptedServer Refuse(HttpStatusCode status, string error) => new(_ => ScriptedServer.Json(status, $"{{\"error\":\"{error}\"}}"));
+}

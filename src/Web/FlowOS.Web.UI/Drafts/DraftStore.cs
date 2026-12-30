@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
 namespace FlowOS.Web.Drafts;
 
-internal sealed class DraftStore(IJSRuntime js, ILogger<DraftStore> logger) : IDraftStore
+public sealed class DraftStore(IJSRuntime js, ILogger<DraftStore> logger) : IDraftStore
 {
     public string FieldKey(Guid actorId, string screen, string obj) => $"flowos.draft:{actorId}|{screen}|{obj}";
 

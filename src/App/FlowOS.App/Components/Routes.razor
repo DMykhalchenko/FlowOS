@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The shell's router (net11 3.4). The pages of the product live in the UI library; the shell has only what a native host owns: the start page and the 404.
    «/» is the shell's own (Home.razor): the host keeps its landing, and the library does not declare it, so the two routers never meet on one template. *@
+@using FlowOS.App.DeepLinks
 @using Microsoft.Extensions.Logging
 @inject Microsoft.JSInterop.IJSRuntime JS
 @inject FlowOS.Web.Shell.ICultureSource Culture
@@ -25,6 +26,9 @@
 @code {
     private IDisposable? _leaving;
 
+    // The open conversation was opened from the list, so the list is one step back in the history.
+    private bool _openedFromList;
+
     protected override void OnInitialized()
     {
         Application.Current!.RequestedThemeChanged += OnThemeChanged;
@@ -35,11 +39,53 @@
     private async ValueTask OnLocationChangingAsync(LocationChangingContext context)
     {
         var target = Navigation.ToAbsoluteUri(context.TargetLocation);
-        if (!new Uri(Navigation.BaseUri).IsBaseOf(target) || FlowOS.App.DeepLinks.ShellTarget.Draws(target.AbsolutePath))
+        if (!new Uri(Navigation.BaseUri).IsBaseOf(target))
             return;
 
-        context.PreventNavigation();
-        await Browser.OpenPageAsync(target.PathAndQuery + target.Fragment);
+        // The class a message is about: the same sheet its link from outside opens.
+        if (ShellTarget.InApp(target.AbsolutePath) is { } sheet)
+        {
+            context.PreventNavigation();
+            Navigation.NavigateTo(sheet);
+            return;
+        }
+
+        if (!ShellTarget.Draws(target.PathAndQuery))
+        {
+            context.PreventNavigation();
+            await Browser.OpenPageAsync(target.PathAndQuery + target.Fragment);
+            return;
+        }
+
+        var from = new Uri(Navigation.Uri).PathAndQuery;
+        if (ShellTarget.IsMessagesList(target.PathAndQuery) && ShellTarget.IsConversation(from) && context.IsNavigationIntercepted)
+        {
+            context.PreventNavigation();
+            await LeaveConversationAsync();
+            return;
+        }
+
+        if (!ShellTarget.IsConversation(from))
+            _openedFromList = ShellTarget.IsMessagesList(from);
+    }
+
+    // «‹» of a conversation takes back the step that opened it, so the phone's «back» on the list does not return to the conversation; one opened by a link gives its place to the list.
+    private async Task LeaveConversationAsync()
+    {
+        if (_openedFromList)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("history.back");
+                return;
+            }
+            catch (Microsoft.JSInterop.JSException)
+            {
+                // The list is still reached by its own address, below.
+            }
+        }
+
+        Navigation.NavigateTo("/me/messages", replace: true);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

@@ -583,6 +583,39 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
     // #9427 — the tenant scope is heard by anyone whose session carries that tenant, so the screen is not subscribed to it: a space's
     // messages reach an administrator through their own actor scope (ConversationMessageOnMessageSentHandler).
+    // #13892 — a read nobody pressed a key for: the list the person is looking at stays, and the next one draws the news.
+    [Fact]
+    public async Task ASignalWhoseReadFails_KeepsTheList_AndTheNextOneDrawsTheNews()
+    {
+        _client.Rows = [Row("Ірина Мороз", last: Msg("привіт"))];
+        var cut = RenderTab();
+        cut.WaitForAssertion(() => Assert.Contains("Ірина Мороз", cut.Markup, StringComparison.Ordinal));
+        var signal = new LiveSignal(LiveSignalKind.ConversationMessage, Guid.NewGuid());
+
+        _client.Fail = true;
+        await _broker.PublishAsync(LiveSignalScope.ForActor(new PlatformActorId(Actor)), signal, CancellationToken.None);
+        cut.WaitForAssertion(() => Assert.Equal(2, _client.Lists));
+        Assert.Contains("Ірина Мороз", cut.Markup, StringComparison.Ordinal);
+
+        _client.Fail = false;
+        _client.Rows = [Row("Марія Бондар", last: Msg("я тут"))];
+        await _broker.PublishAsync(LiveSignalScope.ForActor(new PlatformActorId(Actor)), signal, CancellationToken.None);
+        cut.WaitForAssertion(() => Assert.Contains("Марія Бондар", cut.Markup, StringComparison.Ordinal));
+    }
+
+    // #13892 — the app is not the server that keeps the photo: its rows bring a whole address, the web's a key.
+    [Theory]
+    [InlineData("faces/a.webp", "/media/faces/a.webp")]
+    [InlineData("https://flowos.in.ua/media/faces/a.webp", "https://flowos.in.ua/media/faces/a.webp")]
+    public void APhoto_IsReadFromItsOwnAddress(string photo, string src)
+    {
+        _client.Rows = [Row("Ірина Мороз", last: Msg("привіт")) with { CounterpartAvatarRef = photo }];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() => Assert.Equal(src, cut.Find(".ib-photo").GetAttribute("src")));
+    }
+
     [Fact]
     public async Task ASignalOnTheTenantScope_IsNotHeard()
     {
@@ -633,12 +666,14 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
         public IReadOnlyList<ConversationRow> Rows { get; set; } = [];
         public bool Fail { get; set; }
         public Task? Gate { get; set; }
+        public int Lists { get; private set; }
         public Guid? LastActor { get; private set; }
         public IReadOnlyCollection<Guid> LastSpaces { get; private set; } = [];
 
         public async Task<ConversationsResult<IReadOnlyList<ConversationRow>>> ListAsync(
             Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken)
         {
+            Lists++;
             LastActor = actorId;
             LastSpaces = spaceIds;
             if (Gate is not null)
