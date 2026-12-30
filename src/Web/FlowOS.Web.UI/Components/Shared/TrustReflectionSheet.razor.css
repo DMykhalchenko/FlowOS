@@ -28,7 +28,7 @@
     .trs-foot { display: block; margin: 24px -20px 0; }
 }
 
-/* A host with no dock (the app): the keys are the foot of the sheet on a phone too. The body gives up the room it kept for the dock, and the panel its own bottom. */
+/* A host with no dock (the app): the keys are the foot of the sheet on a phone too. The body gives up the room it kept for the dock. */
 .trs--keys { padding-bottom: 0; }
 .trs--keys .trs-foot { display: block; margin: 20px -36px 0; }
 .trs--keys .trs-foot ::deep .fpa { display: block; margin: 0; border-top: 0; }
