@@ -193,6 +193,20 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         withNext.WaitForAssertion(() => Assert.EndsWith(" · Вечірня віньяса", withNext.Find("[data-testid=my-student-card-next] .tc-line-v").TextContent));
     }
 
+    // #13873, boards MyStudentCard and DeskMyStudents: «Наступне», «Навчання» and «Оплати вам» open the class, the plan and the payments of the person.
+    [Fact]
+    public void TheRowsWithAnArrow_OpenTheClassThePlanAndThePaymentsOfThePerson()
+    {
+        var (slot, plan) = (Guid.NewGuid(), Guid.NewGuid());
+        var student = Row(channelOpen: true) with { Plan = new PlanProgress(4, 8, "Основи віньяси", plan) };
+        var cut = RenderCard([student], student.ActorId.Value, next: new StudentNextClass(Now.AddDays(2), "Вечірня віньяса", slot), paid: new StudentLastPayment(25_000, Now.AddDays(-3)));
+
+        cut.WaitForAssertion(() => Assert.Equal($"/me/event/{slot}", cut.Find("[data-testid=my-student-card-next]").GetAttribute("href")));
+        Assert.Equal($"/practitioner/learning-paths/{plan}", cut.Find("[data-testid=my-student-card-plan]").GetAttribute("href"));
+        Assert.Equal($"/me/feed?group=payments&payer={student.ActorId.Value}", cut.Find("[data-testid=my-student-card-paid]").GetAttribute("href"));
+        Assert.All(["next", "plan", "paid"], row => Assert.NotNull(cut.Find($"[data-testid=my-student-card-{row}] svg")));
+    }
+
     [Fact]
     public void WithoutAClassThereIsNoNextLine()
     {

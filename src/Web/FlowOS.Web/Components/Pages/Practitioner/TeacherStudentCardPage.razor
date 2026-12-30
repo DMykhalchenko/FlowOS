@@ -127,18 +127,24 @@
 
         @if (_next is { } next)
         {
-            <div class="tc-line" data-testid="my-student-card-next">
+            @* Boards MyStudentCard, DeskMyStudents (#13873, owner 30.12): a row with «›» opens what it names — the class, the payments of the person, the plan. *@
+            <a class="tc-line@(next.SlotId is null ? null : " tc-line--act")" href="@(next.SlotId is { } slotId ? $"/me/event/{slotId}" : null)" data-testid="my-student-card-next">
                 <span class="tc-line-k">@Shared["MyStudentCard.Next"]</span>
                 <span class="tc-line-v">@NextText(next)</span>
-            </div>
+                @if (next.SlotId is not null)
+                {
+                    <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+                }
+            </a>
         }
 
         @if (_lastPayment is { } paid)
         {
-            <div class="tc-line tc-line--desk" data-testid="my-student-card-paid">
+            <a class="tc-line tc-line--act tc-line--desk" href="@($"/me/feed?group={FlowOS.Web.Feed.FeedGroupPolicy.PaymentsId}&payer={row.ActorId.Value}")" data-testid="my-student-card-paid">
                 <span class="tc-line-k">@Shared["MyStudentCard.Paid"]</span>
                 <span class="tc-line-v">@string.Format(Shared["MyStudentCard.PaidValue"].Value, (paid.Kopecks / 100m).ToString("0.##", System.Globalization.CultureInfo.CurrentCulture), StudioTime.ToDisplay(paid.AtUtc).ToString("d MMMM", System.Globalization.CultureInfo.CurrentCulture))</span>
-            </div>
+                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+            </a>
         }
 
         @foreach (var invitation in _invitations)
@@ -151,10 +157,14 @@
 
         @if (row.Plan is { } plan)
         {
-            <div class="tc-line" data-testid="my-student-card-plan">
+            <a class="tc-line@(plan.PlanId is null ? null : " tc-line--act")" href="@(plan.PlanId is { } planId ? $"/practitioner/learning-paths/{planId}" : null)" data-testid="my-student-card-plan">
                 <span class="tc-line-k">@Shared["MyStudentCard.Learning"]</span>
                 <span class="tc-line-v">@PlanText(plan)</span>
-            </div>
+                @if (plan.PlanId is not null)
+                {
+                    <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+                }
+            </a>
         }
 
         @* Board MyStudentCardPlans (D52-J, #12528): «Навчання», then «Записати на план · N опубліковані», then «Скласти особистий план» — the new plan with

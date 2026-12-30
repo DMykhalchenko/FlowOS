@@ -110,7 +110,10 @@ public sealed record HostPaymentView(
     // #11064 — the studio the payment belongs to, where the read spans studios (a teacher's «Оплати»): the receipt's address names it.
     Guid? TenantId = null,
     // #8702 — PaymentDto.RefundDueKopecks: how much of a row owed back is owed, when the read knows it.
-    long? RefundDueKopecks = null);
+    long? RefundDueKopecks = null,
+    // #13873 — whose payment the row is: the CRM client or the account, as the order was keyed. The window reads carry it so «Оплати» can be narrowed to one person;
+    // it is not ClientId above, which is a resolved CRM record the sheet may link to.
+    Guid PayerId = default);
 
 public interface IHostPaymentClient
 {

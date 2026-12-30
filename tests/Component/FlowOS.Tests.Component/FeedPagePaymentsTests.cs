@@ -165,6 +165,67 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
     // #4904 — the cell's fourth kind. Same defect shape as the debt test above: a row-render loop keyed
     // to a fixed set of `is` checks silently drops whatever kind is missing from it.
+    private static PaymentFeedItem PaidBy(Guid payer, string name, string description)
+    {
+        var item = Item(description, 15000);
+        return item with { Payment = item.Payment with { ClientId = payer, ClientDisplayName = name } };
+    }
+
+    // #13873 — «Оплати ›» of a student's card: the cell holds that person's rows alone, whichever of the two ids an order was keyed by, over a year, and says whose they are.
+    [Fact]
+    public void ALinkWithThePayer_ShowsOnlyThatPersonsRows_OverAYear_AndNamesThem()
+    {
+        var (client, actor, other) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var store = new PaymentsOnlyFeedStore([PaidBy(client, "Олена Коваль", "Vinyasa"), PaidBy(actor, "Олена Коваль", "Hatha"), PaidBy(other, "Олена Коваль", "Pilates")]);
+
+        var cut = RenderFeed(store, new FakePaymentClient(), navigateTo: $"/me/feed?group=payments&payer={client}&payer={actor}");
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd-item").Count));
+        Assert.DoesNotContain("Pilates", cut.Markup);
+        Assert.Contains("«Олена Коваль»", cut.Find(".fd-filter-line").TextContent);
+        Assert.Empty(cut.FindComponents<PaymentsWeekSummary>());
+        Assert.Equal(FeedWindowPolicy.PayerPaymentsWindowDays, store.AskedSpan.TotalDays);
+    }
+
+    [Fact]
+    public void ResettingThePerson_BringsEveryRowBack_OverTheCellsOwnWindow_AndLeavesTheAddress()
+    {
+        var (client, other) = (Guid.NewGuid(), Guid.NewGuid());
+        var store = new PaymentsOnlyFeedStore([PaidBy(client, "Олена Коваль", "Vinyasa"), PaidBy(other, "Ірина Мороз", "Pilates")]);
+        var cut = RenderFeed(store, new FakePaymentClient(), navigateTo: $"/me/feed?group=payments&payer={client}");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-item")));
+
+        cut.Find(".fd-filter-line button").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd-item").Count));
+        Assert.DoesNotContain("payer", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.Equal(FeedWindowPolicy.PaymentsWindowDays, store.AskedSpan.TotalDays);
+    }
+
+    [Fact]
+    public void APayerWithNoRows_SaysNothingWasFound_WithTheWayBack()
+    {
+        var store = new PaymentsOnlyFeedStore([PaidBy(Guid.NewGuid(), "Ірина Мороз", "Pilates")]);
+
+        var cut = RenderFeed(store, new FakePaymentClient(), navigateTo: $"/me/feed?group=payments&payer={Guid.NewGuid()}");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-empty .fd-empty-action")));
+        Assert.Empty(cut.FindAll(".fd-item"));
+    }
+
+    // The row is drawn with the payer's name, so a search for the name finds it (it read the class title and the amount only).
+    [Fact]
+    public void PaymentsGroup_Search_FindsThePayerByName()
+    {
+        var store = new PaymentsOnlyFeedStore([PaidBy(Guid.NewGuid(), "Олена Коваль", "Vinyasa"), PaidBy(Guid.NewGuid(), "Ірина Мороз", "Pilates")]);
+        var cut = RenderFeed(store, new FakePaymentClient());
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd-item").Count));
+
+        SearchFeedFor("Мороз");
+
+        cut.WaitForAssertion(() => Assert.Contains("Pilates", Assert.Single(cut.FindAll(".fd-item")).TextContent));
+    }
+
     [Fact]
     public void PaymentsGroup_RendersCreditRows_AlongsidePayments()
     {
@@ -1456,6 +1517,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
     private sealed class PaymentsOnlyFeedStore(IReadOnlyList<IEventFeedItem> items) : IActiveFeedStore
     {
+        public TimeSpan AskedSpan { get; private set; }
+
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
             => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items]);
 
@@ -1466,7 +1529,11 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.PaymentsId, "Feed.GroupPayments", AllowsCreate: false, FeedRole.Payments,
-                (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items])),
+                (from, to) =>
+                {
+                    AskedSpan = to - from;
+                    return Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items]);
+                }),
         ]);
     }
 

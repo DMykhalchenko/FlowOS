@@ -11,6 +11,9 @@ public static class FeedWindowPolicy
     // paging an unbounded table (page-canon §6 date-window law). A payment older than the window is not
     // lost — it is outside the span you asked for, the same way Актуальне's past week is.
     public const int PaymentsWindowDays = 90;
+
+    // #13873 — «Оплати» of one person, opened from their card: a year back, the span the teacher's card reads its last payment over. One person's rows are few, and a payment the card names must be there.
+    public const int PayerPaymentsWindowDays = 365;
     public const int BothWaysWindowDays = 90;
     public const int OrdersWindowDays = 90;
 
