@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Regenerates every app icon of FlowOS.Web from ONE source: the trisceleon path in scripts/tooling/app-icons/flow-mark.path
+"""Regenerates every app icon of FlowOS.Web and of the Android app (src/App) from ONE source: the trisceleon path in scripts/tooling/app-icons/flow-mark.path
 (the board symbol `flowMark`, viewBox 512). Needs ImageMagick (`magick`/`convert`). #7544, DEC-299 item 3.
 
-    python3 scripts/tooling/app-icons.py            # writes the files under src/Web/FlowOS.Web/wwwroot
+    python3 scripts/tooling/app-icons.py            # writes the files under src/Web/FlowOS.Web/wwwroot and src/App/FlowOS.App
     python3 scripts/tooling/app-icons.py --check    # exit 1 when the files on disk differ from what the source makes
 
 The path is eight subpaths: 0 and 1 are the thin outer ring, 2 3 6 the three blades, 4 5 7 the three holes (even-odd). The 16 px favicon draws no ring —
@@ -18,6 +18,7 @@ import tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 WWW = os.path.join(ROOT, "src", "Web", "FlowOS.Web", "wwwroot")
+APP = os.path.join(ROOT, "src", "App", "FlowOS.App")
 SRC = os.path.join(os.path.dirname(__file__), "app-icons", "flow-mark.path")
 
 MARK = "#4f6a33"  # 4.53:1 on PAPER (DEC-299); the take-ink of the light theme
@@ -181,11 +182,67 @@ def build(outdir):
     return files
 
 
+def app_svg(body):
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 432 432">{body}</svg>\n'
+
+
+def app_vector(path, span, centre, fraction, colour):
+    """An Android vector drawable of 108 dp, the canvas of an adaptive icon."""
+    scale = 108 * fraction / span
+    cx, cy = centre if isinstance(centre, tuple) else (centre, centre)
+    tx, ty = 54 - cx * scale, 54 - cy * scale
+    return f"""<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by scripts/tooling/app-icons.py: change the script, not this file. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="{scale:.5f}" android:scaleY="{scale:.5f}" android:translateX="{tx:.3f}" android:translateY="{ty:.3f}">
+        <path android:fillColor="{colour}" android:fillType="evenOdd" android:pathData="{path}" />
+    </group>
+</vector>
+"""
+
+
+def app_files():
+    """The Android app's sources, as text: MAUI draws the PNG sizes from the SVGs, the system draws the vectors."""
+    # Of the 108 dp canvas a launcher shows the middle 72 dp and may cut that to a circle: at 48 % the ring takes 72 % of what is seen, as in the maskable icon.
+    mark_svg = app_svg(mark(WHOLE, RING_SPAN, RING_CENTRE, 432, 0.48, MARK))
+    ground = app_svg(f'<rect width="432" height="432" fill="{PAPER}"/>')
+    drawable = "Platforms/Android/Resources/"
+    return {
+        "Resources/AppIcon/appicon.svg": ground,
+        "Resources/AppIcon/appiconfg.svg": mark_svg,
+        "Resources/Splash/splash.svg": mark_svg,
+        # themed icons (Android 13): the blades alone, as in the web manifest, so a tint reads as one shape
+        drawable + "drawable/flow_icon_monochrome.xml": app_vector(
+            BLADES, BLADES_SPAN, BLADES_CENTRE, 0.44, "#ff000000"
+        ),
+        drawable + "drawable/flow_splash_dark.xml": app_vector(
+            WHOLE, RING_SPAN, RING_CENTRE, 0.48, DARK_MARK
+        ),
+    }
+
+
+def write_app():
+    for rel, text in app_files().items():
+        path = os.path.join(APP, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+
+
+def stale_app():
+    stale = []
+    for rel, text in app_files().items():
+        path = os.path.join(APP, rel)
+        if not os.path.exists(path) or open(path, encoding="utf-8").read() != text:
+            stale.append(rel)
+    return stale
+
+
 def main():
     if "--check" in sys.argv:
         with tempfile.TemporaryDirectory() as tmp:
             made = build(tmp)
-            stale = []
+            stale = stale_app()
             for rel, path in made.items():
                 target = os.path.join(WWW, rel)
                 # compare pixels, not bytes: PNG encoders differ between machines
@@ -220,7 +277,8 @@ def main():
             )
             sys.exit(1 if stale else 0)
     build(WWW)
-    print("wrote the app icons under", WWW)
+    write_app()
+    print("wrote the app icons under", WWW, "and", APP)
 
 
 if __name__ == "__main__":

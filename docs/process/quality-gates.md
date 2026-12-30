@@ -563,6 +563,8 @@ iOS has no such project: the shell has no iOS target until the owner decides it 
   `-p:FlowOsStrictWarnings=true` makes it as strict.
 - The app is outside `FlowOS.sln`, so no other run compiles it.
 - The run page shows the size of the APK and of the App Bundle; both files are in the artifact `flowos-android` for 14 days. A run that left no file fails.
+- `workflow_dispatch` on `main` with `store` on gives the bundle for Google Play instead: the App Bundle alone, signed with the upload key, with push, under the number of the run (#13846,
+  `docs/product/store/google-play/release.md`). The points below are about the ordinary runs.
 - Both files carry a debug key made on the runner. They are not for a store, and an APK of one run does not install over an APK of another: uninstall the old one first.
 - Push is off in these builds: `google-services.json` is not in the repository.
 - The cold start is not measured there: a runner has no phone.
