@@ -29,7 +29,8 @@ internal static class PublicNotFoundResponse
         var title = WebUtility.HtmlEncode(localizer["PublicNotFound.PageTitle"].Value);
         var body = WebUtility.HtmlEncode(localizer["PublicNotFound.Body"].Value);
         var backHome = WebUtility.HtmlEncode(localizer["PublicNotFound.BackHome"].Value);
-        var v = AssetVersion.Current;
+        var themeVersion = AssetVersion.Of("css/radzen-theme.css");
+        var appVersion = AssetVersion.Of("css/app.css");
 
         return $$"""
             <!doctype html>
@@ -39,8 +40,8 @@ internal static class PublicNotFoundResponse
               <meta name="viewport" content="width=device-width, initial-scale=1" />
               <meta name="robots" content="noindex" />
               <title>{{title}}</title>
-              <link rel="stylesheet" href="/css/radzen-theme.css?v={{v}}" />
-              <link rel="stylesheet" href="/css/app.css?v={{v}}" />
+              <link rel="stylesheet" href="/css/radzen-theme.css?v={{themeVersion}}" />
+              <link rel="stylesheet" href="/css/app.css?v={{appVersion}}" />
               <style>
                 .public-404 {
                   min-height: 100dvh;

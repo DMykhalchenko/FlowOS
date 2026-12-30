@@ -18,7 +18,7 @@ internal static class OptionalJsModule
     {
         try
         {
-            return await js.InvokeAsync<IJSObjectReference>("import", $"./js/{module}.js?v={FlowOS.Web.AssetVersion.Current}");
+            return await js.InvokeAsync<IJSObjectReference>("import", $"./js/{module}.js?v={FlowOS.Web.AssetVersion.OfScript(module)}");
         }
         catch (JSException ex)
         {

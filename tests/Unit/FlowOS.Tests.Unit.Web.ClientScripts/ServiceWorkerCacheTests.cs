@@ -10,9 +10,11 @@ namespace FlowOS.Tests.Unit.Web.ClientScripts;
 /// served the previous `app.css`, and the new markup rendered against old CSS for the life of the
 /// document: #6184's picker list reached prod with the browser's default bullets.
 ///
+/// Since #13884 the version is that of the file, so the worker answers a versioned address only with the copy stored under that very address.
+///
 /// Runs the SHIPPED `wwwroot/service-worker.js` under Jint (same reasoning as CropGeometryTests: a port
-/// is a second implementation) with the worker globals stubbed, and records only whether the worker
-/// claimed the request with `respondWith` — the cache path — or left it to the network.
+/// is a second implementation) with the worker globals stubbed: a cache that honours `ignoreSearch`, and a network that answers with
+/// the Cache-Control the server would send.
 ///
 /// What this canNOT cover: install/activate timing and a real browser's Cache Storage. The two-deploy
 /// sequence itself was reproduced in Chromium for #6244 (stale before the fix, fresh after); this file
@@ -21,31 +23,47 @@ public sealed class ServiceWorkerCacheTests
 {
     private const string WorkerVersion = "old";
 
+    private const string Pinned = "public, max-age=31536000, immutable";
+
     [Fact]
-    public void ARequestForANewerAssetVersion_GoesToTheNetwork_NotTheOutgoingWorkersCache()
+    public void ARequestForAnotherVersionOfAFile_GoesToTheNetwork_NotToTheCopyOfThisOne()
     {
-        Assert.False(ClaimsFromCache("/css/app.css?v=new"));
+        Assert.Equal("network", Answer("/css/app.css?v=new", Pinned, "/css/app.css?v=mine").From);
     }
 
-    // The control: the same stylesheet at the worker's OWN version is still served from its cache, so the
-    // assertion above fails for the version mismatch and not because the worker stopped caching.
+    // The control: the very same address is served from the cache, so the assertion above fails for the version and not because the
+    // worker stopped caching.
     [Fact]
-    public void ARequestForTheWorkersOwnAssetVersion_IsServedFromItsCache()
+    public void ARequestForTheStoredVersion_IsServedFromTheCache()
     {
-        Assert.True(ClaimsFromCache($"/css/app.css?v={WorkerVersion}"));
+        Assert.Equal("/css/app.css?v=mine", Answer("/css/app.css?v=mine", Pinned, "/css/app.css?v=mine").From);
     }
 
     // offline.html links its shell assets without a version, and those must keep resolving offline.
     [Fact]
-    public void AnUnversionedShellAssetRequest_IsServedFromTheCache()
+    public void AnUnversionedShellAssetRequest_IsServedFromTheCopyOfTheInstall()
     {
-        Assert.True(ClaimsFromCache("/css/app.css"));
+        Assert.Equal($"/css/app.css?v={WorkerVersion}", Answer("/css/app.css", Pinned, $"/css/app.css?v={WorkerVersion}").From);
+    }
+
+    // The server pins an answer only when the version is that of the file it sent. A page of the previous build asking after a deploy is
+    // answered with the new file under the old address: kept, it would be served as that version from then on.
+    [Theory]
+    [InlineData("/js/app.js?v=mine", Pinned, true)]
+    [InlineData("/js/app.js?v=mine", "no-cache", false)]
+    [InlineData("/js/app.js?v=mine", "max-age=14400", false)]
+    [InlineData("/fonts/a.woff2", "max-age=14400", true)]
+    public void AnAnswerFromTheNetwork_IsStored_OnlyWhenTheServerVouchesForTheVersion(string path, string cacheControl, bool stored)
+    {
+        var answer = Answer(path, cacheControl);
+
+        Assert.Equal("network", answer.From);
+        Assert.Equal(stored, answer.Stored);
     }
 
     // The install seeds the new worker's cache. A stylesheet or script fetched by its PLAIN path can come from the edge's copy of
-    // the previous build (held for hours), and the lookup — which ignores the query — then answers `app.css?v=<new>` with it: the
-    // new scoped bundle rendered against an old app.css (the round keys of the public pages lost their style, staging 2026-11-09).
-    // So the css/js the pages link are fetched with the worker's own version; the unversioned shell files keep their plain path.
+    // the previous build (held for hours): an old app.css once reached new pages that way (staging 2026-11-09), and today it would reach
+    // the offline page. So the css/js are fetched with the worker's own version; the unversioned shell files keep their plain path.
     [Fact]
     public void TheInstall_FetchesTheLinkedCssAndJsByTheirVersionedUrl()
     {
@@ -81,20 +99,33 @@ public sealed class ServiceWorkerCacheTests
         return js.Evaluate("installed.join('|')").AsString().Split('|');
     }
 
-    private static bool ClaimsFromCache(string path)
+    private static (string From, bool Stored) Answer(string path, string cacheControl, params string[] cached)
     {
         var js = new Engine();
         js.Execute(WorkerGlobals);
         js.Execute(File.ReadAllText(LocateShippedWorker()));
-        js.Execute($$"""
-            var claimed = false;
+        js.SetValue("cachedPaths", string.Join('|', cached));
+        js.SetValue("cacheControl", cacheControl);
+        js.SetValue("path", path);
+        js.Execute("""
+            var answered = 'not claimed', stored = false;
+            // Resolves at once, so the answer is there when the handler returns.
+            function now(value) { return { then: function (f) { var next = f(value); return next && next.then ? next : now(next); } }; }
+            function plain(u) { return u.split('?')[0]; }
+            caches.match = function (request, options) {
+                var wanted = request.url.replace('https://flowos.test', '');
+                var hit = cachedPaths.split('|').filter(function (p) { return p && (options.ignoreSearch ? plain(p) === plain(wanted) : p === wanted); })[0];
+                return now(hit);
+            };
+            caches.open = function () { return now({ put: function () { stored = true; } }); };
+            fetch = function () { return now({ ok: true, headers: { get: function () { return cacheControl; } }, clone: function () { return this; }, isNetwork: true }); };
             listeners.fetch({
-                request: { method: 'GET', mode: 'no-cors', url: 'https://flowos.test{{path}}' },
-                respondWith: function () { claimed = true; }
+                request: { method: 'GET', mode: 'no-cors', url: 'https://flowos.test' + path },
+                respondWith: function (r) { r.then(function (v) { answered = v.isNetwork ? 'network' : v; }); }
             });
             """);
 
-        return js.GetValue("claimed").AsBoolean();
+        return (js.Evaluate("answered").AsString(), js.Evaluate("stored").AsBoolean());
     }
 
     // Just enough of the ServiceWorkerGlobalScope for the worker to load and handle a fetch. Jint has no

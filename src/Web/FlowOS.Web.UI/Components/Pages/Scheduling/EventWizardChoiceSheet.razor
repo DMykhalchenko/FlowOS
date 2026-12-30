@@ -155,7 +155,7 @@ else if (_wide is false)
     {
         try
         {
-            _module = await JS.InvokeAsync<IJSObjectReference>("import", $"{ModulePath}?v={FlowOS.Web.AssetVersion.Current}");
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", $"{ModulePath}?v={FlowOS.Web.AssetVersion.OfScript("option-popover")}");
             return await _module.InvokeAsync<bool>("isWide");
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)

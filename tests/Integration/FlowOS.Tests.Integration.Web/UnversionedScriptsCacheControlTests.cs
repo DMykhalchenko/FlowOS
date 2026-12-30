@@ -22,13 +22,46 @@ public sealed class UnversionedScriptsCacheControlTests(ShopGatingWebFactory fac
         Assert.True(response.Headers.CacheControl?.NoCache == true, $"{path} must carry Cache-Control: no-cache (got '{response.Headers.CacheControl}').");
     }
 
-    // The control: a versioned asset is NOT touched — its URL is its version, so it keeps whatever lifetime the edge gives it.
+    // #13884 — every asset the page links with a version is given a year, because the version is that of the file it names: a link whose
+    // path and version name two different files, or a file the host did not hash, fails here. sw-register.js carries the build's version.
     [Fact]
-    public async Task AVersionedAsset_KeepsTheOriginsDefault()
+    public async Task EveryVersionedLinkOfThePage_IsPinnedForAYear()
     {
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        var response = await client.GetAsync("/css/app.css?v=0a1b2c3d");
+        var html = await (await client.GetAsync("/pricing")).Content.ReadAsStringAsync();
+        var links = System.Text.RegularExpressions.Regex.Matches(html, @"(?:src|href)=""(?<url>[^""]+\?v=[0-9a-z]+)""")
+            .Select(m => m.Groups["url"].Value).Where(u => !u.StartsWith("js/sw-register.js", StringComparison.Ordinal)).ToList();
+
+        Assert.True(links.Count > 40, $"the page links {links.Count} versioned assets: the control that the links are found");
+        foreach (var link in links)
+        {
+            var response = await client.GetAsync("/" + link.TrimStart('/'));
+            Assert.True(response.IsSuccessStatusCode, $"{link} answered {(int)response.StatusCode}");
+            Assert.True(response.Headers.CacheControl?.ToString() == "public, max-age=31536000, immutable", $"{link} carries '{response.Headers.CacheControl}'");
+        }
+    }
+
+    // The bytes of this build under the address of another one must not be kept for a year.
+    [Theory]
+    [InlineData("/css/app.css?v=0a1b2c3d")]
+    [InlineData("/js/theme.js?v=0a1b2c3d")]
+    public async Task AVersionThatIsNotTheFiles_IsRevalidated(string path)
+    {
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await client.GetAsync(path);
+
+        Assert.True(response.IsSuccessStatusCode);
+        Assert.Equal("no-cache", response.Headers.CacheControl?.ToString());
+    }
+
+    [Fact]
+    public async Task AnAssetWithNoVersion_KeepsTheOriginsDefault()
+    {
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await client.GetAsync("/css/app.css");
 
         Assert.True(response.IsSuccessStatusCode);
         Assert.Null(response.Headers.CacheControl);
@@ -57,5 +90,6 @@ public sealed class UnversionedScriptsCacheControlTests(ShopGatingWebFactory fac
         var bundle = await client.GetAsync("/" + import.Groups["url"].Value);
 
         Assert.True(bundle.IsSuccessStatusCode, $"/{import.Groups["url"].Value} answered {(int)bundle.StatusCode}");
+        Assert.Equal("public, max-age=31536000, immutable", bundle.Headers.CacheControl?.ToString());
     }
 }

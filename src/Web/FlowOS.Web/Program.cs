@@ -660,6 +660,10 @@ app.UseStaticFiles(new StaticFileOptions
     {
         if (context.Context.Request.Path.StartsWithSegments("/embed/v1"))
             context.Context.Response.Headers.CacheControl = "public, max-age=300";
+        // #13884 — not in Development: a file edited under a running server keeps the token it had at startup.
+        else if (!app.Environment.IsDevelopment()
+            && FlowOS.Web.Caching.VersionedAssetCacheControl.For(context.Context.Request.Path, context.Context.Request.Query["v"]) is { } lifetime)
+            context.Context.Response.Headers.CacheControl = lifetime;
     },
 });
 app.UseMiddleware<CorrelationIdMiddleware>();

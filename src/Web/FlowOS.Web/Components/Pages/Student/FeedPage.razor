@@ -4182,7 +4182,7 @@
         try
         {
             _feedPrefsModule ??= await JS.InvokeAsync<IJSObjectReference>(
-                "import", $"./js/feed-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
+                "import", $"./js/feed-prefs.js?v={FlowOS.Web.AssetVersion.OfScript("feed-prefs")}");
             var stored = await _feedPrefsModule.InvokeAsync<Dictionary<string, string>>("getPeriods");
             foreach (var (cellId, name) in stored ?? [])
                 if (Enum.TryParse<FeedPeriod>(name, out var period))
