@@ -8,10 +8,10 @@ namespace FlowOS.Web.Components.Shared;
 internal sealed class LearningPathEditorModel
 {
     [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.TitleRequired))]
-    [MaxLength(500)]
+    [MaxLength(500, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.MaxLength))]
     public string? Title { get; set; }
 
     [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.SlugRequired))]
-    [MaxLength(200)]
+    [MaxLength(200, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.MaxLength))]
     public string? Slug { get; set; }
 }

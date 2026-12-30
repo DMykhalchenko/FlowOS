@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -68,6 +69,37 @@ public sealed class CreatePlatformContentPageTests : FlowOSTestContext
         cut.Find("form").Submit();
 
         cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+    }
+
+    // #13801 — both rules used to answer with .NET's built-in English.
+    [Theory]
+    [InlineData("uk", "", "Вкажіть назву.")]
+    [InlineData("en", "", "Title is required.")]
+    [InlineData("uk", "long", "Не більше ніж 300 символів.")]
+    [InlineData("en", "long", "300 characters or fewer.")]
+    public void InvalidTitle_AnswersInTheLanguageOfTheScreen(string culture, string title, string expected)
+    {
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            BrowserCannotOrderFormFields();
+            var cut = RenderPage();
+            cut.Find("input[name='page-title']").Change(title.Length == 0 ? "" : new string('a', 301));
+            cut.Find("form").Submit();
+
+            cut.WaitForAssertion(() =>
+            {
+                Assert.Contains(expected, cut.Find("form").TextContent);
+                Assert.DoesNotContain("The field", cut.Find("form").TextContent);
+                Assert.DoesNotContain("field is required", cut.Find("form").TextContent);
+            });
+            Assert.False(_client.CreateCalled);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
+        }
     }
 
     [Fact]

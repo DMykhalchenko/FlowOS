@@ -36,4 +36,7 @@ public static class ValidationMessages
     public static string DisplayNameRequired => Rm.GetString(nameof(DisplayNameRequired), CultureInfo.CurrentUICulture)!;
     public static string DisplayNameMaxLength => Rm.GetString(nameof(DisplayNameMaxLength), CultureInfo.CurrentUICulture)!;
     public static string LocationRequired => Rm.GetString(nameof(LocationRequired), CultureInfo.CurrentUICulture)!;
+
+    // {1} is the limit of the attribute that names this text.
+    public static string MaxLength => Rm.GetString(nameof(MaxLength), CultureInfo.CurrentUICulture)!;
 }
