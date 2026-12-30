@@ -64,8 +64,8 @@ public sealed class RewardGrant : INullableTenantOwned, IHasDomainEvents
         return grant;
     }
 
-    // #7397 — a badge given because an owner's rule fired. Only a badge: points go to the ledger, and a free class or a discount has
-    // no fulfilment yet (RewardRule.IsFulfilled).
+    // #7397 — a badge given because an owner's rule fired. Only a badge: points go to the ledger, and a free class and a
+    // discount have grants of their own below.
     public static RewardGrant GrantBadgeFromRule(
         TenantId? tenantId, GamificationSubject subject, RewardRuleId ruleId, BadgeSpec badge, string source, DateTimeOffset now)
     {
@@ -102,6 +102,26 @@ public sealed class RewardGrant : INullableTenantOwned, IHasDomainEvents
             RuleKind = RewardKind.FreeClass,
         };
         grant._events.Add(new RuleFreeClassGranted(tenantId, grant.Id, subject, ruleId, visits, now));
+        return grant;
+    }
+
+    // #8074 — a discount given because a studio's rule fired. The coupon it entitles to is made from the event by Payments' composition in Web.
+    public static RewardGrant GrantDiscountFromRule(
+        TenantId tenantId, GamificationSubject subject, RewardRuleId ruleId, int percent, string source, DateTimeOffset now)
+    {
+        subject.EnsureTenantPairing(tenantId);
+        if (subject.Kind != GamificationSubjectKind.Client)
+            throw new InvalidOperationException("gamification.discount_needs_client");
+        if (percent is < 1 or > 100)
+            throw new InvalidOperationException("gamification.rule_value_invalid");
+        ArgumentException.ThrowIfNullOrWhiteSpace(source);
+
+        var grant = new RewardGrant(RewardGrantId.New(), tenantId, subject, rewardId: null, pointsSpent: 0, source, now)
+        {
+            RuleId = ruleId,
+            RuleKind = RewardKind.Discount,
+        };
+        grant._events.Add(new RuleDiscountGranted(tenantId, grant.Id, subject, ruleId, percent, now));
         return grant;
     }
 

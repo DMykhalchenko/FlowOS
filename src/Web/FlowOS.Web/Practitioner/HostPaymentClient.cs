@@ -479,6 +479,10 @@ public sealed class HostPaymentClient : IHostPaymentClient
                 {
                     throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.CreditNeedsLiveBooking);
                 }
+
+                // #8074 — reopened at the amount it had, so the coupon that amount was made with is spent on it again.
+                var coupon = await sp.GetRequiredService<IDiscountCouponRepository>().FindByOrderAsync(tenant, order.Id, cancellationToken).ConfigureAwait(false);
+                coupon?.Reclaim(order.Id);
             }
         }
 

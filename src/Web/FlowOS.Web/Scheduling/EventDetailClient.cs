@@ -1125,8 +1125,16 @@ public sealed class EventDetailClient : IEventDetailClient
 
     // Null means "do not open a checkout yet": a discounted trial whose order has not been provisioned
     // cannot be priced from the list price without charging the full class fee for a discounted claim.
-    public static long? ChargeKopecks(PaymentStatusView existing, bool isDiscountedTrial, long listPriceKopecks) =>
-        existing.OutstandingKopecks is null && isDiscountedTrial ? null : OwedKopecks(existing, listPriceKopecks);
+    public static long? ChargeKopecks(PaymentStatusView existing, bool isDiscounted, long listPriceKopecks) =>
+        existing.OutstandingKopecks is null && isDiscounted ? null : OwedKopecks(existing, listPriceKopecks);
+
+    // Whether the list price is known to be wrong while there is no order to read: a discounted trial, or a client whose coupon the order will take (#8074).
+    private static async Task<bool> IsDiscountedAsync(
+        IServiceProvider sp, TenantId tenantId, PaymentStatusView status, FlowOS.Modules.Booking.Domain.Entities.Booking? booking, EventDetailDto detail, CancellationToken cancellationToken)
+        => booking is not null
+            && status.OutstandingKopecks is null
+            && (booking.IsDiscountedTrial
+                || await BookingCouponCharge.HoldsUsableAsync(sp, tenantId, booking, detail.Owner, cancellationToken).ConfigureAwait(false));
 
     public async Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken)
     {
@@ -1165,7 +1173,7 @@ public sealed class EventDetailClient : IEventDetailClient
         // The key is offered only where InitiateBookingPaymentAsync would open a checkout — a discounted trial
         // whose order is not provisioned yet would refuse there, and an offered key that refuses is worse than none.
         var canPay = status.CanPay
-            && ChargeKopecks(status, booking?.IsDiscountedTrial ?? false, detail.PriceKopecks ?? 0) is not null;
+            && ChargeKopecks(status, await IsDiscountedAsync(sp, tenantId, status, booking, detail, cancellationToken).ConfigureAwait(false), detail.PriceKopecks ?? 0) is not null;
         // DEC-260 D23-K7 — «На місці» offers a way only while the space takes cash or has a terminal connected.
         // #11745 / D52-X48 — a teacher's cash is her own word (not set = accepted); the hall's «no cash» does not bind her.
         var onSiteAvailable = detail.Owner.PractitionerActorId() is { } teacher
@@ -1335,7 +1343,8 @@ public sealed class EventDetailClient : IEventDetailClient
         // yet (the BookingConfirmed outbox event has not drained) leaves the list price as the only figure —
         // right for a full-price class, wrong for a discounted trial, whose order is exactly what carries the
         // discount: refusing (null, the same answer as "not payable yet") beats guessing the wrong amount.
-        if (ChargeKopecks(existing, booking.IsDiscountedTrial, detail.PriceKopecks ?? 0) is not { } chargeKopecks)
+        var isDiscounted = await IsDiscountedAsync(sp, tenantId, existing, booking, detail, cancellationToken).ConfigureAwait(false);
+        if (ChargeKopecks(existing, isDiscounted, detail.PriceKopecks ?? 0) is not { } chargeKopecks)
             return null;
 
         var (payerClientId, clientDisplayName) = await payer().ConfigureAwait(false);

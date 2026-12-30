@@ -18,7 +18,7 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228040418_AddPaymentReportedAmount";
+    public override string LastMigrationId => "20261230082852_AddDiscountCoupons";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -206,6 +206,65 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     {
                         t.ExcludeFromMigrations();
                     });
+            });
+
+        modelBuilder.Entity("FlowOS.Modules.Payments.Domain.Aggregates.DiscountCoupon", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("ClientId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("client_id");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<DateTimeOffset>("IssuedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("issued_at");
+
+                b.Property<Guid?>("OrderId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("order_id");
+
+                b.Property<int>("Percent")
+                    .HasColumnType("integer")
+                    .HasColumnName("percent");
+
+                b.Property<DateTimeOffset?>("ReleasedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("released_at");
+
+                b.Property<Guid>("SourceGrantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("source_grant_id");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OrderId")
+                    .HasDatabaseName("ix_discount_coupons_order");
+
+                b.HasIndex("TenantId", "ClientId")
+                    .HasDatabaseName("ix_discount_coupons_tenant_client");
+
+                b.HasIndex("TenantId", "SourceGrantId")
+                    .IsUnique()
+                    .HasDatabaseName("uq_discount_coupons_tenant_grant");
+
+                b.ToTable("discount_coupons", "payments");
             });
 
         modelBuilder.Entity("FlowOS.Modules.Payments.Domain.Aggregates.Order", b =>

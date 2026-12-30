@@ -17,12 +17,14 @@ public sealed class ErasePaymentRecordsForClientHandler
 {
     private readonly IOrderRepository _orders;
     private readonly IPaymentRepository _payments;
+    private readonly IDiscountCouponRepository _coupons;
     private readonly TimeProvider _clock;
 
-    public ErasePaymentRecordsForClientHandler(IOrderRepository orders, IPaymentRepository payments, TimeProvider clock)
+    public ErasePaymentRecordsForClientHandler(IOrderRepository orders, IPaymentRepository payments, IDiscountCouponRepository coupons, TimeProvider clock)
     {
         _orders = orders;
         _payments = payments;
+        _coupons = coupons;
         _clock = clock;
     }
 
@@ -48,6 +50,16 @@ public sealed class ErasePaymentRecordsForClientHandler
 
         if (paymentsErased > 0)
             await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // #8074 — a coupon is no part of the books (the order holds the amount), so it is deleted rather than anonymised.
+        if (command.ClientId.AsCrmClientId is { } crmClientId)
+        {
+            var coupons = await _coupons.GetByClientAsync(command.TenantId, crmClientId, cancellationToken).ConfigureAwait(false);
+            foreach (var coupon in coupons)
+                _coupons.Remove(coupon);
+            if (coupons.Count > 0)
+                await _coupons.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
 
         return new ErasePaymentRecordsResult(ordersErased, paymentsErased);
     }

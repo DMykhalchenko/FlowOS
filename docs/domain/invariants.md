@@ -1417,6 +1417,14 @@ This is a source of truth for:
 - Severity: High
 - Error Code: n/a — idempotent, not an error.
 - Note: Covered by `PaymentEraseTests`, `OrderEraseTests`, `ErasePaymentRecordsPersistenceTests` and `ErasePersonClientsHandlerTests`.
+### INV-PAY-042
+- Context: Payments (enforced — `DiscountCoupon`, `CouponOrderProvisioner`, unique index `uq_discount_coupons_tenant_grant`, row version; #8074, DEC-455)
+- Aggregate: DiscountCoupon
+- Rule: A coupon takes 1-100 percent off **one** order, within 90 days of its issue, in its own studio and for its own client. One reward grant makes one coupon. The order is created already less the percent, and the coupon is spent in the same save; an existing order never takes one. It is returned only when its order is voided, with the expiry it had.
+- Severity: High
+- Error Code: `payment.coupon_percent_invalid`, `payment.coupon_already_used`, `payment.coupon_expired`
+- Note: Two bookings at one moment cannot both take it: the second save fails on the row version, and the outbox delivers that booking again. Covered by `DiscountCouponTests` and `DiscountCouponPersistenceTests`.
+
 ---
 
 ## Notifications

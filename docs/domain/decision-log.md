@@ -13004,3 +13004,21 @@ broken one (#4788).
 - Consequences: the sweep runs every 15 minutes, so the push comes at the threshold or up to 15 minutes before it. One class pushes its leader once, also when the threshold is changed in between.
 - Supplements: DEC-273 item 4 (one personal value; the default differs between the strip and the push).
 - Impacted Docs: `docs/architecture/eventing.md`.
+
+## DEC-455
+- Title: The reward discount is a coupon that applies itself to the next paid class (#8074)
+- Status: Decided (owner, 2026-12-30, in the session chat: items 1-3); items 4-7 are the author's reading of them
+- Priority: P2
+- Owner: Danylo
+- Related: #8074, #7397, DEC-248, DEC-369
+- Context: a reward rule could be a discount since #7397, and nothing carried it out.
+- Decision:
+  1. The coupon applies by itself to the client's next paid booking. Nobody types a code.
+  2. It lives 90 days from the day it is given.
+  3. It covers a single class only, never a membership.
+  4. It is a studio's: a class owned by a teacher, a booking in a rented hall, a trial and a visit on a membership take none.
+  5. One order takes one coupon, the one that expires first. A moved booking keeps the percent, of the new class's price.
+  6. An unpaid booking that is cancelled returns the coupon with the expiry it had. A paid one that is refunded does not.
+  7. The amount is fixed on the order when it is created, so a checkout opened before that waits for the order instead of charging the list price.
+- Consequences: the discount is not yet offered in the reward form, and the price before booking is the full one; both need boards first.
+- Impacted Docs: `docs/domain/gamification.md`, `docs/domain/events.md`, `docs/domain/aggregates.md`, `docs/domain/invariants.md`, `docs/domain/ubiquitous-language.md`.

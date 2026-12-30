@@ -88,7 +88,7 @@ public sealed class ReturnedDifferencePersistenceTests(SharedPostgresContainer p
         foreach (var (from, to, price) in new[] { ("booking-a", "booking-b", 30_000L), ("booking-b", "booking-c", 25_000L) })
         {
             await using var ctx = Context();
-            await new RepointOrderSubjectHandler(new OrderRepository(ctx), new PaymentRepository(ctx)).HandleAsync(
+            await new RepointOrderSubjectHandler(new OrderRepository(ctx), new PaymentRepository(ctx), new DiscountCouponRepository(ctx)).HandleAsync(
                 new RepointOrderSubjectCommand(tenant, from, to, price, "class"), CancellationToken.None);
         }
 

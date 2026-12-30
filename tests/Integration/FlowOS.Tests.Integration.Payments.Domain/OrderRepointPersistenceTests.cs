@@ -96,7 +96,7 @@ public sealed class OrderRepointPersistenceTests(SharedPostgresContainer postgre
         // this test is about the round trip persisting, not about the #3447 balance-restatement branch.
         await using (var ctx = new PaymentsDbContext(Options()))
         {
-            await new RepointOrderSubjectHandler(new OrderRepository(ctx), new PaymentRepository(ctx))
+            await new RepointOrderSubjectHandler(new OrderRepository(ctx), new PaymentRepository(ctx), new DiscountCouponRepository(ctx))
                 .HandleAsync(
                     new RepointOrderSubjectCommand(tenant, oldRef, newRef, 30000, "Хатха-йога"),
                     CancellationToken.None);
@@ -155,7 +155,7 @@ public sealed class OrderRepointPersistenceTests(SharedPostgresContainer postgre
 
         await using (var ctx = new PaymentsDbContext(Options()))
         {
-            await new RepointOrderSubjectHandler(new OrderRepository(ctx), new PaymentRepository(ctx))
+            await new RepointOrderSubjectHandler(new OrderRepository(ctx), new PaymentRepository(ctx), new DiscountCouponRepository(ctx))
                 .HandleAsync(new RepointOrderSubjectCommand(tenant, from, to, 35000, "Хатха"), CancellationToken.None);
         }
 
