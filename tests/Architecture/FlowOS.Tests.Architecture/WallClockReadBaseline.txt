@@ -330,7 +330,7 @@ tests/Component/FlowOS.Tests.Component/FeedbackSubmissionNotificationHandlerTest
 tests/Component/FlowOS.Tests.Component/FeedbackSubmitterNotificationHandlerTests.cs	3
 tests/Component/FlowOS.Tests.Component/FindSpacePageTests.cs	9
 tests/Component/FlowOS.Tests.Component/FirstRunNudgesTests.cs	1
-tests/Component/FlowOS.Tests.Component/FlowCalendarTests.cs	5
+tests/Component/FlowOS.Tests.Component/FlowCalendarTests.cs	4
 tests/Component/FlowOS.Tests.Component/FlowCardAccentLetterEntityLawTests.cs	6
 tests/Component/FlowOS.Tests.Component/FlowCardAvatarAndMetaTests.cs	3
 tests/Component/FlowOS.Tests.Component/FlowCardGuestInstructorTests.cs	4

@@ -79,7 +79,7 @@ public sealed class FlowDockActionsKeyTests : FlowOSTestContext
         Assert.Empty(told);
 
         cut.Find(".dk-key--actions").Click();
-        cut.FindAll(".dka-plaque").Last().Click();
+        cut.FindAll(".dka-key").Last().Click();
         Assert.Equal([true], told);
 
         await cut.InvokeAsync(cut.Instance.StepBack);
