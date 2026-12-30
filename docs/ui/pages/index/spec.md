@@ -51,6 +51,10 @@ the same section structure. Register switches to **ти** (informal singular) th
    Усе, що ти напрацюєш, лишається з тобою."
 9. **PageTitle / MetaDescription / MetaTwitterDescription updated** to trust-environment framing
    ("FlowOS — середовище, побудоване на довірі" and variants).
+   *Title superseded 2026-12-30 (#13866):* it says what FlowOS does and for whom, in the words people
+   search with: «FlowOS — програма для студій і викладачів: розклад, запис, оплати» / "FlowOS —
+   scheduling, booking and payments for studios and teachers". The same text is `og:title` and
+   `twitter:title`. No direction is named (D51). The slogan stays in the hero.
 10. **Orphaned `Home.Values*`/`Home.Value1..4*` resx keys removed** (10 keys, uk + neutral) — this
     section was retired from `Home.razor` before #3976 and the keys were never cleaned up.
 11. English (neutral) `PublicResource.resx` `Home.*` keys updated to match in meaning and directness of
