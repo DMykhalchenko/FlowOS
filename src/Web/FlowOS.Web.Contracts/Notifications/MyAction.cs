@@ -21,6 +21,7 @@ public enum MyActionKind
 /// One row of «Потребує дії» as it is read (#13856): the words are the host's, in the language of the reader, so the web and the app ask the same thing the same way.
 /// <c>WordsFirst</c> says that <c>When</c> is not a time but words, which may be cut. <c>Opens</c> says the row is a control.
 /// For a reader that is not a page of the host the row also says where it leads: to the class <c>ClassId</c>, or to the page <c>Href</c> of the web.
+/// <c>ReflectOn</c> is the finished class a <see cref="MyActionKind.Reflection"/> asks about, for a reader that draws the question itself (#13864).
 /// </summary>
 public sealed record MyAction(
     MyActionKind Kind,
@@ -37,4 +38,5 @@ public sealed record MyAction(
     bool WordsFirst = false,
     string? ActionType = null,
     Guid? ClassId = null,
-    string? Href = null);
+    string? Href = null,
+    Guid? ReflectOn = null);

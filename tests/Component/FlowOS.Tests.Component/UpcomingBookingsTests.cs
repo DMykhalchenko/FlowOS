@@ -282,6 +282,29 @@ public sealed class UpcomingBookingsTests : FlowOSTestContext
         Assert.True(cut.Markup.IndexOf("Mat Pilates", StringComparison.Ordinal) < cut.Markup.IndexOf("Noon class", StringComparison.Ordinal));
     }
 
+    // #13864 — the question is drawn by a host that takes it, and is a page of the web for one that does not.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HowItWent_OpensHere_OnlyForAHostThatDrawsIt(bool drawsIt)
+    {
+        var finished = Guid.NewGuid();
+        var asked = new List<Guid>();
+        Answer();
+        _actions.GetAsync(default, default).ReturnsForAnyArgs([Waits("Mat Pilates", href: $"/me/close/{finished}") with { ReflectOn = finished }]);
+        var cut = Render<UpcomingBookings>(p =>
+        {
+            p.Add(x => x.ActorId, _actor).Add(x => x.OnWeb, page => _pages.Add(page));
+            if (drawsIt)
+                p.Add(x => x.OnReflect, asked.Add);
+        });
+
+        cut.Find("button.na-row").Click();
+
+        Assert.Equal(drawsIt ? [finished] : [], asked);
+        Assert.Equal(drawsIt ? [] : [$"/me/close/{finished}"], _pages);
+    }
+
     [Fact]
     public void ARowOfAClass_OpensItHere_AndAnyOtherOpensThePageOfTheWeb()
     {
