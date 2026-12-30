@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.al-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    column-gap: 4px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.al-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 6px;
+    font-weight: 600;
+    color: inherit;
+    text-decoration: none;
+}
+
+.al-link:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+/* Under 390 px (the width of the board) the two Ukrainian names do not fit side by side: one stands under the other, and the dot between them goes. */
+@media (max-width: 389.98px) {
+    .al-links {
+        flex-direction: column;
+    }
+
+    .al-dot {
+        display: none;
+    }
+}

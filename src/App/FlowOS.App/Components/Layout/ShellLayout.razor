@@ -7,21 +7,25 @@
 @inject ShellPerson Person
 @inject ShellNewEvents NewEvents
 @inject ShellBrowser Browser
+@inject ShellSession Session
 @inject NavigationManager Navigation
 @inject IStringLocalizer<FlowOS.Web.Localization.SharedResource> Shared
 @implements IDisposable
 @* The head of the boards (ActualStudent, Inbox): the wordmark, the bell with the number of new events (#13850) and the avatar, which opens the person's card (#13842). The envelope leads to a screen the app does not have yet. *@
 <div class="sh">
-    <header class="sh-head">
-        <a class="sh-brand" href="/"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
-        @if (_actor is not null)
-        {
-            <div class="sh-keys">
-                <FlowHeadLink Href="/me/notifications" Icon="bell" Name="@EventsName" Label="@Shared["Nav.Events"]" Count="NewEvents.Count" Current="OnEvents" />
-                <FlowAccountMenu AriaLabel="@Shared["Menu.Personal"]" AvatarInitial="@(Person.Current?.Initial ?? string.Empty)" AvatarSrc="@Person.Current?.PhotoSrc" />
-            </div>
-        }
-    </header>
+    @if (HeadShown)
+    {
+        <header class="sh-head">
+            <a class="sh-brand" href="/"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
+            @if (_actor is not null)
+            {
+                <div class="sh-keys">
+                    <FlowHeadLink Href="/me/notifications" Icon="bell" Name="@EventsName" Label="@Shared["Nav.Events"]" Count="NewEvents.Count" Current="OnEvents" />
+                    <FlowAccountMenu AriaLabel="@Shared["Menu.Personal"]" AvatarInitial="@(Person.Current?.Initial ?? string.Empty)" AvatarSrc="@Person.Current?.PhotoSrc" />
+                </div>
+            }
+        </header>
+    }
     <main class="sh-main">@Body</main>
     <FlowNotices />
 </div>
@@ -31,12 +35,16 @@
 
     private Guid? _actor;
 
+    // The screen before the sign-in has the large wordmark of its own and no head (board AppStart).
+    private bool HeadShown => _actor is not null || Session.RestoreUnanswered || Navigation.ToBaseRelativePath(Navigation.Uri).Length > 0;
+
     protected override void OnInitialized()
     {
         Person.Changed += Redraw;
         NewEvents.Changed += Redraw;
         Navigation.LocationChanged += Moved;
         Browser.CameBack += ReadAgain;
+        Session.Changed += Redraw;
         Browser.InFront += CountAgain;
     }
 
@@ -91,6 +99,7 @@
         NewEvents.Changed -= Redraw;
         Navigation.LocationChanged -= Moved;
         Browser.CameBack -= ReadAgain;
+        Session.Changed -= Redraw;
         Browser.InFront -= CountAgain;
     }
 }

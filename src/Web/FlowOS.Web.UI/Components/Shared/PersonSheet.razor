@@ -4,12 +4,13 @@
 @inject ILogger<PersonSheet> Logger
 @inject IStringLocalizer<SharedResource> Shared
 @implements IAsyncDisposable
-@* #13842 — the person alone over the page, for a host without the «Меню» (boards MeStudent, MeStudentNoName; from 768 px TabletMenuMe): the geometry of LauncherSheet's `?menu=me`, the same card.
+@* #13842 — the person alone over the page, for a host without the «Меню» (boards AppMe, MeStudentNoName; from 768 px TabletMenuMe): the geometry of LauncherSheet's `?menu=me`, the same card.
    Closed by the scrim, Escape and the swipe, as every sheet; the address is the host's. *@
 <div class="ps-scrim" aria-hidden="true" @onclick="OnClose"></div>
 <section class="ps-sheet" role="dialog" aria-modal="true" aria-label="@Shared["Menu.Personal"]" tabindex="-1" @ref="_sheet" @onkeydown="OnKeyDown" data-testid="person-sheet">
     <span class="ps-grab" aria-hidden="true"></span>
     <PersonCard Person="Person" PublicHost="@PublicHost" OnElsewhere="OnElsewhere" OnSignOut="OnSignOut" SigningOut="SigningOut" />
+    <AppLegalLinks OnElsewhere="OnElsewhere" />
 </section>
 
 @code {

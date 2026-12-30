@@ -19,6 +19,9 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
     // The person signed in before and the server could not be asked whether they still are. It is not «signed out»: the screen offers to ask again, not to sign in.
     public bool RestoreUnanswered { get; private set; }
 
+    // Nobody has asked yet, or the answer is on its way: the start page must not invite to a sign-in a person who is signed in.
+    public bool Asking { get; private set; } = true;
+
     public event Action? Changed;
 
     public Task BeginAsync(CancellationToken cancellationToken)
@@ -77,15 +80,17 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
     // tokens stay, and the next launch asks again.
     public async Task RestoreAsync(CancellationToken cancellationToken)
     {
-        if (await tokens.ReadAsync(cancellationToken).ConfigureAwait(false) is null)
-            return;
-
+        Asking = true;
         RestoreUnanswered = false;
         LastError = null;
+        Changed?.Invoke();
         try
         {
-            await LoadIdentityAsync(cancellationToken).ConfigureAwait(false);
-            _ = RegisterPushAsync();
+            if (await tokens.ReadAsync(cancellationToken).ConfigureAwait(false) is not null)
+            {
+                await LoadIdentityAsync(cancellationToken).ConfigureAwait(false);
+                _ = RegisterPushAsync();
+            }
         }
         catch (FirstPartySignedOutException)
         {
@@ -111,6 +116,7 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
         }
 
         RestoreUnanswered = LastError is "network" or "server";
+        Asking = false;
         Changed?.Invoke();
     }
 

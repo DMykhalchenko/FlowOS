@@ -7080,4 +7080,16 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Booking.AlreadyBookedNamed" xml:space="preserve">
     <value>{0} — уже є запис на це заняття.</value>
   </data>
+  <data name="App.LegalLinks" xml:space="preserve">
+    <value>Правові сторінки</value>
+  </data>
+  <data name="App.DeleteAccount" xml:space="preserve">
+    <value>Видалити обліковий запис</value>
+  </data>
+  <data name="App.SignInInBrowser" xml:space="preserve">
+    <value>Вхід відкриється в браузері</value>
+  </data>
+  <data name="App.SignInFailed" xml:space="preserve">
+    <value>Увійти не вдалося. Спробуйте ще раз.</value>
+  </data>
 </root>

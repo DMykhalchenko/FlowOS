@@ -2790,6 +2790,7 @@ html.lp-menu-open { overflow: hidden; }
 :where(button, a[href], [role='button'], [role='menuitem'], [role='switch'], [role='tab'], [role='radio'], [role='checkbox']):is(
         .acs-key,
         .ar-key,
+        .as-key,
         .au-key,
         .auth-resend-key,
         .bws-key,
