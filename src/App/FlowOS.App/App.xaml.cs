@@ -7,7 +7,7 @@ public partial class App : Application
 {
     private readonly ShellBrowser _browser;
 
-    internal App(ShellBrowser browser)
+    public App(ShellBrowser browser)
     {
         _browser = browser;
         InitializeComponent();
@@ -15,7 +15,9 @@ public partial class App : Application
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        var window = new Window(new MainPage()) { Title = "FlowOS" };
+        var page = new MainPage();
+        var window = new Window(page) { Title = "FlowOS" };
+        window.Destroying += (_, _) => page.Leave();
         window.Resumed += (_, _) => _browser.Resumed();
         return window;
     }

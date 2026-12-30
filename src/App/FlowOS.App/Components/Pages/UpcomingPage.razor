@@ -24,7 +24,7 @@
             {
                 <BookedClass @ref="_sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnPay="@(() => Browser.OpenPageAsync($"/me/event/{slot}"))">
                     <NotBooked>
-                        <OpenClass ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnWeb="Browser.OpenPageAsync" />
+                        <OpenClass @key="_returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnWeb="Browser.OpenPageAsync" />
                     </NotBooked>
                 </BookedClass>
             }
@@ -41,6 +41,7 @@
     private UpcomingBookings? _list;
     private BookedClass? _sheet;
     private bool _openedHere;
+    private int _returns;
 
     protected override async Task OnInitializedAsync()
     {
@@ -92,7 +93,13 @@
     }
 
     // Paid, booked or queued on the web, or nothing at all: only the server knows.
-    private void ReadAgain() => _ = InvokeAsync(() => ShowBookingAsync(owed: false));
+    private void ReadAgain() => _ = InvokeAsync(async () =>
+    {
+        await ShowBookingAsync(owed: false);
+        // Still not booked: the class itself may have changed (a place came free, the queue was joined), so its sheet is made anew and reads again.
+        _returns++;
+        StateHasChanged();
+    });
 
     public void Dispose() => Browser.CameBack -= ReadAgain;
 

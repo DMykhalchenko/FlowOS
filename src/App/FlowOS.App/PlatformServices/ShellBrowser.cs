@@ -5,7 +5,7 @@ namespace FlowOS.App.PlatformServices;
 
 // The product's own pages in the system browser (Custom Tabs on Android), for the sign-in and for what the app does not do itself yet (#13836).
 // The app owns the links of this host (MainActivity), and an address opened without naming a browser is an app link: Android would hand it back to the app. So the browser is named.
-internal sealed class ShellBrowser(FirstPartyHttpOptions options)
+public sealed class ShellBrowser(FirstPartyHttpOptions options)
 {
     // The person was sent to the web and has not come back yet: what the app shows may be stale by then.
     public bool Away { get; private set; }
@@ -15,10 +15,11 @@ internal sealed class ShellBrowser(FirstPartyHttpOptions options)
     public Task OpenPageAsync(string path)
     {
         Away = true;
-        return OpenAsync(new Uri(options.BaseAddress, path));
+        return OpenAsync(new Uri(options.BaseAddress, path), answersTheApp: false);
     }
 
-    public Task OpenAsync(Uri address) => MainThread.InvokeOnMainThreadAsync(() => TryOpenInNamedBrowser(address) ? Task.CompletedTask : Browser.Default.OpenAsync(address, BrowserLaunchMode.SystemPreferred));
+    // A named browser keeps every redirect to itself unless it is told that the address answers the app: the sign-in ends in a redirect to the app's own link, often with no touch before it.
+    public Task OpenAsync(Uri address, bool answersTheApp) => MainThread.InvokeOnMainThreadAsync(() => TryOpenInNamedBrowser(address, answersTheApp) ? Task.CompletedTask : Browser.Default.OpenAsync(address, BrowserLaunchMode.SystemPreferred));
 
     // The app's window is in front again.
     public void Resumed()
@@ -31,7 +32,7 @@ internal sealed class ShellBrowser(FirstPartyHttpOptions options)
     }
 
 #if ANDROID
-    private static bool TryOpenInNamedBrowser(Uri address)
+    private static bool TryOpenInNamedBrowser(Uri address, bool answersTheApp)
     {
         if (Platform.CurrentActivity is not { PackageManager: { } packages } activity)
             return false;
@@ -45,12 +46,12 @@ internal sealed class ShellBrowser(FirstPartyHttpOptions options)
             return false;
 
         using var builder = new AndroidX.Browser.CustomTabs.CustomTabsIntent.Builder();
-        var tab = builder.SetShowTitle(true).Build();
+        var tab = builder.SetShowTitle(true).SetSendToExternalDefaultHandlerEnabled(answersTheApp).Build();
         tab.Intent.SetPackage(browser);
         tab.LaunchUrl(activity, Android.Net.Uri.Parse(address.AbsoluteUri)!);
         return true;
     }
 #else
-    private static bool TryOpenInNamedBrowser(Uri address) => false;
+    private static bool TryOpenInNamedBrowser(Uri address, bool answersTheApp) => false;
 #endif
 }

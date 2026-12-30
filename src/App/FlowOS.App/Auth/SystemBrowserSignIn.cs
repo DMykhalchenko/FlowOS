@@ -8,5 +8,5 @@ namespace FlowOS.App.Auth;
 // The answer comes back as the https app link the intent filter of MainActivity catches.
 internal sealed class SystemBrowserSignIn(ShellBrowser browser) : ISignInBrowser
 {
-    public Task OpenAsync(Uri address, CancellationToken cancellationToken) => browser.OpenAsync(address);
+    public Task OpenAsync(Uri address, CancellationToken cancellationToken) => browser.OpenAsync(address, answersTheApp: true);
 }
