@@ -15,6 +15,14 @@ public sealed class ShellDeepLinkTests
         Assert.Equal(expected, ShellDeepLink.TryToRelative(link));
 
     [Theory]
+    [InlineData("https://flowos.in.ua/me/event/a6860d20-cc3e-42a4-b71a-d322fc0ec288", "/me/feed?event=a6860d20-cc3e-42a4-b71a-d322fc0ec288")]
+    [InlineData("https://flowos.in.ua/me/event/a6860d20-cc3e-42a4-b71a-d322fc0ec288/?utm_source=mail", "/me/feed?event=a6860d20-cc3e-42a4-b71a-d322fc0ec288")]
+    [InlineData("https://flowos.in.ua/me/event/not-a-class", "/me/event/not-a-class")]
+    [InlineData("https://flowos.in.ua/me/event/a6860d20-cc3e-42a4-b71a-d322fc0ec288/more", "/me/event/a6860d20-cc3e-42a4-b71a-d322fc0ec288/more")]
+    public void TheLinkOfAClass_OpensItsSheetOverTheList(string link, string expected) =>
+        Assert.Equal(expected, ShellDeepLink.TryToRelative(link));
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]

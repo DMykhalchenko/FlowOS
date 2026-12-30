@@ -81,11 +81,13 @@ public sealed class ShellSessionTests
 
         public Action<string>? OnCall { get; set; }
 
+        public Task Answer { get; set; } = Task.CompletedTask;
+
         public Task SignedInAsync(CancellationToken cancellationToken)
         {
             Calls.Add("signed-in");
             OnCall?.Invoke("signed-in");
-            return Task.CompletedTask;
+            return Answer;
         }
 
         public Task SigningOutAsync(CancellationToken cancellationToken)
@@ -307,6 +309,24 @@ public sealed class ShellSessionTests
         await rig.Build().RestoreAsync(CancellationToken.None);
 
         Assert.Equal(Actor.ToString(), rig.Identity.User!.FindFirst(ShellSession.ActorClaim)!.Value);
+    }
+
+    // The push service can take many seconds over a token: the first screen and the link that opened the app do not wait for it, and its failure is not the session's.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AtLaunch_APushServiceThatIsSlowOrFails_HoldsNothingBack(bool fails)
+    {
+        var rig = new Rig();
+        rig.Push.Answer = fails ? Task.FromException(new InvalidOperationException("push")) : new TaskCompletionSource().Task;
+        await rig.Tokens.WriteAsync(new FirstPartyTokens("a", "r", DateTimeOffset.MaxValue), CancellationToken.None);
+        var session = rig.Build();
+
+        await session.RestoreAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.NotNull(rig.Identity.User);
+        Assert.Null(session.LastError);
+        Assert.Equal(["signed-in"], rig.Push.Calls);
     }
 
     [Fact]

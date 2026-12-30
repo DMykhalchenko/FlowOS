@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Web.Booking;
@@ -115,6 +116,31 @@ public sealed class BookedClassTests : FlowOSTestContext
 
         Assert.Equal(1, _cancelled);
         await _events.Received(1).CancelAsync(_slot, _booking, "student_cancelled", Arg.Any<CancellationToken>());
+    }
+
+    // In the app the device's culture and the app's language differ: every date is read in the language.
+    [Fact]
+    public async Task OnAPhoneInEnglish_TheDatesFollowTheLanguageOfTheApp()
+    {
+        var (device, language) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("en-US");
+            CultureInfo.CurrentUICulture = new CultureInfo("uk");
+            Answer(Booked() with { StartUtc = Now.AddDays(3), EndUtc = Now.AddDays(3).AddHours(1), FreeCancelUntilUtc = Now.AddDays(2) });
+            var cut = Draw();
+            Assert.Contains("січ", cut.Markup);
+            Assert.DoesNotContain("Jan", cut.Markup);
+
+            await Press(cut);
+
+            Assert.Contains("січ", cut.Find("[data-confirm-step]").TextContent);
+            Assert.DoesNotContain("Jan", cut.Markup);
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (device, language);
+        }
     }
 
     [Theory]

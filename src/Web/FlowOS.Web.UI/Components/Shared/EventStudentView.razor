@@ -502,7 +502,7 @@
             {
                 0 => Localizer["EventStudent.Today"].Value,
                 1 => Localizer["EventStudent.Tomorrow"].Value,
-                _ => start.ToString("ddd, d MMMM"),
+                _ => start.ToString("ddd, d MMMM", System.Globalization.CultureInfo.CurrentUICulture),
             };
             return $"{day} · {start:HH:mm}–{end:HH:mm}";
         }

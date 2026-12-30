@@ -14,13 +14,14 @@
 @inject ILogger<BookedClass> Logger
 @implements IDisposable
 
+<div class="bc">
 @if (_failed)
 {
     <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadAsync" RetryText="@Localizer["Feed.Retry"]" />
 }
 else if (_loading)
 {
-    <div class="bc-load"><FlowSkeleton Lines="6" /></div>
+    <FlowSkeleton Lines="6" />
 }
 else if (_booked is not { } class_)
 {
@@ -57,6 +58,7 @@ else
                       MembershipLine="@text.Membership" LeaderLine="@text.Leader" PowerLine="@text.Power"
                       PowerSourceHref="@PowerScheduleSource.Url" PowerSourceLabel="@Localizer["PowerOutage.Source"].Value" />
 }
+</div>
 
 @code {
     [Parameter, EditorRequired] public Guid ActorId { get; set; }

@@ -1,11 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-.bc-load {
-    padding: 8px 0 24px;
+/* The web's sheet stands this far under its handle (.ev-shell). */
+.bc {
+    padding-top: var(--space-4);
 }
 
 .bc-none {
     margin: 0;
-    padding: 8px 0 24px;
+    padding-bottom: 24px;
     font-size: 16px;
     color: var(--sumi-2);
 }

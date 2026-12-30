@@ -24,6 +24,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
+        FlowOS.App.DeepLinks.ShellLinks.SetRouterReady(true);
         await using var module = await PageScriptAsync();
         await module.InvokeVoidAsync("setLanguage", Culture.Language);
         await module.InvokeVoidAsync("setTheme", Theme.Current);
@@ -46,7 +47,11 @@
     private ValueTask<Microsoft.JSInterop.IJSObjectReference> PageScriptAsync() =>
         JS.InvokeAsync<Microsoft.JSInterop.IJSObjectReference>("import", "./js/shell-page.js");
 
-    public void Dispose() => Application.Current!.RequestedThemeChanged -= OnThemeChanged;
+    public void Dispose()
+    {
+        Application.Current!.RequestedThemeChanged -= OnThemeChanged;
+        FlowOS.App.DeepLinks.ShellLinks.SetRouterReady(false);
+    }
 
     private static readonly System.Reflection.Assembly[] s_additionalAssemblies = [typeof(FlowOS.Web.Components.Shared.FlowWordmark).Assembly];
 }

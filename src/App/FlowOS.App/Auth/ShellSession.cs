@@ -37,7 +37,7 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
         {
             await signIn.CompleteAsync(link, device, cancellationToken).ConfigureAwait(false);
             await LoadIdentityAsync(cancellationToken).ConfigureAwait(false);
-            await push.SignedInAsync(cancellationToken).ConfigureAwait(false);
+            _ = RegisterPushAsync();
             LastError = null;
             RestoreUnanswered = false;
         }
@@ -85,7 +85,7 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
         try
         {
             await LoadIdentityAsync(cancellationToken).ConfigureAwait(false);
-            await push.SignedInAsync(cancellationToken).ConfigureAwait(false);
+            _ = RegisterPushAsync();
         }
         catch (FirstPartySignedOutException)
         {
@@ -124,6 +124,19 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
         RestoreUnanswered = false;
         Changed?.Invoke();
         return endedOnServer;
+    }
+
+    // Behind the person, never before them: the push service can take many seconds to hand out a token, and the first screen and the link that opened the app must not wait for it (#13825).
+    private async Task RegisterPushAsync()
+    {
+        try
+        {
+            await push.SignedInAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // The next launch, sign-in or rotation of the token registers again.
+        }
     }
 
     private async Task LoadIdentityAsync(CancellationToken cancellationToken)

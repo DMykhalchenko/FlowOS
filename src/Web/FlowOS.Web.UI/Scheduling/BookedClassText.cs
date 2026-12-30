@@ -13,7 +13,8 @@ namespace FlowOS.Web.Scheduling;
 // EventDetail and the app's BookedClass both read them here, so one booking cannot be told two ways.
 public sealed class BookedClassText(BookedClassDto booked, StudioTime time, IStringLocalizer<PublicResource> localizer, DateTimeOffset now)
 {
-    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+    // The language, not the device: in the app the two differ (a phone in English, the app in Ukrainian), and a date is read with the words around it.
+    private static CultureInfo Culture => CultureInfo.CurrentUICulture;
 
     public bool CanCancel => now < booked.StartUtc;
 
@@ -122,7 +123,7 @@ public sealed class BookedClassText(BookedClassDto booked, StudioTime time, IStr
         get
         {
             var local = time.ToDisplay(booked.FreeCancelUntilUtc);
-            return FreeEndsOnTheDay ? local.ToString("HH:mm") : local.ToString("d MMM, HH:mm");
+            return FreeEndsOnTheDay ? local.ToString("HH:mm") : local.ToString("d MMM, HH:mm", Culture);
         }
     }
 
@@ -155,7 +156,7 @@ public sealed class BookedClassText(BookedClassDto booked, StudioTime time, IStr
     public string CancelLabel => localizer[WithoutRefund ? "Detail.CancelBookingNoRefund" : "Detail.CancelBooking"].Value;
 
     // «ср, 14 жовт. · 19:00 · Простір Дихання» under the title of the cancellation step.
-    public string CancelFacts => $"{time.ToDisplay(booked.StartUtc):ddd, d MMM · HH:mm}{(string.IsNullOrWhiteSpace(booked.SpaceName) ? null : " · " + booked.SpaceName)}";
+    public string CancelFacts => time.ToDisplay(booked.StartUtc).ToString("ddd, d MMM · HH:mm", Culture) + (string.IsNullOrWhiteSpace(booked.SpaceName) ? null : " · " + booked.SpaceName);
 
     // D52-X44: «після цього лишиться 4 з 8 · до 12 груд.»
     public string? Membership => booked.Membership is { } on
