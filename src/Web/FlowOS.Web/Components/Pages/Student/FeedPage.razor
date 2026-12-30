@@ -2513,8 +2513,7 @@
 
     private bool NextClassShown => _nextClass is not null && _activeId == FeedGroupPolicy.ActualId && !(_waiterHint is not null && WaiterHintShown);
 
-    private string NextClassTime(FlowOS.Web.Feed.NextClass next) =>
-        StudioTime.ToDisplay(next.StartUtc).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+    private string NextClassTime(FlowOS.Web.Feed.NextClass next) => FlowOS.Web.Feed.NextClassText.Time(next, StudioTime);
 
     private string NextClassSub(FlowOS.Web.Feed.NextClass next) => FlowOS.Web.Feed.NextClassText.DateAndLeader(next, StudioTime);
 

@@ -1,14 +1,17 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The first screen of a signed-in person (net11 3.9, #13817). The address is the web's own («Актуальне»), so a link to it opens the same place here;
-   `?event=` opens the booked class over the list, as there (#13825): the address holds what is open, so the phone's «back» closes the sheet. *@
+   `?event=` opens the class over the list, as there: the booked one (#13825) or one still to book (#13836). The address holds what is open, so the phone's «back» closes the sheet. *@
 @page "/me/feed"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @using FlowOS.App.Auth
+@using FlowOS.App.PlatformServices
 @using FlowOS.ClientHttp
 @using FlowOS.Web.Components.Shared
 @inject IShellIdentity Identity
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
+@inject ShellBrowser Browser
+@implements IDisposable
 
 @if (_actor is { } actor)
 {
@@ -19,7 +22,11 @@
         <Detail>
             @if (Event is { } slot)
             {
-                <BookedClass ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" />
+                <BookedClass @ref="_sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnPay="@(() => Browser.OpenPageAsync($"/me/event/{slot}"))">
+                    <NotBooked>
+                        <OpenClass @key="_returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnWeb="Browser.OpenPageAsync" />
+                    </NotBooked>
+                </BookedClass>
             }
         </Detail>
     </FlowMasterDetail>
@@ -32,10 +39,15 @@
 
     private Guid? _actor;
     private UpcomingBookings? _list;
+    private BookedClass? _sheet;
     private bool _openedHere;
+    private int _returns;
 
-    protected override async Task OnInitializedAsync() =>
+    protected override async Task OnInitializedAsync()
+    {
+        Browser.CameBack += ReadAgain;
         _actor = Guid.TryParse((await Authentication).User.FindFirst(ShellSession.ActorClaim)?.Value, out var actor) ? actor : null;
+    }
 
     private void Open(Guid slot)
     {
@@ -70,6 +82,26 @@
         if (_list is { } list)
             await list.ReloadAsync();
     }
+
+    // The same sheet becomes the booked class, and the list behind it gets its row.
+    private async Task ShowBookingAsync(bool owed)
+    {
+        if (_sheet is { } sheet)
+            await sheet.ReloadAsync(awaitDebt: owed);
+        if (_list is { } list)
+            await list.ReloadAsync();
+    }
+
+    // Paid, booked or queued on the web, or nothing at all: only the server knows.
+    private void ReadAgain() => _ = InvokeAsync(async () =>
+    {
+        await ShowBookingAsync(owed: false);
+        // Still not booked: the class itself may have changed (a place came free, the queue was joined), so its sheet is made anew and reads again.
+        _returns++;
+        StateHasChanged();
+    });
+
+    public void Dispose() => Browser.CameBack -= ReadAgain;
 
     // The session was ended elsewhere («Мої пристрої») or its refresh token is spent: the person becomes signed out, and the router takes them to the sign-in.
     private bool EndWhenSignedOut(Exception e)

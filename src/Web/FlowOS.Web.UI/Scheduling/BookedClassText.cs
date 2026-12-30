@@ -118,13 +118,13 @@ public sealed class BookedClassText(BookedClassDto booked, StudioTime time, IStr
         }
     }
 
-    public string FreeUntil
+    public string FreeUntil => FreeUntilText(booked.FreeCancelUntilUtc, booked.StartUtc, time);
+
+    // «15:00» on the day of the class, «13 жовт., 15:00» before it.
+    public static string FreeUntilText(DateTimeOffset until, DateTimeOffset start, StudioTime time)
     {
-        get
-        {
-            var local = time.ToDisplay(booked.FreeCancelUntilUtc);
-            return FreeEndsOnTheDay ? local.ToString("HH:mm") : local.ToString("d MMM, HH:mm", Culture);
-        }
+        var local = time.ToDisplay(until);
+        return local.Date == time.ToDisplay(start).Date ? local.ToString("HH:mm", Culture) : local.ToString("d MMM, HH:mm", Culture);
     }
 
     public bool FreeEndsOnTheDay => time.ToDisplay(booked.FreeCancelUntilUtc).Date == time.ToDisplay(booked.StartUtc).Date;

@@ -21,6 +21,13 @@ public partial class MainPage : ContentPage
         blazorWebView.UrlLoading += OnUrlLoading;
     }
 
+    // «Back» on the first screen closes the window and leaves the process: the next window has its own page, and this one, still listening, would take its links into a view that is gone (#13836).
+    public void Leave()
+    {
+        ShellLinks.Arrived -= OnLinkArrived;
+        ShellRoot.ReloadRequested -= OnReloadRequested;
+    }
+
     // Where a link in the page goes (the shell's IExternalNavigator): the app's own origin stays in the web view; the product's own host is routed inside the app,
     // as a link from outside would be; anything else opens in the system browser, never inside the app's view. The view itself says what its own origin is (it offers to open that
     // in place): the address is MAUI's to change, and a copy of it here sent the app's own pages to the browser (#11873).

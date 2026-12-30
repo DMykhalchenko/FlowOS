@@ -1,21 +1,28 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The person's own upcoming classes as one list under day headers (boards ActualStudent, ActualEmpty) — the first screen of the app (net11 3.9, #13817). It reads through the
    client contract, so it knows no host: the app gives it the HTTP client. The web keeps FeedPage, which draws the same rows and headers beside the other cells.
-   Keys of the boards that lead to screens the app does not have yet (search, calendar, menu) are not drawn. A row opens the booked class when the host takes OnOpen (#13825). *@
+   Keys of the boards that lead to screens the app does not have yet (search, calendar, menu) are not drawn. A row opens the booked class when the host takes OnOpen (#13825).
+   With nothing booked ahead the class to come back to stands first (board ActualNext, #13836); the empty phrase is not said beside it. *@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Booking
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Scheduling
 @inject IStudentBookingClient Bookings
+@inject INextClassClient NextClasses
 @inject StudioTime StudioTime
 @inject TimeProvider Clock
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ILogger<UpcomingBookings> Logger
 @implements IDisposable
 
-<section class="@(_rows is { Count: 0 } ? "ub ub--empty" : "ub")">
+<section class="@(_rows is { Count: 0 } && _next is null ? "ub ub--empty" : "ub")">
     <h1 class="ub-title">@Localizer["Feed.GroupActual"]</h1>
+    @if (_next is { } next && !_failed)
+    {
+        <ActualNextClass Time="@NextClassText.Time(next, StudioTime)" Title="@next.Title" Sub="@NextClassText.DateAndLeader(next, StudioTime)"
+                         OnBook="() => OnOpen.InvokeAsync(next.SlotId)" OnHide="() => HideNextAsync(next)" />
+    }
     @if (_failed)
     {
         <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadAsync" RetryText="@Localizer["Feed.Retry"]" />
@@ -24,7 +31,7 @@
     {
         <div class="ub-load"><FlowSkeleton Lines="4" /></div>
     }
-    else if (_rows.Count == 0)
+    else if (_rows.Count == 0 && _next is null)
     {
         <div class="ub-none" data-testid="upcoming-empty">
             <h2 class="ub-none-title">@Localizer["Feed.ActualEmptyTitle"]</h2>
@@ -69,6 +76,7 @@
 
     private readonly CancellationTokenSource _gone = new();
     private List<FeedEventItemDto>? _rows;
+    private NextClass? _next;
     private bool _mixesStudios;
     private bool _failed;
 
@@ -85,9 +93,11 @@
     {
         _failed = false;
         _rows = null;
+        _next = null;
         try
         {
             var upcoming = await Bookings.GetUpcomingBookingsAsync(new PlatformActorId(ActorId), _gone.Token);
+            _next = OnOpen.HasDelegate && !upcoming.Any(b => b.Status == Confirmed && !b.SlotCancelled) ? await ReadNextAsync() : null;
             _rows = [.. upcoming.Where(b => b.Status == Confirmed).OrderBy(b => b.StartUtc).Select(b => StudentBookingRow.From(b, b.Payment))];
             _mixesStudios = FeedEyebrowPolicy.MixesStudios(_rows);
         }
@@ -102,6 +112,34 @@
 
             Logger.LogWarning(e, "The upcoming bookings could not be read.");
             _failed = true;
+        }
+    }
+
+    // An offer, not the list: a read that fails leaves it out.
+    private async Task<NextClass?> ReadNextAsync()
+    {
+        try
+        {
+            return await NextClasses.GetAsync(new PlatformActorId(ActorId), _gone.Token);
+        }
+        catch (Exception e) when (e is not OperationCanceledException && OnFailure?.Invoke(e) != true)
+        {
+            Logger.LogWarning(e, "The next class could not be read.");
+            return null;
+        }
+    }
+
+    private async Task HideNextAsync(NextClass next)
+    {
+        _next = null;
+        try
+        {
+            await NextClasses.HideAsync(new PlatformActorId(ActorId), next.AfterSlotId, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) != true)
+                Logger.LogWarning(e, "The closed next class could not be kept.");
         }
     }
 

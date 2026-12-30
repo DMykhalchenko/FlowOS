@@ -187,4 +187,73 @@ public sealed class UpcomingBookingsTests : FlowOSTestContext
         Assert.Equal("signed out", seen?.Message);
         Assert.Empty(cut.FindAll("[role=alert]"));
     }
+
+    private static readonly NextClass Offer = new(Guid.NewGuid(), "Evening flow", Now.AddDays(2), null, "Марія Бондар", Guid.NewGuid(), Now.AddDays(-1));
+
+    private INextClassClient Offers(NextClass? offer)
+    {
+        var next = Substitute.For<INextClassClient>();
+        next.GetAsync(new PlatformActorId(_actor), Arg.Any<CancellationToken>()).Returns(offer);
+        Services.AddSingleton(next);
+        return next;
+    }
+
+    private IRenderedComponent<UpcomingBookings> DrawOpening(Action<Guid> open) => Render<UpcomingBookings>(p => p.Add(x => x.ActorId, _actor).Add(x => x.OnOpen, open));
+
+    // #13836 (board ActualNext)
+    [Fact]
+    public void WithNothingAhead_TheNextClassIsOffered_InsteadOfTheEmptyPhrase_AndOpens()
+    {
+        Offers(Offer);
+        Answer();
+        var opened = Guid.Empty;
+
+        var cut = DrawOpening(slot => opened = slot);
+
+        var next = cut.Find("[data-testid=next-class]").TextContent;
+        Assert.Contains("12:00", next);
+        Assert.Contains("Evening flow", next);
+        Assert.Contains("Марія Б.", next);
+        Assert.Empty(cut.FindAll("[data-testid=upcoming-empty]"));
+        cut.Find(".next-book").Click();
+        Assert.Equal(Offer.SlotId, opened);
+    }
+
+    [Theory]
+    [InlineData("Confirmed", false)]
+    [InlineData("Cancelled", true)]
+    public void AClassAhead_LeavesNoOffer_ACancelledOneDoes(string status, bool offered)
+    {
+        Offers(Offer);
+        Answer(Booking("Mine", 6, status));
+
+        Assert.Equal(offered, DrawOpening(_ => { }).FindAll("[data-testid=next-class]").Count == 1);
+    }
+
+    [Fact]
+    public async Task AHiddenOffer_IsKeptHidden_AndTheEmptyPhraseReturns()
+    {
+        var next = Offers(Offer);
+        Answer();
+        var cut = DrawOpening(_ => { });
+
+        cut.Find(".next-hide").Click();
+
+        Assert.Empty(cut.FindAll("[data-testid=next-class]"));
+        cut.Find("[data-testid=upcoming-empty]");
+        await next.Received(1).HideAsync(new PlatformActorId(_actor), Offer.AfterSlotId, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void AnOfferThatCannotBeRead_LeavesTheListAsItIs()
+    {
+        var next = Offers(null);
+        next.GetAsync(new PlatformActorId(_actor), Arg.Any<CancellationToken>()).ThrowsAsync(new HttpRequestException("no network"));
+        Answer();
+
+        var cut = DrawOpening(_ => { });
+
+        cut.Find("[data-testid=upcoming-empty]");
+        Assert.Empty(cut.FindAll("[role=alert]"));
+    }
 }
