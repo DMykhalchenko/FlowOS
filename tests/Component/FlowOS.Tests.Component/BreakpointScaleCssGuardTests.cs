@@ -21,6 +21,7 @@ public sealed class BreakpointScaleCssGuardTests
     {
         [375] = "the narrowest phones: a content title and a block bar that no longer fit on one line",
         [380] = "the narrowest phones: the landing header's sign-in label",
+        [389.98] = "narrower than the boards' phone: the app's two legal links no longer fit side by side",
         [400] = "narrow phones: the feed header drops its top padding",
         [420] = "a phone wide enough for two keys in a row (the profile plate, the studio's social keys)",
         [480] = "phone shells: the page padding of single-column forms and lists",
