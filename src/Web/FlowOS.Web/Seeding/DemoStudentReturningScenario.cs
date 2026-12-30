@@ -2,6 +2,9 @@
 using Bogus;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Commands;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -21,14 +24,24 @@ namespace FlowOS.Web.Seeding;
 // Seeds a returning student with 3 AttendanceConfirmed trust acts (balance=3, SaturationStep=1
 // → trust-light on), a teacher, and an upcoming open slot so the "next step" has a target.
 // Trust-light threshold: SaturationThresholds[1]=3m; 3 acts × delta 1.0 = balance 3.
+// The student is booked on one class and the studio proposes to move that booking to another: the row «Простір пропонує перенести запис» of the help article «Коли щось чекає на вашу відповідь» (#10626).
+// The action item is the product's own, opened from the event, so the outbox is drained at the end.
 // Idempotent: skips entirely if the demo-s3 tenant already exists.
 internal sealed class DemoStudentReturningScenario : ISeedScenario
 {
     internal const string TenantSlug = "demo-s3";
     public const string StudentEmail = "s3.student@demo.flowos.ua";
     public const string TeacherEmail = "s3.teacher@demo.flowos.ua";
+    public const string HostEmail = "s3.host@demo.flowos.ua";
     public const string DemoPassword = "Demo!S3#2026";
+    internal const string BookedClassTitle = "Інь-йога для початківців";
+    internal const string ProposedClassTitle = "Інь-йога, вечірня група";
+    internal const int BookedClassInDays = 2;
+    internal const int ProposedClassInDays = 4;
+    private const string HostDisplayName = "Олена Гнатюк";
     private const string WeightVersion = "neutral-v1";
+    private const int ClassHourUtc = 16;
+    private const int Capacity = 8;
 
     public string Name => "demo-student-returning";
 
@@ -49,10 +62,13 @@ internal sealed class DemoStudentReturningScenario : ISeedScenario
 
         var student = FlowOSUser.CreatePlatformUser(SeedPhones.For(StudentEmail), StudentEmail);
         student.EmailConfirmed = true;
+        // A reset runs only this state's scenario, so the synthetic number is confirmed here: an account without a confirmed phone is held on «Безпека».
+        student.PhoneNumberConfirmed = SeedPhones.IsSynthetic(student.PhoneNumber);
         ThrowIfFailed(await userManager.CreateAsync(student, DemoPassword).ConfigureAwait(false), "S3 student");
 
         var teacher = FlowOSUser.CreateTenantUser(SeedPhones.For(TeacherEmail), tenantId, TeacherEmail);
         teacher.EmailConfirmed = true;
+        teacher.PhoneNumberConfirmed = SeedPhones.IsSynthetic(teacher.PhoneNumber);
         ThrowIfFailed(await userManager.CreateAsync(teacher, DemoPassword).ConfigureAwait(false), "S3 teacher");
 
         var roleManager = services.GetRequiredService<RoleManager<FlowOSRole>>();
@@ -124,22 +140,49 @@ internal sealed class DemoStudentReturningScenario : ISeedScenario
             .HandleAsync(new FollowActorCommand(studentActorId, teacherActorId), cancellationToken)
             .ConfigureAwait(false);
 
-        // Upcoming slot — the "next step" the returning student navigates to.
-        var now = SeedClock.Now(services);
-        var slotDto = await services.GetRequiredService<CreateScheduleSlotHandler>()
-            .HandleAsync(new CreateScheduleSlotCommand(
-                tenantId,
-                faker.Lorem.Sentence(3),
-                now.AddDays(2),
-                now.AddDays(2).AddHours(1),
-                8,
-                "Yin",
-                InstructorId: new StudioInstructorId(instructorDto.Id)), cancellationToken)
+        var host = await DemoPeople.CreatePractitionerAsync(
+            services, HostEmail, HostDisplayName, ["Yin"], tenantId, avatarFile: null, galleryFiles: [], cancellationToken).ConfigureAwait(false);
+        var clientId = await services.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
+            .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, studentActorId, StudentEmail), cancellationToken)
             .ConfigureAwait(false);
 
-        await services.GetRequiredService<OpenSlotForBookingHandler>()
-            .HandleAsync(new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(slotDto.Id)), cancellationToken)
+        var watermark = await DemoPeople.OutboxWatermarkAsync(services, cancellationToken).ConfigureAwait(false);
+
+        // Upcoming slot — the "next step" the returning student navigates to.
+        var today = new DateTimeOffset(SeedClock.Now(services).UtcDateTime.Date, TimeSpan.Zero);
+        var bookedStart = today.AddDays(BookedClassInDays).AddHours(ClassHourUtc);
+        var proposedStart = today.AddDays(ProposedClassInDays).AddHours(ClassHourUtc);
+        var instructorId = new StudioInstructorId(instructorDto.Id);
+        var bookedSlot = await OpenClassAsync(services, tenantId, BookedClassTitle, bookedStart, instructorId, cancellationToken).ConfigureAwait(false);
+        var proposedSlot = await OpenClassAsync(services, tenantId, ProposedClassTitle, proposedStart, instructorId, cancellationToken).ConfigureAwait(false);
+
+        var booking = await services.GetRequiredService<CreateBookingHandler>().HandleAsync(
+            new CreateBookingCommand(
+                tenantId, new ClientId(clientId.Value), bookedSlot, Capacity,
+                TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: bookedStart,
+                SlotStatusIsBookingOpen: true, MembershipId: null)
+            { Author = BookingAuthor.Person },
+            cancellationToken).ConfigureAwait(false);
+
+        await services.GetRequiredService<ProposeBookingTransferHandler>().HandleAsync(
+            new ProposeBookingTransferCommand(
+                host.ActorId, studentActorId, new BookingId(booking.Id), bookedStart, tenantId, proposedSlot, Capacity,
+                AnswerIsNewSlotInstructor: false, NewSlotStatusIsBookingOpen: true, NewSlotStartUtc: proposedStart),
+            cancellationToken).ConfigureAwait(false);
+
+        await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<SlotId> OpenClassAsync(
+        IServiceProvider services, TenantId tenantId, string title, DateTimeOffset start, StudioInstructorId instructorId, CancellationToken cancellationToken)
+    {
+        var slot = await services.GetRequiredService<CreateScheduleSlotHandler>()
+            .HandleAsync(new CreateScheduleSlotCommand(tenantId, title, start, start.AddHours(1), Capacity, "Yin", InstructorId: instructorId), cancellationToken)
             .ConfigureAwait(false);
+        await services.GetRequiredService<OpenSlotForBookingHandler>()
+            .HandleAsync(new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(slot.Id)), cancellationToken)
+            .ConfigureAwait(false);
+        return new SlotId(slot.Id);
     }
 
     private static void ThrowIfFailed(IdentityResult result, string label)

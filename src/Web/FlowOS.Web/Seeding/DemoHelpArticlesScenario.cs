@@ -4,6 +4,11 @@ using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.DeveloperPlatform.Application.Accounts;
+using FlowOS.Modules.DeveloperPlatform.Application.Apps;
+using FlowOS.Modules.DeveloperPlatform.Application.Installations;
+using FlowOS.Modules.DeveloperPlatform.Domain.Apps;
+using FlowOS.Modules.DeveloperPlatform.Domain.Installations;
 using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.Rentals;
@@ -52,6 +57,8 @@ internal sealed class DemoHelpArticlesScenario : ISeedScenario
     private const string SoughtBySpaceOfTheCapture = "Qigong";
     private const string SoughtByTheOtherSpace = "Meditation";
     private const string UnledDiscipline = "Pilates";
+    private const string StudioAppName = "Розклад на сайті";
+    private const string StudioAppDeveloper = "Студія Код";
 
     private static readonly string[] DemandStudents =
         ["help.seek1@demo.flowos.ua", "help.seek2@demo.flowos.ua", "help.seek3@demo.flowos.ua"];
@@ -62,6 +69,34 @@ internal sealed class DemoHelpArticlesScenario : ISeedScenario
     {
         await SeedDemandAsync(services, cancellationToken).ConfigureAwait(false);
         await SeedHallsAsync(services, cancellationToken).ConfigureAwait(false);
+        await SeedStudioAppAsync(services, cancellationToken).ConfigureAwait(false);
+    }
+
+    // «Застосунки простору» (#10626) walks an app the studio allowed: a private app of the demo-s7 host, installed in their own studio (the one install a private app can have). A reset makes a new host and studio, so both are made
+    // again; a studio that has any app is left alone.
+    private static async Task SeedStudioAppAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var installations = services.GetRequiredService<ITenantAppInstallationRepository>();
+        if (await services.GetRequiredService<ITenantRepository>().FindBySlugAsync(RulesStudioSlug, cancellationToken).ConfigureAwait(false) is not { } studio
+            || await services.GetRequiredService<UserManager<FlowOSUser>>().FindByEmailAsync(DemoHostActivationScenario.HostEmail).ConfigureAwait(false) is not { } host
+            || (await installations.GetLiveOfTenantAsync(studio.Id, cancellationToken).ConfigureAwait(false)).Count > 0)
+            return;
+
+        var actor = new PlatformActorId(host.Id);
+        AppScope[] scopes = [AppScope.SchedulingRead, AppScope.BookingRead];
+        var developerId = await services.GetRequiredService<RegisterDeveloperHandler>()
+            .HandleAsync(actor, StudioAppDeveloper, cancellationToken).ConfigureAwait(false);
+        var appId = await services.GetRequiredService<RegisterAppHandler>()
+            .HandleAsync(actor, StudioAppName, cancellationToken).ConfigureAwait(false);
+        var version = await services.GetRequiredService<AddAppVersionHandler>()
+            .HandleAsync(actor, appId, scopes, cancellationToken).ConfigureAwait(false);
+
+        // The product installs from the app's own sign-in page (AllowConsentHandler), which needs an app to come from; the row is the same.
+        var app = await services.GetRequiredService<IAppRegistrationRepository>().FindAsync(appId, cancellationToken).ConfigureAwait(false);
+        var developer = await services.GetRequiredService<IDeveloperAccountRepository>().FindAsync(developerId, cancellationToken).ConfigureAwait(false);
+        installations.Add(TenantAppInstallation.Install(
+            studio.Id, app!, developer!, developerManagesStudio: true, version, scopes, actor, SeedClock.Now(services)));
+        await installations.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task SeedDemandAsync(IServiceProvider services, CancellationToken cancellationToken)
