@@ -160,7 +160,7 @@ src/Web/FlowOS.Web/Components/Shared/EventDetail.razor	28	3	0
 src/Web/FlowOS.Web.UI/Components/Shared/EventDuplicateRow.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/EventFollowerView.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/EventOwnerView.razor	19	0	0
-src/Web/FlowOS.Web/Components/Shared/EventStudentView.razor	3	1	0
+src/Web/FlowOS.Web.UI/Components/Shared/EventStudentView.razor	3	1	0
 src/Web/FlowOS.Web.UI/Components/Shared/FavoriteRow.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/FindSpaceSheet.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/Gallery.razor	2	0	0

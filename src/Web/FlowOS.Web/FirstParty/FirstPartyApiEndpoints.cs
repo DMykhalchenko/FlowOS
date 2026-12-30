@@ -29,6 +29,7 @@ public static class FirstPartyApiEndpoints
         app.MapGet("/api/me/bookings/history", ListBookingHistoryAsync).AllowAnonymous();
         app.MapPost("/api/me/bookings", BookAsync).AllowAnonymous().DisableAntiforgery();
         app.MapDelete("/api/me/bookings/{id:guid}", CancelBookingAsync).AllowAnonymous();
+        app.MapGet("/api/me/classes/{slotId:guid}/booking", ReadBookedClassAsync).AllowAnonymous();
         app.MapGet("/api/me/studios/{slug}/classes", ListStudioClassesAsync).AllowAnonymous();
         app.MapPut("/api/me/push-token", RegisterPushTokenAsync).AllowAnonymous().DisableAntiforgery();
         app.MapDelete("/api/me/push-token", RemovePushTokenAsync).AllowAnonymous();
@@ -145,6 +146,19 @@ public static class FirstPartyApiEndpoints
             RegisterOutcome.BookingNotOpen => Refused("booking_not_open", StatusCodes.Status409Conflict),
             _ => Refused("booking_failed", StatusCodes.Status400BadRequest),
         };
+    }
+
+    // #13825 — the facts of the caller's own booking of a class. A class they hold no booking for is 404, whether or not it exists.
+    private static async Task<IResult> ReadBookedClassAsync(
+        Guid slotId, HttpContext http, ResolveFirstPartyCallerHandler callers, IBookedClassClient booked, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        return await booked.GetAsync(caller.ActorId, slotId, http.RequestAborted) is { } mine
+            ? Results.Json(mine, FirstPartyJson.Options)
+            : Refused("not_found", StatusCodes.Status404NotFound);
     }
 
     // The booking must be one of the token's person's own: it is looked up in THEIR upcoming bookings, which also gives its slot, so no slot id is taken from the caller.

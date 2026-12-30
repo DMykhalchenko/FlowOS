@@ -33,6 +33,7 @@ public sealed class FirstPartyApiEndpointTests
         { "GET", "/api/me/bookings/history" },
         { "POST", "/api/me/bookings" },
         { "DELETE", "/api/me/bookings/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "GET", "/api/me/classes/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/booking" },
         { "GET", "/api/me/studios/any-studio/classes" },
         { "PUT", "/api/me/push-token" },
         { "DELETE", "/api/me/push-token" },
@@ -245,6 +246,33 @@ public sealed class FirstPartyApiEndpointTests
 
         using var history = await Json(await SendAsync(client, "GET", "/api/me/bookings/history", student.Access));
         Assert.All(history.RootElement.EnumerateArray().ToList(), b => Assert.Equal(JsonValueKind.Null, b.GetProperty("payment").ValueKind));
+    }
+
+    // #13825 — the booked sheet's facts are the caller's own: a class they booked is answered, the same class for another person is not, and a cancelled booking is gone.
+    [Fact]
+    public async Task ABookedClass_IsToldToItsPersonOnly_UntilItIsCancelled()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var other = await SignInAsync(factory, client);
+        using var calendar = await Json(await SendAsync(client, "GET", "/api/me/studios/demo-stand/classes", student.Access));
+        var slot = calendar.RootElement.GetProperty("slots").EnumerateArray().First();
+        var path = $"/api/me/classes/{slot.GetProperty("id").GetGuid()}/booking";
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slot.GetProperty("id").GetGuid()}\"}}")).StatusCode);
+
+        using var mine = await Json(await SendAsync(client, "GET", path, student.Access));
+        var booked = mine.RootElement;
+        Assert.Equal(slot.GetProperty("id").GetGuid(), booked.GetProperty("slotId").GetGuid());
+        Assert.NotEqual(string.Empty, booked.GetProperty("title").GetString());
+        Assert.NotEqual(string.Empty, booked.GetProperty("spaceName").GetString());
+        Assert.True(booked.GetProperty("freeCancelUntilUtc").GetDateTimeOffset() <= booked.GetProperty("startUtc").GetDateTimeOffset());
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, other.Access)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "DELETE", "/api/me/bookings/" + booked.GetProperty("bookingId").GetGuid(), student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, student.Access)).StatusCode);
     }
 
     [Fact]

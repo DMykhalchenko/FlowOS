@@ -1,24 +1,75 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* The first screen of a signed-in person (net11 3.9, #13817). The address is the web's own («Актуальне»), so a link to it opens the same place here. *@
+@* The first screen of a signed-in person (net11 3.9, #13817). The address is the web's own («Актуальне»), so a link to it opens the same place here;
+   `?event=` opens the booked class over the list, as there (#13825): the address holds what is open, so the phone's «back» closes the sheet. *@
 @page "/me/feed"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @using FlowOS.App.Auth
 @using FlowOS.ClientHttp
 @using FlowOS.Web.Components.Shared
 @inject IShellIdentity Identity
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 @if (_actor is { } actor)
 {
-    <UpcomingBookings ActorId="actor" OnFailure="EndWhenSignedOut" />
+    <FlowMasterDetail Sheet="true" DetailOpen="@(Event is not null)" OnDismiss="CloseAsync">
+        <Master>
+            <UpcomingBookings @ref="_list" ActorId="actor" OnFailure="EndWhenSignedOut" OnOpen="Open" />
+        </Master>
+        <Detail>
+            @if (Event is { } slot)
+            {
+                <BookedClass ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" />
+            }
+        </Detail>
+    </FlowMasterDetail>
 }
 
 @code {
     [CascadingParameter] private Task<AuthenticationState> Authentication { get; set; } = default!;
 
+    [SupplyParameterFromQuery(Name = "event")] private Guid? Event { get; set; }
+
     private Guid? _actor;
+    private UpcomingBookings? _list;
+    private bool _openedHere;
 
     protected override async Task OnInitializedAsync() =>
         _actor = Guid.TryParse((await Authentication).User.FindFirst(ShellSession.ActorClaim)?.Value, out var actor) ? actor : null;
+
+    private void Open(Guid slot)
+    {
+        _openedHere = true;
+        Navigation.NavigateTo($"/me/feed?event={slot}");
+    }
+
+    // A sheet opened from the list is one step of the history, so closing it takes that step back; one opened by a link has no list behind it and is replaced by it.
+    private async Task CloseAsync()
+    {
+        var stepBack = _openedHere;
+        _openedHere = false;
+        if (stepBack)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("history.back");
+                return;
+            }
+            catch (JSException)
+            {
+                // The list is still reached by its own address, below.
+            }
+        }
+
+        Navigation.NavigateTo("/me/feed", replace: true);
+    }
+
+    private async Task CloseAndReloadAsync()
+    {
+        await CloseAsync();
+        if (_list is { } list)
+            await list.ReloadAsync();
+    }
 
     // The session was ended elsewhere («Мої пристрої») or its refresh token is spent: the person becomes signed out, and the router takes them to the sign-in.
     private bool EndWhenSignedOut(Exception e)

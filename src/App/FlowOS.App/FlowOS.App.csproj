@@ -55,6 +55,9 @@
         <!-- The faces the boards are drawn in. The stylesheets of the library name them at /fonts; the files live in the host, which serves them to the web. -->
         <Content Include="..\..\Web\FlowOS.Web\wwwroot\fonts\golos-text-*.woff2;..\..\Web\FlowOS.Web\wwwroot\fonts\cormorant-garamond-*.woff2"
                  Link="wwwroot\fonts\%(Filename)%(Extension)" />
+        <!-- The scripts the library's sheet and confirmation step import by name (ui-js-classification.txt: `module`, shell `yes`). They live in the host too. -->
+        <Content Include="..\..\Web\FlowOS.Web\wwwroot\js\confirm-step.js;..\..\Web\FlowOS.Web\wwwroot\js\panel-focus.js;..\..\Web\FlowOS.Web\wwwroot\js\sheet-swipe.js"
+                 Link="wwwroot\js\%(Filename)%(Extension)" />
     </ItemGroup>
 
     <ItemGroup>

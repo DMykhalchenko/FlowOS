@@ -1,0 +1,189 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The person's own booking of one class, as the sheet over the list (boards EventStudentBooked, EventStudentUnpaid, EventStudentBookedOnSite, EventStudentBookedMembership, BookedCancel) — the app's half
+   of what the web draws in EventDetail (net11 3.9b, #13825). The body is the same EventStudentView and the words are the same BookedClassText; the facts come through the client contract.
+   Keys and links of the boards that lead to what the app does not have yet (write, save as, move, the note) are not drawn. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Integrations.Application.PowerSchedule
+@using FlowOS.Web.Scheduling
+@inject IBookedClassClient Booked
+@inject IEventDetailClient Events
+@inject ShellDockState Dock
+@inject StudioTime StudioTime
+@inject TimeProvider Clock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<BookedClass> Logger
+@implements IDisposable
+
+@if (_failed)
+{
+    <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadAsync" RetryText="@Localizer["Feed.Retry"]" />
+}
+else if (_loading)
+{
+    <div class="bc-load"><FlowSkeleton Lines="6" /></div>
+}
+else if (_booked is not { } class_)
+{
+    <p class="bc-none" role="status" data-testid="booked-none">@Localizer["Detail.EventNotFound"]</p>
+}
+else if (_cancelling)
+{
+    var text = Text(class_);
+    <FlowConfirmStep Question="@Localizer["Detail.CancelBookingQuestion"]" ConfirmLabel="@text.CancelLabel" ConfirmIcon="cancel" ShowBack="false"
+                     DoneAnnouncement="@Localizer[text.WithoutRefund ? "Detail.CancelledNoRefund" : "Detail.Cancelled"]"
+                     OnConfirm="CancelAsync" OnBack="LeaveStep" Notice="@_notice">
+        <Facts>
+            <strong>@class_.Title</strong>
+            <div>@text.CancelFacts</div>
+        </Facts>
+        <Consequences>@text.CancelConsequence</Consequences>
+    </FlowConfirmStep>
+}
+else
+{
+    var text = Text(class_);
+    var closed = text.ClosedEyebrow;
+    <EventStudentView IsBooked="@(closed is null)" ReadOnly="@(closed is not null)" StateIsCancelled="@class_.IsCancelled"
+                      Title="@class_.Title" Disciplines="@class_.Disciplines" StartUtc="@class_.StartUtc" EndUtc="@class_.EndUtc"
+                      StateEyebrow="@(closed ?? text.Eyebrow)" StateIsBooked="@(closed is null && !text.OwesOnline && !text.OwesOnSite)"
+                      OnSiteLine="@(text.OwesOnSite ? text.OnSite : null)"
+                      UnpaidLine="@(text.OwesOnline ? text.Unpaid : null)" UnpaidSub="@(text.OwesOnline ? text.UnpaidSub : null)"
+                      AutoCancelLine="@(text.OwesOnline ? null : text.AutoCancel)"
+                      AlarmLine="@(text.InAlarm ? Localizer["Detail.Booked.AlarmLine"].Value : null)" AlarmRouteHref="@text.ShelterHref" AlarmRouteLabel="@Localizer["Detail.Booked.AlarmRoute"].Value"
+                      SpaceName="@class_.SpaceName" HallName="@class_.HallName" Address="@text.Address" RouteHref="@text.RouteHref" Conditions="@class_.Conditions"
+                      BringLine="@class_.WhatToBring" Tags="@BookedClassText.Tags(class_.IsTrial, class_.TrialIsDiscounted, class_.Payment?.Mark, Localizer)"
+                      TeacherName="@(class_.TeacherName ?? string.Empty)" OthersLine="@text.Others"
+                      CancelLine="@text.CancelLine" CancelSub="@text.CancelSub" CancelLate="@text.BarredByLateMove"
+                      MembershipLine="@text.Membership" LeaderLine="@text.Leader" PowerLine="@text.Power"
+                      PowerSourceHref="@PowerScheduleSource.Url" PowerSourceLabel="@Localizer["PowerOutage.Source"].Value" />
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    [Parameter, EditorRequired] public Guid SlotId { get; set; }
+
+    /// <summary>The booking is cancelled: the host closes the sheet and reads its list again.</summary>
+    [Parameter] public EventCallback OnCancelled { get; set; }
+
+    /// <summary>A failure the host answers itself (the app: the session has ended). True = answered, and no error is drawn.</summary>
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private Guid _shown;
+    private BookedClassDto? _booked;
+    private bool _loading = true;
+    private bool _failed;
+    private bool _cancelling;
+    private string? _notice;
+    private int? _dock;
+
+    private BookedClassText Text(BookedClassDto booked) => new(booked, StudioTime, Localizer, Clock.GetUtcNow());
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (SlotId == _shown)
+            return;
+
+        _shown = SlotId;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var asked = SlotId;
+        _failed = false;
+        _loading = true;
+        _cancelling = false;
+        _notice = null;
+        LeaveDock();
+        try
+        {
+            var booked = await Booked.GetAsync(new PlatformActorId(ActorId), asked, _gone.Token);
+            if (asked != _shown || _gone.IsCancellationRequested)
+                return;
+
+            _booked = booked;
+            _loading = false;
+            EnterDock();
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The sheet was closed; there is nobody to tell.
+        }
+        catch (Exception e)
+        {
+            if (asked != _shown || OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The booked class could not be read.");
+            _failed = true;
+        }
+    }
+
+    private void EnterDock()
+    {
+        if (_booked is not { IsCancelled: false } booked || Text(booked) is not { CanCancel: true } text)
+            return;
+
+        _dock = Dock.Enter(new DockContext(EventCallback.Empty, string.Empty, () => { }, string.Empty, Keys:
+        [
+            new DockKey(text.CancelLabel, "cancel", EventCallback.Factory.Create(this, OpenStep), DockKeyKind.Destructive, Role: DockRoles.ConfirmOpener,
+                VisibleLabel: text.WithoutRefund ? Localizer["Detail.CancelBookingNoRefundKey"].Value : null),
+        ]));
+    }
+
+    private void LeaveDock()
+    {
+        if (_dock is { } token)
+            Dock.Exit(token);
+        _dock = null;
+    }
+
+    private void OpenStep()
+    {
+        _notice = null;
+        _cancelling = true;
+    }
+
+    private void LeaveStep()
+    {
+        _cancelling = false;
+        EnterDock();
+    }
+
+    private async Task<bool> CancelAsync()
+    {
+        _notice = null;
+        CancelOutcome outcome;
+        try
+        {
+            outcome = await Events.CancelAsync(_booked!.SlotId, _booked.BookingId, "student_cancelled", CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return false;
+
+            Logger.LogWarning(e, "The booking could not be cancelled.");
+            outcome = CancelOutcome.Failed;
+        }
+
+        if (outcome is CancelOutcome.Cancelled or CancelOutcome.CancelledWithoutRefund)
+        {
+            await OnCancelled.InvokeAsync();
+            return true;
+        }
+
+        _notice = Localizer[outcome == CancelOutcome.ClassStarted ? "Detail.CancelWindowClosed" : "Detail.CancelFailed"].Value;
+        StateHasChanged();   // the step is confirmed from its own key, so nothing draws this component again by itself
+        return false;
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+        LeaveDock();
+    }
+}

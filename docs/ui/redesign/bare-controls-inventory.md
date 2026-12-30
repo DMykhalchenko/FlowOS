@@ -165,7 +165,7 @@ Total at the time of writing: 879 buttons, 126 inputs, 16 textareas in 265 files
 | `src/Web/FlowOS.Web/Components/Shared/EventDuplicateRow.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/EventFollowerView.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/EventOwnerView.razor` | 19 | 0 | 0 | — | FlowButton |
-| `src/Web/FlowOS.Web/Components/Shared/EventStudentView.razor` | 3 | 1 | 0 | tel 1 | FlowButton, FlowInput |
+| `src/Web/FlowOS.Web.UI/Components/Shared/EventStudentView.razor` | 3 | 1 | 0 | tel 1 | FlowButton, FlowInput |
 | `src/Web/FlowOS.Web/Components/Shared/FavoriteRow.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/FindSpaceSheet.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/Gallery.razor` | 2 | 0 | 0 | — | FlowButton |
