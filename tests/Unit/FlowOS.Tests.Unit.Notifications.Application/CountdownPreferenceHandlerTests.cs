@@ -24,6 +24,15 @@ public sealed class CountdownPreferenceHandlerTests
     }
 
     [Fact]
+    public async Task Get_WithoutARow_ReturnsTheAnswerTheCallerNamed()
+    {
+        var threshold = await new GetCountdownPreferenceHandler(_repository)
+            .HandleAsync(new GetCountdownPreferenceQuery(Actor, CountdownThresholdDefault.LeaderPush), TestContext.Current.CancellationToken);
+
+        Assert.Equal(CountdownThreshold.Minutes15, threshold);
+    }
+
+    [Fact]
     public async Task Get_WithARow_ReturnsThePick()
     {
         _repository.FindAsync(Actor, Arg.Any<CancellationToken>())

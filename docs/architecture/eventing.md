@@ -269,7 +269,7 @@ A notification **request** is created per channel. The channel is chosen by one 
 
 | Class | When | Channels |
 |---|---|---|
-| **Now** («Зараз») | a class starts within the person's countdown threshold (default 15 min, DEC-273) | the in-app record (live) **and** the first of: push, then Telegram / Messenger, then Email |
+| **Now** («Зараз») | a class starts within the person's countdown threshold (a leader who never picked one: 15 min; «off»: no push — DEC-273, DEC-454) | the in-app record (live) **and** the first of: push, then Telegram / Messenger, then Email |
 | **Deadline** («Термін») | a response deadline within 24 h (also a class reminder) | the first of: push (when the person has a device), then Telegram / Messenger, then Email |
 | **Info** («Інфо») | confirmations, «Як пройшло?» | the in-app record and the digest only — never an interrupting channel |
 
