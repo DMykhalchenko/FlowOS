@@ -11483,10 +11483,22 @@
   <data name="Rewards.Page.Note" xml:space="preserve">
     <value>Кожен учень бачить лише свої нагороди.</value>
   </data>
-  <data name="Rewards.When.Attendances" xml:space="preserve">
+  <data name="Rewards.When.Attendances.One" xml:space="preserve">
+    <value>За {0} відвідування</value>
+  </data>
+  <data name="Rewards.When.Attendances.Few" xml:space="preserve">
+    <value>За {0} відвідування</value>
+  </data>
+  <data name="Rewards.When.Attendances.Many" xml:space="preserve">
     <value>За {0} відвідувань</value>
   </data>
-  <data name="Rewards.When.StreakWeeks" xml:space="preserve">
+  <data name="Rewards.When.StreakWeeks.One" xml:space="preserve">
+    <value>{0} тиждень поспіль</value>
+  </data>
+  <data name="Rewards.When.StreakWeeks.Few" xml:space="preserve">
+    <value>{0} тижні поспіль</value>
+  </data>
+  <data name="Rewards.When.StreakWeeks.Many" xml:space="preserve">
     <value>{0} тижнів поспіль</value>
   </data>
   <data name="Rewards.When.PlanCompleted" xml:space="preserve">
@@ -11495,7 +11507,13 @@
   <data name="Rewards.When.Other" xml:space="preserve">
     <value>За крок плану</value>
   </data>
-  <data name="Rewards.Gives.Points" xml:space="preserve">
+  <data name="Rewards.Gives.Points.One" xml:space="preserve">
+    <value>→ {0} бал</value>
+  </data>
+  <data name="Rewards.Gives.Points.Few" xml:space="preserve">
+    <value>→ {0} бали</value>
+  </data>
+  <data name="Rewards.Gives.Points.Many" xml:space="preserve">
     <value>→ {0} балів</value>
   </data>
   <data name="Rewards.Gives.FreeClass" xml:space="preserve">
@@ -11579,7 +11597,13 @@
   <data name="Rewards.Sheet.Frozen" xml:space="preserve">
     <value>За що дається нагорода і яка вона, змінити не можна. Вимкніть це правило в списку й створіть нове.</value>
   </data>
-  <data name="Rewards.Sheet.EditPoints" xml:space="preserve">
+  <data name="Rewards.Sheet.EditPoints.One" xml:space="preserve">
+    <value>Учень отримує {0} бал.</value>
+  </data>
+  <data name="Rewards.Sheet.EditPoints.Few" xml:space="preserve">
+    <value>Учень отримує {0} бали.</value>
+  </data>
+  <data name="Rewards.Sheet.EditPoints.Many" xml:space="preserve">
     <value>Учень отримує {0} балів.</value>
   </data>
   <data name="Rewards.Sheet.EditBadge" xml:space="preserve">

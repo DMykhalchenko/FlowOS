@@ -12770,6 +12770,7 @@ broken one (#4788).
   5. **В7.** Production stays on net10 until the owner decides otherwise; the canary and the shell are net11.
      *Superseded by DEC-440 (2026-12-24): the owner decided to move production to .NET 11.*
 - Deferred by the owner (2026-12-22): В5 (stores, accounts, the publisher entity) and В6 (where mobile builds run and what it costs). Until they are decided, no store release, no build workflow with paid minutes and no Apple account.
+- Decided later (owner, 2026-12-30, recorded on #11865): В5, the store accounts are opened for the owner as an individual; В6, the Android app is built once a week and by hand, outside the PR gate (#11875). iOS joins when the Apple account exists.
 - Consequences: tasks 3.2 to 3.3 and the shell project (3.4, Android) may proceed on net11. The build and distribution tasks (3.10, 3.12) wait for В5 and В6.
 - Impacted Docs: `AGENTS.md`, `docs/architecture/stack.md`, `docs/planning/milestone-net11-blazor-hybrid.md` §5, this entry.
 

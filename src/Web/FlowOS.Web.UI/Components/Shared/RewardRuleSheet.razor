@@ -150,8 +150,8 @@
         ? Localizer["Rewards.Sheet.New"].Value
         : Rule.Trigger switch
         {
-            RewardTrigger.Attendances => Localizer["Rewards.When.Attendances", Rule.Threshold].Value,
-            RewardTrigger.StreakWeeks => Localizer["Rewards.When.StreakWeeks", Rule.Threshold].Value,
+            RewardTrigger.Attendances => UkrainianPlurals.Plural(Localizer, "Rewards.When.Attendances", Rule.Threshold),
+            RewardTrigger.StreakWeeks => UkrainianPlurals.Plural(Localizer, "Rewards.When.StreakWeeks", Rule.Threshold),
             _ => Localizer["Rewards.When.PlanCompleted"].Value,
         };
 
@@ -159,7 +159,7 @@
     {
         { Kind: RewardKind.Badge } badge => Localizer["Rewards.Sheet.EditBadge", badge.Badge?.Name ?? string.Empty].Value,
         { Kind: RewardKind.Discount } discount => Localizer["Rewards.Sheet.EditDiscount", discount.Value].Value,
-        _ => Localizer["Rewards.Sheet.EditPoints", Rule?.Value ?? 0].Value,
+        _ => UkrainianPlurals.Plural(Localizer, "Rewards.Sheet.EditPoints", Rule?.Value ?? 0),
     };
 
     private string? EditNote => (Trigger == RewardTrigger.Attendances, Kind == RewardKind.Discount) switch
