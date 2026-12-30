@@ -222,9 +222,13 @@
             Logger.LogWarning(e, "The event was not hidden.");
         }
 
-        // The command goes also when the person has left the screen; then there is nothing to redraw.
+        // The command goes also when the person has left the screen: nothing to redraw then, but the host's number of new events still has to follow.
         if (_gone.IsCancellationRequested)
+        {
+            if (refused is null)
+                await InvokeAsync(OnNewChanged.InvokeAsync);
             return;
+        }
 
         await InvokeAsync(async () =>
         {
