@@ -63,6 +63,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IFirstPartyTokenStore, ShellTokenStore>();
         builder.Services.AddSingleton<IPendingSignInStore, ShellPendingSignInStore>();
         builder.Services.AddSingleton<ShellBrowser>();
+        builder.Services.AddSingleton<ShellBack>();
         builder.Services.AddSingleton<ISignInBrowser, SystemBrowserSignIn>();
         builder.Services.AddSingleton<IShellIdentity>(sp => sp.GetRequiredService<ExternalAuthStateProvider>());
         builder.Services.AddSingleton(sp => new FirstPartyDevice(

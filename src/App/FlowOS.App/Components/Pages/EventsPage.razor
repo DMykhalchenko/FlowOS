@@ -11,6 +11,7 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject ShellBrowser Browser
+@inject ShellBack Back
 @inject ShellNewEvents NewEvents
 @implements IDisposable
 
@@ -34,6 +35,8 @@
         Browser.InFront += ReadAgain;
         _actor = Guid.TryParse((await Authentication).User.FindFirst(ShellSession.ActorClaim)?.Value, out var actor) ? actor : null;
     }
+
+    protected override void OnParametersSet() => Back.Set(this, Item is not null ? () => InvokeAsync(CloseAsync) : null);
 
     private void Open(Guid item)
     {
@@ -84,5 +87,9 @@
         return true;
     }
 
-    public void Dispose() => Browser.InFront -= ReadAgain;
+    public void Dispose()
+    {
+        Back.Set(this, null);
+        Browser.InFront -= ReadAgain;
+    }
 }
