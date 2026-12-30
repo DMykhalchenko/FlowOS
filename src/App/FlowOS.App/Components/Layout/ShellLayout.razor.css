@@ -35,3 +35,18 @@
     overflow-x: hidden;
     overflow-y: auto;
 }
+
+/* Board ActualEmpty: with nothing on the list its phrase stands in the middle of the screen, so the list is as tall as the page. */
+.sh-main ::deep .fmd:not(.fmd-detail-open):has(.ub--empty) {
+    min-height: 100%;
+}
+
+.sh-main ::deep .fmd:not(.fmd-detail-open) > .fmd-master:has(> .ub--empty) {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.sh-main ::deep .ub--empty {
+    flex: 1 0 auto;
+}

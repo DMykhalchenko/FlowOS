@@ -58,6 +58,8 @@ public static class NotificationsWebExtensions
         services.AddScoped<FlowOS.Web.Notifications.INotificationLabelResolver, FlowOS.Web.Notifications.NotificationLabelResolver>();
         services.AddScoped<FlowOS.Web.Notifications.IMyEventRows, FlowOS.Web.Notifications.MyEventRows>();
         services.AddScoped<FlowOS.Web.Notifications.IMyEventsClient, FlowOS.Web.Notifications.MyEventsClient>();
+        services.AddScoped<FlowOS.Web.Notifications.ActionItems.INeedsActionRows, FlowOS.Web.Notifications.ActionItems.NeedsActionRows>();
+        services.AddScoped<FlowOS.Web.Notifications.IMyActionsClient, FlowOS.Web.Notifications.ActionItems.MyActionsClient>();
 
         // #2876 — first-run "next step" nudge seeder, invoked from MainLayout after the active facet resolves.
         services.AddScoped<FlowOS.Web.Notifications.FirstRunNudgeService>();

@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
-using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Account;
 using FlowOS.Web.Components;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Profile;
 using FlowOS.Web.Student;
-using Microsoft.AspNetCore.Identity;
 
 namespace FlowOS.Web.Shell;
 
@@ -16,6 +14,7 @@ internal sealed class PersonFactsReader(
     IStudentClient students,
     IAccountIdentityReader identities,
     IPersonAvatarClient avatars,
+    IPersonPrincipalReader principals,
     IServiceScopeFactory scopes) : IPersonFactsReader
 {
     public async Task<PersonFacts> ReadAsync(PlatformActorId actor, CancellationToken cancellationToken)
@@ -39,12 +38,10 @@ internal sealed class PersonFactsReader(
 
     private async Task<bool> TeachesAsync(PlatformActorId actor)
     {
-        await using var scope = scopes.CreateAsyncScope();
-        var user = await scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>().FindByIdAsync(actor.Value.ToString());
-        if (user is null)
+        if (await principals.ReadAsync(actor) is not { } principal)
             return false;
 
-        var principal = await scope.ServiceProvider.GetRequiredService<IUserClaimsPrincipalFactory<FlowOSUser>>().CreateAsync(user);
+        await using var scope = scopes.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<ActiveFacetRoles>().HoldsAsync(principal, AppFacet.Teacher);
     }
 }

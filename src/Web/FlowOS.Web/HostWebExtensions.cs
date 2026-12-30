@@ -280,6 +280,7 @@ public static class HostWebExtensions
         services.AddScoped<IStudentBookingClient, StudentBookingClient>();
         services.AddScoped<IInstallPromptSignals, InstallPromptSignals>();
         services.AddScoped<FlowOS.Web.Shell.IShellAccountReader, FlowOS.Web.Shell.ShellAccountReader>();
+        services.AddScoped<FlowOS.Web.Shell.IPersonPrincipalReader, FlowOS.Web.Shell.PersonPrincipalReader>();
         services.AddScoped<FlowOS.Web.Shell.IPersonFactsReader, FlowOS.Web.Shell.PersonFactsReader>();
         services.AddScoped<FlowOS.Web.Shell.IShellUnreadClient, FlowOS.Web.Shell.ShellUnreadClient>();
         services.AddScoped<FlowOS.Web.Shell.IShellBillingSignals, FlowOS.Web.Shell.ShellBillingSignals>();

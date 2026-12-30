@@ -339,6 +339,54 @@
         ]
       }
     },
+    "/api/me/actions": {
+      "get": {
+        "summary": "What waits for the caller («Потребує дії»), in the order it is drawn, in the language Accept-Language asks for.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The actions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MyAction"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
     "/api/me/events": {
       "get": {
         "summary": "The caller's events, newest first: notifications, live actions and closed ones, in the language Accept-Language asks for.",
@@ -2066,6 +2114,119 @@
               "null"
             ],
             "description": "Only of one who teaches."
+          }
+        }
+      },
+      "MyAction": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts MyAction as FirstPartyJson writes it: the words are the host's.",
+        "required": [
+          "kind",
+          "tone",
+          "pill",
+          "opens",
+          "wordsFirst"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Item",
+              "Reflection",
+              "Membership",
+              "ProCard",
+              "PaymentLimit",
+              "Profile",
+              "DevicePush",
+              "DeviceOffline"
+            ],
+            "description": "The two Device kinds are the web's own and are never answered here."
+          },
+          "tone": {
+            "type": "string"
+          },
+          "glyph": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The sign of the mark, when it is a character."
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The sign of the mark, when it is an icon of the set."
+          },
+          "when": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When it is, or what stands in its place."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What it is about."
+          },
+          "pill": {
+            "type": "string",
+            "description": "The next step."
+          },
+          "opens": {
+            "type": "boolean",
+            "description": "False: the row says the action and a press opens nothing."
+          },
+          "caption": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The second line."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The quiet text after the name."
+          },
+          "figure": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A sum that is never cut."
+          },
+          "wordsFirst": {
+            "type": "boolean",
+            "description": "The when is words, not a time, and may be cut."
+          },
+          "actionType": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The type of a stored action."
+          },
+          "classId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The class a press opens."
+          },
+          "href": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The page of the web a press opens."
           }
         }
       },

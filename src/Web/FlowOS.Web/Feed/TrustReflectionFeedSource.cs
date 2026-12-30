@@ -33,7 +33,7 @@ namespace FlowOS.Web.Feed;
 // closing form's JoinBySelfAttest path (#3155/#3144) is built exactly for them. Finding them is the
 // reverse of the closing form's own check: actor → CRM clients → confirmed bookings → the slot's sealed
 // occurrence they hold no part in. Both kinds render as the same TrustReflectionFeedItem to /me/close.
-internal sealed class TrustReflectionFeedSource
+internal sealed class TrustReflectionFeedSource : ITrustReflectionSource
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IEventDetailClient _events;

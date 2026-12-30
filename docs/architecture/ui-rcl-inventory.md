@@ -581,6 +581,14 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **Where a key leads.** `ShellTarget`: a class (`/me/event/{id}`) opens in the app, any other page in the browser. The same rule holds for every address, a link from another app included (#13832): `Routes.razor` asks `ShellTarget.Draws` before each move, and a page the app does not draw opens in the browser. An action that is taken in a sheet of the web opens «Події» there.
 - **The bell.** `ShellNewEvents` reads the count at the sign-in, on every move between screens, after a change in the list and when the app comes back to the front.
 
+## «Потребує дії» above the classes (net11 3.9f, #13856)
+
+- **What moved.** `NeedsActionList` (the title with its count, or the one row «nothing waits») and `NeedsActionRow` (one row) are cut from `NeedsActionBlock`, unchanged in markup. The web's block keeps what is its own: which rows, the sheets a press opens and the two rows of the device.
+- **The words are the server's.** `INeedsActionRows` (host) turns an action item, a closed class, an ending membership and the reminders into a `MyAction`; the web draws from the same object, so the two cannot say different things.
+- **The client.** `IMyActionsClient`; the app's is `GET /api/me/actions`, which takes the person from the token and reads `Accept-Language`. The stored actions are the list and their failure is an error; whatever is read beside them is left out when it fails.
+- **The role reminders.** They ask about a `ClaimsPrincipal`, and a token has none of the web's: `IPersonPrincipalReader` builds the one a sign-in would give. `PersonFactsReader` uses it too.
+- **Where a row leads.** `ClassId` opens the class in the app, `Href` a page of the web; the block is drawn only for a host that takes both.
+
 ## Localization (net11 Л0, #11850)
 
 Snapshot of `main` at `43f619f4`, a text scan of `src/` and `pro/`. Built-in .NET 11 validation localization was not tried here.

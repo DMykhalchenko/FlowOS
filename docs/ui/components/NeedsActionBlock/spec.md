@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `NeedsActionBlock` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/NeedsActionBlock.razor` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/NeedsActionBlock.razor` (the web: which rows, what a press does); `NeedsActionList` and `NeedsActionRow` in `src/Web/FlowOS.Web.UI/Components/Shared/` (the frame and one row, drawn by the web and the app); `NeedsActionRows` in `src/Web/FlowOS.Web/Notifications/ActionItems/` (the words of a row) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) — *D14 (DEC-208) the action row* · [`../../page-canon.md`](../../page-canon.md) §5 — «Актуальне» (DEC-209) |
 | **Decisions** | D13-N2 · D14-G1…G4 · D14-H1, H4, H5, H6, H10, H11 (DEC-203, DEC-208, DEC-209) |
 | **Mockup** | the canvas boards, not a parallel file: `../../redesign/canvas/Actual.html` (W2-01), `ActualDone.html` (W2-05), `ActualOnline.html` (W5-01) |
@@ -68,7 +68,16 @@ The names are read in one batch per module, never one per row (Scheduling: slot 
 
 ## Composition
 
-**Composes:** `FlowIcon`. **Composed by:** `FeedPage`, on the «Актуальне» cell only.
+**Composes:** `NeedsActionList`, `NeedsActionRow`, `FlowIcon`. **Composed by:** `FeedPage`, on the «Актуальне» cell only.
+
+## In the app (net11 3.9f, #13856 — boards `ActualStudent`, `ActualDone`, `ActualNext`)
+
+`UpcomingBookings` draws the same frame and rows above the classes, from `GET /api/me/actions`: the same rows, order and words, composed by the server in the language of the app.
+
+- **The rows of a device stay on the web.** «Сповіщення на цьому пристрої» and «Розклад без інтернету» are about a browser, so the API never answers them.
+- **Where a press leads.** A class the person comes to (their unpaid booking, a kept place, a match of their request, a changed leader) opens in the app. Every other row opens its page of the web: a class they lead or join online its own page, «Як пройшло?» its form, a row with a sheet «Актуальне», which has it. The list is read again on the return, and the actions alone every time the app comes to the front.
+- **«✓ Усі важливі справи зроблено»** stands over classes only (`ActualDone`). It is not said beside «Наступне заняття», nor with no classes at all, where the phrase of `ActualEmpty` says it; a row that waits takes the place of that phrase.
+- **A failed read** of the actions leaves the classes in place and the block as the last read left it, or out.
 
 ## A teacher's request to hold a class (#7431 S6d — board `HostingRequest`, D21-K1, DEC-373)
 
