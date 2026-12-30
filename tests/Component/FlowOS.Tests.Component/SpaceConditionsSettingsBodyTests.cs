@@ -92,6 +92,34 @@ public sealed class SpaceConditionsSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #8486 — a second row picked while the first is still being stored was shown as picked and never saved.
+    [Fact]
+    public void ASecondRowUnderTheName_PickedWhileTheFirstIsBeingSaved_IsSavedToo()
+    {
+        var first = new TaskCompletionSource();
+        var saved = new List<IReadOnlyList<string>>();
+        _client.SetUnderNameAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                saved.Add(call.Arg<IReadOnlyList<string>>());
+                return saved.Count == 1 ? first.Task : Task.CompletedTask;
+            });
+        var cut = RenderBody();
+        cut.WaitForElement(".scs-pill");
+        cut.FindAll("button.scs-row")[^1].Click();
+
+        cut.FindAll(".pun-row")[1].Click();
+        cut.FindAll(".pun-row")[2].Click();
+        Assert.Single(saved);
+        first.SetResult();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(2, saved.Count);
+            Assert.Equal(["power.generator", "safety.shelter"], saved[1]);
+        });
+    }
+
     [Fact]
     public void AnOwnCondition_IsRemovedByItsPill()
     {

@@ -188,6 +188,7 @@
     private bool _forbidden;
     private bool _loadFailed;
     private bool _saving;
+    private IReadOnlyList<string>? _nextUnderName;
     private string? _error;
     private CatalogueEntry? _hoursFor;
     private bool _queueOpen;
@@ -319,9 +320,18 @@
             current => Pruned(current with { Nearby = nearby }));
     }
 
-    private Task SetUnderNameAsync(IReadOnlyList<string> keys) => SaveAsync(
-        () => SettingsClient.SetUnderNameAsync(_tenantId!.Value, _actor, keys, CancellationToken.None),
-        current => current with { UnderName = keys });
+    // The sheet stays open and shows a row as picked at once, so a second tap can arrive while the first is being stored: the latest choice waits for that save instead of being dropped.
+    private async Task SetUnderNameAsync(IReadOnlyList<string> keys)
+    {
+        _nextUnderName = keys;
+        while (!_saving && _nextUnderName is { } next)
+        {
+            _nextUnderName = null;
+            await SaveAsync(
+                () => SettingsClient.SetUnderNameAsync(_tenantId!.Value, _actor, next, CancellationToken.None),
+                current => current with { UnderName = next });
+        }
+    }
 
     private Task PickQueueAsync(string? queue)
     {
