@@ -52,7 +52,7 @@
             }
             else
             {
-                <span class="ic-avatar @AvatarClass(thread.Header)" aria-hidden="true">@Initials(thread.Header)@if (!string.IsNullOrEmpty(thread.Header.CounterpartAvatarRef)) {<img data-initials="" class="ic-photo" src="@FlowOS.Web.Media.MediaAddress.Of(thread.Header.CounterpartAvatarRef)" alt="" />}</span>
+                <span class="ic-avatar @AvatarClass(thread.Header)" aria-hidden="true">@Initials(thread.Header)@if (!string.IsNullOrEmpty(thread.Header.CounterpartAvatarRef)) {<img data-initials="" class="@(thread.Header.CounterpartKind == ConversationCounterpartKind.Space ? "ic-photo space-logo" : "ic-photo")" src="@FlowOS.Web.Media.MediaAddress.Of(thread.Header.CounterpartAvatarRef)" alt="" />}</span>
                 <span class="ic-who">
                     <span class="ic-name">@NameOf(thread.Header)</span>
                     @if (RelationOf(thread.Header) is { } relation)

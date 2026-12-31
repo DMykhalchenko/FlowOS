@@ -15,6 +15,16 @@ public sealed class FavoriteRowTests : FlowOSTestContext
         Assert.Equal("/media/face-ref", cut.Find(".fav-disc img").GetAttribute("src"));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OnlyASpace_HasTheGroundOfALogo(bool space)
+    {
+        var cut = Render<FavoriteRow>(p => p.Add(c => c.Name, "Простір").Add(c => c.Next, "—").Add(c => c.MediaRef, "ref").Add(c => c.Space, space));
+
+        Assert.Equal(space, cut.Find(".fav-disc img").ClassList.Contains("space-logo"));
+    }
+
     [Fact]
     public void NoMediaRef_KeepsTheInitials()
     {

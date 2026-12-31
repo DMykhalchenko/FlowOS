@@ -330,6 +330,19 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
         });
     }
 
+    // #13943 — the initials stand under the picture here, and a transparent logo let them through.
+    [Theory]
+    [InlineData(ConversationCounterpartKind.Space, true)]
+    [InlineData(ConversationCounterpartKind.Person, false)]
+    public void TheLogoOfASpace_HasTheGroundOfALogo_AndAFaceDoesNot(ConversationCounterpartKind kind, bool logo)
+    {
+        _client.Rows = [Row(last: Msg("Привіт"), kind: kind) with { CounterpartAvatarRef = "a.webp" }];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() => Assert.Equal(logo, Assert.Single(cut.FindAll(".ib-photo")).ClassList.Contains("space-logo")));
+    }
+
     [Fact]
     public void ARowWithNothingUnread_HasNoDot()
     {

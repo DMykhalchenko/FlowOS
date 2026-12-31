@@ -63,6 +63,19 @@ public sealed class InboxConversationTests : FlowOSTestContext
     private void Thread(ConversationRow header, params ConversationMessage[] messages) =>
         _client.Thread = new ConversationThread(header, messages, false, null);
 
+    // #13943 — the initials stand under the picture here, and a transparent logo let them through.
+    [Theory]
+    [InlineData(ConversationCounterpartKind.Space, true)]
+    [InlineData(ConversationCounterpartKind.Person, false)]
+    public void TheLogoOfASpace_HasTheGroundOfALogo_AndAFaceDoesNot(ConversationCounterpartKind kind, bool logo)
+    {
+        Thread(Header() with { CounterpartKind = kind, CounterpartAvatarRef = "a.webp" });
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() => Assert.Equal(logo, Assert.Single(cut.FindAll(".ic-head .ic-photo")).ClassList.Contains("space-logo")));
+    }
+
     [Fact]
     public void MyMessage_HasOneTick_UntilTheOtherSideHasReadUpToIt_ThenTwo_AndTheirOwnHasNone()
     {
