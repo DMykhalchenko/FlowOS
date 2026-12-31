@@ -61,13 +61,13 @@ internal static class FirstPartyConversationEndpoints
 
         FirstPartyApiEndpoints.SpeakAsAsked(http);
         var actor = caller.ActorId.Value;
-        var own = await conversations.OpenAsync(actor, [], id, before, http.RequestAborted);
-        if (own.Kind == ConversationsResultKind.NotFound
-            && (await teamChats.IsMemberOfChatAsync(actor, id, http.RequestAborted)
-                || (await conversations.OpenAsync(actor, await SpacesOfAsync(principals, caller), id, null, http.RequestAborted)).Kind == ConversationsResultKind.Success))
+        var thread = await conversations.OpenAsync(actor, await SpacesOfAsync(principals, caller), id, before, http.RequestAborted);
+        // The client reads the spaces of a person from their account, so a space's conversation is found here too: the header says for whom it is led.
+        if (thread is { Kind: ConversationsResultKind.Success, Value.Header.ActingForSpaceId: not null }
+            || (thread.Kind == ConversationsResultKind.NotFound && await teamChats.IsMemberOfChatAsync(actor, id, http.RequestAborted)))
             return FirstPartyApiEndpoints.Refused(ConversationOpensOnWeb.Error, StatusCodes.Status409Conflict);
 
-        return Answer(own);
+        return Answer(thread);
     }
 
     // The words looked for travel in the body: an address is kept in logs, and what a person looks for in their messages is not for them.

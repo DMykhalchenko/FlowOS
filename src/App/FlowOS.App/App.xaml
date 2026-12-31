@@ -1,4 +1,6 @@
 ﻿<Application xmlns:local="clr-namespace:FlowOS.App"
+             xmlns:android="clr-namespace:Microsoft.Maui.Controls.PlatformConfiguration.AndroidSpecific;assembly=Microsoft.Maui.Controls"
+             android:Application.WindowSoftInputModeAdjust="Resize"
              x:Class="FlowOS.App.App">
     <Application.Resources>
         <ResourceDictionary>

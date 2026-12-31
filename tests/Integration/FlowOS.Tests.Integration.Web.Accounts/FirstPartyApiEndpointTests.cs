@@ -604,7 +604,7 @@ public sealed class FirstPartyApiEndpointTests
     [Fact]
     public async Task TheFirstMessageToSupport_StartsTheCallersConversation_AndAnEmptyOneIsRefusedInTheDomainsWords()
     {
-        await using var factory = await FirstPartyHost.StartAsync();
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
         var client = factory.CreateClient();
         var person = await SignInAsync(factory, client);
         var other = await SignInAsync(factory, client);
@@ -646,7 +646,7 @@ public sealed class FirstPartyApiEndpointTests
     [Fact]
     public async Task ATemplate_IsItsPersonsOwn()
     {
-        await using var factory = await FirstPartyHost.StartAsync();
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
         var client = factory.CreateClient();
         var person = await SignInAsync(factory, client);
         var other = await SignInAsync(factory, client);
