@@ -667,7 +667,7 @@ public sealed class FirstPartyApiEndpointTests
     public async Task TheDisciplines_AreReadAndChangedForTheTokensPersonOnly()
     {
         const string path = "/api/me/disciplines";
-        await using var factory = await FirstPartyHost.StartAsync();
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
         var client = factory.CreateClient();
         var ann = await SignInAsync(factory, client);
         var bob = await SignInAsync(factory, client);
