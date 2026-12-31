@@ -633,7 +633,7 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **What moved.** The sheet read its places from eleven services itself. That reading is now `MenuReader` and `MenuSearchReader` behind `IMenuReader` and `IMenuSearch` (`FlowOS.Web.Contracts/Feed`): plain rows with their words, addresses and counts (`PersonMenu`). The sheet only draws. The web runs the same readers inside the circuit.
 - **The client.** `HttpMenuClient` over `GET /api/me/menu`, `GET /api/me/menu/cells` and `POST /api/me/menu/search` (the words of a search stay out of the address). The person is the one of the token. The words are the server's, in the language the app asks for; so are the release flags: a row behind a flag is in the answer or is not.
 - **The person's part.** The app signs out by its own means, so it hands its `PersonCard` to the sheet (`FlowDock.MenuPerson` → `LauncherSheet.PersonPart`). It is drawn from 1024 px; on a phone the person is behind the photo in the header, as before.
-- **Where a row opens.** On the screen of the app when there is one (`ShellTarget.Draws`), else on the web over the app. The app's feed is «Актуальне» only, so `/me/feed?group=…` of any other cell is the web's.
+- **Where a row opens.** On the screen of the app when there is one (`ShellTarget.Draws`), else on the web over the app. The app's feed is «Актуальне» only, without a search, so `/me/feed?group=…` of any other cell and a result of the search (`q=`) are the web's.
 - **«Назад».** `FlowDock.OnColumn` speaks of the menu too, and `StepBack` closes an opened tile, then the menu.
 - **What is kept.** `LauncherMenuCache` holds the last menu, so the next opening has it at once; the layout drops it when the person changes.
 

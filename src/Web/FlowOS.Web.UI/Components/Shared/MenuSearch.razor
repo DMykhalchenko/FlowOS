@@ -36,7 +36,7 @@
                         <div class="ms-lab">@Localizer["HeaderSearch.Cells"]</div>
                         @foreach (var cell in cells)
                         {
-                            <button type="button" class="ms-row" @onclick="() => OpenCell(cell.Id, null)">
+                            <button type="button" class="ms-row" @onclick="() => OpenCellAsync(cell.Id, null)">
                                 <span class="ms-nm">@cell.Name</span>
                                 <span class="ms-go" aria-hidden="true">›</span>
                             </button>
@@ -63,18 +63,18 @@
                 case PanelMode.Results:
                     @foreach (var hit in _hits)
                     {
-                        <button type="button" class="ms-grp" @onclick="() => OpenCell(hit.GroupId, _searchedFor, hit.ViewId)">
+                        <button type="button" class="ms-grp" @onclick="() => OpenCellAsync(hit.GroupId, _searchedFor, hit.ViewId)">
                             <span class="ms-gn">@hit.Name</span>
                             <span class="ms-gc">@hit.Count</span>
                             <span class="ms-all">@Localizer["HeaderSearch.SeeAll"] ›</span>
                         </button>
                         @foreach (var row in hit.Top)
                         {
-                            <button type="button" class="ms-hit" @onclick="() => OpenCell(hit.GroupId, _searchedFor, hit.ViewId)">
+                            <button type="button" class="ms-hit" @onclick="() => OpenCellAsync(hit.GroupId, _searchedFor, hit.ViewId)">
                                 <span class="ms-t">@row.Title</span>
                                 @if (row.HasTime)
                                 {
-                                    <span class="ms-s">@StudioTime.ToDisplay(row.FeedTime).ToString("d MMM")</span>
+                                    <span class="ms-s">@StudioTime.ToDisplay(row.FeedTime).ToString("d MMM", System.Globalization.CultureInfo.CurrentUICulture)</span>
                                 }
                             </button>
                         }
@@ -94,6 +94,9 @@
 
     /// <summary>The menu under the field shows rows that match what is typed.</summary>
     [Parameter] public bool PlaceAnswers { get; set; }
+
+    /// <summary>A cell was opened. Where the page opens outside the host, no change of the address closes the menu.</summary>
+    [Parameter] public EventCallback OnOpened { get; set; }
 
     [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
 
@@ -185,13 +188,14 @@
     }
 
     // §6a-subview (#6267) — a hit from a sub-view opens that sub-view (&view=) and names it beside its cell.
-    private void OpenCell(string groupId, string? query, string? view = null)
+    private Task OpenCellAsync(string groupId, string? query, string? view = null)
     {
         _mode = PanelMode.None;
         var target = $"/me/feed?group={Uri.EscapeDataString(groupId)}"
             + (view is null ? "" : $"&view={Uri.EscapeDataString(view)}")
             + (query is null ? "" : $"&q={Uri.EscapeDataString(query)}");
         Nav.NavigateTo(target);
+        return OnOpened.InvokeAsync();
     }
 
     public void Dispose()

@@ -37,7 +37,7 @@ else
            scrim, Escape; it has no «Назад». *@
         <span class="ls-grab" aria-hidden="true"></span>
         <div class="@("dp" + (PersonRequested ? " dp--me" : string.Empty))">
-            <div class="dp-search"><MenuSearch OnQuery="SetQuery" PlaceAnswers="Searching" /></div>
+            <div class="dp-search"><MenuSearch OnQuery="SetQuery" PlaceAnswers="Searching" OnOpened="NavigateAsync" /></div>
             @LoadError
             <div class="dp-body">
                 <div class="dp-places">

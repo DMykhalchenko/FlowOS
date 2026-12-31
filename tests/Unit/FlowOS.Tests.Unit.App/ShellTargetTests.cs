@@ -52,6 +52,7 @@ public sealed class ShellTargetTests
     [InlineData("/me/messages/c/not-an-id")]
     [InlineData("/me/feed/more")]
     [InlineData("/me/feed?group=enrollments")]
+    [InlineData("/me/feed?group=actual&q=%D0%A5%D0%B0%D1%82%D1%85%D0%B0")]
     [InlineData("/me/feed?group=studio&view=all")]
     [InlineData("/me/feed/?q=yoga&group=payments#top")]
     [InlineData("/me/payments")]
