@@ -25,8 +25,8 @@ public sealed class TeacherSettingsFactsClientTests
 
     private readonly IPractitionerClient _profiles = Substitute.For<IPractitionerClient>();
 
-    private TeacherSettingsFactsClient Client(IZoomClient? zoom = null) =>
-        new(_calendar, _instagram, zoom ?? new FakeZoomClient(), _feed, _billing, _profiles, NullLogger<TeacherSettingsFactsClient>.Instance);
+    private TeacherSettingsFactsClient Client(IZoomClient? zoom = null, IAdsConversionsClient? ads = null) =>
+        new(_calendar, _instagram, zoom ?? new FakeZoomClient(), ads ?? new FakeAdsConversionsClient(), _feed, _billing, _profiles, NullLogger<TeacherSettingsFactsClient>.Instance);
 
     [Fact]
     public async Task ReadsEachConnection_AsConnectedOrNot()
@@ -52,6 +52,16 @@ public sealed class TeacherSettingsFactsClientTests
         Assert.Null(facts.Tariff);
         Assert.Null(facts.ZoomConnected);
         await _feed.DidNotReceiveWithAnyArgs().GetPractitionerStatusAsync(default, default!, default);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, null)]
+    public async Task TheAdConversionsState_IsRead_OnlyWithTheFlagOn(bool enabled, bool? expected)
+    {
+        var ads = new FakeAdsConversionsClient(enabled, new FlowOS.Modules.Integrations.Application.AdsConversions.AdsConversionsView(true, "1", DateTimeOffset.UnixEpoch));
+
+        Assert.Equal(expected, (await Client(ads: ads).GetAsync(_teacher, isIndependent: false, "https://x/", CancellationToken.None)).AdsConversionsConnected);
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Application.AdsConversions;
 using FlowOS.Modules.Integrations.Domain.AdsConversions;
 using FlowOS.Modules.Integrations.Infrastructure.Persistence;
+using FlowOS.BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Modules.Integrations.Infrastructure.AdsConversions;
@@ -25,4 +26,22 @@ public sealed class AdsConversionConnectionRepository(IntegrationsDbContext db) 
     public void Add(AdsConversionConnection connection) => db.Add(connection);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+
+    public async Task<bool> TrySaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return false;
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            // The key is the owner, so the second of two first connects fails on the insert, not on the row version.
+            return false;
+        }
+    }
 }

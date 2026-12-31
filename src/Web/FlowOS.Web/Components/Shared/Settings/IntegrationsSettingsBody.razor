@@ -25,6 +25,7 @@
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicOrigin
 @inject FlowOS.Web.Components.ShellDockState Dock
 @inject FlowOS.Web.DeveloperPlatform.IStudioAppsClient StudioApps
+@inject FlowOS.Web.Integrations.IAdsConversionsClient AdsConversions
 @inject Microsoft.Extensions.Logging.ILogger<IntegrationsSettingsBody> Logger
 @implements IDisposable
 
@@ -90,7 +91,7 @@ else
         {
             <p class="isb-loading" aria-busy="true">@Localizer["IntegrationsSettings.Loading"]</p>
         }
-        else if (!OtherItems.Any() && BusinessItem is null && !AppsEnabled)
+        else if (!OtherItems.Any() && BusinessItem is null && !AppsEnabled && _adsOwner is null)
         {
             <p class="isb-empty">@Localizer["IntegrationsSettings.Empty"]</p>
         }
@@ -114,18 +115,16 @@ else
                         <FlowIcon Name="chevron-right" Size="16" />
                     </a>
                 }
+                @if (_adsOwner is not null)
+                {
+                    @* Boards IntegrationsMore, IntegrationsAds* (#13976): «Конверсії реклами · Meta · не підключено ›» opens its own sheet. *@
+                    @OpenRow("ads-conversions-row", Localizer["AdsConversions.Title"], Localizer["AdsConversions.RowSub"], _adsConnected is { } ads ? (Localizer[ads ? "IntegrationsSettings.StateConnected" : "IntegrationsSettings.StateNotConnected"], ads ? "ok" : "off") : null, () => _adsOpen = true)
+                }
                 @foreach (var item in OtherItems)
                 {
                     @if (IsActionable(item))
                     {
-                        <button type="button" class="isb-line isb-line-open" name="@($"other-{Key(item)}")" @onclick="() => OpenItem(item)">
-                            <span class="isb-line-body">
-                                <span class="isb-line-name">@CapabilityLabel(item.Capability)</span>
-                                <span class="isb-line-sub">@item.Provider</span>
-                            </span>
-                            <span class="isb-line-state @StateClass(item)">@StateLabel(item)</span>
-                            <FlowIcon Name="chevron-right" Size="16" />
-                        </button>
+                        @OpenRow($"other-{Key(item)}", CapabilityLabel(item.Capability), item.Provider, (StateLabel(item), StateClass(item)), () => OpenItem(item))
                     }
                     else
                     {
@@ -145,15 +144,13 @@ else
             {
                 <section class="isb-grp" aria-label="@Localizer["IntegrationsSettings.GoogleBlock"]">
                     <div class="isb-eyebrow">@Localizer["IntegrationsSettings.GoogleBlock"]</div>
-                    <button type="button" class="isb-line isb-line-open" name="google-business-row" @onclick="() => OpenItem(business)">
-                        <span class="isb-line-body">
-                            <span class="isb-line-name">@Localizer["IntegrationsSettings.GoogleBusiness"]</span>
-                            <span class="isb-line-sub">@Localizer["IntegrationsSettings.GoogleBusinessSub"]</span>
-                        </span>
-                        <span class="isb-line-state @StateClass(business)">@StateLabel(business)</span>
-                        <FlowIcon Name="chevron-right" Size="16" />
-                    </button>
+                    @OpenRow("google-business-row", Localizer["IntegrationsSettings.GoogleBusiness"], Localizer["IntegrationsSettings.GoogleBusinessSub"], (StateLabel(business), StateClass(business)), () => OpenItem(business))
                 </section>
+            }
+
+            @if (_adsOpen && _adsOwner is { } adsOwner)
+            {
+                <AdsConversionsSheet Owner="adsOwner" OnChanged="@((bool connected) => _adsConnected = connected)" OnClose="@(() => _adsOpen = false)" />
             }
 
             @if (_sheetItem is not null && _importPreview is { } preview)
@@ -390,6 +387,11 @@ else
     private TenantId? _tenantId;
     private int? _appsCount;
 
+    // Set only for a person who may act for the space, with the release flag on: then the row exists. The state stays null when it could not be read.
+    private FlowOS.Web.Integrations.AdsConversionsOwner? _adsOwner;
+    private bool? _adsConnected;
+    private bool _adsOpen;
+
     private bool AppsEnabled => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.DeveloperPlatformStudioApps);
     private IReadOnlyList<TenantIntegrationAdminItem>? _items;
     private string? _message;
@@ -512,6 +514,47 @@ else
         }
 
         await LoadAppsCountAsync();
+        await LoadAdsConversionsAsync();
+    }
+
+    // A line that opens its sheet: name, what it is, its state, «›».
+    private RenderFragment OpenRow(string name, string title, string sub, (string Text, string Class)? state, Action open) => __builder =>
+    {
+        <button type="button" class="isb-line isb-line-open" name="@name" @onclick="open">
+            <span class="isb-line-body">
+                <span class="isb-line-name">@title</span>
+                <span class="isb-line-sub">@sub</span>
+            </span>
+            @if (state is { } shown)
+            {
+                <span class="isb-line-state @shown.Class">@shown.Text</span>
+            }
+            <FlowIcon Name="chevron-right" Size="16" />
+        </button>
+    };
+
+    private async Task LoadAdsConversionsAsync()
+    {
+        if (!AdsConversions.IsEnabled || Part != IntegrationsPart.Others || _tenantId is not { } tenant || AuthenticationStateTask is null)
+            return;
+
+        var user = (await AuthenticationStateTask).User;
+        if (!Guid.TryParse(user.FindFirst(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId)?.Value, out var actor))
+            return;
+
+        var owner = new FlowOS.Web.Integrations.AdsConversionsOwner(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(actor), tenant);
+        try
+        {
+            var view = await AdsConversions.GetAsync(owner, CancellationToken.None);
+            _adsOwner = view is null ? null : owner;
+            _adsConnected = view?.IsConnected;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The Meta conversions state could not be read for tenant {TenantId}", tenant);
+            _adsOwner = owner;
+            _adsConnected = null;
+        }
     }
 
     // The count on the row of «Застосунки»; a person who may not manage the apps, or a failed read, gets the row without it.
@@ -540,7 +583,7 @@ else
     // Messenger module's own aggregate, not this module's TenantIntegration. A second connect endpoint
     // here would give the same Meta Page two independent "connected" states, and this row would keep
     // reading Не під'єднано forever after a studio connects via Messenger — worse than not showing it.
-    // See docs/ui/pages/admin/settings/spec.md §Інтеграції.
+    // See docs/ui/pages/admin/settings/spec.md §Інтеграції. The space's Meta conversions (DEC-456, #13976) are no registry row either: they have their own row and sheet above.
     //
     // Meta v2 L2 (#10243, meta-integration-v2.md §3.7): every other Meta row («Конверсії реклами», «Бізнес-профіль», «Імпорт лідів») gives
     // way to the one «Facebook та Instagram» row in «Канали простору» — board Integrations / IntegrationsMore.

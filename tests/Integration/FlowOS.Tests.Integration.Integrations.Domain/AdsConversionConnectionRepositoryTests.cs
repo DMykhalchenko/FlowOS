@@ -53,6 +53,40 @@ public sealed class AdsConversionConnectionRepositoryTests(SharedPostgresContain
     }
 
     [Fact]
+    public async Task TheSecondOfTwoChangesAtOnce_IsALostRace_OnTheInsertAndOnTheRow()
+    {
+        var space = TenantId.New();
+        var terms = AcceptedProcessingTerms.Accept(1, Guid.NewGuid(), Now);
+
+        await using var first = Db();
+        await using var second = Db();
+        foreach (var (db, cipher) in new[] { (first, "one"), (second, "two") })
+        {
+            var connection = SpaceAdsConversionConnection.For(space);
+            connection.Connect(MetaDatasetId.Parse("111"), cipher, terms, Now);
+            db.Add(connection);
+        }
+
+        Assert.True(await new AdsConversionConnectionRepository(first).TrySaveChangesAsync(default));
+        Assert.False(await new AdsConversionConnectionRepository(second).TrySaveChangesAsync(default));
+
+        await using var third = Db();
+        await using var fourth = Db();
+        var replaced = new AdsConversionConnectionRepository(third);
+        var late = new AdsConversionConnectionRepository(fourth);
+        var row = (await replaced.FindForSpaceAsync(space, default))!;
+        var stale = (await late.FindForSpaceAsync(space, default))!;
+        row.Connect(MetaDatasetId.Parse("222"), "three", terms, Now);
+        stale.Disconnect(Now);
+
+        Assert.True(await replaced.TrySaveChangesAsync(default));
+        Assert.False(await late.TrySaveChangesAsync(default));
+
+        await using var read = Db();
+        Assert.Equal("three", (await new AdsConversionConnectionRepository(read).FindForSpaceAsync(space, default))!.AccessTokenRef);
+    }
+
+    [Fact]
     public async Task EachOwnerReadsOnlyTheirOwnConnection_EvenWhenASpaceAndATeacherShareAnId()
     {
         var shared = Guid.NewGuid();
