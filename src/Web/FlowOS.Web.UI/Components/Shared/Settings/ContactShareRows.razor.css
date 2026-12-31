@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards SecurityFull / SecurityFullShareOff: indented to the row's text; the switch is the same shape as TeacherShare's. */
+.sec-share {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding-left: 46px;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.sec-share-title {
+    flex: 1 1 0;
+    font-size: 14px;
+    color: var(--sumi-2);
+}

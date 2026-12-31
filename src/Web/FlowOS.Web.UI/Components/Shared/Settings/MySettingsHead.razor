@@ -5,7 +5,7 @@
 <header class="msh">
     @if (OnBack.HasDelegate)
     {
-        <button type="button" class="msh-back" data-testid="settings-back" @onclick="OnBack"><span aria-hidden="true">‹ </span>@Localizer["Settings.Title"]</button>
+        <button type="button" class="msh-back" data-testid="settings-back" @onclick="OnBack"><span aria-hidden="true">‹ </span>@(BackText ?? Localizer["Settings.Title"])</button>
     }
     else
     {
@@ -18,4 +18,7 @@
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
 
     [Parameter] public EventCallback OnBack { get; set; }
+
+    /// <summary>The word of the key when it does not always lead to the list (board Security).</summary>
+    [Parameter] public string? BackText { get; set; }
 }

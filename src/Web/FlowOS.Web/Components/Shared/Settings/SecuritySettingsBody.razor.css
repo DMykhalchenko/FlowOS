@@ -130,24 +130,6 @@
     margin: 0 0 20px;
 }
 
-/* DEC-391 — «Показувати викладачам»: a sub-row under the phone and under the e-mail (boards SecurityFull / SecurityFullShareOff),
-   indented to the row's text; the switch is the same shape as TeacherShare's. */
-.sec-share {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 48px;
-    padding-left: 46px;
-    border-bottom: 1px solid var(--line-row);
-}
-
-.sec-share-title {
-    flex: 1 1 0;
-    font-size: 14px;
-    color: var(--sumi-2);
-}
-
-
 /* Board SecurityTelegramKeyEmailAdded (#12166 layer 6): an address with no password is two lines — the address alone, ending in «…»
    when long, and «пароль не задано» under it, so a long address never cuts the note off. */
 .sec-email-address,

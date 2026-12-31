@@ -61,6 +61,7 @@ public sealed class ShellTargetTests
     [InlineData("/settings")]
     [InlineData("/settings?active=profile")]
     [InlineData("/settings?active=notifications")]
+    [InlineData("/settings?active=security")]
     [InlineData("/me/teachers")]
     [InlineData("/me/settings/disciplines")]
     [InlineData("/me/settings/disciplines?direction=movement")]
@@ -79,7 +80,7 @@ public sealed class ShellTargetTests
 
     [Theory]
     [InlineData("/me/settings")]
-    [InlineData("/settings?active=security")]
+    [InlineData("/settings?active=security&not-me=1")]
     [InlineData("/settings?active=privacy")]
     [InlineData("/settings?place=teach")]
     [InlineData("/me/messages/c/new")]
