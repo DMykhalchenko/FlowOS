@@ -294,6 +294,7 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
         var authState = Task.FromResult(new AuthenticationState(user));
 
         Services.AddSingleton<IPrivacyRequestClient>(client);
+        Services.AddSingleton<IMyPrivacyClient>(new MyPrivacyClient(client));
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)

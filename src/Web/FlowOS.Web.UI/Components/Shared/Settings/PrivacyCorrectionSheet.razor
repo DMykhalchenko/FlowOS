@@ -1,10 +1,13 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* #10541, D52-X84 (boards PrivacyCorrection, PrivacyCorrectionEmpty, PrivacyCorrectionSent, DeskSettingsPrivacyCorrection*): «Виправити дані». A FlowSheet — a bottom sheet on a
    phone and the right-hand side panel from 1024 px. At the top the link to the profile (most corrections the person makes themselves); one required field; «Надіслати запит».
-   After sending: the confirmation and «Відкрити розмову» — the thread in «Підтримка FlowOS», where the answer is. *@
+   After sending: the confirmation and «Відкрити розмову» — the thread in «Підтримка FlowOS», where the answer is. Shared by the web and the app (#13964). *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Errors
 @using FlowOS.Web.Privacy
-@inject IPrivacyRequestClient PrivacyClient
+@inject IMyPrivacyClient PrivacyClient
 @inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<PrivacyCorrectionSheet> Logger
 
 <FlowSheet Label="@Shared["PrivacySettings.CorrectionTitle"].Value" LabelledBy="prc-title" OnClose="OnClose">
     <div class="prc">
@@ -25,10 +28,10 @@
             </a>
             <label class="prc-field" for="prc-text">@Shared["PrivacySettings.CorrectionFieldLabel"]</label>
             <textarea id="prc-text" @ref="_textRef" class="prc-text" rows="4"
-                      aria-invalid="@(TextInvalid ? "true" : "false")" aria-describedby="@(TextInvalid ? "prc-text-err" : null)" maxlength="@PrivacyRequestClient.MaxCorrectionLength" required
+                      aria-invalid="@(TextInvalid ? "true" : "false")" aria-describedby="@(TextInvalid ? "prc-text-err" : null)" maxlength="@MyPrivacy.MaxCorrectionLength" required
                       placeholder="@Shared["PrivacySettings.CorrectionPlaceholder"]" disabled="@_busy"
                       @bind="_text" @bind:event="oninput"></textarea>
-            <span class="prc-count">@_text.Trim().Length / @PrivacyRequestClient.MaxCorrectionLength</span>
+            <span class="prc-count">@_text.Trim().Length / @MyPrivacy.MaxCorrectionLength</span>
             <FlowFieldError Id="prc-text-err" Text="@(TextInvalid ? Shared["PrivacySettings.CorrectionMissing"].Value : null)" />
             @if (_error is not null)
             {
@@ -46,6 +49,9 @@
 
     /// <summary>Raised once the request is filed, so the row can show «очікує обробки» behind the sheet.</summary>
     [Parameter] public EventCallback OnSent { get; set; }
+
+    /// <summary>A failure the host answers itself. True = answered, and nothing is said here.</summary>
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
 
     private static readonly string ProfileHref = "/settings?active=" + FlowOS.Web.Settings.SettingsTree.Profile;
 
@@ -74,22 +80,24 @@
         _error = null;
         try
         {
-            var result = await PrivacyClient.RequestDataCorrectionAsync(ActorId, _text.Trim(), CancellationToken.None);
-            if (result.Success && result.ConversationId is { } conversation)
+            var (sent, rejection) = await DomainAction.TryAsync(() => PrivacyClient.CorrectAsync(new PlatformActorId(ActorId), _text.Trim(), CancellationToken.None));
+            if (sent is not null)
             {
-                _conversationId = conversation;
+                _conversationId = sent.Conversation;
                 await OnSent.InvokeAsync();
             }
             else
             {
-                _error = result.ErrorCode == "privacy.request_already_pending"
-                    ? Shared["PrivacySettings.ErrAlreadyPending"]
-                    : Shared["PrivacySettings.ErrGeneric"];
+                _error = Shared[rejection?.Code == "privacy.request_already_pending" ? "PrivacySettings.ErrAlreadyPending" : "PrivacySettings.ErrGeneric"];
             }
         }
-        catch (InvalidOperationException)
+        catch (Exception e)
         {
-            // A refusal the client did not map: the sheet stays open with the text kept (a circuit has no middleware to catch it).
+            // The sheet stays open with the text kept.
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The request to correct the data could not be sent.");
             _error = Shared["PrivacySettings.ErrGeneric"];
         }
         finally

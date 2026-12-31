@@ -7,6 +7,7 @@ public static class PrivacyWebExtensions
     public static IServiceCollection AddPrivacyWeb(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestClient, FlowOS.Web.Privacy.PrivacyRequestClient>();
+        services.AddScoped<FlowOS.Web.Privacy.IMyPrivacyClient, FlowOS.Web.Privacy.MyPrivacyClient>();
 
         // #3860 — the PlatformAdmin operator queue; separate from the self-service client above because every
         // read on it names other people.

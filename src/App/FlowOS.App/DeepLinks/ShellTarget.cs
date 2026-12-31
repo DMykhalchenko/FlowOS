@@ -14,7 +14,7 @@ public static class ShellTarget
     private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/calendar", "/me/payments", Plans, "/me/teachers", "/me/settings/disciplines", "/me/requests", Feedback, Messages, "/me/memberships", "/not-found" };
 
     // «Налаштування» (#13890): the list and the categories the app has; any other category, and the settings of a place, are the web's.
-    private static readonly HashSet<string> s_settings = new(StringComparer.OrdinalIgnoreCase) { "", "?active=profile", "?active=notifications", "?active=security" };
+    private static readonly HashSet<string> s_settings = new(StringComparer.OrdinalIgnoreCase) { "", "?active=profile", "?active=notifications", "?active=security", "?active=privacy" };
 
     private static readonly string[] s_counterparts = ["?with=", "?space="];
 
