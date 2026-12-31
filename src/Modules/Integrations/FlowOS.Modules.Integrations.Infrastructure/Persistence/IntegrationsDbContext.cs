@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Feeds;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Integrations.Domain.AdsConversions;
 using FlowOS.Modules.Integrations.Domain.Entities;
 using FlowOS.Modules.Integrations.Domain.ValueObjects;
 using FlowOS.Modules.Integrations.Domain.Zoom;
@@ -27,6 +28,8 @@ public sealed class IntegrationsDbContext : DbContext
     public DbSet<RegionAlarmState> RegionAlarmStates => Set<RegionAlarmState>();
     public DbSet<AlarmSignalInboxEntry> AlarmSignalInbox => Set<AlarmSignalInboxEntry>();
     public DbSet<SpaceAlarmSource> SpaceAlarmSources => Set<SpaceAlarmSource>();
+    public DbSet<SpaceAdsConversionConnection> SpaceAdsConversionConnections => Set<SpaceAdsConversionConnection>();
+    public DbSet<TeacherAdsConversionConnection> TeacherAdsConversionConnections => Set<TeacherAdsConversionConnection>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -229,6 +232,42 @@ public sealed class IntegrationsDbContext : DbContext
         });
 
         // Platform-scoped (IPlatformOwned): a person's own Zoom, no TenantId (DEC-364, DEC-410).
+        builder.Entity<SpaceAdsConversionConnection>(b =>
+        {
+            b.ToTable("space_ads_conversion_connections", "integrations");
+            // One row per owner.
+            b.HasKey(e => e.TenantId);
+            b.Property(e => e.TenantId).HasConversion(id => id.Value, raw => new TenantId(raw)).HasColumnName("tenant_id");
+            b.Property(e => e.DatasetId).HasColumnName("dataset_id").HasMaxLength(MetaDatasetId.MaxLength);
+            b.Property(e => e.AccessTokenRef).HasColumnName("access_token_ref");
+            b.Property(e => e.TermsVersion).HasColumnName("terms_version");
+            b.Property(e => e.TermsAcceptedAt).HasColumnName("terms_accepted_at");
+            b.Property(e => e.TermsAcceptedByUserId).HasColumnName("terms_accepted_by_user_id");
+            b.Property(e => e.CreatedAt).HasColumnName("created_at");
+            b.Property(e => e.UpdatedAt).HasColumnName("updated_at");
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.Ignore(e => e.DomainEvents);
+            b.Ignore(e => e.IsConnected);
+        });
+
+        builder.Entity<TeacherAdsConversionConnection>(b =>
+        {
+            b.ToTable("teacher_ads_conversion_connections", "integrations");
+            // One row per owner.
+            b.HasKey(e => e.ActorId);
+            b.Property(e => e.ActorId).HasConversion(id => id.Value, raw => new PlatformActorId(raw)).HasColumnName("actor_id");
+            b.Property(e => e.DatasetId).HasColumnName("dataset_id").HasMaxLength(MetaDatasetId.MaxLength);
+            b.Property(e => e.AccessTokenRef).HasColumnName("access_token_ref");
+            b.Property(e => e.TermsVersion).HasColumnName("terms_version");
+            b.Property(e => e.TermsAcceptedAt).HasColumnName("terms_accepted_at");
+            b.Property(e => e.TermsAcceptedByUserId).HasColumnName("terms_accepted_by_user_id");
+            b.Property(e => e.CreatedAt).HasColumnName("created_at");
+            b.Property(e => e.UpdatedAt).HasColumnName("updated_at");
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.Ignore(e => e.DomainEvents);
+            b.Ignore(e => e.IsConnected);
+        });
+
         builder.Entity<ZoomConnection>(b =>
         {
             b.ToTable("zoom_connections", "integrations");
