@@ -621,6 +621,7 @@ public static class HostWebExtensions
         services.AddScoped<FlowOS.Web.Integrations.IZoomClient, FlowOS.Web.Integrations.ZoomClient>();
 
         services.AddScoped<FlowOS.Web.WhatsNew.IWhatsNewViewClient, FlowOS.Web.WhatsNew.WhatsNewViewClient>();
+        services.AddScoped<FlowOS.Web.WhatsNew.IMyWhatsNewClient, FlowOS.Web.WhatsNew.MyWhatsNewClient>();
 
         // #7293 — the one origin every absolute public link is built from (configured, else the request's).
         services.AddSingleton<FlowOS.Web.Presentation.IPublicOrigin, FlowOS.Web.Presentation.PublicOriginProvider>();
