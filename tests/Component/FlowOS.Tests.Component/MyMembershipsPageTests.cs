@@ -421,7 +421,7 @@ public sealed class MyMembershipsPageTests : FlowOSTestContext
         _client.GetDetailAsync(default, default, default).ReturnsForAnyArgs(Task.FromException<StudentMembershipDetail>(new HttpRequestException("offline")));
         Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/memberships?membership={row.MembershipId}");
         var cut = RenderPage();
-        var again = cut.WaitForElement("[data-action=retry-detail]");
+        var again = cut.WaitForElement("[data-action=retry-detail] button");
         Assert.Empty(cut.FindAll("[data-sheet] [aria-busy=true]"));
 
         _client.GetDetailAsync(default, default, default).ReturnsForAnyArgs(new StudentMembershipDetail([], null, new SharedMembershipView(false, 4, "Olena Koval", [])));

@@ -509,7 +509,7 @@
                 if (_detailFailed)
                 {
                     <p class="mm-muted" role="alert">@Localizer["MyMemberships.LoadFailed"]</p>
-                    <button type="button" class="mm-text-key" data-action="retry-detail" @onclick="() => LoadDetailAsync()">@Localizer["MyMemberships.Retry"]</button>
+                    <span data-action="retry-detail"><FlowButton Style="FlowButtonStyle.Ghost" Class="mm-ghost" Text="@Localizer["MyMemberships.Retry"]" Click="@(() => LoadDetailAsync())" /></span>
                 }
                 else
                 {

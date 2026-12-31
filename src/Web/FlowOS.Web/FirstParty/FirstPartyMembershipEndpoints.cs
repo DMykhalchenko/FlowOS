@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.Platform.Application.DeviceSessions;
 using FlowOS.Web.DeveloperPlatform;
 using FlowOS.Web.Memberships;
@@ -94,7 +95,7 @@ internal static class FirstPartyMembershipEndpoints
         {
             return FirstPartyApiEndpoints.Refused("not_found", StatusCodes.Status404NotFound);
         }
-        catch (InvalidOperationException e) when (e.Message.Contains('.', StringComparison.Ordinal) && !e.Message.Contains(' ', StringComparison.Ordinal))
+        catch (InvalidOperationException e) when (DomainErrorLocalizer.IsDomainErrorCode(e.Message))
         {
             return FirstPartyApiEndpoints.Refused(e.Message, StatusCodes.Status409Conflict);
         }
