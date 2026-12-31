@@ -566,6 +566,33 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         });
     }
 
+    // #13923: in the app the words are Ukrainian and the numbers follow the device, so a phone set to another language must not name the day and the month in its own.
+    [Fact]
+    public void ADate_IsNamedInTheLanguageOfThePage_NotOfTheDevice()
+    {
+        var (device, language) = (System.Globalization.CultureInfo.CurrentCulture, System.Globalization.CultureInfo.CurrentUICulture);
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de");
+            System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("uk");
+            var start = new DateTimeOffset(2031, 3, 4, 18, 0, 0, TimeSpan.Zero);
+            _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар", next: start, nextTitle: "Йога")], []);
+            Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/teachers?teacher={Maria.Value}");
+
+            var cut = RenderView();
+
+            cut.WaitForAssertion(() =>
+            {
+                Assert.Contains("вт", cut.Find("button.mtv-row").TextContent);
+                Assert.Contains("вт, 4 бер", cut.Find("[data-sheet=teacher-card]").TextContent);
+            });
+        }
+        finally
+        {
+            (System.Globalization.CultureInfo.CurrentCulture, System.Globalization.CultureInfo.CurrentUICulture) = (device, language);
+        }
+    }
+
     [Fact]
     public void Nearby_ListsTheSpacesOfTheCity_WithTheNearestClass_AndWhoNarrowsThem()
     {

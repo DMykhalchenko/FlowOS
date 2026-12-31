@@ -1025,7 +1025,7 @@
     private string When(DateTimeOffset utc)
     {
         var local = StudioTime.ToDisplay(utc);
-        var day = local.Date == StudioTime.Today ? Localizer["Teachers.Today"].Value : local.ToString("ddd", System.Globalization.CultureInfo.CurrentCulture);
+        var day = local.Date == StudioTime.Today ? Localizer["Teachers.Today"].Value : local.ToString("ddd", System.Globalization.CultureInfo.CurrentUICulture);
         return $"{day} {local:HH:mm}";
     }
 
@@ -1033,11 +1033,11 @@
     private string WhenLong(DateTimeOffset utc)
     {
         var local = StudioTime.ToDisplay(utc);
-        var day = local.Date == StudioTime.Today ? Localizer["Teachers.Today"].Value : local.ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentCulture);
+        var day = local.Date == StudioTime.Today ? Localizer["Teachers.Today"].Value : local.ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentUICulture);
         return $"{day}, {local:HH:mm}";
     }
 
-    private string DayOf(DateTimeOffset utc) => StudioTime.ToDisplay(utc).ToString("d MMM", System.Globalization.CultureInfo.CurrentCulture);
+    private string DayOf(DateTimeOffset utc) => StudioTime.ToDisplay(utc).ToString("d MMM", System.Globalization.CultureInfo.CurrentUICulture);
 
     private string Visibility(MyTeacherRowDto t) => Visibility(t.PhoneVisible, t.EmailVisible);
 
