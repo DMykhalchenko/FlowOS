@@ -72,10 +72,10 @@
 
             @foreach (var day in Days(thread.Messages))
             {
-                <div class="tc-day"><span>@day.Label</span></div>
+                <div class="tc-day" @key="day.Date"><span>@day.Label</span></div>
                 @foreach (var m in day.Items)
                 {
-                    <div class="tc-msg @(m.IsMine ? "tc-msg--mine" : "")" id="@MessageDomId(m.Id)">
+                    <div @key="m.Id" class="tc-msg @(m.IsMine ? "tc-msg--mine" : "")" id="@MessageDomId(m.Id)">
                         <div class="tc-bubble">
                             @if (!m.IsMine)
                             {
@@ -542,7 +542,8 @@
         try
         {
             var result = await TeamChat.OpenAsync(actor, chat, token, CancellationToken.None);
-            if (chat == ChatId && _thread is { } now && result is { Kind: ConversationsResultKind.Success, Value: { } older })
+            // The key and the search can ask for one page at the same time; the second answer is the page already shown.
+            if (chat == ChatId && _thread is { } now && now.OlderBeforeToken == token && result is { Kind: ConversationsResultKind.Success, Value: { } older })
                 _thread = now with { Messages = [.. older.Messages, .. now.Messages], HasOlder = older.HasOlder, OlderBeforeToken = older.OlderBeforeToken };
         }
         finally
@@ -705,7 +706,7 @@
                 1 => Localizer["MyNotifications.Yesterday"].Value,
                 _ => group.Key.ToString("ddd, d MMMM", CultureInfo.CurrentUICulture),
             };
-            yield return new DayGroup(label, [.. group]);
+            yield return new DayGroup(group.Key, label, [.. group]);
         }
     }
 
@@ -717,7 +718,7 @@
         return state.User;
     }
 
-    private sealed record DayGroup(string Label, IReadOnlyList<TeamChatMessage> Items);
+    private sealed record DayGroup(DateTime Date, string Label, IReadOnlyList<TeamChatMessage> Items);
 
     private enum PaneState { Loading, Ready, NotFound, Error }
 }

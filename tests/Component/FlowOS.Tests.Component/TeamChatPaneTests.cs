@@ -388,6 +388,27 @@ public sealed class TeamChatPaneTests : FlowOSTestContext
         Assert.False(cut.Find(".tc-older").HasAttribute("disabled"));
     }
 
+    // #13898: the search reaches an older hit through the same page the key is already reading; two answers are one page.
+    [Fact]
+    public async Task WhenTheKeyAndTheSearchAskForOnePage_ItIsShownOnce()
+    {
+        var old = Msg("Перше", at: Noon.AddHours(-1));
+        _client.Threads[Chat] = WithOlder(Thread(Chat, 3, [], Msg("Друге", at: Noon)), "t1");
+        _client.SearchHits = [new ChatSearchHit(old.Id, old.SentAt)];
+        var gate = new TaskCompletionSource<ConversationsResult<TeamChatThread>>();
+        _client.OlderGate = gate;
+        var cut = RenderPane(Chat);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".tc-older")));
+
+        cut.Find(".tc-older").Click();
+        cut.Find("[data-testid=chat-search-open]").Click();
+        cut.Find("[data-testid=chat-search-field]").Input("Перше");
+        Assert.True(SpinWait.SpinUntil(() => _client.OlderRequested.Count == 2, TimeSpan.FromSeconds(10)));
+        await cut.InvokeAsync(() => gate.SetResult(ConversationsResult<TeamChatThread>.Success(WithOlder(Thread(Chat, 3, [], old), "t0"))));
+
+        cut.WaitForAssertion(() => Assert.Equal(["Перше", "Друге"], Texts(cut)));
+    }
+
     [Fact]
     public void TheKey_IsHeldWhileTheReadRuns_AndGivenBackWhenItEnds()
     {
