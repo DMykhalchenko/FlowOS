@@ -181,4 +181,18 @@ public sealed class StudentDisciplinesBoardTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => JSInterop.VerifyInvoke("history.back"));
     }
+
+    [Fact]
+    public void ClosingTwiceBeforeTheBrowserSteppedBack_TakesBackOneStepOnly_AndStaysOnTheList()
+    {
+        JSInterop.SetupVoid("history.back").SetVoidResult();
+        var cut = OpenMovement();
+
+        cut.Find(".fsh-sheet").KeyDown("Escape");
+        cut.WaitForAssertion(() => JSInterop.VerifyInvoke("history.back"));
+        cut.Find(".fsh-sheet").KeyDown("Escape");
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fsh-sheet")));
+        JSInterop.VerifyInvoke("history.back", 1);
+    }
 }

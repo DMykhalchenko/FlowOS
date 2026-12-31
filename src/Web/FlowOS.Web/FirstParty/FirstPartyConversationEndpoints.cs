@@ -19,6 +19,10 @@ internal static class FirstPartyConversationEndpoints
         app.MapPost("/api/me/conversations/{id:guid}/search", SearchAsync).AllowAnonymous().DisableAntiforgery();
         app.MapPost("/api/me/conversations/{id:guid}/messages", SendAsync).AllowAnonymous().DisableAntiforgery();
         app.MapPost("/api/me/conversations/{id:guid}/read", MarkReadAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapGet("/api/me/people/{personId:guid}/conversation", PrepareWithPersonAsync).AllowAnonymous();
+        app.MapPost("/api/me/people/{personId:guid}/messages", SendToPersonAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapGet("/api/me/spaces/{spaceId:guid}/conversation", PrepareWithSpaceAsync).AllowAnonymous();
+        app.MapPost("/api/me/spaces/{spaceId:guid}/messages", SendToSpaceAsync).AllowAnonymous().DisableAntiforgery();
         app.MapGet("/api/me/support", PrepareSupportAsync).AllowAnonymous();
         app.MapPost("/api/me/support/messages", SendToSupportAsync).AllowAnonymous().DisableAntiforgery();
         app.MapGet("/api/me/team-chats", ListTeamChatsAsync).AllowAnonymous();
@@ -111,6 +115,53 @@ internal static class FirstPartyConversationEndpoints
             return Answer(thread);
 
         return AnswerNothing(await conversations.MarkReadAsync(actor, opened.Header.ActingForSpaceId, id, upTo, http.RequestAborted));
+    }
+
+    // «Написати» (#13941): as themselves, never for a space. Someone the person has no basis to write to answers as one that does not exist.
+    private static async Task<IResult> PrepareWithPersonAsync(
+        Guid personId, HttpContext http, ResolveFirstPartyCallerHandler callers, IConversationsClient conversations, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        FirstPartyApiEndpoints.SpeakAsAsked(http);
+        return Answer(await conversations.PrepareNewAsync(caller.ActorId.Value, null, personId, http.RequestAborted));
+    }
+
+    private static async Task<IResult> SendToPersonAsync(
+        Guid personId, HttpContext http, ResolveFirstPartyCallerHandler callers, IConversationsClient conversations, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        return await FirstPartyApiEndpoints.BodyAsync<TextRequest>(http) is { } message
+            ? AnswerId(await conversations.StartAsync(caller.ActorId.Value, null, personId, message.Text, http.RequestAborted))
+            : InvalidRequest();
+    }
+
+    private static async Task<IResult> PrepareWithSpaceAsync(
+        Guid spaceId, HttpContext http, ResolveFirstPartyCallerHandler callers, IConversationsClient conversations, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        FirstPartyApiEndpoints.SpeakAsAsked(http);
+        return Answer(await conversations.PrepareNewWithSpaceAsync(caller.ActorId.Value, spaceId, http.RequestAborted));
+    }
+
+    private static async Task<IResult> SendToSpaceAsync(
+        Guid spaceId, HttpContext http, ResolveFirstPartyCallerHandler callers, IConversationsClient conversations, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        return await FirstPartyApiEndpoints.BodyAsync<TextRequest>(http) is { } message
+            ? AnswerId(await conversations.StartWithSpaceAsync(caller.ActorId.Value, spaceId, message.Text, null, http.RequestAborted))
+            : InvalidRequest();
     }
 
     private static async Task<IResult> PrepareSupportAsync(

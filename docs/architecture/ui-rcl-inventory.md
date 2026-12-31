@@ -192,14 +192,14 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Module | Clients naming it |
 |---|---|
 | CRM | 4 |
+| Practitioner | 3 |
 | Platform | 3 |
 | Relationships | 3 |
-| Practitioner | 3 |
 | Payments | 1 |
 | Notifications | 1 |
-| Attendance | 1 |
-| Booking | 1 |
 | Scheduling | 1 |
+| Booking | 1 |
+| Attendance | 1 |
 
 ### c-data: clients naming a module Infrastructure type (generated)
 
@@ -443,7 +443,7 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 
 ## Messages in the app (net11 3.9i, #13892)
 
-- **What the app draws.** The library's own page `/me/messages` (`InboxMessagesTab`, `InboxConversation`), not a copy: the app's router finds it, and `ShellTarget.Draws` says which addresses it may show. Of the conversations that do not exist yet the app starts only the person's own with «Підтримка FlowOS».
+- **What the app draws.** The library's own page `/me/messages` (`InboxMessagesTab`, `InboxConversation`), not a copy: the app's router finds it, and `ShellTarget.Draws` says which addresses it may show. Of the conversations that do not exist yet the app starts the person's own: with «Підтримка FlowOS», and with a person or a space (below, #13941).
 - **What moved.** `DraftStore` (host → library, `Drafts/`). `MediaAddress` makes an address of a photo whole for a page that is not served by the site; `ScreenFailure` is a cascaded question a screen asks its host before it shows a failure of its own.
 - **The clients.** `HttpConversationsClient`, `HttpTeamChatClient` and `HttpUserTemplatesClient` over `/api/me/conversations`, `/api/me/team-chats` and `/api/me/message-templates`. The person is the one of the token; someone else's conversation answers 404, as one that does not exist.
 - **What opens on the web.** A team chat, and a conversation the person leads for a space. The list shows them; the server answers `409 opens_on_web`, the app steps back to the list and opens the page over it.
@@ -529,6 +529,12 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **The API.** `HttpMyDisciplinesClient` over `GET` and `PUT /api/me/disciplines`. The profile keeps the words it is given, so the endpoint takes only those of the catalogue or ones the person already has; anything else is 400. A refusal of the domain is 409 with its code.
 - **A write at a time.** A write carries the whole choice, and on a phone it takes a while. A tap made meanwhile waits for it and goes with the next write, so the last choice is the last written. A write that failed puts the marks back to what is saved and says so where the person tapped: in the open sheet, or over the list.
 - **«Назад».** Opening a direction is one step of the history, and closing it takes that step back; one opened by a link gives its place to the list. This is so on the web too.
+
+## A new conversation in the app (net11 3.9q, #13941)
+
+- **What the app draws.** `/me/messages/c/new?with={person}` and `?space={space}` of the library's own `/me/messages` page: «Написати» of «Мої викладачі», «Мої оплати» and «Мої абонементи». The first message starts the conversation and the address becomes its own; a pair that already has one opens it.
+- **The API.** `GET …/conversation` and `POST …/messages` under `/api/me/people/{id}` and `/api/me/spaces/{id}`. The person writes as themselves. Someone they have no basis to write to answers as one that does not exist.
+- **What stays on the web.** Any other parameter of that address: `as` (writing for a space), `card` (a teacher's profile attached), `team`, and the picker, which lists the people of a space.
 
 ## Localization (net11 Л0, #11850)
 

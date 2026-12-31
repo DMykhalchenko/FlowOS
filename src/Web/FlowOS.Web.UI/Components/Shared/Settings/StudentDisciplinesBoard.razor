@@ -224,7 +224,10 @@ else
     // Closing takes back the step the opening made, so «back» on the list leaves the page and does not open the direction again; one opened by a link has no list behind it and is replaced by it.
     private async Task CloseAsync()
     {
-        if (_openedHere)
+        // Spent before the step is taken: a second press while the browser is still going back must not leave the page.
+        var stepBack = _openedHere;
+        _openedHere = false;
+        if (stepBack)
         {
             try
             {

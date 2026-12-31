@@ -16,10 +16,12 @@ public static class ShellTarget
     // «Налаштування» (#13890): the list and the categories the app has; any other category, and the settings of a place, are the web's.
     private static readonly HashSet<string> s_settings = new(StringComparer.OrdinalIgnoreCase) { "", "?active=profile", "?active=notifications" };
 
+    private static readonly string[] s_counterparts = ["?with=", "?space="];
+
     // The page of the web → what holds the same sheet open over the list.
     private static readonly (string Path, string Sheet)[] s_sheets = [("/me/event/", "event"), ("/me/close/", "close")];
 
-    /// <summary>Whether the app has the page of this address; any other page of the product is the web's. The query counts: of the conversations that do not exist yet the app starts only the person's own with «Підтримка FlowOS».</summary>
+    /// <summary>Whether the app has the page of this address; any other page of the product is the web's. The query counts: of the conversations that do not exist yet the app starts the person's own: with «Підтримка FlowOS», with a person or with a space (#13941).</summary>
     public static bool Draws(string address)
     {
         var path = PathOf(address);
@@ -33,8 +35,13 @@ public static class ShellTarget
             return false;
 
         return Guid.TryParse(path[Conversation.Length..], out _)
-            || (path.Equals(Conversation + "new", StringComparison.OrdinalIgnoreCase) && address[path.Length..].TrimStart('/').Split('#')[0] is "?support=1");
+            || (path.Equals(Conversation + "new", StringComparison.OrdinalIgnoreCase) && StartsAsThePerson(address[path.Length..].TrimStart('/').Split('#')[0]));
     }
+
+    // One parameter and no other: `as` writes for a space, `card` attaches a teacher's profile, and no parameter at all is the space's picker — those are the web's.
+    private static bool StartsAsThePerson(string query) =>
+        query is "?support=1"
+        || s_counterparts.Any(name => query.StartsWith(name, StringComparison.OrdinalIgnoreCase) && Guid.TryParse(query[name.Length..], out _));
 
     // «Актуальне» is the one cell of the feed the app has, and it has no search: every other cell and what a search found are the web's page (#13900).
     private static bool IsFeedOfTheWeb(string address) =>
