@@ -45,6 +45,6 @@ public sealed class AdsConversionsDisconnectedHandlerTests
 
     [Fact]
     public async Task AnUnreadablePayload_FailsLoudly() =>
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new SpaceAdsConversionsDisconnectedHandler(_permissions)
+        await Assert.ThrowsAsync<JsonException>(() => new SpaceAdsConversionsDisconnectedHandler(_permissions)
             .HandleAsync(OutboxMessage.For(null, typeof(SpaceAdsConversionsDisconnected).FullName!, "{}", Now), CancellationToken.None));
 }

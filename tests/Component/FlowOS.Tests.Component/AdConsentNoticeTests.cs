@@ -69,7 +69,7 @@ public sealed class AdConsentNoticeTests : FlowOSTestContext
     {
         var cut = Came("s/breath?fbclid=abc");
 
-        cut.Find("[data-testid=ad-consent-allow]").Click();
+        cut.FindAll(".adc-keys button")[1].Click();
 
         cut.WaitForAssertion(() => Assert.Equal((Page, Visitor, "abc", "Mozilla/5.0"), Assert.Single(_consent.Allowed)));
         Assert.Empty(cut.FindAll("section.adc"));
@@ -80,7 +80,7 @@ public sealed class AdConsentNoticeTests : FlowOSTestContext
     {
         var cut = Came("s/breath?fbclid=abc");
 
-        cut.Find("[data-testid=ad-consent-deny]").Click();
+        cut.FindAll(".adc-keys button")[0].Click();
 
         cut.WaitForAssertion(() => _module.VerifyInvoke("remember"));
         Assert.Empty(cut.FindAll("section.adc"));
