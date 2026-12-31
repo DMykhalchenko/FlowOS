@@ -32,7 +32,7 @@ public sealed class AdConsentClient(IServiceScopeFactory scopeFactory, IReleaseF
         {
             AdsRecipient.Space space => $"space:{space.TenantId.Value:N}",
             AdsRecipient.Teacher teacher => $"teacher:{teacher.ActorId.Value:N}",
-            _ => throw new InvalidOperationException("ads_conversions.recipient_unmapped"),
+            _ => throw new ArgumentOutOfRangeException(nameof(page)),
         };
         return new AdConsentAsk(key, owner.Name);
     }

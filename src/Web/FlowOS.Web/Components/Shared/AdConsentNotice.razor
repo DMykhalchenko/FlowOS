@@ -16,8 +16,8 @@
         <h2 class="adc-title">@Localizer["AdConsent.Title"]</h2>
         <p class="adc-copy">@Localizer["AdConsent.Body", ask.RecipientName]</p>
         <div class="adc-keys">
-            <button type="button" class="adc-key" data-testid="ad-consent-deny" @onclick="DenyAsync">@Localizer["AdConsent.Deny"]</button>
-            <button type="button" class="adc-key" data-testid="ad-consent-allow" @onclick="AllowAsync">@Localizer["AdConsent.Allow"]</button>
+            <FlowButton Style="FlowButtonStyle.Secondary" Class="adc-key" Text="@Localizer["AdConsent.Deny"]" Click="DenyAsync" />
+            <FlowButton Style="FlowButtonStyle.Secondary" Class="adc-key" Text="@Localizer["AdConsent.Allow"]" Click="AllowAsync" />
         </div>
         <div class="adc-links">
             <a class="adc-link" href="/privacy">@Localizer["AdConsent.What"]</a>

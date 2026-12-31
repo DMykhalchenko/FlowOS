@@ -387,7 +387,7 @@ else
     </PublicDeskFrame>
 }
 
-<FlowOS.Web.Components.Shared.AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Space(Slug))" />
+<AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Space(Slug))" />
 
 @code {
     [Parameter] public string Slug { get; set; } = "";

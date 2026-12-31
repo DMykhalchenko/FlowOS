@@ -16,6 +16,11 @@
     border-radius: 22px;
 }
 
+/* One question at a time at the foot: the cookie choice comes first, it precedes navigation; this one shows once it is answered. */
+body:has(.cc:not([hidden])) .adc {
+    display: none;
+}
+
 .adc-title {
     margin: 0;
     font: 700 16px var(--sans);
@@ -35,14 +40,15 @@
     margin-top: 12px;
 }
 
-.adc-key {
+/* Both keys are one FlowButton with one rule, so neither can weigh more than the other. */
+.adc-keys ::deep .adc-key {
+    justify-content: center;
     min-height: 48px;
     font: 700 14px var(--sans);
     color: var(--sumi);
     background: transparent;
     border: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
     border-radius: 24px;
-    cursor: pointer;
 }
 
 .adc-links {
@@ -60,7 +66,6 @@
     color: var(--take-ink);
 }
 
-.adc-key:focus-visible,
 .adc-link:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);

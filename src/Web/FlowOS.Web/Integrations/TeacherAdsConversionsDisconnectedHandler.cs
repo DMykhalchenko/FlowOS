@@ -15,7 +15,7 @@ public sealed class TeacherAdsConversionsDisconnectedHandler(IAdClickPermissionR
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
         if (JsonSerializer.Deserialize<Payload>(message.Payload)?.ActorId?.Value is not { } id)
-            throw new InvalidOperationException("outbox.ads_conversions_disconnected_unreadable");
+            throw new JsonException("The disconnect message names no owner.");
 
         await permissions.DeleteAllForAsync(new AdsRecipient.Teacher(new PlatformActorId(id)), cancellationToken).ConfigureAwait(false);
     }

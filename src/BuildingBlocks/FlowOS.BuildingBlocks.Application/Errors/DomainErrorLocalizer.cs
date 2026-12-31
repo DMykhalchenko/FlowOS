@@ -379,6 +379,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.AdsConversions.MetaUnreachable] = "Meta зараз не відповідає. Токен не збережено. Спробуйте ще раз за кілька хвилин.",
         [DomainErrorCodes.AdsConversions.ChangedMeanwhile] = "Підключення щойно змінили в іншому вікні. Закрийте лист і відкрийте його знову.",
         [DomainErrorCodes.AdsConversions.NotAllowed] = "Конверсії простору підключає його власник або адміністратор.",
+        [DomainErrorCodes.AdsConversions.ClickIdInvalid] = "Посилання з реклами пошкоджене. Відкрийте оголошення ще раз.",
 
         // #8687 (AUD-NOTI-008) — Notifications keys thrown as literals; one contiguous block.
         [DomainErrorCodes.Notification.PreferenceUpdateDenied] = "Це обов’язкове сповіщення, вимкнути його не можна.",
@@ -1369,6 +1370,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.AdsConversions.MetaUnreachable] = "Meta is not answering right now. The token was not saved. Try again in a few minutes.",
         [DomainErrorCodes.AdsConversions.ChangedMeanwhile] = "The connection was just changed in another window. Close the sheet and open it again.",
         [DomainErrorCodes.AdsConversions.NotAllowed] = "Only the owner or an administrator connects the conversions of a space.",
+        [DomainErrorCodes.AdsConversions.ClickIdInvalid] = "The link from the ad is damaged. Open the ad again.",
 
         // #8687 (AUD-NOTI-008) — Notifications keys thrown as literals; one contiguous block.
         [DomainErrorCodes.Notification.PreferenceUpdateDenied] = "This notification is mandatory — it cannot be turned off.",
