@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Integrations.Domain.AdsConversions;
+
+namespace FlowOS.Modules.Integrations.Application.AdsConversions;
+
+public interface IAdsConversionConnectionRepository
+{
+    Task<SpaceAdsConversionConnection?> FindForSpaceAsync(TenantId tenantId, CancellationToken cancellationToken);
+
+    Task<TeacherAdsConversionConnection?> FindForTeacherAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
+    // GDPR erasure: the row itself goes, not only its token.
+    Task RemoveForTeacherAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
+    void Add(AdsConversionConnection connection);
+
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}

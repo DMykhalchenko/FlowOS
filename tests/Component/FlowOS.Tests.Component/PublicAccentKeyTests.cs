@@ -82,7 +82,7 @@ public sealed class PublicAccentKeyTests : FlowOSTestContext
     [Fact]
     public void HeroKey_IsSolid_54Px_WithNoShadowOrGlass()
     {
-        var key = Rule(ReadCss("Shared/PublicHero.razor.css"), @"\.pub-hero-book\s*\{");
+        var key = Rule(ReadCss("../../FlowOS.Web.UI/Components/Shared/PublicHero.razor.css"), @"\.pub-hero-book\s*\{");
 
         Assert.Contains("background: var(--cta-fill)", key);
         Assert.Contains("height: 54px", key);

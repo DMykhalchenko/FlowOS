@@ -10,12 +10,6 @@ using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.ClassCatalogue;
 
-/// <summary>One teacher of the block «Інші викладачі напряму …»: the profile address, the name and the disciplines the teacher declared.</summary>
-public sealed record ClassCataloguePeer(string Slug, string Name, string Disciplines);
-
-/// <summary>The block's words («Інші викладачі напряму «Йога» у Києві») and its 3-4 teachers.</summary>
-public sealed record ClassCataloguePeers(string Heading, string Group, IReadOnlyList<ClassCataloguePeer> Teachers);
-
 /// <summary>
 /// Internal linking between teachers of one catalogue page (#10318, board PublicProfileSched / DeskPublic): the other teachers who hold classes in the group and the city of this teacher's biggest page.
 /// A peer is Active (the placed class's TeacherSlug is the listed-profile slug), has a page a search engine may index (<see cref="PublicPageIndexing"/>, the sitemap's rule) and is not the teacher; the block is absent below two teachers

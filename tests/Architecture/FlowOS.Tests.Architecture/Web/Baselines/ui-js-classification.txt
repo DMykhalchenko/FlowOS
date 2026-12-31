@@ -66,6 +66,7 @@ reveal | module | yes | #13490 — brings a new message of a long form to the mi
 schedule-days | module | yes | D52-X99 — the strip of days over the schedule is a jump, not a filter: bring the header of the day to the top 
 seek-intent | module | yes | #12147 (D52-X63g) — the sign of a TAP behind a guest's «Надіслати запит» on a «Шукаю» form. The tap opens the 
 qr-download | module | web-only | #7634: draws the QR of a space on a canvas and saves it as PNG; a native webview ignores a download link
+segmented | host | - | D52-K10, #10923 — places the raised pill of FlowSegmented under the chosen cell and moves the focus with the arrows
 share | module | web-only | navigator.share with a clipboard fallback; the shell shares natively
 sheet-focus | module | yes | Modal sheet focus management — D41-F3 / DEC-333 (#7613), component-canon §17. Everything here is LOCAL: the
 sheet-follow | host | - | #13556 — the three public sheets follow the finger and are raised by their handle (D41-V3, D52-K18, D39-G2); plain script, static SSR.
@@ -82,3 +83,4 @@ team-mention | module | yes | «@» in the field of the team chat (board ChatTea
 telegram-signin-waiting | host | - | #5304 — the waiting step's poll. The Telegram door mints a code against THIS browser's cookie, the
 theme | host | - | --paper token (design-tokens.md): light #e8ddc8, dark #181712. Mirrors the same pair App.razor
 viewport | module | yes | The one question a server-rendered component sometimes has to ask the browser: is the window at least this wid
+visitor-city | host | - | #10923 — the city a guest chose in the catalogue, kept in the browser

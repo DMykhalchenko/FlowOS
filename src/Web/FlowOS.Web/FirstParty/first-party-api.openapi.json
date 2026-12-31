@@ -1220,6 +1220,367 @@
         }
       }
     },
+    "/api/me/catalogue": {
+      "get": {
+        "summary": "«Знайти»: what the filters of the public catalogue offer. The caller's own city and the one the proxy guessed only order the cities.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The filters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/catalogue/totals": {
+      "get": {
+        "summary": "How many teachers and spaces the public catalogue has, in one city when it is named.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The totals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueTotals"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "locality",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/catalogue/teachers": {
+      "post": {
+        "summary": "The public teachers of the catalogue: of any of the disciplines, in the city, by a part of the name. At most 480 rows.",
+        "tags": [
+          "first-party"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueTeachersRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The teachers and their photos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueTeachers"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: no body, no list of disciplines, or `take` is not positive.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/catalogue/teachers/{slug}": {
+      "get": {
+        "summary": "The public page of one teacher: what anybody sees at /p/{slug}, and whether the caller has them among the favourites.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueTeacherPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No public profile at this address: not_found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "description": "The teacher's own address, as in /p/{slug}.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/catalogue/spaces": {
+      "post": {
+        "summary": "The public spaces of the catalogue: with every amenity named, welcoming any of the disciplines, in the city. At most 480 rows.",
+        "tags": [
+          "first-party"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueSpacesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The spaces.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueSpaces"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: no body, a list is missing, or `take` is not positive.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/catalogue/schedule": {
+      "post": {
+        "summary": "The nearest public classes and the free hours of the halls for the teachers and the spaces of one page of the catalogue.",
+        "tags": [
+          "first-party"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueScheduleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The schedules, by the id each was asked with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueSchedule"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: no body, a list is missing, or one names more than 480.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
     "/api/me/teachers": {
       "get": {
         "summary": "«Викладачі»: the teachers and the spaces the caller has something with, and the teachers they marked as favourites.",
@@ -6342,6 +6703,89 @@
           }
         }
       }
+    },
+    "/api/me/whats-new": {
+      "get": {
+        "summary": "«Що нового»: the changelog, the audiences the caller's roles belong to and the day of their last visit. Marks nothing.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The releases, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsNew"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/whats-new/viewed": {
+      "post": {
+        "summary": "The caller has opened «Що нового»: what is out by now is no longer new to them.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Marked."
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -10734,6 +11178,904 @@
           "conversation": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "CatalogueOptions": {
+        "type": "object",
+        "required": [
+          "catalogueExists",
+          "seekOn",
+          "localities",
+          "amenities",
+          "directions"
+        ],
+        "properties": {
+          "catalogueExists": {
+            "type": "boolean",
+            "description": "The class catalogue /classes has a page."
+          },
+          "seekOn": {
+            "type": "boolean",
+            "description": "Requests for a class are released."
+          },
+          "localities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "profileCity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "likelyCity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "amenities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "nameUk",
+                "nameEn",
+                "entries"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "nameUk": {
+                  "type": "string"
+                },
+                "nameEn": {
+                  "type": "string"
+                },
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "key",
+                      "kind",
+                      "nameUk",
+                      "nameEn",
+                      "detail"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "nameUk": {
+                        "type": "string"
+                      },
+                      "nameEn": {
+                        "type": "string"
+                      },
+                      "group": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "synonyms": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "presentation": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "detail": {
+                        "type": "string"
+                      },
+                      "detailOptions": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "pinned": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "family": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "directions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "nameUk",
+                "nameEn",
+                "disciplines"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "nameUk": {
+                  "type": "string"
+                },
+                "nameEn": {
+                  "type": "string"
+                },
+                "disciplines": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "CatalogueTotals": {
+        "type": "object",
+        "required": [
+          "teachers",
+          "spaces"
+        ],
+        "properties": {
+          "teachers": {
+            "type": "integer"
+          },
+          "spaces": {
+            "type": "integer"
+          }
+        }
+      },
+      "CatalogueTeachersRequest": {
+        "type": "object",
+        "required": [
+          "disciplines",
+          "take"
+        ],
+        "properties": {
+          "disciplines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "locality": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "take": {
+            "type": "integer"
+          }
+        }
+      },
+      "CatalogueTeachers": {
+        "type": "object",
+        "required": [
+          "rows",
+          "faces",
+          "hasMore"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "profileId",
+                "displayName",
+                "profileSlug",
+                "disciplines",
+                "actorId",
+                "coverFocusX",
+                "coverFocusY"
+              ],
+              "properties": {
+                "profileId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "displayName": {
+                  "type": "string"
+                },
+                "profileSlug": {
+                  "type": "string"
+                },
+                "disciplines": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "element"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "element": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "actorId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "city": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "practiceSinceYear": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "mainPhotoRef": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "coverFocusX": {
+                  "type": "number"
+                },
+                "coverFocusY": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "faces": {
+            "type": "object",
+            "description": "The photo of a teacher by the id of the person; one with none is missing.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CatalogueTeacherPage": {
+        "type": "object",
+        "required": [
+          "profile",
+          "sessions",
+          "studios",
+          "pages",
+          "audiences",
+          "conducted",
+          "hasPlans",
+          "hasGifts",
+          "seekOn"
+        ],
+        "properties": {
+          "profile": {
+            "type": "object",
+            "required": [
+              "id",
+              "actorId",
+              "displayName",
+              "slug",
+              "disciplines",
+              "galleryRefs",
+              "coverFocusX",
+              "coverFocusY"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "actorId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "displayName": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "disciplines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "element"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "element": {
+                      "type": "string"
+                    },
+                    "isMain": {
+                      "type": "boolean"
+                    },
+                    "isOwn": {
+                      "type": "boolean"
+                    },
+                    "sinceYear": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "credential": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "galleryRefs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Media keys; the first is the cover."
+              },
+              "bio": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "socialLinks": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "network",
+                    "url"
+                  ],
+                  "properties": {
+                    "network": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "city": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "practiceSinceYear": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "audiences": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "Catalogue keys."
+              },
+              "coverFocusX": {
+                "type": "number"
+              },
+              "coverFocusY": {
+                "type": "number"
+              }
+            }
+          },
+          "avatarRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The media key of the photo."
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "slotId",
+                "title",
+                "startUtc",
+                "endUtc",
+                "format"
+              ],
+              "properties": {
+                "slotId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "tenantSlug": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Null for a class with no space."
+                },
+                "studioName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "startUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "trial": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "The offer of the space for a first class."
+                },
+                "priceKopecks": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "format": {
+                  "type": "string"
+                },
+                "streetAddress": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "addressLocality": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "studios": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "A space where the teacher works.",
+              "required": [],
+              "properties": {
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "slug": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "logoRef": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "slug",
+                "title"
+              ],
+              "properties": {
+                "slug": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "audiences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names, in the language of Accept-Language."
+          },
+          "instagram": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The account confirmed through Instagram."
+          },
+          "conducted": {
+            "type": "integer",
+            "description": "The classes the teacher has held."
+          },
+          "hasPlans": {
+            "type": "boolean"
+          },
+          "hasGifts": {
+            "type": "boolean"
+          },
+          "seekOn": {
+            "type": "boolean"
+          },
+          "moreClasses": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The way to other classes of the direction in the city.",
+            "required": [
+              "path",
+              "label"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          },
+          "peers": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "heading",
+              "group",
+              "teachers"
+            ],
+            "properties": {
+              "heading": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "teachers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "slug",
+                    "name",
+                    "disciplines"
+                  ],
+                  "properties": {
+                    "slug": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "disciplines": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "favorite": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Null on the caller's own page."
+          }
+        }
+      },
+      "CatalogueSpacesRequest": {
+        "type": "object",
+        "required": [
+          "amenities",
+          "disciplines",
+          "take"
+        ],
+        "properties": {
+          "amenities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "disciplines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "locality": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "take": {
+            "type": "integer"
+          }
+        }
+      },
+      "CatalogueSpaces": {
+        "type": "object",
+        "required": [
+          "rows",
+          "hasMore"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "slug",
+                "tenantId",
+                "coverFocusX",
+                "coverFocusY"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "addressLocality": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "logoRef": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "tenantId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "coverSrc": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "coverFocusX": {
+                  "type": "number"
+                },
+                "coverFocusY": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CatalogueScheduleRequest": {
+        "type": "object",
+        "required": [
+          "teachers",
+          "spaces"
+        ],
+        "properties": {
+          "teachers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "spaces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "CatalogueSchedule": {
+        "type": "object",
+        "required": [
+          "byActor",
+          "byTenant"
+        ],
+        "properties": {
+          "byActor": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SubjectSchedule"
+            }
+          },
+          "byTenant": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SubjectSchedule"
+            }
+          }
+        }
+      },
+      "ChangelogEntry": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts ChangelogEntry as FirstPartyJson writes it.",
+        "required": [
+          "audience",
+          "text",
+          "issueNumber"
+        ],
+        "properties": {
+          "audience": {
+            "type": "string",
+            "enum": [
+              "Practitioner",
+              "Studio",
+              "Client"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "description": "In Ukrainian, as the changelog is written."
+          },
+          "issueNumber": {
+            "type": "integer"
+          }
+        }
+      },
+      "ChangelogRelease": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts ChangelogRelease as FirstPartyJson writes it.",
+        "required": [
+          "windowId",
+          "from",
+          "to",
+          "entries"
+        ],
+        "properties": {
+          "windowId": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "The first day of the window."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day of the window; the release is dated by it."
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangelogEntry"
+            }
+          }
+        }
+      },
+      "WhatsNew": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts MyWhatsNew as FirstPartyJson writes it.",
+        "required": [
+          "releases",
+          "failedWindows",
+          "audiences"
+        ],
+        "properties": {
+          "releases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangelogRelease"
+            }
+          },
+          "failedWindows": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Weeks that could not be read."
+          },
+          "audiences": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Practitioner",
+                "Studio",
+                "Client"
+              ]
+            },
+            "description": "Empty for an account of the platform only."
+          },
+          "viewedOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The day of the visit before this one."
           }
         }
       }

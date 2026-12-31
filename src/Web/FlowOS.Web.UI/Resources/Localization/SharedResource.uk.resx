@@ -7173,4 +7173,16 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="App.SignInFailed" xml:space="preserve">
     <value>Увійти не вдалося. Спробуйте ще раз.</value>
   </data>
+  <data name="App.OldBrowser.Title" xml:space="preserve">
+    <value>Браузер телефона застарів.</value>
+  </data>
+  <data name="App.OldBrowser.Lede" xml:space="preserve">
+    <value>Оновіть його й відкрийте FlowOS знову.</value>
+  </data>
+  <data name="App.OldBrowser.Update" xml:space="preserve">
+    <value>Оновити</value>
+  </data>
+  <data name="App.OldBrowser.Note" xml:space="preserve">
+    <value>Відкриється Google Play</value>
+  </data>
 </root>

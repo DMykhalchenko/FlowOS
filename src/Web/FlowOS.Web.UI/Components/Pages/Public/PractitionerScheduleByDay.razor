@@ -36,7 +36,7 @@
                 @foreach (var session in rows)
                 {
                     <li>
-                        <a class="sbd-row" href="@session.BookingHrefOver(ProfileSlug)">
+                        <a class="sbd-row" href="@session.BookingHrefOver(ProfileSlug)" @onclick="Open(session.SlotId)" @onclick:preventDefault="OnBook.HasDelegate">
                             <span class="sbd-time">@StudioTime.ToDisplay(session.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
                             <span class="sbd-what">
                                 <span class="sbd-title">@session.Title</span>
@@ -65,6 +65,12 @@
 
     // The phone list and the desk tab are both in the page, so each carries its own prefix: an id is unique in a document.
     [Parameter] public string Scope { get; set; } = "m";
+
+    // Set where the class opens over the page in place of the address of the row (the app).
+    [Parameter] public EventCallback<Guid> OnBook { get; set; }
+
+    private EventCallback<MouseEventArgs> Open(Guid slot) =>
+        OnBook.HasDelegate ? EventCallback.Factory.Create<MouseEventArgs>(this, () => OnBook.InvokeAsync(slot)) : default;
 
     // A mark a row may carry after its place (the trial offer of a mixed list, #6745) — the page owns the rule, this list only gives it a spot.
     [Parameter] public RenderFragment<PublicPractitionerSessionDto>? RowMark { get; set; }

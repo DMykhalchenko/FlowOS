@@ -131,7 +131,7 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
     // exact candidate+listability path GetListableLocalitiesAsync/GetListableStudiosAsync use, so a
     // locality this returns nothing for can never be a value GetListableLocalitiesAsync offered.
     public async Task<IReadOnlyList<TenantId>> GetListableTenantIdsAsync(
-        string addressLocality, CancellationToken cancellationToken)
+        string? addressLocality, CancellationToken cancellationToken)
     {
         var listable = await GetAllListableTenantsAsync(addressLocality, cancellationToken).ConfigureAwait(false);
         return listable.Select(t => t.Id).ToList();

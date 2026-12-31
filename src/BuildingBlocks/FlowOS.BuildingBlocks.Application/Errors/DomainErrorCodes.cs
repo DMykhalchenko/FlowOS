@@ -465,6 +465,14 @@ public static class DomainErrorCodes
         public const string RecipientUnreachable = "messenger.recipient_unreachable";
     }
 
+    // #13976 — a space's or a teacher's own Meta conversions connection.
+    public static class AdsConversions
+    {
+        public const string DatasetIdInvalid = "ads_conversions.dataset_id_invalid";
+        public const string TokenRequired = "ads_conversions.token_required";
+        public const string TermsNotAccepted = "ads_conversions.terms_not_accepted";
+    }
+
     // #8687 — the Notifications module's action-item invariants, thrown as literals by ActionItem.Create.
     public static class ActionItem
     {

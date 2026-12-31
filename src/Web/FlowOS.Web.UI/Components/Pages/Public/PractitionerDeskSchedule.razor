@@ -1,0 +1,29 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+@inject StudioTime StudioTime
+
+@* D36-S1 / D52-X99 (boards DeskPublic, DeskPublicList) — the «Розклад» tab of the practitioner's 1440 px page: the strip of seven days and the classes by day (PractitionerScheduleByDay).
+   The trial note, when there is one, stands above them as it does on the phone list (#6745). *@
+<div class="pds">
+    @if (!string.IsNullOrEmpty(Note))
+    {
+        <p class="pds-note">@Note</p>
+    }
+    <PractitionerScheduleByDay Sessions="Sessions" ProfileSlug="@ProfileSlug" Scope="d" OnBook="OnBook" />
+    @Under
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<PublicPractitionerSessionDto> Sessions { get; set; } = [];
+    [Parameter, EditorRequired] public string ProfileSlug { get; set; } = "";
+
+    [Parameter] public string? Note { get; set; }
+
+    // What stands under the schedule: the way to other classes and other teachers, the same as on the phone page.
+    [Parameter] public RenderFragment? Under { get; set; }
+
+    [Parameter] public EventCallback<Guid> OnBook { get; set; }
+}

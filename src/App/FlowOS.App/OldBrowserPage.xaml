@@ -1,0 +1,16 @@
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="FlowOS.App.OldBrowserPage"
+             SafeAreaEdges="All">
+    <!-- The same paper as MainPage: the page of the web view above it is transparent. -->
+    <ContentPage.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="{AppThemeBinding Light=#D2C2A4, Dark=#2F3727}" Offset="0" />
+            <GradientStop Color="{AppThemeBinding Light=#E4D9C4, Dark=#22231D}" Offset="0.4" />
+            <GradientStop Color="{AppThemeBinding Light=#F0E8DA, Dark=#1A1915}" Offset="1" />
+        </LinearGradientBrush>
+    </ContentPage.Background>
+
+    <WebView x:Name="view" BackgroundColor="Transparent" Navigating="OnNavigating" />
+
+</ContentPage>

@@ -1,0 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The page around the list has the room above it already. */
+.shell-body ::deep .wn-shell {
+    padding-top: 0;
+}

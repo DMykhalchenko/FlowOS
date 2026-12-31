@@ -1,0 +1,171 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Що нового» (board WhatsNew, spec docs/ui/pages/me/whats-new/spec.md) as the web and the app draw it (#13970): the title, «Для мене» and «Усе», and the releases by the day. The host reads the changelog;
+   without it the list says that it loads or that it did not. *@
+@using System.Globalization
+@using FlowOS.Web.WhatsNew
+@inject NavigationManager Nav
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Localizer
+
+<section class="wn-shell" aria-labelledby="wn-title">
+    <header class="wn-head">
+        <h1 id="wn-title" class="wn-title">@Shared["WhatsNew.Heading"]</h1>
+    </header>
+
+    @if (Failed)
+    {
+        <FlowErrorState Title="@Localizer["ContentPage.LoadError"]" OnRetry="OnRetry" RetryText="@Shared["Common.Retry"]" />
+    }
+    else if (Content is null)
+    {
+        <div class="wn-load"><FlowSkeleton Lines="6" /></div>
+    }
+    else if (Releases.Count == 0 && FailedWindows.Count == 0)
+    {
+        <div class="wn-state" role="status">
+            <b>@Shared["WhatsNew.EmptyNoneHeading"]</b>
+            <p>@Shared["WhatsNew.EmptyNoneBody"]</p>
+        </div>
+    }
+    else
+    {
+        <div class="wn-tabs" role="radiogroup" aria-label="@Shared["WhatsNew.FilterLabel"]">
+            <button type="button" class="wn-tab" role="radio" aria-checked="@((!ShowingAll).ToString().ToLowerInvariant())" @onclick="@(() => Pick(false))">@Shared["WhatsNew.TabMine"]</button>
+            <button type="button" class="wn-tab" role="radio" aria-checked="@(ShowingAll.ToString().ToLowerInvariant())" @onclick="@(() => Pick(true))">@Shared["WhatsNew.TabAll"]</button>
+        </div>
+
+        @foreach (var failed in FailedWindows)
+        {
+            <p class="wn-err" role="alert">
+                @string.Format(CultureInfo.CurrentCulture, Shared["WhatsNew.WeekFailed"], failed)
+                <button type="button" class="wn-link" @onclick="OnRetry">@Shared["WhatsNew.Retry"]</button>
+            </p>
+        }
+
+        @if (Visible().Count == 0 && FailedWindows.Count == 0)
+        {
+            <div class="wn-state" role="status">
+                <b>@Shared["WhatsNew.EmptyAudienceHeading"]</b>
+                <button type="button" class="wn-link" @onclick="@(() => Pick(true))">@Shared["WhatsNew.ShowAll"]</button>
+            </div>
+        }
+
+        @foreach (var release in Visible())
+        {
+            <h2 class="wn-win">@Day(release)</h2>
+            <ul class="wn-list" role="list">
+                @foreach (var row in Rows(release))
+                {
+                    <li>
+                        <a class="wn-row" href="@IssueUrl(row.IssueNumber)" target="_blank" rel="noopener noreferrer">
+                            @if (IsNew(release))
+                            {
+                                <span class="wn-dot" role="img" aria-label="@Shared["WhatsNew.New"]" data-new="true"></span>
+                            }
+                            else
+                            {
+                                <span class="wn-dot" aria-hidden="true" data-new="false"></span>
+                            }
+                            <span class="wn-text">
+                                <span class="wn-line">@row.Text</span>
+                                <span class="wn-tag">@TagFor(row.Audiences)</span>
+                            </span>
+                            <svg class="wn-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (!_showAll && Releases.Count > MaxWindows)
+        {
+            <button type="button" class="wn-link wn-more" @onclick="@(() => _showAll = true)">@Shared["WhatsNew.ShowOlder"]</button>
+        }
+    }
+</section>
+
+@code {
+    private const int MaxWindows = 12;
+    private const string AllValue = "all";
+    private const string IssueUrlBase = "https://github.com/DMykhalchenko/FlowOS/issues/";
+
+    [SupplyParameterFromQuery(Name = "for")]
+    public string? For { get; set; }
+
+    /// <summary>Unset: still being read.</summary>
+    [Parameter, EditorRequired] public MyWhatsNew? Content { get; set; }
+
+    /// <summary>Nothing could be read at all; one week that could not is named inside <see cref="Content"/>.</summary>
+    [Parameter] public bool Failed { get; set; }
+
+    [Parameter] public EventCallback OnRetry { get; set; }
+
+    private ChangelogAudience? _audience;
+    private bool _showAll;
+
+    private IReadOnlyList<ChangelogRelease> Releases => Content?.Releases ?? [];
+
+    private IReadOnlyList<string> FailedWindows => Content?.FailedWindows ?? [];
+
+    private IReadOnlyList<ChangelogAudience> Mine => Content?.Audiences ?? [];
+
+    // «Усе» is the whole changelog; «Для мене» (the default) is what is addressed to this person's roles, or one audience when the
+    // release notification deep-links with ?for=<audience> (#6976). An account with no product audience (platform-only) has nothing
+    // of its own, so it opens on «Усе».
+    private bool ShowingAll => string.Equals(For, AllValue, StringComparison.Ordinal) || (_audience is null && Mine.Count == 0);
+
+    protected override void OnParametersSet() => _audience = ParseAudience(For);
+
+    // An unknown ?for= falls back to «Усі» rather than an empty page.
+    private static ChangelogAudience? ParseAudience(string? value) => value switch
+    {
+        "practitioner" => ChangelogAudience.Practitioner,
+        "studio" => ChangelogAudience.Studio,
+        "client" => ChangelogAudience.Client,
+        _ => null,
+    };
+
+    // The choice lives in the URL, so a reload keeps it. «Для мене» is the bare route.
+    private void Pick(bool all) =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("for", all ? AllValue : null), replace: true);
+
+    private bool Matches(ChangelogEntry entry) =>
+        _audience is { } one ? entry.Audience == one
+        : ShowingAll || Mine.Contains(entry.Audience);
+
+    private IReadOnlyList<ChangelogRelease> Visible() => [.. Releases
+        .Where(r => r.Entries.Any(Matches))
+        .Take(_showAll ? int.MaxValue : MaxWindows)];
+
+    // The changelog repeats a sentence in each section it concerns; the board draws it once, with all its audiences in the tag.
+    private IReadOnlyList<WhatsNewRow> Rows(ChangelogRelease release) => [.. release.Entries
+        .Where(Matches)
+        .GroupBy(e => (e.Text, e.IssueNumber))
+        .Select(g => new WhatsNewRow(g.Key.Text, g.Key.IssueNumber, [.. g.Select(e => e.Audience).Distinct()]))];
+
+    private bool IsNew(ChangelogRelease release) => Content?.ViewedOn is { } viewed && release.To > viewed;
+
+    // «хост» / «викладач» / «учень» in the order of the board's «хост · викладач»; all three read «усі».
+    private string TagFor(IReadOnlyList<ChangelogAudience> audiences)
+    {
+        if (audiences.Count == Enum.GetValues<ChangelogAudience>().Length)
+            return Shared["WhatsNew.TagAll"];
+
+        return string.Join(" · ", new[] { ChangelogAudience.Studio, ChangelogAudience.Practitioner, ChangelogAudience.Client }
+            .Where(audiences.Contains)
+            .Select(a => (string)Shared[a switch
+            {
+                ChangelogAudience.Studio => "WhatsNew.TagStudio",
+                ChangelogAudience.Practitioner => "WhatsNew.TagPractitioner",
+                _ => "WhatsNew.TagClient",
+            }]));
+    }
+
+    // The changelog carries a window, not a day; a release is dated by the day its window closes, as «N нових» counts it.
+    private static string Day(ChangelogRelease release) =>
+        string.Create(CultureInfo.CurrentCulture, $"{release.To:d MMMM}");
+
+    private sealed record WhatsNewRow(string Text, int IssueNumber, IReadOnlyList<ChangelogAudience> Audiences);
+
+    private static string IssueUrl(int number) => IssueUrlBase + number.ToString(CultureInfo.InvariantCulture);
+}

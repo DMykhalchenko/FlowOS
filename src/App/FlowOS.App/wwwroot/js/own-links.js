@@ -7,3 +7,17 @@ document.addEventListener('click', function (event) {
     if (link && link.origin === location.origin)
         link.removeAttribute('target');
 }, true);
+
+// A link to a part of the open page (the section keys of a teacher's page, #13988) moves the page and is no step of its own: in the app «back» leaves the page, and it must not first walk the parts that were looked at.
+document.addEventListener('click', function (event) {
+    const link = event.target.closest ? event.target.closest('a[href*="#"]') : null;
+    if (!link || event.defaultPrevented || !link.hash || link.origin !== location.origin || link.pathname !== location.pathname || link.search !== location.search)
+        return;
+
+    const part = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    if (!part)
+        return;
+
+    event.preventDefault();
+    part.scrollIntoView();
+}, true);

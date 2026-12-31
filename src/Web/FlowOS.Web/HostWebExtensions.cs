@@ -363,6 +363,9 @@ public static class HostWebExtensions
         services.AddScoped<FlowOS.Web.People.IMyTeachersClient, FlowOS.Web.People.MyTeachersClient>();
         services.AddScoped<FlowOS.Web.Student.IMyDisciplinesClient, FlowOS.Web.Student.MyDisciplinesClient>();
         services.AddScoped<FlowOS.Web.People.IMyTeachersPageReader, FlowOS.Web.People.MyTeachersPageReader>();
+        services.AddScoped<FlowOS.Web.Public.IDirectoryReader, FlowOS.Web.Public.DirectoryReader>();
+        services.AddScoped<FlowOS.Web.Public.TeacherPageReader>();
+        services.AddScoped<FlowOS.Web.Public.ITeacherPageReader>(sp => sp.GetRequiredService<FlowOS.Web.Public.TeacherPageReader>());
 
         services.AddScoped<ICollaborationClient, CollaborationClient>();
 
@@ -621,6 +624,7 @@ public static class HostWebExtensions
         services.AddScoped<FlowOS.Web.Integrations.IZoomClient, FlowOS.Web.Integrations.ZoomClient>();
 
         services.AddScoped<FlowOS.Web.WhatsNew.IWhatsNewViewClient, FlowOS.Web.WhatsNew.WhatsNewViewClient>();
+        services.AddScoped<FlowOS.Web.WhatsNew.IMyWhatsNewClient, FlowOS.Web.WhatsNew.MyWhatsNewClient>();
 
         // #7293 — the one origin every absolute public link is built from (configured, else the request's).
         services.AddSingleton<FlowOS.Web.Presentation.IPublicOrigin, FlowOS.Web.Presentation.PublicOriginProvider>();

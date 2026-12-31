@@ -54,6 +54,8 @@ public sealed class FirstPartyApiEndpointTests
         { "GET", "/api/me/privacy" },
         { "POST", "/api/me/privacy/copy" },
         { "POST", "/api/me/privacy/correction" },
+        { "GET", "/api/me/whats-new" },
+        { "POST", "/api/me/whats-new/viewed" },
         { "GET", "/api/me/payments" },
         { "GET", "/api/me/orders" },
         { "DELETE", "/api/me/orders/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b?space=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
@@ -73,6 +75,12 @@ public sealed class FirstPartyApiEndpointTests
         { "POST", "/api/me/support/messages" },
         { "GET", "/api/me/disciplines" },
         { "PUT", "/api/me/disciplines" },
+        { "GET", "/api/me/catalogue" },
+        { "GET", "/api/me/catalogue/totals" },
+        { "POST", "/api/me/catalogue/teachers" },
+        { "GET", "/api/me/catalogue/teachers/olena" },
+        { "POST", "/api/me/catalogue/spaces" },
+        { "POST", "/api/me/catalogue/schedule" },
         { "GET", "/api/me/teachers" },
         { "GET", "/api/me/teachers/nearby" },
         { "GET", "/api/me/teachers/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
@@ -694,6 +702,115 @@ public sealed class FirstPartyApiEndpointTests
             Assert.Equal((HttpStatusCode.Conflict, code), (response.StatusCode, (await Json(response)).RootElement.GetProperty("error").GetString()));
     }
 
+    // #13973 — «Знайти» is the site's catalogue: the same teachers and spaces, read by the reader the public page uses, and only the order of the cities is the person's own.
+    [Fact]
+    public async Task TheCatalogue_IsThePublicOne_AndTheCityIsTheTokensPersonsOwn()
+    {
+        const string path = "/api/me/catalogue";
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var stranger = await SignInAsync(factory, client);
+        await using (var scope = factory.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Relationships.Application.Commands.ProvisionStudentProfileHandler>()
+                .HandleAsync(new(new PlatformActorId(student.UserId), "Учень"), CancellationToken.None);
+
+        using (var options = await Json(await SendAsync(client, "GET", path, student.Access)))
+        {
+            Assert.NotEmpty(options.RootElement.GetProperty("amenities").EnumerateArray());
+            Assert.NotEmpty(options.RootElement.GetProperty("directions").EnumerateArray());
+            Assert.False(options.RootElement.GetProperty("seekOn").GetBoolean());
+        }
+
+        const string everybody = "{\"disciplines\":[],\"take\":24}";
+        const string everywhere = "{\"amenities\":[],\"disciplines\":[],\"take\":24}";
+        using var teachers = await Json(await PostJsonAsync(client, path + "/teachers", student.Access, everybody));
+        using var spaces = await Json(await PostJsonAsync(client, path + "/spaces", student.Access, everywhere));
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var site = scope.ServiceProvider.GetRequiredService<FlowOS.Web.Public.IDirectoryReader>();
+            Assert.Equal((await site.ReadTeachersAsync(new([], null, null, 24), CancellationToken.None)).Rows.Select(r => r.ProfileSlug), Slugs(teachers, "profileSlug"));
+            Assert.Equal((await site.ReadSpacesAsync(new([], [], null, 24), CancellationToken.None)).Rows.Select(r => r.Slug), Slugs(spaces, "slug"));
+        }
+
+        Assert.NotEmpty(Slugs(spaces, "slug"));
+        using (var others = await Json(await PostJsonAsync(client, path + "/spaces", stranger.Access, everywhere)))
+            Assert.Equal(Slugs(spaces, "slug"), Slugs(others, "slug"));
+
+        using (var totals = await Json(await SendAsync(client, "GET", path + "/totals", student.Access)))
+            Assert.Equal(Slugs(spaces, "slug").Count, totals.RootElement.GetProperty("spaces").GetInt32());
+
+        var space = spaces.RootElement.GetProperty("rows")[0].GetProperty("tenantId").GetGuid();
+        var unlisted = Guid.NewGuid();
+        using (var schedule = await Json(await PostJsonAsync(client, path + "/schedule", student.Access, $"{{\"teachers\":[],\"spaces\":[\"{space}\",\"{unlisted}\"]}}")))
+        {
+            Assert.True(schedule.RootElement.GetProperty("byTenant").TryGetProperty(space.ToString(), out _));
+            Assert.False(schedule.RootElement.GetProperty("byTenant").TryGetProperty(unlisted.ToString(), out _));
+        }
+
+        // What is not a request is refused, and a window is never wider than the limit.
+        foreach (var list in new[] { "/teachers", "/spaces", "/schedule" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, path + list, student.Access, "{}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, path + "/teachers", student.Access, "{\"disciplines\":[],\"take\":0}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PostJsonAsync(client, path + "/teachers", student.Access, "{\"disciplines\":[],\"take\":1000000}")).StatusCode);
+
+        static List<string?> Slugs(JsonDocument page, string name) => [.. page.RootElement.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty(name).GetString())];
+    }
+
+    // #13988 — the page of a teacher is the one anybody opens at /p/{slug}: a profile that is not public has none, not even for its owner, and only «В обраному» is the token person's own.
+    [Fact]
+    public async Task ThePageOfATeacher_IsThePublicOne_AndAProfileThatIsNotPublicHasNone()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var teacher = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        var stranger = await SignInAsync(factory, client);
+        string slug;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Practitioner.Infrastructure.Persistence.PractitionerDbContext>();
+            var actor = new PlatformActorId(teacher.UserId);
+            var profile = await db.Set<FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile>().SingleAsync(p => p.ActorId == actor);
+            if (!profile.IsLinkable)
+                profile.Activate();
+            slug = profile.Slug.Value;
+            var draft = FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile.Create(new PlatformActorId(stranger.UserId), "Чернетка");
+            draft.SetSlug(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerSlug.From("not-public-yet"));
+            db.Add(draft);
+            await db.SaveChangesAsync();
+        }
+
+        var path = $"/api/me/catalogue/teachers/{slug}";
+        using (var page = await Json(await SendAsync(client, "GET", path, student.Access)))
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            var site = await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Public.ITeacherPageReader>().ReadAsync(slug, null, CancellationToken.None);
+            Assert.Equal(teacher.UserId, page.RootElement.GetProperty("profile").GetProperty("actorId").GetGuid());
+            Assert.NotEmpty(site!.Sessions);
+            Assert.Equal(site.Sessions.Select(s => s.SlotId), page.RootElement.GetProperty("sessions").EnumerateArray().Select(s => s.GetProperty("slotId").GetGuid()));
+            Assert.Equal(["audiences", "avatarRef", "conducted", "favorite", "hasGifts", "hasPlans", "instagram", "moreClasses", "pages", "peers", "profile", "seekOn", "sessions", "studios"],
+                page.RootElement.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+            Assert.All(page.RootElement.GetProperty("studios").EnumerateArray(), s => Assert.Equal(["logoRef", "name", "slug"], s.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal)));
+            Assert.False(page.RootElement.GetProperty("favorite").GetBoolean());
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await PutJsonAsync(client, $"/api/me/teachers/{teacher.UserId}/favorite", student.Access, "{\"favorite\":true}")).StatusCode);
+        Assert.Equal(JsonValueKind.True, await FavoriteAsync(student.Access));
+        Assert.Equal(JsonValueKind.False, await FavoriteAsync(stranger.Access));
+        Assert.Equal(JsonValueKind.Null, await FavoriteAsync(teacher.Access));
+
+        foreach (var absent in new[] { "nobody-has-this", "not-public-yet" })
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", $"/api/me/catalogue/teachers/{absent}", student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", "/api/me/catalogue/teachers/not-public-yet", stranger.Access)).StatusCode);
+
+        async Task<JsonValueKind> FavoriteAsync(string access)
+        {
+            using var page = await Json(await SendAsync(client, "GET", path, access));
+            return page.RootElement.GetProperty("favorite").ValueKind;
+        }
+    }
+
     // Until the page is released the app shows the older list, as the web does.
     [Fact]
     public async Task TheTeachersPage_SaysWhenItIsNotReleased()
@@ -708,6 +825,33 @@ public sealed class FirstPartyApiEndpointTests
     }
 
     // #13952 — «Безпека» is the token person's; the number comes masked, and who sees a contact is changed for them alone.
+    [Fact]
+    public async Task WhatIsNew_IsReadByTheTokensPerson_AndTheirVisitIsNobodyElses()
+    {
+        const string path = "/api/me/whats-new";
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+        var bob = await SignInAsync(factory, client);
+
+        using (var fresh = await Json(await SendAsync(client, "GET", path, ann.Access)))
+        {
+            Assert.NotEmpty(fresh.RootElement.GetProperty("releases").EnumerateArray());
+            Assert.Equal(["Client"], fresh.RootElement.GetProperty("audiences").EnumerateArray().Select(a => a.GetString()));
+        }
+
+        Assert.False(await VisitedAsync(ann), "reading must mark nothing");
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "POST", path + "/viewed", ann.Access)).StatusCode);
+        Assert.True(await VisitedAsync(ann));
+        Assert.False(await VisitedAsync(bob));
+
+        async Task<bool> VisitedAsync(Shell person)
+        {
+            using var page = await Json(await SendAsync(client, "GET", path, person.Access));
+            return page.RootElement.GetProperty("viewedOn").ValueKind != JsonValueKind.Null;
+        }
+    }
+
     [Fact]
     public async Task TheSecurity_IsReadAndSharedForTheTokensPersonOnly()
     {

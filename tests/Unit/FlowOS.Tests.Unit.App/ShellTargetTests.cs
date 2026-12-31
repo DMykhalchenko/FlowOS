@@ -51,6 +51,8 @@ public sealed class ShellTargetTests
     [InlineData("/me/feed?group=actual")]
     [InlineData("/Me/Notifications")]
     [InlineData("/calendar")]
+    [InlineData("/practitioners")]
+    [InlineData("/practitioners?feed=teachers&locality=%D0%9A%D0%B8%D1%97%D0%B2&event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/me/payments")]
     [InlineData("/me/payments?payment=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/me/messages")]
@@ -63,6 +65,8 @@ public sealed class ShellTargetTests
     [InlineData("/settings?active=notifications")]
     [InlineData("/settings?active=security")]
     [InlineData("/settings?active=privacy")]
+    [InlineData("/me/whats-new")]
+    [InlineData("/me/whats-new?for=client")]
     [InlineData("/me/teachers")]
     [InlineData("/me/settings/disciplines")]
     [InlineData("/me/settings/disciplines?direction=movement")]
@@ -77,6 +81,11 @@ public sealed class ShellTargetTests
     [InlineData("/me/plans")]
     [InlineData("/me/plans?plan=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/me/memberships?membership=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
+    [InlineData("/p/olena-koval")]
+    [InlineData("/p/olena-koval/")]
+    [InlineData("/p/olena-koval?tab=about")]
+    [InlineData("/p/olena-koval#pub-sessions")]
+    [InlineData("/p/olena-koval?event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     public void ThePagesOfTheApp_StayInIt(string path) => Assert.True(ShellTarget.Draws(path));
 
     [Theory]
@@ -97,8 +106,30 @@ public sealed class ShellTargetTests
     [InlineData("/me/feed?group=studio&view=all")]
     [InlineData("/me/feed/?q=yoga&group=payments#top")]
     [InlineData("/s/lotus")]
+    [InlineData("/p")]
+    [InlineData("/p/")]
+    [InlineData("/p/olena-koval/pages/about")]
+    [InlineData("/p/olena-koval/%D1%88%D1%83%D0%BA%D0%B0%D1%8E")]
+    [InlineData("/p/olena-koval?sheet=learning")]
+    [InlineData("/p/olena-koval?sheet=gifts")]
+    [InlineData("/p/olena-koval?plan=first-steps&start=1")]
+    [InlineData("/p/olena-koval?follow=1")]
     [InlineData("/privacy")]
     public void APageTheAppDoesNotHave_IsTheWebs(string path) => Assert.False(ShellTarget.Draws(path));
+
+    [Theory]
+    [InlineData("/p/olena-koval", true)]
+    [InlineData("/p/olena-koval?event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", true)]
+    [InlineData("/p/olena-koval/pages/about", false)]
+    [InlineData("/p/", false)]
+    [InlineData("/practitioners", false)]
+    public void ThePageOfATeacher_IsTheWholeScreen(string path, bool whole) => Assert.Equal(whole, ShellTarget.IsTeacher(path));
+
+    [Theory]
+    [InlineData("/p/olena-koval?book=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", "/p/olena-koval?event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
+    [InlineData("/p/olena-koval?book=soon", null)]
+    [InlineData("/p/olena-koval", null)]
+    public void AClassBookedOverAPageOfATeacher_OpensThere(string href, string? inApp) => Assert.Equal(inApp, ShellTarget.InApp(href));
 
     // #13832: a page added to the app and not to the rule would open in the browser.
     [Fact]

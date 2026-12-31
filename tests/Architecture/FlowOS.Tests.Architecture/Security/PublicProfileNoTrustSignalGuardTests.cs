@@ -15,7 +15,12 @@ public sealed class PublicProfileNoTrustSignalGuardTests
     private const string PublicPagePath =
         "src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor";
 
-    public static TheoryData<string> PublicSurfaces() => new() { PublicDtoPath, PublicPagePath };
+    // #13988 — what the site and the app both draw, and the answer the app gets.
+    private const string PublicViewPath = "src/Web/FlowOS.Web.UI/Components/Pages/Public/TeacherView.razor";
+
+    private const string PublicAnswerPath = "src/Web/FlowOS.Web.Contracts/Public/ITeacherPageReader.cs";
+
+    public static TheoryData<string> PublicSurfaces() => new() { PublicDtoPath, PublicPagePath, PublicViewPath, PublicAnswerPath };
 
     [Theory]
     [MemberData(nameof(PublicSurfaces))]

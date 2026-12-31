@@ -1,0 +1,482 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* PublicHero (#8387, board PublicProfile / D13-P1…P5) — one screen of photo with the subject written on it.
+   Dark in BOTH themes on purpose: the board fixes its colours to the photograph, not to the page theme, so
+   every colour is the --cover-* family (radzen-theme.css), which does not move with the theme.
+   100svh, not 100vh: the phone's address bar must not push the booking pill below the fold. */
+
+.pub-hero-screen {
+    position: relative;
+    height: 100svh;
+    min-height: 560px;
+    overflow: hidden;
+    color: var(--cover-ink);
+    background: radial-gradient(120% 70% at 62% 30%, var(--cover-1) 0%, var(--cover-2) 38%, var(--cover-3) 72%, var(--cover-4) 100%);
+}
+
+.pub-hero-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pub-hero-photo--none {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding-top: 230px;
+    color: color-mix(in srgb, var(--cover-ink) 55%, transparent);
+    font: 600 12px/1 var(--sans);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.pub-hero-scrim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+}
+
+.pub-hero-scrim--top {
+    top: 0;
+    height: 140px;
+    background: linear-gradient(color-mix(in srgb, var(--cover-dark) 45%, transparent), transparent);
+}
+
+.pub-hero-scrim--bottom {
+    bottom: 0;
+    height: min(430px, 56%);
+    background: linear-gradient(0deg, color-mix(in srgb, var(--cover-dark) 92%, transparent) 0%, color-mix(in srgb, var(--cover-dark) 60%, transparent) 45%, transparent 100%);
+}
+
+.pub-hero-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 56px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 0 6px 0 16px;
+    z-index: 2;
+}
+
+/* #8850 (board PublicProfileBack) — «‹» on the left of the bar, the share's size and ink; js/public-back.js lifts `hidden` only when there is a FlowOS
+   page to go back to, so on an entry from outside the bar is exactly as before. */
+.pub-hero-bar ::deep .pub-hero-back {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 0 -10px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: var(--cover-ink);
+    cursor: pointer;
+}
+
+.pub-hero-bar ::deep .pub-hero-back[hidden] { display: none; }
+
+.pub-hero-sections {
+    position: absolute;
+    right: 16px;
+    bottom: calc(304px + var(--hero-foot-extra, 0px));
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* SpacePublicLong / SpacePublicShort — on the page of a space the column is the first thing in the identity's flow: 22px above the photo
+   dots (or the name), keys 10px apart, right-aligned. A two-line name makes the identity taller and the column rises with it. */
+.pub-hero-sections--flow {
+    --fold-room: none;
+    position: static;
+    width: fit-content;
+    margin: 0 0 22px auto;
+    gap: 10px;
+}
+
+.pub-hero-section {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    color: var(--cover-ink);
+    text-decoration: none;
+}
+
+.pub-hero-section-label,
+.pub-hero-section-btn {
+    background: color-mix(in srgb, var(--cover-glass-base) 34%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cover-ink) 28%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.pub-hero-section-label {
+    padding: 5px 10px;
+    border-radius: 10px;
+    font: 600 12px/1.2 var(--sans);
+    white-space: nowrap;
+}
+
+.pub-hero-section-btn {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    box-sizing: border-box;
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pub-hero-id {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: calc(112px + var(--hero-foot-extra, 0px));
+}
+
+/* Board PublicProfile: 6 px gap, 18 × 4 for the current photo, 6 × 4 for the rest. The bar is the button itself;
+   its ::after widens the hit area to 44 px tall and half the gap on each side, so neighbours meet without overlap. */
+.pub-hero-dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.pub-hero-dot {
+    position: relative;
+    width: 6px;
+    height: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--cover-ink) 45%, transparent);
+    cursor: pointer;
+}
+
+.pub-hero-dot::after {
+    content: "";
+    position: absolute;
+    inset: -20px -3px;
+}
+
+.pub-hero-dot[aria-selected="true"] {
+    width: 18px;
+    background: var(--cover-ink);
+}
+
+.pub-hero-dot:focus-visible {
+    outline: 2px solid var(--cover-ink);
+    outline-offset: 3px;
+}
+
+.pub-hero-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .5em;
+    font: 700 11px/1.4 var(--sans);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--cover-ink) 78%, transparent);
+}
+
+.pub-name {
+    margin: 4px 0 0;
+    font: 600 40px/1 var(--display);
+    color: var(--cover-ink);
+    overflow-wrap: anywhere;
+}
+
+.pub-hero-meta {
+    margin: 8px 0 0;
+    font-size: 14px;
+    color: color-mix(in srgb, var(--cover-ink) 86%, transparent);
+}
+
+.pub-hero-held {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: color-mix(in srgb, var(--cover-ink) 70%, transparent);
+}
+
+/* D52-X75 (board SpacePublic): the about text, three lines, and «Докладніше ›» under it. The scrim grows with it. */
+.pub-hero-about {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    margin: 8px 0 0;
+    font-size: 14px;
+    line-height: 19px;
+    color: color-mix(in srgb, var(--cover-ink) 86%, transparent);
+    overflow-wrap: anywhere;
+}
+
+.pub-hero-about-more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--cover-ink);
+    text-decoration: none;
+}
+
+.pub-hero-about-more:focus-visible {
+    outline: 2px solid var(--cover-ink);
+    outline-offset: 2px;
+}
+
+.pub-hero-meta-more {
+    display: none;
+    margin-left: 4px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--cover-ink);
+    text-decoration: none;
+}
+
+.pub-hero-meta-more:focus-visible {
+    outline: 2px solid var(--cover-ink);
+    outline-offset: 2px;
+}
+
+/* D52-X75a (board SpacePublicShortLow): a low phone screen shows less text, so the section keys stand whole. */
+@media (max-width: 767.98px) and (max-height: 700px) {
+    .pub-hero-meta ~ .pub-hero-about,
+    .pub-hero-meta ~ .pub-hero-about-more {
+        display: none;
+    }
+
+    .pub-hero-meta-more {
+        display: inline;
+    }
+}
+
+.pub-hero-screen--about .pub-hero-scrim--bottom {
+    height: min(521px, 68%);
+}
+
+.pub-hero-screen--swipe {
+    touch-action: pan-y pinch-zoom;
+}
+
+.pub-hero-actions {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 22px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* #11426 (boards SpacePublic, PublicProfile): the follow control is a glass pill, 108 x 60, 1.5 px line, 15 px bold — beside the main key, on the photo. Chosen = the line at full ink. */
+.pub-hero-fav {
+    flex: none;
+    min-width: 108px;
+    height: 60px;
+    box-sizing: border-box;
+    padding: 0 18px;
+    border-radius: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--hero-pill-glass);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1.5px solid color-mix(in srgb, var(--cover-ink) 60%, transparent);
+    color: var(--cover-ink);
+    font: 700 15px/1 var(--sans);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.pub-hero-fav[aria-pressed="true"] {
+    border-color: var(--cover-ink);
+}
+
+.pub-hero-fav:disabled {
+    cursor: default;
+}
+
+.pub-hero-fav:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+/* D52-K14 N9 (D52-K14c; boards PublicProfileNeu, DeskSpacePublic): the main key is a SOLID opaque fill — the space's accent when it chose one (below), else the primary pair
+   --cta-fill / --cta-ink — 54 px on a phone (the desktop frame's pinned key is 52). It stands in the page's flow, so no shadow: the neumorphic pair is nowhere, and the one soft
+   separation shadow (K6g) is the pinned key's alone. Replaces the tinted glass of D13-L6. */
+.pub-hero-book {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 54px;
+    box-sizing: border-box;
+    border-radius: 27px;
+    background: var(--cta-fill);
+    border: 0;
+    color: var(--cta-ink);
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+}
+
+/* #7439, D52-P4 (board SpacePublic): the space's accent paints the main key — filled, no glass, no border; the fill is the `AccentKeyFill` SVG behind the text, the text the light ink or, where only that holds AA, the dark one. */
+.pub-hero-book--accent {
+    position: relative;
+    background: none;
+    border: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: var(--accent-ink-light);
+}
+
+.pub-hero-book--dark-ink {
+    color: var(--accent-ink-dark);
+}
+
+.pub-hero-book--accent .pub-hero-book-title,
+.pub-hero-book--accent .pub-hero-book-when {
+    position: relative;
+}
+
+.pub-hero-book-title {
+    font: 700 16px/1.2 var(--sans);
+}
+
+.pub-hero-book-when {
+    font: 500 12px/1.2 var(--sans);
+    opacity: .86;
+}
+
+.pub-hero-notice {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 88px;
+    z-index: 2;
+}
+
+.pub-hero-brand {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    z-index: 2;
+    font: 400 10px/1 var(--sans);
+    color: color-mix(in srgb, var(--cover-ink) 55%, transparent);
+    text-decoration: none;
+}
+
+/* The wordmark is a child component's <svg>, so it carries that component's scope, not this one's. */
+.pub-hero-brand ::deep svg {
+    color: inherit;
+    height: 16px;
+    width: auto;
+}
+
+.pub-hero-section:focus-visible,
+.pub-hero-bar ::deep .pub-hero-back:focus-visible,
+.pub-hero-book:focus-visible,
+.pub-hero-brand:focus-visible {
+    outline: 2px solid var(--cover-ink);
+    outline-offset: 3px;
+}
+
+/* Owner 19.11, boards SpacePublicShort / SpacePublicLong — on a short phone the column keeps the keys that fit between the top
+   bar and the photo dots and ends with «Ще», which opens the rest above it. hero-fold.js measures and sets data-fold-hidden on the
+   keys that do not fit and data-folded on the column; without the script every key is drawn, as before. */
+.pub-hero-sections[data-folded] .pub-hero-section[data-fold-hidden] { display: none; }
+
+.pub-hero-sections[data-folded][data-open] .pub-hero-section[data-fold-hidden] { display: flex; }
+
+/* Opened, the column is never taller than the room above its foot (set by the script): past that it scrolls, so it cannot cover the top bar. */
+.pub-hero-sections[data-folded][data-open] {
+    max-height: var(--fold-room);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.pub-hero-more {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+
+.pub-hero-more[hidden] { display: none; }
+
+/* From 48rem the layout's sticky banner is back above the hero (LandingLayout hides it on the phone only), so the
+   screen is what is left under it — otherwise the last row falls off the bottom of a 1024x768 window (#8390). */
+@media (min-width: 48rem) {
+    .pub-hero-screen { height: calc(100svh - var(--lp-nav-h, 0px)); }
+}
+
+/* D52-P9 — the owner's shortcut: the whole photo, under the scrims and every control. */
+.pub-hero-edit {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+}
+
+.pub-hero-edit:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+/* D52-P10 — the owner's note at the foot of a profile that is not public: where the actions would stand. */
+.pub-hero-foot-note {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 22px;
+    z-index: 2;
+}
+
+/* D52-P10 — the owner's note is taller than the actions it replaces, so what stands above the foot rises by the difference. */
+.pub-hero-screen--note {
+    --hero-foot-extra: 52px;
+}
+
+/* #7415 (board SpaceFollow): «Запропонувати заняття ›» under the facts — 14/700 underlined, a 44px target. */
+.pub-hero-propose {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--cover-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.pub-hero-propose:focus-visible {
+    outline: 2px solid var(--cover-ink);
+    outline-offset: 2px;
+}
