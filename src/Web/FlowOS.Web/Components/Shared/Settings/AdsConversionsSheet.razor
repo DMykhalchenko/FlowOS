@@ -1,0 +1,276 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #13976 layer 2 (DEC-456): «Конверсії реклами» — one sheet for a space («Інші підключення») and for a teacher («Викладання»), which differ only by the owner.
+   Boards IntegrationsAds (not connected), …Error and …Unavailable (Meta refused / did not answer), …How, …Terms, …On and …OnNew (connected), …Replace, …Disconnect, TeachAds;
+   all with Dark and Desk. The two fields are the FlowLineField template, as on the Telegram token sheet. *@
+
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Modules.Integrations.Application.AdsConversions
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Integrations
+@inject IAdsConversionsClient Client
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject FlowOS.Web.Components.ShellDockState Dock
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<AdsConversionsSheet> Logger
+@implements IDisposable
+
+<FlowSheet CssClass="acs-sheet" Label="@TitleOf(_step)" OnClose="BackAsync">
+    <div class="acs-panel">
+        <h2 class="acs-title">@TitleOf(_step)</h2>
+        @switch (_step)
+        {
+            case Step.How:
+                @Numbered("How", HowSteps)
+                break;
+            case Step.Terms:
+                @Numbered("Terms", TermsItems)
+                break;
+            case Step.Disconnect:
+                <p class="acs-note">@Localizer["AdsConversions.DisconnectText"]</p>
+                @GeneralError
+                break;
+            case Step.Replace:
+                <div class="acs-sub">@DatasetLine</div>
+                @Fields
+                <FlowButton Class="acs-link acs-how" Style="FlowButtonStyle.Ghost" Text="@Localizer["AdsConversions.HowLink"]" Icon="chevron-right" Click="() => Show(Step.How)" />
+                <p class="acs-note acs-note--tight">@Localizer["AdsConversions.ReplaceNote"]</p>
+                <p class="acs-note">@Localizer["AdsConversions.Duty"]</p>
+                <FlowButton Class="acs-link acs-terms" Style="FlowButtonStyle.Ghost" Text="@Localizer["AdsConversions.Terms"]" Icon="chevron-right" Click="() => Show(Step.Terms)" />
+                break;
+            default:
+                @if (_loading)
+                {
+                    <p class="acs-loading" aria-busy="true">@Localizer["IntegrationsSettings.Loading"]</p>
+                }
+                else if (_view is null)
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["IntegrationsSettings.LoadFailed"]</p>
+                }
+                else if (_view.IsConnected)
+                {
+                    <div class="acs-sub" name="ads-dataset">@DatasetLine</div>
+                    <div class="acs-state">@Localizer["AdsConversions.Works"]</div>
+                    <div class="acs-eyebrow">@Localizer["AdsConversions.SentEyebrow"]</div>
+                    <div class="acs-row"><span class="acs-name">@Localizer["AdsConversions.SentBooking"]</span><span class="acs-small">@Localizer["AdsConversions.SentBookingSub"]</span></div>
+                    <div class="acs-row"><span class="acs-name">@Localizer["AdsConversions.SentPurchase"]</span><span class="acs-small">@Localizer["AdsConversions.SentPurchaseSub"]</span></div>
+                    <p class="acs-note acs-note--last">@Localizer["AdsConversions.NoEvents"]</p>
+                    <p class="acs-note acs-note--under">@Localizer["AdsConversions.Privacy"]</p>
+                    <FlowButton Class="acs-link acs-replace" Style="FlowButtonStyle.Ghost" Text="@Localizer["AdsConversions.Replace"]" Click="() => Show(Step.Replace)" />
+                    <FlowButton Class="acs-link acs-terms" Style="FlowButtonStyle.Ghost" Text="@TermsAcceptedLine" Icon="chevron-right" Click="() => Show(Step.Terms)" />
+                    <FlowButton Class="acs-link acs-disconnect acs-link--danger" Style="FlowButtonStyle.Ghost" Text="@Localizer["AdsConversions.Disconnect"]" Click="() => Show(Step.Disconnect)" />
+                }
+                else
+                {
+                    <div class="acs-sub">@Localizer["IntegrationsSettings.StateNotConnected"]</div>
+                    <p class="acs-text">@Localizer["AdsConversions.Intro"]</p>
+                    @Fields
+                    <FlowButton Class="acs-link acs-how" Style="FlowButtonStyle.Ghost" Text="@Localizer["AdsConversions.HowLink"]" Icon="chevron-right" Click="() => Show(Step.How)" />
+                    <p class="acs-note acs-note--tight">@Localizer["AdsConversions.Privacy"]</p>
+                    <p class="acs-note">@Localizer["AdsConversions.Duty"]</p>
+                    <FlowButton Class="acs-link acs-terms" Style="FlowButtonStyle.Ghost" Text="@Localizer["AdsConversions.Terms"]" Icon="chevron-right" Click="() => Show(Step.Terms)" />
+                }
+                break;
+        }
+        <FlowPanelActions />
+    </div>
+</FlowSheet>
+
+@code {
+    private const int HowSteps = 4;
+    private const int TermsItems = 8;
+
+    /// <summary>Whose connection this is: a space's or the teacher's own.</summary>
+    [Parameter, EditorRequired] public AdsConversionsOwner Owner { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>Raised after a connect or a disconnect, with the new state, so the row that opened the sheet says the same.</summary>
+    [Parameter] public EventCallback<bool> OnChanged { get; set; }
+
+    private enum Step { Main, How, Terms, Replace, Disconnect }
+
+    private Step _step;
+
+    // «Де це взяти» and the terms open from the form and from the replacement; both go back where they came from.
+    private Step _from;
+
+    private AdsConversionsView? _view;
+    private bool _loading = true;
+    private bool _busy;
+    private int _dockToken;
+
+    // Meta may answer after the person closed the sheet: its key must not come back over the page.
+    private bool _disposed;
+    private string? _datasetId;
+    private string? _token;
+    private DomainRejection? _refusal;
+
+    protected override async Task OnInitializedAsync()
+    {
+        SetKeys();
+        await LoadAsync();
+        SetKeys();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            _view = await Client.GetAsync(Owner, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The Meta conversions connection could not be read");
+            _view = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string TitleOf(Step step) => Localizer[step switch
+    {
+        Step.How => "AdsConversions.HowTitle",
+        Step.Terms => "AdsConversions.Terms",
+        Step.Replace => "AdsConversions.Replace",
+        Step.Disconnect => "AdsConversions.DisconnectTitle",
+        _ => "AdsConversions.Title",
+    }];
+
+    private string DatasetLine => string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["AdsConversions.Dataset"].Value, _view?.DatasetId);
+
+    private string TermsAcceptedLine => _view?.TermsAcceptedAt is { } at
+        ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["AdsConversions.TermsAccepted"].Value, StudioTime.ToDisplay(at).ToString("m", System.Globalization.CultureInfo.CurrentCulture))
+        : Localizer["AdsConversions.Terms"];
+
+    private string? DatasetError => _refusal?.Code == DomainErrorCodes.AdsConversions.DatasetIdInvalid ? RefusalText : null;
+
+    // Everything else that can go wrong with a connect is said under the token: it is what the person changes or sends again.
+    private string? TokenError => _refusal is not null && DatasetError is null ? RefusalText : null;
+
+    private string? RefusalText => _refusal is { IsKnown: true } known ? known.Message : _refusal is null ? null : Localizer["AdsConversions.Failed"].Value;
+
+    private RenderFragment Fields => __builder =>
+    {
+        <div class="acs-field">
+            <FlowLineField Label="@Localizer["AdsConversions.DatasetId"]" LabelUp="true" Name="ads-dataset-id" Autocomplete="off" inputmode="numeric" Value="@_datasetId" OnValueChange="@(e => _datasetId = e.Value?.ToString())" Error="@DatasetError" />
+        </div>
+        <div class="acs-field">
+            <FlowLineField Label="@Localizer["AdsConversions.Token"]" LabelUp="true" Name="ads-token" Type="password" Autocomplete="off" Value="@_token" OnValueChange="@(e => _token = e.Value?.ToString())" Error="@TokenError" />
+        </div>
+    };
+
+    private RenderFragment GeneralError => __builder =>
+    {
+        @if (RefusalText is { } text)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@text</p>
+        }
+    };
+
+    private RenderFragment Numbered(string group, int count) => __builder =>
+    {
+        <ol class="acs-steps">
+            @for (var i = 1; i <= count; i++)
+            {
+                <li class="acs-step"><span class="acs-num" aria-hidden="true">@i</span><span class="acs-step-text">@Localizer[$"AdsConversions.{group}{i}"]</span></li>
+            }
+        </ol>
+    };
+
+    private void Show(Step step)
+    {
+        if (step is Step.How or Step.Terms)
+            _from = _step;
+        if (step is Step.Replace)
+            (_datasetId, _token) = (_view?.DatasetId, null);
+        if (step is Step.Replace or Step.Disconnect)
+            _refusal = null;
+        _step = step;
+        SetKeys();
+    }
+
+    private void SetKeys()
+    {
+        ExitKeys();
+        if (_disposed)
+            return;
+
+        var key = _step switch
+        {
+            Step.Replace => Key("AdsConversions.ReplaceKey", ConnectAsync),
+            Step.Disconnect => Key("AdsConversions.Disconnect", DisconnectAsync),
+            Step.Main when _view is { IsConnected: false } => Key("IntegrationsSettings.Connect", ConnectAsync),
+            _ => new DockKey(Shared["Common.Done"].Value, "check", EventCallback.Factory.Create(this, BackAsync), DockKeyKind.Primary),
+        };
+        _dockToken = Dock.EnterOver(new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: [key]));
+    }
+
+    private DockKey Key(string label, Func<Task> run) => new(Localizer[label].Value, "check", EventCallback.Factory.Create(this, run), DockKeyKind.Primary, Enabled: !_busy);
+
+    private void ExitKeys()
+    {
+        if (_dockToken != 0)
+            Dock.Exit(_dockToken);
+        _dockToken = 0;
+    }
+
+    // Closing goes one step back; from the first step it closes the sheet.
+    private async Task BackAsync()
+    {
+        if (_step is Step.Main)
+        {
+            ExitKeys();
+            await OnClose.InvokeAsync();
+            return;
+        }
+
+        Show(_step is Step.How or Step.Terms ? _from : Step.Main);
+        if (_step is Step.Main)
+            _refusal = null;
+    }
+
+    private Task ConnectAsync() => RunAsync(() => Client.ConnectAsync(Owner, _datasetId, _token, CancellationToken.None));
+
+    private Task DisconnectAsync() => RunAsync(() => Client.DisconnectAsync(Owner, CancellationToken.None));
+
+    private async Task RunAsync(Func<Task> change)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _refusal = null;
+        SetKeys();
+        try
+        {
+            _refusal = await DomainAction.TryAsync(change);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The Meta conversions connection could not be changed");
+            _refusal = new DomainRejection(string.Empty, string.Empty, IsKnown: false);
+        }
+
+        if (_refusal is null)
+        {
+            (_datasetId, _token) = (null, null);
+            _step = Step.Main;
+            await LoadAsync();
+            if (_view is { } now)
+                await OnChanged.InvokeAsync(now.IsConnected);
+        }
+
+        _busy = false;
+        SetKeys();
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        ExitKeys();
+    }
+}

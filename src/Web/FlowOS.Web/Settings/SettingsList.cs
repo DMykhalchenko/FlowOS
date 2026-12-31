@@ -84,6 +84,7 @@ public static class SettingsList
     public const string Visibility = "visibility";
     public const string Instagram = "instagram";
     public const string Zoom = "zoom";
+    public const string AdsConversions = "ads-conversions";
     public const string BioLink = "bio-link";
 
     // #13632 (boards SettingsPlaceSpace, SettingsPlaceTeach, DeskSettingsPlace*): the cards of a place, in the order they are drawn. A row a person does not have is left out, and a card with no row is not drawn.
@@ -100,7 +101,7 @@ public static class SettingsList
         new("Settings.Group.Page", [new(Gallery, "image"), new(Visibility, "search"), new("teach-disciplines", "discipline-tag"), new("public-feed", "rss"), new(BioLink, "link")]),
         new("Settings.Group.Classes", [new("teacher-bookings", "schedule"), new("teacher-people", "clients"), new("teacher-notifications", "bell")]),
         new("Settings.Group.Money", [new("teacher-payments", "wallet-out"), new("teacher-subscription", "receipt")]),
-        new("Settings.Group.Connections", [new("google-calendar", "calendar"), new(Instagram, "instagram"), new(Zoom, "online")]),
+        new("Settings.Group.Connections", [new("google-calendar", "calendar"), new(Instagram, "instagram"), new(AdsConversions, "megaphone"), new(Zoom, "online")]),
     ];
 
     // Empty for «Навчання»: its board keeps the flat list.

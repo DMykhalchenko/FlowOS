@@ -294,13 +294,45 @@ public sealed class IntegrationsSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[role=switch]"));
     }
 
+    // #13976, boards IntegrationsMore and IntegrationsAds: the row «Ad conversions · Meta · not connected ›» stands even when the space has no other connection, opens its sheet for the SPACE, and says the new state after a connect.
+    [Fact]
+    public async Task AdConversions_HasItsRowAndSheet_ForTheSpace()
+    {
+        var ads = new FakeAdsConversionsClient(enabled: true);
+        var cut = RenderWith(new FakeIntegrationsAdminClient([]), part: IntegrationsSettingsBody.IntegrationsPart.Others, ads: ads);
+
+        cut.WaitForAssertion(() => Assert.Equal("Not connected", cut.Find("[name=ads-conversions-row] .isb-line-state").TextContent));
+        cut.Find("[name=ads-conversions-row]").Click();
+        cut.Find("[name=ads-dataset-id]").Change("123");
+        cut.Find("[name=ads-token]").Change("EAAB");
+        await cut.InvokeAsync(() => Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys!.Single().OnClick.InvokeAsync());
+
+        Assert.NotNull(Assert.Single(ads.Connects).Owner.Space);
+        cut.WaitForAssertion(() => Assert.Equal("Connected", cut.Find("[name=ads-conversions-row] .isb-line-state").TextContent));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AdConversions_HasNoRow_WithTheFlagOff_OrForAPersonWhoMayNotActForTheSpace(bool enabled)
+    {
+        var cut = RenderWith(new FakeIntegrationsAdminClient([]), part: IntegrationsSettingsBody.IntegrationsPart.Others, ads: new FakeAdsConversionsClient(enabled) { View = null });
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".isb-empty")));
+        Assert.Empty(cut.FindAll("[name=ads-conversions-row]"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(
         FakeIntegrationsAdminClient client,
         Action<NavigationManager>? navigateBeforeRender = null,
         IntegrationsSettingsBody.IntegrationsPart part = IntegrationsSettingsBody.IntegrationsPart.Calendar,
         bool businessProfileFlag = false,
-        FlowOS.Web.Admin.IGoogleBusinessImportClient? businessImport = null)
+        FlowOS.Web.Admin.IGoogleBusinessImportClient? businessImport = null,
+        FakeAdsConversionsClient? ads = null)
     {
+        if (ads is not null)
+            Services.AddSingleton<FlowOS.Web.Integrations.IAdsConversionsClient>(ads);
+
         if (businessImport is not null)
             Services.AddSingleton(businessImport);
 
@@ -312,6 +344,7 @@ public sealed class IntegrationsSettingsBodyTests : FlowOSTestContext
         [
             new Claim(ClaimTypes.Name, "Owner"),
             new Claim("tenant_id", Guid.NewGuid().ToString()),
+            new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
 
