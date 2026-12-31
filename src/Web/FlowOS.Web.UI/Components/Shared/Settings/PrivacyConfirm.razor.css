@@ -1,0 +1,45 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.prv-row-action {
+    font-size: 13px;
+    color: var(--take-ink);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 2px;
+    flex: 0 0 auto;
+    min-height: 44px;
+}
+
+.prv-row-action.destructive {
+    color: var(--rose-ink);
+}
+
+.prv-row-action:disabled {
+    color: var(--sumi-4);
+    cursor: default;
+}
+
+/* Inline confirm — tonal plane, no shadow (§4 toast/inline-feedback law). */
+.prv-confirm {
+    background: var(--paper-1);
+    border-radius: var(--r-md);
+    padding: 12px 14px;
+    margin: 4px 0 8px;
+}
+
+.prv-confirm p {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: var(--sumi-2);
+    line-height: 1.5;
+}
+
+.prv-confirm-danger p {
+    color: var(--sumi);
+}
+
+.prv-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 18px;
+}

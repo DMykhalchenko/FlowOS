@@ -1,7 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The person's own upcoming classes as one list under day headers (boards ActualStudent, ActualEmpty) — the first screen of the app (net11 3.9, #13817). It reads through the
    client contract, so it knows no host: the app gives it the HTTP client. The web keeps FeedPage, which draws the same rows and headers beside the other cells.
-   Keys of the boards that lead to screens the app does not have yet (search, calendar, menu) are not drawn. A row opens the booked class when the host takes OnOpen (#13825).
+   What the person can start stands in the dock and the title line (boards DockPrimaryActual, DockPrimaryActualEmpty; #13957) once the host says who they are. The boards' filter is not drawn. A row opens the booked class when the host takes OnOpen (#13825).
    With nothing booked ahead the class to come back to stands first (board ActualNext, #13836); the empty phrase is not said beside it.
    «Потребує дії» stands above the classes, as on the web, when the host takes OnWeb: a class opens here, and so does «як пройшло?» when the host takes OnReflect (#13864); the rest of what waits is done on a page of the web (#13856). *@
 @using System.Globalization
@@ -10,17 +10,26 @@
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Notifications
 @using FlowOS.Web.Scheduling
+@using FlowOS.Web.Shell
 @inject IStudentBookingClient Bookings
 @inject INextClassClient NextClasses
 @inject IMyActionsClient Actions
 @inject StudioTime StudioTime
 @inject TimeProvider Clock
+@inject ShellActionsState DockActions
+@inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ILogger<UpcomingBookings> Logger
 @implements IDisposable
 
 <section class="@(_rows is { Count: 0 } && _next is null ? "ub ub--empty" : "ub")">
-    <h1 class="ub-title">@Localizer["Feed.GroupActual"]</h1>
+    <header class="ub-head">
+        <h1 class="ub-title">@Localizer["Feed.GroupActual"]</h1>
+        @if (PageActions() is { Count: > 0 } keys)
+        {
+            <FlowHeadActions Actions="keys" Label="@Shared["Panel.Actions"]" Compact="!RequestInTheEmptyState" />
+        }
+    </header>
     @if (_next is { } next && !_failed)
     {
         <ActualNextClass Time="@NextClassText.Time(next, StudioTime)" Title="@next.Title" Sub="@NextClassText.DateAndLeader(next, StudioTime)"
@@ -47,11 +56,15 @@
     else if (_rows.Count == 0 && _next is null)
     {
         @* The phrase says that nothing needs an action, so a row that does stands alone. *@
-        @if (_actions is not { Count: > 0 })
+        @if (SaysEmpty)
         {
             <div class="ub-none" data-testid="upcoming-empty">
                 <h2 class="ub-none-title">@Localizer["Feed.ActualEmptyTitle"]</h2>
                 <p class="ub-none-body">@Localizer["Feed.ActualEmptyBody"]</p>
+                @if (RequestInTheEmptyState)
+                {
+                    <a class="ub-none-key" href="@DockPageActionTargets.NewRequest"><FlowIcon Name="megaphone" Size="18" Decorative="true" />@Localizer["Feed.SeekRequest"]</a>
+                }
             </div>
         }
     }
@@ -85,6 +98,9 @@
 
     [Parameter, EditorRequired] public Guid ActorId { get; set; }
 
+    /// <summary>What the person can start here depends on who they are. Unset = not known yet, and no key is drawn: one that changes its word under the finger is worse than a late one.</summary>
+    [Parameter] public PersonFacts? Person { get; set; }
+
     /// <summary>A failure the host answers itself (the app: the session has ended, so it sends the person to sign in). True = answered, and no error is drawn.</summary>
     [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
 
@@ -103,6 +119,34 @@
     private IReadOnlyList<MyAction>? _actions;
     private bool _mixesStudios;
     private bool _failed;
+
+    private bool SaysEmpty => !_failed && _rows is { Count: 0 } && _next is null && _actions is not { Count: > 0 };
+
+    // D52-K22 (board DockPrimaryActualEmpty): on the empty screen the second task is a key of the empty state, not of the title line.
+    private bool RequestInTheEmptyState => SaysEmpty && Person is { LeavesRequests: true };
+
+    // The keys the web's «Актуальне» gives the same person, less those the app has no way to yet: a host's «Запросити» and «Попит», a teacher's «Шукаю зал».
+    private IReadOnlyList<DockPageAction> PageActions()
+    {
+        if (Person is not { } person)
+            return [];
+
+        var keys = new List<DockPageAction>();
+        if (person.CreatesClasses)
+            keys.Add(new DockPageAction(Localizer["FeedAssist.Create.Title"], "plus", Create: true, Href: DockPageActionTargets.NewClass, HeadLabel: Localizer["Feed.HeadCreate"]));
+        keys.Add(new DockPageAction(Localizer["Feed.FindClasses"], "compass", Href: DockPageActionTargets.Catalogue, HeadLabel: Localizer["Feed.HeadFind"]) { Primary = !person.CreatesClasses });
+        if (person.LeavesRequests)
+            keys.Add(new DockPageAction(Localizer["Feed.SeekRequest"], "search", Href: DockPageActionTargets.NewRequest, HeadLabel: Localizer["Feed.HeadSeek"]) { CompactLabel = Localizer["Feed.SeekRequest"], CompactIcon = "megaphone" });
+        return keys;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (PageActions() is { Count: > 0 } keys)
+            DockActions.Set(this, $"actual|{Person!.CreatesClasses}|{Person.LeavesRequests}", new DockPageActions(keys));
+        else
+            DockActions.Clear(this);
+    }
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
@@ -208,6 +252,7 @@
 
     public void Dispose()
     {
+        DockActions.Clear(this);
         _gone.Cancel();
         _gone.Dispose();
     }

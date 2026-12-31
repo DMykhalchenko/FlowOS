@@ -141,6 +141,9 @@
     /// <summary>The open sheet, a request or the form, is closed.</summary>
     [Parameter] public EventCallback OnClose { get; set; }
 
+    /// <summary>The form was sent and the list already has the request. Without it a sent form closes as a dismissed one does.</summary>
+    [Parameter] public EventCallback OnSent { get; set; }
+
     [SupplyParameterFromQuery(Name = "request")]
     private Guid? RequestParam { get; set; }
 
@@ -266,7 +269,10 @@
             }
         }
 
-        await CloseNewAsync();
+        if (OnSent.HasDelegate)
+            await OnSent.InvokeAsync();
+        else
+            await CloseNewAsync();
     }
 
     private Task CloseAsync()

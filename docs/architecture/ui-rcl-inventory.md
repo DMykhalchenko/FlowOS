@@ -31,11 +31,11 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Measure | Count |
 |---|---|
 | Distinct injected types (`@inject` and `[Inject]` in `src/Web/FlowOS.Web`) | 283 |
-| Injections in total | 1513 |
-| a · framework-neutral (Razor class library has them) | 4 types, 624 injections |
+| Injections in total | 1511 |
+| a · framework-neutral (Razor class library has them) | 4 types, 623 injections |
 | a · UI service declared in Web | 65 types, 289 injections |
 | b · platform / host | 13 types, 122 injections |
-| c · data (`I*Client` or a module / shared-kernel type) | 201 types, 478 injections |
+| c · data (`I*Client` or a module / shared-kernel type) | 201 types, 477 injections |
 | `I*Client` interfaces declared in Web | 62 |
 | `I*Client` injected at least once | 48 |
 | `I*Client` whose interface body names a module type | 15 |
@@ -66,7 +66,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `IStringLocalizer` | 357 | framework |
+| `IStringLocalizer` | 356 | framework |
 | `ILogger` | 133 | framework |
 | `NavigationManager` | 92 | framework |
 | `TimeProvider` | 42 | framework |
@@ -543,6 +543,13 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **The client.** `IMySecurityClient`: `MySecurityClient` in the host and `HttpMySecurityClient` over `GET /api/me/security` and `PUT /api/me/security/sharing`. The phone comes masked by the server.
 - **«Назад»** returns to the page the section was opened from (the list, the card of a teacher), or to the list when the app began with it.
 
+## The person's «Приватність» in the app (net11 3.9t, #13964)
+
+- **What the app draws.** The category `?active=privacy` of its `/settings`, over `MyPrivacyBody` of the library: the cookie choice, the copy of the data, the correction and the deletion, each with the state of its request. The rows (`PrivacyRow`), the confirmation (`PrivacyConfirm`) and the sheet of the correction (`PrivacyCorrectionSheet`) are the web's own, moved to the library; the web's `PrivacySettingsBody` stays in the host and draws the same parts.
+- **What stays on the web.** The cookie choice, the file with the data, and the deletion of the account: their rows open the same section in the browser, and the app reads again on return. `/api/me/privacy` has no route for the file or the deletion, because the token of the app lives for weeks.
+- **The client.** `IMyPrivacyClient`: `MyPrivacyClient` in the host over `IPrivacyRequestClient`, and `HttpMyPrivacyClient` over `GET /api/me/privacy`, `POST /api/me/privacy/copy` and `POST /api/me/privacy/correction`. The correction carries `Accept-Language`, because its first words in the conversation are the server's.
+- **«Назад»** returns to «Безпека» when it led here, to the page the section was opened from otherwise, or to the list when the app began with it.
+
 ## Localization (net11 Л0, #11850)
 
 Snapshot of `main` at `43f619f4`, a text scan of `src/` and `pro/`. Built-in .NET 11 validation localization was not tried here.
@@ -595,3 +602,9 @@ All are classes declared inside a `.razor` file, so the .NET 11 validation sourc
 
 So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsValidator` is in 11 `.razor` files and `<EditForm>` in 12 (`GiftFields.razor` has a form without the validator). The two `ContentHub` pages render no validation message. `ValidationMessageStore` (server errors on fields) is used by `ServerFieldErrors.cs`, `MembershipPurchasePage.razor` and `TeacherGiftBuyPage.razor`.
 
+
+## «Запит», «Знайти» and «Заняття» on the app's own screens (net11, #13957)
+
+- **Who gets which key is the server's answer.** `PersonFacts.CreatesClasses` and `LeavesRequests` (`GET /api/me/person`): the first is the role rule of the calendar's `Creates`, the second is «creates none, and `Release.Relationships.Seek` is on». The app reads no release flag of the server and draws no key until the person is known.
+- **«Актуальне».** `UpcomingBookings` registers the page actions with the dock: «Знайти» first and «Залишити запит» in the title line, or, with nothing ahead, as the key of the empty state (boards `DockPrimaryActual`, `DockPrimaryActualEmpty`); who creates classes has «Заняття» first and «Знайти» in the title line. The web's «Запросити», «Попит» and «Шукаю зал» are not in the app.
+- **The form.** On the web it is a sheet over the calendar or the feed; in the app it is `/me/requests?new=1`. Dismissed, it returns to the screen it was opened from; sent, it shows «Мої запити», as on the web.

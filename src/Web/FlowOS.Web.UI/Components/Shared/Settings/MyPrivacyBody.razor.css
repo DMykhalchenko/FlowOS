@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.prv-load {
+    padding-top: 20px;
+}
+
+.prv-h {
+    margin: 18px 0 0;
+    padding-bottom: 4px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.prv-policy {
+    margin: 12px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.prv-policy a {
+    font-weight: 600;
+    color: var(--take-ink);
+}

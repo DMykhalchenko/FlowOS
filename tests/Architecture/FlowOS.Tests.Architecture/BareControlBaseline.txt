@@ -5,6 +5,9 @@ src/Web/FlowOS.Web.UI/Components/Shared/Settings/MyNotices.razor	4	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/MySecurityBody.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/MyProfileFields.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/MySettingsHead.razor	1	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/Settings/PrivacyConfirm.razor	2	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/Settings/PrivacyCorrectionSheet.razor	1	0	1
+src/Web/FlowOS.Web.UI/Components/Shared/Settings/PrivacyRow.razor	1	0	0
 src/Web/FlowOS.Web/Components/Pages/Account/PhoneClaimPage.razor	2	0	0
 src/Web/FlowOS.Web/Components/Pages/Account/SignInPage.razor	7	0	0
 src/Web/FlowOS.Web/Components/Pages/Account/TelegramSignInWaitingPage.razor	1	0	0
@@ -243,8 +246,6 @@ src/Web/FlowOS.Web/Components/Shared/Settings/PaymentsSettingsBody.razor	6	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/PeopleSettingsBody.razor	3	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/PersonalInfoSettingsBody.razor	3	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/PlanComparisonBody.razor	2	0	0
-src/Web/FlowOS.Web/Components/Shared/Settings/PrivacyCorrectionSheet.razor	1	0	1
-src/Web/FlowOS.Web/Components/Shared/Settings/PrivacySettingsBody.razor	8	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/ProfileChecklistSheet.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/ProfileGalleryEditBody.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/PublicCalendarFeedSettingsBody.razor	4	0	0

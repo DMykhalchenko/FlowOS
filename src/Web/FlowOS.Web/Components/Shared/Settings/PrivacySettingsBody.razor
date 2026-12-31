@@ -30,56 +30,27 @@ else
            [data-cc-open] via a delegated listener, so no @@onclick / IJSRuntime is needed here.
            The board's second line reads the current choice («лише необхідні»); the choice lives in the browser (consent.js),
            so the line here is the true one that needs no JS: what the row is for. *@
-        <button type="button" class="prv-item prv-item--cookie" data-cc-open>
-            <span class="prv-item-body">
-                <span class="k">@Shared["PrivacySettings.Cookie"]</span>
-                <span class="v">@Shared["PrivacySettings.CookiePreferencesHint"]</span>
-            </span>
-            <span class="prv-chev" aria-hidden="true">›</span>
-        </button>
+        <PrivacyRow Kind="cookie" Title="@Shared["PrivacySettings.Cookie"]" Detail="@Shared["PrivacySettings.CookiePreferencesHint"]" data-cc-open />
 
         @if (_exportRequest is null && _export is { } ready)
         {
             @* #12191 (board PrivacyExportReady): the file is here, every account's way to take it. The whole row is the link, the action word stands
                where the chevron was; a plain link, the signed-in download is an HTTP route, not a Blazor page. *@
-            <a class="prv-item prv-item--export prv-item--ready" href="@DataExportDownloadEndpoints.OwnRouteFor(ready.PackageId)" download data-testid="privacy-export-download">
-                <span class="prv-item-body">
-                    <span class="k">@Shared["PrivacySettings.ExportTitle"]</span>
-                    <span class="v">@Shared["PrivacySettings.ExportReadyUntil", StudioTime.ToDisplay(ready.AvailableUntilUtc).ToString("d MMMM", CultureInfo.CurrentCulture)]</span>
-                </span>
-                <span class="prv-act">@Shared["PrivacySettings.ExportDownload"]</span>
-            </a>
-        }
-        else if (_exportRequest is null)
-        {
-            <button type="button" class="prv-item prv-item--export" disabled="@_exportBusy" @onclick="() => BeginConfirm(RequestKind.Export)">
-                <span class="prv-item-body">
-                    <span class="k">@Shared["PrivacySettings.ExportTitle"]</span>
-                    <span class="v">@ExportStatusText()</span>
-                </span>
-                <span class="prv-chev" aria-hidden="true">›</span>
-            </button>
+            <PrivacyRow Kind="export" Title="@Shared["PrivacySettings.ExportTitle"]" Action="@Shared["PrivacySettings.ExportDownload"]"
+                        Detail="@Shared["PrivacySettings.ExportReadyUntil", StudioTime.ToDisplay(ready.AvailableUntilUtc).ToString("d MMMM", CultureInfo.CurrentCulture)]"
+                        Href="@DataExportDownloadEndpoints.OwnRouteFor(ready.PackageId)" download data-testid="privacy-export-download" />
         }
         else
         {
             @* An open request is a FACT the person cannot act on again: no chevron, nothing to press. *@
-            <div class="prv-item prv-item--static prv-item--export">
-                <span class="prv-item-body">
-                    <span class="k">@Shared["PrivacySettings.ExportTitle"]</span>
-                    <span class="v">@ExportStatusText()</span>
-                </span>
-            </div>
+            <PrivacyRow Kind="export" Title="@Shared["PrivacySettings.ExportTitle"]" Detail="@ExportStatusText()" Static="@(_exportRequest is not null)"
+                        Disabled="_exportBusy" OnPress="() => BeginConfirm(RequestKind.Export)" />
         }
 
         @if (_confirmingType == RequestKind.Export)
         {
-            <div class="prv-confirm" role="status">
-                <p>@Shared["PrivacySettings.ConfirmExportBody"]</p>
-                <div class="prv-confirm-actions">
-                    <button class="prv-row-action" @onclick="CancelConfirm">@Shared["Common.Cancel"]</button>
-                    <button class="prv-row-action" disabled="@_exportBusy" @onclick="ConfirmExportAsync">@(_exportBusy ? Shared["PrivacySettings.Requesting"] : Shared["PrivacySettings.ConfirmExport"])</button>
-                </div>
-            </div>
+            <PrivacyConfirm Text="@Shared["PrivacySettings.ConfirmExportBody"]" Confirm="@Shared["PrivacySettings.ConfirmExport"]" Busy="_exportBusy"
+                            OnConfirm="ConfirmExportAsync" OnCancel="CancelConfirm" />
         }
 
         @if (!string.IsNullOrWhiteSpace(_exportError))
@@ -90,55 +61,23 @@ else
         @* #10541, D52-X84 (board Privacy): the third row, between the copy and the deletion. It opens the sheet / side panel; an open correction is a fact, not a key. *@
         @if (_correctionRequest is null)
         {
-            <button type="button" class="prv-item prv-item--correction" data-testid="privacy-correction-row" @onclick="() => _correcting = true">
-                <span class="prv-item-body">
-                    <span class="k">@Shared["PrivacySettings.CorrectionTitle"]</span>
-                    <span class="v">@Shared["PrivacySettings.CorrectionHint"]</span>
-                </span>
-                <span class="prv-chev" aria-hidden="true">›</span>
-            </button>
+            <PrivacyRow Kind="correction" Title="@Shared["PrivacySettings.CorrectionTitle"]" Detail="@Shared["PrivacySettings.CorrectionHint"]"
+                        OnPress="() => _correcting = true" data-testid="privacy-correction-row" />
         }
         else
         {
-            <div class="prv-item prv-item--static prv-item--correction">
-                <span class="prv-item-body">
-                    <span class="k">@Shared["PrivacySettings.CorrectionTitle"]</span>
-                    <span class="v">@Shared["PrivacySettings.Pending"]</span>
-                </span>
-            </div>
+            <PrivacyRow Kind="correction" Title="@Shared["PrivacySettings.CorrectionTitle"]" Detail="@Shared["PrivacySettings.Pending"]" Static="true" />
         }
 
         @* The board sends this row to the page DataDeletion, whose signed-in request («Надіслати запит на видалення», D38) is not built:
            /data-deletion is today the anonymous status page of Meta's callback. Until it is, the request stays here, behind its confirm. *@
-        @if (_deletionRequest is null)
-        {
-            <button type="button" class="prv-item prv-item--danger" disabled="@_deletionBusy" @onclick="BeginDeletionAsync">
-                <span class="prv-item-body">
-                    <span class="k">@Shared["PrivacySettings.DeletionTitle"]</span>
-                    <span class="v">@DeletionStatusText()</span>
-                </span>
-                <span class="prv-chev" aria-hidden="true">›</span>
-            </button>
-        }
-        else
-        {
-            <div class="prv-item prv-item--static prv-item--danger">
-                <span class="prv-item-body">
-                    <span class="k">@Shared["PrivacySettings.DeletionTitle"]</span>
-                    <span class="v">@DeletionStatusText()</span>
-                </span>
-            </div>
-        }
+        <PrivacyRow Kind="danger" Title="@Shared["PrivacySettings.DeletionTitle"]" Detail="@DeletionStatusText()" Static="@(_deletionRequest is not null)"
+                    Disabled="_deletionBusy" OnPress="BeginDeletionAsync" />
 
         @if (_confirmingType == RequestKind.Deletion)
         {
-            <div class="prv-confirm prv-confirm-danger" role="alertdialog">
-                <p>@Shared["PrivacySettings.ConfirmDeletionBody"]</p>
-                <div class="prv-confirm-actions">
-                    <button class="prv-row-action" @onclick="CancelConfirm">@Shared["Common.Cancel"]</button>
-                    <button class="prv-row-action destructive" disabled="@_deletionBusy" @onclick="ConfirmDeletionAsync">@(_deletionBusy ? Shared["PrivacySettings.Requesting"] : Shared["PrivacySettings.ConfirmDeletion"])</button>
-                </div>
-            </div>
+            <PrivacyConfirm Danger="true" Text="@Shared["PrivacySettings.ConfirmDeletionBody"]" Confirm="@Shared["PrivacySettings.ConfirmDeletion"]" Busy="_deletionBusy"
+                            OnConfirm="ConfirmDeletionAsync" OnCancel="CancelConfirm" />
         }
 
         @if (!string.IsNullOrWhiteSpace(_deletionError))
@@ -217,9 +156,10 @@ else
     private static PrivacyRequestDto? OpenOf(IReadOnlyList<PrivacyRequestDto> requests, PrivacyRequestType kind) =>
         requests.FirstOrDefault(r => r.RequestType == kind.ToString() && r.Status == nameof(PrivacyRequestStatus.Requested));
 
+    // A request the person withdrew was not refused by anybody (#13964).
     private static PrivacyRequestDto? LastResolvedOf(IReadOnlyList<PrivacyRequestDto> requests, PrivacyRequestType kind) =>
         requests
-            .Where(r => r.RequestType == kind.ToString() && r.Status != nameof(PrivacyRequestStatus.Requested))
+            .Where(r => r.RequestType == kind.ToString() && (r.Status is nameof(PrivacyRequestStatus.Completed) or nameof(PrivacyRequestStatus.Rejected)))
             .OrderByDescending(r => r.ResolvedAtUtc)
             .FirstOrDefault();
 

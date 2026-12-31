@@ -1,7 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Privacy settings body (#2144) — line-row + inline-confirm shape, the twin of
-   PaymentsSettingsBody's status rows (component-canon §2/§3/§4): tonal-hairline
-   key/value rows, no boxed .flow-panel cards, destructive action in --rose. */
+/* Privacy settings body (#2144). The rows and the confirmation are PrivacyRow and PrivacyConfirm of the library (#13964). */
 
 .prv-muted {
     margin: 0;
@@ -29,79 +27,6 @@
     color: var(--sumi-2);
 }
 
-.prv-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    min-height: 60px;
-    padding: 0;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    background: none;
-    font: inherit;
-    text-align: left;
-    color: var(--sumi);
-    cursor: pointer;
-}
-
-.prv-item--static {
-    cursor: default;
-}
-
-.prv-item:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-}
-
-.prv-item:disabled {
-    cursor: default;
-}
-
-@media (hover: hover) {
-    .prv-item:not(.prv-item--static):not(:disabled):hover .k {
-        text-decoration: underline;
-    }
-}
-
-.prv-item--danger {
-    color: var(--rose-ink);
-}
-
-.prv-item-body {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.prv-item-body .k {
-    font-size: 15px;
-}
-
-.prv-item-body .v {
-    font-size: 12px;
-    color: var(--sumi-2);
-}
-
-/* #12191 (board PrivacyExportReady) — the action word where the chevron stands, as SecurityFull's «Змінити». */
-.prv-item--ready {
-    text-decoration: none;
-}
-
-.prv-act {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--take-ink);
-    white-space: nowrap;
-}
-
-.prv-chev {
-    font-size: 18px;
-    color: var(--sumi-2);
-}
-
 .prv-policy {
     margin: 12px 0 0;
     font-size: 13px;
@@ -112,49 +37,4 @@
 .prv-policy a {
     font-weight: 600;
     color: var(--take-ink);
-}
-
-.prv-row-action {
-    font-size: 13px;
-    color: var(--take-ink);
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 4px 2px;
-    flex: 0 0 auto;
-    min-height: 44px;
-}
-
-.prv-row-action.destructive {
-    color: var(--rose-ink);
-}
-
-.prv-row-action:disabled {
-    color: var(--sumi-4);
-    cursor: default;
-}
-
-/* Inline confirm — tonal plane, no shadow (§4 toast/inline-feedback law). */
-.prv-confirm {
-    background: var(--paper-1);
-    border-radius: var(--r-md);
-    padding: 12px 14px;
-    margin: 4px 0 8px;
-}
-
-.prv-confirm p {
-    margin: 0 0 10px;
-    font-size: 13px;
-    color: var(--sumi-2);
-    line-height: 1.5;
-}
-
-.prv-confirm-danger p {
-    color: var(--sumi);
-}
-
-.prv-confirm-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 18px;
 }

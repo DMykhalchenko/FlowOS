@@ -15,7 +15,7 @@ namespace FlowOS.Web.Privacy;
 public sealed class PrivacyRequestClient : IPrivacyRequestClient
 {
     /// <summary>Board PrivacyCorrection (D52-X84): the field takes up to 1000 characters.</summary>
-    public const int MaxCorrectionLength = 1000;
+    public const int MaxCorrectionLength = MyPrivacy.MaxCorrectionLength;
 
     private readonly IServiceScopeFactory _scopeFactory;
 

@@ -10,6 +10,12 @@ public static class DockPageActionTargets
     // The public catalogue of practitioners — what «Знайти» opens.
     public const string Catalogue = "/practitioners";
 
+    // The form of a new class — what «Заняття» opens.
+    public const string NewClass = "/admin/schedule/new";
+
+    // The form of the person's own request, over «Мої запити» — what «Запит» opens where the screen has no form of its own (the app, #13957).
+    public const string NewRequest = FlowOS.Web.Relationships.SeekRoutes.MyRequestsNewPath;
+
     // The addresses that are the same destination as another one: `/discover` redirects (replace) to the catalogue.
     public static string? Canonical(string? href) => href switch
     {

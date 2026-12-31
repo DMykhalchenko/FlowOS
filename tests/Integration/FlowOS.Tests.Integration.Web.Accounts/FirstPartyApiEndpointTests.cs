@@ -51,6 +51,9 @@ public sealed class FirstPartyApiEndpointTests
         { "PUT", "/api/me/settings/quiet-hours/pass-through" },
         { "GET", "/api/me/security" },
         { "PUT", "/api/me/security/sharing" },
+        { "GET", "/api/me/privacy" },
+        { "POST", "/api/me/privacy/copy" },
+        { "POST", "/api/me/privacy/correction" },
         { "GET", "/api/me/payments" },
         { "GET", "/api/me/orders" },
         { "DELETE", "/api/me/orders/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b?space=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
@@ -749,6 +752,72 @@ public sealed class FirstPartyApiEndpointTests
             using var section = await Json(await SendAsync(client, "GET", path, person.Access));
             return section.RootElement.GetProperty("sharing").GetProperty("phone").GetBoolean();
         }
+    }
+
+    // #13964 — «Приватність»: each request is filed for the token's person alone, once while it is open; the correction opens their conversation with support.
+    [Theory]
+    [InlineData("uk", "Запит на виправлення даних · Мене записано відсутнім")]
+    [InlineData("en", "Data correction request · Мене записано відсутнім")]
+    public async Task ThePrivacy_IsReadAndAskedForTheTokensPersonOnly(string language, string firstMessage)
+    {
+        const string path = "/api/me/privacy";
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+        var bob = await SignInAsync(factory, client);
+
+        using (var copied = await Json(await SendAsync(client, "POST", path + "/copy", ann.Access)))
+            Assert.Equal("Open", copied.RootElement.GetProperty("copy").GetProperty("state").GetString());
+        await RefusedAsync(await SendAsync(client, "POST", path + "/copy", ann.Access), HttpStatusCode.Conflict, "privacy.request_already_pending");
+
+        foreach (var text in new[] { "   ", new string('a', 1001) })
+            await RefusedAsync(await PostJsonAsync(client, path + "/correction", ann.Access, JsonSerializer.Serialize(new { text })), HttpStatusCode.BadRequest, "invalid_request");
+        await RefusedAsync(await PostJsonAsync(client, path + "/correction", ann.Access, "{}"), HttpStatusCode.BadRequest, "invalid_request");
+
+        using var sent = await Json(await CorrectAsync());
+        var conversation = sent.RootElement.GetProperty("conversation").GetGuid();
+        using (var thread = await Json(await SendAsync(client, "GET", $"/api/me/conversations/{conversation}", ann.Access)))
+            Assert.Equal(firstMessage, thread.RootElement.GetProperty("messages").EnumerateArray().Single().GetProperty("text").GetString());
+        await RefusedAsync(await CorrectAsync(), HttpStatusCode.Conflict, "privacy.request_already_pending");
+
+        using (var mine = await Json(await SendAsync(client, "GET", path, ann.Access)))
+        {
+            Assert.Equal("Open", mine.RootElement.GetProperty("copy").GetProperty("state").GetString());
+            Assert.True(mine.RootElement.GetProperty("correctionOpen").GetBoolean());
+            Assert.Equal(JsonValueKind.Null, mine.RootElement.GetProperty("deletion").ValueKind);
+        }
+
+        using var theirs = await Json(await SendAsync(client, "GET", path, bob.Access));
+        Assert.Equal(JsonValueKind.Null, theirs.RootElement.GetProperty("copy").ValueKind);
+        Assert.False(theirs.RootElement.GetProperty("correctionOpen").GetBoolean());
+
+        Task<HttpResponseMessage> CorrectAsync()
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, path + "/correction") { Content = new StringContent("{\"text\":\" Мене записано відсутнім \"}", System.Text.Encoding.UTF8, "application/json") };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ann.Access);
+            request.Headers.AcceptLanguage.ParseAdd(language);
+            return client.SendAsync(request);
+        }
+
+        static async Task RefusedAsync(HttpResponseMessage answer, HttpStatusCode status, string error)
+        {
+            using var body = await Json(answer);
+            Assert.Equal((status, error), (answer.StatusCode, body.RootElement.GetProperty("error").GetString()));
+        }
+    }
+
+    // #13964 — the token of the app lives for weeks, so its API neither deletes the account nor hands over the person's data.
+    [Theory]
+    [InlineData("POST", "/api/me/privacy/deletion")]
+    [InlineData("DELETE", "/api/me/privacy")]
+    [InlineData("GET", "/api/me/privacy/copy")]
+    public async Task ThePrivacy_HasNoRouteForTheDeletionOrTheFile(string method, string path)
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var person = await SignInAsync(factory, client);
+
+        Assert.Contains((await SendAsync(client, method, path, person.Access)).StatusCode, new[] { HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed });
     }
 
     // #13938 — the choice is the token person's, kept whole, and only words of the catalogue get into it. A person with no student profile yet gets one with the first choice.
@@ -1509,10 +1578,13 @@ public sealed class FirstPartyApiEndpointTests
     }
 
     // #13842 — the card says the person of the token and nobody else: the stand's student has given no name and does not teach, the stand's teacher has and does.
-    [Fact]
-    public async Task ThePerson_IsTheTokensOwn_WithTheirOwnRoleWord()
+    // #13957 — a request is offered to the one who creates no classes, and only while the server takes requests.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ThePerson_IsTheTokensOwn_WithTheirOwnRoleWord(bool requests)
     {
-        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("Release:Relationships:Seek", requests ? "true" : "false"));
         var client = factory.CreateClient();
         var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
         var teacher = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
@@ -1522,11 +1594,13 @@ public sealed class FirstPartyApiEndpointTests
         Assert.Equal(DemoBookableStandScenario.StudentEmail, hers.RootElement.GetProperty("email").GetString());
         Assert.False(hers.RootElement.GetProperty("teaches").GetBoolean());
         Assert.Equal(JsonValueKind.Null, hers.RootElement.GetProperty("ownProfileHref").ValueKind);
+        Assert.Equal((false, requests), (hers.RootElement.GetProperty("createsClasses").GetBoolean(), hers.RootElement.GetProperty("leavesRequests").GetBoolean()));
 
         using var theirs = await Json(await SendAsync(client, "GET", "/api/me/person", teacher.Access));
         Assert.NotEqual(string.Empty, theirs.RootElement.GetProperty("name").GetString());
         Assert.Equal(DemoBookableStandScenario.HostEmail, theirs.RootElement.GetProperty("email").GetString());
         Assert.True(theirs.RootElement.GetProperty("teaches").GetBoolean());
+        Assert.Equal((true, false), (theirs.RootElement.GetProperty("createsClasses").GetBoolean(), theirs.RootElement.GetProperty("leavesRequests").GetBoolean()));
     }
 
     [Fact]
