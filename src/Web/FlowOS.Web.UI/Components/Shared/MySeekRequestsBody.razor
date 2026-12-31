@@ -86,7 +86,7 @@
 
 @if (!_loading && !_failed)
 {
-    <FlowWideAutoSelect @key="ShowDone" Query="request" FirstId="@(_rows.FirstOrDefault(r => r.IsLive != ShowDone)?.Id.ToString())" Picked="@(RequestParam is not null)" />
+    <FlowWideAutoSelect @key="ShowDone" Query="request" FirstId="@(_rows.FirstOrDefault(r => r.IsLive != ShowDone)?.Id.ToString())" Picked="@(RequestParam is not null || NewParam == NewValue)" />
 }
 
 @if (NewParam == NewValue && _person is { } creator)
