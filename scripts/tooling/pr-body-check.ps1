@@ -76,12 +76,12 @@ function Test-PrBody {
         $findings.Add('No issue reference: write `Closes #N` for the issue this PR completes, or `Related: #N`.')
     }
 
-    foreach ($f in (Test-BoardLines -Text $Text -Files $Files)) { $findings.Add($f) }
+    foreach ($f in (Test-BoardLine -Text $Text -Files $Files)) { $findings.Add($f) }
 
     return , $findings
 }
 
-function Test-BoardLines {
+function Test-BoardLine {
     param([string]$Text, [string[]]$Files)
     if (@($Files | Where-Object { $_ -match '^src/Web/.*\.(razor|css|js)$' }).Count -eq 0) { return }
     $visible = [regex]::Replace($Text, '(?s)<!--.*?-->', '')

@@ -126,16 +126,12 @@ foreach ($file in Get-ChildItem -LiteralPath (Join-Path $Root 'docs/help/article
     if ($head -match '(?m)^route:\s*(?<r>/\S*)') { $help[(Get-Key $Matches['r'])] = $slug }
 }
 
-function Format-Boards($b) { if ($b.Count -eq 0) { '—' } else { ($b | ForEach-Object { "``$_``" }) -join ', ' } }
+function Format-Board($b) { if ($b.Count -eq 0) { '—' } else { ($b | ForEach-Object { "``$_``" }) -join ', ' } }
 
 $rows = foreach ($key in ($pages.Keys | Sort-Object)) {
     $p = $pages[$key]
-    $board = if ($index.ContainsKey($key)) {
-        $i = $index[$key]
-        if ($i.NoBoard -and $i.Phone.Count -eq 0) { 'нет доски в индексе' } else { 'есть' }
-    } else { 'нет в индексе' }
     $phone = '—'; $desk = '—'; $states = '—'
-    if ($index.ContainsKey($key)) { $phone = Format-Boards $index[$key].Phone; $desk = Format-Boards $index[$key].Desk; $states = Format-Boards $index[$key].States }
+    if ($index.ContainsKey($key)) { $phone = Format-Board $index[$key].Phone; $desk = Format-Board $index[$key].Desk; $states = Format-Board $index[$key].States }
     $need = if ($verdicts.ContainsKey($key)) { "$($verdicts[$key].Verdict): $($verdicts[$key].Why)" }
             elseif ($exceptions.ContainsKey($key)) { "нет, по решению: $($exceptions[$key].Why) ($($exceptions[$key].Decision))" }
             elseif ($index.ContainsKey($key) -and ($index[$key].Phone.Count + $index[$key].Desk.Count + $index[$key].States.Count) -gt 0) { 'нет, доска есть' }
