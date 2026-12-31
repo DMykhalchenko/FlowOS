@@ -35,6 +35,18 @@ public sealed class PlaceAlternateNamesTests
         Assert.Equal(["Подол", "Podil"], podil.AlternateNames);
     }
 
+    // Owner 2026-12-31: people say «Лівий берег» for the district the table calls «Лівобережна», so the spoken name is the one in the parenthesis; the Russian spelling stays in the structured data.
+    [Fact]
+    public void Livoberezhna_CarriesItsSpokenNameFirst_AndKeepsTheRussianSpelling()
+    {
+        RealCities().TryGetBySlug("kyiv", out var kyiv);
+        Assert.True(kyiv.TryGetDistrict("livoberezhna", out var district));
+
+        Assert.Equal("Лівобережна", district.NameUk);
+        Assert.Equal(["Лівий берег", "Левобережная", "Livoberezhna"], district.AlternateNames);
+        Assert.Equal("Лівобережна (Лівий берег)", district.WithRussianInParentheses());
+    }
+
     [Fact]
     public void NoPlace_ListsItsUkrainianNameAgain_OrAnEmptyOrRepeatedOne()
     {

@@ -48,23 +48,48 @@ public sealed class ShellCultureTests
         Assert.Equal("uk", new ShellCulture(store).Language);
     }
 
+    // #13927 — a phone in another language must not name the days of the page; one in the same language keeps the format of its region.
+    [Theory]
+    [InlineData("uk", "ru-RU", "uk")]
+    [InlineData("uk", "uk-UA", "uk-UA")]
+    [InlineData("en", "de-DE", "en")]
+    [InlineData("en", "en-GB", "en-GB")]
+    public void Dates_AreInTheLanguageOfTheInterface(string language, string device, string formats) => Restoring(() =>
+    {
+        var culture = new ShellCulture(new DictionaryStore());
+        culture.Remember(language);
+
+        culture.Start(new CultureInfo(device));
+
+        AssertInForce(language, formats);
+    });
+
+    // The device is the one of the start: after the first language replaced the culture of the thread, the switch still knows the phone's region.
     [Fact]
-    public void Apply_PutsTheLanguageOnTheInterfaceAndTheDeviceOnDatesAndNumbers()
+    public void ALanguageChosenLater_TakesTheDatesWithIt_AndTheRegionOfTheDevice() => Restoring(() =>
+    {
+        var culture = new ShellCulture(new DictionaryStore());
+        culture.Start(new CultureInfo("en-GB"));
+        AssertInForce("uk", "uk");
+
+        culture.Remember("en");
+        culture.Apply();
+
+        AssertInForce("en", "en-GB");
+    });
+
+    private static void AssertInForce(string language, string formats)
+    {
+        Assert.Equal((language, language), (CultureInfo.CurrentUICulture.Name, CultureInfo.DefaultThreadCurrentUICulture?.Name));
+        Assert.Equal((formats, formats), (CultureInfo.CurrentCulture.Name, CultureInfo.DefaultThreadCurrentCulture?.Name));
+    }
+
+    private static void Restoring(Action test)
     {
         var before = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture, CultureInfo.DefaultThreadCurrentCulture, CultureInfo.DefaultThreadCurrentUICulture);
         try
         {
-            var store = new DictionaryStore();
-            var culture = new ShellCulture(store);
-            culture.Remember("en");
-            var device = new CultureInfo("de-DE");
-
-            culture.Apply(device);
-
-            Assert.Equal("en", CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
-            Assert.Equal("de-DE", CultureInfo.CurrentCulture.Name);
-            Assert.Equal("de-DE", CultureInfo.DefaultThreadCurrentCulture?.Name);
-            Assert.Equal("en", CultureInfo.DefaultThreadCurrentUICulture?.TwoLetterISOLanguageName);
+            test();
         }
         finally
         {
