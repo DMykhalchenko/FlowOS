@@ -65,6 +65,8 @@ public sealed class ShellTargetTests
     [InlineData("/settings?active=notifications")]
     [InlineData("/settings?active=security")]
     [InlineData("/settings?active=privacy")]
+    [InlineData("/me/whats-new")]
+    [InlineData("/me/whats-new?for=client")]
     [InlineData("/me/teachers")]
     [InlineData("/me/settings/disciplines")]
     [InlineData("/me/settings/disciplines?direction=movement")]
