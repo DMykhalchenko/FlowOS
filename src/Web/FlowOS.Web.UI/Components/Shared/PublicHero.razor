@@ -1,4 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Media
 @* #8387 (D13-P1…P5, board PublicProfile; D19-S5 «страница делит основу с /p») — the first screen of a public
    page: one photo with the subject written on it. Shared by /p/{slug} and /s/{slug}, which differ in WHAT is
    written (eyebrow, meta) and WHICH actions sit at the foot, not in the frame. It takes plain values, not
@@ -11,7 +12,7 @@
     {
         @* #9972 — the first screen is the page's LCP: eager and high priority, sized from the rendition ladder. From 48rem
            this frame is hidden for PublicDeskFrame's, so there it asks for the smallest rendition (sizes 1px). *@
-        <img class="pub-hero-photo" src="@MediaImage.Src(photo)" srcset="@MediaImage.SrcSet(photo)" sizes="(min-width: 48rem) 1px, 100vw"
+        <img class="pub-hero-photo" src="@MediaImage.Src(photo, host: MediaHost)" srcset="@MediaImage.SrcSet(photo, MediaHost)" sizes="(min-width: 48rem) 1px, 100vw"
              fetchpriority="high" decoding="async" alt="" data-cover-focus="@CoverFocusValue" />
     }
     else
@@ -33,7 +34,7 @@
     <div class="pub-hero-scrim pub-hero-scrim--bottom" aria-hidden="true"></div>
 
     <header class="pub-hero-bar">
-        <PublicBackButton Class="pub-hero-back" />
+        <PublicBackButton OnBack="OnBack" Class="pub-hero-back" />
         @if (ShowShare)
         {
             <button type="button" class="pub-hero-share flow-round-key flow-round-key--media" @onclick="OnShare" aria-label="@ShareLabel">
@@ -117,7 +118,7 @@
             {
                 @* #5495 — the pill names the session it books, so the pick is visible, not silent. *@
                 @* #7439, D52-P4 (board SpacePublic): the main key is filled with the space's accent when it chose one; a profile of a person passes none and keeps the glass. *@
-                <a class="@BookClass" href="@BookHref">
+                <a class="@BookClass" href="@BookHref" @onclick="OnBook" @onclick:preventDefault="OnBook.HasDelegate">
                     <AccentKeyFill Hex="@AccentHex" Radius="27" />
                     <span class="pub-hero-book-title">@BookTitle</span>
                     <span class="pub-hero-book-when">@BookWhen</span>
@@ -233,6 +234,9 @@
 
     [Parameter, EditorRequired] public string Title { get; set; } = "";
 
+    /// <summary>The site the stored photos are asked from, for a page that is not the site's own (the app).</summary>
+    [Parameter] public string? MediaHost { get; set; }
+
     // A media URL ("/media/{key}"); null renders the board's empty-photo state.
     [Parameter] public string? PhotoSrc { get; set; }
 
@@ -298,6 +302,12 @@
 
     // The pill at the foot; absent when there is nothing to book.
     [Parameter] public string? BookHref { get; set; }
+
+    /// <summary>What «‹» does, where the host knows the way back itself (the app).</summary>
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    // Set where the class opens over the page in place of the address of the pill (the app).
+    [Parameter] public EventCallback OnBook { get; set; }
 
     [Parameter] public string BookTitle { get; set; } = "";
 

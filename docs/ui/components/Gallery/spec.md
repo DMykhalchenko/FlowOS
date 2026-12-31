@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `Gallery` *(public name — no `Flow` prefix, §10)* |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/Gallery.razor` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/Gallery.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §5a / §6a — the gallery is the same drum, horizontal |
 | **Vocabulary** | DrumFeed *(horizontal)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
@@ -45,7 +45,7 @@ The canonical **horizontal photo barrel** — a scrollable drum of photos, the c
 
 ## Discrepancies / backlog
 
-- ~~**Current impl is a plain horizontal scroll** — align to the ratified horizontal drum focus (centre-forward + recede/fade), sharing the feed perspective params. (#1886)~~ **RESOLVED** — the drum ships: `perspective: 820px` + `scroll-snap-type: x mandatory` on `.gallery`, a `gallery-depth` scroll-timeline (`animation-timeline: view(inline)`) driving `translateZ(-72px)/opacity .40` at the edges → `translateZ(28px)/opacity 1` at centre, with a flat `@supports not (animation-timeline: view())` fallback and a reduced-motion branch. Verified `src/Web/FlowOS.Web/Components/Shared/Gallery.razor.css:13-38` (canon-rot sweep #2460).
+- ~~**Current impl is a plain horizontal scroll** — align to the ratified horizontal drum focus (centre-forward + recede/fade), sharing the feed perspective params. (#1886)~~ **RESOLVED** — the drum ships: `perspective: 820px` + `scroll-snap-type: x mandatory` on `.gallery`, a `gallery-depth` scroll-timeline (`animation-timeline: view(inline)`) driving `translateZ(-72px)/opacity .40` at the edges → `translateZ(28px)/opacity 1` at centre, with a flat `@supports not (animation-timeline: view())` fallback and a reduced-motion branch. Verified `src/Web/FlowOS.Web.UI/Components/Shared/Gallery.razor.css:13-38` (canon-rot sweep #2460).
 - ~~**The drum opens flush-left, not on a focus tile** — the scroll-snap centres a tile only once you scroll; at load `scrollLeft=0` leaves the first tile off-centre (measured +30px at 390 / +17px in the 520px profile column) and no browser initial-snaps. Re-reported as "не отцентрована". (#3303)~~ **RESOLVED** — the drum now lands on its designated focus tile at load (see *Resting focus* above): the middle tile is marked `data-gallery-focus` and `js/app.js` centres it via layout geometry, instant. Verified live at 390/1440 (Δ=−1px both) and guarded by the `gallery-drum-opens-on-focus` claim (`.claude/skills/verify/scripts/claims.js`).
 - **RESOLVED (#2487).** Owner report: upload appeared broken and the surface didn't look canonical. Three implementation bugs, not a design disagreement (the intended design — hidden native input, styled label trigger — was always canon-consistent):
   1. `::deep .gallery-add-input` (nothing before `::deep`) never compiled into the served CSS bundle at all — verified against the actual output: every other `.gallery-*` rule got its Blazor scope-attribute suffix, this one silently didn't. The raw unstyled native file input rendered fully visible next to the styled add-tile. Fixed by wrapping the label + `InputFile` in a real `.gallery-add` DOM ancestor for `::deep` to anchor on.

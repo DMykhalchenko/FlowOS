@@ -156,6 +156,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<FlowOS.Web.Public.IDirectoryReader>(sp => new HttpDirectoryReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
         // «Заняття» (#13990): the class catalogue of the site.
         builder.Services.AddSingleton<FlowOS.Web.ClassCatalogue.IClassCatalogueReader>(sp => new HttpClassCatalogueReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<FlowOS.Web.Public.ITeacherPageReader>(sp => new HttpTeacherPageReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton(sp => new HttpMyTeachersClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.People.IMyTeachersClient>(sp => sp.GetRequiredService<HttpMyTeachersClient>());
         builder.Services.AddSingleton<FlowOS.Web.People.IMyTeachersPageReader>(sp => sp.GetRequiredService<HttpMyTeachersClient>());

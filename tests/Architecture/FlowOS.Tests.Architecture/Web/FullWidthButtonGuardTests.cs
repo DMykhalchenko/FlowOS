@@ -41,7 +41,7 @@ public sealed class FullWidthButtonGuardTests
     private static readonly HashSet<string> KnownFullWidth = new(StringComparer.Ordinal)
     {
         ".ev-cancel-btn :: src/Web/FlowOS.Web/Components/Shared/EventDetail.razor.css",
-        ".gallery-remove-btn :: src/Web/FlowOS.Web/Components/Shared/Gallery.razor.css",
+        ".gallery-remove-btn :: src/Web/FlowOS.Web.UI/Components/Shared/Gallery.razor.css",
     };
 
     [Fact]

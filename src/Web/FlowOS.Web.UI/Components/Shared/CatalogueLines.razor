@@ -1,0 +1,58 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* What stands under a schedule, drawn from what the host has already read: CatalogueMoreLine reads it on the site, the page of a teacher brings it with the rest of the page. *@
+@using FlowOS.Web.ClassCatalogue
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* D52-K35 (#13780; boards DeskSpacePublic, SpaceSched, SpaceSchedSeek, PublicProfileSchedSeek, SpaceClasses): what stands under a schedule is one block — the key of the month and
+   «Немає зручного часу?» first, then under a thin line the quiet links in one row. A part with nothing to lead to is not drawn, and the line goes with its links. *@
+@if (MonthHref is not null || SeekPath is not null)
+{
+    <div class="@TopClass">
+        @* D52-K33 (#13763): the seven days end with the way to the month, which opens with today chosen. *@
+        @if (MonthHref is not null)
+        {
+            <a class="cml-month" href="@MonthHref"><FlowIcon Name="calendar" Size="20" />@Localizer["StudioHome.ScheduleAll"]</a>
+        }
+        @* D52-X63y (2) (#12375): the «Шукаю» form of this space or teacher. Only while «Шукаю» (kind 1) is on; the hosts are the pages whose form the same slug opens. *@
+        @if (SeekPath is not null)
+        {
+            <a class="cml-seek" href="@SeekPath">
+                <span class="cml-seek__q">@Localizer["Seek.NoTime.Question"]</span>
+                <span class="cml-seek__go">@Localizer["Seek.NoTime.Write"]</span>
+            </a>
+        }
+    </div>
+}
+
+@if (Link is not null || Guide is not null || Also is not null)
+{
+    <div class="cml-quiet">
+        @if (Link is not null)
+        {
+            <a class="cml" href="@Link.Path">@Link.Label</a>
+        }
+        @* #10476: the guide of the space's district — a space's page is where a guide about its district is most likely to be read, and it was an orphan. *@
+        @if (Guide is not null)
+        {
+            <a class="cml" href="@Guide.Path">@Guide.Label</a>
+        }
+        @Also
+    </div>
+}
+
+@code {
+    /// The page of the month; null where the host is that page, or has none (a teacher).
+    [Parameter] public string? MonthHref { get; set; }
+
+    [Parameter] public string? SeekPath { get; set; }
+
+    [Parameter] public ClassCatalogueLink? Link { get; set; }
+
+    [Parameter] public ClassCatalogueLink? Guide { get; set; }
+
+    /// The host's own links, drawn last in the quiet row; null when it has none, or an empty row would be left.
+    [Parameter] public RenderFragment? Also { get; set; }
+
+    private string TopClass => "cml-top" + (MonthHref is null ? "" : " cml-top--key") + (SeekPath is null ? "" : " cml-top--seek");
+}

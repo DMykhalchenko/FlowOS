@@ -1,0 +1,49 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The page of a teacher in the app (net11 3.9w, #13988), at the site's own address and over the site's view (boards PublicProfileBack, DeskPublicBack): the whole screen, with its own «‹».
+   A class opens over the page (`?event=`), as over the catalogue; the plans, the gifts and the pages the teacher writes are the web's until the app has them. *@
+@page "/p/{Slug}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits BookingSheetPage
+@using FlowOS.Web.Components.Pages.Public
+@using FlowOS.Web.Components.Shared
+@using Microsoft.JSInterop
+@inject IJSRuntime Page
+
+@if (Actor is { } actor)
+{
+    <FlowMasterDetail Sheet="true" Scrim="true" DetailOpen="@SheetOpen" OnDismiss="CloseAsync">
+        <Master>
+            <TeacherPageBody @ref="_body" ActorId="actor" Slug="@Slug" Tab="@Tab" MediaHost="@MediaHost" PanelOpen="@SheetOpen"
+                             OnBook="@(slot => OpenSheet("event", slot))" OnBack="LeavePageAsync" OnFailure="EndWhenSignedOut" />
+        </Master>
+        <Detail>
+            @if (Event is { } slot)
+            {
+                <BookedClass @ref="Sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnPay="@(() => Browser.OpenPageAsync($"/me/event/{slot}"))">
+                    <NotBooked>
+                        <OpenClass @key="Returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnWeb="Browser.OpenPageAsync" />
+                    </NotBooked>
+                </BookedClass>
+            }
+        </Detail>
+    </FlowMasterDetail>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    [SupplyParameterFromQuery(Name = "tab")] private string? Tab { get; set; }
+
+    private TeacherPageBody? _body;
+
+    protected override Task ReloadListAsync() => _body?.ReloadAsync() ?? Task.CompletedTask;
+
+    // «‹» is the phone's «back»; a page opened by a link from outside gives its place to the catalogue.
+    private async Task LeavePageAsync()
+    {
+        if (await HasPageBehindAsync())
+            await Page.InvokeVoidAsync("history.back");
+        else
+            Navigation.NavigateTo("/practitioners", replace: true);
+    }
+}

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace FlowOS.App.Components;
 
-// A catalogue of the site with a class open over it (`?event=`): the filters are the rest of the address, and the list under a closed sheet is the one it was opened from (#13973, #13990).
+// A page of the site with a class open over it (`?event=`): the rest of the address stays, and the list under a closed sheet is the one it was opened from (#13973, #13988, #13990).
 public abstract class BookingSheetPage : SheetPage
 {
     [Inject] protected ShellBrowser Browser { get; set; } = default!;
@@ -18,7 +18,7 @@ public abstract class BookingSheetPage : SheetPage
 
     protected override bool SheetOpen => Event is not null;
 
-    /// <summary>The site the pictures of the catalogue are read from.</summary>
+    /// <summary>The site the pictures of the page are read from.</summary>
     protected string MediaHost => Host.BaseAddress.GetLeftPart(UriPartial.Authority);
 
     protected BookedClass? Sheet { get; set; }

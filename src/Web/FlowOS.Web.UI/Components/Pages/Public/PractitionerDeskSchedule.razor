@@ -12,9 +12,8 @@
     {
         <p class="pds-note">@Note</p>
     }
-    <PractitionerScheduleByDay Sessions="Sessions" ProfileSlug="@ProfileSlug" Scope="d" />
-    <CatalogueMoreLine TeacherSlug="@ProfileSlug" />
-    <PeerTeachers TeacherSlug="@ProfileSlug" />
+    <PractitionerScheduleByDay Sessions="Sessions" ProfileSlug="@ProfileSlug" Scope="d" OnBook="OnBook" />
+    @Under
 </div>
 
 @code {
@@ -22,4 +21,9 @@
     [Parameter, EditorRequired] public string ProfileSlug { get; set; } = "";
 
     [Parameter] public string? Note { get; set; }
+
+    // What stands under the schedule: the way to other classes and other teachers, the same as on the phone page.
+    [Parameter] public RenderFragment? Under { get; set; }
+
+    [Parameter] public EventCallback<Guid> OnBook { get; set; }
 }

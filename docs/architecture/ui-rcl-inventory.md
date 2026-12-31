@@ -631,6 +631,12 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 
 `/me/whats-new` left the library for the host again (layer 6 had moved it): the app has its own page at that address, and two pages of one address stop the app at start (`AppRoutesAreUniqueGuardTests`). What both draw is `WhatsNewList` in the library: it takes `MyWhatsNew` (the releases, the weeks that could not be read, the person's audiences, the day of the last visit) and keeps the tab in `?for=`. The host's page fills it from the embedded changelog, as before; `MyWhatsNewBody` fills it from `IMyWhatsNewClient`, which over HTTP is `GET /api/me/whats-new`, and tells the visit by `POST /api/me/whats-new/viewed`. The read marks nothing, so a repeated one clears no dot. The audiences are `ChangelogAudiences.Of` on both sides, from the roles a sign-in would give.
 
+## The page of a teacher in the app (net11 3.9w, #13988)
+
+- **One view, two hosts.** `TeacherView` in the library draws `/p/{slug}` from one record, `TeacherPage`, and everything it is made of moved with it (`PublicHero`, `PublicDeskFrame`, `Gallery`, `PeerTeachers`, `PractitionerDeskSchedule`). The page of the site stays in the host: it has the head, the prerender, the booking sheet, the plans, the gifts and the sign-in. Its parts reach the view as content and events.
+- **The read.** `ITeacherPageReader`: `TeacherPageReader` in the host composes the page and publishes it on the site; over HTTP it is `GET /api/me/catalogue/teachers/{slug}`. It answers what anybody sees at the address; a profile that is not public is a 404 for its owner too. Only `Favorite` depends on who asks, and it is null for the teacher themselves.
+- **The app.** `TeacherPageBody` reads and shows the page; `TeacherPage.razor` opens a class over it (`?event=`), as the catalogue does. The page is the whole screen: `ShellTarget.IsTeacher` takes the app's head and dock away, and «‹» of the photo goes back, or to «Знайти» when the page was opened by a link. `?book=` of the site becomes `?event=`; `?sheet=`, `?plan=`, `?start=`, `?follow=` and the pages under `/p/{slug}/` open in the browser.
+
 ## A web view too old for the app (#13981)
 
 - **The limit is Chrome 111** (`ShellWebView.Lowest`). `blazor.webview.js` does not parse below 80; the library's colours are made with `color-mix`, known from 111, so between 80 and 110 the app would start and be drawn wrong. Raise the number when the library starts to need something newer.

@@ -98,6 +98,26 @@
     }
 }
 
+/* The page of a teacher is the whole screen at every width (boards PublicProfileBack, DeskPublicBack): no head and no dock of the app. The keys of a class opened over it stand in the dock, so it comes with them.
+   Where the web view reaches under the system bars, what is written and pressed on the photo stays clear of them. */
+.sh--public .sh-head,
+.sh--public:not(:has(.dock-wrap.has-context)) ::deep .dock-wrap,
+.sh--public:not(:has(.dock-wrap.has-context)) ::deep .dock-fade {
+    display: none;
+}
+
+.sh--public .sh-main {
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+.sh--public .sh-main ::deep .pub-hero-screen {
+    height: calc(100svh - env(safe-area-inset-bottom));
+}
+
+.sh--public .sh-main ::deep .pub-hero-bar {
+    top: env(safe-area-inset-top);
+}
+
 /* A sheet the page draws where it stands (no host for sheets here): a phone shows no app navigation under it, by the rule of FlowDock's `dock--under-sheet` (#10944).
    A sheet that brought keys of its own keeps the dock, which holds them (#13932); a picker over such a sheet says it hides the dock, and nobody else here listens to that. */
 @media (max-width: 599px) {

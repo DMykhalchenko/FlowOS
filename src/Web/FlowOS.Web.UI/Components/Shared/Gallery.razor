@@ -6,6 +6,7 @@
    add-tile within the same drum geometry — the read-only call sites (peer Profile view, public pages)
    are untouched since Editable defaults to false. *@
 
+@using FlowOS.Web.Media
 @using Microsoft.AspNetCore.Components.Forms
 
 <div class="gallery scroll-chrome-none" role="list" aria-label="@Label">
@@ -15,7 +16,7 @@
         var itemRef = ItemRefOf(src);
         <div class="gallery-cell" role="listitem" data-gallery-focus="@(i == FocusIndex ? "true" : null)">
             <div class="gallery-thumb">
-                <img class="gallery-img" src="@MediaImage.Src(src)" srcset="@MediaImage.SrcSet(src)" sizes="(min-width: 48rem) 360px, 80vw" alt="@(Alt ?? Label)" loading="lazy" decoding="async" />
+                <img class="gallery-img" src="@MediaImage.Src(src, host: MediaHost)" srcset="@MediaImage.SrcSet(src, MediaHost)" sizes="(min-width: 48rem) 360px, 80vw" alt="@(Alt ?? Label)" loading="lazy" decoding="async" />
                 @if (Editable)
                 {
                     @* #3310 — the designation's STATE and its CONTROL are the same object: a compact chip,
@@ -85,6 +86,9 @@
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<string> Items { get; set; } = [];
+    /// <summary>The site the stored photos are asked from, for a page that is not the site's own (the app).</summary>
+    [Parameter] public string? MediaHost { get; set; }
+
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Alt { get; set; }
 
