@@ -18,7 +18,7 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230181623_AddSearchAnnouncements";
+    public override string LastMigrationId => "20261231064718_ComplexJsonCollections";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -332,6 +332,20 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("subject_studio_id");
 
+                b.ComplexCollection(typeof(List<Dictionary<string, object>>), "_changes", "FlowOS.Modules.Platform.Domain.Audit.OperatorAuditEntry._changes#OperatorAuditFieldChange", b1 =>
+                    {
+                        b1.Property<string>("After");
+
+                        b1.Property<string>("Before");
+
+                        b1.Property<string>("Field")
+                            .IsRequired();
+
+                        b1
+                            .ToJson("changes")
+                            .HasColumnType("jsonb");
+                    });
+
                 b.HasKey("Id");
 
                 b.HasIndex("OccurredAtUtc")
@@ -368,7 +382,7 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("match_count");
 
-                b.Property<Guid[]>("MatchedAccountIds")
+                b.PrimitiveCollection<Guid[]>("MatchedAccountIds")
                     .IsRequired()
                     .HasColumnType("uuid[]")
                     .HasColumnName("matched_account_ids");
@@ -1343,6 +1357,25 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAddOrUpdate()
                     .HasColumnType("xid")
                     .HasColumnName("xmin");
+
+                b.ComplexCollection(typeof(List<Dictionary<string, object>>), "_steps", "FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequest._steps#PrivacyRequestStep", b1 =>
+                    {
+                        b1.Property<string>("Actor")
+                            .IsRequired();
+
+                        b1.Property<DateTimeOffset>("AtUtc");
+
+                        b1.Property<int>("Done");
+
+                        b1.Property<string>("Kind")
+                            .IsRequired();
+
+                        b1.Property<int>("Total");
+
+                        b1
+                            .ToJson("steps")
+                            .HasColumnType("jsonb");
+                    });
 
                 b.HasKey("Id");
 
@@ -2399,37 +2432,6 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("OpenIddictTokens", "public");
             });
 
-        modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Audit.OperatorAuditEntry", b =>
-            {
-                b.OwnsMany("FlowOS.Modules.Platform.Domain.Audit.OperatorAuditFieldChange", "Changes", b1 =>
-                    {
-                        b1.Property<Guid>("OperatorAuditEntryId");
-
-                        b1.Property<int>("__synthesizedOrdinal")
-                            .ValueGeneratedOnAdd();
-
-                        b1.Property<string>("After");
-
-                        b1.Property<string>("Before");
-
-                        b1.Property<string>("Field")
-                            .IsRequired();
-
-                        b1.HasKey("OperatorAuditEntryId", "__synthesizedOrdinal");
-
-                        b1.ToTable("operator_audit_entries", "platform");
-
-                        b1
-                            .ToJson("changes")
-                            .HasColumnType("jsonb");
-
-                        b1.WithOwner()
-                            .HasForeignKey("OperatorAuditEntryId");
-                    });
-
-                b.Navigation("Changes");
-            });
-
         modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Identity.FirstPartyToken", b =>
             {
                 b.HasOne("FlowOS.Modules.Platform.Domain.Identity.DeviceSession", null)
@@ -2437,42 +2439,6 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("SessionId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
-            });
-
-        modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequest", b =>
-            {
-                b.OwnsMany("FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequestStep", "Steps", b1 =>
-                    {
-                        b1.Property<Guid>("PrivacyRequestId");
-
-                        b1.Property<int>("__synthesizedOrdinal")
-                            .ValueGeneratedOnAdd();
-
-                        b1.Property<string>("Actor")
-                            .IsRequired();
-
-                        b1.Property<DateTimeOffset>("AtUtc");
-
-                        b1.Property<int>("Done");
-
-                        b1.Property<string>("Kind")
-                            .IsRequired();
-
-                        b1.Property<int>("Total");
-
-                        b1.HasKey("PrivacyRequestId", "__synthesizedOrdinal");
-
-                        b1.ToTable("privacy_requests", "platform");
-
-                        b1
-                            .ToJson("steps")
-                            .HasColumnType("jsonb");
-
-                        b1.WithOwner()
-                            .HasForeignKey("PrivacyRequestId");
-                    });
-
-                b.Navigation("Steps");
             });
 
         modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Subscriptions.Subscription", b =>

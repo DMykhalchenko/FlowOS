@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
@@ -44,12 +45,14 @@ public sealed class StudentPaymentHistoryClientTests
     private readonly IMembershipPurchaseRepository _purchases = Substitute.For<IMembershipPurchaseRepository>();
     private readonly IMembershipGiftRepository _gifts = Substitute.For<IMembershipGiftRepository>();
     private readonly IMembershipRepository _memberships = Substitute.For<IMembershipRepository>();
+    private IReleaseFlagGate _flags = new OnlyReleaseFlagGate();
 
     private IStudentPaymentHistoryClient Sut()
     {
         var services = new ServiceCollection();
         services.AddSingleton<TimeProvider>(_clock);
         services.AddSingleton(new StudioTime(new ConfigurationBuilder().Build(), _clock));
+        services.AddSingleton(_flags);
         services.AddSingleton(_clients);
         services.AddSingleton(_payments);
         services.AddSingleton(_tenants);
@@ -303,6 +306,32 @@ public sealed class StudentPaymentHistoryClientTests
 
         Assert.Single((await Sut().GetAsync(Person, null, CancellationToken.None)).Debts);
         Assert.Empty((await Sut().GetAsync(Person, new DateOnly(2026, 11, 1), CancellationToken.None)).Debts);
+    }
+
+    // #11064 — a receipt is of a card payment through monobank acquiring, refunded or not, with the release flag on, and of nothing else.
+    [Theory]
+    [InlineData(PaymentProvider.Monobank, false, true, true)]
+    [InlineData(PaymentProvider.Monobank, true, true, true)]
+    [InlineData(PaymentProvider.Monobank, false, false, false)]
+    [InlineData(PaymentProvider.LiqPay, false, true, false)]
+    [InlineData(PaymentProvider.MonobankTerminal, false, true, false)]
+    public async Task AReceipt_IsOfAMonobankCardPayment(PaymentProvider provider, bool refunded, bool flagOn, bool given)
+    {
+        Names();
+        if (flagOn)
+            _flags = new OnlyReleaseFlagGate(ReleaseFlags.PaymentsProviderReceipt);
+        var client = Client.CreateLinked(SpaceA, Person, "a@example.com", "Олена");
+        _clients.GetByLinkedActorAcrossTenantsAsync(Person, Arg.Any<CancellationToken>()).Returns([client]);
+        _bookings.GetBookingHistoryAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+        var payment = Payment.Create(SpaceA, OrderId.New(), PaymentClientId.ForCrmClient(client.Id.Value), "ref", 35_000, "Йога", provider: provider);
+        payment.MarkCompleted("callback", Now.AddDays(-1));
+        if (refunded)
+            payment.MarkRefunded("booking.cancelled", Now);
+        Settlements(new PersonSettlement(payment, ConnectionOwnerKind.Studio, SpaceA.Value));
+
+        var row = Assert.Single(Assert.Single((await Sut().GetAsync(Person, null, CancellationToken.None)).Months).Rows);
+
+        Assert.Equal(given ? $"/payments/receipt/{SpaceA.Value}/{payment.Id.Value}" : null, row.ReceiptHref);
     }
 
     [Fact]

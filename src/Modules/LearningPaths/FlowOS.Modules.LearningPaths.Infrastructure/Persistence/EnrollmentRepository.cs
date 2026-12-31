@@ -12,8 +12,11 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
     private readonly LearningPathsDbContext _db;
     public EnrollmentRepository(LearningPathsDbContext db) => _db = db;
 
+    // #13886 — one query with joins for the progress and the hours, as EF already did when nobody said (it warned about that).
+    private IQueryable<Enrollment> Aggregates => _db.Enrollments.AsSingleQuery();
+
     public Task<Enrollment?> FindAsync(EnrollmentId id, PlanOwner owner, CancellationToken cancellationToken)
-        => _db.Enrollments
+        => Aggregates
              .Include(e => e.Progress)
              .FirstOrDefaultAsync(
                  e => e.Id == id && e.PlanOwnerKind == owner.Kind && e.PlanOwnerId == owner.Id,
@@ -21,7 +24,7 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
 
     public Task<Enrollment?> FindActiveAsync(
         LearningPathId learningPathId, EnrollmentSubject subject, CancellationToken cancellationToken)
-        => _db.Enrollments
+        => Aggregates
              .Include(e => e.Progress)
              .FirstOrDefaultAsync(
                  e => e.LearningPathId == learningPathId
@@ -33,7 +36,7 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
     public async Task<IReadOnlyList<Enrollment>> GetBySubjectAsync(
         PlanOwner owner, EnrollmentSubject subject, CancellationToken cancellationToken)
     {
-        var results = await _db.Enrollments
+        var results = await Aggregates
             .Include(e => e.Progress)
             .Where(e => e.PlanOwnerKind == owner.Kind && e.PlanOwnerId == owner.Id
                      && e.SubjectKind == subject.Kind && e.SubjectId == subject.Id)
@@ -56,7 +59,7 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
         var clientIds = subjects.Where(s => s.Kind == EnrollmentSubjectKind.Client).Select(s => s.Id).ToList();
         var actorIds = subjects.Where(s => s.Kind == EnrollmentSubjectKind.PlatformActor).Select(s => s.Id).ToList();
 
-        var results = await _db.Enrollments
+        var results = await Aggregates
             .Include(e => e.Progress)
             .Where(e =>
                 (e.SubjectKind == EnrollmentSubjectKind.Client && clientIds.Contains(e.SubjectId))
@@ -71,7 +74,7 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
 
     public async Task<IReadOnlyDictionary<LearningPathId, int>> CountStudentsByPlanAsync(PlanOwner owner, CancellationToken cancellationToken)
     {
-        var rows = await _db.Enrollments
+        var rows = await Aggregates
             .Where(e => e.PlanOwnerKind == owner.Kind && e.PlanOwnerId == owner.Id && e.Status != EnrollmentStatus.Withdrawn)
             .GroupBy(e => e.LearningPathId)
             .Select(g => new { PathId = g.Key, Count = g.Count() })
@@ -85,7 +88,7 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
     public async Task<IReadOnlyList<Enrollment>> GetByLearningPathAsync(
         PlanOwner owner, LearningPathId learningPathId, CancellationToken cancellationToken)
     {
-        var results = await _db.Enrollments
+        var results = await Aggregates
             .Include(e => e.Progress)
             .Where(e => e.PlanOwnerKind == owner.Kind && e.PlanOwnerId == owner.Id && e.LearningPathId == learningPathId)
             .OrderByDescending(e => e.EnrolledAt)
@@ -97,7 +100,7 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
     }
 
     public async Task<IReadOnlyList<Enrollment>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-        => await _db.Enrollments
+        => await Aggregates
              .Include(e => e.Progress)
              .Where(e => (e.PlanOwnerKind == PlanOwnerKind.Practitioner && e.PlanOwnerId == actorId.Value)
                       || (e.SubjectKind == EnrollmentSubjectKind.PlatformActor && e.SubjectId == actorId.Value))

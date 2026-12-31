@@ -4113,6 +4113,193 @@
           }
         ]
       }
+    },
+    "/api/me/payments": {
+      "get": {
+        "summary": "The caller's payments in every space, newest first, whole months at a time; the first page also carries what is still owed for a booked class.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The months, the cursor of the earlier ones and the debts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "before is not a date."
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "earlierBefore of the page before.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/orders": {
+      "get": {
+        "summary": "The caller's shop orders that wait for money.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The orders.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WaitingOrder"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/orders/{id}": {
+      "delete": {
+        "summary": "Cancel the caller's own order while it waits for money.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Cancelled."
+          },
+          "400": {
+            "description": "invalid_request: no space.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "not_cancellable: paid, already closed, another person's, or none at all.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "required": true,
+            "description": "tenantId of the order.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -6925,6 +7112,331 @@
               }
             ],
             "description": "Only of the owner and of a child."
+          }
+        }
+      },
+      "PaymentHistory": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts StudentPaymentHistoryPage as FirstPartyJson writes it.",
+        "required": [
+          "months",
+          "debts"
+        ],
+        "properties": {
+          "months": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "The payments of one month.",
+              "required": [
+                "month",
+                "rows"
+              ],
+              "properties": {
+                "month": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "rows": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaymentRow"
+                  }
+                }
+              }
+            }
+          },
+          "earlierBefore": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Pass it as before for the earlier months; null when there are none."
+          },
+          "debts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClassDebt"
+            }
+          }
+        }
+      },
+      "PaymentRow": {
+        "type": "object",
+        "description": "A payment, or a class drawn from a membership.",
+        "required": [
+          "kind",
+          "id",
+          "atUtc",
+          "what",
+          "payeeName",
+          "payeeIsTeacher",
+          "amountKopecks"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Payment",
+              "MembershipUse"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "atUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "what": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "payeeName": {
+            "type": "string"
+          },
+          "payeeIsTeacher": {
+            "type": "boolean"
+          },
+          "payeeActorId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "acceptedMethod": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "amountKopecks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "Paid",
+              "BeingRefunded",
+              "Refunded",
+              null
+            ]
+          },
+          "refundedAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "refundReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "orderId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "membershipId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "cardLastDigits": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "gift": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PaymentGift"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "purchase": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PaymentPurchase"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "receiptHref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A page of this host with the provider's receipt."
+          }
+        }
+      },
+      "PaymentGift": {
+        "type": "object",
+        "description": "The payment bought a membership for another person.",
+        "required": [
+          "recipientName",
+          "planName",
+          "visitCount",
+          "isUnlimited"
+        ],
+        "properties": {
+          "recipientName": {
+            "type": "string"
+          },
+          "planName": {
+            "type": "string"
+          },
+          "visitCount": {
+            "type": "integer"
+          },
+          "isUnlimited": {
+            "type": "boolean"
+          },
+          "openHref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A page of this host, while the gift is not activated."
+          }
+        }
+      },
+      "PaymentPurchase": {
+        "type": "object",
+        "description": "The payment bought a membership of the caller's own.",
+        "required": [
+          "planName",
+          "visitCount",
+          "isUnlimited",
+          "validUntil"
+        ],
+        "properties": {
+          "planName": {
+            "type": "string"
+          },
+          "visitCount": {
+            "type": "integer"
+          },
+          "isUnlimited": {
+            "type": "boolean"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "ClassDebt": {
+        "type": "object",
+        "description": "What is still owed for a booked class.",
+        "required": [
+          "slotId",
+          "bookingId",
+          "title",
+          "spaceName",
+          "dueKopecks",
+          "startUtc"
+        ],
+        "properties": {
+          "slotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "spaceName": {
+            "type": "string"
+          },
+          "dueKopecks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "startUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "WaitingOrder": {
+        "type": "object",
+        "description": "A shop order that waits for money.",
+        "required": [
+          "orderId",
+          "tenantId",
+          "what",
+          "spaceName",
+          "dueKopecks",
+          "payByUtc",
+          "canPayOnline",
+          "paidKopecks"
+        ],
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "what": {
+            "type": "string"
+          },
+          "spaceName": {
+            "type": "string"
+          },
+          "dueKopecks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "payByUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canPayOnline": {
+            "type": "boolean"
+          },
+          "paidKopecks": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       }

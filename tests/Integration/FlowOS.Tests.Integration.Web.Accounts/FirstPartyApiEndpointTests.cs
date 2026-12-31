@@ -47,6 +47,9 @@ public sealed class FirstPartyApiEndpointTests
         { "POST", "/api/me/settings/notices/link" },
         { "PUT", "/api/me/settings/quiet-hours" },
         { "PUT", "/api/me/settings/quiet-hours/pass-through" },
+        { "GET", "/api/me/payments" },
+        { "GET", "/api/me/orders" },
+        { "DELETE", "/api/me/orders/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b?space=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "GET", "/api/me/calendar" },
         { "GET", "/api/me/calendar/followed" },
         { "GET", "/api/me/conversations" },
@@ -301,6 +304,69 @@ public sealed class FirstPartyApiEndpointTests
 
         using var history = await Json(await SendAsync(client, "GET", "/api/me/bookings/history", student.Access));
         Assert.All(history.RootElement.EnumerateArray().ToList(), b => Assert.Equal(JsonValueKind.Null, b.GetProperty("payment").ValueKind));
+    }
+
+    // #13903 — «Мої оплати» of the app: the payments and the waiting order are the caller's own, and another person cannot cancel the order.
+    [Fact]
+    public async Task ThePaymentsAndTheOrders_AreTheCallersOwn()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var other = await SignInAsync(factory, client);
+        var (space, paymentId, orderId) = await SeedMoneyAsync(factory, student.UserId);
+
+        using (var mine = await Json(await SendAsync(client, "GET", "/api/me/payments", student.Access)))
+        {
+            var rows = mine.RootElement.GetProperty("months").EnumerateArray().SelectMany(m => m.GetProperty("rows").EnumerateArray());
+            var row = Assert.Single(rows, r => r.GetProperty("id").GetGuid() == paymentId);
+            Assert.Equal(("Payment", 35_000L, "Paid"), (row.GetProperty("kind").GetString(), row.GetProperty("amountKopecks").GetInt64(), row.GetProperty("status").GetString()));
+        }
+
+        using (var orders = await Json(await SendAsync(client, "GET", "/api/me/orders", student.Access)))
+            Assert.Equal(orderId, Assert.Single(orders.RootElement.EnumerateArray().ToList()).GetProperty("orderId").GetGuid());
+
+        using (var theirs = await Json(await SendAsync(client, "GET", "/api/me/payments", other.Access)))
+            Assert.Empty(theirs.RootElement.GetProperty("months").EnumerateArray());
+        using (var theirs = await Json(await SendAsync(client, "GET", "/api/me/orders", other.Access)))
+            Assert.Empty(theirs.RootElement.EnumerateArray());
+
+        var path = $"/api/me/orders/{orderId}";
+        Assert.Equal(HttpStatusCode.Conflict, (await SendAsync(client, "DELETE", $"{path}?space={space}", other.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(client, "DELETE", path, student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(client, "GET", "/api/me/payments?before=yesterday", student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "DELETE", $"{path}?space={space}", student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await SendAsync(client, "DELETE", $"{path}?space={space}", student.Access)).StatusCode);
+
+        using var after = await Json(await SendAsync(client, "GET", "/api/me/orders", student.Access));
+        Assert.Empty(after.RootElement.EnumerateArray());
+    }
+
+    private static async Task<(Guid Space, Guid Payment, Guid Order)> SeedMoneyAsync(FirstPartyHost factory, Guid person)
+    {
+        using var scope = factory.Services.CreateScope();
+        var now = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
+        var clients = await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.CRM.Application.Queries.IClientRepository>()
+            .GetByLinkedActorAcrossTenantsAsync(PlatformActorId.From(person), CancellationToken.None);
+        var me = clients[0];
+
+        var charge = FlowOS.Modules.Payments.Domain.Aggregates.Order.Create(
+            me.TenantId, ConnectionOwner.Studio(me.TenantId), PaymentClientId.ForCrmClient(me.Id.Value), "ref-13903", 35_000, "Йога", now);
+        var payment = FlowOS.Modules.Payments.Domain.Aggregates.Payment.Create(
+            me.TenantId, charge.Id, PaymentClientId.ForCrmClient(me.Id.Value), "ref-13903", 35_000, "Йога", provider: PaymentProvider.LiqPay);
+        payment.MarkCompleted("callback", now.AddMinutes(-5));
+        var payments = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Payments.Infrastructure.Persistence.PaymentsDbContext>();
+        payments.Add(charge);
+        payments.Add(payment);
+        await payments.SaveChangesAsync();
+
+        var shop = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Shop.Infrastructure.Persistence.ShopDbContext>();
+        var product = FlowOS.Modules.Shop.Domain.Aggregates.Product.Create(me.TenantId, "Килимок", "Equipment", 85_000, 5);
+        shop.Products.Add(product);
+        var order = FlowOS.Modules.Shop.Domain.Aggregates.Order.Place(me.TenantId, new FlowOS.Modules.Shop.Domain.ValueObjects.ShopClientId(me.Id.Value), [new(product.Id, "Килимок", 1, 85_000)], now);
+        shop.Orders.Add(order);
+        await shop.SaveChangesAsync();
+        return (me.TenantId.Value, payment.Id.Value, order.Id.Value);
     }
 
     // #13825 — the booked sheet's facts are the caller's own: a class they booked is answered, the same class for another person is not, and a cancelled booking is gone.

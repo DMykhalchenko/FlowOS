@@ -26,7 +26,8 @@ internal sealed class ClassCatalogueLinks(
             return null;
 
         var (city, district) = (placed.Key.City, placed.Key.District!);
-        if (guides.ForDistrict(city, district) is not { } guide || guide.BlockFor(city, district) is not { } block)
+        var direction = placed.GroupBy(c => c.Group).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).First().Key;
+        if (guides.ForDistrict(city, district, direction) is not { } guide || guide.BlockFor(city, district) is not { } block)
             return null;
 
         var culture = CultureInfo.CurrentUICulture;

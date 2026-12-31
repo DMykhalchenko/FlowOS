@@ -32,7 +32,8 @@ public sealed class GuideLinksTests : FlowOSTestContext
     private static readonly JsonCatalogueReader Catalogue = JsonCatalogueReader.FromJson("""
         { "version": "v4",
           "directions": [ { "key": "movement-body", "nameUk": "Рух", "nameEn": "Movement", "families": [
-              { "key": "yoga", "nameUk": "Йога", "nameEn": "Yoga", "classesOfUk": "з йоги" } ] } ],
+              { "key": "yoga", "nameUk": "Йога", "nameEn": "Yoga", "classesOfUk": "з йоги" },
+              { "key": "pilates-barre", "nameUk": "Пілатес", "nameEn": "Pilates", "classesOfUk": "з пілатесу" } ] } ],
           "disciplines": [ { "name": "Vinyasa", "element": "Wood", "nameUk": "Віньяса", "nameEn": "Vinyasa", "direction": "movement-body", "family": "yoga" } ] }
         """);
 
@@ -70,16 +71,35 @@ public sealed class GuideLinksTests : FlowOSTestContext
     {
         var catalogue = new Guides(GuideOf("yoga-na-podoli", "kyiv", "podil"));
 
-        Assert.Equal("yoga-na-podoli", catalogue.ForDistrict("kyiv", "podil")!.Slug);
-        Assert.Null(catalogue.ForDistrict("kyiv", "obolon"));
-        Assert.Null(catalogue.ForDistrict("lviv", "podil"));
-        Assert.Equal("yoga", catalogue.ForDistrict("kyiv", "podil")!.BlockFor("kyiv", "podil")!.Group);
+        Assert.Equal("yoga-na-podoli", catalogue.ForDistrict("kyiv", "podil", "yoga")!.Slug);
+        Assert.Null(catalogue.ForDistrict("kyiv", "obolon", "yoga"));
+        Assert.Null(catalogue.ForDistrict("lviv", "podil", "yoga"));
+        Assert.Equal("yoga", catalogue.ForDistrict("kyiv", "podil", "yoga")!.BlockFor("kyiv", "podil")!.Group);
     }
+
+    // #13906 — two guides about one district: the newest comes first in the list, and the yoga guide shows pilates classes too, as its second block.
+    private static readonly Guide PilatesGuide = GuideOf("pilates-na-podoli", "kyiv", "podil", "pilates-barre");
+    private static readonly Guide YogaGuide = new("yoga-na-podoli", "T", "D", "K", new DateOnly(2026, 11, 16), true,
+        [new GuideClassesBlock("kyiv", "yoga", "podil", null, 4), new GuideClassesBlock("kyiv", "pilates-barre", "podil", null, 4)], []);
+
+    [Theory]
+    [InlineData("yoga", "yoga-na-podoli")]
+    [InlineData("pilates-barre", "pilates-na-podoli")]
+    [InlineData("dance", "pilates-na-podoli")]
+    public void OfTwoGuidesAboutADistrict_TheOneOfTheDirectionIsTaken_WhicheverIsNewer(string group, string slug)
+    {
+        Assert.Equal(slug, new Guides(PilatesGuide, YogaGuide).ForDistrict("kyiv", "podil", group)!.Slug);
+        Assert.Equal(group == "dance" ? "yoga-na-podoli" : slug, new Guides(YogaGuide, PilatesGuide).ForDistrict("kyiv", "podil", group)!.Slug);
+    }
+
+    [Fact]
+    public void AGuideThatShowsTheDirectionSecond_IsTakenBeforeAGuideThatDoesNotShowIt() =>
+        Assert.Equal("yoga-na-podoli", new Guides(GuideOf("dance-na-podoli", "kyiv", "podil", "dance"), YogaGuide).ForDistrict("kyiv", "podil", "pilates-barre")!.Slug);
 
     // ─── the space's line (boards SpaceSched, DeskSpacePublic) ────────────────
 
-    private static ClassCataloguePlaced Placed(string? district, string space = "prostir") =>
-        new("kyiv", "yoga", new PublicSlotDto(Guid.NewGuid(), Tenant, "Клас", Start, Start.AddHours(1), 10, "T", Guid.NewGuid(), "Vinyasa", null, 30_000),
+    private static ClassCataloguePlaced Placed(string? district, string space = "prostir", string group = "yoga") =>
+        new("kyiv", group, new PublicSlotDto(Guid.NewGuid(), Tenant, "Клас", Start, Start.AddHours(1), 10, "T", Guid.NewGuid(), "Vinyasa", null, 30_000),
             new ListablePlaceRef(new BbTenantId(Tenant), space, "Простір", null, "Київ"))
         { District = district };
 
@@ -112,6 +132,17 @@ public sealed class GuideLinksTests : FlowOSTestContext
 
         Assert.Equal("/guides/yoga-na-podoli", link!.Path);
         Assert.Equal("У гіді: йога на Подолі ›", link.Label);
+    }
+
+    [Theory]
+    [InlineData("yoga", "pilates-barre", "/guides/yoga-na-podoli", "У гіді: йога на Подолі ›")]
+    [InlineData("pilates-barre", "yoga", "/guides/pilates-na-podoli", "У гіді: пілатес на Подолі ›")]
+    public async Task ASpaceInADistrictWithTwoGuides_LinksTheGuideOfMostOfItsClasses(string most, string fewer, string path, string label)
+    {
+        var link = await Links([Placed("podil", group: fewer), Placed("podil", group: most), Placed("podil", group: most)], PilatesGuide, YogaGuide)
+            .GuideForSpaceAsync("prostir", CancellationToken.None);
+
+        Assert.Equal((path, label), (link!.Path, link.Label));
     }
 
     [Fact]
@@ -221,6 +252,22 @@ public sealed class GuideLinksTests : FlowOSTestContext
         Assert.StartsWith("Гід:", lines[0].TextContent.Trim(), StringComparison.Ordinal);
         Assert.Equal("/guides/yoga-na-podoli", lines[0].QuerySelector("a")!.GetAttribute("href"));
         Assert.StartsWith("Ще в каталозі:", lines[1].TextContent.Trim(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("yoga", "podil", "/guides/yoga-na-podoli")]
+    [InlineData("yoga", null, "/guides/yoga-na-podoli")]
+    [InlineData("pilates-barre", "podil", "/guides/pilates-na-podoli")]
+    [InlineData("pilates-barre", null, "/guides/pilates-na-podoli")]
+    public void ACataloguePage_LinksTheGuideOfItsOwnDirection(string group, string? district, string guide)
+    {
+        Page(new ClassCatalogueTarget("kyiv", group), ClassCataloguePageState.Indexable, 23, 6);
+        Page(new ClassCatalogueTarget("kyiv", group, "podil"), ClassCataloguePageState.Indexable, 10, 3);
+        UseCatalogue(PilatesGuide, YogaGuide);
+
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, group).Add(c => c.District, district));
+
+        Assert.Equal([guide], cut.FindAll(".cc-also a[href^='/guides/']").Select(a => a.GetAttribute("href")));
     }
 
     // ─── DEC-412 item 6: the other name once, in the last crumb, never in the h1 or the title ──

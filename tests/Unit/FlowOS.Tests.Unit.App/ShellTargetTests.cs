@@ -32,6 +32,8 @@ public sealed class ShellTargetTests
     [InlineData("/me/feed?group=actual")]
     [InlineData("/Me/Notifications")]
     [InlineData("/calendar")]
+    [InlineData("/me/payments")]
+    [InlineData("/me/payments?payment=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/me/messages")]
     [InlineData("/me/messages/c/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/me/messages/c/new?support=1")]
@@ -57,7 +59,6 @@ public sealed class ShellTargetTests
     [InlineData("/me/feed?group=actual&q=%D0%A5%D0%B0%D1%82%D1%85%D0%B0")]
     [InlineData("/me/feed?group=studio&view=all")]
     [InlineData("/me/feed/?q=yoga&group=payments#top")]
-    [InlineData("/me/payments")]
     [InlineData("/s/lotus")]
     [InlineData("/privacy")]
     public void APageTheAppDoesNotHave_IsTheWebs(string path) => Assert.False(ShellTarget.Draws(path));
