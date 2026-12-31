@@ -66,9 +66,10 @@ public sealed class StudioPublicHomeFollowTests : FlowOSTestContext
     {
         var follow = Setup();
         follow.Pending = new TaskCompletionSource<bool>();
-        var handoff = new StudioHomeHandoff(TimeProvider.System);
-        handoff.Put("demo", new StudioPublicHome("Demo Studio", "demo", null, null, null, null, [], [], [], TenantId: Tenant), null, [], [Plan()]);
+        var handoff = new FlowOS.Web.Public.PrerenderHandoff<StudioHomeSnapshot>(TimeProvider.System);
+        var key = handoff.Put(new StudioHomeSnapshot(new StudioPublicHome("Demo Studio", "demo", null, null, null, null, [], [], [], TenantId: Tenant), null, [], [Plan()]));
         Services.AddSingleton(handoff);
+        AddBunitPersistentComponentState().Persist(StudioPublicHomePage.HandoffState, key!);
 
         var cut = RenderAs(Viewer(Guid.NewGuid()));
 

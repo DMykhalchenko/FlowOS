@@ -165,7 +165,7 @@ Line "| ``I*Client`` whose interface body names a module type | $(@($clientRows 
 Line "| ``I*Client`` whose interface body names only Web and shared-kernel types | $(@($clientRows | Where-Object { $_.ModuleCount -eq 0 -and $_.BuildingBlocks -gt 0 }).Count) |"
 Line "| ``I*Client`` whose interface body names neither | $(@($clientRows | Where-Object { $_.ModuleCount -eq 0 -and $_.BuildingBlocks -eq 0 }).Count) |"
 Line "| Modules named by at least one client interface | $(@($clientRows | ForEach-Object { $_.Modules -split ', ' } | Where-Object { $_ } | Sort-Object -Unique).Count) |"
-foreach ($g in ($clientRows | Where-Object ModuleCount -gt 0 | Group-Object Layers | Sort-Object Count -Descending)) {
+foreach ($g in ($clientRows | Where-Object ModuleCount -gt 0 | Group-Object Layers | Sort-Object @{ Expression = 'Count'; Descending = $true }, Name)) {
     Line "| … of those, module types named come from: $($g.Name -replace '\+', ' + ') | $($g.Count) |"
 }
 $typeKinds = foreach ($id in $namedModuleTypes) {
@@ -178,7 +178,7 @@ $typeKinds = foreach ($id in $namedModuleTypes) {
     [pscustomobject]@{ Type = $id; Layer = $layer; Kind = $kind; Aggregate = ($d.Line -match 'IHasDomainEvents|ITenantOwned|INullableTenantOwned|IPlatformOwned|IPlatformGlobal') }
 }
 Line "| Distinct module types named in client signatures (Domain / Application) | $(@($typeKinds).Count) |"
-foreach ($g in ($typeKinds | Group-Object Layer, Kind | Sort-Object Count -Descending)) { Line "| … $($g.Name -replace ', ', ' ') | $($g.Count) |" }
+foreach ($g in ($typeKinds | Group-Object Layer, Kind | Sort-Object @{ Expression = 'Count'; Descending = $true }, Name)) { Line "| … $($g.Name -replace ', ', ' ') | $($g.Count) |" }
 $aggSet = @($typeKinds | Where-Object Aggregate | ForEach-Object Type)
 $withAgg = @($clientRows | Where-Object { @($_.Named | Where-Object { $aggSet -contains $_ }).Count -gt 0 })
 Line "| … of those, an aggregate or tenant-owned type (``$((($typeKinds | Where-Object Aggregate | ForEach-Object Type | Sort-Object) -join ', '))``) | $(@($typeKinds | Where-Object Aggregate).Count) |"
@@ -198,7 +198,7 @@ foreach ($k in 'a-neutral', 'a-ui', 'b-platform') {
     Line
     Line '| Type | Injections | Declared in |'
     Line '|---|---|---|'
-    foreach ($r in ($rows | Where-Object Kind -eq $k | Sort-Object Count -Descending)) { Line "| ``$($r.Type)`` | $($r.Count) | $($r.Where) |" }
+    foreach ($r in ($rows | Where-Object Kind -eq $k | Sort-Object @{ Expression = 'Count'; Descending = $true }, Type)) { Line "| ``$($r.Type)`` | $($r.Count) | $($r.Where) |" }
     Line
 }
 
@@ -206,7 +206,7 @@ Line '### c-data: types that are not `I*Client` (generated)'
 Line
 Line '| Type | Injections | Declared in |'
 Line '|---|---|---|'
-foreach ($r in ($rows | Where-Object { $_.Kind -eq 'c-data' -and $_.Type -notmatch '^I[A-Za-z0-9]+Client$' } | Sort-Object Count -Descending)) { Line "| ``$($r.Type)`` | $($r.Count) | $($r.Where) |" }
+foreach ($r in ($rows | Where-Object { $_.Kind -eq 'c-data' -and $_.Type -notmatch '^I[A-Za-z0-9]+Client$' } | Sort-Object @{ Expression = 'Count'; Descending = $true }, Type)) { Line "| ``$($r.Type)`` | $($r.Count) | $($r.Where) |" }
 Line
 
 Line '### c-data: modules named in `I*Client` signatures (generated)'
@@ -215,7 +215,7 @@ Line '| Module | Clients naming it |'
 Line '|---|---|'
 $perModule = @{}
 foreach ($r in $clientRows) { foreach ($m in ($r.Modules -split ', ' | Where-Object { $_ })) { $perModule[$m] = 1 + [int]$perModule[$m] } }
-foreach ($e in ($perModule.GetEnumerator() | Sort-Object Value -Descending)) { Line "| $($e.Key) | $($e.Value) |" }
+foreach ($e in ($perModule.GetEnumerator() | Sort-Object @{ Expression = 'Value'; Descending = $true }, Key)) { Line "| $($e.Key) | $($e.Value) |" }
 Line
 
 Line '### c-data: clients naming a module Infrastructure type (generated)'
