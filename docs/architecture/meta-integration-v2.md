@@ -40,8 +40,8 @@ Owner context (2026-11-12): the owner's business passed Meta Business Verificati
 3. **Both Page models stay, with different jobs.** The platform Page carries a person's mirror (DEC-167). The space's own Page carries the space's inbound conversations.
 4. **A space connects through Facebook Login for Business with a configuration**, the person choosing the Page and the Instagram account. Token: **business system-user token** where granted (survives the admin leaving), else the user token. `business_management` is requested because a portfolio-owned Page is otherwise invisible. Meta Business Extension is the fallback if `business_management` fails review.
 5. **A teacher connects Instagram through Instagram Login** (no Page needed).
-6. **Not built until asked:** Pixel / Conversions API for spaces (FlowOS's own ads stay in `seo-analytics-attribution.md`, #340); auto-posting (replaced by an announcement the person sends). Lead Ads move to the space only.
-7. **The rows «Конверсії реклами · Meta», «Бізнес-профіль · Meta», «Імпорт лідів · Meta» and «Messenger» on the space «Інтеграції» give way to one row «Facebook та Instagram»** (its sheet lists what is connected and the features as switches).
+6. **Not built until asked:** Pixel / Conversions API for spaces (FlowOS's own ads stay in `seo-analytics-attribution.md`, #340; **the Conversions API was asked for on 2026-12-31: DEC-456, [`meta-conversions.md`](meta-conversions.md); the pixel stays out**); auto-posting (replaced by an announcement the person sends). Lead Ads move to the space only.
+7. **The rows «Конверсії реклами · Meta», «Бізнес-профіль · Meta», «Імпорт лідів · Meta» and «Messenger» on the space «Інтеграції» give way to one row «Facebook та Instagram»** (its sheet lists what is connected and the features as switches); «Конверсії реклами · Meta» returns as its own row, because it uses another account object and its own terms (DEC-456).
 
 ## 4. Pages (each needs an approved board before code — `board-index.md` gate)
 
