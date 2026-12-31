@@ -509,7 +509,7 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **«Назад».** The view keeps the addresses it opened. Closing a card or a sheet steps back to the one it was opened from; one opened by a link gives its place to the list. This is so on the web too.
 - **What failed.** The page and the sharing sheet ask the shell first (`ScreenFailure`). A write that did not reach the server keeps the sheet open and says so; before, it ended the circuit.
 
-## The person's disciplines in the app (net11 3.9o, #13938)
+## The person's disciplines in the app (net11 3.9p, #13938)
 
 - **What both draw.** `MyDisciplinesView` of the library: the head and `StudentDisciplinesBoard`. The web's page `/me/settings/disciplines` and the app's own `DisciplinesPage` at the same address hold it.
 - **One client.** The board asked for the profile, the catalogue and the account's name. It now asks `IMyDisciplinesClient`: one read (what is chosen, the directions, the disciplines) and one write. The catalogue comes with the page, so the app carries no second copy of it.
