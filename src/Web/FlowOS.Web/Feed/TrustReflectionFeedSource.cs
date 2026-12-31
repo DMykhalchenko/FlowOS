@@ -50,8 +50,14 @@ internal sealed class TrustReflectionFeedSource : ITrustReflectionSource
     // (pending/self-attestable, #3161) or only a confirmed booking (joinable, #3164).
     private readonly record struct ClosingDoor(Guid OccurrenceId, Guid SlotId, DateTimeOffset SealedAt, string? Discipline);
 
-    public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
-        PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to)
+    public Task<IReadOnlyList<IEventFeedItem>> GetAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to) =>
+        ReadAsync(actorId, from, to, byClassTime: false);
+
+    /// <summary>The same questions for a calendar: those of the classes HELD inside the window, whenever they were closed (#13889).</summary>
+    public Task<IReadOnlyList<IEventFeedItem>> GetByClassTimeAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to) =>
+        ReadAsync(actorId, from, to, byClassTime: true);
+
+    private async Task<IReadOnlyList<IEventFeedItem>> ReadAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, bool byClassTime)
     {
         var self = TrustSubjectRef.From(actorId);
         var now = DateTimeOffset.UtcNow;
@@ -82,14 +88,19 @@ internal sealed class TrustReflectionFeedSource : ITrustReflectionSource
         var recaps = new List<(ClosingDoor Door, EventDetailViewModel? Recap)>();
         foreach (var door in doors)
         {
-            // The act was sealed inside the caller's window or it does not belong on this axis. The 48h
-            // reflection window is shorter than Актуальне's past week, so in practice this drops nothing —
-            // but the feed asked for a span, and a source that ignores the span it was given is a source
-            // that will one day leak a row into a window that never asked for it.
-            if (door.SealedAt < from || door.SealedAt >= to)
+            // A class is closed after it began, so one closed before the window opens is outside it by either clock, and its recap need not be read.
+            if (door.SealedAt < from)
                 continue;
 
-            recaps.Add((door, await _events.GetAsync(door.SlotId, CancellationToken.None).ConfigureAwait(false)));
+            var recap = await _events.GetAsync(door.SlotId, CancellationToken.None).ConfigureAwait(false);
+
+            // The act lies inside the caller's window or it does not belong on this axis: a source that ignores the span it was given is a source that will one day leak a row into a window
+            // that never asked for it. The feed's axis is the moment of closing; the calendar's is the class's own hour, or a class closed after its month ended would be on neither month (#13889).
+            var at = byClassTime ? recap?.StartUtc ?? door.SealedAt : door.SealedAt;
+            if (at < from || at >= to)
+                continue;
+
+            recaps.Add((door, recap));
         }
 
         // #5698 — the instructor's face: batched over every recap resolved above, not one round-trip per
@@ -111,7 +122,8 @@ internal sealed class TrustReflectionFeedSource : ITrustReflectionSource
                 r.Recap?.StudioName ?? string.Empty,
                 r.Door.SealedAt,
                 r.Recap?.InstructorActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null,
-                r.Recap?.StartUtc))
+                r.Recap?.StartUtc,
+                r.Recap?.EndUtc))
             .ToList();
     }
 

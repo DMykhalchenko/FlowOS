@@ -224,7 +224,14 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     all.Add(item);
         }
 
-        return all;
+        return OneRowPerClass(all);
+    }
+
+    // #13889 — who runs a class has its own row in the calendar already, with the way to its people; the question of the same class at the same hour would be a second one, and it waits in «Потребує дії» anyway.
+    internal static IReadOnlyList<IEventFeedItem> OneRowPerClass(IReadOnlyList<IEventFeedItem> items)
+    {
+        var shown = items.Select(i => i.Id).ToHashSet();
+        return [.. items.Where(i => i is not TrustReflectionFeedItem question || !shown.Contains(question.SlotId))];
     }
 
     public async Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
@@ -571,8 +578,10 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         // the feed still renders — a missing question is better than a blank feed.
         // #6833 — the feed's window has no past half, but a pending reflection is an open action sealed up to
         // 48h ago: it keeps its own lookback instead of being cut with the past.
-        var reflectionFrom = nearestOnly ? DateTimeOffset.UtcNow - ActOccurrence.ReflectionWindow : from;
-        var reflections = await SafeLoadAsync("actual:reflections", () => _reflections.GetAsync(actorId, reflectionFrom, to)).ConfigureAwait(false);
+        // #13889 — any other window is the calendar's, and there the question stands in the place of its class.
+        var reflections = await SafeLoadAsync("actual:reflections", () => nearestOnly
+            ? _reflections.GetAsync(actorId, DateTimeOffset.UtcNow - ActOccurrence.ReflectionWindow, to)
+            : _reflections.GetByClassTimeAsync(actorId, from, to)).ConfigureAwait(false);
         return await EnrichBookedCountsAsync(
             SafeMerge("actual:reflections-merge", () => MergeReflections(merged, reflections), merged)).ConfigureAwait(false);
     }
@@ -672,8 +681,15 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     internal static IReadOnlyList<IEventFeedItem> MergeReflections(
         IReadOnlyList<IEventFeedItem> feed, IReadOnlyList<IEventFeedItem> reflections)
     {
-        var supersededSlots = reflections.OfType<TrustReflectionFeedItem>().Select(r => r.SlotId).ToHashSet();
-        return [.. feed.Where(i => !supersededSlots.Contains(i.Id)), .. reflections];
+        var asked = reflections.OfType<TrustReflectionFeedItem>().Select(r => r.SlotId).ToHashSet();
+        var superseded = feed.Where(i => asked.Contains(i.Id)).DistinctBy(i => i.Id).ToDictionary(i => i.Id);
+        return
+        [
+            .. feed.Where(i => !asked.Contains(i.Id)),
+            .. reflections.Select(r => r is TrustReflectionFeedItem question && superseded.GetValueOrDefault(question.SlotId) is { } row
+                ? question with { Role = row.BookingId is null ? row.CalendarRole : CalendarEventRole.Attending }
+                : r),
+        ];
     }
 
     // #6520 — folds the actor's own owned (SlotOwner.Practitioner) venue-less/hoteling slots into their

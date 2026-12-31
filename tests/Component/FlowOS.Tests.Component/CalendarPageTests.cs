@@ -226,6 +226,27 @@ public sealed class CalendarPageTests : FlowOSTestContext
         });
     }
 
+    // #13889 — a finished class that waits for its answer stood on the day and at the time it was CLOSED. It is the class, so it stands where the class was held.
+    [Fact]
+    public async Task Calendar_AClassThatWaitsForItsAnswer_StandsAtItsOwnHour_NotWhenItWasClosed()
+    {
+        var start = ComingUpUtc();
+        Services.AddScoped<IActiveFeedStore>(_ => new AggregateOnlyFeedStore(
+            new TrustReflectionFeedItem(Guid.NewGuid(), Guid.NewGuid(), "Closed class", "Studio", start.AddDays(1).AddMinutes(17), ClassStartsAt: start, ClassEndsAt: start.AddHours(1))));
+        UseEventDetailStubs();
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<CalendarPage>());
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell .fcal-ev").Count > 0);
+
+        var line = Assert.Single(cut.FindAll(".fcal-cell .fcal-ev"));
+        Assert.Equal(start.ToString("O"), line.QuerySelector("time")!.GetAttribute("datetime"));
+        Assert.Equal(StudioClock.ToDisplay(start).Day.ToString(System.Globalization.CultureInfo.InvariantCulture), line.Closest(".fcal-cell")!.QuerySelector(".fcal-cell-num")!.TextContent.Trim());
+    }
+
     // #6369 — reported on prod: the trust-closing row («Чи змінила ця подія вашу довіру?») opened EventDetail
     // with «event not found». Its Id is the ACT (OccurrenceId), not a slot, so it must open the closing form
     // the way the same row does in Стрічка (FeedPage.OpenItem, #2601) — the calendar spec's parity rule.
