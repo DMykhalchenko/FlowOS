@@ -374,11 +374,11 @@
                             : NewWithSpace is { } counterpartSpace
                             ? new ConversationRow(
                                 Guid.Empty, ConversationCounterpartKind.Space, counterpartSpace, view.CounterpartName,
-                                ConversationRelation.None, null, null, null, 0, false, null)
+                                ConversationRelation.None, null, null, null, 0, false, null, view.CounterpartAvatarRef)
                             : new ConversationRow(
                                 Guid.Empty, ConversationCounterpartKind.Person, NewWith!.Value, view.CounterpartName,
                                 NewAs is null ? ConversationRelation.None : ConversationRelation.StudentOfThisSpace,
-                                NewAs, view.SpaceName, null, 0, false, null),
+                                NewAs, view.SpaceName, null, 0, false, null, view.CounterpartAvatarRef),
                         [], false, null);
                     _state = PaneState.Ready;
                     // A re-read must not take the person back to the field, nor raise the keyboard again.

@@ -1,0 +1,73 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.msec-load {
+    padding-top: 20px;
+}
+
+/* The boards have no side inset: a row starts where its section label does, and its key ends where a switch does. */
+.msec ::deep .asr--settings {
+    padding-inline: 0;
+}
+
+.msec-cat {
+    margin: 18px 0 0;
+    padding-bottom: 4px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    font: 700 11px/1.3 var(--sans);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.msec-act {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--take-ink);
+    font: 600 14px/1 var(--sans);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.msec-act:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.msec-act--danger {
+    color: var(--rose-ink);
+}
+
+.msec-none {
+    color: var(--sumi-3);
+}
+
+.msec-badge {
+    margin-left: 0;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--sumi-2);
+}
+
+.msec-address,
+.msec-note {
+    display: block;
+}
+
+.msec-address {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.msec-rule {
+    margin: 10px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.msec-privacy {
+    margin: 20px 0;
+}
