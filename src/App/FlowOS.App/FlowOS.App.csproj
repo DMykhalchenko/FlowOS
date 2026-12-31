@@ -79,6 +79,8 @@
     <ItemGroup>
         <!-- The names of the disciplines and their elements (ShellDisciplines): the calendar names them in its filter. -->
         <EmbeddedResource Include="..\..\..\config\disciplines\taxonomy.json" LogicalName="disciplines.json" />
+        <!-- The cities and districts of a request for a class (ShellCities). -->
+        <EmbeddedResource Include="..\..\..\config\catalogues\cities.json" LogicalName="cities.json" />
     </ItemGroup>
 
     <ItemGroup>

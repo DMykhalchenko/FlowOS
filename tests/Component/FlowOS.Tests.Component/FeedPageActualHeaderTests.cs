@@ -200,7 +200,7 @@ public sealed class FeedPageActualHeaderTests : FlowOSTestContext
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderSheetOn(
         string cell, bool host, bool teacher, string query, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag[] flags)
     {
-        Services.AddSingleton<FlowOS.Web.Relationships.ISeekFormClient>(new GeneralOnlySeekClient());
+        Services.AddSingleton<FlowOS.Web.Relationships.ISeekRequestSender>(NSubstitute.Substitute.For<FlowOS.Web.Relationships.ISeekRequestSender>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Leasing.IHallSeekClient>());
         Services.AddSingleton(FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCityReference.FromJson(
             """{ "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [], "districts": [] } ] }""") as FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference);
@@ -242,23 +242,6 @@ public sealed class FeedPageActualHeaderTests : FlowOSTestContext
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
-    }
-
-    private sealed class GeneralOnlySeekClient : FlowOS.Web.Relationships.ISeekFormClient
-    {
-        public Task<FlowOS.Web.Relationships.SeekFormTarget?> FindSpaceAsync(string slug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.Relationships.SeekFormTarget?>(null);
-
-        public Task<FlowOS.Web.Relationships.SeekFormTarget?> FindTeacherAsync(string slug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.Relationships.SeekFormTarget?>(null);
-
-        public FlowOS.Web.Relationships.SeekFormTarget General() => new(
-            FlowOS.Web.Relationships.SeekTargetKind.General, string.Empty, string.Empty, null, null, null, null, null,
-            [new FlowOS.Web.Relationships.SeekDisciplineChip("Hatha", "Hatha")]);
-
-        public Task<Guid> SendAsync(PlatformActorId student, FlowOS.Web.Relationships.SeekFormTarget target, FlowOS.Web.Relationships.SeekFormState state, CancellationToken cancellationToken)
-            => Task.FromResult(Guid.NewGuid());
-
-        public Task<FlowOS.Web.Relationships.SeekFormSent?> GetSentAsync(PlatformActorId student, Guid requestId, FlowOS.Web.Relationships.SeekFormTarget target, CancellationToken cancellationToken)
-            => Task.FromResult<FlowOS.Web.Relationships.SeekFormSent?>(null);
     }
 
     private sealed class NoActionItems : IActionItemsClient
