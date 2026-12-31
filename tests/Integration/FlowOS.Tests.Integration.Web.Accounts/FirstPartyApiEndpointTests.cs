@@ -609,6 +609,42 @@ public sealed class FirstPartyApiEndpointTests
         }
     }
 
+    // The list has the conversations of every space the person runs, read from the account; the sign-in names one of them at most. The mark goes to the side the row is of.
+    [Fact]
+    public async Task TheConversationOfASpaceTheSignInDoesNotName_IsMarkedAsRead()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var host = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        var second = await SignInAsync(factory, client);
+        using var schedule = await Json(await SendAsync(client, "GET", "/api/me/studios/demo-stand/classes", student.Access));
+        var slot = schedule.RootElement.GetProperty("slots").EnumerateArray().First().GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slot}\"}}")).StatusCode);
+        var id = await WriteAsTheSpaceAsync(factory, host.UserId, student.UserId, "Чекаємо на вас");
+        Assert.Equal(HttpStatusCode.OK, (await PostJsonAsync(client, $"/api/me/conversations/{id}/messages", student.Access, "{\"text\":\"Дякую, буду\"}")).StatusCode);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var principals = scope.ServiceProvider.GetRequiredService<FlowOS.Web.Shell.IPersonPrincipalReader>();
+            var space = Guid.Parse((await principals.ReadAsync(new(host.UserId)))!.FindFirst("tenant_id")!.Value);
+            var db = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Platform.Infrastructure.Persistence.PlatformDbContext>();
+            db.SpaceMembers.Add(FlowOS.Modules.Platform.Domain.Access.SpaceMember.CreateOwner(new(space), new(second.UserId), TimeProvider.System.GetUtcNow()));
+            await db.SaveChangesAsync();
+            Assert.Null((await principals.ReadAsync(new(second.UserId)))?.FindFirst("tenant_id"));
+        }
+
+        Assert.Equal(1, await UnreadAsync());
+        var now = Uri.UnescapeDataString(At(TimeProvider.System.GetUtcNow()));
+        Assert.Equal(HttpStatusCode.NoContent, (await PostJsonAsync(client, $"/api/me/conversations/{id}/read", second.Access, $"{{\"upTo\":\"{now}\"}}")).StatusCode);
+        Assert.Equal(0, await UnreadAsync());
+
+        async Task<int> UnreadAsync()
+        {
+            using var list = await Json(await SendAsync(client, "GET", "/api/me/conversations", second.Access));
+            return Assert.Single(list.RootElement.EnumerateArray(), r => r.GetProperty("conversationId").GetGuid() == id).GetProperty("unreadCount").GetInt32();
+        }
+    }
+
     [Fact]
     public async Task TheFirstMessageToSupport_StartsTheCallersConversation_AndAnEmptyOneIsRefusedInTheDomainsWords()
     {
