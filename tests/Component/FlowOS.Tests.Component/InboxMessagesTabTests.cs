@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.LiveSignals;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -49,6 +50,28 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
     private static TeamChatRow Pinned(Guid? chat, int unread = 0, string? lastText = null, bool mine = false, string? author = "Олена Коваль") =>
         new(Studio, "Простір Дихання", null, chat, author, mine, lastText, false, lastText is null ? null : new DateTimeOffset(2026, 11, 3, 12, 0, 0, TimeSpan.Zero), unread);
+
+    // #13892: the app keeps the device's culture for numbers, so on an English phone the day of a row must still be in the language of the interface.
+    [Fact]
+    public void TheDayOfARow_IsInTheLanguageOfTheInterface_NotOfTheDevice()
+    {
+        var (device, language) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("en-US");
+            CultureInfo.CurrentUICulture = new CultureInfo("uk");
+            _client.Rows = [Row("Марія Бондар", last: Msg("привіт"), at: new DateTimeOffset(2026, 3, 12, 12, 0, 0, TimeSpan.Zero))];
+
+            var cut = RenderTab();
+
+            cut.WaitForAssertion(() => Assert.Contains("12 бер", cut.Markup));
+            Assert.DoesNotContain("Mar", cut.Markup);
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (device, language);
+        }
+    }
 
     // Board SwipeConvos (owner 03.11, D15-W6): a row swiped left shows «Прочитано» while it has something unread, and nothing otherwise; there is no archive. The key is the same action as opening the chat.
     [Fact]

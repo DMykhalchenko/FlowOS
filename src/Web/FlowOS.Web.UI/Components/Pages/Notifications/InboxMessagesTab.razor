@@ -375,8 +375,8 @@ else
         {
             <= 0 => local.ToString("HH:mm", CultureInfo.CurrentCulture),
             1 => Localizer["Inbox.Time.Yesterday"],
-            < 7 => local.ToString("ddd", CultureInfo.CurrentCulture),
-            _ => local.ToString("d MMM", CultureInfo.CurrentCulture),
+            < 7 => local.ToString("ddd", CultureInfo.CurrentUICulture),
+            _ => local.ToString("d MMM", CultureInfo.CurrentUICulture),
         };
     }
 
@@ -458,8 +458,8 @@ else
         {
             <= 0 => local.ToString("HH:mm", CultureInfo.CurrentCulture),
             1 => Localizer["Inbox.Time.Yesterday"],
-            < 7 => local.ToString("ddd", CultureInfo.CurrentCulture),
-            _ => local.ToString("d MMM", CultureInfo.CurrentCulture),
+            < 7 => local.ToString("ddd", CultureInfo.CurrentUICulture),
+            _ => local.ToString("d MMM", CultureInfo.CurrentUICulture),
         };
     }
 

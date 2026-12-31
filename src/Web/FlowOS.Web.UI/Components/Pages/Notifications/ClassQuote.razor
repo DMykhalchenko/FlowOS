@@ -34,7 +34,7 @@ else
             return string.Empty;
 
         var local = StudioTime.ToDisplay(start);
-        var when = $"{local.ToString("HH:mm", CultureInfo.CurrentCulture)} · {local.ToString("ddd, d MMM", CultureInfo.CurrentCulture)}";
+        var when = $"{local.ToString("HH:mm", CultureInfo.CurrentCulture)} · {local.ToString("ddd, d MMM", CultureInfo.CurrentUICulture)}";
         return card.IsCancelled ? $"{when} · {Localizer["Inbox.Card.Cancelled"]}" : when;
     }
 
