@@ -269,9 +269,9 @@ var dbContextTypes = builder.Services
 // Resolved from the real container, never from a BuildServiceProvider() inside registration: that
 // builds a SECOND container whose singletons are not the app's (ASP0000).
 builder.Services.AddSingleton(sp => new FlowOS.Web.Observability.PendingMigrationsHealthCheck(
-    dbContextTypes, sp.GetRequiredService<IServiceScopeFactory>()));
-
-builder.Services.QuietTestHost(builder.Environment, builder.Configuration);
+    dbContextTypes, sp.GetRequiredService<IServiceScopeFactory>()))
+    // The last word on the services: it takes the background work out of a test host (#13880).
+    .QuietTestHost(builder.Environment, builder.Configuration);
 
 var app = builder.Build();
 // #10222 / DEC-401 — `review-account create|revoke` is an operator command run INSIDE the image (flowos-ops#2735), not a route: the
@@ -657,15 +657,7 @@ app.Use(async (context, next) =>
 });
 app.UseStaticFiles(new StaticFileOptions
 {
-    OnPrepareResponse = context =>
-    {
-        if (context.Context.Request.Path.StartsWithSegments("/embed/v1"))
-            context.Context.Response.Headers.CacheControl = "public, max-age=300";
-        // #13884 — not in Development: a file edited under a running server keeps the token it had at startup.
-        else if (!app.Environment.IsDevelopment()
-            && FlowOS.Web.Caching.VersionedAssetCacheControl.For(context.Context.Request.Path, context.Context.Request.Query["v"]) is { } lifetime)
-            context.Context.Response.Headers.CacheControl = lifetime;
-    },
+    OnPrepareResponse = context => FlowOS.Web.Caching.VersionedAssetCacheControl.Apply(context.Context, app.Environment),
 });
 app.UseMiddleware<CorrelationIdMiddleware>();
 // #7529 — labels a 500 for /error/500 (the code, the page to retry); see the class.
