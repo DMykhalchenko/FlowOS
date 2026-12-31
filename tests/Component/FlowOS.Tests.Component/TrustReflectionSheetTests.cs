@@ -130,6 +130,7 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
             [
                 new ReflectionEdgeView(TeacherSubject, ActRole.Teacher, "Олена Кравець", "знання й практика"),
                 new ReflectionEdgeView(HostSubject, ActRole.Host, "My Studio", "умови й безпека", "/media/logo-ref-1"),
+                new ReflectionEdgeView(Guid.NewGuid(), ActRole.Teacher, "Ірина Мороз", "знання й практика", "/media/face-ref-1"),
             ],
         };
         var cut = RenderSheet(occurrenceId);
@@ -138,6 +139,10 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
         var rows = cut.FindAll("[data-testid=trust-reflection-edge]");
         Assert.Equal("/media/logo-ref-1", rows[1].QuerySelector(".trs-photo")!.GetAttribute("src"));
         Assert.Null(rows[0].QuerySelector(".trs-photo"));
+
+        // #13943 — the light ground of the dark theme is the logo's alone.
+        Assert.Contains("space-logo", rows[1].QuerySelector(".trs-photo")!.ClassList);
+        Assert.DoesNotContain("space-logo", rows[2].QuerySelector(".trs-photo")!.ClassList);
     }
 
     [Fact]

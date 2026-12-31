@@ -195,11 +195,11 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Practitioner | 3 |
 | Platform | 3 |
 | Relationships | 3 |
-| Attendance | 1 |
 | Payments | 1 |
-| Booking | 1 |
 | Notifications | 1 |
 | Scheduling | 1 |
+| Booking | 1 |
+| Attendance | 1 |
 
 ### c-data: clients naming a module Infrastructure type (generated)
 
