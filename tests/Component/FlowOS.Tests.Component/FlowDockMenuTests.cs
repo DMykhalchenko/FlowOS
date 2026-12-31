@@ -65,6 +65,27 @@ public sealed class FlowDockMenuTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ls-sheet")));
     }
 
+    // #13905 — «back» leaves an opened tile first; a link the host follows leaves the whole menu.
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task WithATileOpen_ALinkOfTheHostClosesTheMenu_AndBackOnlyTheTile(bool back, bool menuStays)
+    {
+        SignedIn();
+        var tile = new FlowOS.Web.Feed.MenuTile("money", "Гроші", "", "wallet", [new("Оплати", "/admin/payments"), new("Рахунки", "/admin/invoices")]);
+        var teaching = new FlowOS.Web.Feed.MenuAll([], [], [tile]);
+        Services.AddScoped<FlowOS.Web.Feed.IMenuReader>(_ => new CountingMenu { Menu = FlowOS.Web.Feed.PersonMenu.Empty with { Teaching = teaching, Teaches = true } });
+        var cut = Render<FlowDock>();
+        cut.Find(".dk-key--menu").Click();
+        cut.WaitForElement("button[data-tile='money']").Click();
+        cut.WaitForElement(".dp-back");
+
+        await cut.InvokeAsync(back ? cut.Instance.StepBack : cut.Instance.CloseColumn);
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".dp-back")));
+        cut.WaitForAssertion(() => Assert.Equal(menuStays, cut.FindAll(".ls-sheet").Count == 1));
+    }
+
     // #13900 — a host that signs out by its own means brings the person's part itself; the sheet then draws no form to /account/logout.
     [Fact]
     public void MenuPerson_StandsInThePlaceOfTheSheetsOwnCard()
@@ -119,10 +140,12 @@ public sealed class FlowDockMenuTests : FlowOSTestContext
 
         public bool Fails { get; init; }
 
+        public FlowOS.Web.Feed.PersonMenu Menu { get; init; } = FlowOS.Web.Feed.PersonMenu.Empty;
+
         public Task<FlowOS.Web.Feed.PersonMenu> ReadAsync(System.Security.Claims.ClaimsPrincipal user, CancellationToken cancellationToken)
         {
             Reads++;
-            return Fails ? Task.FromException<FlowOS.Web.Feed.PersonMenu>(new HttpRequestException("offline")) : Task.FromResult(FlowOS.Web.Feed.PersonMenu.Empty);
+            return Fails ? Task.FromException<FlowOS.Web.Feed.PersonMenu>(new HttpRequestException("offline")) : Task.FromResult(Menu);
         }
     }
 

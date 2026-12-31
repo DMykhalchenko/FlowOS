@@ -62,6 +62,7 @@ public static class FirstPartyApiEndpoints
         FirstPartySettingsEndpoints.Map(app);
         FirstPartyMenuEndpoints.Map(app);
         FirstPartyPaymentEndpoints.Map(app);
+        FirstPartyMembershipEndpoints.Map(app);
         return app;
     }
 
