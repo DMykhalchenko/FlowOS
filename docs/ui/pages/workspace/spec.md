@@ -46,6 +46,8 @@
 | **Эталон** | TRC-IA-NAV-001 (destination naming) |
 | **Status** | shipped (#5335); layout revised (#5387); Student upcoming widget (#5605); grouped + count badges (#6138); header pairing + topmost hairline corrected (#6189); Student: one upcoming row per teacher, no heading, tiles as one sequence (#6351); **page → sheet, route removed (#6368)** |
 
+> **Data and the app (#13900):** the sheet draws what `IMenuReader` answers (`PersonMenu`) and searches through `IMenuSearch`; the web answers in the circuit, the app over `/api/me/menu…`. The app gives its own person's part (`PersonPart`). When a read fails, the host is asked first (`ScreenFailure`): a spent session is its own to end.
+
 ## What this is
 
 **Since #6368 (owner ruling 2026-09-26) this is a sheet, not a page.** The owner's words: «не стоит

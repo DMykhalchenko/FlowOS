@@ -60,6 +60,7 @@ public static class FirstPartyApiEndpoints
         app.MapDelete("/api/me/push-token", RemovePushTokenAsync).AllowAnonymous();
         FirstPartyConversationEndpoints.Map(app);
         FirstPartySettingsEndpoints.Map(app);
+        FirstPartyMenuEndpoints.Map(app);
         FirstPartyPaymentEndpoints.Map(app);
         return app;
     }

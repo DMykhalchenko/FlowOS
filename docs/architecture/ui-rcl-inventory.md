@@ -603,7 +603,7 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **What moved.** `FlowCalendar` and `CalendarDayRow` (host → library), unchanged in markup. Words and dates are written in the language of the interface (`CurrentUICulture`): in the app the other culture is the device's. «Now» is read from `StudioTime`.
 - **The rows.** The web's rows are the items of many feed sources, and most of them cannot cross the network. `CalendarClass` (`FlowOS.Web.Contracts/Feed`) is what the calendar reads of any of them, as plain data; `CalendarClassTests` fails when a member of `IEventFeedItem` is neither carried nor named as left out.
 - **The client.** `IMyCalendarClient`; the app's is `GET /api/me/calendar` (own classes, and whether the person creates classes) and `/api/me/calendar/followed`, a window of at most 43 days. The host answers with the loaders of `/calendar`, for the roles and the space a sign-in gives the person of the token (`IPersonPrincipalReader`).
-- **The dock.** The app draws `FlowDock` with `WithMenu="false"`: there is no launcher sheet, so there is no key for it. An open sheet carries its own keys, and the dock is not drawn while one is open (`ShellBack.HasOpen`).
+- **The dock.** The app draws the library's `FlowDock` («Меню» came with #13900, below). An open sheet carries its own keys, and the dock is not drawn while one is open (`ShellBack.HasOpen`).
 - **The page's layout** is the library's (`app.css`, `.flow-content:has(.cal-shell)`), so the app's scroller carries that name on this page.
 - **Where a class opens.** `/calendar?event={id}` for a booked class or one to book, `?close={id}` for the question about a finished one. A class the person leads or hosts, and «Створити заняття», open on the web.
 - **The names of disciplines** come from `config/disciplines/taxonomy.json`, built into the app (`ShellDisciplines`).
@@ -626,6 +626,16 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **A read makes no link.** A Telegram link is made when «Підключити» is pressed, never by opening the page: a new one ends the one the person may be on the way with.
 - **The push of this phone** is asked of the system (`IShellNotificationPermission`, the rule in `ShellNotificationRule`): allowed, not asked yet, refused. A build without push has no such row.
 - **«Назад»** leaves a category for the list and the list for the screen before it. A sheet over the page tells the shell (`OnSheet`), and the dock steps aside for it (`ShellBack.CoversDock`).
+
+## The menu in the app (net11 3.9j, #13900)
+
+- **What the app draws.** The library's `LauncherSheet`, raised by the dock's «Меню», with its search (`MenuSearch`): the same component as the web, not a copy.
+- **What moved.** The sheet read its places from eleven services itself. That reading is now `MenuReader` and `MenuSearchReader` behind `IMenuReader` and `IMenuSearch` (`FlowOS.Web.Contracts/Feed`): plain rows with their words, addresses and counts (`PersonMenu`). The sheet only draws. The web runs the same readers inside the circuit.
+- **The client.** `HttpMenuClient` over `GET /api/me/menu`, `GET /api/me/menu/cells` and `POST /api/me/menu/search` (the words of a search stay out of the address). The person is the one of the token. The words are the server's, in the language the app asks for; so are the release flags: a row behind a flag is in the answer or is not.
+- **The person's part.** The app signs out by its own means, so it hands its `PersonCard` to the sheet (`FlowDock.MenuPerson` → `LauncherSheet.PersonPart`). It is drawn from 1024 px; on a phone the person is behind the photo in the header, as before.
+- **Where a row opens.** On the screen of the app when there is one (`ShellTarget.Draws`), else on the web over the app. The app's feed is «Актуальне» only, without a search, so `/me/feed?group=…` of any other cell and a result of the search (`q=`) are the web's.
+- **«Назад».** `FlowDock.OnColumn` speaks of the menu too, and `StepBack` closes an opened tile, then the menu.
+- **What is kept.** `LauncherMenuCache` holds the last menu, so the next opening has it at once; the layout drops it when the person changes.
 
 ## The person's payments in the app (net11 3.9k, #13903)
 

@@ -50,6 +50,82 @@ public sealed class FlowDockMenuTests : FlowOSTestContext
         Assert.Equal("page", CalendarKey(cut).GetAttribute("aria-current"));
     }
 
+    // #13900 — the system «back» of the app closes the menu, and the host hears of both.
+    [Fact]
+    public async Task StepBack_ClosesTheMenu_AndTheHostHearsIt()
+    {
+        List<bool> told = [];
+        var cut = Render<FlowDock>(p => p.Add(d => d.OnColumn, open => told.Add(open)));
+        cut.Find(".dk-key--menu").Click();
+        Assert.Equal([true], told);
+
+        await cut.InvokeAsync(cut.Instance.StepBack);
+
+        Assert.Equal([true, false], told);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ls-sheet")));
+    }
+
+    // #13900 — a host that signs out by its own means brings the person's part itself; the sheet then draws no form to /account/logout.
+    [Fact]
+    public void MenuPerson_StandsInThePlaceOfTheSheetsOwnCard()
+    {
+        var cut = Render<FlowDock>(p => p.Add(d => d.MenuPerson, "<b class=\"own-card\">Марія</b>"));
+
+        cut.Find(".dk-key--menu").Click();
+
+        Assert.Equal("Марія", cut.Find(".dp-me .own-card").TextContent);
+        Assert.Empty(cut.FindAll("form"));
+    }
+
+    // #13900 — the app takes the dock away under a sheet and puts it back; the menu it has already read is not read again for that.
+    [Fact]
+    public void ADockThatComesBack_DoesNotReadTheMenuAgain()
+    {
+        SignedIn();
+        var reader = new CountingMenu();
+        Services.AddScoped<FlowOS.Web.Feed.IMenuReader>(_ => reader);
+
+        Render<FlowDock>().WaitForAssertion(() => Assert.Equal(1, reader.Reads));
+        var back = Render<FlowDock>();
+        Assert.Equal(1, reader.Reads);
+
+        back.Find(".dk-key--menu").Click();
+        back.WaitForAssertion(() => Assert.Equal(2, reader.Reads));
+    }
+
+    // #13900 — the host is asked first about a failed read: a spent session is its own to end, and the sheet then says nothing.
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public void AFailedRead_IsTheHostsFirst(bool taken, int errors)
+    {
+        SignedIn();
+        Services.AddScoped<FlowOS.Web.Feed.IMenuReader>(_ => new CountingMenu { Fails = true });
+        List<Exception> asked = [];
+        ScreenFailure host = e => { asked.Add(e); return taken; };
+
+        var cut = Render<CascadingValue<ScreenFailure>>(p => p.Add(c => c.Value, host).AddChildContent<LauncherSheet>());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(asked));
+        Assert.Equal(errors, cut.FindComponents<FlowErrorState>().Count);
+    }
+
+    private void SignedIn() => Services.AddCascadingValue(_ => Task.FromResult(new Microsoft.AspNetCore.Components.Authorization.AuthenticationState(
+        new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity("test")))));
+
+    private sealed class CountingMenu : FlowOS.Web.Feed.IMenuReader
+    {
+        public int Reads { get; private set; }
+
+        public bool Fails { get; init; }
+
+        public Task<FlowOS.Web.Feed.PersonMenu> ReadAsync(System.Security.Claims.ClaimsPrincipal user, CancellationToken cancellationToken)
+        {
+            Reads++;
+            return Fails ? Task.FromException<FlowOS.Web.Feed.PersonMenu>(new HttpRequestException("offline")) : Task.FromResult(FlowOS.Web.Feed.PersonMenu.Empty);
+        }
+    }
+
     // D52-K17 (owner 2026-11-12, #8305): «Меню» names where the person is on a page a launcher tile opened; «Актуальне» and «Календар» keep theirs.
     [Theory]
     [InlineData("practitioner/find-hall", true)]
