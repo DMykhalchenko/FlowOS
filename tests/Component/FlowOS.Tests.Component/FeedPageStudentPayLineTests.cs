@@ -115,6 +115,35 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".na-row"));
     }
 
+    // #13902 (D15-W5, board SwipeStudent): the alert line «Оплатіть до …» is text, so an unpaid row still swipes to «Оплатити · Скасувати запис».
+    [Fact]
+    public void AnUnpaidBooking_SwipesToPayAndCancel_ThoughItsAlertLineSaysWhatIsOwed()
+    {
+        var cut = RenderStudentFeed(Item(BookingPaymentMark.AwaitingPayment, dueKopecks: 35_000, payBy: null));
+
+        Assert.NotEmpty(cut.FindAll(".cr .cr-al"));
+        Assert.Equal(["Pay", "Cancel booking"], SwipeKeys(cut));
+    }
+
+    [Fact]
+    public void ABookingPaidAtThePlace_SwipesToCancelOnly()
+    {
+        var cut = RenderStudentFeed(Item(BookingPaymentMark.AwaitingPayment, dueKopecks: 35_000, payBy: null) with { OnSiteOnly = true });
+
+        Assert.Equal(["Cancel booking"], SwipeKeys(cut));
+    }
+
+    [Fact]
+    public void APaidBooking_SwipesToCancelOnly()
+    {
+        var cut = RenderStudentFeed(Item(BookingPaymentMark.Paid, dueKopecks: null, payBy: null));
+
+        Assert.Equal(["Cancel booking"], SwipeKeys(cut));
+    }
+
+    private static IEnumerable<string> SwipeKeys(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        cut.FindAll(".fd-item .fsr-key").Select(k => k.TextContent.Trim());
+
     private static FeedEventItemDto Item(BookingPaymentMark mark, long? dueKopecks, DateTimeOffset? payBy) => new(
         SlotId: Guid.NewGuid(), Title: "Mat Pilates", StartUtc: DateTimeOffset.UtcNow.AddDays(1), EndUtc: DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
         StudioName: "Studio", InstructorDisplayName: "Катерина Лис", BookingId: Guid.NewGuid(), PaymentMark: mark, DueKopecks: dueKopecks, PayBy: payBy);
