@@ -139,6 +139,8 @@ public static class MauiProgram
         builder.Services.AddSingleton(sp => new HttpMySeekRequestsClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Relationships.IMySeekRequestsClient>(sp => sp.GetRequiredService<HttpMySeekRequestsClient>());
         builder.Services.AddSingleton<FlowOS.Web.Relationships.ISeekRequestSender>(sp => sp.GetRequiredService<HttpMySeekRequestsClient>());
+        // «Відгук про FlowOS» (#13942).
+        builder.Services.AddSingleton(sp => new HttpFeedbackClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         // «Мої абонементи» (#13905): the library's page; a link it hands on is the site's, not the web view's.
         builder.Services.AddSingleton<FlowOS.Web.Memberships.IStudentMembershipsClient>(sp => new HttpStudentMembershipsClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Presentation.IPublicOrigin>(new ShellPublicOrigin(http));

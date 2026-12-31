@@ -30,6 +30,13 @@ public sealed class LanguageOfTheInterfaceTests
     public async Task AnOpenClass_AsksForIt(string language) =>
         Assert.Equal(language, await AskedAsync(language, "null", http => new HttpOpenClassClient(http).GetAsync(Anyone, Guid.NewGuid(), CancellationToken.None)));
 
+    // #13942 — a report opens the person's conversation with a word of the server.
+    [Theory]
+    [InlineData("uk")]
+    [InlineData("en")]
+    public async Task AReport_AsksForIt(string language) =>
+        Assert.Equal(language, await AskedAsync(language, """{"number":1}""", http => new HttpFeedbackClient(http).SendAsync(new(FlowOS.Modules.Platform.Domain.Feedback.FeedbackKind.Bug, "Words"), CancellationToken.None)));
+
     private static async Task<string?> AskedAsync(string language, string answer, Func<HttpClient, Task> read)
     {
         string? asked = null;

@@ -8,9 +8,10 @@ public static class ShellTarget
     private const string Conversation = Messages + "/c/";
     private const string Settings = "/settings";
     private const string Plans = "/me/plans";
+    private const string Feedback = "/me/feedback";
 
     // The pages the app draws: its own (the @page lines of Components/Pages) and «Повідомлення» (#13892) and «Мої абонементи» (#13905) of the shared library, which have no layout of their own. The router also finds the library's other pages, but those are drawn in the web's layout, whose services the app does not have: the view stopped answering (#13832).
-    private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/calendar", "/me/payments", Plans, "/me/teachers", "/me/settings/disciplines", "/me/requests", Messages, "/me/memberships", "/not-found" };
+    private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/calendar", "/me/payments", Plans, "/me/teachers", "/me/settings/disciplines", "/me/requests", Feedback, Messages, "/me/memberships", "/not-found" };
 
     // «Налаштування» (#13890): the list and the categories the app has; any other category, and the settings of a place, are the web's.
     private static readonly HashSet<string> s_settings = new(StringComparer.OrdinalIgnoreCase) { "", "?active=profile", "?active=notifications" };
@@ -48,6 +49,12 @@ public static class ShellTarget
     public static bool IsMessages(string address) => IsConversation(address) || IsMessagesList(address);
 
     public static bool IsMessagesList(string address) => PathOf(address).Equals(Messages, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The address is of the sent screen of a report about FlowOS, which has a head of its own (board FeedbackSent).</summary>
+    public static bool IsFeedbackSent(string address) =>
+        PathOf(address).Equals(Feedback, StringComparison.OrdinalIgnoreCase)
+        && address.Split('#')[0].Split('?', 2) is [_, var query]
+        && query.Split('&').Contains("done=1", StringComparer.Ordinal);
 
     private static string PathOf(string address) => address.Split('?', '#')[0].TrimEnd('/');
 
