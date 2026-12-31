@@ -49,7 +49,7 @@ function Get-TargetRefusal([string]$url) {
     return $null
 }
 
-function Read-ZapFindings([string]$path) {
+function Read-ZapFinding([string]$path) {
     $json = Get-Content -Raw $path | ConvertFrom-Json
     foreach ($site in @($json.site)) {
         foreach ($alert in @($site.alerts)) {
@@ -63,7 +63,7 @@ function Read-ZapFindings([string]$path) {
     }
 }
 
-function Read-NucleiFindings([string]$path) {
+function Read-NucleiFinding([string]$path) {
     foreach ($line in Get-Content $path) {
         if ([string]::IsNullOrWhiteSpace($line)) { continue }
         $f = $line | ConvertFrom-Json
@@ -75,7 +75,7 @@ function Read-NucleiFindings([string]$path) {
     }
 }
 
-function Read-TestsslFindings([string]$path) {
+function Read-TestsslFinding([string]$path) {
     foreach ($f in @(Get-Content -Raw $path | ConvertFrom-Json)) {
         $sev = "$($f.severity)".ToLowerInvariant()
         if ($sev -in 'ok', 'info', '') { continue }
@@ -85,9 +85,9 @@ function Read-TestsslFindings([string]$path) {
 
 function Write-Verdict([string]$dir, [bool]$tlsExpected, [bool]$zapOnly = $false) {
     $reports = @(
-        @{ Tool = 'zap'; File = 'zap.json'; Reader = ${function:Read-ZapFindings}; Required = $true },
-        @{ Tool = 'nuclei'; File = 'nuclei.jsonl'; Reader = ${function:Read-NucleiFindings}; Required = (-not $zapOnly) },
-        @{ Tool = 'testssl'; File = 'testssl.json'; Reader = ${function:Read-TestsslFindings}; Required = ($tlsExpected -and -not $zapOnly) }
+        @{ Tool = 'zap'; File = 'zap.json'; Reader = ${function:Read-ZapFinding}; Required = $true },
+        @{ Tool = 'nuclei'; File = 'nuclei.jsonl'; Reader = ${function:Read-NucleiFinding}; Required = (-not $zapOnly) },
+        @{ Tool = 'testssl'; File = 'testssl.json'; Reader = ${function:Read-TestsslFinding}; Required = ($tlsExpected -and -not $zapOnly) }
     )
     $all = @(); $missing = @()
     foreach ($r in $reports) {

@@ -57,7 +57,7 @@ function Get-DotnetList {
 }
 
 # One row per (id, version), with the source trees that resolve it and the raw entry of the first project.
-function Get-ListedPackages {
+function Get-ListedPackage {
     param($Report)
 
     $found = [ordered]@{}
@@ -94,7 +94,7 @@ function Get-NuGetLicense {
     return $null
 }
 
-function Get-NpmPackages {
+function Get-NpmPackage {
     $lockPath = Join-Path $RepoRoot "package-lock.json"
     if (-not (Test-Path -LiteralPath $lockPath)) { return @() }
     $lock = Get-Content -LiteralPath $lockPath -Raw | ConvertFrom-Json -AsHashtable
@@ -135,7 +135,7 @@ $allowed = @(($allowLine[0] -replace '^\s*allow-licenses:\s*', '') -split '\s*,\
 
 $exceptions = Get-Content -LiteralPath (Join-Path $RepoRoot "config/security/dependency-exceptions.json") -Raw | ConvertFrom-Json -AsHashtable
 
-$packages = Get-ListedPackages (Get-DotnetList -Name "packages" -Switches @())
+$packages = Get-ListedPackage (Get-DotnetList -Name "packages" -Switches @())
 if ($packages.Count -eq 0) { throw "dotnet list package resolved no package; is the solution restored?" }
 
 $components = [System.Collections.Generic.List[object]]::new()
@@ -152,7 +152,7 @@ if ($EnforceNuGetLicences) {
     }
     exit 0
 }
-foreach ($package in (Get-NpmPackages)) {
+foreach ($package in (Get-NpmPackage)) {
     $components.Add(@{ ecosystem = "npm"; id = $package.id; version = $package.version; license = $package.license; trees = @("core") })
 }
 
@@ -186,17 +186,17 @@ foreach ($c in $outside) {
 $md | Set-Content -LiteralPath (Join-Path $OutDir "licences.md")
 
 # --- Vulnerable, deprecated, outdated ------------------------------------------------------------
-$vulnerable = @(foreach ($p in (Get-ListedPackages (Get-DotnetList -Name "vulnerable" -Switches @("--vulnerable")))) {
+$vulnerable = @(foreach ($p in (Get-ListedPackage (Get-DotnetList -Name "vulnerable" -Switches @("--vulnerable")))) {
         foreach ($v in @($p.entry.vulnerabilities)) {
             if ($v) { @{ id = $p.id; version = $p.version; severity = $v.severity; advisory = $v.advisoryurl; reason = $exceptions.advisories[$v.advisoryurl] } }
         }
     })
-$deprecated = @(foreach ($p in (Get-ListedPackages (Get-DotnetList -Name "deprecated" -Switches @("--deprecated")))) {
+$deprecated = @(foreach ($p in (Get-ListedPackage (Get-DotnetList -Name "deprecated" -Switches @("--deprecated")))) {
         if ($p.entry.deprecationReasons) {
             @{ id = $p.id; version = $p.version; why = @($p.entry.deprecationReasons) -join ", "; instead = $p.entry.alternativePackage.id; reason = $exceptions.deprecated[$p.id] }
         }
     })
-$outdated = @(Get-ListedPackages (Get-DotnetList -Name "outdated" -Switches @("--outdated")) |
+$outdated = @(Get-ListedPackage (Get-DotnetList -Name "outdated" -Switches @("--outdated")) |
         Where-Object { $_.entry.latestVersion -and $_.entry.latestVersion -ne $_.version })
 
 $md = @("# NuGet packages", "", "## Vulnerable", "", "| Package | Version | Severity | Advisory | Accepted because |", "|---|---|---|---|---|")
