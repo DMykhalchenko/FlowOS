@@ -1,3 +1,4 @@
+using FlowOS.Web;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
@@ -406,6 +407,9 @@ public sealed class WebClientScopeIsolationGuardTests : IDisposable
 /// </summary>
 internal sealed class ScopeGraphWebFactory : WebApplicationFactory<Program>
 {
+    // Only the guard that compares a quiet host with a working one asks for the workers.
+    public bool RunsBackgroundWork { get; init; }
+
     private static readonly Dictionary<string, string?> FakeConnectionStrings = new()
     {
         ["ConnectionStrings:Platform"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
@@ -441,6 +445,15 @@ internal sealed class ScopeGraphWebFactory : WebApplicationFactory<Program>
         // The guards over this graph read every registration, the workers included (a test host drops them by default, #13880).
         builder.UseSetting("Testing:BackgroundWork", "true");
         builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(FakeConnectionStrings));
-        builder.ConfigureTestServices(services => _captured = services);
+        builder.ConfigureTestServices(services =>
+        {
+            _captured = new ServiceCollection();
+            foreach (var descriptor in services)
+                _captured.Add(descriptor);
+
+            // The graph is read above; the host itself runs none of it.
+            if (!RunsBackgroundWork)
+                services.RemoveBackgroundWork();
+        });
     }
 }

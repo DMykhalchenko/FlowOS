@@ -1,3 +1,4 @@
+using FlowOS.Web;
 using System.Net;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -846,6 +847,7 @@ public sealed class PublicSurfaceWebFactory : WebApplicationFactory<Program>
 
         builder.ConfigureTestServices(services =>
         {
+            services.RemoveBackgroundWork();
             services.AddDataProtection()
                 .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(_keyRoot, "dp-keys")))
                 .SetApplicationName("FlowOS");

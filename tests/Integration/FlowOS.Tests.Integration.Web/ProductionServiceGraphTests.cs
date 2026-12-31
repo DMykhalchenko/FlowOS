@@ -1,3 +1,4 @@
+using FlowOS.Web;
 using System.Text;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using Microsoft.AspNetCore.Hosting;
@@ -157,6 +158,14 @@ public sealed class ServiceGraphWebFactory : WebApplicationFactory<Program>
         builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(FakeConnectionStrings));
 
         // Runs after Program.cs has registered everything, so this is the production graph.
-        builder.ConfigureTestServices(services => _captured = services);
+        builder.ConfigureTestServices(services =>
+        {
+            _captured = new ServiceCollection();
+            foreach (var descriptor in services)
+                _captured.Add(descriptor);
+
+            // The graph is read above; the host itself runs none of it.
+            services.RemoveBackgroundWork();
+        });
     }
 }

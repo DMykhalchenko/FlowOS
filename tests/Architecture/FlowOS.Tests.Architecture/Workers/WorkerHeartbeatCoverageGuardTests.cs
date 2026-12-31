@@ -215,9 +215,10 @@ public sealed class WorkerHeartbeatCoverageGuardTests : IDisposable
     [Fact]
     public void ATestHostStartsNoWorkerOrListener_UnlessItAsksFor()
     {
-        using var quiet = _factory.WithWebHostBuilder(builder => builder.UseSetting("Testing:BackgroundWork", "false"));
+        using var working = new ScopeGraphWebFactory { RunsBackgroundWork = true };
+        using var quiet = working.WithWebHostBuilder(builder => builder.UseSetting("Testing:BackgroundWork", "false"));
 
-        var started = _factory.Services.GetServices<IHostedService>().Select(s => s.GetType()).ToList();
+        var started = working.Services.GetServices<IHostedService>().Select(s => s.GetType()).ToList();
         var startedQuiet = quiet.Services.GetServices<IHostedService>().Select(s => s.GetType()).ToList();
 
         Assert.Contains(started, typeof(PeriodicWorker).IsAssignableFrom);
