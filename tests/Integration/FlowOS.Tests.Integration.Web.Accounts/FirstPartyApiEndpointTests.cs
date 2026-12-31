@@ -504,6 +504,62 @@ public sealed class FirstPartyApiEndpointTests
     }
 
     // #13874 — a class a person books stands in their own calendar and in nobody else's; who leads and hosts classes is told apart from who only comes to them.
+    // #13900 — the places are those of the token's person: a student has no space, and a stranger sees nothing of the studio's.
+    [Fact]
+    public async Task TheMenu_IsTheTokensOwn_InTheAskedLanguage()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var host = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+
+        using var hers = await Json(await SendAsync(client, "GET", "/api/me/menu", student.Access));
+        using var hosts = await Json(await SendAsync(client, "GET", "/api/me/menu", host.Access));
+
+        Assert.Equal(JsonValueKind.Null, hers.RootElement.GetProperty("space").ValueKind);
+        Assert.False(hers.RootElement.GetProperty("teaches").GetBoolean());
+        Assert.Equal(DemoBookableStandScenario.StudentEmail, hers.RootElement.GetProperty("person").GetProperty("confirmedEmail").GetString());
+        var space = hosts.RootElement.GetProperty("space");
+        Assert.NotEmpty(space.GetProperty("name").GetString()!);
+        Assert.Contains(space.GetProperty("all").GetProperty("tiles").EnumerateArray(), t => t.GetProperty("key").GetString() == "money");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/me/menu")).StatusCode);
+
+        Assert.NotEqual(await MoneyAsync("uk"), await MoneyAsync("en"));
+
+        async Task<string?> MoneyAsync(string language)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/api/me/menu");
+            request.Headers.Authorization = new("Bearer", host.Access);
+            request.Headers.AcceptLanguage.ParseAdd(language);
+            using var menu = await Json(await client.SendAsync(request));
+            return menu.RootElement.GetProperty("space").GetProperty("all").GetProperty("tiles").EnumerateArray().Single(t => t.GetProperty("key").GetString() == "money").GetProperty("title").GetString();
+        }
+    }
+
+    [Fact]
+    public async Task TheMenusSearch_FindsThePersonsOwnRows()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var other = await SignInAsync(factory, client);
+        using var schedule = await Json(await SendAsync(client, "GET", "/api/me/studios/demo-stand/classes", student.Access));
+        var slot = schedule.RootElement.GetProperty("slots").EnumerateArray().First();
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slot.GetProperty("id").GetGuid()}\"}}")).StatusCode);
+        var words = JsonSerializer.Serialize(new { query = slot.GetProperty("title").GetString() });
+
+        using var cells = await Json(await SendAsync(client, "GET", "/api/me/menu/cells", student.Access));
+        using var found = await Json(await PostJsonAsync(client, "/api/me/menu/search", student.Access, words));
+        using var theirs = await Json(await PostJsonAsync(client, "/api/me/menu/search", other.Access, words));
+
+        Assert.NotEmpty(cells.RootElement.EnumerateArray());
+        Assert.Contains(found.RootElement.EnumerateArray(), h => h.GetProperty("count").GetInt32() > 0 && h.GetProperty("top").GetArrayLength() > 0);
+        Assert.Empty(theirs.RootElement.EnumerateArray());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/me/menu/cells")).StatusCode);
+        foreach (var refused in new[] { "{}", "{\"query\":\" \"}", JsonSerializer.Serialize(new { query = new string('a', 101) }) })
+            Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, "/api/me/menu/search", student.Access, refused)).StatusCode);
+    }
+
     [Fact]
     public async Task TheCalendar_IsTheTokensOwn_AndSaysWhoCreates()
     {

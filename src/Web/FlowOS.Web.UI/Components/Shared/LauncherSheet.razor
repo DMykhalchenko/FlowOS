@@ -9,23 +9,14 @@
 @using FlowOS.Web.Settings
 @using Microsoft.AspNetCore.WebUtilities
 @using Microsoft.Extensions.Primitives
-@inject IActiveFeedStore FeedStore
-@inject ActiveFacetRoles FacetRoles
-@inject FlowOS.Web.Access.ISpaceAccessClient SpaceAccess
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject ILogger<LauncherSheet> Logger
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
-@inject FlowOS.Web.Practitioner.IPractitionerClient Practitioner
-@inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
-@inject ShellSpaceNameState SpaceName
-@inject FlowOS.Web.Feed.IMenuFactsReader FactsReader
+@inject IMenuReader Menus
 @inject FlowOS.Web.Scheduling.StudioTime StudioClock
 @inject LauncherMenuCache MenuCache
-@inject FlowOS.Web.Profile.IStudentProfileChecklistClient StudentChecklist
-@inject FlowOS.Web.Practitioner.ITeacherVisibilityClient TeacherVisibility
-@inject FlowOS.Web.Account.IAccountIdentityReader Identities
 @implements IAsyncDisposable
 
 @* docs/ui/pages/workspace/spec.md — the «Меню» screen (#6368; board Menu, DeskMenu from 1024 px), raised over the current page by the dock's or the rail's
@@ -111,7 +102,7 @@ else
                                     @* D52-X102 (#12978, boards MenuPlacesLearnTiles, DeskMenuPlacesLearnTiles): «Абонементи», «Оплати», «Запити» and «Дисципліни» are tiles beside «Викладачі»; no pills, no «Налаштування». *@
                                     <a class="dp-tile" href="/me/memberships" data-testid="menu-my-memberships" @onclick="NavigateAsync"><FlowIcon Name="membership" Size="24" Decorative="true" /><span class="dp-t-name">@Shared["Menu.D.PillMemberships"]</span></a>
                                     <a class="dp-tile" href="/me/payments" data-testid="menu-my-payments" @onclick="NavigateAsync"><FlowIcon Name="card" Size="24" Decorative="true" /><span class="dp-t-name">@Shared["Menu.D.PillPayments"]</span></a>
-                                    @if (ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek))
+                                    @if (_menu.AsksForTeachers || ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek))
                                     {
                                         <a class="dp-tile" href="@FlowOS.Web.Relationships.SeekRoutes.MyRequestsPath" data-testid="menu-my-requests" @onclick="NavigateAsync"><FlowIcon Name="search" Size="24" Decorative="true" /><span class="dp-t-name">@Shared["Menu.D.PillRequests"]</span></a>
                                     }
@@ -183,7 +174,11 @@ else
                         </section>
                     }
                 </div>
-                @if (_menu.Person is { } me)
+                @if (PersonPart is { } own)
+                {
+                    <aside class="dp-me" aria-label="@Shared["Menu.Personal"]">@own</aside>
+                }
+                else if (_person is { } me)
                 {
                     <aside class="dp-me" aria-label="@Shared["Menu.Personal"]">
                         <PersonCard Person="me" Lit="PersonRequested" ProKeyHref="@Surface?.ProKeyHref" PlatformLinks="@(Surface?.PlatformLinks ?? [])" OnNavigate="NavigateAsync" />
@@ -218,6 +213,24 @@ else
     [Parameter]
     public EventCallback OnLoaded { get; set; }
 
+    // The person's part of a host that has no page around it to take the person from, and signs out by its own means (the app, #13900).
+    [Parameter]
+    public RenderFragment? PersonPart { get; set; }
+
+    [CascadingParameter]
+    private ScreenFailure? OnFailure { get; set; }
+
+    /// <summary>One step back inside the sheet: from an opened tile to its place. False when there is none and the sheet itself is what goes.</summary>
+    public bool StepBack()
+    {
+        if (OpenTile is null)
+            return false;
+
+        ShowTile(null);
+        StateHasChanged();
+        return true;
+    }
+
     private string LeavingClass(string block) => Leaving ? $" {block}--leaving" : string.Empty;
 
     private ElementReference _sheet;
@@ -227,43 +240,7 @@ else
     // Read once: the sheet lives only while it is open, and any navigation closes it.
     private string _currentUri = "";
 
-    // D52-N17 (#10622): the three entries that left the settings tree lead to their own pages; every other id stays a settings category.
-    private string? OwnPageHref(string id) =>
-        FlowOS.Web.Settings.SettingsDeepLinks.OwnPageFor(id);
-
-    // The content of one place (boards MenuPlacesSpace, MenuPlacesTeach; D52-N21): two pills under the card and tiles by group, a count only on an action (D52-N7). A row exists only for a page the person holds.
-    private sealed record MenuRow(string Label, string Href, int? Count = null);
-
-    // A tile of one row leads to its page; a tile of several opens their rows in the same sheet (board MenuPlacesSpaceGroup).
-    private sealed record MenuTile(string Key, string Title, string Sub, string Icon, IReadOnlyList<MenuRow> Rows)
-    {
-        public int Waiting => Rows.Sum(r => r.Count ?? 0);
-    }
-
-    // Schedule is what the card above the tiles stands for: found by the search, not drawn as a pill.
-    private sealed record MenuAll(IReadOnlyList<MenuRow> Schedule, IReadOnlyList<MenuRow> Pills, IReadOnlyList<MenuTile> Tiles);
-
-    // The head of a space block is its mark — the logo when the space has one, its monogram otherwise (#9147); the name is the mark's label.
-    private sealed record MenuSpace(string Name, string? LogoRef, MenuAll All, int PaymentsWaiting = 0, bool ViewerIsAdministrator = false);
-
-    private sealed record MenuModel(MenuSpace? Space, MenuAll? Teaching, bool Teaches = false, FlowOS.Web.Shell.PersonFacts? Person = null, MenuFacts? FactsRead = null, bool CanFindHall = false,
-        ProfileCount? LearnProfile = null, ProfileCount? TeachProfile = null, ProfileCount? SpaceProfile = null)
-    {
-        public static readonly MenuModel Empty = new(null, null);
-
-        public bool HasTeaching => Teaching is not null;
-
-        public MenuFacts Facts => FactsRead ?? MenuFacts.Empty;
-    }
-
-    // D52-P11 (#10630, board MenuPlacesStudentProfile): «Профіль · N з M ›» at the right of a place's heading while that role's profile is not complete. Null = not read
-    // (then nothing is drawn, never «0 з 5»). The student's opens their profile checklist; a teacher's and a space's open their visibility checklist.
-    private sealed record ProfileCount(int Done, int Total)
-    {
-        public bool IsComplete => Done >= Total;
-    }
-
-    private RenderFragment ProfileLink(ProfileCount? count, string href) => __builder =>
+    private RenderFragment ProfileLink(MenuProfileCount? count, string href) => __builder =>
     {
         if (count is { IsComplete: false } open)
         {
@@ -324,7 +301,7 @@ else
 
     private const string DisciplinesHref = "/me/settings/disciplines";
 
-    private string TeachersHref => OwnPageHref(FlowOS.Web.Settings.SettingsTree.StudentPeople) ?? $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.StudentPeople}";
+    private string TeachersHref => SettingsDeepLinks.OwnPageFor(FlowOS.Web.Settings.SettingsTree.StudentPeople) ?? $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.StudentPeople}";
 
     // D52-N21 — the tile whose rows are open, by its key; a key the place no longer holds opens nothing.
     private string? _openTile;
@@ -440,18 +417,14 @@ else
 
     private RenderFragment SettingsGear(MenuPlaceKind place) => @<a class="dp-btn dp-gear" href="@SettingsPlaces.Href(place == MenuPlaceKind.Space ? SettingsPlace.Space : SettingsPlace.Teach)" aria-label="@Shared["Nav.Settings"]" title="@Shared["Nav.Settings"]" @onclick="NavigateAsync"><FlowIcon Name="settings" Size="20" Decorative="true" /></a>;
 
-    // #11641 — «Запити на оренду» with requests waiting leads to them (the space's «Зали», where each has «Підтвердити»); with none, to the space's leases as before.
-    private static string RentRequestsHref(int waiting) =>
-        waiting > 0 ? $"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewHalls}" : Group(FeedGroupPolicy.HostLeasesId);
-
     // The row of places (D52-N13). The holder's own pick wins over the page's default; a pick the person no longer holds falls back to the default.
     private MenuPlaceKind? _picked;
 
-    private IReadOnlyList<MenuPlaceKind> PlaceRow => MenuPlaces.Row(_menu.Space is not null, _menu.HasTeaching);
+    private IReadOnlyList<MenuPlaceKind> PlaceRow => MenuPlaces.Row(_menu.Space is not null, _menu.Teaching is not null);
 
     private MenuPlaceKind Place => _picked is { } p && PlaceRow.Contains(p)
         ? p
-        : MenuPlaces.Default(_currentUri, _menu.Space is not null, _menu.HasTeaching, MenuCache.PickedPlace);
+        : MenuPlaces.Default(_currentUri, _menu.Space is not null, _menu.Teaching is not null, MenuCache.PickedPlace);
 
     private void PickPlace(MenuPlaceKind kind)
     {
@@ -479,7 +452,7 @@ else
                     {
                         if (!string.IsNullOrEmpty(space.LogoRef))
                         {
-                            <img data-initials="@ShellSpaceNameState.Monogram(space.Name)" class="dp-space-logo space-logo" src="@($"/media/{space.LogoRef}")" alt="" loading="lazy" decoding="async" />
+                            <img data-initials="@ShellSpaceNameState.Monogram(space.Name)" class="dp-space-logo space-logo" src="@(FlowOS.Web.Media.MediaAddress.Of(space.LogoRef))" alt="" loading="lazy" decoding="async" />
                         }
                         else
                         {
@@ -504,13 +477,14 @@ else
         _ => Shared["Menu.PlaceCreate"].Value,
     };
 
-    private MenuModel _menu = MenuModel.Empty;
+    private PersonMenu _menu = PersonMenu.Empty;
+    private FlowOS.Web.Shell.PersonFacts? _person;
 
     // LoadAsync runs from OnParametersSetAsync; a run only commits its result if no newer run has started since (#5800).
     private int _loadGeneration;
 
     // What a finished load leaves in MenuCache; an open starts from it and reloads quietly (stale-while-revalidate), so the groups are already there when the sheet slides in.
-    private sealed record Snapshot(MenuModel Menu);
+    private sealed record Snapshot(PersonMenu Menu, FlowOS.Web.Shell.PersonFacts? Person);
 
     private bool _warmReported;
 
@@ -520,6 +494,7 @@ else
         if (!Warm && MenuCache.Snapshot is Snapshot cached)
         {
             _menu = cached.Menu;
+            _person = cached.Person;
         }
     }
 
@@ -596,6 +571,9 @@ else
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            if (OnFailure?.Invoke(ex) is true)
+                return;
+
             Logger.LogError(ex, "Loading the launcher sheet failed");
             if (generation == _loadGeneration)
                 _loadFailed = true;
@@ -625,224 +603,27 @@ else
         if (AuthenticationStateTask is null)
             return;
 
-        var user = (await AuthenticationStateTask).User;
+        var menu = await Menus.ReadAsync((await AuthenticationStateTask).User, CancellationToken.None);
 
-        var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
-        if (actor is null || !Guid.TryParse(actor, out var actorGuid))
-        {
-            if (generation != _loadGeneration)
-                return;
-
-            _menu = MenuModel.Empty;
-            return;
-        }
-        var actorId = new PlatformActorId(actorGuid);
-
-        var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
-        TenantId? tenantId = tenant is not null && Guid.TryParse(tenant, out var tenantGuid)
-            ? new TenantId(tenantGuid)
-            : null;
-
-        using var timings = new StepTimings(source: FlowOS.Web.Observability.MenuTelemetry.Source, name: "launcher.load");
-        var roles = await FacetRoles.DefaultViewRolesAsync(user);
-        timings.Lap("roles");
-        var groups = await FeedStore.GetGroupsAsync(actorId, tenantId, roles);
-        timings.Lap("groups");
-
-        // #8033 — «Знайти зал» follows the practitioner PROFILE, not the active Teacher role (owner, #7361 2026-10-18): the same thing the server
-        // checks (hall_search.practitioner_required). The profile is read for the menu's person card and counters as well.
-        var findHallOn = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall);
-        var profile = await Practitioner.GetOwnProfileAsync(actorId, CancellationToken.None);
-        timings.Lap("profile");
-        var canFindHall = findHallOn && profile is not null;
-
-        // §6a-group's own badge law — the same map the Стрічка ring reads (#6138, #6257): per cell, the reader's unread notifications whose card opens it.
-        // «Актуальне» is a dock key, not a row (#6944), so it is not asked for.
-        var counts = await FeedStore.GetRingCountsAsync(actorId, tenantId, [.. groups.Where(g => g.Id != FeedGroupPolicy.ActualId).Select(g => g.Id)]);
-        timings.Lap("counts");
-
-        // The space card is the person's own space (#8521): it reaches them whichever hat they wear, so it asks membership (HoldsAsync), not the active facet.
-        var ownsSpace = tenantId is not null && await FacetRoles.HoldsAsync(user, AppFacet.Host);
-        // #12009 — the place «Викладання» is the person's who HOLDS the teacher role, the same test `/settings?place=teach` (SettingsPage) and every `/practitioner/*`
-        // page of the place (the Practitioner policy) ask: a practitioner profile without the role drew a place whose rows and «Налаштування» could not open.
-        var holdsTeacher = await FacetRoles.HoldsAsync(user, AppFacet.Teacher);
-        timings.Lap("holds");
-        var facts = await ReadFactsAsync(actorId, ownsSpace ? tenantId : null, holdsTeacher);
-        timings.Lap("facts");
-        var menu = await BuildMenuAsync(groups, counts, actorId, tenantId, holdsTeacher, ownsSpace, canFindHall, facts.RentalRequests, facts.RentDue, timings);
-        menu = menu with { FactsRead = facts, CanFindHall = canFindHall };
-        // The teacher's counter is the profile's checklist, so it needs the profile as well as the role.
-        menu = await WithProfileCountsAsync(menu, user, actorId, teaches: holdsTeacher && profile?.Slug is not null, ownsSpace ? tenantId : null);
-        timings.Lap("profile");
-        if (Surface is { } surface)
-        {
-            // #12190 — the address under the name is a CONFIRMED one only, never the e-mail claim (it may be an address never confirmed).
-            var confirmedEmail = (await Identities.ReadAsync(actorId, CancellationToken.None))?.ConfirmedEmail;
-            menu = menu with
-            {
-                Person = new(surface.DisplayName, surface.AvatarInitial, surface.AvatarSrc, holdsTeacher, string.IsNullOrWhiteSpace(profile?.Location) ? null : profile.Location,
-                    surface.PublicProfileHref, confirmedEmail, holdsTeacher && profile?.Slug is not null ? FacetRoutes.Profile(AppFacet.Teacher) : null),
-            };
-        }
-
-        // A newer LoadAsync (started while this run was still awaiting the store) has
+        // A newer LoadAsync (started while this run was still awaiting the reader) has
         // already committed its own result — this run's verdict is stale, so it must not overwrite it.
         if (generation != _loadGeneration)
             return;
 
-        // #9384 — one line per committed open: where the time went, step by step (the slowest named), so a slow menu is read off the log, not guessed.
-        Logger.LogInformation("Launcher sheet load took {TotalMs:0} ms, slowest {Slowest}: {Steps}", timings.TotalMs, timings.Slowest, timings.Format());
-
         _menu = menu;
-        MenuCache.Snapshot = new Snapshot(_menu);
+        _person = PersonOf(menu);
+        MenuCache.Snapshot = new Snapshot(menu, _person);
     }
 
-    // The groups of each place from what the person HAS (coverage table, `docs/ui/redesign/menu-places-coverage.md`): a row only for a page the person holds, a count only on an action (D52-N7).
-    // #10763 — the facts are the optional half of the menu (today's class, the next one, plans, rent): the places themselves do not need them, so a failed read
-    // is logged and the menu is drawn without them, not as a failed menu. Their absence reads as «nothing to say», never as an error the person must act on.
-    private async Task<MenuFacts> ReadFactsAsync(PlatformActorId actorId, TenantId? spaceTenant, bool teaches)
-    {
-        try
-        {
-            return await FactsReader.ReadAsync(actorId, spaceTenant, teaches, CancellationToken.None);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Logger.LogError(ex, "Reading the menu facts failed");
-            return MenuFacts.Empty;
-        }
-    }
-
-    // One read per role the person holds, one after another (each client reads in its own scope, ADR-0014). A failed read is logged and the counter is not drawn:
-    // the checklist is a reminder, never a reason the menu fails.
-    private async Task<MenuModel> WithProfileCountsAsync(MenuModel menu, System.Security.Claims.ClaimsPrincipal user, PlatformActorId actorId, bool teaches, TenantId? spaceTenant)
-    {
-        try
-        {
-            var learn = await StudentChecklist.GetAsync(user, actorId, CancellationToken.None);
-            var teach = teaches ? (await TeacherVisibility.GetAsync(actorId, CancellationToken.None))?.Checklist : null;
-            var space = spaceTenant is { } tid ? await StudioSettings.GetVisibilityChecklistAsync(tid, CancellationToken.None) : null;
-            return menu with
-            {
-                LearnProfile = learn is null ? null : new(learn.DoneCount, learn.Total),
-                TeachProfile = teach is null ? null : new(teach.DoneCount, teach.Total),
-                SpaceProfile = space is null ? null : new(space.DoneCount, space.Total),
-            };
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Logger.LogWarning(ex, "Reading the profile counts of the menu failed");
-            return menu;
-        }
-    }
-
-    private async Task<MenuModel> BuildMenuAsync(IReadOnlyList<FeedGroup> groups, IReadOnlyDictionary<string, int?> counts, PlatformActorId actorId, TenantId? tenantId, bool holdsTeacher, bool ownsSpace, bool canFindHall, int rentalRequests, int rentDue, StepTimings timings)
-    {
-        static string Group(string id) => $"/me/feed?group={id}";
-        string Setting(string id) => OwnPageHref(id) ?? $"{FacetRoutes.Settings}?active={id}";
-        static IReadOnlyList<MenuRow> Of(params MenuRow?[] rows) => [.. rows.OfType<MenuRow>()];
-
-        static MenuTile Tile(string key, string title, string sub, string icon, IReadOnlyList<MenuRow> rows) => new(key, title, sub, icon, rows);
-        static IReadOnlyList<MenuTile> Tiles(params MenuTile[] tiles) => [.. tiles.Where(t => t.Rows.Count > 0)];   // no tile with nothing behind it
-        var rewards = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.GamificationOwnerRules);
-
-        // The line names only what the tile holds.
-        string StudentsSub(bool hasNew, bool hasRewards) => Shared[(hasNew, hasRewards) switch
-        {
-            (true, true) => "Menu.D.Sub.StudentsRewards",
-            (true, false) => "Menu.D.Sub.Students",
-            (false, true) => "Menu.D.Sub.Rewards",
-            _ => "Menu.D.Sub.StudentList",
-        }].Value;
-
-        // A row of a feed cell: held cells only, named as the feed names them; `counted` only for the two actions the boards count.
-        MenuRow? Held(IReadOnlyList<FeedGroup> from, IReadOnlyDictionary<string, int?> numbers, string id, bool counted = false, string? href = null) =>
-            from.FirstOrDefault(g => g.Id == id) is { } g ? new(Localizer[g.LabelKey].Value, href ?? Group(id), counted ? numbers.GetValueOrDefault(id) : null) : null;
-
-        MenuSpace? space = null;
-        if (tenantId is { } tenant && ownsSpace)
-        {
-            // The space's cells are the studio's own, which a person's ring may not hold, so they are read as the Host ring.
-            var host = groups;
-            var hostCounts = counts;
-            if (!groups.Any(g => g.Id == FeedGroupPolicy.StudioId))
-            {
-                host = await FeedStore.GetGroupsAsync(actorId, tenant, [FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Student, FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host]);
-                timings.Lap("space-groups");
-                hostCounts = await FeedStore.GetRingCountsAsync(actorId, tenant, [.. host.Select(g => g.Id)]);
-                timings.Lap("space-counts");
-            }
-            var mark = await SpaceName.GetAsync(tenant, async t => (await StudioSettings.GetAsync(t, CancellationToken.None)) is { } settings ? new SpaceMark(settings.Name, settings.LogoRef) : null);
-            timings.Lap("space-name");
-            var studioHeld = host.Any(g => g.Id == FeedGroupPolicy.StudioId);
-            var spaceAll = new MenuAll(
-                Of(studioHeld ? new MenuRow(Shared["Menu.Schedule"].Value, $"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewAll}") : null),
-                Of(
-                    studioHeld ? new(Shared["Rail.Overview"].Value, "/admin/analytics") : null,   // the page of the boards Overview*, not the schedule cell (#7468)
-                    new(Shared["Menu.D.ScheduleImport"].Value, "/admin/schedule/import")),
-                Tiles(
-                    Tile("students", Shared["Rail.Students"].Value, StudentsSub(host.Any(g => g.Id == FeedGroupPolicy.NewStudentsId), rewards), "clients", Of(
-                        Held(host, hostCounts, FeedGroupPolicy.ClientsId) is { } clients ? clients with { Label = Shared["Rail.Students"].Value } : null,
-                        Held(host, hostCounts, FeedGroupPolicy.NewStudentsId),
-                        rewards ? new(Shared["Menu.D.Rewards"].Value, "/admin/gamification") : null)),   // «Нагороди» (D52-X45, #6274)
-                    // «Ведучі» — the page of the boards Leaders* (InstructorsSettingsBody), where «+ Запросити викладача» (#9352) and «Запити від викладачів» (#9444) live
-                    Tile("leaders", Localizer["Settings.List.Facilitators"].Value, Shared["Menu.D.Sub.Leaders"].Value, "profile", Of(new MenuRow(Localizer["Settings.List.Facilitators"].Value, SettingsDeepLinks.LeadersRoute))),
-                    Tile("requests", Shared["Menu.D.TileRequests"].Value, Shared["Menu.D.Sub.Requests"].Value, "mail", Of(
-                        Held(host, hostCounts, FeedGroupPolicy.HostLeasesId) is { } leases ? leases with { Label = Shared["Menu.D.RentRequests"].Value, Href = RentRequestsHref(rentalRequests), Count = rentalRequests } : null,
-                        Held(host, hostCounts, FeedGroupPolicy.WaitlistId),
-                        new(Shared["Menu.D.Demand"].Value, "/admin/demand"))),
-                    Tile("money", Shared["Menu.D.GroupMoney"].Value, Shared["Menu.D.Sub.Money"].Value, "card", Of(
-                        Held(host, hostCounts, FeedGroupPolicy.PaymentsId, counted: true),
-                        Held(host, hostCounts, FeedGroupPolicy.MembershipsId),
-                        Held(host, hostCounts, FeedGroupPolicy.MembershipPlansId),
-                        Held(host, hostCounts, FeedGroupPolicy.OrdersId),
-                        new(Shared["Menu.D.Checkout"].Value, "/me/feed?group=payments&paylink=true"))),
-                    Tile("content", Shared["Menu.D.GroupContent"].Value, Shared["Menu.D.Sub.SpaceContent"].Value, "content", Of(
-                        new(Shared["Rail.Shop"].Value, "/admin/shop/products"),   // «Магазин» is its own page, not a settings category (owner 04.11)
-                        new(Shared["Menu.PagesTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.SpacePages)),
-                        new(Shared["Menu.D.PlansFull"].Value, Setting(FlowOS.Web.Settings.SettingsTree.SpaceLearningPaths)))),
-                    Tile("premises", Shared["Menu.PremisesTile"].Value, Shared["Menu.D.Sub.Premises"].Value, "building", Of(
-                        studioHeld ? new MenuRow(Shared["Menu.PremisesTile"].Value, $"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewHalls}") : null))));
-            space = new(
-                mark?.Name ?? Shared["Menu.Spaces"].Value,
-                string.IsNullOrEmpty(mark?.LogoRef) ? null : mark.LogoRef,
-                spaceAll,
-                hostCounts.GetValueOrDefault(FeedGroupPolicy.PaymentsId) ?? 0,
-                !(await SpaceAccess.GetAsync(tenant, actorId, CancellationToken.None)).ViewerIsOwner);
-        }
-
-        // «Викладання»: a person who holds the teacher role (#12009). A teacher's own «Публічний фід» and «Тариф» are for one with no space (a host's plan is the space's, in its own group).
-        MenuAll? teaching = null;
-        if (holdsTeacher)
-        {
-            teaching = new MenuAll(
-                [],
-                Of(new MenuRow(Shared["Rail.Overview"].Value, "/practitioner/overview"), new MenuRow(Shared["Menu.D.MySchedule"].Value, "/practitioner/schedule")),
-                Tiles(
-                    Tile("students", Shared["Menu.MyStudents"].Value, Shared["Menu.D.Sub.MyStudents"].Value, "clients", Of(new MenuRow(Shared["Menu.MyStudents"].Value, "/practitioner/students"))),
-                    Tile("collaborations", Shared["Menu.D.TileCollaboration"].Value, Shared["Menu.D.Sub.Collaboration"].Value, "studio-collaboration", Of(new MenuRow(Shared["Menu.D.Collaborations"].Value, "/practitioner/collaborations"))),
-                    Tile("halls", Shared["Menu.D.GroupHalls"].Value, Shared["Menu.D.Sub.Halls"].Value, "building", Of(
-                        new(Shared["Menu.PremisesTile"].Value, "/practitioner/venues"),
-                        canFindHall ? new(Shared["Nav.FindHall"].Value, LauncherAccountTiles.FindHallHref) : null,
-                        new(Shared["Menu.D.FindSpace"].Value, "/practitioner/find-space"),
-                        new(Shared["Menu.D.Rent"].Value, $"{Group(FeedGroupPolicy.StudioRelationsId)}&view={FeedGroupPolicy.ViewLeases}", rentDue))),
-                    Tile("payouts", Shared["Menu.D.TilePayouts"].Value, Shared["Menu.D.Sub.Payouts"].Value, "card", Of(
-                        new(Shared["Menu.D.TilePayouts"].Value, "/me/feed?group=payments"),
-                        // «Мої абонементи» (#12666, DEC-417): for a teacher with no space, behind the teacher-sales flag
-                        space is null && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MembershipsTeacherSales) ? new(Shared["Menu.D.MyMemberships"].Value, "/practitioner/packages") : null)),
-                    Tile("content", Shared["Menu.D.GroupContent"].Value, Shared["Menu.D.Sub.TeachContent"].Value, "content", Of(
-                        new(Shared["Menu.PagesTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.Pages)),
-                        new(Shared["Menu.D.PlansFull"].Value, Setting(FlowOS.Web.Settings.SettingsTree.LearningPaths)))),
-                    // «Попит поруч» (D52-X63e), dark behind the seek flag
-                    Tile("demand", Shared["Menu.D.DemandNearby"].Value, Shared["Menu.D.Sub.Demand"].Value, "location-pin", Of(
-                        ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek) ? new MenuRow(Shared["Menu.D.DemandNearby"].Value, FlowOS.Web.Relationships.SeekRoutes.TeacherDemandPath) : null))));
-        }
-
-        return new(space, teaching, holdsTeacher);
-    }
+    // The name and the photo are what the shell has already resolved for the header; the menu adds what only it reads.
+    private FlowOS.Web.Shell.PersonFacts? PersonOf(PersonMenu menu) => Surface is { } surface && menu.Person is { } person
+        ? new(surface.DisplayName, surface.AvatarInitial, surface.AvatarSrc, menu.Teaches, person.City, surface.PublicProfileHref, person.ConfirmedEmail, person.OwnProfileHref)
+        : null;
 
     public async ValueTask DisposeAsync()
     {
+        // A read that ends after the sheet is gone is stale: in the app the next menu may be another person's.
+        _loadGeneration++;
         if (_module is not null)
         {
             await JsInteropTeardown.DisposeQuietlyAsync(async () =>

@@ -1050,6 +1050,176 @@
         ]
       }
     },
+    "/api/me/menu": {
+      "get": {
+        "summary": "«Меню» of the caller: their places, ready to draw, in the language Accept-Language asks for. The space and the roles are the ones a sign-in gives.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The places.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonMenu"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/menu/cells": {
+      "get": {
+        "summary": "The cells of the caller's feed by name, for the suggestions of the menu's search.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The cells, in the order of the feed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MenuSearchCell"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/menu/search": {
+      "post": {
+        "summary": "The rows of all the caller's cells that match. A POST, so that the words stay out of addresses.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "One entry for each cell or sub-view with a match.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MenuSearchHit"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No words, more than 100 characters, or not JSON of this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "query"
+                ],
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/conversations": {
       "get": {
         "summary": "The caller's conversations, those of their space, and with «Підтримка FlowOS». The last line and the names are in the language Accept-Language asks for.",
@@ -5623,6 +5793,455 @@
               "null"
             ],
             "description": "Words for the person, in the language of Accept-Language."
+          }
+        }
+      },
+      "PersonMenu": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts PersonMenu as FirstPartyJson writes it.",
+        "required": [
+          "teaches",
+          "facts",
+          "asksForTeachers"
+        ],
+        "properties": {
+          "space": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MenuSpace"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "teaching": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MenuAll"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "teaches": {
+            "type": "boolean"
+          },
+          "facts": {
+            "$ref": "#/components/schemas/MenuFacts"
+          },
+          "person": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MenuPerson"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "asksForTeachers": {
+            "type": "boolean",
+            "description": "«Запити» is released."
+          },
+          "learnProfile": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MenuProfileCount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "teachProfile": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MenuProfileCount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "spaceProfile": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MenuProfileCount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "MenuPerson": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confirmedEmail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ownProfileHref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MenuProfileCount": {
+        "type": "object",
+        "required": [
+          "done",
+          "total"
+        ],
+        "properties": {
+          "done": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        }
+      },
+      "MenuSpace": {
+        "type": "object",
+        "required": [
+          "name",
+          "all",
+          "paymentsWaiting",
+          "viewerIsAdministrator"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "logoRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The key of a file under /media/ of this host."
+          },
+          "all": {
+            "$ref": "#/components/schemas/MenuAll"
+          },
+          "paymentsWaiting": {
+            "type": "integer"
+          },
+          "viewerIsAdministrator": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MenuAll": {
+        "type": "object",
+        "required": [
+          "schedule",
+          "pills",
+          "tiles"
+        ],
+        "properties": {
+          "schedule": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuRow"
+            }
+          },
+          "pills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuRow"
+            }
+          },
+          "tiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuTile"
+            }
+          }
+        }
+      },
+      "MenuRow": {
+        "type": "object",
+        "required": [
+          "label",
+          "href"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "count": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "MenuTile": {
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "sub",
+          "icon",
+          "rows"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "sub": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuRow"
+            }
+          }
+        }
+      },
+      "MenuFacts": {
+        "type": "object",
+        "required": [
+          "plans",
+          "rentDue",
+          "letsHalls",
+          "rents",
+          "rentalRequests"
+        ],
+        "properties": {
+          "spaceToday": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MenuSpaceToday"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "teacherNext": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MenuClassFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuPlanFact"
+            }
+          },
+          "rentDue": {
+            "type": "integer"
+          },
+          "letsHalls": {
+            "type": "boolean"
+          },
+          "rents": {
+            "type": "boolean"
+          },
+          "rentalRequests": {
+            "type": "integer"
+          }
+        }
+      },
+      "MenuSpaceToday": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "now": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MenuClassFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "then": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MenuClassFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "MenuClassFact": {
+        "type": "object",
+        "required": [
+          "title",
+          "startUtc",
+          "endUtc"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "startUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "where": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "booked": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "capacity": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "slotId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "MenuPlanFact": {
+        "type": "object",
+        "required": [
+          "title",
+          "done",
+          "total",
+          "enrollmentId"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "done": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "enrollmentId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "MenuSearchCell": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "MenuSearchHit": {
+        "type": "object",
+        "required": [
+          "groupId",
+          "name",
+          "count",
+          "top"
+        ],
+        "properties": {
+          "groupId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "top": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuSearchRow"
+            }
+          },
+          "viewId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The sub-view the matches are in; none for a cell without sub-views and for its first one."
+          }
+        }
+      },
+      "MenuSearchRow": {
+        "type": "object",
+        "required": [
+          "title",
+          "feedTime",
+          "hasTime"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "feedTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hasTime": {
+            "type": "boolean"
           }
         }
       }

@@ -54,19 +54,6 @@ public sealed class FlowDockActionsKeyTests : FlowOSTestContext
         Assert.Contains("dock--four", cut.Find(".dock").GetAttribute("class") ?? string.Empty);
     }
 
-    // #13874 — the app has no launcher sheet, so its dock has no key for it.
-    [Fact]
-    public void WithoutMenu_TheDockHasTheTwoScreensAndTheActions()
-    {
-        Register(true, new DockPageAction("Записати платіж", "plus", Create: true));
-
-        var cut = Render<FlowDock>(p => p.Add(d => d.WithMenu, false));
-
-        Assert.Equal(["/me/feed", "/calendar"], cut.FindAll("a.dk-key").Select(k => k.GetAttribute("href")));
-        Assert.Empty(cut.FindAll(".dk-key--menu"));
-        Assert.Single(cut.FindAll(".dk-key--actions"));
-    }
-
     // #13874 — the system «back» of the app closes the column one step at a time, and the host hears when there is nothing left to close.
     [Fact]
     public async Task StepBack_LeavesTheFilter_ThenTheColumn_AndTheHostHearsIt()

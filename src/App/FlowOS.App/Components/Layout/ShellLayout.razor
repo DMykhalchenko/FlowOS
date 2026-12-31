@@ -20,12 +20,14 @@
 @inject ShellBack Back
 @inject ShellColumnBack ColumnBack
 @inject SheetHostState Sheets
+@inject LauncherMenuCache MenuCache
+@inject FirstPartyHttpOptions Host
 @inject NavigationManager Navigation
 @inject IStringLocalizer<FlowOS.Web.Localization.SharedResource> Shared
 @implements IDisposable
 @* The head of the boards (ActualStudent, Inbox): the wordmark, the bell with the number of new events (#13850) and the avatar, which opens the person's card (#13842). The envelope carries the number of conversations with something unread (#13892).
    On a phone a conversation is the whole screen, as on the web: its head and the dock step aside (the stylesheet).
-   The dock is the web's own (#13874) with the screens the app has: «Актуальне», «Календар» and the «Дії» of the open one; «Меню» has no screen here. An open sheet carries its keys itself, so the dock steps aside for it. *@
+   The dock is the web's own (#13874) with its «Меню» (#13900): «Актуальне», «Календар», the menu and the «Дії» of the open screen. An open sheet carries its keys itself, so the dock steps aside for it. *@
 <div class="sh @(InConversation ? "sh--convo" : null)">
     @if (HeadShown)
     {
@@ -47,7 +49,13 @@
     </main>
     @if (_actor is not null && !Back.CoversDock)
     {
-        <FlowDock @ref="_dock" WithMenu="false" OnColumn="ColumnMoved" />
+        <CascadingValue Value="_onFailure" IsFixed="true">
+            <FlowDock @ref="_dock" OnColumn="ColumnMoved">
+                <MenuPerson>
+                    <PersonCard Person="Person.Current" PublicHost="@Host.BaseAddress.Authority" OnElsewhere="Follow" OnSignOut="SignOutAsync" SigningOut="_signingOut" />
+                </MenuPerson>
+            </FlowDock>
+        </CascadingValue>
     }
     <FlowNotices />
 </div>
@@ -58,6 +66,7 @@
     private Guid? _actor;
     private FlowDock? _dock;
     private bool _columnOpen;
+    private bool _signingOut;
     private ScreenFailure _onFailure = _ => false;
 
     // The screen before the sign-in has the large wordmark of its own and no head (board AppStart).
@@ -87,6 +96,10 @@
             return;
 
         _actor = actor;
+        // The menu kept between two openings is one person's.
+        MenuCache.Snapshot = null;
+        MenuCache.PickedPlace = null;
+        _signingOut = false;
         if (actor is { } person)
         {
             await Task.WhenAll(Person.ReadAsync(person, CancellationToken.None), NewEvents.ReadAsync(person, CancellationToken.None), Unread.ReadAsync(person, CancellationToken.None));
@@ -97,6 +110,17 @@
             NewEvents.Forget();
             Unread.Forget();
         }
+    }
+
+    private void Follow(string href) => Navigation.NavigateTo(href);
+
+    private async Task SignOutAsync()
+    {
+        if (_signingOut)
+            return;
+
+        _signingOut = true;
+        await Session.SignOutAsync(CancellationToken.None);
     }
 
     private void Redraw() => _ = InvokeAsync(StateHasChanged);
