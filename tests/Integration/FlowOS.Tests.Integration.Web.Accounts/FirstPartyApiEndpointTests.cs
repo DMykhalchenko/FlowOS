@@ -740,8 +740,12 @@ public sealed class FirstPartyApiEndpointTests
             Assert.Equal(Slugs(spaces, "slug").Count, totals.RootElement.GetProperty("spaces").GetInt32());
 
         var space = spaces.RootElement.GetProperty("rows")[0].GetProperty("tenantId").GetGuid();
-        using (var schedule = await Json(await PostJsonAsync(client, path + "/schedule", student.Access, $"{{\"teachers\":[],\"spaces\":[\"{space}\"]}}")))
+        var unlisted = Guid.NewGuid();
+        using (var schedule = await Json(await PostJsonAsync(client, path + "/schedule", student.Access, $"{{\"teachers\":[],\"spaces\":[\"{space}\",\"{unlisted}\"]}}")))
+        {
             Assert.True(schedule.RootElement.GetProperty("byTenant").TryGetProperty(space.ToString(), out _));
+            Assert.False(schedule.RootElement.GetProperty("byTenant").TryGetProperty(unlisted.ToString(), out _));
+        }
 
         // What is not a request is refused, and a window is never wider than the limit.
         foreach (var list in new[] { "/teachers", "/spaces", "/schedule" })
