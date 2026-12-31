@@ -29,7 +29,7 @@
     }
     else if (_state == PanelState.Error)
     {
-        <FlowErrorState Title="@Localizer["MyNotifications.ErrorTitle"]" Body="@Localizer["MyNotifications.ErrorBody"]" OnRetry="LoadAsync" />
+        <FlowErrorState Title="@Localizer["MyNotifications.ErrorTitle"]" Body="@Localizer["Templates.LoadFailed"]" OnRetry="LoadAsync" />
     }
     else if (_editing)
     {
