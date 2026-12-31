@@ -354,38 +354,95 @@ public sealed class MyPaymentsBodyTests : FlowOSTestContext
         });
     }
 
-    // #11064 — the receipt row (board MyPaymentDetail): a monobank card payment, refunded or not, with the release flag on, and nothing else.
+    // #11064 — the receipt row (board MyPaymentDetail) stands when the server gave its address; for which payments it does is StudentPaymentHistoryClientTests.
     [Theory]
-    [InlineData("Monobank", null, PersonPaymentStatus.Paid, true, true)]
-    [InlineData("Monobank", null, PersonPaymentStatus.Paid, false, false)]
-    [InlineData("LiqPay", null, PersonPaymentStatus.Paid, true, false)]
-    [InlineData("MonobankTerminal", null, PersonPaymentStatus.Paid, true, false)]
-    [InlineData("Monobank", "cash", PersonPaymentStatus.Paid, true, false)]
-    [InlineData("Monobank", null, PersonPaymentStatus.Refunded, true, true)]
-    [InlineData("Monobank", null, PersonPaymentStatus.BeingRefunded, true, true)]
-    public void TheReceiptRow_IsForAMonobankCardPayment(string provider, string? method, PersonPaymentStatus status, bool flagOn, bool shown)
+    [InlineData(null)]
+    [InlineData("/payments/receipt/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/cccccccc-cccc-cccc-cccc-cccccccccccc")]
+    public void TheReceiptRow_LeadsToTheAddressOfTheRow(string? href)
     {
-        if (flagOn)
-            Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.PaymentsProviderReceipt));
-        var row = Paid("Mat Pilates", new(2026, 11, 9, 18, 0, 0, TimeSpan.Zero), provider: provider, method: method, status: status);
-        _client.First = PageOf(null, row);
+        _client.First = PageOf(null, Paid("Mat Pilates", new(2026, 11, 9, 18, 0, 0, TimeSpan.Zero), provider: "Monobank") with { ReceiptHref = href });
         var cut = RenderBody();
         cut.WaitForElement("button.mp-row").Click();
 
         cut.WaitForAssertion(() =>
         {
             Assert.NotNull(cut.Find("[data-sheet='payment']"));
-            var links = cut.FindAll("a[data-action='receipt']");
-            if (!shown)
-            {
-                Assert.Empty(links);
-                return;
-            }
-
-            var link = Assert.Single(links);
-            Assert.Equal($"/payments/receipt/{Space}/{row.Id}", link.GetAttribute("href"));
-            Assert.Equal("_blank", link.GetAttribute("target"));
+            Assert.Equal(href is null ? [] : [href], cut.FindAll("a[data-action='receipt']").Select(l => l.GetAttribute("href")!));
+            Assert.All(cut.FindAll("a[data-action='receipt']"), l => Assert.Equal("_blank", l.GetAttribute("target")));
         });
+    }
+
+    // #13903 — the app draws the same body and answers for what only it knows: its history, the browser, the end of a session.
+    [Fact]
+    public void InAHostWithItsOwnHistory_OpeningAndClosing_AreAskedOfIt()
+    {
+        var row = Paid("Mat Pilates", new(2026, 11, 9, 18, 0, 0, TimeSpan.Zero));
+        _client.First = PageOf(null, row);
+        var opened = new List<Guid>();
+        var closed = 0;
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/me/payments");
+        var cut = RenderBody(p => p.Add(b => b.OnOpen, opened.Add).Add(b => b.OnClose, () => closed++));
+
+        cut.WaitForElement("button.mp-row").Click();
+        Assert.Equal([row.Id], opened);
+        Assert.DoesNotContain("payment=", nav.Uri);
+
+        nav.NavigateTo("/me/payments?payment=" + row.Id);
+        cut.WaitForElement(".fsh-scrim").Click();
+        Assert.Equal(1, closed);
+    }
+
+    [Fact]
+    public void InAHostWithNoCheckout_AnOrderIsPaidOnTheWeb_AndTheQuestionBeforeCancellingIsTold()
+    {
+        _orders.Waiting = [Order()];
+        var web = new List<string>();
+        var sheets = new List<bool>();
+        var cut = RenderBody(p => p.Add(b => b.OnWeb, web.Add).Add(b => b.OnSheet, sheets.Add));
+
+        cut.WaitForElement(".mp-act-pay").Click();
+        Assert.Equal(["/me/payments"], web);
+        Assert.Empty(_orders.Paid);
+
+        cut.Find(".mp-act-cancel").Click();
+        Assert.Equal([true], sheets);
+        cut.Find(".mp-cancel-yes").Click();
+        cut.WaitForAssertion(() => Assert.Equal([true, false], sheets));
+        Assert.Single(_orders.Cancelled);
+    }
+
+    [Fact]
+    public void AFailureTheHostAnswers_IsNoErrorOnTheScreen()
+    {
+        _client.Throw = true;
+        var told = new List<Exception>();
+        var cut = RenderBody(p => p.Add(b => b.OnFailure, e => { told.Add(e); return true; }));
+
+        cut.WaitForAssertion(() => Assert.Single(told));
+        Assert.DoesNotContain("role=\"alert\"", cut.Markup);
+    }
+
+    [Fact]
+    public async Task ReadAgain_ShowsWhatWasPaidOnTheWeb_KeepsTheEarlierMonths_AndSurvivesAFailure()
+    {
+        _orders.Waiting = [Order()];
+        _client.First = PageOf(new(2026, 11, 1), Paid("Yin", new(2026, 11, 9, 18, 0, 0, TimeSpan.Zero)));
+        _client.Earlier = PageOf(null, Paid("Old class", new(2026, 9, 9, 18, 0, 0, TimeSpan.Zero)));
+        var cut = RenderBody();
+        cut.WaitForElement("[data-action='earlier']").Click();
+        cut.WaitForAssertion(() => Assert.Contains("Old class", cut.Markup));
+
+        _orders.Waiting = [];
+        _client.First = PageOf(new(2026, 11, 1), Paid("New mat", new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero)), Paid("Yin", new(2026, 11, 9, 18, 0, 0, TimeSpan.Zero)));
+        await cut.InvokeAsync(() => cut.FindComponent<MyPaymentsBody>().Instance.ReloadAsync());
+        Assert.Equal(["New mat", "Yin", "Old class"], new[] { "New mat", "Yin", "Old class" }.Where(w => cut.Markup.Contains(w, StringComparison.Ordinal)));
+        Assert.Empty(cut.FindAll(".mp-order"));
+        Assert.Empty(cut.FindAll("[data-action='earlier']"));
+
+        _client.Throw = true;
+        await cut.InvokeAsync(() => cut.FindComponent<MyPaymentsBody>().Instance.ReloadAsync());
+        Assert.Contains("New mat", cut.Markup);
     }
 
     [Fact]
@@ -426,7 +483,7 @@ public sealed class MyPaymentsBodyTests : FlowOSTestContext
 
     private static string Text(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) => cut.Markup.Length == 0 ? string.Empty : System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(cut.Markup, "<[^>]+>", " "));
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody()
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody(Action<ComponentParameterCollectionBuilder<MyPaymentsBody>>? host = null)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -437,7 +494,7 @@ public sealed class MyPaymentsBodyTests : FlowOSTestContext
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<MyPaymentsBody>());
+            .AddChildContent<MyPaymentsBody>(host ?? (_ => { })));
     }
 
     private sealed class FakePaymentHistoryClient : IStudentPaymentHistoryClient

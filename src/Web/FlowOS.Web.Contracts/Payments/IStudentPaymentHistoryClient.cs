@@ -25,6 +25,7 @@ public enum StudentPaymentRowKind
 }
 
 // One line of «Мої оплати». PayeeName is whoever was paid: the space for a studio's payment, the teacher for a teacher's (a person with no space). TenantId is the space it happened in.
+// ReceiptHref is the page with the provider's receipt; null for a payment that has none (#11064).
 public sealed record StudentPaymentRowDto(
     StudentPaymentRowKind Kind,
     Guid Id,
@@ -44,7 +45,8 @@ public sealed record StudentPaymentRowDto(
     Guid? MembershipId,
     string? CardLastDigits = null,
     StudentPaymentGift? Gift = null,
-    StudentPaymentPurchase? Purchase = null);
+    StudentPaymentPurchase? Purchase = null,
+    string? ReceiptHref = null);
 
 // #13380 (board MyPaymentDetail) — the payment bought a membership of the person's own: what it gave and until when.
 public sealed record StudentPaymentPurchase(string PlanName, int VisitCount, bool IsUnlimited, DateOnly ValidUntil);
