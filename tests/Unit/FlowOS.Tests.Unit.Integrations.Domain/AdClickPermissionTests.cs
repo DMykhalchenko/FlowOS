@@ -104,6 +104,24 @@ public sealed class AdClickPermissionTests
         Assert.Equal(0, _permissions.Saves);
     }
 
+    [Fact]
+    public async Task ARefusal_DeletesWhatThisBrowserAllowedEarlier_AndNothingWhenItAllowedNothing()
+    {
+        var recipient = new AdsRecipient.Space(TenantId.New());
+        var visitor = Guid.NewGuid();
+        var refuse = new RefuseAdClickHandler(_permissions);
+
+        await refuse.HandleAsync(new RefuseAdClickCommand(recipient, visitor), CancellationToken.None);
+        Assert.Empty(_permissions.Removed);
+        Assert.Equal(0, _permissions.Saves);
+
+        _permissions.Stored = SpaceAdClickPermission.Of(recipient.TenantId, visitor);
+        await refuse.HandleAsync(new RefuseAdClickCommand(recipient, visitor), CancellationToken.None);
+
+        Assert.Same(_permissions.Stored, Assert.Single(_permissions.Removed));
+        Assert.Equal(1, _permissions.Saves);
+    }
+
     // Only what the handler reads: the connection of one space.
     private sealed class FakeConnections : IAdsConversionConnectionRepository
     {
@@ -129,7 +147,8 @@ public sealed class AdClickPermissionTests
 
         public Task<AdClickPermission?> FindAsync(AdsRecipient recipient, Guid visitorKey, CancellationToken cancellationToken) => Task.FromResult(Stored);
         public void Add(AdClickPermission permission) => Added.Add(permission);
-        public void Remove(AdClickPermission permission) => throw new NotSupportedException();
+        public List<AdClickPermission> Removed { get; } = [];
+        public void Remove(AdClickPermission permission) => Removed.Add(permission);
         public Task DeleteAllForAsync(AdsRecipient recipient, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<int> DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
 

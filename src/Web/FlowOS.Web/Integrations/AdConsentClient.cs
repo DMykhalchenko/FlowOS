@@ -6,7 +6,6 @@ using FlowOS.Modules.Integrations.Application.AdsConversions;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
-using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
@@ -52,6 +51,19 @@ public sealed class AdConsentClient(IServiceScopeFactory scopeFactory, IReleaseF
             .ConfigureAwait(false);
     }
 
+    // Not behind the flag: a refusal only deletes.
+    public async Task RefuseAsync(AdPage page, Guid visitorKey, CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        if (await OwnerOfAsync(services, page, cancellationToken).ConfigureAwait(false) is not { } owner)
+            return;
+
+        await services.GetRequiredService<RefuseAdClickHandler>()
+            .HandleAsync(new RefuseAdClickCommand(owner.Recipient, visitorKey), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     private static async Task<Owner?> OwnerOfAsync(IServiceProvider services, AdPage page, CancellationToken cancellationToken)
     {
         var tenants = services.GetRequiredService<ITenantRepository>();
@@ -62,11 +74,11 @@ public sealed class AdConsentClient(IServiceScopeFactory scopeFactory, IReleaseF
             case AdPage.Space space:
                 return OfSpace(await tenants.FindBySlugAsync(space.Slug, cancellationToken).ConfigureAwait(false));
 
+            // The public page's own reading: a draft, a deleted or a hidden profile has no page, so no name of it is said here either.
             case AdPage.Teacher teacher:
-                if (!PractitionerSlug.TryFrom(teacher.Slug, out var slug))
-                    return null;
-                var profile = await profiles.FindBySlugAsync(slug, cancellationToken).ConfigureAwait(false);
-                return profile is null ? null : new Owner(new AdsRecipient.Teacher(profile.ActorId), profile.DisplayName);
+                var profile = await services.GetRequiredService<GetPublicProfileBySlugHandler>()
+                    .HandleAsync(new GetPublicProfileBySlugQuery(teacher.Slug), cancellationToken).ConfigureAwait(false);
+                return profile is null ? null : new Owner(new AdsRecipient.Teacher(new PlatformActorId(profile.ActorId)), profile.DisplayName);
 
             case AdPage.Class booked:
                 var slot = await services.GetRequiredService<IScheduleSlotRepository>()

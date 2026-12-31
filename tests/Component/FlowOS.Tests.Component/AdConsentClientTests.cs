@@ -5,8 +5,10 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Application.AdsConversions;
 using FlowOS.Modules.Integrations.Domain.AdsConversions;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Practitioner.Application.Hiding;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -33,6 +35,7 @@ public sealed class AdConsentClientTests
     {
         var services = new ServiceCollection();
         services.AddSingleton(_connections).AddSingleton(_tenants).AddSingleton(_profiles).AddSingleton(_slots);
+        services.AddSingleton<IPractitionerHiddenActors, AllVisiblePractitionerHiddenActors>().AddScoped<GetPublicProfileBySlugHandler>();
         IReleaseFlagGate gate = flagOn ? new OnlyReleaseFlagGate(ReleaseFlags.IntegrationsAdsConversions) : new OnlyReleaseFlagGate();
         return new AdConsentClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), gate);
     }
@@ -87,6 +90,25 @@ public sealed class AdConsentClientTests
         Assert.Null(await Client(flagOn: false).AskForAsync(page, CancellationToken.None));
 
         Assert.Empty(_slots.ReceivedCalls());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ATeachersPage_AsksOnlyWhenThePageIsPublic(bool published)
+    {
+        ConnectTheTeacher();
+        var profile = PractitionerProfile.Create(Teacher, "Олена");
+        if (published)
+        {
+            profile.AddDiscipline(new PractitionerDiscipline("Vinyasa", "Yoga", DisciplineElement.Wood));
+            profile.Activate();
+        }
+        _profiles.FindBySlugAsync(profile.Slug, Arg.Any<CancellationToken>()).Returns(profile);
+
+        var ask = await Client().AskForAsync(new AdPage.Teacher(profile.Slug.Value), CancellationToken.None);
+
+        Assert.Equal(published ? new AdConsentAsk($"teacher:{Teacher.Value:N}", "Олена") : null, ask);
     }
 
     [Fact]

@@ -89,6 +89,30 @@ public sealed class AdConsentNoticeTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Refusing_WithAKeyOfAnEarlierVisit_TakesThePermissionBack()
+    {
+        _module.Setup<Guid?>("known").SetResult(Visitor);
+        var cut = Came("s/breath?fbclid=abc");
+
+        cut.FindAll(".adc-keys button")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal((Page, Visitor), Assert.Single(_consent.Refused)));
+        Assert.Empty(_consent.Allowed);
+    }
+
+    [Fact]
+    public void AnotherPageUnderTheSameNotice_IsNotAnsweredForByTheFirstQuestion()
+    {
+        var cut = Came("s/breath?fbclid=abc");
+        cut.WaitForAssertion(() => cut.Find("section.adc"));
+
+        cut.Render(p => p.Add(c => c.Page, new AdPage.Space("another")));
+
+        Assert.Empty(cut.FindAll("section.adc"));
+        Assert.Empty(_consent.Allowed);
+    }
+
+    [Fact]
     public void AnAnswerOfThisVisit_IsNotAskedAgain()
     {
         _module.Setup<bool>("answered", "space:1").SetResult(true);

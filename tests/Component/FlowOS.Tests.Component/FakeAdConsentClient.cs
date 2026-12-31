@@ -21,4 +21,12 @@ internal sealed class FakeAdConsentClient : IAdConsentClient
         Allowed.Add((page, visitorKey, clickId, userAgent));
         return Task.CompletedTask;
     }
+
+    public List<(AdPage Page, Guid VisitorKey)> Refused { get; } = [];
+
+    public Task RefuseAsync(AdPage page, Guid visitorKey, CancellationToken cancellationToken)
+    {
+        Refused.Add((page, visitorKey));
+        return Task.CompletedTask;
+    }
 }

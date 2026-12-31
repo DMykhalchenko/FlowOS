@@ -12,4 +12,7 @@ public interface IAdConsentClient
 
     /// <summary>The visitor pressed «Дозволити».</summary>
     Task AllowAsync(AdPage page, Guid visitorKey, string clickId, string? userAgent, CancellationToken cancellationToken);
+
+    /// <summary>The visitor pressed «Не дозволяти» and the browser already has a key: what it allowed earlier is deleted.</summary>
+    Task RefuseAsync(AdPage page, Guid visitorKey, CancellationToken cancellationToken);
 }

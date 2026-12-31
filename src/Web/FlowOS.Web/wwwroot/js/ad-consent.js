@@ -28,9 +28,14 @@ export function remember(recipient) {
     }
 }
 
-export function visitor() {
+// The key the browser already has, or nothing: a refusal never makes one.
+export function known() {
     const found = document.cookie.split('; ').find(c => c.startsWith(`${COOKIE}=`));
-    const key = found ? found.slice(COOKIE.length + 1) : newKey();
+    return found ? found.slice(COOKIE.length + 1) : null;
+}
+
+export function visitor() {
+    const key = known() ?? newKey();
     const secure = location.protocol === 'https:' ? '; Secure' : '';
     document.cookie = `${COOKIE}=${key}; Max-Age=${SEVEN_DAYS}; Path=/; SameSite=Lax${secure}`;
     return { key, userAgent: navigator.userAgent };

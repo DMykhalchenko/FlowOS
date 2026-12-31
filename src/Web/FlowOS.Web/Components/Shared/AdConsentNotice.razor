@@ -30,8 +30,16 @@
     [Parameter, EditorRequired] public AdPage Page { get; set; } = default!;
 
     private AdConsentAsk? _ask;
+    private AdPage? _askedFor;
     private string? _clickId;
     private IJSObjectReference? _module;
+
+    // Routes are interactive: another page of the same kind keeps this component, and its question named somebody else.
+    protected override void OnParametersSet()
+    {
+        if (_ask is not null && Page != _askedFor)
+            _ask = null;
+    }
 
     // After the render, so never in the prerender: the answer is the browser's, and a crawler or a link preview is nobody to ask.
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -47,7 +55,8 @@
         // The notice is an addition to the page: a failure here is logged and the page stays as it is.
         try
         {
-            var ask = await Consent.AskForAsync(Page, CancellationToken.None);
+            var page = Page;
+            var ask = await Consent.AskForAsync(page, CancellationToken.None);
             if (ask is null)
                 return;
 
@@ -55,7 +64,10 @@
             if (_module is null || await _module.InvokeAsync<bool>("answered", ask.RecipientKey))
                 return;
 
-            (_ask, _clickId) = (ask, clickId);
+            if (page != Page)
+                return;
+
+            (_ask, _askedFor, _clickId) = (ask, page, clickId);
             StateHasChanged();
         }
         catch (Exception ex)
@@ -66,23 +78,36 @@
 
     private async Task DenyAsync()
     {
-        if (_ask is not { } ask)
+        if (_ask is not { } ask || _askedFor is not { } page || _module is null)
             return;
 
         _ask = null;
-        await OptionalJsModule.InvokeVoidAsync(_module, Logger, "remember", ask.RecipientKey);
+        try
+        {
+            // An earlier «Дозволити» of this browser is taken back; a browser without a key has allowed nothing and gets none.
+            if (await _module.InvokeAsync<Guid?>("known") is { } key)
+                await Consent.RefuseAsync(page, key, CancellationToken.None);
+            await OptionalJsModule.InvokeVoidAsync(_module, Logger, "remember", ask.RecipientKey);
+        }
+        catch (Exception ex)
+        {
+            // The refusal did not take, so the question stays up to be answered again.
+            if (page == Page)
+                _ask = ask;
+            Logger.LogWarning(ex, "The visitor's refusal could not be kept");
+        }
     }
 
     private async Task AllowAsync()
     {
-        if (_ask is not { } ask || _clickId is null || _module is null)
+        if (_ask is not { } ask || _askedFor is not { } page || _clickId is null || _module is null)
             return;
 
         _ask = null;
         try
         {
             var visitor = await _module.InvokeAsync<Visitor>("visitor");
-            await Consent.AllowAsync(Page, visitor.Key, _clickId, visitor.UserAgent, CancellationToken.None);
+            await Consent.AllowAsync(page, visitor.Key, _clickId, visitor.UserAgent, CancellationToken.None);
             await OptionalJsModule.InvokeVoidAsync(_module, Logger, "remember", ask.RecipientKey);
         }
         catch (Exception ex)
