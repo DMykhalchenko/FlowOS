@@ -1,0 +1,156 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The page of a teacher for a screen with no server behind it (#13988): reads the page the site draws and shows it, or says why it cannot. «В обране» is one press: the person here is signed in. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Errors
+@using FlowOS.Web.People
+@using FlowOS.Web.Public
+@inject ITeacherPageReader Pages
+@inject IMyTeachersPageReader Teachers
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<TeacherPageBody> Logger
+@implements IDisposable
+
+@if (_page is { } page)
+{
+    <TeacherView Page="page" Slug="@Slug" Tab="@Tab" MediaHost="@MediaHost"
+                 OwnerGalleryHref="@(page.Profile.ActorId == ActorId ? "/practitioner/profile/edit?active=gallery&from=public" : null)"
+                 ShowFavorite="@(page.Favorite is not null)" Favorited="@(page.Favorite == true)" FavoriteBusy="_busy" OnFavorite="ToggleFavoriteAsync"
+                 Notice="@_notice" PanelOpen="PanelOpen" OnBook="OnBook" OnBack="OnBack" />
+}
+else
+{
+    <div class="tpb">
+        <PublicBackButton Class="tpb-back flow-round-key" OnBack="OnBack" />
+        @if (_failed)
+        {
+            <FlowErrorState Title="@Localizer["ContentPage.LoadError"]" OnRetry="LoadAsync" RetryText="@Shared["Common.Retry"]" />
+        }
+        else if (_absent)
+        {
+            <p class="tpb-absent" role="status">@Localizer["PractitionerPublic.NotFound"]</p>
+        }
+        else
+        {
+            <FlowSkeleton Lines="4" />
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    [Parameter, EditorRequired] public string Slug { get; set; } = "";
+
+    [Parameter] public string? Tab { get; set; }
+
+    [Parameter] public string? MediaHost { get; set; }
+
+    [Parameter] public bool PanelOpen { get; set; }
+
+    [Parameter] public EventCallback<Guid> OnBook { get; set; }
+
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    /// <summary>A failure the host answers itself (the session has ended): true, and the page says nothing about it.</summary>
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private TeacherPage? _page;
+    private string? _asked;
+    private string? _notice;
+    private bool _absent;
+    private bool _failed;
+    private bool _busy;
+
+    // One teacher's page leads to another's («Інші викладачі»), and it is the same component.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (string.Equals(_asked, Slug, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _asked = Slug;
+        _page = null;
+        _notice = null;
+        await LoadAsync();
+    }
+
+    /// <summary>Reads the page again and keeps the one on the screen until the answer comes.</summary>
+    public Task ReloadAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var slug = Slug;
+        _failed = false;
+        _absent = false;
+        try
+        {
+            var read = await Pages.ReadAsync(slug, new PlatformActorId(ActorId), _gone.Token);
+            if (slug != Slug)
+                return;
+
+            _page = read;
+            _absent = read is null;
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            if (slug != Slug || OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The page of a teacher could not be read.");
+            _failed = _page is null;
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task ToggleFavoriteAsync()
+    {
+        if (_busy || _page is not { Favorite: { } favorite } page)
+            return;
+
+        _busy = true;
+        _notice = null;
+        try
+        {
+            var (_, rejection) = await DomainAction.TryAsync(() => Teachers.SetFavoriteAsync(new PlatformActorId(ActorId), new PlatformActorId(page.Profile.ActorId), !favorite, _gone.Token));
+            if (rejection is null)
+                Mark(page, !favorite);
+            else
+                _notice = rejection.IsKnown ? rejection.Message : Localizer["PractitionerPublic.FollowFailed"].Value;
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "A teacher could not be put among the favourites or taken out.");
+            _notice = Localizer["PractitionerPublic.FollowFailed"].Value;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // The answer belongs to the teacher it was asked about.
+    private void Mark(TeacherPage asked, bool favorite)
+    {
+        if (_page is { } shown && shown.Profile.ActorId == asked.Profile.ActorId)
+            _page = shown with { Favorite = favorite };
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}

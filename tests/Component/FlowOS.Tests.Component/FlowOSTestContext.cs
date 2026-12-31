@@ -609,6 +609,8 @@ public abstract class FlowOSTestContext : BunitContext
         // #10318 — the block «Інші викладачі напряму …» and the held-class line of /p: none unless a test says so.
         Services.TryAddScoped<FlowOS.Web.ClassCatalogue.IClassCataloguePeers, NullClassCataloguePeers>();
         Services.TryAddScoped<FlowOS.Web.Practitioner.IConductedClassesClient, NullConductedClassesClient>();
+        // #13988 — the page of a teacher is composed by the real reader from the clients a test registers.
+        Services.TryAddScoped<FlowOS.Web.Public.TeacherPageReader>();
         // #12528 — the published learning plans of /p and /s: none unless a test says so, so no page draws a «Плани» key.
         Services.TryAddScoped<FlowOS.Web.LearningPaths.IPlanStartClient, NullPlanStartClient>();
         Services.TryAddScoped<FlowOS.Web.Memberships.ITeacherGiftClient, NullTeacherGiftClient>();

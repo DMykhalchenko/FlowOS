@@ -21,6 +21,7 @@ internal static class FirstPartyCatalogueEndpoints
         app.MapGet("/api/me/catalogue", ReadOptionsAsync).AllowAnonymous();
         app.MapGet("/api/me/catalogue/totals", ReadTotalsAsync).AllowAnonymous();
         app.MapPost("/api/me/catalogue/teachers", ReadTeachersAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapGet("/api/me/catalogue/teachers/{slug}", ReadTeacherAsync).AllowAnonymous();
         app.MapPost("/api/me/catalogue/spaces", ReadSpacesAsync).AllowAnonymous().DisableAntiforgery();
         app.MapPost("/api/me/catalogue/schedule", ReadScheduleAsync).AllowAnonymous().DisableAntiforgery();
     }
@@ -51,6 +52,20 @@ internal static class FirstPartyCatalogueEndpoints
         var take = Math.Min(asked.Take, MaxRows);
         var read = await directory.ReadTeachersAsync(asked with { Locality = Named(asked.Locality), Name = Named(asked.Name), Take = take }, http.RequestAborted);
         return Results.Json(read with { HasMore = read.HasMore && take < MaxRows }, FirstPartyJson.Options);
+    }
+
+    // The page of one teacher (#13988): what anybody sees at /p/{slug}, with whether the caller has them «В обраному».
+    private static async Task<IResult> ReadTeacherAsync(
+        string slug, HttpContext http, ResolveFirstPartyCallerHandler callers, ITeacherPageReader teachers, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        FirstPartyApiEndpoints.SpeakAsAsked(http);
+        return await teachers.ReadAsync(slug, caller.ActorId, http.RequestAborted) is { } page
+            ? Results.Json(page, FirstPartyJson.Options)
+            : FirstPartyApiEndpoints.Refused("not_found", StatusCodes.Status404NotFound);
     }
 
     private static async Task<IResult> ReadSpacesAsync(

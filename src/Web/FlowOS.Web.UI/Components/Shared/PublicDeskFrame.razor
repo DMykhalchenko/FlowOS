@@ -1,4 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Media
 @* D36-S1 (DEC-310; boards DeskSpacePublic, DeskPublic) — the 1440 px frame of a public page: the photo on the left (46 %), on the
    right the mark, the kind and the name, the tabs, the open tab's panel and, at the foot, «Записатися» and «В обране».
    Shared by /s/{slug} and /p/{slug}, which differ in WHAT the head says and WHICH tabs exist, not in the frame. Like PublicHero it
@@ -9,7 +10,7 @@
         @if (PhotoSrc is not null)
         {
             @* #9972 — hidden below 48rem (PublicHero is the phone screen), so lazy: a browser does not fetch a lazy image it never lays out. *@
-            <img class="pub-desk-photo-img" src="@MediaImage.Src(PhotoSrc)" srcset="@MediaImage.SrcSet(PhotoSrc)" sizes="(min-width: 48rem) 46vw, 1px"
+            <img class="pub-desk-photo-img" src="@MediaImage.Src(PhotoSrc, host: MediaHost)" srcset="@MediaImage.SrcSet(PhotoSrc, MediaHost)" sizes="(min-width: 48rem) 46vw, 1px"
                  loading="lazy" decoding="async" alt="" data-cover-focus="@CoverFocusAttribute.Format(CoverFocusX, CoverFocusY)" />
         }
         else
@@ -30,7 +31,7 @@
     </div>
 
     <div class="pub-desk-main">
-        <PublicBackButton Class="pub-desk-back flow-round-key" />
+        <PublicBackButton OnBack="OnBack" Class="pub-desk-back flow-round-key" />
         @if (ShowShare)
         {
             <button type="button" class="pub-desk-share flow-round-key" @onclick="OnShare" aria-label="@ShareLabel">
@@ -42,7 +43,7 @@
             <span class="pub-desk-mark" aria-hidden="true">
                 @if (MarkSrc is not null)
                 {
-                    <img data-initials="@MarkInitials" class="@(MarkIsSpace ? "pub-desk-mark-img space-logo" : "pub-desk-mark-img")" src="@MarkSrc" alt="" loading="lazy" decoding="async" />
+                    <img data-initials="@MarkInitials" class="@(MarkIsSpace ? "pub-desk-mark-img space-logo" : "pub-desk-mark-img")" src="@(MediaHost + MarkSrc)" alt="" loading="lazy" decoding="async" />
                 }
                 else
                 {
@@ -120,7 +121,7 @@
                     @if (BookHref is not null)
                     {
                         @* #7439, D52-P4 (board DeskSpacePublic): a filled pill in the space's accent when it chose one, in place of the outlined tint. *@
-                        <a class="@BookClass" href="@BookHref">
+                        <a class="@BookClass" href="@BookHref" @onclick="OnBook" @onclick:preventDefault="OnBook.HasDelegate">
                             <AccentKeyFill Hex="@AccentHex" Radius="26" />
                             <span class="pub-desk-book-title">@BookTitle</span>
                             @if (!string.IsNullOrEmpty(BookWhen))
@@ -181,6 +182,9 @@
 
     private string RootClass => "pub-desk" + (AlsoPhone ? " pub-desk--page" : "") + (PanelOpen ? " pub-desk--panel" : "");
 
+    /// <summary>The site the stored photos are asked from, for a page that is not the site's own (the app).</summary>
+    [Parameter] public string? MediaHost { get; set; }
+
     // A media URL ("/media/{key}"); null draws the board's empty-photo state.
     [Parameter] public string? PhotoSrc { get; set; }
 
@@ -234,6 +238,12 @@
     [Parameter] public string? BookTitle { get; set; }
 
     [Parameter] public string? BookHref { get; set; }
+
+    /// <summary>What «‹» does, where the host knows the way back itself (the app).</summary>
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    // Set where the class opens over the page in place of the address of the pill (the app).
+    [Parameter] public EventCallback OnBook { get; set; }
 
     // #7439 — the accent of the space (`#rrggbb`) and the ink its key's text has; null = no accent, the tinted pill.
     [Parameter] public string? AccentHex { get; set; }

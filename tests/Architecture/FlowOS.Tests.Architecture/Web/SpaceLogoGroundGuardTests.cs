@@ -12,7 +12,7 @@ public sealed class SpaceLogoGroundGuardTests
     private static readonly string Host = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");
 
     // Their mark is light in both themes already: the pale sign of a cover (`--cover-sign`, #9100) and the printed poster.
-    private static readonly HashSet<string> LightInBothThemes = ["CatalogCard.razor", "PractitionerPublicProfilePage.razor", "PractitionerDetail.razor", "PosterSheet.razor"];
+    private static readonly HashSet<string> LightInBothThemes = ["CatalogCard.razor", "TeacherView.razor", "PractitionerDetail.razor", "PosterSheet.razor"];
 
     // Components that draw a logo given to them under a neutral name.
     private static readonly string[] Shared =

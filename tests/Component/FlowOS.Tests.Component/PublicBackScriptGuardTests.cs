@@ -64,7 +64,7 @@ public sealed class PublicBackScriptGuardTests
     public void EveryPublicHeader_CarriesTheHiddenButton(string file, string cssClass)
     {
         // The class list may go on past the host's own class: D52-K14 N3 gives the key «flow-round-key» (a raised round key) beside it.
-        Assert.Matches(new Regex($@"<PublicBackButton Class=""{cssClass}( [a-z-]+)*"" />"), Web(file.Split('/')));
+        Assert.Matches(new Regex($@"<PublicBackButton( OnBack=""OnBack"")? Class=""{cssClass}( [a-z-]+)*"" />"), Web(file.Split('/')));
 
         // The button's markup belongs to PublicBackButton, so the host's scoped stylesheet reaches it only through ::deep, and `display: flex`
         // would otherwise beat the `hidden` attribute.

@@ -1385,6 +1385,72 @@
         ]
       }
     },
+    "/api/me/catalogue/teachers/{slug}": {
+      "get": {
+        "summary": "The public page of one teacher: what anybody sees at /p/{slug}, and whether the caller has them among the favourites.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueTeacherPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No public profile at this address: not_found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "description": "The teacher's own address, as in /p/{slug}.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/me/catalogue/spaces": {
       "post": {
         "summary": "The public spaces of the catalogue: with every amenity named, welcoming any of the disciplines, in the city. At most 480 rows.",
@@ -11412,6 +11478,367 @@
           },
           "hasMore": {
             "type": "boolean"
+          }
+        }
+      },
+      "CatalogueTeacherPage": {
+        "type": "object",
+        "required": [
+          "profile",
+          "sessions",
+          "studios",
+          "pages",
+          "audiences",
+          "conducted",
+          "hasPlans",
+          "hasGifts",
+          "seekOn"
+        ],
+        "properties": {
+          "profile": {
+            "type": "object",
+            "required": [
+              "id",
+              "actorId",
+              "displayName",
+              "slug",
+              "disciplines",
+              "galleryRefs",
+              "coverFocusX",
+              "coverFocusY"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "actorId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "displayName": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "disciplines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "element"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "element": {
+                      "type": "string"
+                    },
+                    "isMain": {
+                      "type": "boolean"
+                    },
+                    "isOwn": {
+                      "type": "boolean"
+                    },
+                    "sinceYear": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "credential": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "galleryRefs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Media keys; the first is the cover."
+              },
+              "bio": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "socialLinks": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "network",
+                    "url"
+                  ],
+                  "properties": {
+                    "network": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "city": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "practiceSinceYear": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "audiences": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "Catalogue keys."
+              },
+              "coverFocusX": {
+                "type": "number"
+              },
+              "coverFocusY": {
+                "type": "number"
+              }
+            }
+          },
+          "avatarRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The media key of the photo."
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "slotId",
+                "title",
+                "startUtc",
+                "endUtc",
+                "format"
+              ],
+              "properties": {
+                "slotId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "tenantSlug": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Null for a class with no space."
+                },
+                "studioName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "startUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "trial": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "The offer of the space for a first class."
+                },
+                "priceKopecks": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "format": {
+                  "type": "string"
+                },
+                "streetAddress": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "addressLocality": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "studios": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "A space where the teacher works.",
+              "required": [],
+              "properties": {
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "slug": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "logoRef": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "slug",
+                "title"
+              ],
+              "properties": {
+                "slug": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "audiences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names, in the language of Accept-Language."
+          },
+          "instagram": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The account confirmed through Instagram."
+          },
+          "conducted": {
+            "type": "integer",
+            "description": "The classes the teacher has held."
+          },
+          "hasPlans": {
+            "type": "boolean"
+          },
+          "hasGifts": {
+            "type": "boolean"
+          },
+          "seekOn": {
+            "type": "boolean"
+          },
+          "moreClasses": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The way to other classes of the direction in the city.",
+            "required": [
+              "path",
+              "label"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          },
+          "peers": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "heading",
+              "group",
+              "teachers"
+            ],
+            "properties": {
+              "heading": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "teachers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "slug",
+                    "name",
+                    "disciplines"
+                  ],
+                  "properties": {
+                    "slug": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "disciplines": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "favorite": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Null on the caller's own page."
           }
         }
       },

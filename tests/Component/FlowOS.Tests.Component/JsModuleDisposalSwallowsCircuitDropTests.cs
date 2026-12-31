@@ -49,7 +49,7 @@ public sealed class JsModuleDisposalSwallowsCircuitDropTests
 
     [Theory]
     [InlineData(typeof(ContentPageView))]
-    [InlineData(typeof(PractitionerPublicProfilePage))]
+    [InlineData(typeof(TeacherView))]
     public async Task SharePage_DisposeAsync_SwallowsDisconnectFromShareModuleTeardown(Type pageType)
     {
         var page = (IAsyncDisposable)Activator.CreateInstance(pageType)!;

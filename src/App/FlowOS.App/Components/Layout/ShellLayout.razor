@@ -26,9 +26,9 @@
 @inject IStringLocalizer<FlowOS.Web.Localization.SharedResource> Shared
 @implements IDisposable
 @* The head of the boards (ActualStudent, Inbox): the wordmark, the bell with the number of new events (#13850) and the avatar, which opens the person's card (#13842). The envelope carries the number of conversations with something unread (#13892).
-   On a phone a conversation is the whole screen, as on the web: its head and the dock step aside (the stylesheet). The sent screen of a report has a head of its own too (board FeedbackSent).
+   On a phone a conversation is the whole screen, as on the web: its head and the dock step aside (the stylesheet). The sent screen of a report has a head of its own too (board FeedbackSent), and the page of a teacher is a photo to every edge with its own «‹» (board PublicProfileBack).
    The dock is the web's own (#13874) with its «Меню» (#13900): «Актуальне», «Календар», the menu and the «Дії» of the open screen. An open sheet that carries its keys itself puts the dock aside; one whose keys stand in the dock leaves it (#13932). *@
-<div class="sh @(InConversation ? "sh--convo" : null) @(ShellTarget.IsFeedbackSent(Here) ? "sh--sent" : null)">
+<div class="sh @(InConversation ? "sh--convo" : null) @(ShellTarget.IsFeedbackSent(Here) ? "sh--sent" : null) @(_actor is not null && ShellTarget.IsTeacher(Here) ? "sh--public" : null)">
     @if (HeadShown)
     {
         <header class="sh-head">
