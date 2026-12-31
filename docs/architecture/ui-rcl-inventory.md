@@ -78,43 +78,32 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `StudioTime` | 81 | web |
 | `ShellDockState` | 54 | web |
 | `ShellNotices` | 16 | web |
-| `IRequestContext` | 13 | web |
 | `IPlatformAdminGate` | 13 | web |
+| `IRequestContext` | 13 | web |
 | `ActiveFacetRoles` | 11 | web |
 | `IPlatformRoleGate` | 8 | web |
 | `IAccountIdentityReader` | 6 | web |
 | `IOfflineSnapshotStore` | 4 | web |
 | `ShellActionsState` | 4 | web |
 | `ShellSpaceNameState` | 4 | web |
-| `ShellGateState` | 3 | web |
+| `IClassCatalogueLinks` | 3 | web |
 | `IGuideCatalogue` | 3 | web |
 | `IViewportProbe` | 3 | web |
-| `IClassCatalogueLinks` | 3 | web |
-| `PhotonGeoSuggestionProvider` | 2 | web |
-| `StudioHomeBeneathCache` | 2 | web |
-| `IActiveFeedStore` | 2 | web |
-| `GiftLinkRateLimiter` | 2 | web |
-| `ISignInProviderAvailability` | 2 | web |
-| `PublicBookingPhoneStandingRateLimiter` | 2 | web |
-| `IFeedReadState` | 2 | web |
-| `ProposeSessionState` | 2 | web |
+| `ShellGateState` | 3 | web |
 | `ConsentClient` | 2 | web |
-| `PrerenderHandoff` | 2 | web |
-| `PremisesWizardSession` | 2 | web |
-| `PractitionerGateState` | 2 | web |
+| `GiftLinkRateLimiter` | 2 | web |
+| `IActiveFeedStore` | 2 | web |
 | `IDraftStore` | 2 | web |
-| `ISpaceOwnerGuard` | 1 | web |
+| `IFeedReadState` | 2 | web |
+| `ISignInProviderAvailability` | 2 | web |
+| `PhotonGeoSuggestionProvider` | 2 | web |
+| `PractitionerGateState` | 2 | web |
+| `PremisesWizardSession` | 2 | web |
+| `PrerenderHandoff` | 2 | web |
+| `ProposeSessionState` | 2 | web |
+| `PublicBookingPhoneStandingRateLimiter` | 2 | web |
+| `StudioHomeBeneathCache` | 2 | web |
 | `AccountLockMessageComposer` | 1 | web |
-| `PersonAchievementsOverviewReader` | 1 | web |
-| `PushAskPrompt` | 1 | web |
-| `ShellAccountSignal` | 1 | web |
-| `SupportContactResolver` | 1 | web |
-| `TeacherInvitationRateLimiter` | 1 | web |
-| `TrialEligibilityLookup` | 1 | web |
-| `PendingSlotId` | 1 | web |
-| `IPremisesSpaceCreator` | 1 | web |
-| `IPhoneClaimService` | 1 | web |
-| `IPlatformConsentStanding` | 1 | web |
 | `AdminDisciplineGateState` | 1 | web |
 | `EmbedCircuitCulture` | 1 | web |
 | `EventWizardSession` | 1 | web |
@@ -136,9 +125,20 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `INextClassReader` | 1 | web |
 | `INotificationLabelResolver` | 1 | web |
 | `InvitationLandingResolver` | 1 | web |
-| `UsableMembershipLookup` | 1 | web |
+| `IPhoneClaimService` | 1 | web |
 | `IPlatformConsentResolver` | 1 | web |
+| `IPlatformConsentStanding` | 1 | web |
 | `IPremisesHallCreator` | 1 | web |
+| `IPremisesSpaceCreator` | 1 | web |
+| `ISpaceOwnerGuard` | 1 | web |
+| `PendingSlotId` | 1 | web |
+| `PersonAchievementsOverviewReader` | 1 | web |
+| `PushAskPrompt` | 1 | web |
+| `ShellAccountSignal` | 1 | web |
+| `SupportContactResolver` | 1 | web |
+| `TeacherInvitationRateLimiter` | 1 | web |
+| `TrialEligibilityLookup` | 1 | web |
+| `UsableMembershipLookup` | 1 | web |
 | `VisitorCityHint` | 1 | web |
 
 ### b-platform (generated)
@@ -168,22 +168,22 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `ICatalogueReader` | 13 | buildingblocks |
 | `ICityReference` | 12 | buildingblocks |
 | `SendPhoneVerificationCodeHandler` | 2 | module:Platform |
-| `ResolveOrCreateUnlinkedClientHandler` | 1 | module:CRM |
-| `ResolveOrCreateLinkedClientHandler` | 1 | module:CRM |
-| `PowerOutageWindowReader` | 1 | module:Integrations |
-| `JoinWaitlistHandler` | 1 | module:Booking |
-| `IWaitlistRepository` | 1 | module:Booking |
-| `ITenantStatusQuery` | 1 | module:Platform |
-| `ITelegramSignInCodeRepository` | 1 | module:Telegram |
 | `CreateBookingHandler` | 1 | module:Booking |
-| `IsActorSlotInstructorHandler` | 1 | module:Scheduling |
-| `IPaymentProviderRegistry` | 1 | module:Payments |
-| `IClientRepository` | 1 | module:CRM |
-| `GiveMarketingConsentHandler` | 1 | module:CRM |
-| `GetPaymentStatusByOrderIdQueryHandler` | 1 | module:Payments |
-| `GetBookingByIdQueryHandler` | 1 | module:Booking |
 | `GenerateOnlineCheckoutHandler` | 1 | module:Payments |
+| `GetBookingByIdQueryHandler` | 1 | module:Booking |
+| `GetPaymentStatusByOrderIdQueryHandler` | 1 | module:Payments |
+| `GiveMarketingConsentHandler` | 1 | module:CRM |
+| `IClientRepository` | 1 | module:CRM |
+| `IPaymentProviderRegistry` | 1 | module:Payments |
+| `IsActorSlotInstructorHandler` | 1 | module:Scheduling |
 | `ISmsChannelAvailability` | 1 | module:Platform |
+| `ITelegramSignInCodeRepository` | 1 | module:Telegram |
+| `ITenantStatusQuery` | 1 | module:Platform |
+| `IWaitlistRepository` | 1 | module:Booking |
+| `JoinWaitlistHandler` | 1 | module:Booking |
+| `PowerOutageWindowReader` | 1 | module:Integrations |
+| `ResolveOrCreateLinkedClientHandler` | 1 | module:CRM |
+| `ResolveOrCreateUnlinkedClientHandler` | 1 | module:CRM |
 | `VerifyPhoneVerificationCodeHandler` | 1 | module:Platform |
 
 ### c-data: modules named in `I*Client` signatures (generated)
@@ -194,10 +194,10 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Platform | 3 |
 | Practitioner | 3 |
 | Relationships | 3 |
-| Booking | 1 |
 | Attendance | 1 |
-| Payments | 1 |
+| Booking | 1 |
 | Notifications | 1 |
+| Payments | 1 |
 | Scheduling | 1 |
 
 ### c-data: clients naming a module Infrastructure type (generated)
