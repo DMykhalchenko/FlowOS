@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-/* global document, getComputedStyle -- the page of the web view */
+/* global document, getComputedStyle, window -- the page of the web view */
 // #13973 — a list keeps its place while a sheet lies over it. On a phone the open sheet folds the list into a short band (FlowMasterDetail), so the page has nothing left to scroll and forgets
 // where the reader was. The place is taken before the sheet opens, shown in the band, and given back when the sheet closes.
 (function () {
