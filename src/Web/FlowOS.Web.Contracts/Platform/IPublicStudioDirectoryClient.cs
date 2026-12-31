@@ -68,7 +68,7 @@ public interface IPublicStudioDirectoryClient
     // practitioners". Same listability rule as GetListableStudiosAsync/GetListableLocalitiesAsync — a
     // second, looser rule here would let a practitioner surface for a locality the Studios section
     // itself would never offer.
-    Task<IReadOnlyList<TenantId>> GetListableTenantIdsAsync(string addressLocality, CancellationToken cancellationToken);
+    Task<IReadOnlyList<TenantId>> GetListableTenantIdsAsync(string? addressLocality, CancellationToken cancellationToken);
 
     // #3726 — every listable studio, unwindowed, for /sitemap.xml. It exists so that the sitemap and the
     // catalog cannot disagree about which studios are public: before this, the catalog applied the

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Platform.Application.DeviceSessions;
 using FlowOS.Web.DeveloperPlatform;
+using FlowOS.Web.Platform;
 using FlowOS.Web.Public;
 
 namespace FlowOS.Web.FirstParty;
@@ -66,15 +67,21 @@ internal static class FirstPartyCatalogueEndpoints
         return Results.Json(read with { HasMore = read.HasMore && take < MaxRows }, FirstPartyJson.Options);
     }
 
-    // The public schedule: the classes anybody sees on the page of the teacher or of the space.
+    // The public schedule: the classes anybody sees on the page of the teacher or of the space. The ids come from the caller, so a space the catalogue does not list is left out.
     private static async Task<IResult> ReadScheduleAsync(
-        HttpContext http, ResolveFirstPartyCallerHandler callers, IDirectoryReader directory, PublicApiLimits ipLimits, FirstPartyLimits limits)
+        HttpContext http, ResolveFirstPartyCallerHandler callers, IDirectoryReader directory, IPublicStudioDirectoryClient studios, PublicApiLimits ipLimits, FirstPartyLimits limits)
     {
         var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
         if (caller is null)
             return refusal!;
         if (await FirstPartyApiEndpoints.BodyAsync<DirectoryScheduleRequest>(http) is not { Teachers.Count: <= MaxRows, Spaces.Count: <= MaxRows } asked)
             return Invalid();
+
+        if (asked.Spaces.Count > 0)
+        {
+            var listed = (await studios.GetListableTenantIdsAsync(null, http.RequestAborted)).Select(t => t.Value).ToHashSet();
+            asked = asked with { Spaces = [.. asked.Spaces.Where(listed.Contains)] };
+        }
 
         FirstPartyApiEndpoints.SpeakAsAsked(http);
         return Results.Json(await directory.ReadScheduleAsync(asked, http.RequestAborted), FirstPartyJson.Options);

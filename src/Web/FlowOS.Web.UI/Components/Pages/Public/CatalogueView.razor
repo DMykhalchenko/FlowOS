@@ -397,6 +397,7 @@
     private IReadOnlyList<CatalogEntry> Cards { get; set; } = [];
     private CatalogSchedule _schedule = new(new Dictionary<Guid, CatalogSubjectSchedule>(), new Dictionary<Guid, CatalogSubjectSchedule>());
     private string? _scheduleKey;
+    private string? _scheduleAsked;
 
     private bool HasMore => (WantsTeachers && _teachers.HasMore) || (WantsStudios && _spaces.HasMore);
 
@@ -733,15 +734,23 @@
         var actors = WantsTeachers ? _teachers.Rows.Select(r => r.ActorId).Distinct().ToList() : [];
         var tenants = WantsStudios ? _spaces.Rows.Where(x => x.TenantId != Guid.Empty).Select(x => x.TenantId).Distinct().ToList() : [];
         var scheduleKey = string.Join(',', actors) + '|' + string.Join(',', tenants);
+        // The latest list decides: an older read that lands last must not take the classes of the rows on screen.
+        _scheduleAsked = scheduleKey;
         if (scheduleKey != _scheduleKey && (actors.Count > 0 || tenants.Count > 0))
         {
             try
             {
-                _schedule = await Directory.ReadScheduleAsync(new DirectoryScheduleRequest(actors, tenants), CancellationToken.None);
-                _scheduleKey = scheduleKey;
+                var schedule = await Directory.ReadScheduleAsync(new DirectoryScheduleRequest(actors, tenants), CancellationToken.None);
+                if (_scheduleAsked != scheduleKey)
+                    return;
+
+                (_schedule, _scheduleKey) = (schedule, scheduleKey);
             }
             catch (Exception ex) when (Said(ex))
             {
+                if (_scheduleAsked != scheduleKey)
+                    return;
+
                 Refuse(ex, "schedule");
             }
 

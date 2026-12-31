@@ -189,6 +189,25 @@ public sealed class CatalogueViewTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AScheduleForAnotherCity_DoesNotTakeTheClassesOfTheListOnScreen()
+    {
+        var kyivan = Guid.NewGuid();
+        var late = new TaskCompletionSource<CatalogSchedule>();
+        _reader.ReadTeachersAsync(Arg.Is<DirectoryTeachersRequest>(r => r.Locality == "Київ"), Arg.Any<CancellationToken>())
+            .Returns(new DirectoryTeachers([new(Guid.NewGuid(), "Киянка", "k", [], kyivan)], new Dictionary<Guid, string>(), false));
+        _reader.ReadScheduleAsync(Arg.Is<DirectoryScheduleRequest>(r => r.Teachers.Contains(kyivan)), Arg.Any<CancellationToken>()).Returns(late.Task);
+        Navigation.NavigateTo("/practitioners?feed=teachers");
+        var cut = RenderInTheApp();
+
+        cut.FindAll(".pd-chip--city").Single(c => c.TextContent == "Київ").Click();
+        cut.FindAll(".pd-chip--city").Single(c => c.TextContent == "Львів").Click();
+        cut.InvokeAsync(() => late.SetResult(new CatalogSchedule(new Dictionary<Guid, CatalogSubjectSchedule>(), new Dictionary<Guid, CatalogSubjectSchedule>())));
+
+        Assert.Equal("Олена", cut.Find(".cc-name").TextContent);
+        Assert.NotNull(cut.Find(".cc-key"));
+    }
+
+    [Fact]
     public async Task AfterABooking_ThePlacesAreCountedAnew()
     {
         Navigation.NavigateTo("/practitioners?feed=studios");

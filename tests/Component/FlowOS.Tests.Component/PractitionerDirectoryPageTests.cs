@@ -1906,7 +1906,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         public Task<int> CountListableStudiosAsync(string? addressLocality, CancellationToken cancellationToken)
             => Throws is not null ? throw Throws : Task.FromResult(Items.Count);
 
-        public Task<IReadOnlyList<TenantId>> GetListableTenantIdsAsync(string addressLocality, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<TenantId>> GetListableTenantIdsAsync(string? addressLocality, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         public Task<IReadOnlyList<ListablePlaceRef>> GetAllListablePlacesAsync(CancellationToken cancellationToken)
