@@ -1,0 +1,89 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.fps-title {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1.1;
+}
+
+.fps-sub {
+    margin: 5px 0 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+.fps-box {
+    display: block;
+    position: relative;
+    margin-top: 12px;
+}
+
+.fps-glass {
+    display: flex;
+    align-items: center;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 13px;
+    color: var(--sumi-2);
+    pointer-events: none;
+}
+
+.fps-input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 46px;
+    padding: 0 13px 0 41px;
+    border: 1px solid var(--line-soft);
+    border-radius: 14px;
+    background: var(--paper-1);
+    font-family: var(--sans);
+    font-size: 16px;
+    color: var(--sumi);
+}
+
+.fps-input::placeholder {
+    color: var(--sumi-2);
+}
+
+.fps-input:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.fps-list {
+    margin-top: 6px;
+}
+
+.fps-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-soft);
+    background: none;
+    font-family: var(--sans);
+    font-size: 16px;
+    text-align: left;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.fps-row[aria-checked="true"] {
+    font-weight: 600;
+}
+
+.fps-tick {
+    color: var(--take-ink);
+}
+
+.fps-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

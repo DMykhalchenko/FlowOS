@@ -27,8 +27,7 @@ public sealed class SeekHallSheetTests : FlowOSTestContext
     {
         _client.GetOwnAsync(Teacher, Arg.Any<CancellationToken>()).Returns(open);
         Services.AddSingleton(_client);
-        Services.AddSingleton<ICityReference>(JsonCityReference.FromJson(
-            """{ "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [] }, { "slug": "lviv", "nameUk": "Львів", "locativeUk": "у Львові", "aliases": [] } ] }"""));
+        Services.AddSingleton<ICityReference>(JsonCityReference.FromJson(SeekPlacesTests.Table));
         var cut = Render<SeekHallSheet>(p => p.Add(x => x.Teacher, Teacher));
         cut.WaitForAssertion(() => Assert.NotNull(Dock.Current?.Keys));
         return cut;
@@ -73,6 +72,40 @@ public sealed class SeekHallSheetTests : FlowOSTestContext
                 && c.When.Days == (HallSeekDays.Monday | HallSeekDays.Wednesday) && c.When.Time == new TimeOnly(19, 0)
                 && c.Place.CitySlug == "lviv" && c.MaxHourPriceKopecks == 40_000 && c.People == 12 && c.Needs.SequenceEqual(new[] { "comfort.shower" })),
             Arg.Any<CancellationToken>());
+    }
+
+    // Board SeekHallSheet, «Де» (#13955): the city and the district come from the chips or from the two lists.
+    [Fact]
+    public async Task Submit_CarriesADistrictPickedFromTheList()
+    {
+        var cut = Render(null);
+        cut.Find("[name='hall-seek-day-Monday']").Click();
+        cut.Find("[name='hall-seek-people']").Change("12");
+        cut.FindAll("[name='hall-seek-city']")[0].Click();
+        cut.FindAll(".fpc-chip--more")[1].Click();
+        cut.FindAll(".fps-row").Single(r => r.TextContent.Trim() == "Троєщина").Click();
+        Assert.Empty(cut.FindAll(".fps-row"));
+        cut.WaitForAssertion(() => Assert.True(Dock.Current!.Keys![0].Enabled));
+
+        await cut.InvokeAsync(() => Dock.Current!.Keys![0].OnClick.InvokeAsync());
+
+        await _client.Received(1).PublishAsync(
+            Arg.Is<PublishHallSeekRequestCommand>(c => c.Place.CitySlug == "kyiv" && c.Place.DistrictSlug == "troieshchyna"), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void ACityFromTheList_BecomesAChip_AndDropsTheOldCitysDistrict()
+    {
+        var cut = Render(null);
+        cut.FindAll("[name='hall-seek-city']")[0].Click();
+        cut.FindAll("[name='hall-seek-district']")[0].Click();
+        Assert.Single(cut.FindAll("[name='hall-seek-district'][aria-checked='true']"));
+
+        cut.FindAll(".fpc-chip--more")[0].Click();
+        cut.FindAll(".fps-row").Single(r => r.TextContent.Trim() == "Одеса").Click();
+
+        Assert.Equal("Одеса", cut.Find("[name='hall-seek-city'][aria-checked='true']").TextContent.Trim());
+        Assert.Empty(cut.FindAll("[name='hall-seek-district'][aria-checked='true']"));
     }
 
     [Fact]

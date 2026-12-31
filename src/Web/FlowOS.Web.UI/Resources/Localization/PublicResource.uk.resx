@@ -10134,6 +10134,15 @@
   <data name="Seek.OtherCity" xml:space="preserve">
     <value>Інше місто</value>
   </data>
+  <data name="Seek.OtherDistrict" xml:space="preserve">
+    <value>Інший район</value>
+  </data>
+  <data name="Seek.FindDistrict" xml:space="preserve">
+    <value>Знайти район</value>
+  </data>
+  <data name="Seek.FindCity" xml:space="preserve">
+    <value>Знайти місто</value>
+  </data>
   <data name="Seek.District" xml:space="preserve">
     <value>Район</value>
   </data>
