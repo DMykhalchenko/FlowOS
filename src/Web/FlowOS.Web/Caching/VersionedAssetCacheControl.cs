@@ -12,6 +12,15 @@ public static partial class VersionedAssetCacheControl
     public const string Pinned = "public, max-age=31536000, immutable";
     public const string Revalidate = "no-cache";
 
+    public static void Apply(HttpContext context, IHostEnvironment environment)
+    {
+        if (context.Request.Path.StartsWithSegments("/embed/v1"))
+            context.Response.Headers.CacheControl = "public, max-age=300";
+        // Not in Development: a file edited under a running server keeps the token it had at startup.
+        else if (!environment.IsDevelopment() && For(context.Request.Path, context.Request.Query["v"]) is { } lifetime)
+            context.Response.Headers.CacheControl = lifetime;
+    }
+
     // Null: not an address this rule speaks for, and the response keeps the default.
     public static string? For(PathString path, string? version)
     {
