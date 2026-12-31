@@ -51,6 +51,8 @@ public sealed class FirstPartyApiEndpointTests
         { "PUT", "/api/me/settings/quiet-hours/pass-through" },
         { "GET", "/api/me/security" },
         { "PUT", "/api/me/security/sharing" },
+        { "GET", "/api/me/whats-new" },
+        { "POST", "/api/me/whats-new/viewed" },
         { "GET", "/api/me/payments" },
         { "GET", "/api/me/orders" },
         { "DELETE", "/api/me/orders/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b?space=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
@@ -705,6 +707,33 @@ public sealed class FirstPartyApiEndpointTests
     }
 
     // #13952 — «Безпека» is the token person's; the number comes masked, and who sees a contact is changed for them alone.
+    [Fact]
+    public async Task WhatIsNew_IsReadByTheTokensPerson_AndTheirVisitIsNobodyElses()
+    {
+        const string path = "/api/me/whats-new";
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+        var bob = await SignInAsync(factory, client);
+
+        using (var fresh = await Json(await SendAsync(client, "GET", path, ann.Access)))
+        {
+            Assert.NotEmpty(fresh.RootElement.GetProperty("releases").EnumerateArray());
+            Assert.Equal(["Client"], fresh.RootElement.GetProperty("audiences").EnumerateArray().Select(a => a.GetString()));
+        }
+
+        Assert.False(await VisitedAsync(ann), "reading must mark nothing");
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "POST", path + "/viewed", ann.Access)).StatusCode);
+        Assert.True(await VisitedAsync(ann));
+        Assert.False(await VisitedAsync(bob));
+
+        async Task<bool> VisitedAsync(Shell person)
+        {
+            using var page = await Json(await SendAsync(client, "GET", path, person.Access));
+            return page.RootElement.GetProperty("viewedOn").ValueKind != JsonValueKind.Null;
+        }
+    }
+
     [Fact]
     public async Task TheSecurity_IsReadAndSharedForTheTokensPersonOnly()
     {

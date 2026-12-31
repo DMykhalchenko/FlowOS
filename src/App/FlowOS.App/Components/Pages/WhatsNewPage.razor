@@ -1,0 +1,19 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Що нового» of the app (net11 3.9u, #13970), at the web's own address, over the list the web draws. A row is an issue on GitHub and opens in the browser. *@
+@page "/me/whats-new"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits SheetPage
+@using FlowOS.Web.Components.Shared
+
+@if (Actor is { } actor)
+{
+    <div class="shell-body">
+        <MyWhatsNewBody ActorId="actor" OnFailure="EndWhenSignedOut" />
+    </div>
+}
+
+@code {
+    protected override string Address => "/me/whats-new";
+
+    protected override bool SheetOpen => false;
+}

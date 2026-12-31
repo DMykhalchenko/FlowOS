@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Route** | `/me/whats-new` (query `?for=practitioner\|studio\|client` pre-selects the filter) |
-| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/WhatsNew/WhatsNewPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/WhatsNew/WhatsNewPage.razor` over `WhatsNewList` of `FlowOS.Web.UI`; the app: `src/App/FlowOS.App/Components/Pages/WhatsNewPage.razor` over the same list |
 | **Layout** | `MainLayout` — not a `StudentMeLayout` page: no `.me-tabs` strip, no facet chrome. Lives under `/me/` in the URL, as `/me/notifications` and `/me/feedback` do |
 | **Auth** | auth (base `[Authorize]`, no policy) — every role reads it |
 | **Archetype** | Personal list page — a dated, read-only list, same family as [`/me/notifications`](../notifications/spec.md) (the nearest precedent). Not a Feed cell, not a Form, not Settings |
@@ -55,6 +55,7 @@ no `flow-panel`, no dock, no Plate, no table.
 - **Selection** is a query parameter, so the choice survives a reload and is shareable; it is not stored per user.
 - **Pagination** — none. The newest N windows are shown (N = 12) with a «Показати давніші» row at the end if more
   exist. No infinite scroll.
+- **In the app** (#13970) the list is the same and comes over `/api/me/whats-new`, so it has a skeleton while it is read and an error with a retry when it was not; the visit is marked after the read, by a call of its own.
 - **A malformed week file** shows a single inline retryable message in place of that window only; it never blanks
   the page and never throws to the error boundary.
 

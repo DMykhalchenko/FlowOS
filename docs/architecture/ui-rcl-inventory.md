@@ -595,3 +595,6 @@ All are classes declared inside a `.razor` file, so the .NET 11 validation sourc
 
 So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsValidator` is in 11 `.razor` files and `<EditForm>` in 12 (`GiftFields.razor` has a form without the validator). The two `ContentHub` pages render no validation message. `ValidationMessageStore` (server errors on fields) is used by `ServerFieldErrors.cs`, `MembershipPurchasePage.razor` and `TeacherGiftBuyPage.razor`.
 
+## The person's «Що нового» in the app (net11 3.9u, #13970)
+
+`/me/whats-new` left the library for the host again (layer 6 had moved it): the app has its own page at that address, and two pages of one address stop the app at start (`AppRoutesAreUniqueGuardTests`). What both draw is `WhatsNewList` in the library: it takes `MyWhatsNew` (the releases, the weeks that could not be read, the person's audiences, the day of the last visit) and keeps the tab in `?for=`. The host's page fills it from the embedded changelog, as before; `MyWhatsNewBody` fills it from `IMyWhatsNewClient`, which over HTTP is `GET /api/me/whats-new`, and tells the visit by `POST /api/me/whats-new/viewed`. The read marks nothing, so a repeated one clears no dot. The audiences are `ChangelogAudiences.Of` on both sides, from the roles a sign-in would give.
