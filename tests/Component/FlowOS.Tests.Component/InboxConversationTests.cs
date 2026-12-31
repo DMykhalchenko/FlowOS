@@ -1160,6 +1160,35 @@ public sealed class InboxConversationTests : FlowOSTestContext
         });
     }
 
+    // #13898: the search reaches an older hit through the same page the key is already reading; two answers are one page.
+    [Fact]
+    public async Task WhenTheKeyAndTheSearchAskForOnePage_ItIsShownOnce()
+    {
+        var t0 = new DateTimeOffset(2027, 1, 4, 9, 0, 0, TimeSpan.Zero);
+        var old = Msg("старе", at: t0);
+        var page = new TaskCompletionSource<ConversationsResult<ConversationThread>>();
+        var shown = new ConversationThread(Header(), [Msg("нове", at: t0.AddHours(1))], true, "token-1");
+        var pagesAsked = 0;
+        _client.OpenFor = (_, token) =>
+        {
+            if (token is null)
+                return Task.FromResult(ConversationsResult<ConversationThread>.Success(shown));
+            pagesAsked++;
+            return page.Task;
+        };
+        _client.SearchHits = [new ChatSearchHit(old.Id, old.SentAt)];
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.ic-older")));
+
+        cut.Find("button.ic-older").Click();
+        cut.Find("[data-testid=chat-search-open]").Click();
+        cut.Find("[data-testid=chat-search-field]").Input("старе");
+        Assert.True(SpinWait.SpinUntil(() => pagesAsked == 2, TimeSpan.FromSeconds(10)));
+        await cut.InvokeAsync(() => page.SetResult(ConversationsResult<ConversationThread>.Success(new ConversationThread(Header(), [old], true, "token-0"))));
+
+        cut.WaitForAssertion(() => Assert.Equal(["старе", "нове"], cut.FindAll(".ic-bubble").Select(b => b.TextContent)));
+    }
+
     private sealed class FixedUser(ClaimsPrincipal user) : AuthenticationStateProvider
     {
         public override Task<AuthenticationState> GetAuthenticationStateAsync() => Task.FromResult(new AuthenticationState(user));
