@@ -66,6 +66,11 @@ public sealed class FirstPartyApiEndpointTests
         { "POST", "/api/me/memberships/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/children" },
         { "DELETE", "/api/me/memberships/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/members/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "POST", "/api/me/memberships/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/leave" },
+        { "GET", "/api/me/plans" },
+        { "GET", "/api/me/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "POST", "/api/me/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/steps/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/complete" },
+        { "POST", "/api/me/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/withdraw" },
+        { "GET", "/api/me/plan-paths/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/steps" },
         { "GET", "/api/me/team-chats" },
         { "POST", "/api/me/team-chats/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/read" },
         { "GET", "/api/me/message-templates" },
@@ -576,6 +581,69 @@ public sealed class FirstPartyApiEndpointTests
     }
 
     // #13874 — a class a person books stands in their own calendar and in nobody else's; who leads and hosts classes is told apart from who only comes to them.
+    // #13921 — a plan is its student's alone: for another person, its teacher included, it does not exist here.
+    [Fact]
+    public async Task APlan_IsReadAndChangedByItsStudent_AndByNobodyElse()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var teacher = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var (plan, path, first, last) = await EnrolIntoAPlanAsync(factory, teacher.UserId, student.UserId);
+        var at = $"/api/me/plans/{plan}";
+
+        foreach (var other in new[] { teacher.Access, (await SignInAsync(factory, client)).Access })
+        {
+            using var theirs = await Json(await SendAsync(client, "GET", "/api/me/plans", other));
+            Assert.DoesNotContain(theirs.RootElement.EnumerateArray(), r => r.GetProperty("enrollmentId").GetGuid() == plan);
+            foreach (var (method, address) in new[] { ("GET", at), ("GET", $"/api/me/plan-paths/{path}/steps"), ("POST", $"{at}/steps/{first}/complete"), ("POST", at + "/withdraw") })
+                Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, method, address, other)).StatusCode);
+        }
+
+        using var own = await Json(await SendAsync(client, "GET", "/api/me/plans", student.Access));
+        var row = own.RootElement.EnumerateArray().Single(r => r.GetProperty("enrollmentId").GetGuid() == plan);
+        Assert.Equal((2, 0, "Active"), (row.GetProperty("requiredTotal").GetInt32(), row.GetProperty("requiredComplete").GetInt32(), row.GetProperty("status").GetString()));
+        using var steps = await Json(await SendAsync(client, "GET", $"/api/me/plan-paths/{path}/steps", student.Access));
+        Assert.Equal(["Стійка", "Удари"], steps.RootElement.EnumerateArray().Select(s => s.GetProperty("title").GetString()));
+
+        using var marked = await Json(await SendAsync(client, "POST", $"{at}/steps/{first}/complete", student.Access));
+        Assert.Equal("Active", marked.RootElement.GetProperty("status").GetString());
+        using var read = await Json(await SendAsync(client, "GET", at, student.Access));
+        Assert.Equal([first], read.RootElement.GetProperty("progress").EnumerateArray().Where(s => s.GetProperty("isComplete").GetBoolean()).Select(s => s.GetProperty("stepId").GetGuid()));
+
+        var unknown = await SendAsync(client, "POST", $"{at}/steps/{Guid.NewGuid()}/complete", student.Access);
+        Assert.Equal((HttpStatusCode.Conflict, "enrollment.step_not_in_path"), (unknown.StatusCode, (await Json(unknown)).RootElement.GetProperty("error").GetString()));
+
+        using var finished = await Json(await SendAsync(client, "POST", $"{at}/steps/{last}/complete", student.Access));
+        Assert.Equal("Completed", finished.RootElement.GetProperty("status").GetString());
+        var late = await SendAsync(client, "POST", at + "/withdraw", student.Access);
+        Assert.Equal((HttpStatusCode.Conflict, "enrollment.not_active"), (late.StatusCode, (await Json(late)).RootElement.GetProperty("error").GetString()));
+
+        var (second, _, _, _) = await EnrolIntoAPlanAsync(factory, teacher.UserId, student.UserId);
+        using var left = await Json(await SendAsync(client, "POST", $"/api/me/plans/{second}/withdraw", student.Access));
+        Assert.Equal("Withdrawn", left.RootElement.GetProperty("status").GetString());
+    }
+
+    private static async Task<(Guid Plan, Guid Path, Guid First, Guid Last)> EnrolIntoAPlanAsync(FirstPartyHost factory, Guid teacher, Guid student)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
+        var path = FlowOS.Modules.LearningPaths.Domain.Aggregates.LearningPath.Create(
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Practitioner(new PlatformActorId(teacher)), $"plan-{Guid.NewGuid():N}", "Основи", now);
+        var first = path.AddStep("Стійка", null, isRequired: true, now);
+        var last = path.AddStep("Удари", null, isRequired: true, now);
+        path.Publish(now);
+        var paths = sp.GetRequiredService<FlowOS.Modules.LearningPaths.Application.Queries.ILearningPathRepository>();
+        await paths.AddAsync(path, CancellationToken.None);
+        await paths.SaveChangesAsync(CancellationToken.None);
+        var plan = FlowOS.Modules.LearningPaths.Domain.Aggregates.Enrollment.Enrol(path, FlowOS.Modules.LearningPaths.Domain.ValueObjects.EnrollmentSubject.OfActor(new PlatformActorId(student)), now);
+        var enrollments = sp.GetRequiredService<FlowOS.Modules.LearningPaths.Application.Queries.IEnrollmentRepository>();
+        await enrollments.AddAsync(plan, CancellationToken.None);
+        await enrollments.SaveChangesAsync(CancellationToken.None);
+        return (plan.Id.Value, path.Id.Value, first.Id.Value, last.Id.Value);
+    }
+
     // #13905 — a membership is read and changed by the people on it, each within their part; for anybody else it does not exist.
     [Fact]
     public async Task ASharedMembership_IsTheOwnersToChange_AMembersToLeave_AndNobodyElses()

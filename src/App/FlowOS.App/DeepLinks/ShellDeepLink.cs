@@ -16,6 +16,6 @@ public static class ShellDeepLink
             return null;
 
         // A link of something the app shows as a sheet goes straight to it, over the list. The library's page of that address does the same step, but it is drawn in the web's layout, whose services the shell does not have (#13825).
-        return ShellTarget.InApp(uri.AbsolutePath) ?? uri.PathAndQuery + uri.Fragment;
+        return ShellTarget.InApp(uri.PathAndQuery) ?? uri.PathAndQuery + uri.Fragment;
     }
 }

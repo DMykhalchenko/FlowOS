@@ -31,6 +31,8 @@ A teacher-plan enrollment (`PlanOwner.Kind == Practitioner`) has no tenant at al
 | `OnResolved` | `EventCallback<EnrollmentProgressView>` | no-op | Raised after a successful **Withdraw**, carrying the same read-back type `OnStepCompleted` already uses (no separate `EnrollmentDto` exists — `IEnrollmentClient.WithdrawAsync` returns `EnrollmentProgressView`, which already carries `Status`/`CompletedAt`). The cell moves the row to the settled half of «Навчання» in place and clears the selection — the `HostLeaseDetail` shape. |
 | `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key. |
 
+Hosts: the cell «Навчання» of `/me/feed` on the web, `/me/plans?plan=…` in the app (#13921).
+
 ## Content
 
 - **Hero** — the learning path's title as the focus, the localized enrollment status (Активний/Завершено/Відкликано) as the ctx eyebrow, the required-steps fraction («2/5 кроків») as the sub-line.
@@ -39,6 +41,7 @@ A teacher-plan enrollment (`PlanOwner.Kind == Practitioner`) has no tenant at al
   - **A completed step is not reversible in this UI, because it is not reversible in the domain.** `StepProgress.Complete()` has no inverse (`Enrollment.cs` — no `UncompleteStep` exists), so a completed row renders its checkmark **disabled**, not merely checked. Inventing an "undo" affordance here would offer a key the domain refuses before it is even tapped — §6b's named failure.
   - **The last required step completing transitions the WHOLE enrollment**, silently, inside `MarkStepComplete` (`Enrollment.cs`: `if (_progress.Where(p => p.IsRequired).All(p => p.IsComplete)) Transition_Complete(now)`). The hero's status pill and the dock (see below) must read the **freshly re-fetched** enrollment after that tap, not the value held from before it — this is exactly why `OnStepCompleted` carries a read-back rather than a bare success flag.
 - **Completion line** — for a `Completed` enrollment: the completed date (`CompletedAt`), plain fact, no further action implied.
+- **Not read** (#13921) — «Не вдалося завантажити план.» with «Спробувати ще раз» in place of the steps, never an empty list; a host that shows the failure itself (`ScreenFailure`, the app) is asked first.
 - **Error** — a localized domain error under the body for a `Withdraw` refusal (`enrollment.not_active` — already withdrawn or completed), same placement and rule as every §6b sibling's error slot.
 
 ## Dock

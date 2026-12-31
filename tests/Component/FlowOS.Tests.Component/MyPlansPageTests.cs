@@ -2,7 +2,9 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Student;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.LearningPaths;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -131,5 +133,75 @@ public sealed class MyPlansPageTests : FlowOSTestContext
         var rows = MyPlansRows.Build([Plan("Бета", null, 1, 8), Plan("Альфа", null, 7, 8), Plan("Гама", null, 4, 8)]);
 
         Assert.Equal(["Альфа", "Гама", "Бета"], rows.Active.Select(r => r.Title));
+    }
+
+    // #13921 — the app draws the same rows and opens a plan itself.
+    [Fact]
+    public async Task InTheApp_ARowIsOpenedByThePage_WhichIsGivenThePlansThatWereRead()
+    {
+        var plan = Plan("Основи", null, 1, 4);
+        Holds(plan);
+        IReadOnlyList<StudentEnrollmentSummary>? read = null;
+        Guid? opened = null;
+
+        var cut = RenderBody(onOpen: id => opened = id, onRead: plans => read = plans);
+
+        cut.WaitForElement("a.mpl-row");
+        await cut.InvokeAsync(() => cut.Find("a.mpl-row").Click());
+        Assert.Equal(plan.EnrollmentId, opened);
+        Assert.Equal(plan, Assert.Single(read!));
+    }
+
+    [Fact]
+    public async Task ComingBack_ReadsThePlansAgain_AndAReadThatFailsLeavesThem()
+    {
+        var back = new ScreenReturn();
+        Holds(Plan("Основи", null, 1, 4));
+        var cut = RenderBody(back: back);
+        cut.WaitForElement("a.mpl-row");
+
+        Holds(Plan("Основи", null, 1, 4), Plan("Хатха", null, 0, 3));
+        await cut.InvokeAsync(back.Tell);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("a.mpl-row").Count));
+
+        Fails();
+        await cut.InvokeAsync(back.Tell);
+        cut.WaitForAssertion(() => _enrollments.ReceivedWithAnyArgs(3).GetEnrollmentsForActorAsync(default, default));
+        Assert.Equal(2, cut.FindAll("a.mpl-row").Count);
+        Assert.Empty(cut.FindAll("[role='alert']"));
+    }
+
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public void AFailedRead_IsAskedOfTheHostFirst(bool hostShowsIt, int lines)
+    {
+        Fails();
+
+        var cut = RenderBody(onFailure: _ => hostShowsIt);
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[aria-busy='true']")));
+        Assert.Equal(lines, cut.FindAll("[role='alert']").Count);
+        Assert.Equal(lines, cut.FindAll("[data-action='retry']").Count);
+    }
+
+    private void Fails() =>
+        _enrollments.GetEnrollmentsForActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<IReadOnlyList<StudentEnrollmentSummary>>(new HttpRequestException("off")));
+
+    private IRenderedComponent<MyPlansBody> RenderBody(Action<Guid>? onOpen = null, Action<IReadOnlyList<StudentEnrollmentSummary>>? onRead = null, ScreenReturn? back = null, ScreenFailure? onFailure = null)
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim("platform_actor_id", Guid.NewGuid().ToString())], "test"));
+        return Render<MyPlansBody>(p =>
+        {
+            p.AddCascadingValue(Task.FromResult(new AuthenticationState(user)));
+            if (back is not null)
+                p.AddCascadingValue(back);
+            if (onFailure is not null)
+                p.AddCascadingValue(onFailure);
+            if (onOpen is not null)
+                p.Add(b => b.OnOpen, onOpen);
+            if (onRead is not null)
+                p.Add(b => b.OnRead, onRead);
+        });
     }
 }
