@@ -3,7 +3,8 @@
    request: what, to whom and until when, Коли / Де / Рівень, «Подовжити на 30 днів» and «Скасувати запит» with no confirm step — a request costs
    nothing to send again). Based on «Мої оплати» (MyPaymentsBody): on 1440 the sheet is the panel on the right (FlowSheet from 1024 px). The
    sheet is a URL place: ?request=<id>. From 1024 px (DeskMySeekRequests, DeskMySeekRequestsDone; D52-X102, #13038) the two groups are the tabs ?tab=done and
-   each is a table: Запит, Кому, Діє or Стан. *@
+   each is a table: Запит, Кому, Діє or Стан.
+   The web and the app draw it (#13932). The app says how a sheet is opened and closed, so its «back» is one step. *@
 
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -131,6 +132,15 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    /// <summary>What the host does about a failure before the page says it.</summary>
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
+    /// <summary>A row was pressed. Without it the body puts the sheet into the address itself.</summary>
+    [Parameter] public EventCallback<Guid> OnOpen { get; set; }
+
+    /// <summary>The open sheet, a request or the form, is closed.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
     [SupplyParameterFromQuery(Name = "request")]
     private Guid? RequestParam { get; set; }
 
@@ -190,7 +200,7 @@
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _failed = true;
+            _failed = OnFailure?.Invoke(ex) != true;
         }
 
         _loading = false;
@@ -214,20 +224,30 @@
             await act(person);
             _rows = await Client.GetAsync(person, CancellationToken.None);
             if (close)
-                Nav.NavigateTo(Nav.GetUriWithQueryParameter("request", (Guid?)null));
+                await CloseAsync();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _actFailed = true;
+            _actFailed = OnFailure?.Invoke(ex) != true;
         }
 
         _busy = false;
     }
 
-    private void Open(MySeekRequestRow row) => Nav.NavigateTo(Nav.GetUriWithQueryParameter("request", row.Id));
+    private Task Open(MySeekRequestRow row)
+    {
+        if (OnOpen.HasDelegate)
+            return OnOpen.InvokeAsync(row.Id);
+
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("request", row.Id));
+        return Task.CompletedTask;
+    }
 
     private Task CloseNewAsync()
     {
+        if (OnClose.HasDelegate)
+            return OnClose.InvokeAsync();
+
         Nav.NavigateTo(Nav.GetUriWithQueryParameter("new", (string?)null));
         return Task.CompletedTask;
     }
@@ -242,7 +262,7 @@
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                _failed = true;
+                _failed = OnFailure?.Invoke(ex) != true;
             }
         }
 
@@ -251,6 +271,9 @@
 
     private Task CloseAsync()
     {
+        if (OnClose.HasDelegate)
+            return OnClose.InvokeAsync();
+
         Nav.NavigateTo(Nav.GetUriWithQueryParameter("request", (Guid?)null));
         return Task.CompletedTask;
     }
@@ -258,7 +281,7 @@
     private void SelectTab(bool done) => Nav.NavigateTo(Nav.GetUriWithQueryParameters(
         new Dictionary<string, object?> { ["tab"] = done ? DoneTab : null, ["request"] = null }));
 
-    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+    private static CultureInfo Culture => CultureInfo.CurrentUICulture;
 
     private RenderFragment Row(MySeekRequestRow row) => @<button type="button" class="@(row.IsLive ? "msr-row" : "msr-row msr-row--done")" data-request="@row.Id" data-state="@row.State" aria-current="@(RequestParam == row.Id ? "true" : "false")" @onclick="() => Open(row)">
         <span class="msr-main">

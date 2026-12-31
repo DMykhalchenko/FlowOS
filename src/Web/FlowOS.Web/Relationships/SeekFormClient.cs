@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using System.Globalization;
 using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
@@ -15,7 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Relationships;
 
-internal sealed class SeekFormClient : ISeekFormClient
+internal sealed class SeekFormClient : ISeekFormClient, ISeekRequestSender
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IDisciplineTaxonomyReader _taxonomy;
@@ -68,12 +67,12 @@ internal sealed class SeekFormClient : ISeekFormClient
             new PlatformActorId(profile.ActorId), Place: null, Chips(profile.Disciplines.Select(d => d.Name)));
     }
 
-    // D52-X63p: the five chips of board SeekFormGeneral; any other discipline is picked from the catalogue by the page.
-    private static readonly string[] GeneralChips = ["Hatha", "Vinyasa", "Pilates", "Yin", "Stretch"];
-
     public SeekFormTarget General() => new(
         SeekTargetKind.General, Slug: string.Empty, Name: string.Empty, AreaLine: null, LogoRef: null, Space: null, Teacher: null, Place: null,
-        Chips(GeneralChips));
+        SeekDisciplineChips.General(_taxonomy));
+
+    public Task<Guid> SendAsync(PlatformActorId student, SeekRequestDraft draft, CancellationToken cancellationToken) =>
+        SendAsync(student, General(), new SeekFormState(draft.Discipline, draft.Format, draft.Days, draft.Parts, draft.Level, draft.City, draft.District), cancellationToken);
 
     public async Task<Guid> SendAsync(PlatformActorId student, SeekFormTarget target, SeekFormState state, CancellationToken cancellationToken)
     {
@@ -122,16 +121,5 @@ internal sealed class SeekFormClient : ISeekFormClient
         _ => request.PractitionerId is null && target.Space is { } space && request.StudioHintId == space.Value,
     };
 
-    // In the catalogue's order of the names given, each once; a name the catalogue no longer has is not offered (the handler would refuse it).
-    private IReadOnlyList<SeekDisciplineChip> Chips(IEnumerable<string> names)
-    {
-        var catalogue = _taxonomy.GetAll();
-        var uk = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk";
-        return [.. names
-            .Select(n => catalogue.FirstOrDefault(c => string.Equals(c.Name, n, StringComparison.OrdinalIgnoreCase)))
-            .OfType<DisciplineTaxonomyEntry>()
-            .Where(c => !c.Confidential)
-            .DistinctBy(c => c.Name)
-            .Select(c => new SeekDisciplineChip(c.Name, uk && !string.IsNullOrWhiteSpace(c.NameUk) ? c.NameUk : c.Name))];
-    }
+    private IReadOnlyList<SeekDisciplineChip> Chips(IEnumerable<string> names) => SeekDisciplineChips.Of(_taxonomy, names);
 }

@@ -170,6 +170,9 @@
             case FirstPartyApiException { Error: ConversationOpensOnWeb.Error }:
                 _ = InvokeAsync(OpenOnWebAsync);
                 return true;
+            case FirstPartyApiException { Error: FlowOS.Web.Relationships.SeekRequestsOff.Error }:
+                _ = InvokeAsync(() => Navigation.NavigateTo("/me/feed", replace: true));
+                return true;
             default:
                 return false;
         }

@@ -14,6 +14,14 @@ public static class FirstPartyErrors
         ["class_started"] = DomainErrorCodes.Schedule.SlotAlreadyStarted,
         [DomainErrorCodes.Enrollment.NotActive] = DomainErrorCodes.Enrollment.NotActive,
         [DomainErrorCodes.Enrollment.StepNotInPath] = DomainErrorCodes.Enrollment.StepNotInPath,
+        [DomainErrorCodes.Relationships.SeekWhenRequired] = DomainErrorCodes.Relationships.SeekWhenRequired,
+        [DomainErrorCodes.Relationships.SeekWhenAmbiguous] = DomainErrorCodes.Relationships.SeekWhenAmbiguous,
+        [DomainErrorCodes.Relationships.SeekCityUnknown] = DomainErrorCodes.Relationships.SeekCityUnknown,
+        [DomainErrorCodes.Relationships.SeekDistrictNotInCity] = DomainErrorCodes.Relationships.SeekDistrictNotInCity,
+        [DomainErrorCodes.Relationships.InterestDisciplineUnknown] = DomainErrorCodes.Relationships.InterestDisciplineUnknown,
+        [DomainErrorCodes.Relationships.SeekRequestLimit] = DomainErrorCodes.Relationships.SeekRequestLimit,
+        [DomainErrorCodes.Relationships.InterestRequestNotOpen] = DomainErrorCodes.Relationships.InterestRequestNotOpen,
+        [DomainErrorCodes.Relationships.InterestRequestNotRenewable] = DomainErrorCodes.Relationships.InterestRequestNotRenewable,
     };
 
     public static async Task<Exception> ReadAsync(HttpResponseMessage response, CancellationToken cancellationToken)
