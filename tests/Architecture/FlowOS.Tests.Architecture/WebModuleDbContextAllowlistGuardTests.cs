@@ -40,9 +40,11 @@ public sealed class WebModuleDbContextAllowlistGuardTests
         "Feed/TeacherCommitmentFeedSource.cs",
         "Feed/TrustReflectionFeedSource.cs",
         "Hiding/HidingProjectionSeeder.cs",
+        "Hiding/HidingWebExtensions.cs", // start-up seeding, outside a request (#13911)
         "LearningPaths/LearningPathClient.cs",
         "Leasing/RentChargeOnRentedOccurrenceHandlers.cs",
         "Legal/LegalVersionAnnouncedRecipientResolver.cs",
+        "Legal/LegalWebExtensions.cs", // start-up seeding, outside a request (#13911)
         "Media/PublicPagePhotoRepublisher.cs",
         "MigrationHistoryBackfill.cs",
         "Payments/MembershipGrantOnSettlementHandler.cs",
