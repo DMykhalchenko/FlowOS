@@ -112,7 +112,12 @@
         }
     }
 
-    private void Follow(string href) => Navigation.NavigateTo(href);
+    // The card is a part of «Меню» on a wide screen: a page that opens on the web leaves the address as it was, so the menu is closed here.
+    private void Follow(string href)
+    {
+        _dock?.StepBack();
+        Navigation.NavigateTo(href);
+    }
 
     private async Task SignOutAsync()
     {

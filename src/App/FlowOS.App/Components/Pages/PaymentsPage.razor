@@ -1,0 +1,43 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Мої оплати» of the app (net11 3.9k, #13903), at the web's own address, over the body the web draws. `?payment=` is the opened payment, so the phone's «back» closes its sheet. *@
+@page "/me/payments"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits SheetPage
+@using FlowOS.App.PlatformServices
+@using FlowOS.Web.Components.Shared
+@inject ShellBrowser Browser
+
+@if (Actor is not null)
+{
+    <div class="shell-body">
+        <MyPaymentsBody @ref="_body" OnOpen="@(id => OpenSheet("payment", id))" OnClose="CloseAsync" OnSheet="SheetMoved" OnWeb="Browser.OpenPageAsync" OnFailure="EndWhenSignedOut" />
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "payment")] private Guid? Payment { get; set; }
+
+    private MyPaymentsBody? _body;
+    private bool _asks;
+
+    protected override string Address => "/me/payments";
+
+    protected override bool SheetOpen => Payment is not null || _asks;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Browser.CameBack += ReadAgain;
+        await base.OnInitializedAsync();
+    }
+
+    private void SheetMoved(bool open)
+    {
+        _asks = open;
+        TellBack();
+    }
+
+    // Something may have been paid on the web.
+    private void ReadAgain() => _ = InvokeAsync(() => _body?.ReloadAsync() ?? Task.CompletedTask);
+
+    protected override void Leave() => Browser.CameBack -= ReadAgain;
+}

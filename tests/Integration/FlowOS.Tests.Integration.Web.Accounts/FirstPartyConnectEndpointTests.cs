@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web;
 using System.Net;
 using System.Text.Json;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
@@ -221,6 +222,7 @@ internal sealed class FirstPartyHost : WebApplicationFactory<Program>
         builder.UseSetting("FirstPartyAuth:Clients:0:RedirectUris:0", "https://flowos.in.ua/app-link/callback");
         builder.ConfigureTestServices(services =>
         {
+            services.RemoveBackgroundWork();
             services.AddAuthentication(SeededUserAuthHandler.SchemeName)
                 .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, SeededUserAuthHandler>(SeededUserAuthHandler.SchemeName, _ => { });
             services.PostConfigure<Microsoft.AspNetCore.Authentication.AuthenticationOptions>(options =>
