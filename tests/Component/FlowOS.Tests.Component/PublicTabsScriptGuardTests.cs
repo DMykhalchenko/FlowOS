@@ -17,7 +17,7 @@ public sealed class PublicTabsScriptGuardTests
     {
         Assert.Contains("js/public-tabs.js", Web("Components", "App.razor"));
         Assert.Contains("a.pub-desk-tab[href]", Script);
-        Assert.Contains("pub-desk-tab", Web("Components", "Shared", "PublicDeskFrame.razor"));
+        Assert.Contains("pub-desk-tab", Web("..", "FlowOS.Web.UI", "Components", "Shared", "PublicDeskFrame.razor"));
     }
 
     [Fact]

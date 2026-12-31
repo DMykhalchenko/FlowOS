@@ -21,7 +21,7 @@ public sealed class SpacePublicBoardCssGuardTests
     [Fact]
     public void TheQuietLinksUnderTheSchedule_ShareOneRowUnderAThinLine_AndWrap()   // D52-K35
     {
-        var css = Read("FlowOS.Web.UI", "Components", "Shared", "CatalogueMoreLine.razor.css");
+        var css = Read("FlowOS.Web.UI", "Components", "Shared", "CatalogueLines.razor.css");
 
         Assert.Matches(@"display: flex;\s*flex-wrap: wrap;\s*column-gap: 24px", Rule(css, ".cml-quiet"));
         Assert.Contains("border-top: 1px solid var(--line-soft)", Rule(css, ".cml-quiet"));
@@ -32,7 +32,7 @@ public sealed class SpacePublicBoardCssGuardTests
     [Fact]
     public void TheMonthKeyAndTheMapLink_AnswerThePointer()   // D41-S2: an outlined key gets a ground, a link its line
     {
-        var css = Read("FlowOS.Web.UI", "Components", "Shared", "CatalogueMoreLine.razor.css");
+        var css = Read("FlowOS.Web.UI", "Components", "Shared", "CatalogueLines.razor.css");
 
         Assert.Contains("var(--state-hover)", Rule(css, ".cml-month:hover"));
         Assert.Contains("var(--state-press)", Rule(css, ".cml-month:active"));

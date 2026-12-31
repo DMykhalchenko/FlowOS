@@ -1,0 +1,483 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.pub-shell {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 0 0 max(32px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+}
+
+/* ── «Про мене» ────────────────────────────────────────────────── */
+
+.pub-about-section {
+    padding: 28px 20px 8px;
+}
+
+.pub-about-heading {
+    margin: 0 0 8px;
+    font: 600 18px/1.2 var(--display);
+    color: var(--sumi);
+}
+
+/* «Про себе» bio (#2773) — what a prospective student came to read; keeps the author's line breaks and
+   stays readable at a comfortable measure. */
+.pub-bio {
+    margin: 0;
+    max-width: 46ch;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--sumi-2);
+    white-space: pre-wrap;
+}
+
+/* ── FlowPlate actions ─────────────────────────────────────────── */
+
+.pub-plate-wrap {
+    display: flex;
+    justify-content: center;
+    /* #5514 — «можно намного уменьшить высоту самой плашки». The wrap's own bottom padding was a third
+       of the block's height and belonged to nothing. */
+    padding: 6px 16px 10px;
+    border-bottom: 1px solid var(--line);
+}
+
+/* #3002 — `::deep` IS REQUIRED. `.pub-plate` is handed to a CHILD component (FlowPlate), so the element
+   carries the CHILD's scope, not this one's: a plain `.pub-plate` compiles to `.pub-plate[b-thisComponent]`
+   and matches NOTHING. Reached from `.pub-plate-wrap`, which this component does own. Found by the render
+   guard (#3002) — no static check can see this, and the rule looked correct for months. */
+/* #5514, owner ruling 2026-09-10: «все кнопки должны выглядеть одинаково на плашке и должны быть
+   разделены линиями». With up to nine keys (Follow + seven networks + Share) a single 300px row cannot
+   hold them at equal width, so the plate WRAPS rather than growing a horizontal scroll gesture of its
+   own — it sits directly under the identity cluster, and a second scroll direction there competes with
+   the page's own. The max-width relaxes with the viewport so the common case (two or three networks)
+   still renders as one row. */
+.pub-plate-wrap ::deep .pub-plate {
+    width: 100%;
+    max-width: 300px;
+    flex-wrap: wrap;
+}
+
+@media (min-width: 420px) {
+    .pub-plate-wrap ::deep .pub-plate { max-width: 420px; }
+}
+
+/* Every key on this plate is the same key — same structure (glyph over label), same width, same
+   weight — per the ruling above. The social keys used to differ on both counts and read as a pasted
+   strip beside two real controls. */
+.pub-ak {
+    flex: 1 1 0;
+    min-width: 64px;
+    /* 44px is the FLOOR, not a target — layout-ergonomics.md's touch minimum, and this is the one
+       control cluster an anonymous visitor uses on a phone. The height came down from ~57px by taking
+       it out of padding and leading (#5514, owner: «можно намного уменьшить высоту самой плашки»);
+       going below 44 would be trading the hit area itself, which is a different decision. */
+    min-height: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 6px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--sumi-2);
+    font: 600 10px/1 var(--sans);
+    border-radius: 12px;
+    transition: background .1s ease;
+}
+
+@media (hover: hover) {
+    .pub-ak:hover:not(:disabled) { background: var(--take-lo); }
+}
+/* #7218 — the follow glyph is the bell in both states, so the pressed state is carried by ink as well as the caption. */
+.pub-ak[aria-pressed="true"] { color: var(--sumi-2); }
+
+.pub-ak:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+.pub-ak:disabled { cursor: default; color: var(--sumi-3); }
+
+.pub-ak-prim {
+    color: var(--take-ink);
+}
+
+/* A social key is a link, not a button, so it re-declares the one thing the button reset gave the
+   others (text-decoration) and takes everything else — width, height, hover, focus, colour, and now its
+   label — from .pub-ak itself. That is the ruling: same key, different destination. */
+.pub-ak-social {
+    text-decoration: none;
+}
+
+/* «разделены линиями» — a hairline BETWEEN keys, never around the row: `+` so the first key has none,
+   and `border-left` rather than a gap so the divider is the boundary itself. On a wrapped second row
+   the first key of that row still carries one, which is why the rule pairs with `:first-child` only —
+   there is no way to know from CSS which key begins a wrapped row, and a stray leading hairline reads
+   as a divider to nothing. Accepted deliberately: it is one hairline, and the alternative is a
+   JS-measured row index for a decorative rule. */
+.pub-ak + .pub-ak {
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+}
+
+.pub-ak:first-child { border-left: none; }
+
+/* ── Sessions / Where I teach (#4087) ─────────────────────────────── */
+
+.pub-sessions-section,
+.pub-studios-section {
+    padding: 20px 0 0;
+}
+
+.pub-sessions-heading,
+.pub-studios-heading {
+    margin: 0 0 6px;
+    padding: 0 16px;
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+/* The by-day list is its own component (PractitionerScheduleByDay, shared with the 1440 tab, which has its column's inset): on the phone page it takes the board's 16 px (PublicProfileNeu). */
+.pub-sessions-section ::deep .sbd {
+    padding: 0 16px;
+}
+
+.pub-studios {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.pub-studio-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--line, rgba(42, 38, 32, .10));
+    font-family: var(--sans);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.pub-studio-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 14px;
+}
+
+/* #6756 — the studio's logo. Squircle + visible boundary, same as PractitionerDirectoryPage's
+   .pd-row-av--sq (#5490): FlowAvatar paints nothing in the corners, so without the border the clip
+   removes no visible pixels and reads as no shape at all. */
+.pub-studio-av {
+    display: flex;
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    border-radius: 33%;
+    overflow: hidden;
+    border: 1.5px solid var(--sumi-4);
+}
+
+/* #9100 — the plate under a logo is cream, not the avatar core: PNG transparency shows paper in both themes. */
+.pub-studio-av--img {
+    background: var(--cover-sign);
+}
+
+.pub-studio-av-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* #6745 — the heading line carries the one trial badge, right-aligned; the h2 keeps its own padding. */
+.pub-sessions-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding-right: 16px;
+}
+
+/* #5030 — the price, same place as StudioClassesPage's .cls-price. D52-K14 N6: it is the row's booking key — the look is .flow-price-key (app.css); a free class is the same key. */
+
+/* #4903 — the studio's trial-class offer. Outlined pill (never filled), same visual language as
+   BookingPage's .bk-trial-badge. #6745 — shown ONCE on the heading line (.pub-sessions-trial); the
+   per-row .pub-session-trial survives only for a mixed-studio list, on rows that have an offer. */
+.pub-sessions-trial,
+.pub-session-trial {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 999px;
+    color: var(--take-ink);
+    box-shadow: inset 0 0 0 1px var(--take);
+    white-space: nowrap;
+}
+
+.pub-session-trial {
+    align-self: flex-start;
+    margin-top: 2px;
+}
+
+.pub-studio-chevron {
+    flex: 0 0 auto;
+    color: var(--sumi-3);
+}
+
+@media (hover: hover) {
+    .pub-studio-row:hover {
+        background: var(--state-hover);
+    }
+}
+
+.pub-studio-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+/* The lines under the schedule keep the rows' inset (boards PublicProfileSchedSeek, PublicProfileSched). */
+.pub-sessions-section ::deep .cml-top,
+.pub-sessions-section ::deep .cml-quiet {
+    margin-inline: 16px;
+}
+
+/* Сторінки (#3720) — the practitioner's published pages, below the gallery. */
+.pub-pages-section {
+    padding: 20px 0 0;
+}
+
+.pub-pages-heading {
+    margin: 0 0 6px;
+    padding: 0 16px;
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.pub-pages {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.pub-page-title {
+    flex: 1 1 auto;
+}
+
+/* The chevron is the affordance — without it the row reads as plain text (verified live, #3720). */
+.pub-page-chevron {
+    flex: 0 0 auto;
+    color: var(--sumi-3);
+}
+
+.pub-page-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--line, rgba(42, 38, 32, .10));
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .pub-page-row:hover {
+        background: var(--state-hover);
+    }
+}
+
+.pub-page-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+/* #7570 — from 48rem the shared desktop frame (PublicDeskFrame, D36-S1) is the page; the phone page (hero and the sections below it) steps aside. */
+@media (min-width: 48rem) {
+    .pub-shell {
+        display: none;
+    }
+}
+
+/* The open tab's blocks one under another (boards DeskPublicAbout / DeskPublicGallery). */
+.pub-desk-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    margin-top: 1.25rem;
+}
+
+/* «Зв'язок» (board DeskPublicContact): a row per account — the network, where it leads, and what the tap does. */
+.pub-desk-contacts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.pub-desk-contact {
+    display: grid;
+    grid-template-columns: 24px 120px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    min-height: 62px;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.pub-desk-contact:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.pub-desk-contact-net {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.pub-desk-contact-url {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.pub-desk-contact-act {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+/* Board DeskPublicContactVerified (#10243): the confirmed Instagram — «підтверджено» under the network's name (the 120 px label column
+   would wrap «Instagram · підтверджено»), and the @handle in ink with the check of the «Готово» key beside it. */
+.pub-desk-contact-confirmed-word {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sumi-2);
+}
+
+.pub-desk-contact-confirmed {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.pub-desk-contact-confirmed ::deep svg {
+    flex-shrink: 0;
+    color: var(--take-ink);
+}
+
+/* ── «Веду» (D49-D4; boards TeachDiscPublic, PublicProfile): the teacher's own words about what they teach ───────────── */
+
+.pub-teach {
+    padding: 20px 20px 4px;
+}
+
+.pub-teach-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 16px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.pub-teach-head:first-child {
+    margin-top: 0;
+}
+
+.pub-teach-name {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.pub-teach-note {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.pub-teach-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.pub-teach-chips--rest {
+    margin-top: 8px;
+}
+
+.pub-teach-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 0 13px;
+    border-radius: 17px;
+    background: color-mix(in srgb, var(--sumi) 6%, transparent);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--sumi);
+    box-sizing: border-box;
+}
+
+.pub-teach-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.pub-teach-dot--own {
+    background: var(--sumi-3);
+}
+
+.pub-teach-star {
+    font-size: 12px;
+}
+
+.pub-teach-since {
+    font-weight: 500;
+    color: var(--sumi-2);
+}
+
+.pub-teach-own {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--sumi-2);
+}
+
+.pub-teach-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    border-bottom: 1px solid var(--line);
+}
+
+.pub-teach-row-name {
+    flex: 1 1 0;
+    font-size: 14.5px;
+}
+
+.pub-teach-row-text {
+    font-size: 13.5px;
+    color: var(--sumi-2);
+    text-align: right;
+}

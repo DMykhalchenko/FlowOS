@@ -141,7 +141,6 @@ public sealed class InkContrastGuardTests
         "Components/Shared/Settings/TelegramSettingsBody.razor.css|.tsb-confirm-acts button:disabled",
         "Components/Pages/Public/ConversionFormPage.razor.css|.cf-dock button:disabled",
         "Components/Pages/Public/FeedbackPage.razor.css|.fb-dock button:disabled",
-        "Components/Pages/Public/PractitionerPublicProfilePage.razor.css|.pub-who-sep",
         "Components/Pages/Platform/Legal/LegalDocumentsPage.razor.css|.lg-chev",
         "Components/Pages/Practitioner/VenuesPage.razor.css|.ven-card-photo--placeholder",
         "Components/Pages/Practitioner/VenuesPage.razor.css|.ven-photo-placeholder",

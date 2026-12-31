@@ -3,48 +3,11 @@
    leading to that catalogue page. Drawn only when that page exists; with the catalogue not built, or the space with no class on it, nothing is drawn at all. *@
 @using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.Web.ClassCatalogue
-@using FlowOS.Web.Localization
 @using FlowOS.Web.Relationships
 @inject IClassCatalogueLinks Links
 @inject IReleaseFlagGate ReleaseGate
-@inject IStringLocalizer<PublicResource> Localizer
 
-@* D52-K35 (#13780; boards DeskSpacePublic, SpaceSched, SpaceSchedSeek, PublicProfileSchedSeek, SpaceClasses): what stands under a schedule is one block — the key of the month and
-   «Немає зручного часу?» first, then under a thin line the quiet links in one row. A part with nothing to lead to is not drawn, and the line goes with its links. *@
-@if (MonthHref is not null || _seekPath is not null)
-{
-    <div class="@TopClass">
-        @* D52-K33 (#13763): the seven days end with the way to the month, which opens with today chosen. *@
-        @if (MonthHref is not null)
-        {
-            <a class="cml-month" href="@MonthHref"><FlowIcon Name="calendar" Size="20" />@Localizer["StudioHome.ScheduleAll"]</a>
-        }
-        @* D52-X63y (2) (#12375): the «Шукаю» form of this space or teacher. Only while «Шукаю» (kind 1) is on; the hosts are the pages whose form the same slug opens. *@
-        @if (_seekPath is not null)
-        {
-            <a class="cml-seek" href="@_seekPath">
-                <span class="cml-seek__q">@Localizer["Seek.NoTime.Question"]</span>
-                <span class="cml-seek__go">@Localizer["Seek.NoTime.Write"]</span>
-            </a>
-        }
-    </div>
-}
-
-@if (_link is not null || _guide is not null || Also is not null)
-{
-    <div class="cml-quiet">
-        @if (_link is not null)
-        {
-            <a class="cml" href="@_link.Path">@_link.Label</a>
-        }
-        @* #10476: the guide of the space's district — a space's page is where a guide about its district is most likely to be read, and it was an orphan. *@
-        @if (_guide is not null)
-        {
-            <a class="cml" href="@_guide.Path">@_guide.Label</a>
-        }
-        @Also
-    </div>
-}
+<CatalogueLines MonthHref="@MonthHref" SeekPath="@_seekPath" Link="_link" Guide="_guide" Also="Also" />
 
 @code {
     [Parameter] public string? SpaceSlug { get; set; }
@@ -60,8 +23,6 @@
     private ClassCatalogueLink? _link;
     private ClassCatalogueLink? _guide;
     private string? _seekPath;
-
-    private string TopClass => "cml-top" + (MonthHref is null ? "" : " cml-top--key") + (_seekPath is null ? "" : " cml-top--seek");
 
     protected override async Task OnParametersSetAsync()
     {
