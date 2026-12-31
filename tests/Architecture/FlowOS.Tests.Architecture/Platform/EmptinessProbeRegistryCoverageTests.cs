@@ -76,6 +76,8 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Integrations.Domain.Zoom.ZoomConnection"] = "Integrations.ZoomConnection",
         ["FlowOS.Modules.Integrations.Domain.Zoom.ZoomMeetingRequest"] = "Integrations.ZoomMeetingRequest",
         ["FlowOS.Modules.Integrations.Domain.Zoom.ZoomParticipantEvent"] = "Integrations.ZoomParticipantEvent",
+        // #13976 — a teacher own Meta conversions connection.
+        ["FlowOS.Modules.Integrations.Domain.AdsConversions.TeacherAdsConversionConnection"] = "Integrations.TeacherAdsConversionConnection",
         ["FlowOS.Modules.Telegram.Domain.Entities.PlatformTelegramBinding"] = "Telegram.PlatformTelegramBinding",
 
         // #6064 — the CRM linked_actor_id resolution hop (ICrmLinkedClientIdsResolver) plus every
