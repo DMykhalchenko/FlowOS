@@ -233,6 +233,7 @@ internal sealed class RobotsWebFactory(string environmentName) : WebApplicationF
         // the non-production branch without needing a real database — same as "Production" does for the
         // other branch. Neither name maps to actual infra in this test.
         builder.UseEnvironment(environmentName);
+        builder.UseSetting("Testing:SeedOnlyExistingTables", "true");
         builder.ConfigureAppConfiguration(config =>
             config.AddInMemoryCollection(FakeConnectionStrings));
         builder.ConfigureTestServices(services => services.RemoveBackgroundWork());

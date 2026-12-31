@@ -843,6 +843,7 @@ public sealed class PublicSurfaceWebFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(_environmentName);
+        builder.UseSetting("Testing:SeedOnlyExistingTables", "true");
         builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(ConnectionStrings()));
 
         builder.ConfigureTestServices(services =>
