@@ -151,7 +151,7 @@ public static class MauiProgram
 #endif
 
         var app = builder.Build();
-        app.Services.GetRequiredService<ShellCulture>().Apply(CultureInfo.CurrentCulture);
+        app.Services.GetRequiredService<ShellCulture>().Start(CultureInfo.CurrentCulture);
         return app;
     }
 }
