@@ -2823,6 +2823,71 @@
         ]
       }
     },
+    "/api/me/feedback": {
+      "post": {
+        "summary": "The caller's report about FlowOS. Its text becomes the first message of their conversation with support, in the language Accept-Language asks for.",
+        "tags": [
+          "first-party"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The report is stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: no text or one longer than 4000, an unknown kind, or a hand-over that names no space.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
     "/api/me/conversations": {
       "get": {
         "summary": "The caller's conversations, those of their space, and with «Підтримка FlowOS». The last line and the names are in the language Accept-Language asks for.",
@@ -10005,6 +10070,66 @@
           },
           "isLive": {
             "type": "boolean"
+          }
+        }
+      },
+      "FeedbackDraft": {
+        "type": "object",
+        "required": [
+          "kind",
+          "message"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Bug",
+              "Complaint",
+              "Idea"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "screen": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "Where the form was opened."
+          },
+          "space": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The space the report is about."
+          },
+          "handOver": {
+            "type": "boolean",
+            "description": "The sender lets FlowOS pass the text on to that space, without their contact."
+          }
+        }
+      },
+      "FeedbackReceipt": {
+        "type": "object",
+        "required": [
+          "number"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "description": "The number to quote, «F-2041»."
+          },
+          "traceId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The technical number of the request."
           }
         }
       },

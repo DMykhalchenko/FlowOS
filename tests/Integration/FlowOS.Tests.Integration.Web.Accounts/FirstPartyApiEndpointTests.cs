@@ -15,7 +15,9 @@ using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Feedback;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -87,6 +89,7 @@ public sealed class FirstPartyApiEndpointTests
         { "GET", "/api/me/plan-paths/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/steps" },
         { "GET", "/api/me/requests" },
         { "POST", "/api/me/requests" },
+        { "POST", "/api/me/feedback" },
         { "POST", "/api/me/requests/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/renew" },
         { "POST", "/api/me/requests/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/withdraw" },
         { "GET", "/api/me/team-chats" },
@@ -847,6 +850,77 @@ public sealed class FirstPartyApiEndpointTests
         Assert.Empty(after.RootElement.EnumerateArray());
         var again = await SendAsync(client, "POST", $"{Root}/{id}/withdraw", author);
         Assert.Equal((HttpStatusCode.Conflict, "relationships.interest_request_not_open"), (again.StatusCode, (await Json(again)).RootElement.GetProperty("error").GetString()));
+    }
+
+    // #13942 — a report from the app is the token's person's: their name and confirmed address come from the account, and its text opens their conversation with support in the language of the app.
+    [Theory]
+    [InlineData("uk", "Ідея · Додайте темну тему")]
+    [InlineData("en", "Idea · Додайте темну тему")]
+    public async Task AReportAboutFlowOS_IsStoredAsItsSenders_AndOpensTheirConversation(string language, string firstMessage)
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var sender = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        var space = Guid.NewGuid();
+
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/me/feedback")
+        {
+            Content = new StringContent($$"""{"kind":"Idea","message":"  Додайте темну тему ","space":"{{space}}","handOver":true}""", System.Text.Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", sender.Access);
+        request.Headers.AcceptLanguage.ParseAdd(language);
+        using var receipt = await Json(await client.SendAsync(request));
+
+        Guid? thread;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var stored = await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().FeedbackSubmissions.AsNoTracking().SingleAsync();
+            Assert.Equal(receipt.RootElement.GetProperty("number").GetInt32(), stored.Number);
+            Assert.Equal((FeedbackKind.Idea, "Додайте темну тему", FeedbackReplyChannel.Conversation, (Guid?)space, true),
+                (stored.Kind, stored.Message, stored.ReplyChannel, stored.ContextSpaceId, stored.HandOverAllowed));
+            Assert.Equal(DemoBookableStandScenario.HostEmail, stored.Email?.Value, ignoreCase: true);
+            Assert.False(string.IsNullOrWhiteSpace(stored.Name));
+            thread = stored.SupportThreadId;
+        }
+
+        using var conversation = await Json(await SendAsync(client, "GET", $"/api/me/conversations/{thread}", sender.Access));
+        Assert.Equal(firstMessage, conversation.RootElement.GetProperty("messages").EnumerateArray().Single().GetProperty("text").GetString());
+    }
+
+    // The app's door has the throttle of the web's form (#4153), narrower than the limit of a person.
+    [Fact]
+    public async Task ReportsAboutFlowOS_OverTheLimitOfTheForm_AreRefused_AndNotStored()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var sender = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        const int PermitLimit = 5; // the default of the "feedback" policy
+
+        for (var i = 0; i < PermitLimit; i++)
+            Assert.Equal(HttpStatusCode.OK, (await PostJsonAsync(client, "/api/me/feedback", sender.Access, """{"kind":"Bug","message":"Words"}""")).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await PostJsonAsync(client, "/api/me/feedback", sender.Access, """{"kind":"Bug","message":"Words"}""")).StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        Assert.Equal(PermitLimit, await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().FeedbackSubmissions.CountAsync());
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{"kind":"Bug","message":"   "}""")]
+    [InlineData("""{"message":"Words"}""")]
+    [InlineData("""{"kind":"Duplicate","message":"Words"}""")]
+    [InlineData("""{"kind":"Praise","message":"Words"}""")]
+    [InlineData("""{"kind":"Bug","message":"Words","handOver":true}""")]
+    [InlineData("""{"kind":"Bug","message":"Words","space":"00000000-0000-0000-0000-000000000000"}""")]
+    public async Task AReportAboutFlowOS_ThatIsNotWhole_IsRefused(string body)
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var person = (await SignInAsync(factory, client)).Access;
+
+        var refused = await PostJsonAsync(client, "/api/me/feedback", person, body);
+
+        Assert.Equal((HttpStatusCode.BadRequest, "invalid_request"), (refused.StatusCode, (await Json(refused)).RootElement.GetProperty("error").GetString()));
     }
 
     // #13932 — the release flag is the server's: while it is off the app is told so and leaves the page.

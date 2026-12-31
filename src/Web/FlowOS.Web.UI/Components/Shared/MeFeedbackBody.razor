@@ -1,0 +1,328 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Modules.Platform.Domain.Feedback
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Support
+@implements IDisposable
+@inject ShellDockState Dock
+@inject IStringLocalizer<SharedResource> Localizer
+@inject IJSRuntime Js
+@inject NavigationManager Nav
+@inject ILogger<MeFeedbackBody> Logger
+
+@* The feedback form of a signed-in person and its sent screen (docs/ui/pages/me/feedback/spec.md), drawn by the web's page and by the app's (#13942). The state is the address's query on both.
+   The web posts the REAL form to /public/feedback, the endpoint the anonymous /feedback uses, and the redirect comes back here; it works without a circuit. The app has no form to post to, so it gives `Send`.
+   The confirm key lives in the shared dock, not in a foot of the page (component-canon.md §4a).
+   #5604 — the person is never ASKED for a name or an address: the web carries them as hidden fields, and for the app the server reads them. *@
+
+<div class="mf-shell">
+    @* Boards FeedbackForm / DeskFeedbackForm (#9371): «Назад» stands at the top left on every width; a key that only closes is not in the foot. *@
+    <div class="mf-top">
+        <button type="button" class="mf-back" @onclick="GoBack">
+            <FlowIcon Name="back-arrow" Size="16" />
+            <span>@Localizer[Done ? "MeFeedback.BackToFeed" : "MeFeedback.Close"]</span>
+        </button>
+        <FlowHelpKey Head="true" MarkOnly="true" />
+        @* Board FeedbackSent (phone): the app's header steps aside (MainLayout, flow-shell--sent; ShellLayout, sh--sent) and the wordmark stands at the top right in its place. *@
+        @if (Done)
+        {
+            <span class="mf-logo mf-phone-only"><FlowWordmark Size="FlowWordmarkSize.Nav" /></span>
+        }
+    </div>
+    @* Boards FeedbackForm / FeedbackSent (phone) and DeskFeedbackForm / DeskFeedbackSent (from 768 px): the phone's head is «Що сталося?»; the desktop's left column carries
+       «Напишіть нам» with its intro, and the panel carries «Що сталося?». Each pair is one heading shown per width, so a screen reader meets one h1. *@
+    @if (!Done)
+    {
+        <div class="mf-head">
+            <p class="mf-eyebrow">@Localizer["MeFeedback.Eyebrow"]</p>
+            <h1 class="mf-title mf-phone-only">@Localizer["MeFeedback.Title"]</h1>
+            <h1 class="mf-title mf-title--desk mf-desk-only">@Localizer["MeFeedback.TitleDesk"]</h1>
+            <p class="mf-intro mf-desk-only">@Localizer["MeFeedback.Intro"]</p>
+        </div>
+    }
+    else
+    {
+        <div class="mf-head mf-desk-only">
+            <p class="mf-eyebrow">@Localizer["MeFeedback.Eyebrow"]</p>
+            <h1 class="mf-title mf-title--desk">@Localizer["MeFeedback.DoneHeadTitle"]</h1>
+            <p class="mf-intro">@Localizer["MeFeedback.DoneIntro"]</p>
+        </div>
+    }
+    @* From 768 px the form stands in a glass panel and its one key is the bar at the panel's foot (D52-L2, #9340 layer 6). *@
+    <div class="mf-panel">
+    @if (Done)
+    {
+        <div class="mf-done" role="status">
+            <div class="mf-done-mark" aria-hidden="true">
+                <FlowIcon Name="check" Size="26" />
+            </div>
+            <h1 class="mf-done-title mf-phone-only">@Localizer["MeFeedback.DoneTitle"]</h1>
+            <h2 class="mf-done-title mf-done-title--desk mf-desk-only">@Localizer["MeFeedback.DoneTitle"]</h2>
+            <p class="mf-done-body">@DoneBody</p>
+            <div class="mf-facts">
+                @if (Number is { } number)
+                {
+                    <div class="mf-fact">
+                        <span class="mf-fact-mark"><FlowIcon Name="check" Size="18" Decorative="true" /></span>
+                        <span><span class="mf-fact-k">@Localizer["MeFeedback.FactNumber"]</span><span class="mf-fact-v">F-@number · @Localizer["MeFeedback.FactNumberHint"]</span></span>
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(ShortTrace))
+                {
+                    <div class="mf-fact">
+                        <span class="mf-fact-mark"><FlowIcon Name="check" Size="18" Decorative="true" /></span>
+                        <span><span class="mf-fact-k">@Localizer["MeFeedback.FactTrace"]</span><span class="mf-fact-v">@ShortTrace · @Localizer["MeFeedback.FactTraceHint"]</span></span>
+                    </div>
+                }
+                @if (Handed)
+                {
+                    <div class="mf-fact">
+                        <span class="mf-fact-mark"><FlowIcon Name="check" Size="18" Decorative="true" /></span>
+                        <span><span class="mf-fact-k">@Localizer["MeFeedback.FactSpace"]</span><span class="mf-fact-v">@Localizer["MeFeedback.FactSpaceHint"]</span></span>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <form id="mf-form" class="mf-form" @attributes="FormTarget" @onsubmit:preventDefault="@(Send is not null)">
+            <h2 class="mf-panel-title mf-desk-only">@Localizer["MeFeedback.Title"]</h2>
+            @if (Send is null)
+            {
+                <input type="hidden" name="ReturnTo" value="/me/feedback" />
+                <input type="hidden" name="Name" value="@SenderName" />
+                <input type="hidden" name="Email" value="@SenderEmail" />
+                <input type="hidden" name="screen" value="@Screen" />
+                <input type="hidden" name="space" value="@Space" />
+                <input type="hidden" name="spaceName" value="@SpaceName" />
+            }
+
+            @* Board FeedbackForm (#8303, DEC-328 D38-F1): the type first, the text, the context that is added by itself, where to answer, the hand-over. *@
+            <div class="mf-chips" role="radiogroup" aria-label="@Localizer["MeFeedback.KindLabel"]">
+                @foreach (var (value, key) in Kinds)
+                {
+                    <label class="mf-chip">
+                        <input type="radio" name="kind" value="@value" checked="@(value == SelectedKind)" @attributes="@Hears("onchange", _ => _kind = value)" />
+                        <span>@Localizer[key]</span>
+                    </label>
+                }
+            </div>
+
+            <div class="mf-field @(Failed("message") ? "err" : null)">
+                <label for="mf-message" class="mf-sr">@Localizer["MeFeedback.MessageLabel"]</label>
+                <textarea id="mf-message" @attributes="@Hears("oninput", e => _message = e.Value as string)" name="Message" required maxlength="4000" rows="3"
+                          placeholder="@Localizer["MeFeedback.MessagePlaceholder"]"
+                          aria-describedby="@(Failed("message") ? "mf-message-err" : null)">@Message</textarea>
+                @if (Failed("message"))
+                {
+                    <p id="mf-message-err" class="mf-err" role="alert">@Localizer["MeFeedback.ErrorMessage"]</p>
+                }
+            </div>
+
+            @if (ContextLine is { } context)
+            {
+                <p class="mf-context">@context</p>
+            }
+
+            @* Board FeedbackFormChat (D52-X28, DEC-425): a signed-in person is not asked where to answer — the answer comes into their conversation «Підтримка FlowOS», and the text they send is its first message. *@
+            <p class="mf-reply">@Localizer["MeFeedback.ReplyInConversation"]<br /><b>@Localizer["MeFeedback.ReplyInConversationName"]</b> @Localizer["MeFeedback.ReplyInConversationWhere"]</p>
+
+            @if (!string.IsNullOrEmpty(Space))
+            {
+                <label class="mf-handover">
+                    <input type="checkbox" class="flow-well flow-well--checkbox" name="handOver" value="true" checked="@(HandOverFlag is not null)" @attributes="@Hears("onchange", e => _handOver = e.Value is true)" />
+                    <span>
+                        <span class="mf-handover-k">@(string.IsNullOrWhiteSpace(SpaceName) ? Localizer["MeFeedback.HandOverPlain"] : string.Format(CultureInfo.CurrentCulture, Localizer["MeFeedback.HandOverNamed"].Value, SpaceName))</span>
+                        <span class="mf-handover-v">@Localizer["MeFeedback.HandOverHint"]</span>
+                    </span>
+                </label>
+            }
+
+            <p class="mf-note">@Localizer["MeFeedback.NoteChat"]</p>
+
+            @if (_sendFailed)
+            {
+                <div class="mf-failed"><FlowGeneralError Busy="_sending" OnRetry="SubmitAsync" /></div>
+            }
+        </form>
+
+        @* The confirm key is NOT drawn here — it is entered into ShellDockState below, the same
+           dock the account-key gate and content-hub editors use, so it renders as the shared bottom
+           dock's Save key instead of a second, page-local footer. *@
+    }
+    <FlowPanelActions />
+    </div>
+</div>
+
+@code {
+    /// <summary>The web's hidden fields: who the account says the sender is.</summary>
+    [Parameter] public string? SenderName { get; set; }
+
+    [Parameter] public string? SenderEmail { get; set; }
+
+    /// <summary>Sends the report where there is no form to post (the app). With none, the native form is posted.</summary>
+    [Parameter] public Func<FeedbackDraft, Task<FeedbackReceipt>>? Send { get; set; }
+
+    /// <summary>«Назад» of the form, and the way out of the sent screen.</summary>
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
+    private int _dockToken;
+    private bool _keyOfDone;
+    // What the app's form holds. The web's stays in the browser, as it always did.
+    private string? _message;
+    private string? _kind;
+    private bool? _handOver;
+    private bool _messageMissing;
+    private bool _sending;
+    private bool _sendFailed;
+
+    [SupplyParameterFromQuery(Name = "done")] private string? DoneFlag { get; set; }
+    [SupplyParameterFromQuery(Name = "error")] private string? Error { get; set; }
+    [SupplyParameterFromQuery(Name = "message")] private string? Message { get; set; }
+    // The context the page that linked here carries (D38-K-F2): the screen, the space and its name. The tick to hand the text over exists only
+    // when a space came, and the space name is for the label only — the endpoint takes the id.
+    [SupplyParameterFromQuery(Name = "screen")] private string? Screen { get; set; }
+    [SupplyParameterFromQuery(Name = "space")] private string? Space { get; set; }
+    [SupplyParameterFromQuery(Name = "spaceName")] private string? SpaceName { get; set; }
+    [SupplyParameterFromQuery(Name = "kind")] private string? KindFlag { get; set; }
+    [SupplyParameterFromQuery(Name = "handOver")] private string? HandOverFlag { get; set; }
+
+    // The sent screen: what the endpoint put on the redirect.
+    [SupplyParameterFromQuery(Name = "n")] private int? Number { get; set; }
+    [SupplyParameterFromQuery(Name = "trace")] private string? Trace { get; set; }
+    [SupplyParameterFromQuery(Name = "ch")] private string? Channel { get; set; }
+    [SupplyParameterFromQuery(Name = "handed")] private string? HandedFlag { get; set; }
+
+    private static readonly (string Value, string Key)[] Kinds =
+    [
+        ("Bug", "MeFeedback.KindBug"), ("Complaint", "MeFeedback.KindComplaint"), ("Idea", "MeFeedback.KindIdea"),
+    ];
+
+    private string SelectedKind => Kinds.Any(k => k.Value == KindFlag) ? KindFlag! : "Bug";
+
+    private string? ContextLine
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(Screen))
+                parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["MeFeedback.ContextScreen"].Value, Screen));
+            if (!string.IsNullOrEmpty(Space))
+                parts.Add(string.IsNullOrWhiteSpace(SpaceName)
+                    ? Localizer["MeFeedback.ContextSpacePlain"].Value
+                    : string.Format(CultureInfo.CurrentCulture, Localizer["MeFeedback.ContextSpace"].Value, SpaceName));
+
+            return parts.Count == 0 ? null : string.Join(" · ", parts) + " — " + Localizer["MeFeedback.ContextAuto"].Value;
+        }
+    }
+
+    private bool Handed => HandedFlag == "1";
+
+    // «7f3a-91c2»: the first eight characters of the trace id, as the board draws it.
+    private string? ShortTrace => Trace is { Length: >= 8 } t ? $"{t[..4]}-{t[4..8]}" : null;
+
+    // Board FeedbackSent: when a space got the text, the line by channel carries a second sentence naming it.
+    private string DoneBody => Handed && !string.IsNullOrWhiteSpace(SpaceName)
+        ? $"{Localizer[DoneBodyKey]} {string.Format(CultureInfo.CurrentCulture, Localizer["MeFeedback.DoneSpaceSentence"].Value, SpaceName)}"
+        : Localizer[DoneBodyKey];
+
+    private string DoneBodyKey => Channel switch
+    {
+        "Conversation" => "MeFeedback.DoneBodyConversation",
+        "Telegram" => "MeFeedback.DoneBodyTelegram",
+        "Email" => "MeFeedback.DoneBodyEmail",
+        _ => "MeFeedback.DoneBodyNone",
+    };
+
+    private bool Done => DoneFlag == "1";
+
+    private bool Failed(string field) =>
+        (field == "message" && _messageMissing)
+        || Error?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(field, StringComparer.Ordinal) == true;
+
+    private static readonly Dictionary<string, object> s_post = new() { ["method"] = "post", ["action"] = "/public/feedback" };
+
+    private Dictionary<string, object>? FormTarget => Send is null ? s_post : null;
+
+    private Dictionary<string, object>? Hears(string what, Action<ChangeEventArgs> hear) =>
+        Send is null ? null : new() { [what] = EventCallback.Factory.Create(this, hear) };
+
+    // The app comes to the sent screen without leaving the page, so the key follows the state.
+    protected override void OnParametersSet()
+    {
+        if (_dockToken == 0 || _keyOfDone != Done)
+            SetKey();
+    }
+
+    // One key, as on the boards: «Надіслати» before sending, «Готово» after. «Назад» is the page's own link, not a dock key.
+    private void SetKey()
+    {
+        _keyOfDone = Done;
+        var key = Done
+            ? new DockKey(Localizer["MeFeedback.DoneAction"], "arrow-right", EventCallback.Factory.Create(this, GoBack), DockKeyKind.Primary)
+            : new DockKey(Localizer["MeFeedback.Submit"], "check", EventCallback.Factory.Create(this, SubmitAsync), DockKeyKind.Primary);
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: [key]);
+        if (_dockToken == 0)
+            _dockToken = Dock.Enter(context);
+        else
+            Dock.Replace(_dockToken, context);
+    }
+
+    private Task GoBack() => OnBack.InvokeAsync();
+
+    private Task SubmitAsync() => Send is { } send ? SendAsync(send) : PostAsync();
+
+    // The key clicks the form's own submit rather than posting over an interop call that would leave the browser here with nothing sent.
+#pragma warning disable BL0016 // #11152 — runs from a key press: a closed circuit has no event to handle, so there is no disconnect to guard against
+    private async Task PostAsync() => await Js.InvokeVoidAsync("flowosSubmitForm", "mf-form");
+#pragma warning restore BL0016
+
+    private async Task SendAsync(Func<FeedbackDraft, Task<FeedbackReceipt>> send)
+    {
+        if (_sending)
+            return;
+
+        var message = (_message ?? Message)?.Trim();
+        _messageMissing = string.IsNullOrEmpty(message);
+        // The field is not focused: the keyboard would push the words of the error under the key.
+        if (_messageMissing)
+            return;
+
+        var space = Guid.TryParse(Space, out var id) ? id : (Guid?)null;
+        var handOver = space is not null && (_handOver ?? HandOverFlag is not null);
+        _sending = true;
+        try
+        {
+            var receipt = await send(new FeedbackDraft(Enum.Parse<FeedbackKind>(_kind ?? SelectedKind), message!, Screen, space, handOver));
+            _message = _kind = null;
+            _handOver = null;
+            _sendFailed = false;
+            Nav.NavigateTo(Nav.GetUriWithQueryParameters("/me/feedback", new Dictionary<string, object?>
+            {
+                ["done"] = "1",
+                ["n"] = receipt.Number,
+                ["ch"] = nameof(FeedbackReplyChannel.Conversation),
+                ["trace"] = receipt.TraceId,
+                ["handed"] = handOver ? "1" : null,
+                ["spaceName"] = handOver ? SpaceName : null,
+            }), replace: true);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            if (OnFailure?.Invoke(ex) != true)
+            {
+                Logger.LogError(ex, "Sending the feedback failed");
+                _sendFailed = true;
+            }
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

@@ -67,6 +67,7 @@ public static class FirstPartyApiEndpoints
         FirstPartyTeacherEndpoints.Map(app);
         FirstPartyDisciplineEndpoints.Map(app);
         FirstPartySeekEndpoints.Map(app);
+        FirstPartyFeedbackEndpoints.Map(app);
         return app;
     }
 
