@@ -26,6 +26,13 @@ public sealed class DeadComponentGuardTests
             .Enumerate(Path.Combine(root, "src"), "*.razor", SearchOption.AllDirectories)
             .ToDictionary(f => f, File.ReadAllText, StringComparer.OrdinalIgnoreCase);
 
+        // A page written out as plain HTML is mounted from C#, not from markup (#13981: the app draws AppOldBrowser without Blazor).
+        var writtenOut = WebSources
+            .Enumerate(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
+            .Select(File.ReadAllText)
+            .Where(code => code.Contains("RenderComponentAsync<", StringComparison.Ordinal))
+            .ToList();
+
         var dead = new List<string>();
         foreach (var component in WebSources.Enumerate(sharedDir, "*.razor"))
         {
@@ -37,7 +44,8 @@ public sealed class DeadComponentGuardTests
             // `CrmClientCard`) while nothing rendered either.
             var used = markup.Any(pair =>
                 !string.Equals(pair.Key, component, StringComparison.OrdinalIgnoreCase) &&
-                MountsComponent(pair.Value, name));
+                MountsComponent(pair.Value, name))
+                || writtenOut.Any(code => code.Contains($"RenderComponentAsync<{name}>(", StringComparison.Ordinal));
 
             if (!used)
                 dead.Add(name);
