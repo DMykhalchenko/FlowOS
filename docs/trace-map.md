@@ -65,6 +65,7 @@ defeat provenance.
 | `architecture/integration-guidelines.md` | TRC-INT-001–004 | Integration guidelines |
 | `architecture/localization.md` | TRC-LOCALIZATION-001 | Localization |
 | `architecture/meta-integration-blueprint.md` | TRC-META-INTEGRATIONS-001 | Meta/Facebook integrations |
+| `architecture/meta-conversions.md` | TRC-META-CONVERSIONS-001 | Meta conversions of a space or a teacher |
 | `architecture/module-boundaries.md` | TRC-MODULE-BOUNDARIES-001 | Module boundary rules |
 | `architecture/notification-architecture.md` | TRC-NOTIFICATION-ARCH-001 | Notification architecture |
 | `architecture/persistence-strategy.md` | TRC-PERSISTENCE-001 | Persistence strategy |
