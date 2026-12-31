@@ -17,7 +17,11 @@ public sealed record PersonFacts(
     // A confirmed address only (#12190).
     string? Email = null,
     // The person's own profile, only of one who teaches.
-    string? OwnProfileHref = null);
+    string? OwnProfileHref = null,
+    // They teach or host, so their screens offer a new class (what the calendar says as `Creates`).
+    bool CreatesClasses = false,
+    // Their screens offer to leave a request for a class: a person who creates none, while the server takes requests (#13957).
+    bool LeavesRequests = false);
 
 public interface IPersonFactsReader
 {

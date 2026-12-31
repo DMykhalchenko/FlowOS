@@ -602,3 +602,9 @@ All are classes declared inside a `.razor` file, so the .NET 11 validation sourc
 
 So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsValidator` is in 11 `.razor` files and `<EditForm>` in 12 (`GiftFields.razor` has a form without the validator). The two `ContentHub` pages render no validation message. `ValidationMessageStore` (server errors on fields) is used by `ServerFieldErrors.cs`, `MembershipPurchasePage.razor` and `TeacherGiftBuyPage.razor`.
 
+
+## «Запит», «Знайти» and «Заняття» on the app's own screens (net11, #13957)
+
+- **Who gets which key is the server's answer.** `PersonFacts.CreatesClasses` and `LeavesRequests` (`GET /api/me/person`): the first is the role rule of the calendar's `Creates`, the second is «creates none, and `Release.Relationships.Seek` is on». The app reads no release flag of the server and draws no key until the person is known.
+- **«Актуальне».** `UpcomingBookings` registers the page actions with the dock: «Знайти» first and «Залишити запит» in the title line, or, with nothing ahead, as the key of the empty state (boards `DockPrimaryActual`, `DockPrimaryActualEmpty`); who creates classes has «Заняття» first and «Знайти» in the title line. The web's «Запросити», «Попит» and «Шукаю зал» are not in the app.
+- **The form.** On the web it is a sheet over the calendar or the feed; in the app it is `/me/requests?new=1`. Dismissed, it returns to the screen it was opened from; sent, it shows «Мої запити», as on the web.

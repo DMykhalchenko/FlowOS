@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
 using Microsoft.Extensions.DependencyInjection;
@@ -419,5 +420,79 @@ public sealed class UpcomingBookingsTests : FlowOSTestContext
         Draw();
 
         _actions.DidNotReceiveWithAnyArgs().GetAsync(default, default);
+    }
+
+    private (IRenderedComponent<UpcomingBookings> Cut, ShellActionsState Dock) DrawFor(FlowOS.Web.Shell.PersonFacts? person)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDockPrimaryAction));
+        var cut = Render<UpcomingBookings>(p => p.Add(x => x.ActorId, _actor).Add(x => x.Person, person));
+        return (cut, Services.GetRequiredService<ShellActionsState>());
+    }
+
+    private static string? Primary(ShellActionsState dock) => dock.Current?.Actions.FirstOrDefault(a => a.IsPrimary)?.Href;
+
+    // #13957, board DockPrimaryActual: a student finds a class from the dock and leaves a request from the title line.
+    [Fact]
+    public void AStudent_HasFindInTheDock_AndTheRequestInTheTitleLine()
+    {
+        Answer(Booking("Noon class", 2));
+
+        var (cut, dock) = DrawFor(new("Марія", "М", LeavesRequests: true));
+
+        Assert.Equal("/practitioners", Primary(dock));
+        Assert.Equal("/me/requests?new=1", cut.FindAll(".fhc-text").Single().GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".ub-none-key"));
+    }
+
+    // Board DockPrimaryActualEmpty: the same request is the key of the empty state, and the title line has none.
+    [Fact]
+    public void WithNothingAhead_TheRequestIsTheKeyOfTheEmptyState()
+    {
+        Answer();
+
+        var (cut, dock) = DrawFor(new("Марія", "М", LeavesRequests: true));
+
+        Assert.Equal("/practitioners", Primary(dock));
+        Assert.Equal("/me/requests?new=1", cut.Find("[data-testid=upcoming-empty] .ub-none-key").GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".fhc-text"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhileTheServerTakesNoRequests_NoKeyOffersOne(bool booked)
+    {
+        Answer(booked ? [Booking("Noon class", 2)] : []);
+
+        var (cut, dock) = DrawFor(new("Марія", "М"));
+
+        Assert.Equal("/practitioners", Primary(dock));
+        Assert.DoesNotContain("/me/requests", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain(dock.Current!.Actions, a => a.Href!.StartsWith("/me/requests", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void WhoCreatesClasses_HasANewClassInTheDock_AndFindInTheTitleLine()
+    {
+        Answer(Booking("Noon class", 2));
+
+        var (cut, dock) = DrawFor(new("Марія", "М", Teaches: true, CreatesClasses: true));
+
+        Assert.Equal("/admin/schedule/new", Primary(dock));
+        Assert.Equal("/practitioners", cut.FindAll(".fhc-text").Single().GetAttribute("href"));
+    }
+
+    [Fact]
+    public async Task UntilThePersonIsKnown_NoKeyIsDrawn_AndTheDockIsLeftWithTheScreen()
+    {
+        Answer(Booking("Noon class", 2));
+        var (cut, dock) = DrawFor(null);
+        Assert.Null(dock.Current);
+
+        cut.Render(p => p.Add(x => x.Person, new FlowOS.Web.Shell.PersonFacts("Марія", "М")));
+        Assert.Equal("/practitioners", Primary(dock));
+
+        await DisposeComponentsAsync();
+        Assert.Null(dock.Current);
     }
 }
