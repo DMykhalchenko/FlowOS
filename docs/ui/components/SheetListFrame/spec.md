@@ -15,7 +15,7 @@ Why a sheet needs the frame: `FlowSheetPanel.razor.css` makes the sheet itself t
 | `CrossFeedResultsSheet`, `LeaderInviteSheet`, `InviteClassSheet` | results, teachers to invite, classes | yes / yes / no | on the frame (layer 1) |
 | `OptionPicker` (sheet mode) | any option list over the inline limit; every multi-select picker inherits it | yes | on the frame (layer 3) |
 | `EnrolPlanSheet`, `EventWizardChoiceSheet` | learning plans; organizers and instructors | no | on the frame (layer 3) |
-| `PractitionerDirectoryPage` («Усі зручності») | amenity groups | yes | on the frame (layer 4); sets `--sticky-pad-top` for its own 16px padding |
+| `CatalogueView` («Усі зручності») | amenity groups | yes | on the frame (layer 4); sets `--sticky-pad-top` for its own 16px padding |
 | `LeaderRemoveSheet` (replacement picker) | instructors who can take the classes | no | rows capped; the frame waits for K6f (#9923, #9927) because it renders in `LeaderDetailFrame` |
 | `BecomeTeacherSheet` → `DisciplineMultiSelect` | disciplines | yes | nothing to change: Cloud and Inline mode render pills / rows in an unbounded panel (`.dms-panel--inline { max-height: none }`), so there is no second scroll; the 320px scroller is the Dropdown popover, by design |
 | `Studio{Teachers,Plans,Halls,Schedule,Conditions}Sheet` on `/s/{slug}` | the studio's lists | no | not a `FlowSheet`: `StudioSheetFrame` is an SSR frame (`.shs`, its own gradient face, script-driven open/close). Its head (handle, title, space line) scrolls with the list; tracked as its own issue, after the K6f surface work |

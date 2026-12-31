@@ -372,6 +372,9 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Messenger.OutsideMessagingWindow] = "Від останнього повідомлення минуло понад 24 години, тому Messenger не дозволяє надіслати це сповіщення.",
         [DomainErrorCodes.Messenger.TemplateNotApproved] = "Шаблон повідомлення Messenger недоступний.",
         [DomainErrorCodes.Messenger.RecipientUnreachable] = "Одержувач не приймає повідомлення в Messenger: сторінку заблоковано або акаунт недоступний.",
+        [DomainErrorCodes.AdsConversions.DatasetIdInvalid] = "Ідентифікатор набору даних складається лише з цифр. Скопіюйте його з Events Manager.",
+        [DomainErrorCodes.AdsConversions.TokenRequired] = "Вставте токен доступу з Events Manager.",
+        [DomainErrorCodes.AdsConversions.TermsNotAccepted] = "Щоб підключити конверсії, прийміть умови обробки даних.",
 
         // #8687 (AUD-NOTI-008) — Notifications keys thrown as literals; one contiguous block.
         [DomainErrorCodes.Notification.PreferenceUpdateDenied] = "Це обов’язкове сповіщення, вимкнути його не можна.",
@@ -1355,6 +1358,9 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Messenger.OutsideMessagingWindow] = "More than 24 hours have passed since the last message — Messenger will not deliver this notification.",
         [DomainErrorCodes.Messenger.TemplateNotApproved] = "The Messenger message template is unavailable.",
         [DomainErrorCodes.Messenger.RecipientUnreachable] = "The recipient cannot receive Messenger messages: they blocked the Page or the account is unavailable.",
+        [DomainErrorCodes.AdsConversions.DatasetIdInvalid] = "A dataset ID has digits only. Copy it from Events Manager.",
+        [DomainErrorCodes.AdsConversions.TokenRequired] = "Paste the access token from Events Manager.",
+        [DomainErrorCodes.AdsConversions.TermsNotAccepted] = "Accept the data processing terms to connect conversions.",
 
         // #8687 (AUD-NOTI-008) — Notifications keys thrown as literals; one contiguous block.
         [DomainErrorCodes.Notification.PreferenceUpdateDenied] = "This notification is mandatory — it cannot be turned off.",

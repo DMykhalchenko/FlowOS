@@ -2,6 +2,8 @@
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Profile
 @using FlowOS.Web.Scheduling
+@using FlowOS.BuildingBlocks.Domain.Media
+@using FlowOS.Web.Media
 @using Microsoft.Extensions.Localization
 @inject IStringLocalizer<PublicResource> Localizer
 @inject StudioTime Time
@@ -13,7 +15,7 @@
     <a class="cc-cover" href="@Href" tabindex="-1" aria-hidden="true" data-track-click="catalog_card_open" data-track-click-kind="@TrackKind" data-track-click-slug="@TrackSlug">
         @if (HasPhoto)
         {
-            <img class="cc-photo" src="@MediaImage.Src(CoverSrc, MediaVariant.Small)" srcset="@MediaImage.SrcSet(CoverSrc)" sizes="(min-width: 48rem) 360px, 100vw" alt="" loading="lazy" decoding="async" data-cover-focus="@CoverFocusAttribute.Format(CoverFocusX, CoverFocusY)" />
+            <img class="cc-photo" src="@MediaImage.Src(CoverSrc, MediaVariant.Small, MediaHost)" srcset="@MediaImage.SrcSet(CoverSrc, MediaHost)" sizes="(min-width: 48rem) 360px, 100vw" alt="" loading="lazy" decoding="async" data-cover-focus="@CoverFocusAttribute.Format(CoverFocusX, CoverFocusY)" />
         }
         else
         {
@@ -31,7 +33,7 @@
                 <span class="cc-av cc-av--sq">
                     @if (!string.IsNullOrWhiteSpace(ImageSrc))
                     {
-                        <img data-initials="@Initials" class="cc-logo" src="@MediaImage.Src(ImageSrc, MediaVariant.Thumbnail)" alt="" loading="lazy" decoding="async" />
+                        <img data-initials="@Initials" class="cc-logo" src="@MediaImage.Src(ImageSrc, MediaVariant.Thumbnail, MediaHost)" alt="" loading="lazy" decoding="async" />
                     }
                     else
                     {
@@ -42,7 +44,7 @@
             else
             {
                 <span class="cc-av">
-                    <FlowAvatar FirstLetter="@Initials" ImageSrc="@ImageSrc" Size="44" />
+                    <FlowAvatar FirstLetter="@Initials" ImageSrc="@MediaImage.Src(ImageSrc, MediaVariant.Thumbnail, MediaHost)" Size="44" />
                 </span>
             }
             <span class="cc-id">
@@ -80,7 +82,7 @@
     <div class="cc-keys">
         @if (PrimaryHref is not null)
         {
-            <a class="cc-key" href="@PrimaryHref">
+            <a class="cc-key" href="@PrimaryHref" @onclick="Book" @onclick:preventDefault="OpensHere">
                 <span class="cc-key-main">@PrimaryLabel</span>
                 <span class="cc-key-sub">@PrimarySub</span>
             </a>
@@ -116,6 +118,12 @@
     [Parameter] public string Eyebrow { get; set; } = string.Empty;
     [Parameter] public string? Line { get; set; }
     [Parameter] public CatalogSubjectSchedule? Schedule { get; set; }
+
+    /// <summary>Opens the nearest class where the card is, in place of the booking page (the app, #13973).</summary>
+    [Parameter] public EventCallback<Guid> OnBook { get; set; }
+
+    /// <summary>The server that keeps the photos, for a page that is not its own.</summary>
+    [Parameter] public string? MediaHost { get; set; }
 
     private static readonly string[] Elements = ["wood", "fire", "earth", "metal", "water"];
 
@@ -155,6 +163,11 @@
     // so its key goes to the page, where the free time is (spec.md → Hourly rental).
     private string? PrimaryHref => Schedule?.Rental is not null ? Href : NextClass?.BookingHref;
 
+    private bool OpensHere => OnBook.HasDelegate && Schedule?.Rental is null && NextClass is not null;
+
+    // Without a handler the link stays a plain one: no click of the site goes to the server first.
+    private EventCallback Book => OpensHere ? EventCallback.Factory.Create(this, () => OnBook.InvokeAsync(NextClass!.SlotId)) : default;
+
     private string PrimaryLabel => Schedule?.Rental is not null
         ? Localizer["Directory.Card.FindTime"].Value
         : Localizer["Directory.Card.Book"].Value;
@@ -178,7 +191,7 @@
                     DayLabel(window.StartUtc),
                     TimeOf(window.StartUtc) + "–" + TimeOf(window.EndUtc),
                     string.Format(Localizer["Directory.Card.HallFree"].Value, window.HallName),
-                    ProfileMetaFormatter.Plural(Localizer, "Directory.Card.Hours", (int)Math.Round((window.EndUtc - window.StartUtc).TotalHours))
+                    UkrainianPlurals.Plural(Localizer, "Directory.Card.Hours", (int)Math.Round((window.EndUtc - window.StartUtc).TotalHours))
                         + " · " + Localizer[window.IsEvening ? "Directory.Card.TariffEvening" : "Directory.Card.TariffDay"].Value,
                     PublicPriceDisplay.Format(window.HourPriceKopecks),
                     Wait: false,
@@ -197,7 +210,7 @@
                 Wait: c.Capacity > 0 && c.FreePlaces == 0));
         }
 
-        return rows.Take(CatalogScheduleComposer.NearestLimit).ToList();
+        return rows.Take(CatalogSubjectSchedule.NearestLimit).ToList();
     }
 
     // A teacher's row names the space and hall (or the platform for an online class); a space's row names who teaches.
@@ -212,7 +225,7 @@
         if (capped && c.FreePlaces == 0)
             return Localizer["Directory.Card.Waitlist"].Value;
         if (IsSpace && capped)
-            return ProfileMetaFormatter.Plural(Localizer, "Directory.Card.Places", c.FreePlaces);
+            return UkrainianPlurals.Plural(Localizer, "Directory.Card.Places", c.FreePlaces);
         return c.PriceKopecks is { } kopecks and > 0
             ? PublicPriceDisplay.Format(kopecks)
             : Localizer["StudioClasses.Free"].Value;

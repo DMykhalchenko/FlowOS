@@ -29,7 +29,7 @@ public sealed class PractitionerDirectorySwitchCssGuardTests
 
     private static string PhoneBlock()
     {
-        var css = Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Public", "PractitionerDirectoryPage.razor.css")),
+        var css = Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Pages", "Public", "CatalogueView.razor.css")),
             @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
         // The page has more than one phone block: take the one that styles the switch, up to the next @media.
         var rule = css.IndexOf(".pd-switch-wrap ::deep .seg.pd-switch", StringComparison.Ordinal);

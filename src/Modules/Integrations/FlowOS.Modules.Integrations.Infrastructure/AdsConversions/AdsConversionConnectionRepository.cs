@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Integrations.Application.AdsConversions;
+using FlowOS.Modules.Integrations.Domain.AdsConversions;
+using FlowOS.Modules.Integrations.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlowOS.Modules.Integrations.Infrastructure.AdsConversions;
+
+public sealed class AdsConversionConnectionRepository(IntegrationsDbContext db) : IAdsConversionConnectionRepository
+{
+    public Task<SpaceAdsConversionConnection?> FindForSpaceAsync(TenantId tenantId, CancellationToken cancellationToken) =>
+        db.SpaceAdsConversionConnections.FirstOrDefaultAsync(c => c.TenantId == tenantId, cancellationToken);
+
+    public Task<TeacherAdsConversionConnection?> FindForTeacherAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
+        db.TeacherAdsConversionConnections.FirstOrDefaultAsync(c => c.ActorId == actorId, cancellationToken);
+
+    public async Task RemoveForTeacherAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        if (await FindForTeacherAsync(actorId, cancellationToken).ConfigureAwait(false) is { } connection)
+            db.TeacherAdsConversionConnections.Remove(connection);
+    }
+
+    public void Add(AdsConversionConnection connection) => db.Add(connection);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+}
