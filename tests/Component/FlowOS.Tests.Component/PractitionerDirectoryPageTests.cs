@@ -1020,6 +1020,8 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     private sealed class FixedProfileCityClient(string? city, bool throws = false) : FlowOS.Web.Geo.IViewerProfileCityClient
     {
         public Task<string?> GetOwnCityAsync(CancellationToken cancellationToken) => throws ? throw new InvalidOperationException("profile unavailable") : Task.FromResult(city);
+
+        public Task<string?> GetCityAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId person, CancellationToken cancellationToken) => GetOwnCityAsync(cancellationToken);
     }
 
     // #10923 — on a phone the cities are chips of the chip row: the chosen one first, no «All», a tap on the chosen one clears the filter.

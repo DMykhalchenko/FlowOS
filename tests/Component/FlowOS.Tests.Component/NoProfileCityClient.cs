@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Web.Geo;
 
 namespace FlowOS.Tests.Component;
@@ -7,4 +8,6 @@ namespace FlowOS.Tests.Component;
 internal sealed class NoProfileCityClient : IViewerProfileCityClient
 {
     public Task<string?> GetOwnCityAsync(CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
+    public Task<string?> GetCityAsync(PlatformActorId person, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
 }

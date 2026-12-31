@@ -1220,6 +1220,543 @@
         }
       }
     },
+    "/api/me/teachers": {
+      "get": {
+        "summary": "«Викладачі»: the teachers and the spaces the caller has something with, and the teachers they marked as favourites.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeachersPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/teachers/nearby": {
+      "get": {
+        "summary": "«Поруч»: the public teachers and spaces of the caller's own city. Of every city when asked, or when the profile names none. The caller is not among them.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The city and the rows.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeachersNearby"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "everywhere",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/teachers/{id}": {
+      "get": {
+        "summary": "What the caller has with one teacher: the visits and the running membership. Zeros for a teacher they have nothing with.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The facts of the card.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTeacherCard"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The platform id of the teacher.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "summary": "The caller closes the contact with the teacher, one way: the classes and the payments stay.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Closed."
+          },
+          "409": {
+            "description": "A code of the domain: relationships.edge_not_found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The platform id of the teacher.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/teachers/{id}/contacts/{channel}": {
+      "put": {
+        "summary": "Whether this teacher sees the caller's phone or email. Null returns the channel to the caller's own setting for everybody.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Kept."
+          },
+          "400": {
+            "description": "Not JSON of this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no such channel.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A code of the domain: relationships.edge_not_found, relationships.channel_closed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The platform id of the teacher.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "phone",
+                "email"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "show": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/teachers/{id}/favorite": {
+      "put": {
+        "summary": "Puts the teacher into the caller's favourites or takes them out.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The favourites as they are then.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FavoriteTeacher"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not JSON of this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A code of the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The platform id of the teacher.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "favorite"
+                ],
+                "properties": {
+                  "favorite": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/teachers/{id}/schedule": {
+      "get": {
+        "summary": "The public classes ahead of one teacher.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The classes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectSchedule"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The platform id of the teacher.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/teachers/spaces/{id}/schedule": {
+      "get": {
+        "summary": "The public classes ahead of one space, with the halls.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The classes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectSchedule"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id of the space.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/me/memberships": {
       "get": {
         "summary": "«Мої абонементи»: every membership the caller holds, in any space or from a teacher. What can be used today first, the finished last.",
@@ -7207,6 +7744,482 @@
           },
           "hasTime": {
             "type": "boolean"
+          }
+        }
+      },
+      "TeachersPage": {
+        "type": "object",
+        "required": [
+          "mine",
+          "followed",
+          "spaceNext",
+          "settingsOnly"
+        ],
+        "properties": {
+          "mine": {
+            "type": "object",
+            "required": [
+              "teachers",
+              "spaces"
+            ],
+            "properties": {
+              "teachers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MyTeacher"
+                }
+              },
+              "spaces": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MySpace"
+                }
+              },
+              "spacesSee": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "What every space sees of the caller; null while the person has no such switch.",
+                "properties": {
+                  "phone": {
+                    "type": "boolean"
+                  },
+                  "email": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          },
+          "followed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FavoriteTeacher"
+            }
+          },
+          "spaceNext": {
+            "type": "object",
+            "description": "The nearest public class of a space, by the id of the space.",
+            "additionalProperties": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "settingsOnly": {
+            "type": "boolean",
+            "description": "The page is not released: only the list of who sees what is shown."
+          }
+        }
+      },
+      "MyTeacher": {
+        "type": "object",
+        "required": [
+          "actorId",
+          "displayName",
+          "phoneVisible",
+          "emailVisible",
+          "nextClassOnline"
+        ],
+        "properties": {
+          "actorId": {
+            "type": "object",
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "value": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "avatarUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "disclosedPhone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The caller's own number, so the sheet can say which one the teacher sees."
+          },
+          "disclosedEmail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phoneVisible": {
+            "type": "boolean"
+          },
+          "emailVisible": {
+            "type": "boolean"
+          },
+          "disciplines": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "nextClassUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "nextClassTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextSlotId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "nextClassPlace": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextClassOnline": {
+            "type": "boolean"
+          },
+          "viaSpace": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The space the teacher is known through; such a teacher has no contact with the caller."
+          },
+          "slug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MySpace": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "name"
+        ],
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "place": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logoRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The media key of the logo, read from /media/{key}."
+          }
+        }
+      },
+      "FavoriteTeacher": {
+        "type": "object",
+        "required": [
+          "actorId",
+          "displayName"
+        ],
+        "properties": {
+          "actorId": {
+            "type": "object",
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "value": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "slug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "disciplines": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "photoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "TeachersNearby": {
+        "type": "object",
+        "required": [
+          "rows"
+        ],
+        "properties": {
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "href",
+                "isSpace",
+                "disciplines",
+                "online"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "href": {
+                  "type": "string"
+                },
+                "isSpace": {
+                  "type": "boolean"
+                },
+                "disciplines": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "place": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "online": {
+                  "type": "boolean"
+                },
+                "next": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "pictureUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "MyTeacherCard": {
+        "type": "object",
+        "required": [
+          "attendedCount"
+        ],
+        "properties": {
+          "attendedCount": {
+            "type": "integer"
+          },
+          "lastAttendedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "abonement": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "planName",
+              "remainingVisits",
+              "isUnlimited",
+              "validUntil"
+            ],
+            "properties": {
+              "planName": {
+                "type": "string"
+              },
+              "remainingVisits": {
+                "type": "integer"
+              },
+              "isUnlimited": {
+                "type": "boolean"
+              },
+              "validUntil": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "slug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SubjectSchedule": {
+        "type": "object",
+        "required": [
+          "nearest",
+          "hasOnline",
+          "hasPlacesToday",
+          "thisWeek"
+        ],
+        "properties": {
+          "nearest": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "slotId",
+                "title",
+                "startUtc",
+                "endUtc",
+                "capacity",
+                "freePlaces",
+                "isOnline",
+                "isToday",
+                "bookingHref"
+              ],
+              "properties": {
+                "slotId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "tenantSlug": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "studioName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "startUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "instructorName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "capacity": {
+                  "type": "integer"
+                },
+                "freePlaces": {
+                  "type": "integer"
+                },
+                "priceKopecks": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "isOnline": {
+                  "type": "boolean"
+                },
+                "isToday": {
+                  "type": "boolean"
+                },
+                "hallName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "bookingHref": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "hasOnline": {
+            "type": "boolean"
+          },
+          "hasPlacesToday": {
+            "type": "boolean"
+          },
+          "rental": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The hourly rental of the halls of a space."
+          },
+          "thisWeek": {
+            "type": "integer"
           }
         }
       },
