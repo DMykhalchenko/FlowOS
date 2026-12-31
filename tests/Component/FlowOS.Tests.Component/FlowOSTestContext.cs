@@ -794,6 +794,8 @@ public abstract class FlowOSTestContext : BunitContext
         // store lazily, from a child scope, only when a search is opened — so registering it costs a test
         // that never searches nothing, and a test that does registers its own IActiveFeedStore.
         Services.AddScoped<FlowOS.Web.Feed.CrossFeedSearch>();
+        // #13990 — the catalogue «Заняття» reads through the server's own reader, over whatever client and resolver a test puts under it.
+        Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueReader, FlowOS.Web.ClassCatalogue.ClassCatalogueReader>();
 
         // FlowEntityPicker (client/slot/product pickers) injects EntityPickerLoadGate (#2015).
         Services.AddScoped<FlowOS.Web.Components.Shared.EntityPickerLoadGate>();

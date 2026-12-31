@@ -1515,6 +1515,259 @@
         ]
       }
     },
+    "/api/me/classes": {
+      "get": {
+        "summary": "«Заняття»: one page of the public class catalogue, as the site shows it.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassesPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: the site has no such page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "description": "A city by its slug, or «online». None: the page of all cities.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "description": "A group of classes by its key; needs the city.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "district",
+            "in": "query",
+            "required": false,
+            "description": "A district of the city by its slug; needs the group.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/classes/calendar": {
+      "get": {
+        "summary": "The classes of the same page over the calendar's longer window of sixty days.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The classes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassesContent"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: the site has no such page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "description": "A city by its slug, or «online». None: the page of all cities.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "description": "A group of classes by its key; needs the city.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "district",
+            "in": "query",
+            "required": false,
+            "description": "A district of the city by its slug; needs the group.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/classes/peek": {
+      "get": {
+        "summary": "The preview of a teacher or of a space in the catalogue, with their next classes.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The preview.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassesPeek"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: neither or both of teacher and space.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: nothing to preview.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "teacher",
+            "in": "query",
+            "required": false,
+            "description": "The slug of the teacher's page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "required": false,
+            "description": "The slug of the space's page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/me/teachers": {
       "get": {
         "summary": "«Викладачі»: the teachers and the spaces the caller has something with, and the teachers they marked as favourites.",
@@ -11547,6 +11800,444 @@
             "type": "object",
             "additionalProperties": {
               "$ref": "#/components/schemas/SubjectSchedule"
+            }
+          }
+        }
+      },
+      "ClassesRow": {
+        "type": "object",
+        "required": [
+          "slotId",
+          "startUtc",
+          "endUtc",
+          "title",
+          "group",
+          "online",
+          "confidential",
+          "queueLength",
+          "hasShelter",
+          "hasGenerator",
+          "takesQueue"
+        ],
+        "properties": {
+          "slotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "teacher": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "spaceSlug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "spaceName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "street": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priceKopecks": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "discipline": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "freeSeats": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Of a confidential class only whether there is one: the whole capacity or 0."
+          },
+          "trialKopecks": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "teacherId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "teacherSlug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidential": {
+            "type": "boolean"
+          },
+          "queueLength": {
+            "type": "integer"
+          },
+          "hasShelter": {
+            "type": "boolean"
+          },
+          "hasGenerator": {
+            "type": "boolean"
+          },
+          "powerWindows": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "takesQueue": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ClassesContent": {
+        "type": "object",
+        "required": [
+          "target",
+          "rows",
+          "teachers",
+          "spaces"
+        ],
+        "properties": {
+          "target": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "city": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "group": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "district": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClassesRow"
+            }
+          },
+          "teachers": {
+            "type": "integer"
+          },
+          "spaces": {
+            "type": "integer"
+          },
+          "minPriceKopecks": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "ClassesPage": {
+        "type": "object",
+        "required": [
+          "resolution",
+          "content",
+          "pages",
+          "spaces",
+          "guides",
+          "requestOffered"
+        ],
+        "properties": {
+          "resolution": {
+            "type": "object",
+            "required": [
+              "target",
+              "state",
+              "classes",
+              "teachers"
+            ],
+            "properties": {
+              "target": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "city": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "group": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "district": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "Absent",
+                  "Thin",
+                  "Indexable"
+                ]
+              },
+              "classes": {
+                "type": "integer"
+              },
+              "teachers": {
+                "type": "integer"
+              }
+            }
+          },
+          "content": {
+            "$ref": "#/components/schemas/ClassesContent"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "target",
+                "state",
+                "classes",
+                "teachers"
+              ],
+              "properties": {
+                "target": {
+                  "type": "object",
+                  "required": [],
+                  "properties": {
+                    "city": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "group": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "district": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "Absent",
+                    "Thin",
+                    "Indexable"
+                  ]
+                },
+                "classes": {
+                  "type": "integer"
+                },
+                "teachers": {
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "Every page of the catalogue that exists."
+          },
+          "spaces": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "On the page of a city: spaces of each group, by the page's path."
+          },
+          "guides": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The guide of a district, by the district's slug."
+          },
+          "requestOffered": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ClassesPeek": {
+        "type": "object",
+        "required": [
+          "rows"
+        ],
+        "properties": {
+          "teacher": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "name",
+              "disciplines",
+              "online",
+              "districts"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "city": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "years": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "disciplines": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "online": {
+                "type": "boolean"
+              },
+              "districts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "city",
+                    "district"
+                  ],
+                  "properties": {
+                    "city": {
+                      "type": "string"
+                    },
+                    "district": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "photoRef": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "space": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "name",
+              "hasShelter",
+              "hasGenerator"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "street": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "locality": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "city": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "district": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "hasShelter": {
+                "type": "boolean"
+              },
+              "hasGenerator": {
+                "type": "boolean"
+              },
+              "logoRef": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClassesRow"
             }
           }
         }

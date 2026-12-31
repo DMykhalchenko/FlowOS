@@ -80,6 +80,9 @@ public sealed class FirstPartyApiEndpointTests
         { "POST", "/api/me/catalogue/teachers" },
         { "POST", "/api/me/catalogue/spaces" },
         { "POST", "/api/me/catalogue/schedule" },
+        { "GET", "/api/me/classes" },
+        { "GET", "/api/me/classes/calendar" },
+        { "GET", "/api/me/classes/peek" },
         { "GET", "/api/me/teachers" },
         { "GET", "/api/me/teachers/nearby" },
         { "GET", "/api/me/teachers/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
@@ -754,6 +757,54 @@ public sealed class FirstPartyApiEndpointTests
         Assert.Equal(HttpStatusCode.OK, (await PostJsonAsync(client, path + "/teachers", student.Access, "{\"disciplines\":[],\"take\":1000000}")).StatusCode);
 
         static List<string?> Slugs(JsonDocument page, string name) => [.. page.RootElement.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty(name).GetString())];
+    }
+
+    // #13990 — «Заняття» is the site's catalogue: a page is what the public page is drawn from, and an address the site has no page at is a 404.
+    [Fact]
+    public async Task TheClasses_AreThePublicPages_AndAPageThatIsNotThere_IsNotFound()
+    {
+        const string path = "/api/me/classes";
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("Release:Classes:Catalogue", "true"));
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+
+        // The catalogue lists a space by the city of its address, which the stand has not, and shows nobody until it is known who is hidden (DEC-139), which a worker of the site finds out.
+        await using var scope = factory.Services.CreateAsyncScope();
+        await DemoPeople.EnsureStudioAddressAsync(scope.ServiceProvider, DemoBookableStandScenario.TenantSlug, DemoPeople.KyivPodil, CancellationToken.None);
+        await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Scheduling.Application.Hiding.IHiddenActorProjection>().MarkSeededAsync(CancellationToken.None);
+        var site = scope.ServiceProvider.GetRequiredService<FlowOS.Web.ClassCatalogue.IClassCatalogueReader>();
+        var root = await site.ReadPageAsync(new(null, null), CancellationToken.None);
+        Assert.NotNull(root);
+        var target = root.Pages.First(p => p.Target.City is not null && p.Classes > 0).Target;
+        var asked = $"?city={target.City}" + (target.Group is null ? "" : $"&group={target.Group}") + (target.District is null ? "" : $"&district={target.District}");
+
+        Assert.Equal(Shape(await site.ReadPageAsync(target, CancellationToken.None)), await BodyAsync(path + asked));
+        Assert.Equal(Shape(root), await BodyAsync(path));
+        Assert.Equal(Shape(await site.ReadCalendarAsync(target, CancellationToken.None)), await BodyAsync(path + "/calendar" + asked));
+
+        var space = (await site.ReadPageAsync(target, CancellationToken.None))!.Content.Rows.First(r => r.SpaceSlug is not null).SpaceSlug;
+        using (var peek = await Json(await SendAsync(client, "GET", $"{path}/peek?space={space}", student.Access)))
+            Assert.NotEmpty(peek.RootElement.GetProperty("rows").EnumerateArray());
+
+        foreach (var missing in new[] { "?city=atlantis", "?group=yoga", "/calendar?city=atlantis", "/peek?space=no-such-space", "/peek?teacher=no-such-teacher" })
+            Assert.Equal((missing, HttpStatusCode.NotFound), (missing, (await SendAsync(client, "GET", path + missing, student.Access)).StatusCode));
+        foreach (var unclear in new[] { "/peek", $"/peek?space={space}&teacher=olena" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(client, "GET", path + unclear, student.Access)).StatusCode);
+
+        async Task<string> BodyAsync(string address) => await (await SendAsync(client, "GET", address, student.Access)).Content.ReadAsStringAsync();
+        static string Shape<T>(T value) => JsonSerializer.Serialize(value, FlowOS.Web.FirstParty.FirstPartyJson.Options);
+    }
+
+    // While the catalogue is not released the site has no page of it, and neither has the app.
+    [Fact]
+    public async Task TheClasses_AreNotThere_UntilTheyAreReleased()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+
+        foreach (var path in new[] { "", "/calendar", "/peek?space=" + DemoBookableStandScenario.TenantSlug })
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", "/api/me/classes" + path, student.Access)).StatusCode);
     }
 
     // Until the page is released the app shows the older list, as the web does.

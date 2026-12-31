@@ -9,7 +9,7 @@
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Scheduling
 @implements IDisposable
-@inject IClassCatalogueClient Catalogue
+@inject IClassCatalogueReader Catalogue
 @inject ICityReference Cities
 @inject ICatalogueReader CatalogueReader
 @inject StudioTime StudioTime
@@ -23,7 +23,7 @@
     <FlowSheet Label="@(peek.Teacher?.Name ?? peek.Space!.Name)" HidesDock="true" OnClose="OnClose">
         <div class="cc-peek">
             <div class="cc-peek-head">
-                <span class="cc-peek-avatar" aria-hidden="true"><PhotoOrInitials MediaRef="@(peek.Teacher is { } person ? person.PhotoRef : peek.Space!.LogoRef)" IsSpace="@(peek.Teacher is null)" Initials="@Initials(peek.Teacher?.Name ?? peek.Space!.Name)" /></span>
+                <span class="cc-peek-avatar" aria-hidden="true"><PhotoOrInitials MediaRef="@(peek.Teacher is { } person ? person.PhotoRef : peek.Space!.LogoRef)" IsSpace="@(peek.Teacher is null)" MediaHost="@MediaHost" Initials="@Initials(peek.Teacher?.Name ?? peek.Space!.Name)" /></span>
                 <span class="cc-peek-who">
                     @if (Role(peek) is { Length: > 0 } role)
                     {
@@ -72,16 +72,16 @@
                         {
                             @if (!row.Confidential && row.TakesQueue)
                             {
-                                <a class="cc-peek-key cc-peek-key--queue" href="@ClassCataloguePage.BookHref(row)">@Localizer["Catalogue.JoinQueue"]</a>
+                                <a class="cc-peek-key cc-peek-key--queue" href="@ClassesView.BookHref(row)" @onclick="@Booking(row)" @onclick:preventDefault="@OnBook.HasDelegate">@Localizer["Catalogue.JoinQueue"]</a>
                             }
                         }
                         else if (Price(row) is { Length: > 0 } price)
                         {
-                            <a class="cc-peek-key" href="@ClassCataloguePage.BookHref(row)" aria-label="@Localizer["Catalogue.Peek.BookFor", price]">@price <span aria-hidden="true">→</span></a>
+                            <a class="cc-peek-key" href="@ClassesView.BookHref(row)" @onclick="@Booking(row)" @onclick:preventDefault="@OnBook.HasDelegate" aria-label="@Localizer["Catalogue.Peek.BookFor", price]">@price <span aria-hidden="true">→</span></a>
                         }
                         else
                         {
-                            <a class="cc-peek-key" href="@ClassCataloguePage.BookHref(row)">@Localizer["Catalogue.Book"] <span aria-hidden="true">→</span></a>
+                            <a class="cc-peek-key" href="@ClassesView.BookHref(row)" @onclick="@Booking(row)" @onclick:preventDefault="@OnBook.HasDelegate">@Localizer["Catalogue.Book"] <span aria-hidden="true">→</span></a>
                         }
                     </li>
                 }
@@ -98,6 +98,13 @@
 
     [Parameter] public EventCallback OnClose { get; set; }
 
+    /// <summary>Opens a class over the page instead of its booking page.</summary>
+    [Parameter] public EventCallback<Guid> OnBook { get; set; }
+
+    [Parameter] public string? MediaHost { get; set; }
+
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
     private ClassCataloguePeek? _peek;
     private ClassCatalogueText _text = default!;
     private bool _disposed;
@@ -107,11 +114,13 @@
         _text = new ClassCatalogueText(Localizer, CultureInfo.CurrentUICulture, Cities, CatalogueReader);
         try
         {
-            _peek = await Catalogue.GetPeekAsync(Subject, CancellationToken.None);
+            _peek = await Catalogue.ReadPeekAsync(Subject, CancellationToken.None);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.LogWarning(ex, "The catalogue preview of {Kind} {Slug} could not be read", Subject.Kind, Subject.Slug);
+            if (OnFailure?.Invoke(ex) == true)
+                return;
         }
 
         if (_peek is null && !_disposed)
@@ -119,6 +128,8 @@
     }
 
     public void Dispose() => _disposed = true;
+
+    private EventCallback<MouseEventArgs> Booking(ClassCatalogueRow row) => ClassesView.Booking(this, OnBook, row);
 
     private string Role(ClassCataloguePeek peek)
     {

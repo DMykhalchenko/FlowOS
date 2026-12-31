@@ -559,6 +559,16 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **What stays on the web.** The page of a teacher, the page of a space and the tab «Заняття» (`/classes`). The closing line «become a teacher» is for a visitor without an account and is not drawn in the app. The city chosen before is kept on the phone, as the site keeps it in the browser (`visitor-city.js`); the raised pill of the switch is placed by `segmented.js`. Both were a part of the site's `app.js` and are files of their own now, for the app loads them too.
 - **The photos.** `MediaImage` takes the server's address (`MediaHost`), so the app asks for the same small copies as the site, not for the originals.
 
+## The class catalogue «Заняття» in the app (net11 3.9x, #13990)
+
+- **What both draw.** `ClassesView` with `ClassCatalogueCalendar`, `ClassCatalogueWhen` and `ClassCataloguePreview` (host → library, `Components/Pages/Public/`). The web's `ClassCataloguePage` keeps the four addresses and the head: the title, the tags for sharing and search, the structured data. The app's `ClassesPage` stands at the same four addresses; the filters are the query in both.
+- **The types.** What a page is made of (`ClassCatalogueTarget`, `ClassCataloguePageContent`, `ClassCatalogueResolution`, the preview) went to `FlowOS.Web.Contracts`; the filter and the icons to the library beside the texts and the dates.
+- **One reader.** The page asked the resolver, the client, the guides and the release flags; it asks `IClassCatalogueReader` now, and one read brings a whole page. The host's `ClassCatalogueReader` is made of the same services as before.
+- **The client.** `HttpClassCatalogueReader` over `GET /api/me/classes`, `/calendar` (sixty days, asked only when the calendar or a date needs it) and `/peek`. A page the site answers with 404 is a 404 there too. Of a confidential class a row carries whether there is a place, not how many.
+- **The directions and the cities** are the app's own copies of the repository's lists (`ShellCatalogue`, `ShellCities`): a page added after the build opens from the next build.
+- **A class** opens over the page (`?event=`), from a row, from the calendar and from a preview; the preview closes first. The page is not read again under the sheet, so its place, its filters and the rows it had opened stay; after a booking it is read once and the places are counted anew. `BookingSheetPage` is what the app's two catalogues share.
+- **What stays on the web.** The page of a teacher, the page of a space and the guides of the districts.
+
 ## Localization (net11 Л0, #11850)
 
 Snapshot of `main` at `43f619f4`, a text scan of `src/` and `pro/`. Built-in .NET 11 validation localization was not tried here.

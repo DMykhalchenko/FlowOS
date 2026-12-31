@@ -1,0 +1,43 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Заняття» of the app (net11 3.9x, #13990): the site's class catalogue, at its own addresses and with its filters. A class opens over the page, as over the calendar.
+   The page of a teacher or of a space and the guides are the web's until the app has them. *@
+@page "/classes"
+@page "/classes/{City}"
+@page "/classes/{City}/{Group}"
+@page "/classes/{City}/{Group}/{District}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits BookingSheetPage
+@using FlowOS.Web.Components.Pages.Public
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Feed
+
+@if (Actor is { } actor)
+{
+    <FlowMasterDetail Sheet="true" Scrim="true" DetailOpen="@SheetOpen" OnDismiss="CloseAsync">
+        <Master>
+            <ClassesView @ref="_list" City="@City" Group="@Group" District="@District" SeekHref="@DockPageActionTargets.NewRequest" MediaHost="@MediaHost" OnBook="@(slot => OpenSheet("event", slot))" />
+        </Master>
+        <Detail>
+            @if (Event is { } slot)
+            {
+                <BookedClass @ref="Sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnPay="@(() => Browser.OpenPageAsync($"/me/event/{slot}"))">
+                    <NotBooked>
+                        <OpenClass @key="Returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnWeb="Browser.OpenPageAsync" />
+                    </NotBooked>
+                </BookedClass>
+            }
+        </Detail>
+    </FlowMasterDetail>
+}
+
+@code {
+    [Parameter] public string? City { get; set; }
+
+    [Parameter] public string? Group { get; set; }
+
+    [Parameter] public string? District { get; set; }
+
+    private ClassesView? _list;
+
+    protected override Task ReloadListAsync() => _list?.ReloadAsync() ?? Task.CompletedTask;
+}
