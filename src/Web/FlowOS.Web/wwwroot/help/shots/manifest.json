@@ -1,7 +1,7 @@
 {
   "window": "2026-W53",
-  "commit": "98f1e77b1c76",
-  "capturedAt": "2026-12-31T22:05:14.6133148+00:00",
+  "commit": "a6d95dc5bc0e",
+  "capturedAt": "2026-12-31T22:35:39.5007922+00:00",
   "shots": [
     {
       "slug": "accept-payment",
@@ -3281,7 +3281,7 @@
         "width": 153,
         "height": 72
       },
-      "commit": "98f1e77b1c76"
+      "commit": "a6d95dc5bc0e"
     },
     {
       "slug": "gift-membership",
@@ -3297,7 +3297,7 @@
         "width": 153,
         "height": 72
       },
-      "commit": "98f1e77b1c76"
+      "commit": "a6d95dc5bc0e"
     },
     {
       "slug": "gift-membership",
@@ -3313,7 +3313,7 @@
         "width": 153,
         "height": 72
       },
-      "commit": "98f1e77b1c76"
+      "commit": "a6d95dc5bc0e"
     },
     {
       "slug": "gift-membership",
@@ -3329,7 +3329,7 @@
         "width": 153,
         "height": 72
       },
-      "commit": "98f1e77b1c76"
+      "commit": "a6d95dc5bc0e"
     },
     {
       "slug": "gift-membership",
@@ -3345,7 +3345,7 @@
         "width": 684,
         "height": 88
       },
-      "commit": "98f1e77b1c76"
+      "commit": "a6d95dc5bc0e"
     },
     {
       "slug": "gift-membership",
@@ -3361,7 +3361,7 @@
         "width": 684,
         "height": 88
       },
-      "commit": "98f1e77b1c76"
+      "commit": "a6d95dc5bc0e"
     },
     {
       "slug": "gift-membership",
@@ -3377,7 +3377,7 @@
         "width": 372,
         "height": 44
       },
-      "commit": "98f1e77b1c76"
+      "commit": "a6d95dc5bc0e"
     },
     {
       "slug": "gift-membership",
@@ -3393,7 +3393,7 @@
         "width": 372,
         "height": 44
       },
-      "commit": "98f1e77b1c76"
+      "commit": "a6d95dc5bc0e"
     },
     {
       "slug": "gift-membership",
@@ -3409,7 +3409,7 @@
         "width": 684,
         "height": 88
       },
-      "commit": "98f1e77b1c76"
+      "commit": "a6d95dc5bc0e"
     },
     {
       "slug": "gift-membership",
@@ -3425,7 +3425,7 @@
         "width": 684,
         "height": 88
       },
-      "commit": "98f1e77b1c76"
+      "commit": "a6d95dc5bc0e"
     },
     {
       "slug": "gift-membership",
@@ -3441,7 +3441,7 @@
         "width": 512,
         "height": 44
       },
-      "commit": "98f1e77b1c76"
+      "commit": "a6d95dc5bc0e"
     },
     {
       "slug": "gift-membership",
@@ -3457,7 +3457,7 @@
         "width": 512,
         "height": 44
       },
-      "commit": "98f1e77b1c76"
+      "commit": "a6d95dc5bc0e"
     },
     {
       "slug": "gift-membership",
@@ -3473,7 +3473,7 @@
         "width": 716,
         "height": 124
       },
-      "commit": "98f1e77b1c76"
+      "commit": "a6d95dc5bc0e"
     },
     {
       "slug": "gift-membership",
@@ -3489,7 +3489,7 @@
         "width": 716,
         "height": 124
       },
-      "commit": "98f1e77b1c76"
+      "commit": "a6d95dc5bc0e"
     },
     {
       "slug": "gift-membership",
@@ -3505,7 +3505,7 @@
         "width": 736,
         "height": 62
       },
-      "commit": "98f1e77b1c76"
+      "commit": "a6d95dc5bc0e"
     },
     {
       "slug": "gift-membership",
@@ -3521,7 +3521,7 @@
         "width": 736,
         "height": 62
       },
-      "commit": "98f1e77b1c76"
+      "commit": "a6d95dc5bc0e"
     },
     {
       "slug": "invite-student",
