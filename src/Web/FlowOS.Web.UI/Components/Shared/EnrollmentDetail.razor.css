@@ -56,6 +56,9 @@
     font-variant-numeric: tabular-nums;
 }
 
+.end-failed { margin: 0; font-size: 14px; color: var(--sumi-3); }
+.end-shell ::deep .end-retry { align-self: flex-start; padding-inline: 0; }
+
 .end-rows { display: flex; flex-direction: column; }
 
 .end-row {

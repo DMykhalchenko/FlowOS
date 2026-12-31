@@ -15,7 +15,18 @@ public sealed class ShellTargetTests
     public void HowItWent_OpensInTheApp() =>
         Assert.Equal("/me/feed?close=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", ShellTarget.InApp("/me/close/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b"));
 
+    // #13921: the web keeps a plan in the cell «Навчання» of the feed, the app on the page of the plans.
     [Theory]
+    [InlineData("/me/feed?group=enrollments&item=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", "/me/plans?plan=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
+    [InlineData("/me/feed/?item=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b&group=enrollments#top", "/me/plans?plan=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
+    [InlineData("/me/feed?group=enrollments", "/me/plans")]
+    [InlineData("/me/feed?group=enrollments&item=not-a-plan", "/me/plans")]
+    public void APlan_OpensInTheApp(string href, string expected) => Assert.Equal(expected, ShellTarget.InApp(href));
+
+    [Theory]
+    [InlineData("/me/feed?group=enrollments&q=yoga")]
+    [InlineData("/me/feed?group=actual")]
+    [InlineData("/me/plans?plan=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/me/close/not-a-class")]
     [InlineData("/me/event/not-a-class")]
     [InlineData("/me/feed?group=studio&event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
@@ -41,6 +52,8 @@ public sealed class ShellTargetTests
     [InlineData("/settings?active=profile")]
     [InlineData("/settings?active=notifications")]
     [InlineData("/me/memberships")]
+    [InlineData("/me/plans")]
+    [InlineData("/me/plans?plan=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/me/memberships?membership=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     public void ThePagesOfTheApp_StayInIt(string path) => Assert.True(ShellTarget.Draws(path));
 

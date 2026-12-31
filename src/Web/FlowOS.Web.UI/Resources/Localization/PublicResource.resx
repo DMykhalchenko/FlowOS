@@ -1735,6 +1735,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Enrollment.RowKind" xml:space="preserve">
     <value>Path</value>
   </data>
+  <data name="Enrollment.LoadFailed" xml:space="preserve">
+    <value>The plan could not be loaded.</value>
+  </data>
   <data name="Enrollment.StepOptional" xml:space="preserve">
     <value>optional</value>
   </data>

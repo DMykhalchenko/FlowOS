@@ -489,6 +489,8 @@ public abstract class FlowOSTestContext : BunitContext
         // only calls them once opened, and a test about the step registers its own (last registration wins).
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.LearningPaths.ILearningPathClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.LearningPaths.IEnrollmentClient>());
+        // The host answers it with the same client (HostWebExtensions), so a test that registers its own ILearningPathClient is read here too.
+        Services.AddTransient<FlowOS.Web.LearningPaths.IPlanStepsReader>(sp => sp.GetRequiredService<FlowOS.Web.LearningPaths.ILearningPathClient>());
         // #6954 — the settings catalogue bodies (ContentPagesSettingsBody) inject the content clients; inert
         // doubles so SettingsPage renders either page category without a test configuring them. A test about a
         // body registers its own (last registration wins).

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Text.Json.Serialization;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
@@ -46,6 +47,8 @@ public sealed record EnrollmentProgressView(
     int LevelCount = 0,
     int HoursMinutes = 0)
 {
+    // It throws for a person's own enrolment, and the app's API writes the whole record (#13921).
+    [JsonIgnore]
     public Guid ClientId => new EnrollmentSubject(SubjectKind, SubjectId).AsClientId();
 
     public static EnrollmentProgressView From(Enrollment e) => new(
