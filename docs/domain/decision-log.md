@@ -13026,7 +13026,7 @@ broken one (#4788).
 
 ## DEC-456
 - Title: A space or a teacher sends its own ad conversions to Meta, on its own responsibility and with the visitor's permission (#13976)
-- Status: **PROPOSED — ratified by the owner's approving review of the PR that adds it.** Items 1 and 2 are the owner's words in the session chat of 2026-12-31; items 3-6 are the author's reading of them
+- Status: **RATIFIED — the owner's approving review of PR #13978, 2026-12-31.** Items 1 and 2 are the owner's words in the session chat of that day; items 3-6 are the author's reading of them
 - Priority: P2
 - Owner: Danylo
 - Related: #13976, #10242, DEC-304, DEC-324, DEC-331, DEC-332

@@ -1,7 +1,7 @@
 # Meta conversions — a space or a teacher connects their own dataset
 
 Trace ID: TRC-META-CONVERSIONS-001
-Status: **PROPOSED — ratified by the owner's approving review of the PR that adds this file (DEC-456, #13976).** Nothing here is built. The Ukrainian texts of §5 and §6 are drafts and are not in force.
+Status: **RATIFIED — the owner's approving review of PR #13978, 2026-12-31 (DEC-456, #13976).** Built: layer 1 of §7 (domain and storage), with no caller yet. The Ukrainian texts of §5 and §6 are drafts and are not in force.
 Related: `meta-integration-v2.md` §3 items 6 and 7 (amended by this file), DEC-304, DEC-324, DEC-331, DEC-332, ADR-0014
 
 ## 1. What it is
@@ -49,7 +49,9 @@ Bill 8153, which replaces this law, was being prepared for the second reading by
 
 Meta, read 2026-12-31: [Business Tools Terms](https://www.facebook.com/legal/businesstech) (whoever sends data for another must be authorised by them; no health, financial or children's data), [customer parameters](https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/customer-information-parameters) (the user agent is required for a website event, the IP address is not), [click id](https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/fbp-and-fbc), [best practices](https://developers.facebook.com/docs/marketing-api/conversions-api/best-practices).
 
-**Open before the code:** [Get started](https://developers.facebook.com/docs/marketing-api/conversions-api/get-started) says a token made in Events Manager needs no App Review; [the page for platforms](https://developers.facebook.com/docs/marketing-api/conversions-api/set-up-conversions-api-as-a-platform) lists App Review among the prerequisites of a platform that serves clients. The first layer settles which applies to a token the client made.
+**App Review (read 2026-12-31).** The owner makes the token in their own Events Manager. [Get started](https://developers.facebook.com/docs/marketing-api/conversions-api/get-started) says that this route creates an app and a system user on their side and needs no App Review and no permission request. FlowOS then calls with that token: no Meta app of FlowOS takes part in the call, so there is nothing of ours to submit for review.
+
+**What the documentation does not settle:** [the page for platforms](https://developers.facebook.com/docs/marketing-api/conversions-api/set-up-conversions-api-as-a-platform) lists App Review, Advanced Access and a Facebook representative for a company that offers the API as a platform, does not say which onboarding option they belong to, and does not name our case. So the flag stays off in production until a real owner's token has sent a test event from staging (layer 5) and the owner has decided on this limit. `partner_agent` attributes events to a platform and is agreed with a representative; it is not sent. Neither page names a call that checks a token without sending an event.
 
 **Expected limit:** without e-mail or phone Meta matches fewer events, and only visitors who agreed are counted. The report in Meta will show fewer bookings than FlowOS.
 

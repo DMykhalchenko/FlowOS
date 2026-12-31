@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Integrations.Application.AdsConversions;
+using FlowOS.Modules.Integrations.Domain.AdsConversions;
+using FlowOS.Modules.Integrations.Infrastructure.AdsConversions;
+using FlowOS.Modules.Integrations.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Integrations.Domain;
+
+/// <summary>
+/// #13976 — the two owners of a Meta conversions connection against a real database: the migration has both tables, an owner reads back only
+/// their own row (tenant isolation, and a space never reads a teacher's), and an erased teacher leaves nothing while everybody else's stays.
+/// </summary>
+[Trait("Category", "RequiresContainer")]
+[Collection(IntegrationsPostgresCollection.Name)]
+public sealed class AdsConversionConnectionRepositoryTests(SharedPostgresContainer postgres) : IAsyncLifetime
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 31, 12, 0, 0, TimeSpan.Zero);
+
+    private string _connectionString = "";
+
+    public async ValueTask InitializeAsync()
+    {
+        var databaseName = $"int_ads_conv_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+
+        await using var ctx = Db();
+        await ctx.Database.MigrateAsync();
+        await FlowOS.Tests.TestKit.OutboxSchema.EnsureCreatedAsync(_connectionString);
+    }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    private IntegrationsDbContext Db() =>
+        new(new DbContextOptionsBuilder<IntegrationsDbContext>()
+            .UseNpgsql(_connectionString)
+            .AddInterceptors(new DomainEventOutboxInterceptor(TimeProvider.System))
+            .Options);
+
+    private async Task ConnectAsync(AdsConversionConnection connection, string dataset)
+    {
+        await using var db = Db();
+        var repository = new AdsConversionConnectionRepository(db);
+        connection.Connect(MetaDatasetId.Parse(dataset), $"cipher-{dataset}", AcceptedProcessingTerms.Accept(1, Guid.NewGuid(), Now), Now);
+        repository.Add(connection);
+        await repository.SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task EachOwnerReadsOnlyTheirOwnConnection_EvenWhenASpaceAndATeacherShareAnId()
+    {
+        var shared = Guid.NewGuid();
+        var otherSpace = TenantId.New();
+        await ConnectAsync(SpaceAdsConversionConnection.For(new TenantId(shared)), "111");
+        await ConnectAsync(SpaceAdsConversionConnection.For(otherSpace), "222");
+        await ConnectAsync(TeacherAdsConversionConnection.For(new PlatformActorId(shared)), "333");
+
+        await using var read = Db();
+        var repository = new AdsConversionConnectionRepository(read);
+
+        Assert.Equal("111", (await repository.FindForSpaceAsync(new TenantId(shared), default))?.DatasetId);
+        Assert.Equal("222", (await repository.FindForSpaceAsync(otherSpace, default))?.DatasetId);
+        Assert.Equal("333", (await repository.FindForTeacherAsync(new PlatformActorId(shared), default))?.DatasetId);
+        Assert.Null(await repository.FindForSpaceAsync(TenantId.New(), default));
+        Assert.Null(await repository.FindForTeacherAsync(new PlatformActorId(otherSpace.Value), default));
+    }
+
+    [Fact]
+    public async Task Connecting_WritesTheAcceptedTermsAndTheEvent_AndTheTokenIsNotInTheEvent()
+    {
+        var space = TenantId.New();
+        await ConnectAsync(SpaceAdsConversionConnection.For(space), "444");
+
+        await using var read = Db();
+        var stored = await read.SpaceAdsConversionConnections.SingleAsync();
+        Assert.Equal((1, Now, "cipher-444"), (stored.TermsVersion, stored.TermsAcceptedAt, stored.AccessTokenRef));
+        var message = await read.Set<OutboxMessage>().SingleAsync();
+        Assert.Equal((typeof(SpaceAdsConversionsConnected).FullName, (TenantId?)space), (message.EventType, message.TenantId));
+        Assert.DoesNotContain("cipher-444", message.Payload, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ErasingATeacher_RemovesTheirRowOnly_AndTheProbeSeesIt()
+    {
+        var erased = PlatformActorId.New();
+        var stays = PlatformActorId.New();
+        var space = TenantId.New();
+        await ConnectAsync(TeacherAdsConversionConnection.For(erased), "1");
+        await ConnectAsync(TeacherAdsConversionConnection.For(stays), "2");
+        await ConnectAsync(SpaceAdsConversionConnection.For(space), "3");
+
+        await using var db = Db();
+        var probe = new TeacherAdsConversionConnectionEmptinessProbe(db);
+        var erase = new EraseTeacherAdsConversionsHandler(new AdsConversionConnectionRepository(db));
+        Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(erased, default));
+
+        await erase.HandleAsync(new EraseTeacherAdsConversionsCommand(erased), default);
+        await erase.HandleAsync(new EraseTeacherAdsConversionsCommand(erased), default);
+
+        Assert.Equal(ProbeAnswer.Zero, await probe.ProbeAsync(erased, default));
+        Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(stays, default));
+        Assert.True(await db.SpaceAdsConversionConnections.AnyAsync(c => c.TenantId == space));
+    }
+}
