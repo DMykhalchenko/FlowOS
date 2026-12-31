@@ -1,0 +1,11 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/me/plans"
+@layout MainLayout
+@attribute [Authorize]
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* «Мої плани» of a student — a page of its own (D52-X44, #11633, owner 28.11; boards MyPlans, MyPlansEmpty, DeskMyPlans, DeskMyPlansEmpty, merged in #11632). The tiles «Мої плани · N» and «Ще N ›» of
+   «Меню → Навчання» lead here; a row opens the plan's sheet in the cell «Навчання» of «Актуальне», as before (`?item=`). No release flag: the page is the place the tiles already promised. *@
+
+<PageTitle>@Localizer["MyPlans.Title"] — FlowOS</PageTitle>
+<MyPlansBody />

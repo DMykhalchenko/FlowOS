@@ -1,0 +1,53 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Мої плани» of the app (net11 3.9m, #13921), at the web's own address, over the body the web draws. The web opens a plan in the feed's cell «Навчання»; the app has no such cell, so the same sheet opens here:
+   `?plan=` is the opened one, and the phone's «back» closes it. A link to the web's place of a plan leads here too (ShellTarget). *@
+@page "/me/plans"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits SheetPage
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.LearningPaths
+
+@if (Actor is not null)
+{
+    <div class="flow-list-page">
+        <FlowMasterDetail Sheet="true" DetailOpen="@(Opened is not null)" OnDismiss="CloseAsync">
+            <Master>
+                <MyPlansBody @ref="_body" OnOpen="@(id => OpenSheet("plan", id))" OnRead="Read" />
+            </Master>
+            <Detail>
+                @if (Opened is { } plan)
+                {
+                    <EnrollmentDetail Enrollment="new EnrollmentFeedItem(plan)" OnStepCompleted="ReloadAsync" OnResolved="CloseAndReloadAsync" OnClose="CloseAsync" />
+                }
+            </Detail>
+        </FlowMasterDetail>
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "plan")] private Guid? Plan { get; set; }
+
+    private MyPlansBody? _body;
+    private IReadOnlyList<StudentEnrollmentSummary> _plans = [];
+
+    protected override string Address => "/me/plans";
+
+    protected override bool SheetOpen => Opened is not null;
+
+    private StudentEnrollmentSummary? Opened => Plan is { } id ? _plans.FirstOrDefault(p => p.EnrollmentId == id) : null;
+
+    // The sheet opens once the list is read, so a plan opened by a link tells the phone's «back» here and not with the address.
+    private void Read(IReadOnlyList<StudentEnrollmentSummary> plans)
+    {
+        _plans = plans;
+        TellBack();
+    }
+
+    private Task ReloadAsync() => _body?.ReloadAsync() ?? Task.CompletedTask;
+
+    private async Task CloseAndReloadAsync()
+    {
+        await CloseAsync();
+        await ReloadAsync();
+    }
+}

@@ -126,6 +126,10 @@ public static class MauiProgram
         builder.Services.AddSingleton<FlowOS.Web.Notifications.IMyActionsClient>(sp => new HttpMyActionsClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Student.ITrustReflectionClient>(sp => new HttpTrustReflectionClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Feed.IMyCalendarClient>(sp => new HttpMyCalendarClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        // «Мої плани» (#13921): the list, the sheet's changes and the steps are one client.
+        builder.Services.AddSingleton(sp => new HttpEnrollmentClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<FlowOS.Web.LearningPaths.IEnrollmentClient>(sp => sp.GetRequiredService<HttpEnrollmentClient>());
+        builder.Services.AddSingleton<FlowOS.Web.LearningPaths.IPlanStepsReader>(sp => sp.GetRequiredService<HttpEnrollmentClient>());
         // «Мої абонементи» (#13905): the library's page; a link it hands on is the site's, not the web view's.
         builder.Services.AddSingleton<FlowOS.Web.Memberships.IStudentMembershipsClient>(sp => new HttpStudentMembershipsClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Presentation.IPublicOrigin>(new ShellPublicOrigin(http));

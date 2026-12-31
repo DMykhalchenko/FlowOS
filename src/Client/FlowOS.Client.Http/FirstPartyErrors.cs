@@ -12,6 +12,8 @@ public static class FirstPartyErrors
     {
         ["booking_not_open"] = DomainErrorCodes.Tenant.BookingNotOpen,
         ["class_started"] = DomainErrorCodes.Schedule.SlotAlreadyStarted,
+        [DomainErrorCodes.Enrollment.NotActive] = DomainErrorCodes.Enrollment.NotActive,
+        [DomainErrorCodes.Enrollment.StepNotInPath] = DomainErrorCodes.Enrollment.StepNotInPath,
     };
 
     public static async Task<Exception> ReadAsync(HttpResponseMessage response, CancellationToken cancellationToken)
