@@ -623,7 +623,8 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 
 ## A web view too old for the app (#13981)
 
-- **The limit is Chrome 111** (`ShellWebView.Lowest`). `blazor.webview.js` does not parse below 80; the library's colours are made with `color-mix`, known from 111, so between 80 and 110 the app would start and be drawn wrong. The lowest Android stays API 24: on Android 7 the web view is Chrome, and it can be updated to 119. Raise the number when the library starts to need something newer.
+- **The limit is Chrome 111** (`ShellWebView.Lowest`). `blazor.webview.js` does not parse below 80; the library's colours are made with `color-mix`, known from 111, so between 80 and 110 the app would start and be drawn wrong. Raise the number when the library starts to need something newer.
 - **Where it is asked.** `App.CreateWindow` reads the version from the default user agent before the page of the app is made. A version that cannot be read does not stop the app.
 - **What is shown.** `OldBrowserPage` instead of `MainPage` (boards `AppOldBrowser`, `AppOldBrowserDark`): the library's `AppOldBrowser` written out once as plain HTML by `HtmlRenderer`, with a stylesheet of its own, `wwwroot/old-browser.css`, that uses nothing an old web view would drop. There is no script and no Blazor on it.
-- **The key** opens the store's page of the package that is the web view of this phone: Android names it from 8; on 7 it is Chrome while Chrome is on.
+- **The key** opens the store's page of the package that Android names as the web view of this phone.
+- **The lowest Android is 8** (API 26, owner 2026-12-31). On a Galaxy J5 with Android 7.0 the store updated Chrome from 75 to 101 and offered nothing newer, so the page led nowhere there.
